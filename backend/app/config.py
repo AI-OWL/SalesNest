@@ -12,12 +12,10 @@ class Settings(BaseSettings):
     API_PORT: int = 8000
     DEBUG: bool = True
 
-    # Database
-    DATABASE_URL: str = "sqlite:///./salesnest.db"
-
     # Supabase
-    SUPABASE_URL: str = ""
-    SUPABASE_KEY: str = ""
+    SUPABASE_URL: str
+    SUPABASE_ANON_KEY: str
+    SUPABASE_SERVICE_ROLE_KEY: str
 
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""

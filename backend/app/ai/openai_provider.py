@@ -1,0 +1,423 @@
+"""
+OpenAI Realtime API Provider
+
+Implements voice-to-voice conversation using OpenAI's Realtime API.
+Documentation: https://platform.openai.com/docs/guides/realtime
+"""
+import asyncio
+import json
+import base64
+import websockets
+from typing import Optional, AsyncIterator, Dict, Any
+from datetime import datetime
+
+from .base import AIProvider
+
+
+class OpenAIRealtimeProvider(AIProvider):
+    """
+    OpenAI Realtime API implementation for low-latency voice conversations.
+
+    Uses WebSocket connection to stream audio bidirectionally.
+    Supports interruptions and maintains conversation context.
+    """
+
+    REALTIME_API_URL = "wss://api.openai.com/v1/realtime"
+    DEFAULT_MODEL = "gpt-4o-realtime-preview-2024-12-17"
+    DEFAULT_VOICE = "alloy"  # Options: alloy, echo, shimmer
+
+    def __init__(self, api_key: str):
+        """
+        Initialize OpenAI Realtime provider.
+
+        Args:
+            api_key: OpenAI API key
+        """
+        super().__init__(api_key)
+        self.websocket: Optional[websockets.WebSocketClientProtocol] = None
+        self.model: str = self.DEFAULT_MODEL
+        self.voice: str = self.DEFAULT_VOICE
+        self._receive_task: Optional[asyncio.Task] = None
+        self._audio_queue: asyncio.Queue = asyncio.Queue()
+        self._last_response_time: Optional[datetime] = None
+        self._latency: Optional[int] = None
+
+    async def connect(
+        self,
+        system_prompt: str,
+        voice: Optional[str] = None,
+        model: Optional[str] = None,
+        **kwargs
+    ) -> None:
+        """
+        Establish WebSocket connection to OpenAI Realtime API.
+
+        Args:
+            system_prompt: Instructions for the AI persona
+            voice: Voice to use (alloy, echo, shimmer, etc.)
+            model: Model identifier
+            **kwargs: Additional parameters (temperature, max_tokens, etc.)
+        """
+        if self.is_connected:
+            await self.disconnect()
+
+        self.model = model or self.DEFAULT_MODEL
+        self.voice = voice or self.DEFAULT_VOICE
+
+        # Connect to WebSocket with API key
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "OpenAI-Beta": "realtime=v1"
+        }
+
+        url = f"{self.REALTIME_API_URL}?model={self.model}"
+
+        try:
+            print(f"[OpenAI] Connecting to: {url}")
+            self.websocket = await websockets.connect(url, additional_headers=headers)
+            self.is_connected = True
+            print(f"[OpenAI] WebSocket connected successfully")
+
+            # Configure session with system prompt and voice
+            session_config = {
+                "type": "session.update",
+                "session": {
+                    "modalities": ["text", "audio"],
+                    "instructions": system_prompt,
+                    "voice": self.voice,
+                    "input_audio_format": "pcm16",
+                    "output_audio_format": "pcm16",
+                    "input_audio_transcription": {
+                        "model": "whisper-1"
+                    },
+                    "turn_detection": {
+                        "type": "server_vad",  # Server-side voice activity detection
+                        "threshold": 0.5,
+                        "prefix_padding_ms": 300,
+                        "silence_duration_ms": 500,
+                        "create_response": True  # Automatically create response when speech stops
+                    },
+                    "temperature": kwargs.get("temperature", 0.8),
+                    "max_response_output_tokens": kwargs.get("max_tokens", 4096)
+                }
+            }
+
+            print(f"[OpenAI] Sending session configuration...")
+            await self.websocket.send(json.dumps(session_config))
+            print(f"[OpenAI] Session configured, starting receive loop...")
+
+            # Start receiving responses in background
+            self._receive_task = asyncio.create_task(self._receive_loop())
+
+        except Exception as e:
+            self.is_connected = False
+            raise ConnectionError(f"Failed to connect to OpenAI Realtime API: {e}")
+
+    async def send_audio(self, audio_chunk: bytes) -> None:
+        """
+        Send audio data to OpenAI for processing.
+
+        Args:
+            audio_chunk: Raw PCM16 audio bytes (24kHz, mono, 16-bit)
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        # Debug: Check audio format
+        if len(audio_chunk) > 0:
+            # PCM16 should have pairs of bytes (16-bit samples)
+            num_samples = len(audio_chunk) // 2
+            duration_ms = (num_samples / 24000) * 1000  # 24kHz sample rate
+            print(f"[OpenAI] Sending audio chunk: {len(audio_chunk)} bytes, {num_samples} samples, ~{duration_ms:.1f}ms")
+
+            # Check if audio has any non-zero values (is not silent)
+            import struct
+            has_audio = False
+            for i in range(0, min(len(audio_chunk), 100), 2):  # Check first 50 samples
+                if len(audio_chunk) >= i + 2:
+                    sample = struct.unpack('<h', audio_chunk[i:i+2])[0]  # Little-endian signed short
+                    if abs(sample) > 100:  # Threshold to detect non-silence
+                        has_audio = True
+                        break
+            print(f"[OpenAI] Audio contains non-silence: {has_audio}")
+
+        # Encode audio as base64
+        audio_base64 = base64.b64encode(audio_chunk).decode('utf-8')
+
+        # Send audio append event
+        event = {
+            "type": "input_audio_buffer.append",
+            "audio": audio_base64
+        }
+
+        await self.websocket.send(json.dumps(event))
+
+    async def commit_audio_buffer(self) -> None:
+        """
+        Manually commit the audio buffer (for manual turn detection mode).
+        In server_vad mode, this is done automatically.
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        event = {
+            "type": "input_audio_buffer.commit"
+        }
+
+        print(f"[OpenAI] Manually committing audio buffer")
+        await self.websocket.send(json.dumps(event))
+
+    async def create_response(self) -> None:
+        """
+        Manually trigger a response generation.
+        Useful when not using server_vad or when you want to force a response.
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        event = {
+            "type": "response.create"
+        }
+
+        print(f"[OpenAI] Manually triggering response")
+        await self.websocket.send(json.dumps(event))
+
+    async def send_text(self, text: str) -> None:
+        """
+        Send text input to the AI (for commands or text-based interaction).
+
+        Args:
+            text: Text to send to the AI
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        event = {
+            "type": "conversation.item.create",
+            "item": {
+                "type": "message",
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": text
+                    }
+                ]
+            }
+        }
+
+        await self.websocket.send(json.dumps(event))
+
+        # Trigger response
+        await self.websocket.send(json.dumps({"type": "response.create"}))
+
+    async def receive_audio(self) -> AsyncIterator[Dict[str, Any]]:
+        """
+        Receive audio and transcript responses from OpenAI.
+
+        Yields:
+            Dict containing response data:
+            - type: "audio" | "transcript" | "function_call" | "error"
+            - data: Audio bytes (base64 decoded) or text
+            - metadata: Additional info
+        """
+        while self.is_connected:
+            try:
+                response = await asyncio.wait_for(
+                    self._audio_queue.get(),
+                    timeout=30.0
+                )
+                yield response
+            except asyncio.TimeoutError:
+                continue
+            except Exception as e:
+                yield {
+                    "type": "error",
+                    "data": str(e),
+                    "metadata": {"timestamp": datetime.now().isoformat()}
+                }
+                break
+
+    async def interrupt(self) -> None:
+        """
+        Interrupt the AI's current response.
+
+        Useful for allowing user to interrupt mid-sentence.
+        """
+        if not self.is_connected or not self.websocket:
+            return
+
+        event = {
+            "type": "response.cancel"
+        }
+
+        await self.websocket.send(json.dumps(event))
+
+    async def disconnect(self) -> None:
+        """
+        Close WebSocket connection and cleanup resources.
+        """
+        self.is_connected = False
+
+        if self._receive_task:
+            self._receive_task.cancel()
+            try:
+                await self._receive_task
+            except asyncio.CancelledError:
+                pass
+
+        if self.websocket:
+            await self.websocket.close()
+            self.websocket = None
+
+    @property
+    def latency_ms(self) -> Optional[int]:
+        """
+        Get the current latency in milliseconds.
+
+        Returns:
+            Current latency or None if not available
+        """
+        return self._latency
+
+    async def _receive_loop(self) -> None:
+        """
+        Background task to receive and process WebSocket messages.
+        """
+        if not self.websocket:
+            return
+
+        try:
+            async for message in self.websocket:
+                event = json.loads(message)
+                await self._handle_event(event)
+        except websockets.exceptions.ConnectionClosed:
+            self.is_connected = False
+        except Exception as e:
+            await self._audio_queue.put({
+                "type": "error",
+                "data": f"Receive loop error: {e}",
+                "metadata": {"timestamp": datetime.now().isoformat()}
+            })
+
+    async def _handle_event(self, event: Dict[str, Any]) -> None:
+        """
+        Process incoming events from OpenAI Realtime API.
+
+        Args:
+            event: Parsed JSON event from WebSocket
+        """
+        event_type = event.get("type")
+        print(f"[OpenAI] Received event: {event_type}")
+
+        # Audio delta - streaming audio chunks
+        if event_type == "response.audio.delta":
+            audio_base64 = event.get("delta", "")
+            if audio_base64:
+                audio_bytes = base64.b64decode(audio_base64)
+                await self._audio_queue.put({
+                    "type": "audio",
+                    "data": audio_bytes,
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "item_id": event.get("item_id"),
+                        "output_index": event.get("output_index")
+                    }
+                })
+
+        # Audio transcript
+        elif event_type == "response.audio_transcript.delta":
+            transcript = event.get("delta", "")
+            if transcript:
+                await self._audio_queue.put({
+                    "type": "transcript",
+                    "data": transcript,
+                    "role": "assistant",
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "item_id": event.get("item_id")
+                    }
+                })
+
+        # User input transcript
+        elif event_type == "conversation.item.input_audio_transcription.completed":
+            transcript = event.get("transcript", "")
+            if transcript:
+                await self._audio_queue.put({
+                    "type": "transcript",
+                    "data": transcript,
+                    "role": "user",
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "item_id": event.get("item_id")
+                    }
+                })
+
+        # Response done
+        elif event_type == "response.done":
+            # Calculate latency
+            if self._last_response_time:
+                delta = datetime.now() - self._last_response_time
+                self._latency = int(delta.total_seconds() * 1000)
+
+            self._last_response_time = datetime.now()
+
+            await self._audio_queue.put({
+                "type": "response_complete",
+                "data": None,
+                "metadata": {
+                    "timestamp": datetime.now().isoformat(),
+                    "response": event.get("response", {})
+                }
+            })
+
+        # Input audio buffer events
+        elif event_type == "input_audio_buffer.speech_started":
+            print(f"[OpenAI] Speech started detected by VAD")
+
+        elif event_type == "input_audio_buffer.speech_stopped":
+            print(f"[OpenAI] Speech stopped detected by VAD")
+
+        elif event_type == "input_audio_buffer.committed":
+            print(f"[OpenAI] Audio buffer committed")
+
+        # Conversation events
+        elif event_type == "conversation.item.created":
+            print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
+
+        # Response events
+        elif event_type == "response.created":
+            print(f"[OpenAI] Response created: {event.get('response', {}).get('id')}")
+
+        elif event_type == "response.output_item.added":
+            item = event.get('item', {})
+            print(f"[OpenAI] Response output item added: type={item.get('type')}, id={item.get('id')}")
+
+        elif event_type == "response.content_part.added":
+            part = event.get('part', {})
+            print(f"[OpenAI] Response content part added: type={part.get('type')}")
+
+        # Session events
+        elif event_type == "session.created":
+            print(f"[OpenAI] Session created: {event.get('session', {}).get('id')}")
+
+        elif event_type == "session.updated":
+            print(f"[OpenAI] Session updated")
+
+        # Errors
+        elif event_type == "error":
+            error_details = event.get("error", {})
+            print(f"[OpenAI] ERROR: {error_details.get('message')} (code: {error_details.get('code')})")
+            await self._audio_queue.put({
+                "type": "error",
+                "data": error_details.get("message", "Unknown error"),
+                "metadata": {
+                    "timestamp": datetime.now().isoformat(),
+                    "error_code": error_details.get("code"),
+                    "event": event
+                }
+            })
+
+        # Log unhandled events for debugging
+        else:
+            print(f"[OpenAI] Unhandled event type: {event_type}")

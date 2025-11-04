@@ -1,0 +1,234 @@
+"""
+Transcript Analyzer
+
+Uses OpenAI to analyze sales conversation transcripts and generate performance scores.
+Evaluates: tonality, pacing, objection handling, talk/listen ratio.
+"""
+import json
+from typing import Dict, List, Any
+from openai import OpenAI
+
+
+class TranscriptAnalyzer:
+    """
+    Analyzes sales training transcripts using OpenAI.
+
+    Generates detailed performance scores across multiple dimensions.
+    """
+
+    SCORING_PROMPT = """You are an expert sales coach analyzing a training conversation between a sales rep and a buyer persona.
+
+Analyze the transcript and provide scores (0-100) for these dimensions:
+
+1. **Tonality & Confidence** (0-100)
+   - Voice confidence and assertiveness
+   - Professional yet personable tone
+   - Energy level and enthusiasm
+   - Ability to build rapport
+
+2. **Pacing & Energy** (0-100)
+   - Appropriate conversation speed
+   - Natural pauses and listening
+   - Energy matching the buyer's style
+   - Engagement throughout the call
+
+3. **Objection Handling** (0-100)
+   - How well they addressed concerns
+   - Empathy before responding
+   - Turning objections into opportunities
+   - Not being defensive
+
+4. **Talk/Listen Ratio** (0-100)
+   - Appropriate balance (ideal: 40% talk, 60% listen)
+   - Asking discovery questions
+   - Not dominating the conversation
+   - Active listening signals
+
+Also provide:
+- **Overall Score**: Weighted average (0-100)
+- **Key Strengths**: 2-3 things they did well
+- **Areas for Improvement**: 2-3 specific things to work on
+- **Next Steps**: 1-2 actionable recommendations
+
+Respond in JSON format only:
+{
+  "scores": {
+    "tonality": 85,
+    "pacing": 90,
+    "objection_handling": 75,
+    "talk_listen_ratio": 80,
+    "overall": 82
+  },
+  "strengths": ["Great rapport building", "Strong opening"],
+  "improvements": ["Listen more", "Address price objection directly"],
+  "next_steps": ["Practice handling budget concerns", "Try the '3 questions' technique"]
+}"""
+
+    def __init__(self, api_key: str):
+        """
+        Initialize transcript analyzer.
+
+        Args:
+            api_key: OpenAI API key
+        """
+        self.client = OpenAI(api_key=api_key)
+
+    def analyze_transcript(
+        self,
+        transcript: List[Dict[str, Any]],
+        persona_name: str,
+        persona_disc_type: str
+    ) -> Dict[str, Any]:
+        """
+        Analyze a conversation transcript and generate scores.
+
+        Args:
+            transcript: List of transcript entries with role and content
+            persona_name: Name of the AI persona
+            persona_disc_type: DISC type of the persona
+
+        Returns:
+            Dict with scores, strengths, improvements, next_steps
+        """
+        # Format transcript for analysis
+        formatted_transcript = self._format_transcript(transcript)
+
+        # Calculate basic metrics
+        basic_metrics = self._calculate_basic_metrics(transcript)
+
+        # Build analysis prompt
+        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
+
+Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
+Turn Count: {basic_metrics['turn_count']} exchanges
+Duration: {basic_metrics.get('duration_seconds', 0)} seconds
+
+Transcript:
+{formatted_transcript}
+
+Analyze this sales conversation and provide scores."""
+
+        try:
+            # Call OpenAI for analysis
+            response = self.client.chat.completions.create(
+                model="gpt-4",
+                messages=[
+                    {"role": "system", "content": self.SCORING_PROMPT},
+                    {"role": "user", "content": analysis_prompt}
+                ],
+                temperature=0.3,  # Lower temperature for consistent scoring
+                response_format={"type": "json_object"}
+            )
+
+            # Parse response
+            result = json.loads(response.choices[0].message.content)
+
+            # Add basic metrics
+            result['metrics'] = basic_metrics
+
+            return result
+
+        except Exception as e:
+            print(f"Error analyzing transcript: {e}")
+            # Return fallback scores
+            return self._generate_fallback_scores(basic_metrics)
+
+    def _format_transcript(self, transcript: List[Dict[str, Any]]) -> str:
+        """
+        Format transcript entries into readable text.
+
+        Args:
+            transcript: List of transcript entries
+
+        Returns:
+            Formatted transcript string
+        """
+        lines = []
+
+        for entry in transcript:
+            role = entry.get('role', 'unknown')
+            content = entry.get('content', '')
+
+            # Clean up role names
+            speaker = "Sales Rep" if role == "user" else "Buyer"
+
+            lines.append(f"{speaker}: {content}")
+
+        return "\n\n".join(lines)
+
+    def _calculate_basic_metrics(self, transcript: List[Dict[str, Any]]) -> Dict[str, int]:
+        """
+        Calculate basic conversation metrics.
+
+        Args:
+            transcript: List of transcript entries
+
+        Returns:
+            Dict with word counts and turn counts
+        """
+        user_words = 0
+        ai_words = 0
+        turn_count = len(transcript)
+
+        for entry in transcript:
+            role = entry.get('role', '')
+            content = entry.get('content', '')
+            word_count = len(content.split())
+
+            if role == 'user':
+                user_words += word_count
+            elif role == 'assistant':
+                ai_words += word_count
+
+        return {
+            'user_word_count': user_words,
+            'ai_word_count': ai_words,
+            'turn_count': turn_count,
+            'total_words': user_words + ai_words,
+        }
+
+    def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
+        """
+        Generate fallback scores if OpenAI analysis fails.
+
+        Args:
+            basic_metrics: Basic conversation metrics
+
+        Returns:
+            Dict with estimated scores
+        """
+        # Simple heuristic-based scoring
+        total_words = basic_metrics['total_words']
+        user_words = basic_metrics['user_word_count']
+        ai_words = basic_metrics['ai_word_count']
+
+        # Talk/listen ratio score (ideal is 40/60)
+        user_ratio = (user_words / total_words * 100) if total_words > 0 else 50
+        ratio_score = 100 - abs(user_ratio - 40) * 2  # Penalty for deviation from 40%
+        ratio_score = max(0, min(100, ratio_score))
+
+        # Estimate other scores based on engagement
+        engagement_score = min(100, (total_words / 10))  # More words = more engaged
+
+        return {
+            'scores': {
+                'tonality': int(engagement_score * 0.9),
+                'pacing': int(engagement_score * 0.85),
+                'objection_handling': 70,  # Default neutral score
+                'talk_listen_ratio': int(ratio_score),
+                'overall': int((engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4)
+            },
+            'strengths': [
+                'Completed the training session',
+                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges'
+            ],
+            'improvements': [
+                'Practice more to improve scores',
+                'Focus on specific objection handling techniques'
+            ],
+            'next_steps': [
+                'Review transcript and identify improvement areas',
+                'Try another session with a different persona type'
+            ],
+            'metrics': basic_metrics
+        }

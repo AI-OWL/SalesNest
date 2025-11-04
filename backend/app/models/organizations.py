@@ -1,21 +1,25 @@
 """
-Organization Model
+Organization Model - Maps to public.organizations table
 """
+from sqlalchemy import Column, String, DateTime
+from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.orm import relationship
 from datetime import datetime
-from typing import Optional
+import uuid
+
+from . import Base
 
 
-class Organization:
-    """
-    Organization model placeholder.
-    Implement with SQLAlchemy or your ORM of choice.
+class Organization(Base):
+    __tablename__ = "organizations"
+    __table_args__ = {"schema": "public"}
 
-    Fields:
-    - id: str (UUID)
-    - name: str
-    - industry: str
-    - settings: dict (JSON)
-    - created_at: datetime
-    - updated_at: datetime
-    """
-    pass
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String, nullable=False)
+    industry = Column(String, nullable=True)
+    settings = Column(JSONB, nullable=False, default=dict)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    profiles = relationship("Profile", back_populates="organization")

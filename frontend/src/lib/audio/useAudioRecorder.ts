@@ -1,0 +1,284 @@
+/**
+ * Audio Recording Hook
+ *
+ * Captures microphone audio and converts to PCM16 at 24kHz for OpenAI
+ * Uses Web Audio API directly to avoid encoding/decoding issues
+ */
+
+import { useState, useRef, useCallback } from 'react';
+import { float32ToPCM16, resampleAudio, arrayBufferToBase64 } from './pcm-converter';
+
+export interface AudioRecorderOptions {
+  sampleRate?: number; // Target sample rate (default: 24000)
+  onAudioData?: (base64Audio: string) => void; // Callback for each audio chunk
+  onError?: (error: Error) => void;
+  chunkDuration?: number; // Duration of each chunk in ms (default: 250ms)
+}
+
+export interface AudioRecorderState {
+  isRecording: boolean;
+  isPaused: boolean;
+  error: string | null;
+}
+
+export function useAudioRecorder(options: AudioRecorderOptions = {}) {
+  const {
+    sampleRate = 24000,
+    onAudioData,
+    onError,
+    chunkDuration = 250, // 250ms chunks for low latency
+  } = options;
+
+  const [state, setState] = useState<AudioRecorderState>({
+    isRecording: false,
+    isPaused: false,
+    error: null,
+  });
+
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioBufferRef = useRef<Float32Array[]>([]);
+
+  /**
+   * Start recording from microphone
+   */
+  const startRecording = useCallback(async () => {
+    try {
+      console.log('[AudioRecorder] Starting recording...');
+
+      // Request microphone access
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1, // Mono
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+
+      streamRef.current = stream;
+      console.log('[AudioRecorder] Microphone access granted');
+
+      // Create AudioContext
+      const audioContext = new AudioContext();
+      audioContextRef.current = audioContext;
+      console.log('[AudioRecorder] AudioContext created, sample rate:', audioContext.sampleRate);
+
+      // Create MediaStreamSource
+      const source = audioContext.createMediaStreamSource(stream);
+
+      // Create ScriptProcessor for raw audio data
+      // Buffer size 4096 gives us chunks every ~93ms at 44.1kHz
+      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+      audioProcessorRef.current = processor;
+
+      processor.onaudioprocess = (e) => {
+        const inputData = e.inputBuffer.getChannelData(0);
+        audioBufferRef.current.push(new Float32Array(inputData));
+      };
+
+      // Connect nodes
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+
+      // Send audio chunks at regular intervals
+      intervalRef.current = setInterval(() => {
+        if (audioBufferRef.current.length > 0) {
+          try {
+            // Combine all buffered chunks
+            const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
+            const combined = new Float32Array(totalLength);
+            let offset = 0;
+            for (const chunk of audioBufferRef.current) {
+              combined.set(chunk, offset);
+              offset += chunk.length;
+            }
+            audioBufferRef.current = [];
+
+            // Check if audio has any non-zero samples (debug)
+            let maxAmplitude = 0;
+            for (let i = 0; i < Math.min(combined.length, 100); i++) {
+              maxAmplitude = Math.max(maxAmplitude, Math.abs(combined[i]));
+            }
+            console.log('[AudioRecorder] Captured chunk, samples:', combined.length, 'max amplitude:', maxAmplitude.toFixed(4));
+
+            // Resample to target rate (24kHz)
+            const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
+
+            // Convert to PCM16
+            const pcm16 = float32ToPCM16(resampled);
+
+            // Convert to base64
+            const base64 = arrayBufferToBase64(pcm16.buffer);
+
+            // Send to callback
+            onAudioData?.(base64);
+          } catch (err) {
+            const error = err instanceof Error ? err : new Error('Failed to process audio');
+            console.error('[AudioRecorder] Processing error:', error);
+            onError?.(error);
+          }
+        }
+      }, chunkDuration);
+
+      setState({
+        isRecording: true,
+        isPaused: false,
+        error: null,
+      });
+
+      console.log('[AudioRecorder] Recording started successfully');
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error('Failed to start recording');
+      console.error('[AudioRecorder] Failed to start recording:', error);
+      setState((prev) => ({
+        ...prev,
+        isRecording: false,
+        error: error.message,
+      }));
+      onError?.(error);
+    }
+  }, [sampleRate, chunkDuration, onAudioData, onError]);
+
+  /**
+   * Simple resampler for Float32Array
+   */
+  const resampleToTargetRate = (audioData: Float32Array, fromRate: number, toRate: number): Float32Array => {
+    if (fromRate === toRate) return audioData;
+
+    const sampleRateRatio = fromRate / toRate;
+    const newLength = Math.round(audioData.length / sampleRateRatio);
+    const resampled = new Float32Array(newLength);
+
+    for (let i = 0; i < newLength; i++) {
+      const sourceIndex = i * sampleRateRatio;
+      const index1 = Math.floor(sourceIndex);
+      const index2 = Math.min(index1 + 1, audioData.length - 1);
+      const fraction = sourceIndex - index1;
+
+      resampled[i] = audioData[index1] * (1 - fraction) + audioData[index2] * fraction;
+    }
+
+    return resampled;
+  };
+
+  /**
+   * Stop recording and release microphone
+   */
+  const stopRecording = useCallback(() => {
+    console.log('[AudioRecorder] Stopping recording...');
+
+    // Clear interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
+    // Disconnect audio processor
+    if (audioProcessorRef.current) {
+      audioProcessorRef.current.disconnect();
+      audioProcessorRef.current = null;
+    }
+
+    // Close AudioContext
+    if (audioContextRef.current) {
+      audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+
+    // Stop all tracks
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
+    // Clear buffer
+    audioBufferRef.current = [];
+
+    setState({
+      isRecording: false,
+      isPaused: false,
+      error: null,
+    });
+
+    console.log('[AudioRecorder] Recording stopped');
+  }, []);
+
+  /**
+   * Pause recording temporarily
+   * Note: ScriptProcessor doesn't support pause, so we stop sending data
+   */
+  const pauseRecording = useCallback(() => {
+    if (state.isRecording && !state.isPaused) {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      setState((prev) => ({ ...prev, isPaused: true }));
+    }
+  }, [state.isRecording, state.isPaused]);
+
+  /**
+   * Resume recording after pause
+   */
+  const resumeRecording = useCallback(() => {
+    if (state.isRecording && state.isPaused && audioContextRef.current) {
+      const audioContext = audioContextRef.current;
+
+      // Restart the interval
+      intervalRef.current = setInterval(() => {
+        if (audioBufferRef.current.length > 0) {
+          try {
+            const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
+            const combined = new Float32Array(totalLength);
+            let offset = 0;
+            for (const chunk of audioBufferRef.current) {
+              combined.set(chunk, offset);
+              offset += chunk.length;
+            }
+            audioBufferRef.current = [];
+
+            const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
+            const pcm16 = float32ToPCM16(resampled);
+            const base64 = arrayBufferToBase64(pcm16.buffer);
+
+            onAudioData?.(base64);
+          } catch (err) {
+            const error = err instanceof Error ? err : new Error('Failed to process audio');
+            console.error('[AudioRecorder] Processing error:', error);
+            onError?.(error);
+          }
+        }
+      }, chunkDuration);
+
+      setState((prev) => ({ ...prev, isPaused: false }));
+    }
+  }, [state.isRecording, state.isPaused, sampleRate, chunkDuration, onAudioData, onError]);
+
+  /**
+   * Toggle recording on/off
+   */
+  const toggleRecording = useCallback(async () => {
+    if (state.isRecording) {
+      stopRecording();
+    } else {
+      await startRecording();
+    }
+  }, [state.isRecording, startRecording, stopRecording]);
+
+  return {
+    // State
+    isRecording: state.isRecording,
+    isPaused: state.isPaused,
+    error: state.error,
+
+    // Actions
+    startRecording,
+    stopRecording,
+    pauseRecording,
+    resumeRecording,
+    toggleRecording,
+  };
+}

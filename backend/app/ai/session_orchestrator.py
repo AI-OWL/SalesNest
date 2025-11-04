@@ -1,0 +1,332 @@
+"""
+Session Orchestrator
+
+Manages training session state, coordinates between frontend WebSocket,
+AI provider, and database. Handles real-time transcript storage.
+"""
+import asyncio
+from typing import Optional, Dict, Any, List
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from .base import AIProvider
+from .openai_provider import OpenAIRealtimeProvider
+from .prompt_generator import PersonaPromptGenerator
+from app.features.personas.dto import PersonaResponse
+from app.database import get_supabase_admin
+
+
+class TranscriptEntry:
+    """Single entry in the conversation transcript"""
+
+    def __init__(
+        self,
+        role: str,  # "user" or "assistant"
+        content: str,
+        timestamp: Optional[datetime] = None
+    ):
+        self.role = role
+        self.content = content
+        self.timestamp = timestamp or datetime.now()
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "role": self.role,
+            "content": self.content,
+            "timestamp": self.timestamp.isoformat()
+        }
+
+
+class SessionOrchestrator:
+    """
+    Orchestrates a training session between user and AI persona.
+
+    Responsibilities:
+    - Connect to AI provider with persona prompt
+    - Route audio between frontend and AI
+    - Maintain real-time transcript
+    - Save transcript to database
+    - Track session metrics (duration, turn count, etc.)
+    """
+
+    def __init__(
+        self,
+        session_id: UUID,
+        user_id: UUID,
+        persona: PersonaResponse,
+        openai_api_key: str
+    ):
+        """
+        Initialize session orchestrator.
+
+        Args:
+            session_id: UUID of the training session
+            user_id: UUID of the user
+            persona: Persona to roleplay
+            openai_api_key: OpenAI API key for Realtime API
+        """
+        self.session_id = session_id
+        self.user_id = user_id
+        self.persona = persona
+        self.openai_api_key = openai_api_key
+
+        # AI Provider
+        self.ai_provider: AIProvider = OpenAIRealtimeProvider(openai_api_key)
+
+        # Session state
+        self.is_active = False
+        self.start_time: Optional[datetime] = None
+        self.end_time: Optional[datetime] = None
+
+        # Transcript
+        self.transcript: List[TranscriptEntry] = []
+        self.current_user_text = ""
+        self.current_assistant_text = ""
+
+        # Database
+        self.db = get_supabase_admin()
+
+        # Metrics
+        self.turn_count = 0
+        self.user_word_count = 0
+        self.assistant_word_count = 0
+
+    async def start(
+        self,
+        scenario: Optional[str] = None,
+        voice: Optional[str] = None
+    ) -> None:
+        """
+        Start the training session and connect to AI.
+
+        Args:
+            scenario: Optional specific scenario context
+            voice: Optional voice override
+        """
+        if self.is_active:
+            raise RuntimeError("Session already active")
+
+        self.is_active = True
+        self.start_time = datetime.now()
+
+        # Generate system prompt from persona
+        system_prompt = PersonaPromptGenerator.generate_prompt(
+            self.persona,
+            scenario=scenario
+        )
+
+        # Connect to AI provider
+        await self.ai_provider.connect(
+            system_prompt=system_prompt,
+            voice=voice or "alloy",
+            temperature=0.8
+        )
+
+        # Update session status in database
+        await self._update_session_status("in_progress")
+
+    async def process_user_audio(self, audio_chunk: bytes) -> None:
+        """
+        Process audio from user and send to AI.
+
+        Args:
+            audio_chunk: Raw audio bytes from frontend
+        """
+        if not self.is_active:
+            raise RuntimeError("Session not active")
+
+        await self.ai_provider.send_audio(audio_chunk)
+
+    async def get_ai_responses(self):
+        """
+        Get responses from AI (audio + transcript).
+
+        Yields:
+            Dict with response data
+        """
+        if not self.is_active:
+            raise RuntimeError("Session not active")
+
+        async for response in self.ai_provider.receive_audio():
+            # Handle transcript updates
+            if response["type"] == "transcript":
+                await self._handle_transcript(response)
+
+            yield response
+
+    async def interrupt(self) -> None:
+        """
+        Interrupt the AI's current response.
+        """
+        await self.ai_provider.interrupt()
+
+    async def end(self) -> Dict[str, Any]:
+        """
+        End the session and save final state.
+
+        Returns:
+            Session summary with metrics
+        """
+        if not self.is_active:
+            raise RuntimeError("Session not active")
+
+        self.is_active = False
+        self.end_time = datetime.now()
+
+        # Disconnect from AI
+        await self.ai_provider.disconnect()
+
+        # Save final transcript
+        await self._save_transcript()
+
+        # Update session status and metrics
+        duration_seconds = (self.end_time - self.start_time).total_seconds()
+        await self._update_session_status(
+            "completed",
+            duration_seconds=duration_seconds
+        )
+
+        # Return summary
+        return {
+            "session_id": str(self.session_id),
+            "duration_seconds": duration_seconds,
+            "turn_count": self.turn_count,
+            "user_word_count": self.user_word_count,
+            "assistant_word_count": self.assistant_word_count,
+            "transcript_length": len(self.transcript)
+        }
+
+    async def abandon(self) -> None:
+        """
+        Abandon the session (user left without completing).
+        """
+        if not self.is_active:
+            return
+
+        self.is_active = False
+        self.end_time = datetime.now()
+
+        # Disconnect from AI
+        if self.ai_provider.is_connected:
+            await self.ai_provider.disconnect()
+
+        # Save what we have
+        await self._save_transcript()
+        await self._update_session_status("abandoned")
+
+    async def _handle_transcript(self, response: Dict[str, Any]) -> None:
+        """
+        Process transcript updates from AI.
+
+        Args:
+            response: Response dict with transcript data
+        """
+        role = response.get("role", "assistant")
+        text = response.get("data", "")
+
+        if not text:
+            return
+
+        # Accumulate text for current speaker
+        if role == "user":
+            self.current_user_text += text
+        else:
+            self.current_assistant_text += text
+
+        # Check if this is a complete turn (you may need to adjust this logic)
+        # For now, we'll save each chunk but you might want to batch them
+        if len(text) > 0:
+            entry = TranscriptEntry(role=role, content=text)
+            self.transcript.append(entry)
+
+            # Update word counts
+            word_count = len(text.split())
+            if role == "user":
+                self.user_word_count += word_count
+            else:
+                self.assistant_word_count += word_count
+
+            # Save to database in real-time (every few entries to avoid too many writes)
+            if len(self.transcript) % 5 == 0:
+                await self._save_transcript()
+
+    async def _save_transcript(self) -> None:
+        """
+        Save current transcript to database.
+        """
+        if not self.transcript:
+            return
+
+        try:
+            # Format transcript as JSON
+            transcript_data = [entry.to_dict() for entry in self.transcript]
+
+            # Upsert to session_transcripts table
+            self.db.table("session_transcripts").upsert({
+                "session_id": str(self.session_id),
+                "transcript": transcript_data,
+                "user_word_count": self.user_word_count,
+                "assistant_word_count": self.assistant_word_count,
+                "turn_count": self.turn_count,
+                "updated_at": datetime.now().isoformat()
+            }).execute()
+
+        except Exception as e:
+            print(f"Error saving transcript: {e}")
+
+    async def _update_session_status(
+        self,
+        status: str,
+        duration_seconds: Optional[float] = None
+    ) -> None:
+        """
+        Update session status in database.
+
+        Args:
+            status: Session status (in_progress, completed, abandoned)
+            duration_seconds: Optional session duration
+        """
+        try:
+            update_data = {
+                "status": status,
+                "updated_at": datetime.now().isoformat()
+            }
+
+            if status == "in_progress" and self.start_time:
+                update_data["started_at"] = self.start_time.isoformat()
+
+            if status in ["completed", "abandoned"] and self.end_time:
+                update_data["completed_at"] = self.end_time.isoformat()
+
+            if duration_seconds is not None:
+                update_data["duration_seconds"] = int(duration_seconds)
+
+            self.db.table("training_sessions").update(
+                update_data
+            ).eq("id", str(self.session_id)).execute()
+
+        except Exception as e:
+            print(f"Error updating session status: {e}")
+
+    def get_metrics(self) -> Dict[str, Any]:
+        """
+        Get current session metrics.
+
+        Returns:
+            Dict with session metrics
+        """
+        duration = None
+        if self.start_time:
+            end = self.end_time or datetime.now()
+            duration = (end - self.start_time).total_seconds()
+
+        return {
+            "session_id": str(self.session_id),
+            "is_active": self.is_active,
+            "duration_seconds": duration,
+            "turn_count": self.turn_count,
+            "user_word_count": self.user_word_count,
+            "assistant_word_count": self.assistant_word_count,
+            "transcript_entries": len(self.transcript),
+            "latency_ms": self.ai_provider.latency_ms
+        }

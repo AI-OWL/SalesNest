@@ -5,8 +5,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.features.auth import routes as auth_routes
 from app.features.personas import routes as persona_routes
 from app.features.training import routes as training_routes
+from app.features.scoring import routes as scoring_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -14,10 +16,16 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS configuration
+# CORS configuration - allow both ports for development
+allowed_origins = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    settings.FRONTEND_URL,
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.FRONTEND_URL],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -35,5 +43,7 @@ async def health_check():
 
 
 # Include feature routers
+app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
+app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])

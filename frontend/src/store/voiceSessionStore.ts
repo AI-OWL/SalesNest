@@ -1,0 +1,358 @@
+/**
+ * Voice Session Store (Zustand)
+ *
+ * Manages WebSocket connection state for voice training sessions
+ */
+
+import { create } from 'zustand';
+
+export interface TranscriptEntry {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+}
+
+export interface VoiceSessionState {
+  // Connection state
+  isConnected: boolean;
+  isConnecting: boolean;
+  connectionError: string | null;
+  ws: WebSocket | null;
+
+  // Session info
+  sessionId: string | null;
+  personaName: string | null;
+
+  // AI state
+  isAIThinking: boolean;
+  isAISpeaking: boolean;
+
+  // Transcript (stored but not displayed during call)
+  transcript: TranscriptEntry[];
+
+  // Session summary (after completion)
+  sessionSummary: any | null;
+
+  // Actions
+  connect: (sessionId: string, token: string) => void;
+  disconnect: () => void;
+  sendAudio: (base64Audio: string) => void;
+  sendInterrupt: () => void;
+  endSession: () => void;
+  sendPing: () => void;
+  addTranscriptEntry: (entry: TranscriptEntry) => void;
+  clearTranscript: () => void;
+  setAIThinking: (thinking: boolean) => void;
+  setAISpeaking: (speaking: boolean) => void;
+  setPersonaName: (name: string) => void;
+}
+
+const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+
+export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
+  // Initial state
+  isConnected: false,
+  isConnecting: false,
+  connectionError: null,
+  ws: null,
+  sessionId: null,
+  personaName: null,
+  isAIThinking: false,
+  isAISpeaking: false,
+  transcript: [],
+  sessionSummary: null,
+
+  /**
+   * Connect to voice session WebSocket
+   */
+  connect: (sessionId: string, token: string) => {
+    const state = get();
+
+    // Don't reconnect if already connected or connecting to the SAME session
+    if (state.sessionId === sessionId && state.ws && (state.isConnected || state.isConnecting)) {
+      console.warn('Already connected or connecting to voice session');
+      return;
+    }
+
+    // Close any existing connection first
+    if (state.ws) {
+      try {
+        state.ws.close();
+      } catch (e) {
+        console.warn('Error closing existing connection:', e);
+      }
+    }
+
+    // Reset state for new session
+    set({
+      isConnecting: true,
+      connectionError: null,
+      sessionId,
+      sessionSummary: null,  // Clear previous session summary
+      transcript: [],  // Clear previous transcript
+      isAIThinking: false,
+      isAISpeaking: false,
+    });
+
+    try {
+      // Create WebSocket connection
+      const wsUrl = `${WS_BASE_URL}/api/training/voice/${sessionId}?token=${encodeURIComponent(token)}`;
+      console.log('Creating WebSocket connection to:', wsUrl);
+      const ws = new WebSocket(wsUrl);
+
+      // Store reference to heartbeat interval
+      let heartbeatInterval: NodeJS.Timeout | null = null;
+
+      ws.onopen = () => {
+        console.log('WebSocket connected successfully');
+
+        // Check if we're still trying to connect (not disconnected in the meantime)
+        if (!get().isConnecting) {
+          console.warn('Connection was cancelled, closing WebSocket');
+          ws.close();
+          return;
+        }
+
+        set({
+          isConnected: true,
+          isConnecting: false,
+          ws,
+        });
+
+        // Start heartbeat
+        heartbeatInterval = setInterval(() => {
+          if (get().isConnected && get().ws === ws) {
+            get().sendPing();
+          } else {
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+          }
+        }, 30000); // 30 seconds
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data);
+
+          switch (message.type) {
+            case 'ready':
+              console.log('Voice session ready:', message.message);
+              break;
+
+            case 'audio':
+              // Emit audio event for playback
+              set({ isAISpeaking: true, isAIThinking: false });
+
+              // Dispatch custom event with audio data
+              const audioEvent = new CustomEvent('ai-audio', {
+                detail: {
+                  data: message.data, // base64 audio
+                  metadata: message.metadata
+                }
+              });
+              window.dispatchEvent(audioEvent);
+              console.log('[WebSocket] Received audio chunk from AI:', message.data?.length || 0, 'chars');
+              break;
+
+            case 'transcript':
+              // Add to transcript (hidden during call, shown after)
+              get().addTranscriptEntry({
+                role: message.role,
+                content: message.data,
+                timestamp: message.metadata?.timestamp || new Date().toISOString(),
+              });
+
+              // Update AI state
+              if (message.role === 'assistant') {
+                set({ isAISpeaking: true, isAIThinking: false });
+              }
+              break;
+
+            case 'response_complete':
+              // AI finished speaking
+              set({ isAISpeaking: false, isAIThinking: false });
+              break;
+
+            case 'session_ended':
+              console.log('Session ended:', message.data);
+              set({ sessionSummary: message.data });
+              get().disconnect();
+              break;
+
+            case 'error':
+              console.error('WebSocket error:', message.message);
+              set({ connectionError: message.message });
+              break;
+
+            case 'pong':
+              // Heartbeat response
+              break;
+
+            default:
+              console.warn('Unknown message type:', message.type);
+          }
+        } catch (err) {
+          console.error('Failed to parse WebSocket message:', err);
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        set({
+          connectionError: 'WebSocket connection error',
+          isConnecting: false,
+        });
+      };
+
+      ws.onclose = (event) => {
+        console.log('WebSocket closed:', event.code, event.reason);
+
+        // Only update state if this is still the active websocket
+        if (get().ws === ws) {
+          set({
+            isConnected: false,
+            isConnecting: false,
+            ws: null,
+            isAIThinking: false,
+            isAISpeaking: false,
+          });
+        }
+
+        // Clear heartbeat on close
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+        }
+      };
+    } catch (err) {
+      console.error('Failed to create WebSocket:', err);
+      set({
+        connectionError: err instanceof Error ? err.message : 'Failed to connect',
+        isConnecting: false,
+      });
+    }
+  },
+
+  /**
+   * Disconnect from voice session
+   */
+  disconnect: () => {
+    const { ws } = get();
+
+    if (ws) {
+      ws.close();
+      set({
+        ws: null,
+        isConnected: false,
+        isAIThinking: false,
+        isAISpeaking: false,
+      });
+    }
+  },
+
+  /**
+   * Send audio chunk to backend
+   */
+  sendAudio: (base64Audio: string) => {
+    const { ws, isConnected } = get();
+
+    if (!ws || !isConnected || ws.readyState !== WebSocket.OPEN) {
+      console.warn('Cannot send audio: Not connected (ws:', !!ws, 'isConnected:', isConnected, 'readyState:', ws?.readyState, ')');
+      return;
+    }
+
+    // Set AI thinking when user speaks
+    set({ isAIThinking: true });
+
+    try {
+      ws.send(JSON.stringify({
+        type: 'audio',
+        data: base64Audio,
+      }));
+    } catch (err) {
+      console.error('Error sending audio:', err);
+    }
+  },
+
+  /**
+   * Send interrupt signal (user wants to interrupt AI)
+   */
+  sendInterrupt: () => {
+    const { ws, isConnected } = get();
+
+    if (!ws || !isConnected) {
+      return;
+    }
+
+    ws.send(JSON.stringify({
+      type: 'interrupt',
+    }));
+
+    set({ isAISpeaking: false, isAIThinking: false });
+  },
+
+  /**
+   * End training session
+   */
+  endSession: () => {
+    const { ws, isConnected } = get();
+
+    if (!ws || !isConnected) {
+      return;
+    }
+
+    ws.send(JSON.stringify({
+      type: 'end',
+    }));
+  },
+
+  /**
+   * Send ping for heartbeat
+   */
+  sendPing: () => {
+    const { ws, isConnected } = get();
+
+    if (!ws || !isConnected) {
+      return;
+    }
+
+    ws.send(JSON.stringify({
+      type: 'ping',
+    }));
+  },
+
+  /**
+   * Add transcript entry
+   */
+  addTranscriptEntry: (entry: TranscriptEntry) => {
+    set((state) => ({
+      transcript: [...state.transcript, entry],
+    }));
+  },
+
+  /**
+   * Clear transcript
+   */
+  clearTranscript: () => {
+    set({ transcript: [] });
+  },
+
+  /**
+   * Set AI thinking state
+   */
+  setAIThinking: (thinking: boolean) => {
+    set({ isAIThinking: thinking });
+  },
+
+  /**
+   * Set AI speaking state
+   */
+  setAISpeaking: (speaking: boolean) => {
+    set({ isAISpeaking: speaking });
+  },
+
+  /**
+   * Set persona name
+   */
+  setPersonaName: (name: string) => {
+    set({ personaName: name });
+  },
+}));

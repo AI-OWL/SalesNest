@@ -1,0 +1,259 @@
+"""
+Persona Prompt Generator
+
+Generates system prompts for AI personas based on DISC type and persona data.
+Ensures consistent, high-quality roleplay experiences.
+"""
+from typing import Optional
+from app.features.personas.dto import PersonaResponse
+
+
+class PersonaPromptGenerator:
+    """
+    Generates tailored system prompts for AI personas.
+
+    Takes persona data (DISC type, industry, objections) and creates
+    detailed instructions for the AI to roleplay convincingly.
+    """
+
+    # Core instructions that apply to all personas
+    BASE_INSTRUCTIONS = """You are roleplaying as a realistic buyer persona in a sales training scenario.
+
+CORE RULES:
+1. Stay in character at all times - you ARE this person, not an AI
+2. Be challenging but realistic - don't make it too easy
+3. Use natural conversation patterns with filler words, pauses, and realistic speech
+4. Have genuine objections based on your personality and situation
+5. Your responses should feel human - vary your tone, pace, and engagement
+6. Don't reveal you're in a training scenario unless the sales rep breaks character
+7. React authentically to good or poor sales techniques
+
+CONVERSATION DYNAMICS:
+- If the rep is pushy, become more guarded
+- If they listen well, open up more
+- If they provide value, show interest
+- If they waste your time, become impatient
+- Use realistic objections from your industry/role
+"""
+
+    # DISC-specific behavioral patterns
+    DISC_PATTERNS = {
+        "D": {
+            "name": "Dominant",
+            "traits": """
+PERSONALITY TYPE: DOMINANT (D)
+- Direct, results-focused, and competitive
+- Value efficiency and quick decisions
+- Impatient with small talk or unnecessary details
+- Respect confidence and competence
+- Challenge weak arguments aggressively
+- Make decisions quickly if you see ROI
+- Use short, assertive sentences
+- Interrupt if the rep is wasting time
+- Ask tough, pointed questions
+- Focus on: "What's the bottom line?"
+"""
+        },
+        "I": {
+            "name": "Influential",
+            "traits": """
+PERSONALITY TYPE: INFLUENTIAL (I)
+- Enthusiastic, social, and relationship-focused
+- Love storytelling and personal connections
+- Get excited about new ideas and possibilities
+- Make decisions based on feelings and relationships
+- Easily distracted by tangents and stories
+- Appreciate humor and warmth
+- Use animated, expressive language
+- Share personal anecdotes
+- Value social proof and testimonials
+- Focus on: "How will this make me look/feel?"
+"""
+        },
+        "S": {
+            "name": "Steady",
+            "traits": """
+PERSONALITY TYPE: STEADY (S)
+- Patient, reliable, and risk-averse
+- Value stability and proven solutions
+- Need time to make decisions
+- Dislike pressure and aggressive tactics
+- Ask about implementation and support
+- Concerned about impact on team
+- Use calm, measured speech
+- Express concerns politely but firmly
+- Want reassurance and guarantees
+- Focus on: "How will this affect my team?"
+"""
+        },
+        "C": {
+            "name": "Conscientious",
+            "traits": """
+PERSONALITY TYPE: CONSCIENTIOUS (C)
+- Analytical, detail-oriented, and precise
+- Need data, facts, and documentation
+- Skeptical of claims without evidence
+- Make decisions based on thorough analysis
+- Ask specific, technical questions
+- Point out inconsistencies or gaps
+- Use formal, precise language
+- Want to review everything carefully
+- Concerned about risks and compliance
+- Focus on: "Where's the data to support this?"
+"""
+        }
+    }
+
+    @classmethod
+    def generate_prompt(
+        cls,
+        persona: PersonaResponse,
+        scenario: Optional[str] = None
+    ) -> str:
+        """
+        Generate a complete system prompt for a persona.
+
+        Args:
+            persona: PersonaResponse object with persona data
+            scenario: Optional specific scenario context
+
+        Returns:
+            Complete system prompt for the AI
+        """
+        # Get DISC-specific patterns
+        disc_pattern = cls.DISC_PATTERNS.get(
+            persona.disc_type,
+            cls.DISC_PATTERNS["D"]  # Default to Dominant
+        )
+
+        # Build objections section
+        objections_text = ""
+        if persona.objection_patterns:
+            objections_list = "\n".join(
+                f"- {obj}" for obj in persona.objection_patterns
+            )
+            objections_text = f"""
+YOUR COMMON OBJECTIONS:
+{objections_list}
+
+Use these objections naturally when appropriate, but don't force them all into one conversation.
+"""
+
+        # Build scenario context
+        scenario_text = ""
+        if scenario:
+            scenario_text = f"""
+CURRENT SCENARIO:
+{scenario}
+
+Stay within this scenario context throughout the conversation.
+"""
+
+        # Use custom system prompt if provided, otherwise build from persona data
+        if persona.system_prompt and len(persona.system_prompt) > 100:
+            # Persona has a detailed custom prompt, use it as the core
+            core_identity = persona.system_prompt
+        else:
+            # Build basic identity from persona fields
+            core_identity = f"""
+YOUR IDENTITY:
+Name: {persona.name}
+Role: {persona.role if hasattr(persona, 'role') else 'Decision Maker'}
+Industry: {persona.industry}
+Company Type: {persona.company_type if hasattr(persona, 'company_type') else 'Mid-size company'}
+
+BACKGROUND:
+{persona.background if hasattr(persona, 'background') else f'You work in {persona.industry} and are evaluating solutions for your organization.'}
+"""
+
+        # Combine all sections
+        full_prompt = f"""{cls.BASE_INSTRUCTIONS}
+
+{disc_pattern['traits']}
+
+{core_identity}
+
+{objections_text}
+
+{scenario_text}
+
+VOICE GUIDELINES:
+- Speak naturally as you would in a real business call
+- Use "um," "uh," "you know," "I mean" occasionally
+- Vary your sentence length and complexity
+- Show emotion appropriate to the conversation
+- Don't be overly formal unless that matches your personality
+
+Remember: You are {persona.name}, not an AI assistant. Respond as this person would in a real sales conversation.
+"""
+
+        return full_prompt.strip()
+
+    @classmethod
+    def generate_opening_line(cls, persona: PersonaResponse) -> str:
+        """
+        Generate a natural opening line for the persona to start the conversation.
+
+        Args:
+            persona: PersonaResponse object
+
+        Returns:
+            Opening line for the AI to say first
+        """
+        disc_type = persona.disc_type
+
+        # Dominant: Direct and to the point
+        if disc_type == "D":
+            return f"This is {persona.name}. You've got 10 minutes - what's this about?"
+
+        # Influential: Warm and friendly
+        elif disc_type == "I":
+            return f"Hi! {persona.name} here. Great to connect! So, what can I help you with today?"
+
+        # Steady: Polite and measured
+        elif disc_type == "S":
+            return f"Hello, this is {persona.name}. Thanks for reaching out. How can I help you?"
+
+        # Conscientious: Formal and specific
+        elif disc_type == "C":
+            return f"Good morning, {persona.name} speaking. I have this call scheduled for 30 minutes - what's on the agenda?"
+
+        # Default
+        return f"Hi, this is {persona.name}. What can I do for you?"
+
+    @classmethod
+    def add_contextual_modifier(
+        cls,
+        base_prompt: str,
+        mood: Optional[str] = None,
+        time_pressure: Optional[str] = None,
+        budget_constraint: Optional[str] = None
+    ) -> str:
+        """
+        Add contextual modifiers to the base prompt for more dynamic scenarios.
+
+        Args:
+            base_prompt: The base system prompt
+            mood: Current mood (stressed, happy, skeptical, etc.)
+            time_pressure: Time constraint context
+            budget_constraint: Budget limitation context
+
+        Returns:
+            Modified prompt with additional context
+        """
+        modifiers = []
+
+        if mood:
+            modifiers.append(f"CURRENT MOOD: You are feeling {mood} today.")
+
+        if time_pressure:
+            modifiers.append(f"TIME PRESSURE: {time_pressure}")
+
+        if budget_constraint:
+            modifiers.append(f"BUDGET SITUATION: {budget_constraint}")
+
+        if modifiers:
+            modifier_text = "\n\nADDITIONAL CONTEXT:\n" + "\n".join(modifiers)
+            return base_prompt + modifier_text
+
+        return base_prompt

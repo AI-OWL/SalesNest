@@ -1,9 +1,15 @@
 """
 Database Connection - Supabase Client
 """
-from supabase import create_client, Client
-from app.config import settings
 from typing import Optional
+
+from supabase import Client, create_client
+
+from app.config import settings
+from app.utils.httpx_compat import ensure_proxy_keyword_support
+
+# Ensure httpx works even if an older version is installed globally
+ensure_proxy_keyword_support()
 
 # Client for user-level operations (uses anon key with RLS)
 supabase: Client = create_client(

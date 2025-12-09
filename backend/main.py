@@ -1,6 +1,10 @@
 """
 SalesNest FastAPI Application Entry Point
 """
+# IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
+from app.utils.httpx_compat import ensure_proxy_keyword_support
+ensure_proxy_keyword_support()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

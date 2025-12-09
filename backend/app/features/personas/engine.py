@@ -1,9 +1,18 @@
 """
 Personas Business Logic
 """
-from typing import List, Optional
-from .dto import PersonaCreate, PersonaResponse, PersonaUpdate
+from typing import List, Optional, Union
+import httpx
+from .dto import (
+    PersonaCreate,
+    PersonaResponse,
+    PersonaUpdate,
+    PersonaResearchRequest,
+    PersonaResearchResponse,
+    PersonaResearchErrorResponse
+)
 from .data import PersonaData
+from app.ai.perplexity_provider import PerplexityProvider
 
 
 class PersonaEngine:
@@ -112,3 +121,64 @@ class PersonaEngine:
             return None
 
         return random.choice(personas)
+
+    async def research_persona(
+        self,
+        request: PersonaResearchRequest
+    ) -> Union[PersonaResearchResponse, PersonaResearchErrorResponse]:
+        """
+        Research a person using Perplexity AI and return structured persona data
+
+        Args:
+            request: PersonaResearchRequest with the person's name
+
+        Returns:
+            PersonaResearchResponse with persona data, or PersonaResearchErrorResponse if insufficient data
+        """
+        try:
+            # Initialize Perplexity provider
+            provider = PerplexityProvider()
+
+            # Call Perplexity API
+            response = await provider.research_person(request.name)
+
+            # Extract and parse JSON from response
+            persona_data = provider.extract_persona_json(response)
+
+            if not persona_data:
+                return PersonaResearchErrorResponse(
+                    error="PARSE_ERROR",
+                    message="Failed to parse response from Perplexity API"
+                )
+
+            # Check if response indicates insufficient data
+            if "error" in persona_data and persona_data["error"] == "INSUFFICIENT_PUBLIC_DATA":
+                return PersonaResearchErrorResponse(
+                    error="INSUFFICIENT_PUBLIC_DATA",
+                    message=persona_data.get("message", "Could not build a reliable persona for this name from public web sources.")
+                )
+
+            # Validate and return the research response
+            try:
+                return PersonaResearchResponse(**persona_data)
+            except Exception as e:
+                return PersonaResearchErrorResponse(
+                    error="VALIDATION_ERROR",
+                    message=f"Response did not match expected schema: {str(e)}"
+                )
+
+        except httpx.HTTPStatusError as e:
+            return PersonaResearchErrorResponse(
+                error="API_ERROR",
+                message=f"Perplexity API error: {e.response.status_code} - {e.response.text}"
+            )
+        except ValueError as e:
+            return PersonaResearchErrorResponse(
+                error="CONFIGURATION_ERROR",
+                message=str(e)
+            )
+        except Exception as e:
+            return PersonaResearchErrorResponse(
+                error="UNKNOWN_ERROR",
+                message=f"An unexpected error occurred: {str(e)}"
+            )

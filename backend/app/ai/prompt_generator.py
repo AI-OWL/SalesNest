@@ -257,3 +257,38 @@ Remember: You are {persona.name}, not an AI assistant. Respond as this person wo
             return base_prompt + modifier_text
 
         return base_prompt
+
+    @classmethod
+    def generate_research_prompt(cls, name: str) -> str:
+        """
+        Generate a research prompt for Perplexity AI to gather persona information.
+
+        Args:
+            name: Full name of the person to research
+
+        Returns:
+            Formatted research prompt for Perplexity API
+        """
+        return f'''Research the person named "{name}" using only publicly available web information.
+
+Create a persona JSON object with this exact schema and return ONLY valid JSON:
+
+{{
+  "full_name": "",
+  "headline_or_title": "",
+  "current_roles": [""],
+  "past_roles": [""],
+  "education": [""],
+  "skills": [""],
+  "notable_public_projects": [""],
+  "public_profiles": [
+    {{ "type": "", "url": "" }}
+  ],
+  "disclaimer": ""
+}}
+
+If you cannot find sufficient public information, return:
+{{
+  "error": "INSUFFICIENT_PUBLIC_DATA",
+  "message": "Could not build a reliable persona for this name from public web sources."
+}}'''

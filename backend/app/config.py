@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
+    PERPLEXITY_API_KEY: str = ""
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"

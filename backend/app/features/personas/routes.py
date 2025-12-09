@@ -2,9 +2,16 @@
 Personas API Routes
 """
 from fastapi import APIRouter, HTTPException, Query, Depends
-from typing import List, Optional
+from typing import List, Optional, Union
 
-from .dto import PersonaCreate, PersonaResponse, PersonaUpdate
+from .dto import (
+    PersonaCreate,
+    PersonaResponse,
+    PersonaUpdate,
+    PersonaResearchRequest,
+    PersonaResearchResponse,
+    PersonaResearchErrorResponse
+)
 from .engine import PersonaEngine
 from app.features.auth.routes import get_current_user
 
@@ -106,3 +113,35 @@ async def delete_persona(
         raise HTTPException(status_code=404, detail="Persona not found")
 
     return {"message": "Persona deleted successfully", "hard_delete": hard_delete}
+
+
+"""
+Frontend → POST /api/personas/research with {"name": "..."}
+Backend → PersonaEngine.research_persona()
+Engine → PerplexityProvider.research_person()
+Provider → PersonaPromptGenerator.generate_research_prompt() ← Now using prompt generator!
+Provider → Calls Perplexity API with the generated prompt
+Response → Parsed and returned to frontend
+"""
+
+@router.post("/research")
+async def research_persona(
+    request: PersonaResearchRequest,
+    user=Depends(get_current_user)  # Requires authentication
+):
+    """
+    Research a person using Perplexity AI web scraping
+    
+    This endpoint uses Perplexity's research model to gather publicly available
+    information about a person and return structured persona data.
+    
+    Returns:
+        - 200 OK with PersonaResearchResponse on success
+        - 200 OK with PersonaResearchErrorResponse if insufficient data or error occurs
+    """
+    engine = PersonaEngine()
+    result = await engine.research_persona(request)
+    
+    # Return the result (either success or error response)
+    # FastAPI will serialize the Pydantic model automatically
+    return result

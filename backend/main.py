@@ -9,6 +9,8 @@ from app.features.auth import routes as auth_routes
 from app.features.personas import routes as persona_routes
 from app.features.training import routes as training_routes
 from app.features.scoring import routes as scoring_routes
+from app.features.hubspot_integration.routes import router as hubspot_router
+
 
 app = FastAPI(
     title="SalesNest API",
@@ -47,3 +49,4 @@ app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
+app.include_router(hubspot_router, prefix="/hubspot", tags=["HubSpot"])

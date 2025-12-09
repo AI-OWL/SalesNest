@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
 
+    #HUBSPOT
+    HUBSPOT_API_KEY: str 
+
+
     class Config:
         env_file = ".env"
         case_sensitive = True

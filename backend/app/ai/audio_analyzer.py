@@ -116,7 +116,7 @@ Respond in JSON format only:
         try:
             # Call GPT-4o with audio input
             response = self.client.chat.completions.create(
-                model="gpt-4o-audio-preview",
+                model="gpt-4o-mini-audio-preview-2024-12-17",
                 modalities=["text"],
                 messages=[
                     {

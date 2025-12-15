@@ -257,14 +257,19 @@ export async function startResearch(
 ): Promise<void> {
   const { token, tier = 'standard', onProgress, onComplete, onError } = options
 
+  console.log('[API] Starting research fetch for lead:', leadId)
+
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/research`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
     },
     body: JSON.stringify({ tier }),
   })
+
+  console.log('[API] Response status:', response.status, 'ok:', response.ok)
 
   if (!response.ok) {
     const error = 'Failed to start research'
@@ -273,23 +278,32 @@ export async function startResearch(
   }
 
   // Read SSE stream
+  console.log('[API] Response body:', response.body)
   const reader = response.body?.getReader()
   if (!reader) {
     const error = 'No response body'
+    console.error('[API] No response body!')
     onError?.(error)
     throw new Error(error)
   }
 
+  console.log('[API] Got reader, starting to read stream')
   const decoder = new TextDecoder()
   let buffer = ''
 
   try {
     while (true) {
+      console.log('[API] Waiting for next chunk...')
       const { done, value } = await reader.read()
+      console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
 
-      if (done) break
+      if (done) {
+        console.log('[API] Stream done')
+        break
+      }
 
       buffer += decoder.decode(value, { stream: true })
+      console.log('[API] Buffer now:', buffer.substring(0, 200))
 
       // Process complete SSE messages
       const lines = buffer.split('\n')
@@ -298,7 +312,15 @@ export async function startResearch(
       for (const line of lines) {
         if (line.startsWith('data: ')) {
           try {
-            const data = JSON.parse(line.slice(6)) as ResearchProgressEvent
+            const rawData = JSON.parse(line.slice(6))
+            // Backend sends event_type, frontend expects type - normalize it
+            const data: ResearchProgressEvent = {
+              type: rawData.event_type || rawData.type,
+              agent: rawData.agent_name || rawData.agent,
+              message: rawData.message,
+              data: rawData.data,
+              timestamp: rawData.timestamp,
+            }
             console.log('SSE event received:', data.type, data.message)
 
             // Call appropriate callback

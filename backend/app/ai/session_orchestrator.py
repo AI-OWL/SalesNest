@@ -14,7 +14,7 @@ from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
 from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
-from app.database import get_supabase_admin
+from app.database import get_db_session
 
 
 class TranscriptEntry:
@@ -24,11 +24,13 @@ class TranscriptEntry:
         self,
         role: str,  # "user" or "assistant"
         content: str,
-        timestamp: Optional[datetime] = None
+        timestamp: Optional[datetime] = None,
+        saved: bool = False
     ):
         self.role = role
         self.content = content
         self.timestamp = timestamp or datetime.now()
+        self.saved = saved  # Track if this entry has been saved to DB
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -83,9 +85,6 @@ class SessionOrchestrator:
         self.transcript: List[TranscriptEntry] = []
         self.current_user_text = ""
         self.current_assistant_text = ""
-
-        # Database
-        self.db = get_supabase_admin()
 
         # Storage for audio files
         self.storage = StorageEngine()
@@ -238,6 +237,7 @@ class SessionOrchestrator:
         Save accumulated user audio chunks to storage.
 
         Combines all PCM chunks into a single WAV file.
+        Audio path is stored in session_metadata for later retrieval by grading.
         """
         if not self.user_audio_chunks:
             print(f"[Session {self.session_id}] No audio chunks to save")
@@ -253,11 +253,20 @@ class SessionOrchestrator:
             if self.audio_url:
                 print(f"[Session {self.session_id}] Saved user audio: {self.audio_url}")
 
-                # Update session with audio URL
-                self.db.table("training_sessions").update({
-                    "audio_url": self.audio_url,
-                    "updated_at": datetime.now().isoformat()
-                }).eq("id", str(self.session_id)).execute()
+                # Update session metadata with audio URL using SQLAlchemy
+                from app.models import TrainingSession
+                with get_db_session() as db:
+                    session = db.query(TrainingSession).filter(
+                        TrainingSession.id == self.session_id
+                    ).first()
+
+                    if session:
+                        # Store audio_url in session_metadata
+                        metadata = session.session_metadata or {}
+                        metadata["audio_url"] = self.audio_url
+                        metadata["audio_chunks_count"] = len(self.user_audio_chunks)
+                        session.session_metadata = metadata
+                        session.updated_at = datetime.now()
             else:
                 print(f"[Session {self.session_id}] No audio data to save")
 
@@ -302,24 +311,40 @@ class SessionOrchestrator:
 
     async def _save_transcript(self) -> None:
         """
-        Save current transcript to database.
+        Save unsaved transcript entries to database.
+
+        Each TranscriptEntry becomes a row in session_transcripts with:
+        - speaker: "user" or "ai"
+        - message: the content text
+        - timestamp: when it was spoken
         """
         if not self.transcript:
             return
 
         try:
-            # Format transcript as JSON
-            transcript_data = [entry.to_dict() for entry in self.transcript]
+            from app.models import SessionTranscript
 
-            # Upsert to session_transcripts table
-            self.db.table("session_transcripts").upsert({
-                "session_id": str(self.session_id),
-                "transcript": transcript_data,
-                "user_word_count": self.user_word_count,
-                "assistant_word_count": self.assistant_word_count,
-                "turn_count": self.turn_count,
-                "updated_at": datetime.now().isoformat()
-            }).execute()
+            # Only save entries that haven't been saved yet
+            unsaved_entries = [e for e in self.transcript if not e.saved]
+
+            if not unsaved_entries:
+                return
+
+            with get_db_session() as db:
+                for entry in unsaved_entries:
+                    # Map role to speaker format expected by model
+                    speaker = "user" if entry.role == "user" else "ai"
+
+                    new_row = SessionTranscript(
+                        session_id=self.session_id,
+                        speaker=speaker,
+                        message=entry.content,
+                        timestamp=entry.timestamp
+                    )
+                    db.add(new_row)
+                    entry.saved = True
+
+            print(f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries")
 
         except Exception as e:
             print(f"Error saving transcript: {e}")
@@ -337,23 +362,24 @@ class SessionOrchestrator:
             duration_seconds: Optional session duration
         """
         try:
-            update_data = {
-                "status": status,
-                "updated_at": datetime.now().isoformat()
-            }
+            from app.models import TrainingSession
+            with get_db_session() as db:
+                session = db.query(TrainingSession).filter(
+                    TrainingSession.id == self.session_id
+                ).first()
 
-            if status == "in_progress" and self.start_time:
-                update_data["started_at"] = self.start_time.isoformat()
+                if session:
+                    session.status = status
+                    session.updated_at = datetime.now()
 
-            if status in ["completed", "abandoned"] and self.end_time:
-                update_data["completed_at"] = self.end_time.isoformat()
+                    if status == "in_progress" and self.start_time:
+                        session.started_at = self.start_time
 
-            if duration_seconds is not None:
-                update_data["duration_seconds"] = int(duration_seconds)
+                    if status in ["completed", "abandoned"] and self.end_time:
+                        session.completed_at = self.end_time
 
-            self.db.table("training_sessions").update(
-                update_data
-            ).eq("id", str(self.session_id)).execute()
+                    if duration_seconds is not None:
+                        session.duration_seconds = int(duration_seconds)
 
         except Exception as e:
             print(f"Error updating session status: {e}")

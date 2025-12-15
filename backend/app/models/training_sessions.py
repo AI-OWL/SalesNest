@@ -16,6 +16,7 @@ class TrainingSession(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
     persona_id = Column(UUID(as_uuid=True), ForeignKey("personas.id"), nullable=False)
+    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True)
     session_type = Column(String, nullable=False, default="voice")  # voice, text
     status = Column(String, nullable=False, default="in_progress")  # in_progress, completed, abandoned
     started_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
@@ -28,5 +29,6 @@ class TrainingSession(Base):
     # Relationships
     user = relationship("Profile", back_populates="training_sessions")
     persona = relationship("Persona", back_populates="training_sessions")
+    lead = relationship("Lead", back_populates="training_sessions")
     transcripts = relationship("SessionTranscript", back_populates="session", cascade="all, delete-orphan")
     scores = relationship("SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan")

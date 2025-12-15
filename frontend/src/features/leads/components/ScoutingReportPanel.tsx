@@ -7,6 +7,7 @@
  */
 
 import { Lead, ScoutingReport } from '@/types'
+import { PracticeGrade } from '@/features/training/api'
 
 type DISCType = 'D' | 'I' | 'S' | 'C'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -35,6 +36,11 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  Trophy,
+  Mic,
+  Timer,
+  BarChart2,
+  CheckCircle2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -52,6 +58,7 @@ interface ScoutingReportPanelProps {
   error: string | null
   isCallActive: boolean
   researchProgress?: ResearchProgress
+  practiceGrades?: PracticeGrade[]
   onClose: () => void
   onStartResearch: () => void
   onStartCall: () => void
@@ -102,6 +109,36 @@ const discStyles: Record<DISCType, { bg: string; text: string; label: string; de
   },
 }
 
+// Helper functions for practice grades
+function getScoreColor(score: number): string {
+  if (score >= 80) return 'text-green-500'
+  if (score >= 60) return 'text-amber-500'
+  return 'text-red-500'
+}
+
+function getScoreLabel(score: number): string {
+  if (score >= 90) return 'Excellent'
+  if (score >= 80) return 'Great'
+  if (score >= 70) return 'Good'
+  if (score >= 60) return 'Fair'
+  return 'Needs Work'
+}
+
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${mins}:${secs.toString().padStart(2, '0')}`
+}
+
+function formatDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 export function ScoutingReportPanel({
   lead,
   report,
@@ -109,6 +146,7 @@ export function ScoutingReportPanel({
   error,
   isCallActive,
   researchProgress,
+  practiceGrades = [],
   onClose,
   onStartResearch,
   onStartCall,
@@ -276,11 +314,19 @@ export function ScoutingReportPanel({
 
             {/* Tabbed Content */}
             <Tabs defaultValue="summary" className="w-full">
-              <TabsList className="w-full grid grid-cols-4">
+              <TabsList className="w-full grid grid-cols-5">
                 <TabsTrigger value="summary">Summary</TabsTrigger>
-                <TabsTrigger value="personality">Personality</TabsTrigger>
+                <TabsTrigger value="personality">Persona</TabsTrigger>
                 <TabsTrigger value="background">Background</TabsTrigger>
-                <TabsTrigger value="conversation">Talk Points</TabsTrigger>
+                <TabsTrigger value="conversation">Tips</TabsTrigger>
+                <TabsTrigger value="practice" className="gap-1">
+                  Practice
+                  {practiceGrades.length > 0 && (
+                    <Badge variant="secondary" size="sm" className="ml-1 px-1 text-[10px]">
+                      {practiceGrades.length}
+                    </Badge>
+                  )}
+                </TabsTrigger>
               </TabsList>
 
               {/* Executive Summary Tab */}
@@ -571,6 +617,122 @@ export function ScoutingReportPanel({
                       </ul>
                     </CardContent>
                   </Card>
+                )}
+              </TabsContent>
+
+              {/* Practice Grades Tab */}
+              <TabsContent value="practice" className="space-y-4 mt-4">
+                {practiceGrades.length === 0 ? (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Trophy className="w-8 h-8 text-primary" />
+                      </div>
+                      <h3 className="font-semibold text-foreground mb-2">No Practice Sessions Yet</h3>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Start a practice call to get AI-powered feedback on your sales skills.
+                      </p>
+                      <Button variant="gradient" onClick={onStartCall} className="gap-2">
+                        <Phone className="w-4 h-4" />
+                        Start Practice Call
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <>
+                    {/* Best Score Summary */}
+                    {practiceGrades.length > 0 && (
+                      <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-xs text-muted-foreground mb-1">Best Overall Score</p>
+                              <div className="flex items-baseline gap-2">
+                                <span className={cn(
+                                  'text-3xl font-bold',
+                                  getScoreColor(Math.max(...practiceGrades.map(g => g.scores.overall)))
+                                )}>
+                                  {Math.max(...practiceGrades.map(g => g.scores.overall))}
+                                </span>
+                                <span className="text-lg text-muted-foreground">/100</span>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-xs text-muted-foreground">Sessions</p>
+                              <p className="text-2xl font-bold text-foreground">{practiceGrades.length}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {/* Practice Session List */}
+                    <div className="space-y-3">
+                      {practiceGrades.map((grade, idx) => (
+                        <Card key={grade.session_id}>
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between mb-3">
+                              <div>
+                                <p className="font-medium text-foreground">{grade.persona_name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {formatDate(grade.completed_at)} • {formatDuration(grade.duration_seconds)}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <span className={cn(
+                                  'text-2xl font-bold',
+                                  getScoreColor(grade.scores.overall)
+                                )}>
+                                  {grade.scores.overall}
+                                </span>
+                                <p className="text-xs text-muted-foreground">
+                                  {getScoreLabel(grade.scores.overall)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Score Breakdown */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="flex items-center gap-2">
+                                <Mic className="w-3 h-3 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">Tonality</span>
+                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.tonality))}>
+                                  {grade.scores.tonality}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Timer className="w-3 h-3 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">Pacing</span>
+                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.pacing))}>
+                                  {grade.scores.pacing}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <MessageSquare className="w-3 h-3 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">Objections</span>
+                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.objection_handling))}>
+                                  {grade.scores.objection_handling}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <BarChart2 className="w-3 h-3 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">Talk/Listen</span>
+                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.talk_listen_ratio))}>
+                                  {grade.scores.talk_listen_ratio}
+                                </span>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+
+                    {/* Practice More CTA */}
+                    <Button variant="outline" onClick={onStartCall} className="w-full gap-2">
+                      <Phone className="w-4 h-4" />
+                      Practice Again
+                    </Button>
+                  </>
                 )}
               </TabsContent>
             </Tabs>

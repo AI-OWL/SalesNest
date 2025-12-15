@@ -72,6 +72,7 @@ class TrainingData:
                 new_session = TrainingSession(
                     user_id=session.user_id,
                     persona_id=session.persona_id,
+                    lead_id=session.lead_id,  # Link to lead for practice tracking
                     status="in_progress",
                     session_type="voice",
                     started_at=datetime.utcnow()
@@ -79,7 +80,7 @@ class TrainingData:
                 db.add(new_session)
                 db.flush()
 
-                print(f"[DEBUG] Created session with id: {new_session.id}")
+                print(f"[DEBUG] Created session with id: {new_session.id}, lead_id: {session.lead_id}")
                 return self._model_to_response(new_session)
         except Exception as e:
             import traceback
@@ -139,24 +140,40 @@ class TrainingData:
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:
-        """Get transcript for a session"""
+        """
+        Get all transcript entries for a session.
+
+        Returns transcript in format expected by grading engine:
+        {
+            "transcript": [
+                {"role": "user", "content": "...", "timestamp": "..."},
+                {"role": "assistant", "content": "...", "timestamp": "..."},
+            ]
+        }
+        """
         try:
             from app.models import SessionTranscript
 
             with get_db_session() as db:
-                transcript = db.query(SessionTranscript).filter(
+                entries = db.query(SessionTranscript).filter(
                     SessionTranscript.session_id == session_id
-                ).first()
+                ).order_by(SessionTranscript.timestamp.asc()).all()
 
-                if transcript:
+                if entries:
+                    # Convert to grading-compatible format
+                    transcript = []
+                    for entry in entries:
+                        role = "user" if entry.speaker == "user" else "assistant"
+                        transcript.append({
+                            "role": role,
+                            "content": entry.message,
+                            "timestamp": entry.timestamp.isoformat() if entry.timestamp else None
+                        })
+
                     return {
-                        "id": str(transcript.id),
-                        "session_id": str(transcript.session_id),
-                        "speaker": transcript.speaker,
-                        "message": transcript.message,
-                        "timestamp": transcript.timestamp.isoformat() if transcript.timestamp else None,
-                        "audio_url": transcript.audio_url,
-                        "metadata": transcript.metadata
+                        "session_id": session_id,
+                        "transcript": transcript,
+                        "entry_count": len(entries)
                     }
                 return None
         except Exception as e:

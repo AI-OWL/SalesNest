@@ -12,6 +12,7 @@ class TrainingSessionCreate(BaseModel):
     user_id: str
     persona_id: str
     session_type: str = Field(..., pattern="^(voice|text)$")
+    lead_id: Optional[str] = None  # Optional lead ID for practice sessions
 
 
 class TrainingSessionResponse(BaseModel):

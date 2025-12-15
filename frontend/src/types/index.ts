@@ -56,10 +56,35 @@ export interface SessionScores {
   overall: number
 }
 
+export interface DetailedSessionScore {
+  session_id: string
+  scores: SessionScores
+  strengths: string[]
+  improvements: string[]
+  next_steps: string[]
+  metrics: Record<string, unknown>
+}
+
+export interface PracticeGrade {
+  id: string
+  session_id: string
+  lead_id: string
+  lead_name: string
+  persona_id: string
+  persona_name: string
+  scores: SessionScores
+  strengths: string[]
+  improvements: string[]
+  next_steps: string[]
+  duration_seconds: number
+  completed_at: string
+}
+
 export interface CreateTrainingSessionInput {
   user_id: string
   persona_id: string
   session_type: 'voice' | 'text'
+  lead_id?: string
 }
 
 // User Types

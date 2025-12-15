@@ -25,3 +25,15 @@ class SessionScoreResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PracticeGradeResponse(BaseModel):
+    """Practice grade for display in lead's practice tab"""
+    session_id: str
+    persona_name: str
+    scores: ScoreBreakdown
+    completed_at: str
+    duration_seconds: int
+
+    class Config:
+        from_attributes = True

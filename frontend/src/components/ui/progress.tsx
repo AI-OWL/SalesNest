@@ -26,20 +26,18 @@ const Progress = React.forwardRef<
     >
       <ProgressPrimitive.Indicator
         className={cn(
-          "h-full w-full flex-1 rounded-full transition-all duration-500 ease-out",
+          "h-full rounded-full transition-all duration-300 ease-out",
           {
             "bg-primary": variant === "default",
             "bg-success": variant === "success",
             "bg-warning": variant === "warning",
             "bg-xp": variant === "xp",
             "bg-gradient-primary": variant === "gradient",
-          },
-          animated && "animate-xp-fill"
+          }
         )}
         style={{
-          transform: `translateX(-${100 - (value || 0)}%)`,
-          "--xp-progress": `${value || 0}%`
-        } as React.CSSProperties}
+          width: `${value || 0}%`,
+        }}
       />
     </ProgressPrimitive.Root>
     {showValue && (

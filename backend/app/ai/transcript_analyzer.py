@@ -111,7 +111,7 @@ Analyze this sales conversation and provide scores."""
         try:
             # Call OpenAI for analysis
             response = self.client.chat.completions.create(
-                model="gpt-4",
+                model="gpt-5-mini-2025-08-07",
                 messages=[
                     {"role": "system", "content": self.SCORING_PROMPT},
                     {"role": "user", "content": analysis_prompt}

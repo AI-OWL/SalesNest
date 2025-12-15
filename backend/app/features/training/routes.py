@@ -218,10 +218,14 @@ async def voice_training_websocket(
                 })
             except Exception as e:
                 print(f"Error processing message: {e}")
-                await websocket.send_json({
-                    "type": "error",
-                    "message": str(e)
-                })
+                try:
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": str(e)
+                    })
+                except:
+                    # Client already disconnected, ignore
+                    pass
 
     except Exception as e:
         import traceback

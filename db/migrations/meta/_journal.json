@@ -8,6 +8,13 @@
       "when": 1765776199321,
       "tag": "0000_demonic_dazzler",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1765809596226,
+      "tag": "0001_wakeful_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

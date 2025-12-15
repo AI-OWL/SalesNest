@@ -1,11 +1,14 @@
 """
 Scoring API Routes
 """
+from typing import List
 from fastapi import APIRouter, HTTPException, Depends
 from app.features.auth.routes import get_current_user
 from app.config import settings
+from app.database import get_db_session
+from app.models import TrainingSession, SessionScore, Persona
 from .engine import ScoringEngine
-from .dto import SessionScoreResponse
+from .dto import SessionScoreResponse, PracticeGradeResponse
 
 router = APIRouter()
 
@@ -59,3 +62,50 @@ async def get_session_scores(
         )
 
     return scores
+
+
+@router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
+async def get_lead_practice_grades(
+    lead_id: str,
+    current_user=Depends(get_current_user)
+):
+    """
+    Get all practice grades for a specific lead.
+
+    Returns completed sessions with scores, sorted by most recent first.
+    """
+    try:
+        from sqlalchemy.orm import joinedload
+
+        with get_db_session() as db:
+            # Get completed sessions for this lead that have scores
+            sessions = db.query(TrainingSession).options(
+                joinedload(TrainingSession.persona),
+                joinedload(TrainingSession.scores)
+            ).filter(
+                TrainingSession.lead_id == lead_id,
+                TrainingSession.status == "completed"
+            ).order_by(TrainingSession.completed_at.desc()).all()
+
+            grades = []
+            for session in sessions:
+                if session.scores:
+                    grades.append(PracticeGradeResponse(
+                        session_id=str(session.id),
+                        persona_name=session.persona.name if session.persona else "Unknown",
+                        scores={
+                            "tonality": int(session.scores.tonality_score or 0),
+                            "pacing": int(session.scores.pacing_score or 0),
+                            "objection_handling": int(session.scores.objection_handling_score or 0),
+                            "talk_listen_ratio": int(session.scores.talk_listen_ratio or 0),
+                            "overall": int(session.scores.overall_score or 0),
+                        },
+                        completed_at=session.completed_at.isoformat() if session.completed_at else "",
+                        duration_seconds=session.duration_seconds or 0
+                    ))
+
+            return grades
+
+    except Exception as e:
+        print(f"Error fetching practice grades: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch practice grades")

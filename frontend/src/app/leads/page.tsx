@@ -3,7 +3,8 @@
 /**
  * Leads Management Page
  *
- * Gmail-style leads table with right-side panel for scouting reports and calls
+ * Gmail-style leads table with right-side panel for scouting reports
+ * and floating draggable window for voice calls
  */
 
 import { useEffect, useCallback } from 'react'
@@ -13,34 +14,59 @@ import {
   LeadsTable,
   ScoutingReportPanel,
   CSVImportModal,
-  CallInterface,
+  PersonaSelector,
+  FloatingCallWindow,
+  GradingResultsModal,
 } from '@/features/leads/components'
 import { useLeadsStore } from '@/store/leadsStore'
+import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAuthStore } from '@/store/authStore'
-import { Lead } from '@/types'
+import { Lead, Persona } from '@/types'
 import { cn } from '@/lib/utils'
 
 export default function LeadsPage() {
-  const { getToken } = useAuthStore()
+  const { getToken, user } = useAuthStore()
 
   const {
     selectedLead,
     scoutingReport,
+    practiceGrades,
     loadingReport,
     reportError,
     isPanelOpen,
     isCallActive,
     isImportModalOpen,
+    isPersonaSelectorOpen,
+    callSession,
+    grading,
     researchProgress,
     selectLead,
-    fetchScoutingReport,
     runResearch,
     importLeads,
     closePanel,
-    startCall,
-    endCall,
+    openPersonaSelector,
+    closePersonaSelector,
+    startCallWithPersona,
+    endCallAndGrade,
+    closeGradingModal,
+    retryGrading,
     closeImportModal,
   } = useLeadsStore()
+
+  const { connect } = useVoiceSessionStore()
+
+  // Connect to WebSocket when session is created
+  useEffect(() => {
+    const connectToSession = async () => {
+      if (callSession.sessionId && !callSession.isCreating) {
+        const token = await getToken()
+        if (token) {
+          connect(callSession.sessionId, token)
+        }
+      }
+    }
+    connectToSession()
+  }, [callSession.sessionId, callSession.isCreating, getToken, connect])
 
   // Handle lead click - open panel and fetch report
   const handleLeadClick = useCallback(async (lead: Lead) => {
@@ -50,36 +76,58 @@ export default function LeadsPage() {
     }
   }, [getToken, selectLead])
 
-  // Handle research start
+  // Handle research start from table
   const handleResearch = useCallback(async (lead: Lead) => {
-    // For now, just select the lead and open the panel
-    // The panel will show the "Start Research" button
     const token = await getToken()
     if (token) {
       selectLead(lead, token)
     }
-    // In a real implementation, this would trigger the research API
-    // and show progress in the panel
   }, [getToken, selectLead])
 
-  // Handle call start from table
+  // Handle call start from table - select lead and open persona selector
   const handleCall = useCallback(async (lead: Lead) => {
     const token = await getToken()
     if (token) {
-      selectLead(lead, token)
-      startCall()
+      await selectLead(lead, token)
+      openPersonaSelector()
     }
-  }, [getToken, selectLead, startCall])
+  }, [getToken, selectLead, openPersonaSelector])
 
-  // Handle start call from panel
+  // Handle start call from panel - open persona selector
   const handleStartCallFromPanel = useCallback(() => {
-    startCall()
-  }, [startCall])
+    openPersonaSelector()
+  }, [openPersonaSelector])
 
-  // Handle end call
-  const handleEndCall = useCallback(() => {
-    endCall()
-  }, [endCall])
+  // Handle persona selection - create session and start call
+  const handleSelectPersona = useCallback(async (persona: Persona) => {
+    if (!user?.id) return
+
+    const token = await getToken()
+    if (token) {
+      await startCallWithPersona(persona, user.id, token)
+    }
+  }, [user?.id, getToken, startCallWithPersona])
+
+  // Handle end call - triggers grading
+  const handleEndCall = useCallback(async () => {
+    const token = await getToken()
+    if (token) {
+      endCallAndGrade(token)
+    }
+  }, [getToken, endCallAndGrade])
+
+  // Handle close grading modal
+  const handleCloseGradingModal = useCallback(() => {
+    closeGradingModal()
+  }, [closeGradingModal])
+
+  // Handle retry grading
+  const handleRetryGrading = useCallback(async () => {
+    const token = await getToken()
+    if (token) {
+      retryGrading(token)
+    }
+  }, [getToken, retryGrading])
 
   // Handle close panel
   const handleClosePanel = useCallback(() => {
@@ -93,7 +141,6 @@ export default function LeadsPage() {
     const token = await getToken()
     if (!token) return
 
-    // Use the store's runResearch which handles SSE streaming
     await runResearch(selectedLead.id, token)
   }, [selectedLead, getToken, runResearch])
 
@@ -126,7 +173,7 @@ export default function LeadsPage() {
             </div>
           </div>
 
-          {/* Right Panel - Scouting Report / Call */}
+          {/* Right Panel - Scouting Report */}
           {isPanelOpen && selectedLead && (
             <>
               {/* Backdrop for mobile */}
@@ -135,97 +182,39 @@ export default function LeadsPage() {
                 onClick={handleClosePanel}
               />
 
-              {/* Panel */}
-              {isCallActive ? (
-                <div className="fixed top-0 right-0 h-full w-full md:w-[500px] lg:w-[600px] bg-background border-l border-border shadow-elevated z-50 flex flex-col">
-                  {/* Split view: Call on top, Report scrollable below */}
-                  <div className="flex-1 flex flex-col overflow-hidden">
-                    {/* Call Interface - Fixed height */}
-                    <div className="h-[400px] flex-shrink-0 border-b border-border">
-                      <CallInterface
-                        lead={selectedLead}
-                        report={scoutingReport}
-                        onEndCall={handleEndCall}
-                      />
-                    </div>
-
-                    {/* Scouting Report - Scrollable */}
-                    {scoutingReport && (
-                      <div className="flex-1 overflow-auto">
-                        <div className="p-4">
-                          <h3 className="font-semibold text-foreground mb-4">
-                            Quick Reference
-                          </h3>
-
-                          {/* Communication Tips */}
-                          {scoutingReport.communication_tips.length > 0 && (
-                            <div className="space-y-2 mb-4">
-                              <p className="text-sm font-medium text-muted-foreground">
-                                Communication Tips
-                              </p>
-                              <ul className="space-y-1">
-                                {scoutingReport.communication_tips.map((tip, idx) => (
-                                  <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                                    <span className="text-primary">•</span>
-                                    {tip}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Ice Breakers */}
-                          {scoutingReport.conversation.ice_breakers.length > 0 && (
-                            <div className="space-y-2 mb-4">
-                              <p className="text-sm font-medium text-muted-foreground">
-                                Ice Breakers
-                              </p>
-                              <ul className="space-y-1">
-                                {scoutingReport.conversation.ice_breakers.map((item, idx) => (
-                                  <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                                    <span className="text-success">•</span>
-                                    {item}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Topics to Avoid */}
-                          {scoutingReport.conversation.topics_to_avoid.length > 0 && (
-                            <div className="space-y-2">
-                              <p className="text-sm font-medium text-muted-foreground">
-                                Topics to Avoid
-                              </p>
-                              <ul className="space-y-1">
-                                {scoutingReport.conversation.topics_to_avoid.map((item, idx) => (
-                                  <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                                    <span className="text-destructive">•</span>
-                                    {item}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <ScoutingReportPanel
-                  lead={selectedLead}
-                  report={scoutingReport}
-                  loading={loadingReport}
-                  error={reportError}
-                  isCallActive={isCallActive}
-                  researchProgress={researchProgress}
-                  onClose={handleClosePanel}
-                  onStartResearch={handleStartResearch}
-                  onStartCall={handleStartCallFromPanel}
-                />
-              )}
+              {/* Scouting Report Panel - always visible when panel is open */}
+              <ScoutingReportPanel
+                lead={selectedLead}
+                report={scoutingReport}
+                loading={loadingReport}
+                error={reportError}
+                isCallActive={isCallActive}
+                researchProgress={researchProgress}
+                practiceGrades={practiceGrades}
+                onClose={handleClosePanel}
+                onStartResearch={handleStartResearch}
+                onStartCall={handleStartCallFromPanel}
+              />
             </>
+          )}
+
+          {/* Persona Selector Drawer */}
+          <PersonaSelector
+            isOpen={isPersonaSelectorOpen}
+            leadName={selectedLead?.full_name || ''}
+            onClose={closePersonaSelector}
+            onSelectPersona={handleSelectPersona}
+          />
+
+          {/* Floating Call Window */}
+          {isCallActive && selectedLead && callSession.persona && callSession.sessionId && (
+            <FloatingCallWindow
+              lead={selectedLead}
+              persona={callSession.persona}
+              report={scoutingReport}
+              sessionId={callSession.sessionId}
+              onClose={handleEndCall}
+            />
           )}
 
           {/* CSV Import Modal */}
@@ -233,6 +222,18 @@ export default function LeadsPage() {
             isOpen={isImportModalOpen}
             onClose={closeImportModal}
             onImport={handleImport}
+          />
+
+          {/* Grading Results Modal */}
+          <GradingResultsModal
+            isOpen={grading.isModalOpen}
+            isLoading={grading.isGrading}
+            error={grading.error}
+            scores={grading.scores}
+            personaName={callSession.persona?.name || 'AI Persona'}
+            leadName={selectedLead?.full_name || 'Lead'}
+            onClose={handleCloseGradingModal}
+            onRetry={handleRetryGrading}
           />
         </div>
       </AppShell>

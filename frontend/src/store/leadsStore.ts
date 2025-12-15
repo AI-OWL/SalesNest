@@ -10,6 +10,8 @@ import type {
   LeadCreate,
   ScoutingReport,
   EnrichmentStatus,
+  Persona,
+  DetailedSessionScore,
 } from '@/types'
 import {
   getLeads,
@@ -22,6 +24,7 @@ import {
   startResearch,
   type ResearchProgressEvent,
 } from '@/features/leads/api'
+import { createTrainingSession, scoreSession, getPracticeGrades, type PracticeGrade } from '@/features/training/api'
 
 interface LeadsFilters {
   search: string
@@ -43,11 +46,26 @@ interface ResearchProgress {
   progress: number // 0-100
 }
 
+interface CallSession {
+  sessionId: string | null
+  persona: Persona | null
+  isCreating: boolean
+  error: string | null
+}
+
+interface GradingState {
+  isGrading: boolean
+  isModalOpen: boolean
+  scores: DetailedSessionScore | null
+  error: string | null
+}
+
 interface LeadsState {
   // Data
   leads: Lead[]
   selectedLead: Lead | null
   scoutingReport: ScoutingReport | null
+  practiceGrades: PracticeGrade[]
   selectedLeadIds: string[]
 
   // Loading states
@@ -70,11 +88,19 @@ interface LeadsState {
   isPanelOpen: boolean
   isCallActive: boolean
   isImportModalOpen: boolean
+  isPersonaSelectorOpen: boolean
+
+  // Call session
+  callSession: CallSession
+
+  // Grading state
+  grading: GradingState
 
   // Actions
   fetchLeads: (token: string) => Promise<void>
   selectLead: (lead: Lead | null, token: string) => Promise<void>
   fetchScoutingReport: (leadId: string, token: string) => Promise<void>
+  fetchPracticeGrades: (leadId: string, token: string) => Promise<void>
   runResearch: (leadId: string, token: string) => Promise<void>
   createLead: (data: LeadCreate, token: string) => Promise<Lead>
   importLeads: (leads: LeadCreate[], token: string) => Promise<{ created: number; failed: number }>
@@ -88,8 +114,13 @@ interface LeadsState {
   setPerPage: (perPage: number) => void
   openPanel: () => void
   closePanel: () => void
-  startCall: () => void
+  openPersonaSelector: () => void
+  closePersonaSelector: () => void
+  startCallWithPersona: (persona: Persona, userId: string, token: string) => Promise<void>
   endCall: () => void
+  endCallAndGrade: (token: string) => Promise<void>
+  closeGradingModal: () => void
+  retryGrading: (token: string) => Promise<void>
   openImportModal: () => void
   closeImportModal: () => void
   clearError: () => void
@@ -115,11 +146,26 @@ const defaultResearchProgress: ResearchProgress = {
   progress: 0,
 }
 
+const defaultCallSession: CallSession = {
+  sessionId: null,
+  persona: null,
+  isCreating: false,
+  error: null,
+}
+
+const defaultGrading: GradingState = {
+  isGrading: false,
+  isModalOpen: false,
+  scores: null,
+  error: null,
+}
+
 export const useLeadsStore = create<LeadsState>((set, get) => ({
   // Initial state
   leads: [],
   selectedLead: null,
   scoutingReport: null,
+  practiceGrades: [],
   selectedLeadIds: [],
   loading: false,
   loadingReport: false,
@@ -132,6 +178,9 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
   isPanelOpen: false,
   isCallActive: false,
   isImportModalOpen: false,
+  isPersonaSelectorOpen: false,
+  callSession: defaultCallSession,
+  grading: defaultGrading,
 
   // Fetch leads with current filters
   fetchLeads: async (token: string) => {
@@ -191,17 +240,25 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     }
   },
 
-  // Select a lead and fetch its scouting report
+  // Select a lead and fetch its scouting report and practice grades
   selectLead: async (lead: Lead | null, token: string) => {
     set({
       selectedLead: lead,
       scoutingReport: null,
+      practiceGrades: [],
       reportError: null,
       isPanelOpen: lead !== null,
     })
 
-    if (lead && lead.has_scouting_report) {
-      await get().fetchScoutingReport(lead.id, token)
+    if (lead) {
+      // Fetch both in parallel
+      const promises: Promise<void>[] = [
+        get().fetchPracticeGrades(lead.id, token),
+      ]
+      if (lead.has_scouting_report) {
+        promises.push(get().fetchScoutingReport(lead.id, token))
+      }
+      await Promise.all(promises)
     }
   },
 
@@ -220,8 +277,21 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     }
   },
 
+  // Fetch practice grades for a lead
+  fetchPracticeGrades: async (leadId: string, token: string) => {
+    try {
+      const grades = await getPracticeGrades(leadId, { token })
+      set({ practiceGrades: grades })
+    } catch (error) {
+      console.error('Failed to fetch practice grades:', error)
+      set({ practiceGrades: [] })
+    }
+  },
+
   // Run research on a lead with progress streaming
   runResearch: async (leadId: string, token: string) => {
+    console.log('[LeadsStore] runResearch called with leadId:', leadId, 'token:', token ? 'present' : 'missing')
+
     set({
       researchProgress: {
         isResearching: true,
@@ -236,6 +306,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     let totalAgents = 0
 
     try {
+      console.log('[LeadsStore] Calling startResearch...')
       await startResearch(leadId, {
         token,
         onProgress: (event: ResearchProgressEvent) => {
@@ -418,11 +489,169 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
 
   // Panel controls
   openPanel: () => set({ isPanelOpen: true }),
-  closePanel: () => set({ isPanelOpen: false, isCallActive: false }),
+  closePanel: () => set({ isPanelOpen: false, isCallActive: false, isPersonaSelectorOpen: false }),
 
-  // Call controls
-  startCall: () => set({ isCallActive: true }),
-  endCall: () => set({ isCallActive: false }),
+  // Persona selector controls
+  openPersonaSelector: () => set({ isPersonaSelectorOpen: true }),
+  closePersonaSelector: () => set({ isPersonaSelectorOpen: false }),
+
+  // Start a call with selected persona
+  startCallWithPersona: async (persona: Persona, userId: string, token: string) => {
+    const { selectedLead } = get()
+    if (!selectedLead) return
+
+    set({
+      isPersonaSelectorOpen: false,
+      callSession: {
+        ...defaultCallSession,
+        persona,
+        isCreating: true,
+      },
+    })
+
+    try {
+      // Create training session via API with lead_id for practice tracking
+      const session = await createTrainingSession({
+        user_id: userId,
+        persona_id: persona.id,
+        session_type: 'voice',
+        lead_id: selectedLead.id,
+      })
+
+      set({
+        isCallActive: true,
+        callSession: {
+          sessionId: session.id,
+          persona,
+          isCreating: false,
+          error: null,
+        },
+      })
+    } catch (error) {
+      set({
+        callSession: {
+          sessionId: null,
+          persona: null,
+          isCreating: false,
+          error: error instanceof Error ? error.message : 'Failed to create session',
+        },
+      })
+    }
+  },
+
+  // End the call (simple close without grading)
+  endCall: () => set({
+    isCallActive: false,
+    callSession: defaultCallSession,
+  }),
+
+  // End call and trigger AI grading
+  endCallAndGrade: async (token: string) => {
+    const { callSession } = get()
+    const sessionId = callSession.sessionId
+
+    // End the call first
+    set({
+      isCallActive: false,
+      grading: {
+        isGrading: true,
+        isModalOpen: true,
+        scores: null,
+        error: null,
+      },
+    })
+
+    if (!sessionId) {
+      set({
+        callSession: defaultCallSession,
+        grading: {
+          isGrading: false,
+          isModalOpen: true,
+          scores: null,
+          error: 'No session to grade',
+        },
+      })
+      return
+    }
+
+    try {
+      // Wait a moment for backend to finish saving transcript/audio
+      await new Promise(resolve => setTimeout(resolve, 1000))
+
+      // Score the session
+      const scores = await scoreSession(sessionId, { token })
+
+      // Refresh practice grades for the lead
+      const { selectedLead } = get()
+      if (selectedLead) {
+        get().fetchPracticeGrades(selectedLead.id, token)
+      }
+
+      set({
+        callSession: defaultCallSession,
+        grading: {
+          isGrading: false,
+          isModalOpen: true,
+          scores,
+          error: null,
+        },
+      })
+    } catch (error) {
+      set({
+        callSession: defaultCallSession,
+        grading: {
+          isGrading: false,
+          isModalOpen: true,
+          scores: null,
+          error: error instanceof Error ? error.message : 'Failed to grade session',
+        },
+      })
+    }
+  },
+
+  // Close grading modal
+  closeGradingModal: () => set({
+    grading: defaultGrading,
+    callSession: defaultCallSession,
+  }),
+
+  // Retry grading if it failed
+  retryGrading: async (token: string) => {
+    const { callSession } = get()
+    const sessionId = callSession.sessionId
+
+    if (!sessionId) return
+
+    set({
+      grading: {
+        ...get().grading,
+        isGrading: true,
+        error: null,
+      },
+    })
+
+    try {
+      const scores = await scoreSession(sessionId, { token })
+
+      set({
+        grading: {
+          isGrading: false,
+          isModalOpen: true,
+          scores,
+          error: null,
+        },
+      })
+    } catch (error) {
+      set({
+        grading: {
+          isGrading: false,
+          isModalOpen: true,
+          scores: null,
+          error: error instanceof Error ? error.message : 'Failed to grade session',
+        },
+      })
+    }
+  },
 
   // Import modal controls
   openImportModal: () => set({ isImportModalOpen: true }),

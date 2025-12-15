@@ -111,7 +111,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
             const pcm16 = float32ToPCM16(resampled);
 
             // Convert to base64
-            const base64 = arrayBufferToBase64(pcm16.buffer);
+            const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
 
             // Send to callback
             onAudioData?.(base64);
@@ -242,7 +242,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
 
             const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
             const pcm16 = float32ToPCM16(resampled);
-            const base64 = arrayBufferToBase64(pcm16.buffer);
+            const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
 
             onAudioData?.(base64);
           } catch (err) {

@@ -179,7 +179,7 @@ export async function audioBlobToPCM16Base64(
   console.log('[PCM Converter] PCM16 length:', pcm16.length, 'bytes:', pcm16.byteLength);
 
   // Convert to base64
-  const base64 = arrayBufferToBase64(pcm16.buffer);
+  const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
   console.log('[PCM Converter] Base64 length:', base64.length);
 
   return base64;
@@ -208,7 +208,7 @@ export async function pcm16Base64ToAudioBuffer(
   // Create AudioBuffer
   const audioContext = new AudioContext();
   const audioBuffer = audioContext.createBuffer(1, float32.length, sampleRate);
-  audioBuffer.copyToChannel(float32, 0);
+  audioBuffer.copyToChannel(new Float32Array(float32), 0);
 
   return audioBuffer;
 }

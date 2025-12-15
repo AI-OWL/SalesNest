@@ -1,17 +1,50 @@
 """
 Authentication API Routes
 """
+import logging
 from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import Optional
 from app.config import settings
-from app.database import get_supabase
+from app.database import get_supabase, get_db_session
+from app.models import Lead
 from .dto import SignUpRequest, SignInRequest, AuthResponse
 
-
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Mock user for local development (bypasses Supabase auth)
 DEV_USER_ID = "00000000-0000-0000-0000-000000000001"
+
+
+def ensure_default_lead_exists(user_id: str) -> None:
+    """
+    Ensure the user has at least the default 'John Doe' lead.
+    This is called on first login to give new users something to start with.
+    """
+    try:
+        with get_db_session() as db:
+            # Check if user has any leads
+            existing_lead = db.query(Lead).filter(Lead.user_id == user_id).first()
+            if existing_lead:
+                return  # User already has leads, nothing to do
+
+            # Create default John Doe lead
+            default_lead = Lead(
+                user_id=user_id,
+                first_name="John",
+                last_name="Doe",
+                email="john.doe@example.com",
+                phone="+1 (555) 123-4567",
+                company_name="Acme Corporation",
+                job_title="VP of Sales",
+                linkedin_url="https://linkedin.com/in/johndoe",
+                source="manual",
+                enrichment_status="pending",
+            )
+            db.add(default_lead)
+            logger.info(f"Created default lead for user {user_id}")
+    except Exception as e:
+        logger.error(f"Error creating default lead for user {user_id}: {e}")
 
 class MockUser:
     """Mock user object for local development"""
@@ -166,6 +199,9 @@ async def sign_out(user=Depends(get_current_user)):
 @router.get("/me")
 async def get_me(user=Depends(get_current_user)):
     """Get current user profile"""
+    # Ensure user has a default lead (creates John Doe if no leads exist)
+    ensure_default_lead_exists(str(user.id))
+
     # Local mode: return mock profile
     if settings.DB_MODE == "local":
         return {

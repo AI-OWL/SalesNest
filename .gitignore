@@ -11,9 +11,7 @@ ENV/
 .venv/
 
 # Environment variables
-.env
-.env.local
-.env*.local
+
 
 # Next.js
 .next/

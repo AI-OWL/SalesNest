@@ -311,7 +311,7 @@ export function PracticeDetailModal({
                       <MessageSquare className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                       <h3 className="font-semibold text-foreground mb-2">No Objections Raised</h3>
                       <p className="text-sm text-muted-foreground">
-                        The buyer didn't raise any objections during this session.
+                        The buyer didn&apos;t raise any objections during this session.
                       </p>
                     </div>
                   ) : (
@@ -359,7 +359,7 @@ export function PracticeDetailModal({
                                       {obj.overcome ? 'Overcome' : 'Not Overcome'}
                                     </Badge>
                                   </div>
-                                  <p className="font-medium text-foreground">"{obj.objection}"</p>
+                                  <p className="font-medium text-foreground">&quot;{obj.objection}&quot;</p>
                                 </div>
                               </div>
 
@@ -367,7 +367,7 @@ export function PracticeDetailModal({
                               <div className="mb-4 pl-11">
                                 <p className="text-xs text-muted-foreground mb-1">Your Response:</p>
                                 <p className="text-sm text-foreground bg-muted/50 p-3 rounded-lg">
-                                  "{obj.rep_response}"
+                                  &quot;{obj.rep_response}&quot;
                                 </p>
                               </div>
 
@@ -379,7 +379,7 @@ export function PracticeDetailModal({
                                     Better Approach:
                                   </p>
                                   <p className="text-sm text-foreground bg-primary/5 p-3 rounded-lg border border-primary/20">
-                                    "{obj.better_response}"
+                                    &quot;{obj.better_response}&quot;
                                   </p>
                                 </div>
                               )}

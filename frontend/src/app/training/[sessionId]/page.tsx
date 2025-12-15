@@ -3,11 +3,7 @@
 /**
  * Training Session Page
  *
- * Minimal immersive UI for voice conversation with AI persona
- * - Persona avatar center stage
- * - AI thinking indicator
- * - No distractions during call
- * - Gamified design (Duolingo-style)
+ * Immersive voice conversation UI with gamified design
  */
 
 import { useEffect, useState, useCallback } from 'react';
@@ -18,7 +14,9 @@ import { useAuthStore } from '@/store/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Mic, MicOff, Phone } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -38,7 +36,6 @@ export default function TrainingSessionPage() {
     disconnect,
     sendAudio,
     endSession,
-    setPersonaName,
   } = useVoiceSessionStore();
 
   // Debug: Log session summary changes
@@ -49,6 +46,7 @@ export default function TrainingSessionPage() {
   // Local state
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [sessionTime, setSessionTime] = useState(0);
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -62,6 +60,16 @@ export default function TrainingSessionPage() {
     loadToken();
   }, [getToken]);
 
+  // Session timer
+  useEffect(() => {
+    if (isConnected) {
+      const interval = setInterval(() => {
+        setSessionTime(prev => prev + 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [isConnected]);
+
   // Audio recording
   const {
     isRecording,
@@ -70,13 +78,8 @@ export default function TrainingSessionPage() {
     error: recordError,
   } = useAudioRecorder({
     onAudioData: (base64Audio) => {
-      console.log('[AudioRecorder] Received audio data, length:', base64Audio.length);
-      console.log('[AudioRecorder] isMuted:', isMuted, 'isConnected:', isConnected);
       if (!isMuted && isConnected) {
-        console.log('[AudioRecorder] Sending audio to WebSocket');
         sendAudio(base64Audio);
-      } else {
-        console.log('[AudioRecorder] Skipping audio send - muted or not connected');
       }
     },
     onError: (error) => {
@@ -101,37 +104,29 @@ export default function TrainingSessionPage() {
   // Connect to WebSocket when component mounts
   useEffect(() => {
     if (token && sessionId && !isConnected && !isConnecting) {
-      console.log('Initiating WebSocket connection...');
       connect(sessionId, token);
     }
 
-    // Cleanup only on unmount, not on every render
     return () => {
-      console.log('Component unmounting, disconnecting WebSocket');
       disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, sessionId]); // Only depend on token and sessionId, not connect/disconnect
+  }, [token, sessionId]);
 
   // Start recording when connected
   useEffect(() => {
     if (isConnected && !isRecording) {
-      console.log('Starting audio recording...');
       startRecording();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConnected]); // Only trigger when connection status changes
+  }, [isConnected]);
 
   // Handle incoming audio from AI
   useEffect(() => {
     const handleAIAudio = (event: CustomEvent) => {
       const { data } = event.detail;
-      console.log('[Training] Received AI audio, queuing for playback');
-      queueAudio(data); // data is base64
+      queueAudio(data);
     };
 
     window.addEventListener('ai-audio', handleAIAudio as EventListener);
-
     return () => {
       window.removeEventListener('ai-audio', handleAIAudio as EventListener);
     };
@@ -139,13 +134,8 @@ export default function TrainingSessionPage() {
 
   // Handle session end
   useEffect(() => {
-    // Only navigate if we have a REAL session summary with actual data
     if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
-      console.log('[Session] Ending session, navigating to results with summary:', sessionSummary);
-      // Navigate to score celebration page
       router.push(`/training/${sessionId}/results`);
-    } else if (sessionSummary) {
-      console.warn('[Session] Invalid session summary, not navigating:', sessionSummary);
     }
   }, [sessionSummary, sessionId, router]);
 
@@ -167,13 +157,24 @@ export default function TrainingSessionPage() {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
 
+  // Format time
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
   // Show loading state
   if (isConnecting) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-lg text-gray-700">Connecting to your sales coach...</p>
+          <div className="relative mb-6">
+            <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+            <Zap className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Connecting...</h2>
+          <p className="text-muted-foreground">Preparing your AI sales coach</p>
         </div>
       </div>
     );
@@ -182,34 +183,55 @@ export default function TrainingSessionPage() {
   // Show error state
   if (connectionError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 flex items-center justify-center">
-        <div className="text-center max-w-md">
-          <div className="text-6xl mb-4">😢</div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">Connection Failed</h1>
-          <p className="text-gray-600 mb-6">{connectionError}</p>
-          <Button onClick={() => router.push('/')}>
-            Return to Dashboard
-          </Button>
-        </div>
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
+        <Card className="max-w-md w-full text-center">
+          <CardContent className="pt-8 pb-6">
+            <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-3xl">😢</span>
+            </div>
+            <h1 className="text-2xl font-bold text-foreground mb-2">Connection Failed</h1>
+            <p className="text-muted-foreground mb-6">{connectionError}</p>
+            <Button onClick={() => router.push('/')} variant="gradient">
+              Return to Dashboard
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   // Main training UI
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 flex flex-col">
-      {/* Header with session info */}
-      <div className="p-6 flex justify-between items-center">
-        <Badge variant="secondary" className="text-sm">
-          {isRecording ? (
-            <span className="flex items-center gap-2">
-              <span className="animate-pulse w-2 h-2 bg-red-500 rounded-full"></span>
-              Recording
-            </span>
-          ) : (
-            'Ready'
-          )}
-        </Badge>
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
+      <header className="p-4 flex justify-between items-center border-b border-border bg-surface">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/training')}
+          className="gap-2"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Exit
+        </Button>
+
+        <div className="flex items-center gap-3">
+          {/* Timer */}
+          <Badge variant="outline" className="text-sm font-mono">
+            {formatTime(sessionTime)}
+          </Badge>
+
+          {/* Recording indicator */}
+          <Badge
+            variant={isRecording ? 'destructive' : 'secondary'}
+            className="gap-2"
+          >
+            {isRecording && (
+              <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
+            )}
+            {isRecording ? 'Live' : 'Ready'}
+          </Badge>
+        </div>
 
         <Button
           variant="destructive"
@@ -218,31 +240,35 @@ export default function TrainingSessionPage() {
           className="gap-2"
         >
           <Phone className="w-4 h-4" />
-          End Session
+          End Call
         </Button>
-      </div>
+      </header>
 
       {/* Main content - Persona Avatar */}
-      <div className="flex-1 flex flex-col items-center justify-center gap-8 px-4">
-        {/* Avatar */}
+      <div className="flex-1 flex flex-col items-center justify-center gap-8 px-4 py-8">
+        {/* Avatar with status rings */}
         <div className="relative">
-          {/* Pulsing ring when AI is speaking */}
+          {/* Speaking animation ring */}
           {isAISpeaking && (
-            <div className="absolute inset-0 animate-ping">
-              <div className="w-full h-full rounded-full bg-purple-400 opacity-75"></div>
-            </div>
+            <>
+              <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
+              <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
+            </>
           )}
 
           {/* Thinking ring */}
           {isAIThinking && !isAISpeaking && (
-            <div className="absolute inset-0">
-              <div className="w-full h-full rounded-full border-4 border-purple-400 animate-spin border-t-transparent"></div>
+            <div className="absolute -inset-2">
+              <div className="w-full h-full rounded-full border-4 border-primary/50 animate-spin border-t-primary" />
             </div>
           )}
 
           {/* Avatar */}
-          <Avatar className="w-48 h-48 border-4 border-white shadow-2xl">
-            <AvatarFallback className="text-4xl font-bold bg-gradient-to-br from-purple-500 to-pink-500 text-white">
+          <Avatar className={cn(
+            "w-40 h-40 md:w-52 md:h-52 border-4 shadow-elevated transition-all duration-300",
+            isAISpeaking ? "border-primary shadow-glow" : "border-border"
+          )}>
+            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-gradient-primary text-white">
               {getInitials(personaName)}
             </AvatarFallback>
           </Avatar>
@@ -250,49 +276,73 @@ export default function TrainingSessionPage() {
 
         {/* Persona name */}
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
             {personaName || 'AI Sales Persona'}
           </h1>
 
           {/* Status indicator */}
-          <div className="flex items-center justify-center gap-2 text-gray-600">
+          <div className="flex items-center justify-center gap-2">
             {isAIThinking && !isAISpeaking && (
-              <div className="flex items-center gap-1">
-                <span className="animate-bounce">.</span>
-                <span className="animate-bounce animation-delay-200">.</span>
-                <span className="animate-bounce animation-delay-400">.</span>
-                <span className="ml-2">Thinking</span>
+              <div className="flex items-center gap-2 text-primary">
+                <div className="flex gap-1">
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                </div>
+                <span className="font-medium">Thinking...</span>
               </div>
             )}
             {isAISpeaking && (
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1">
-                  <div className="w-1 h-4 bg-purple-500 animate-sound-wave"></div>
-                  <div className="w-1 h-4 bg-purple-500 animate-sound-wave animation-delay-100"></div>
-                  <div className="w-1 h-4 bg-purple-500 animate-sound-wave animation-delay-200"></div>
+              <div className="flex items-center gap-3 text-primary">
+                <div className="flex items-end gap-0.5 h-6">
+                  {[1, 2, 3, 4, 3].map((height, i) => (
+                    <div
+                      key={i}
+                      className="w-1 bg-primary rounded-full animate-pulse"
+                      style={{
+                        height: `${height * 5}px`,
+                        animationDelay: `${i * 100}ms`,
+                      }}
+                    />
+                  ))}
                 </div>
-                <span>Speaking...</span>
+                <span className="font-medium">Speaking...</span>
               </div>
             )}
             {!isAIThinking && !isAISpeaking && (
-              <span>Listening...</span>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Mic className="w-4 h-4" />
+                <span className="font-medium">Listening to you...</span>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Tip */}
-        <div className="max-w-md text-center text-sm text-gray-600 bg-white/50 rounded-lg p-4">
-          💡 <strong>Tip:</strong> Speak naturally like you're on a real sales call. The AI will respond and challenge you just like a real prospect!
-        </div>
+        {/* Tip Card */}
+        <Card className="max-w-md">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground">Pro Tip:</span>{' '}
+                  Speak naturally like you&apos;re on a real sales call. The AI will respond and challenge you just like a real prospect!
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Footer controls */}
-      <div className="p-6 flex justify-center">
+      <div className="p-6 flex justify-center gap-4 border-t border-border bg-surface">
         <Button
-          variant={isMuted ? "outline" : "default"}
-          size="lg"
+          variant={isMuted ? 'destructive' : 'gradient'}
+          size="icon-lg"
           onClick={toggleMute}
-          className="rounded-full w-16 h-16 shadow-lg"
+          className="rounded-full shadow-elevated"
         >
           {isMuted ? (
             <MicOff className="w-6 h-6" />
@@ -301,30 +351,6 @@ export default function TrainingSessionPage() {
           )}
         </Button>
       </div>
-
-      {/* Custom animations */}
-      <style jsx global>{`
-        @keyframes sound-wave {
-          0%, 100% { height: 1rem; }
-          50% { height: 2rem; }
-        }
-
-        .animate-sound-wave {
-          animation: sound-wave 0.6s ease-in-out infinite;
-        }
-
-        .animation-delay-100 {
-          animation-delay: 100ms;
-        }
-
-        .animation-delay-200 {
-          animation-delay: 200ms;
-        }
-
-        .animation-delay-400 {
-          animation-delay: 400ms;
-        }
-      `}</style>
     </div>
   );
 }

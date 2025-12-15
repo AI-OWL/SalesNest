@@ -4,12 +4,20 @@ import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & {
+    variant?: "default" | "elevated" | "interactive" | "gradient"
+  }
+>(({ className, variant = "default", ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "rounded-xl border bg-card text-card-foreground shadow",
+      "rounded-xl border bg-card text-card-foreground",
+      {
+        "shadow-soft": variant === "default",
+        "shadow-elevated": variant === "elevated",
+        "shadow-soft transition-all duration-200 hover:shadow-elevated hover:border-border-strong hover:-translate-y-1 cursor-pointer": variant === "interactive",
+        "bg-gradient-surface shadow-soft": variant === "gradient",
+      },
       className
     )}
     {...props}
@@ -35,7 +43,7 @@ const CardTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("font-semibold leading-none tracking-tight", className)}
+    className={cn("text-xl font-bold leading-none tracking-tight", className)}
     {...props}
   />
 ))

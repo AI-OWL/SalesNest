@@ -1,0 +1,505 @@
+"""
+CRM Engine
+
+Business logic coordinator for CRM integrations.
+Handles OAuth flows, sync operations, and lead management.
+"""
+import logging
+import secrets
+from typing import Optional, List, AsyncGenerator, Dict, Any
+from uuid import UUID
+from datetime import datetime
+
+from .data import CRMData
+from .dto import (
+    CRMConnectionResponse,
+    CRMConnectionListResponse,
+    CRMProvidersResponse,
+    OAuthURLResponse,
+    SyncProgressEvent,
+    SyncStatusResponse,
+    ConnectionStatus,
+    SyncStatus,
+)
+from .providers import get_provider, list_providers, get_provider_ids
+from .providers.base import (
+    CRMProvider,
+    CRMCredentials,
+    CRMProviderError,
+    CRMAuthError,
+    AuthType,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class CRMEngine:
+    """
+    CRM integration engine.
+
+    Coordinates OAuth flows, sync operations, and lead management
+    across all CRM providers.
+    """
+
+    def __init__(self):
+        self.data = CRMData()
+        # Store OAuth state tokens temporarily (in production, use Redis/cache)
+        self._oauth_states: Dict[str, Dict[str, Any]] = {}
+
+    # =========================================================================
+    # Provider Discovery
+    # =========================================================================
+
+    async def list_providers(self) -> CRMProvidersResponse:
+        """
+        List all available CRM providers.
+
+        Returns:
+            CRMProvidersResponse with provider metadata
+        """
+        providers = list_providers()
+        return CRMProvidersResponse(providers=providers)
+
+    # =========================================================================
+    # Connection Management
+    # =========================================================================
+
+    async def list_connections(
+        self,
+        organization_id: UUID,
+    ) -> CRMConnectionListResponse:
+        """
+        List all CRM connections for an organization.
+
+        Args:
+            organization_id: Organization UUID
+
+        Returns:
+            CRMConnectionListResponse with all connections
+        """
+        # data.get_connections already returns CRMConnectionResponse DTOs
+        connections = await self.data.get_connections(organization_id)
+        return CRMConnectionListResponse(connections=connections)
+
+    async def get_connection(
+        self,
+        organization_id: UUID,
+        provider: str,
+    ) -> Optional[CRMConnectionResponse]:
+        """
+        Get a specific CRM connection.
+
+        Args:
+            organization_id: Organization UUID
+            provider: Provider ID
+
+        Returns:
+            CRMConnectionResponse or None
+        """
+        # data.get_connection already returns CRMConnectionResponse DTO
+        return await self.data.get_connection(organization_id, provider)
+
+    async def disconnect(
+        self,
+        organization_id: UUID,
+        provider: str,
+    ) -> bool:
+        """
+        Disconnect a CRM integration.
+
+        Args:
+            organization_id: Organization UUID
+            provider: Provider ID
+
+        Returns:
+            True if disconnected, False if not found
+        """
+        return await self.data.delete_connection(organization_id, provider)
+
+    # =========================================================================
+    # OAuth Flow
+    # =========================================================================
+
+    async def get_oauth_url(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+        redirect_uri: str,
+    ) -> OAuthURLResponse:
+        """
+        Get OAuth authorization URL for a provider.
+
+        Args:
+            organization_id: Organization UUID
+            provider_id: Provider ID
+            redirect_uri: Callback URL
+
+        Returns:
+            OAuthURLResponse with URL and state
+
+        Raises:
+            ValueError if provider not found or doesn't support OAuth
+        """
+        provider = get_provider(provider_id)
+        if not provider:
+            raise ValueError(f"Unknown provider: {provider_id}")
+
+        if provider.auth_type != AuthType.OAUTH2:
+            raise ValueError(f"{provider.name} does not use OAuth authentication")
+
+        # Generate CSRF state token
+        state = secrets.token_urlsafe(32)
+
+        # Store state for validation (with org context)
+        self._oauth_states[state] = {
+            "organization_id": str(organization_id),
+            "provider": provider_id,
+            "created_at": datetime.utcnow().isoformat(),
+        }
+
+        url = provider.get_oauth_url(state, redirect_uri)
+        return OAuthURLResponse(url=url, state=state)
+
+    async def handle_oauth_callback(
+        self,
+        provider_id: str,
+        code: str,
+        state: str,
+        redirect_uri: str,
+    ) -> CRMConnectionResponse:
+        """
+        Handle OAuth callback and exchange code for tokens.
+
+        Args:
+            provider_id: Provider ID
+            code: Authorization code
+            state: CSRF state token
+            redirect_uri: Same redirect_uri used in authorization
+
+        Returns:
+            CRMConnectionResponse for the new connection
+
+        Raises:
+            ValueError for invalid state or provider
+            CRMAuthError for token exchange failures
+        """
+        # Validate state token
+        state_data = self._oauth_states.pop(state, None)
+        if not state_data:
+            raise ValueError("Invalid or expired OAuth state")
+
+        if state_data["provider"] != provider_id:
+            raise ValueError("Provider mismatch in OAuth state")
+
+        organization_id = UUID(state_data["organization_id"])
+
+        # Get provider
+        provider = get_provider(provider_id)
+        if not provider:
+            raise ValueError(f"Unknown provider: {provider_id}")
+
+        # Exchange code for tokens
+        credentials = await provider.exchange_code(code, redirect_uri)
+
+        # Check if connection already exists
+        existing = await self.data.get_connection(organization_id, provider_id)
+        if existing:
+            # Update existing connection - returns CRMConnectionResponse directly
+            return await self.data.update_credentials(
+                organization_id, provider_id, credentials
+            )
+        else:
+            # Create new connection - returns CRMConnectionResponse directly
+            return await self.data.create_connection(
+                organization_id, provider_id, credentials
+            )
+
+    # =========================================================================
+    # API Key Connection
+    # =========================================================================
+
+    async def connect_with_api_key(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+        api_key: str,
+    ) -> CRMConnectionResponse:
+        """
+        Connect to a CRM using API key authentication.
+
+        Args:
+            organization_id: Organization UUID
+            provider_id: Provider ID (e.g., 'followupboss')
+            api_key: API key
+
+        Returns:
+            CRMConnectionResponse for the new connection
+
+        Raises:
+            ValueError for invalid provider or API key
+        """
+        provider = get_provider(provider_id)
+        if not provider:
+            raise ValueError(f"Unknown provider: {provider_id}")
+
+        if provider.auth_type != AuthType.API_KEY:
+            raise ValueError(f"{provider.name} does not use API key authentication")
+
+        # Create credentials with API key
+        credentials = CRMCredentials(api_key=api_key)
+
+        # Validate credentials
+        is_valid = await provider.validate_credentials(credentials)
+        if not is_valid:
+            raise ValueError("Invalid API key")
+
+        # Check if connection already exists
+        existing = await self.data.get_connection(organization_id, provider_id)
+        if existing:
+            # Update existing connection - returns CRMConnectionResponse directly
+            return await self.data.update_credentials(
+                organization_id, provider_id, credentials
+            )
+        else:
+            # Create new connection - returns CRMConnectionResponse directly
+            return await self.data.create_connection(
+                organization_id, provider_id, credentials
+            )
+
+    # =========================================================================
+    # Sync Operations
+    # =========================================================================
+
+    async def get_sync_status(
+        self,
+        organization_id: UUID,
+        provider: str,
+    ) -> SyncStatusResponse:
+        """
+        Get sync status for a connection.
+
+        Args:
+            organization_id: Organization UUID
+            provider: Provider ID
+
+        Returns:
+            SyncStatusResponse
+        """
+        connection = await self.data.get_connection(organization_id, provider)
+        if not connection:
+            return SyncStatusResponse(
+                status=ConnectionStatus.DISCONNECTED,
+                is_syncing=False,
+            )
+
+        return SyncStatusResponse(
+            status=ConnectionStatus(connection.status),
+            last_sync_at=connection.last_sync_at,
+            last_sync_status=SyncStatus(connection.last_sync_status) if connection.last_sync_status else None,
+            last_sync_leads_count=connection.last_sync_leads_count or 0,
+            last_sync_error=connection.last_sync_error,
+            is_syncing=connection.status == "syncing",
+        )
+
+    async def sync_leads(
+        self,
+        organization_id: UUID,
+        user_id: UUID,
+        provider_id: str,
+        limit: Optional[int] = None,
+    ) -> AsyncGenerator[SyncProgressEvent, None]:
+        """
+        Sync leads from a CRM provider.
+
+        Yields progress events as leads are fetched and processed.
+
+        Args:
+            organization_id: Organization UUID
+            user_id: User UUID (for lead ownership)
+            provider_id: Provider ID
+            limit: Maximum leads to sync (None for all)
+
+        Yields:
+            SyncProgressEvent objects for SSE streaming
+        """
+        # Get provider
+        provider = get_provider(provider_id)
+        if not provider:
+            yield SyncProgressEvent(
+                type="error",
+                message=f"Unknown provider: {provider_id}",
+            )
+            return
+
+        # Get credentials
+        credentials = await self.data.get_credentials(organization_id, provider_id)
+        if not credentials:
+            yield SyncProgressEvent(
+                type="error",
+                message="No credentials found. Please connect the CRM first.",
+            )
+            return
+
+        # Update status to syncing
+        await self.data.update_sync_status(
+            organization_id, provider_id, status="syncing"
+        )
+
+        try:
+            # Track stats
+            created = 0
+            updated = 0
+            skipped = 0
+            total_fetched = 0
+            errors = []
+
+            yield SyncProgressEvent(
+                type="start",
+                message=f"Starting {provider.name} sync...",
+            )
+
+            # Fetch contacts from provider
+            async for event in provider.fetch_contacts(credentials, limit=limit):
+                if event.event_type == "error":
+                    yield SyncProgressEvent(
+                        type="error",
+                        message=event.message,
+                    )
+                    await self.data.update_sync_status(
+                        organization_id, provider_id,
+                        status="error",
+                        sync_status="failed",
+                        error=event.message,
+                    )
+                    return
+
+                if event.event_type == "contact" and event.contact:
+                    total_fetched += 1
+
+                    # Map contact to lead data
+                    lead_data = provider.map_to_lead(event.contact)
+
+                    # Check for existing lead (returns UUID or None)
+                    existing_lead_id = await self.data.find_lead_by_source(
+                        user_id, lead_data["source"], lead_data["source_id"]
+                    )
+
+                    if existing_lead_id:
+                        # Update existing lead
+                        await self.data.update_lead(existing_lead_id, lead_data)
+                        updated += 1
+                    else:
+                        # Create new lead
+                        await self.data.create_lead(
+                            user_id, organization_id, lead_data
+                        )
+                        created += 1
+
+                    # Yield progress
+                    yield SyncProgressEvent(
+                        type="progress",
+                        message=f"Processed: {event.contact.full_name}",
+                        contacts_fetched=total_fetched,
+                        contacts_total=event.contacts_total,
+                        contacts_created=created,
+                        contacts_updated=updated,
+                        contacts_skipped=skipped,
+                    )
+
+                elif event.event_type == "progress":
+                    yield SyncProgressEvent(
+                        type="progress",
+                        message=event.message,
+                        contacts_fetched=total_fetched,
+                        contacts_created=created,
+                        contacts_updated=updated,
+                    )
+
+                elif event.event_type == "complete":
+                    # Final success event
+                    sync_status = "success" if not errors else "partial"
+
+                    await self.data.update_sync_status(
+                        organization_id, provider_id,
+                        status="connected",
+                        sync_status=sync_status,
+                        leads_count=created + updated,
+                    )
+
+                    yield SyncProgressEvent(
+                        type="complete",
+                        message=f"Sync complete: {created} created, {updated} updated",
+                        contacts_fetched=total_fetched,
+                        contacts_created=created,
+                        contacts_updated=updated,
+                        contacts_skipped=skipped,
+                    )
+                    return
+
+        except CRMProviderError as e:
+            logger.error(f"CRM sync error: {e}")
+            await self.data.update_sync_status(
+                organization_id, provider_id,
+                status="error",
+                sync_status="failed",
+                error=str(e),
+            )
+            yield SyncProgressEvent(
+                type="error",
+                message=str(e),
+            )
+
+        except Exception as e:
+            logger.error(f"Unexpected sync error: {e}")
+            await self.data.update_sync_status(
+                organization_id, provider_id,
+                status="error",
+                sync_status="failed",
+                error="An unexpected error occurred",
+            )
+            yield SyncProgressEvent(
+                type="error",
+                message="An unexpected error occurred during sync",
+            )
+
+    # =========================================================================
+    # Credential Refresh
+    # =========================================================================
+
+    async def refresh_credentials(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+    ) -> bool:
+        """
+        Refresh OAuth credentials for a connection.
+
+        Args:
+            organization_id: Organization UUID
+            provider_id: Provider ID
+
+        Returns:
+            True if refreshed successfully
+        """
+        provider = get_provider(provider_id)
+        if not provider or provider.auth_type != AuthType.OAUTH2:
+            return False
+
+        credentials = await self.data.get_credentials(organization_id, provider_id)
+        if not credentials:
+            return False
+
+        try:
+            new_credentials = await provider.refresh_tokens(credentials)
+            await self.data.update_credentials(
+                organization_id, provider_id, new_credentials
+            )
+            return True
+        except CRMAuthError:
+            # Mark connection as error
+            await self.data.update_sync_status(
+                organization_id, provider_id,
+                status="error",
+                error="Token refresh failed. Please reconnect.",
+            )
+            return False

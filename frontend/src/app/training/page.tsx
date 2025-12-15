@@ -3,8 +3,7 @@
 /**
  * Persona Selection Page
  *
- * Quick-start interface - click persona card → immediate training
- * Gamified, fun design with persona cards
+ * Gamified interface - select a persona to start training
  */
 
 import { useEffect, useState } from 'react';
@@ -13,9 +12,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Zap, TrendingUp, Shield, Brain, Sparkles, Target } from 'lucide-react';
+import {
+  Zap,
+  Shield,
+  Brain,
+  Sparkles,
+  Target,
+  ArrowRight,
+  Loader2,
+  Search,
+  Flame,
+} from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AppShell } from '@/components/layout';
 import { useAuthStore } from '@/store/authStore';
+import { cn } from '@/lib/utils';
 
 interface Persona {
   id: string;
@@ -27,35 +38,51 @@ interface Persona {
   company_type?: string;
 }
 
-// DISC type metadata
+// DISC type metadata with new brand colors
 const discMetadata = {
   'D': {
     name: 'Dominant',
-    color: 'bg-red-500',
-    textColor: 'text-red-600',
+    color: 'bg-destructive',
+    gradient: 'bg-gradient-to-br from-destructive to-secondary',
+    textColor: 'text-destructive',
+    badgeVariant: 'destructive' as const,
     icon: Zap,
     description: 'Direct, results-focused, challenges aggressively',
+    difficulty: 'Hard',
+    xpBonus: 75,
   },
   'I': {
     name: 'Influential',
-    color: 'bg-orange-500',
-    textColor: 'text-orange-600',
+    color: 'bg-secondary',
+    gradient: 'bg-gradient-to-br from-secondary to-primary',
+    textColor: 'text-secondary',
+    badgeVariant: 'secondary' as const,
     icon: Sparkles,
     description: 'Enthusiastic, social, loves storytelling',
+    difficulty: 'Medium',
+    xpBonus: 50,
   },
   'S': {
     name: 'Steady',
-    color: 'bg-green-500',
-    textColor: 'text-green-600',
+    color: 'bg-success',
+    gradient: 'bg-gradient-to-br from-success to-accent',
+    textColor: 'text-success',
+    badgeVariant: 'success' as const,
     icon: Shield,
     description: 'Patient, risk-averse, needs reassurance',
+    difficulty: 'Easy',
+    xpBonus: 40,
   },
   'C': {
     name: 'Conscientious',
-    color: 'bg-blue-500',
-    textColor: 'text-blue-600',
+    color: 'bg-accent',
+    gradient: 'bg-gradient-to-br from-accent to-primary',
+    textColor: 'text-accent',
+    badgeVariant: 'accent' as const,
     icon: Brain,
     description: 'Analytical, detail-oriented, needs data',
+    difficulty: 'Hard',
+    xpBonus: 75,
   },
 };
 
@@ -64,6 +91,7 @@ export default function TrainingPage() {
   const { getToken, user } = useAuthStore();
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [loading, setLoading] = useState(true);
+  const [startingSession, setStartingSession] = useState<string | null>(null);
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
 
   // Fetch personas on mount
@@ -74,19 +102,12 @@ export default function TrainingPage() {
   const fetchPersonas = async () => {
     try {
       const token = await getToken();
-      console.log('Fetching personas with token:', token ? 'Token exists' : 'No token');
-
       const response = await fetch('http://localhost:8000/api/personas/', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
-
-      console.log('Response status:', response.status, response.ok);
       const data = await response.json();
-      console.log('Personas data received:', data);
-      console.log('Number of personas:', data?.length);
-
       setPersonas(data);
     } catch (error) {
       console.error('Failed to fetch personas:', error);
@@ -133,14 +154,13 @@ export default function TrainingPage() {
   // Start training session
   const startTraining = async (personaId: string) => {
     try {
+      setStartingSession(personaId);
       const token = await getToken();
 
       if (!user) {
         alert('You must be logged in to start a training session');
         return;
       }
-
-      console.log('Creating session for persona:', personaId, 'user:', user.id);
 
       const response = await fetch('http://localhost:8000/api/training/sessions', {
         method: 'POST',
@@ -155,22 +175,18 @@ export default function TrainingPage() {
         }),
       });
 
-      console.log('Session creation response status:', response.status);
-
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Session creation failed:', errorData);
         throw new Error(`Failed to create session: ${JSON.stringify(errorData)}`);
       }
 
       const session = await response.json();
-      console.log('Session created successfully:', session);
-
-      // Navigate to training session
       router.push(`/training/${session.id}`);
     } catch (error) {
       console.error('Failed to create session:', error);
       alert(`Failed to create session: ${error}`);
+    } finally {
+      setStartingSession(null);
     }
   };
 
@@ -187,134 +203,196 @@ export default function TrainingPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-600 mx-auto mb-4"></div>
-            <p className="text-lg text-gray-700">Loading personas...</p>
+        <AppShell>
+          <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+            <div className="text-center">
+              <div className="relative">
+                <div className="w-16 h-16 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto mb-4" />
+                <Zap className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+              </div>
+              <p className="text-lg font-semibold text-foreground">Loading personas...</p>
+              <p className="text-sm text-muted-foreground">Preparing your training partners</p>
+            </div>
           </div>
-        </div>
+        </AppShell>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 p-6">
-        <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold text-gray-800 mb-4">
-            Choose Your Challenge 🎯
-          </h1>
-          <p className="text-xl text-gray-600">
-            Select a buyer persona and start practicing your pitch!
-          </p>
-        </div>
+      <AppShell>
+        <div className="min-h-screen bg-gradient-surface">
+          <div className="container mx-auto px-4 py-8">
+            {/* Header */}
+            <div className="text-center mb-10">
+              <div className="inline-flex items-center gap-2 bg-surface rounded-full px-4 py-2 mb-4 animate-bounce-in">
+                <Target className="w-4 h-4 text-primary" />
+                <span className="text-sm font-semibold text-foreground">Select Your Challenge</span>
+              </div>
 
-        {/* DISC Filter */}
-        <div className="flex flex-wrap justify-center gap-3 mb-8">
-          <Button
-            variant={selectedFilter === null ? 'default' : 'outline'}
-            onClick={() => setSelectedFilter(null)}
-            size="lg"
-          >
-            All Personas
-          </Button>
-          {Object.entries(discMetadata).map(([type, meta]) => {
-            const Icon = meta.icon;
-            return (
+              <h1 className="text-4xl md:text-5xl font-bold mb-4">
+                <span className="text-foreground">Choose Your </span>
+                <span className="text-gradient-primary">Opponent</span>
+              </h1>
+              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                Each persona has unique traits and objections. Pick your challenge and earn XP!
+              </p>
+            </div>
+
+            {/* DISC Filter */}
+            <div className="flex flex-wrap justify-center gap-2 mb-10">
               <Button
-                key={type}
-                variant={selectedFilter === type ? 'default' : 'outline'}
-                onClick={() => setSelectedFilter(type)}
-                className="gap-2"
+                variant={selectedFilter === null ? 'gradient' : 'outline'}
+                onClick={() => setSelectedFilter(null)}
                 size="lg"
+                className="rounded-full"
               >
-                <Icon className="w-4 h-4" />
-                {meta.name}
+                All Personas
               </Button>
-            );
-          })}
-        </div>
+              {Object.entries(discMetadata).map(([type, meta]) => {
+                const Icon = meta.icon;
+                const isSelected = selectedFilter === type;
+                return (
+                  <Button
+                    key={type}
+                    variant={isSelected ? 'default' : 'outline'}
+                    onClick={() => setSelectedFilter(type)}
+                    className={cn(
+                      "gap-2 rounded-full",
+                      isSelected && meta.color
+                    )}
+                    size="lg"
+                  >
+                    <Icon className="w-4 h-4" />
+                    {meta.name}
+                  </Button>
+                );
+              })}
+            </div>
 
-        {/* Persona Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPersonas.map((persona) => {
-            const discMeta = discMetadata[persona.disc_type as keyof typeof discMetadata];
-            const Icon = discMeta.icon;
+            {/* Persona Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
+              {filteredPersonas.map((persona, index) => {
+                const discMeta = discMetadata[persona.disc_type as keyof typeof discMetadata];
+                const Icon = discMeta.icon;
+                const isStarting = startingSession === persona.id;
 
-            return (
-              <Card
-                key={persona.id}
-                className="hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105 border-2 border-transparent hover:border-purple-300"
-                onClick={() => startTraining(persona.id)}
-              >
-                <CardHeader>
-                  <div className="flex items-start justify-between mb-4">
-                    <Avatar className="w-16 h-16 border-2 border-white shadow-lg">
-                      <AvatarFallback className={`text-xl font-bold ${discMeta.color} text-white`}>
-                        {getInitials(persona.name)}
-                      </AvatarFallback>
-                    </Avatar>
+                return (
+                  <Card
+                    key={persona.id}
+                    variant="interactive"
+                    className={cn(
+                      "overflow-hidden animate-slide-up",
+                      isStarting && "ring-2 ring-primary"
+                    )}
+                    style={{ animationDelay: `${index * 50}ms` }}
+                    onClick={() => !isStarting && startTraining(persona.id)}
+                  >
+                    {/* Header gradient */}
+                    <div className={cn("h-2", discMeta.gradient)} />
 
-                    <Badge className={`${discMeta.color} text-white gap-1`}>
-                      <Icon className="w-3 h-3" />
-                      {persona.disc_type} - {discMeta.name}
-                    </Badge>
-                  </div>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between mb-3">
+                        <Avatar className={cn("w-14 h-14 border-2 border-background shadow-lg", discMeta.gradient)}>
+                          <AvatarFallback className="text-lg font-bold text-white bg-transparent">
+                            {getInitials(persona.name)}
+                          </AvatarFallback>
+                        </Avatar>
 
-                  <CardTitle className="text-xl">{persona.name}</CardTitle>
-                  <CardDescription className="text-sm">
-                    {persona.role} • {persona.company_type}
-                  </CardDescription>
-                </CardHeader>
+                        <div className="text-right">
+                          <Badge variant={discMeta.badgeVariant} className="mb-1">
+                            <Icon className="w-3 h-3 mr-1" />
+                            {persona.disc_type}
+                          </Badge>
+                          <p className="text-xs text-muted-foreground">{discMeta.difficulty}</p>
+                        </div>
+                      </div>
 
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Target className="w-4 h-4" />
-                      {persona.industry}
+                      <CardTitle className="text-lg">{persona.name}</CardTitle>
+                      <CardDescription>
+                        {persona.role} • {persona.company_type}
+                      </CardDescription>
+                    </CardHeader>
+
+                    <CardContent className="pt-0">
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Target className="w-4 h-4 text-primary" />
+                          {persona.industry}
+                        </div>
+
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {discMeta.description}
+                        </p>
+
+                        {/* XP Reward */}
+                        <div className="flex items-center justify-between pt-2 border-t border-border">
+                          <div className="flex items-center gap-1 text-sm">
+                            <Flame className="w-4 h-4 text-streak" />
+                            <span className="font-semibold text-foreground">+{discMeta.xpBonus} XP</span>
+                          </div>
+                          <ArrowRight className={cn(
+                            "w-5 h-5 transition-transform",
+                            isStarting ? "text-primary animate-pulse" : "text-muted-foreground"
+                          )} />
+                        </div>
+                      </div>
+                    </CardContent>
+
+                    {/* Loading overlay */}
+                    {isStarting && (
+                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
+                        <div className="text-center">
+                          <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto mb-2" />
+                          <p className="text-sm font-semibold text-foreground">Starting session...</p>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+
+            {/* Empty state */}
+            {filteredPersonas.length === 0 && (
+              <div className="text-center py-16">
+                <div className="w-20 h-20 bg-surface rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-10 h-10 text-muted-foreground" />
+                </div>
+                <h3 className="text-2xl font-bold text-foreground mb-2">No personas found</h3>
+                <p className="text-muted-foreground mb-4">Try selecting a different filter</p>
+                <Button variant="outline" onClick={() => setSelectedFilter(null)}>
+                  Show All Personas
+                </Button>
+              </div>
+            )}
+
+            {/* Footer tip */}
+            <div className="mt-12 text-center">
+              <Card className="inline-block max-w-2xl">
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
+                      <Sparkles className="w-5 h-5 text-primary" />
                     </div>
-
-                    <p className="text-sm text-gray-600 italic">
-                      {discMeta.description}
-                    </p>
-
-                    <Button
-                      className="w-full mt-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-                      size="lg"
-                    >
-                      <Zap className="w-4 h-4 mr-2" />
-                      Start Training
-                    </Button>
+                    <div className="text-left">
+                      <p className="font-semibold text-foreground mb-1">Pro Tip</p>
+                      <p className="text-sm text-muted-foreground">
+                        Start with <span className="text-success font-medium">Steady (S)</span> or{' '}
+                        <span className="text-secondary font-medium">Influential (I)</span> personas to build confidence,
+                        then challenge yourself with{' '}
+                        <span className="text-destructive font-medium">Dominant (D)</span> or{' '}
+                        <span className="text-accent font-medium">Conscientious (C)</span> buyers for bonus XP!
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
-            );
-          })}
-        </div>
-
-        {/* Empty state */}
-        {filteredPersonas.length === 0 && (
-          <div className="text-center py-16">
-            <div className="text-6xl mb-4">🔍</div>
-            <h3 className="text-2xl font-bold text-gray-700 mb-2">No personas found</h3>
-            <p className="text-gray-600">Try selecting a different filter</p>
-          </div>
-        )}
-
-        {/* Footer tip */}
-        <div className="mt-12 text-center">
-          <div className="inline-block bg-white/70 rounded-lg p-6 max-w-2xl">
-            <p className="text-sm text-gray-700">
-              💡 <strong>Pro Tip:</strong> Start with an Influential (I) or Steady (S) persona
-              to build confidence, then challenge yourself with Dominant (D) or Conscientious (C)
-              buyers!
-            </p>
+            </div>
           </div>
         </div>
-        </div>
-      </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

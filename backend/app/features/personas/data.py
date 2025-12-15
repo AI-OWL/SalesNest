@@ -1,156 +1,167 @@
 """
-Personas Data Layer (Database Operations using Supabase)
+Personas Data Layer (Database Operations using SQLAlchemy)
 """
 from typing import List, Optional
 from uuid import UUID
-from app.database import get_supabase, get_supabase_admin
+from sqlalchemy.orm import Session
+from app.database import get_db_session
+from app.models import Persona
 from .dto import PersonaCreate, PersonaResponse, PersonaUpdate
 
 
 class PersonaData:
-    """Data access layer for personas"""
+    """Data access layer for personas using SQLAlchemy"""
 
     def __init__(self, use_admin: bool = False):
         """
-        Initialize with either user client (RLS) or admin client (bypass RLS)
+        Initialize data layer.
 
         Args:
-            use_admin: If True, uses admin client that bypasses RLS
+            use_admin: Legacy parameter, no longer used with SQLAlchemy
         """
-        self.db = get_supabase_admin() if use_admin else get_supabase()
+        pass
+
+    def _model_to_response(self, persona: Persona) -> PersonaResponse:
+        """Convert SQLAlchemy model to response DTO"""
+        return PersonaResponse(
+            id=str(persona.id),
+            name=persona.name,
+            industry=persona.industry,
+            disc_type=persona.disc_type,
+            gender=persona.gender,
+            age_range=persona.age_range,
+            tone=persona.tone,
+            objection_patterns=persona.objection_patterns or [],
+            background=persona.background,
+            system_prompt=persona.system_prompt,
+            is_active=persona.is_active,
+            created_at=persona.created_at,
+            updated_at=persona.updated_at
+        )
 
     async def get_all_personas(self, active_only: bool = True) -> List[PersonaResponse]:
-        """
-        Fetch all personas from database
-
-        Args:
-            active_only: If True, only return active personas
-        """
+        """Fetch all personas from database"""
         try:
-            query = self.db.table("personas").select("*")
+            with get_db_session() as db:
+                query = db.query(Persona)
 
-            if active_only:
-                query = query.eq("is_active", True)
+                if active_only:
+                    query = query.filter(Persona.is_active == True)
 
-            result = query.order("created_at", desc=True).execute()
-
-            return [PersonaResponse(**persona) for persona in result.data]
+                personas = query.order_by(Persona.created_at.desc()).all()
+                return [self._model_to_response(p) for p in personas]
         except Exception as e:
             print(f"Error fetching personas: {e}")
             return []
 
     async def get_persona_by_id(self, persona_id: str) -> Optional[PersonaResponse]:
-        """
-        Fetch persona by ID from database
-
-        Args:
-            persona_id: UUID of the persona
-        """
+        """Fetch persona by ID from database"""
         try:
-            result = self.db.table("personas").select("*").eq("id", persona_id).single().execute()
+            with get_db_session() as db:
+                persona = db.query(Persona).filter(Persona.id == persona_id).first()
 
-            if result.data:
-                return PersonaResponse(**result.data)
-            return None
+                if persona:
+                    return self._model_to_response(persona)
+                return None
         except Exception as e:
             print(f"Error fetching persona {persona_id}: {e}")
             return None
 
     async def get_personas_by_disc_type(self, disc_type: str) -> List[PersonaResponse]:
-        """
-        Fetch personas by DISC type
-
-        Args:
-            disc_type: D, I, S, or C
-        """
+        """Fetch personas by DISC type"""
         try:
-            result = self.db.table("personas").select("*").eq("disc_type", disc_type).eq("is_active", True).execute()
+            with get_db_session() as db:
+                personas = db.query(Persona).filter(
+                    Persona.disc_type == disc_type,
+                    Persona.is_active == True
+                ).all()
 
-            return [PersonaResponse(**persona) for persona in result.data]
+                return [self._model_to_response(p) for p in personas]
         except Exception as e:
             print(f"Error fetching personas by DISC type: {e}")
             return []
 
     async def get_personas_by_industry(self, industry: str) -> List[PersonaResponse]:
-        """
-        Fetch personas by industry
-
-        Args:
-            industry: Industry name
-        """
+        """Fetch personas by industry (partial match)"""
         try:
-            result = self.db.table("personas").select("*").ilike("industry", f"%{industry}%").eq("is_active", True).execute()
+            with get_db_session() as db:
+                personas = db.query(Persona).filter(
+                    Persona.industry.ilike(f"%{industry}%"),
+                    Persona.is_active == True
+                ).all()
 
-            return [PersonaResponse(**persona) for persona in result.data]
+                return [self._model_to_response(p) for p in personas]
         except Exception as e:
             print(f"Error fetching personas by industry: {e}")
             return []
 
     async def create_persona(self, persona: PersonaCreate) -> Optional[PersonaResponse]:
-        """
-        Insert new persona into database
-
-        Args:
-            persona: PersonaCreate object with persona data
-        """
+        """Insert new persona into database"""
         try:
-            persona_dict = persona.model_dump()
-            result = self.db.table("personas").insert(persona_dict).execute()
+            with get_db_session() as db:
+                new_persona = Persona(
+                    name=persona.name,
+                    industry=persona.industry,
+                    disc_type=persona.disc_type,
+                    gender=persona.gender,
+                    age_range=persona.age_range,
+                    tone=persona.tone,
+                    objection_patterns=persona.objection_patterns or [],
+                    background=persona.background,
+                    system_prompt=persona.system_prompt,
+                    is_active=True
+                )
+                db.add(new_persona)
+                db.flush()  # Get the ID before commit
 
-            if result.data:
-                return PersonaResponse(**result.data[0])
-            return None
+                return self._model_to_response(new_persona)
         except Exception as e:
             print(f"Error creating persona: {e}")
             return None
 
     async def update_persona(self, persona_id: str, updates: PersonaUpdate) -> Optional[PersonaResponse]:
-        """
-        Update existing persona
-
-        Args:
-            persona_id: UUID of the persona
-            updates: PersonaUpdate object with fields to update
-        """
+        """Update existing persona"""
         try:
-            update_dict = updates.model_dump(exclude_unset=True)
+            with get_db_session() as db:
+                persona = db.query(Persona).filter(Persona.id == persona_id).first()
 
-            if not update_dict:
-                return await self.get_persona_by_id(persona_id)
+                if not persona:
+                    return None
 
-            result = self.db.table("personas").update(update_dict).eq("id", persona_id).execute()
+                update_dict = updates.model_dump(exclude_unset=True)
+                for key, value in update_dict.items():
+                    setattr(persona, key, value)
 
-            if result.data:
-                return PersonaResponse(**result.data[0])
-            return None
+                db.flush()
+                return self._model_to_response(persona)
         except Exception as e:
             print(f"Error updating persona {persona_id}: {e}")
             return None
 
     async def delete_persona(self, persona_id: str) -> bool:
-        """
-        Delete persona from database (hard delete)
-
-        Args:
-            persona_id: UUID of the persona
-        """
+        """Delete persona from database (hard delete)"""
         try:
-            self.db.table("personas").delete().eq("id", persona_id).execute()
-            return True
+            with get_db_session() as db:
+                persona = db.query(Persona).filter(Persona.id == persona_id).first()
+
+                if persona:
+                    db.delete(persona)
+                    return True
+                return False
         except Exception as e:
             print(f"Error deleting persona {persona_id}: {e}")
             return False
 
     async def deactivate_persona(self, persona_id: str) -> bool:
-        """
-        Soft delete - set is_active to False
-
-        Args:
-            persona_id: UUID of the persona
-        """
+        """Soft delete - set is_active to False"""
         try:
-            self.db.table("personas").update({"is_active": False}).eq("id", persona_id).execute()
-            return True
+            with get_db_session() as db:
+                persona = db.query(Persona).filter(Persona.id == persona_id).first()
+
+                if persona:
+                    persona.is_active = False
+                    return True
+                return False
         except Exception as e:
             print(f"Error deactivating persona {persona_id}: {e}")
             return False

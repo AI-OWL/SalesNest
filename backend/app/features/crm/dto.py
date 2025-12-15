@@ -1,0 +1,134 @@
+"""
+CRM Feature DTOs (Data Transfer Objects)
+
+Request and response models for CRM API endpoints.
+"""
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field
+from datetime import datetime
+from enum import Enum
+
+from .providers.base import AuthType, CRMProviderInfo
+
+
+# ============================================================================
+# Enums
+# ============================================================================
+
+class ConnectionStatus(str, Enum):
+    """CRM connection status."""
+    DISCONNECTED = "disconnected"
+    CONNECTED = "connected"
+    ERROR = "error"
+    SYNCING = "syncing"
+
+
+class SyncStatus(str, Enum):
+    """Sync operation status."""
+    SUCCESS = "success"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+# ============================================================================
+# Connection DTOs
+# ============================================================================
+
+class CRMConnectionResponse(BaseModel):
+    """Response model for a CRM connection."""
+    id: str
+    organization_id: str
+    provider: str
+    status: ConnectionStatus
+    last_sync_at: Optional[datetime] = None
+    last_sync_status: Optional[SyncStatus] = None
+    last_sync_leads_count: int = 0
+    last_sync_error: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class CRMConnectionListResponse(BaseModel):
+    """Response model for listing connections."""
+    connections: List[CRMConnectionResponse]
+
+
+class CRMProvidersResponse(BaseModel):
+    """Response model for listing available providers."""
+    providers: List[CRMProviderInfo]
+
+
+# ============================================================================
+# OAuth DTOs
+# ============================================================================
+
+class OAuthURLResponse(BaseModel):
+    """Response containing OAuth authorization URL."""
+    url: str
+    state: str  # For CSRF validation on callback
+
+
+class OAuthCallbackRequest(BaseModel):
+    """Request model for OAuth callback."""
+    code: str
+    state: str
+
+
+# ============================================================================
+# API Key Connect DTOs
+# ============================================================================
+
+class APIKeyConnectRequest(BaseModel):
+    """Request model for API key connection (Follow Up Boss)."""
+    api_key: str
+
+
+# ============================================================================
+# Sync DTOs
+# ============================================================================
+
+class SyncProgressEvent(BaseModel):
+    """SSE event for sync progress."""
+    type: str  # 'start', 'progress', 'contact', 'complete', 'error'
+    message: Optional[str] = None
+    contacts_fetched: int = 0
+    contacts_total: Optional[int] = None
+    contacts_created: int = 0
+    contacts_updated: int = 0
+    contacts_skipped: int = 0
+    current_page: int = 0
+    total_pages: Optional[int] = None
+
+
+class SyncStatusResponse(BaseModel):
+    """Response for sync status endpoint."""
+    status: ConnectionStatus
+    last_sync_at: Optional[datetime] = None
+    last_sync_status: Optional[SyncStatus] = None
+    last_sync_leads_count: int = 0
+    last_sync_error: Optional[str] = None
+    is_syncing: bool = False
+
+
+class SyncTriggerResponse(BaseModel):
+    """Response when triggering a sync."""
+    message: str
+    status: str
+
+
+# ============================================================================
+# Generic DTOs
+# ============================================================================
+
+class MessageResponse(BaseModel):
+    """Generic message response."""
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    """Error response."""
+    error: str
+    detail: Optional[str] = None

@@ -3,18 +3,32 @@ Authentication API Routes
 """
 from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import Optional
-from supabase import Client
+from app.config import settings
 from app.database import get_supabase
 from .dto import SignUpRequest, SignInRequest, AuthResponse
 
 
 router = APIRouter()
 
+# Mock user for local development (bypasses Supabase auth)
+DEV_USER_ID = "00000000-0000-0000-0000-000000000001"
+
+class MockUser:
+    """Mock user object for local development"""
+    def __init__(self):
+        self.id = DEV_USER_ID
+        self.email = "dev@localhost"
+        self.user_metadata = {"full_name": "Dev User"}
+
 
 async def get_token(authorization: str = Header(None)) -> str:
     """
     Dependency to extract JWT token from Authorization header.
+    In local mode, accepts any token or no token.
     """
+    if settings.DB_MODE == "local":
+        return "dev-token"
+
     if not authorization:
         raise HTTPException(status_code=401, detail="Missing authorization header")
 
@@ -30,9 +44,16 @@ async def get_token(authorization: str = Header(None)) -> str:
 async def get_current_user(authorization: str = Header(None)):
     """
     Dependency to get current authenticated user from JWT token.
+    In local mode, returns a mock dev user (bypasses auth).
     """
+    # Local mode: bypass auth, return mock user
+    if settings.DB_MODE == "local":
+        return MockUser()
+
+    # Supabase mode: validate JWT token
     token = await get_token(authorization)
 
+    from supabase import Client
     supabase: Client = get_supabase()
     try:
         user_response = supabase.auth.get_user(token)
@@ -45,7 +66,20 @@ async def get_current_user(authorization: str = Header(None)):
 
 @router.post("/signup", response_model=AuthResponse)
 async def sign_up(request: SignUpRequest):
-    """Register a new user"""
+    """Register a new user. In local mode, returns mock auth response."""
+    # Local mode: return mock response
+    if settings.DB_MODE == "local":
+        return AuthResponse(
+            access_token="dev-token",
+            user={
+                "id": DEV_USER_ID,
+                "email": request.email,
+                "full_name": request.full_name
+            }
+        )
+
+    # Supabase mode: real signup
+    from supabase import Client
     supabase: Client = get_supabase()
 
     try:
@@ -76,7 +110,19 @@ async def sign_up(request: SignUpRequest):
 
 @router.post("/signin", response_model=AuthResponse)
 async def sign_in(request: SignInRequest):
-    """Sign in existing user"""
+    """Sign in existing user. In local mode, returns mock auth response."""
+    # Local mode: return mock response
+    if settings.DB_MODE == "local":
+        return AuthResponse(
+            access_token="dev-token",
+            user={
+                "id": DEV_USER_ID,
+                "email": request.email
+            }
+        )
+
+    # Supabase mode: real signin
+    from supabase import Client
     supabase: Client = get_supabase()
 
     try:
@@ -102,6 +148,12 @@ async def sign_in(request: SignInRequest):
 @router.post("/signout")
 async def sign_out(user=Depends(get_current_user)):
     """Sign out current user"""
+    # Local mode: just return success
+    if settings.DB_MODE == "local":
+        return {"message": "Signed out successfully"}
+
+    # Supabase mode: real signout
+    from supabase import Client
     supabase: Client = get_supabase()
 
     try:
@@ -114,6 +166,20 @@ async def sign_out(user=Depends(get_current_user)):
 @router.get("/me")
 async def get_me(user=Depends(get_current_user)):
     """Get current user profile"""
+    # Local mode: return mock profile
+    if settings.DB_MODE == "local":
+        return {
+            "id": user.id,
+            "email": user.email,
+            "profile": {
+                "id": user.id,
+                "full_name": "Dev User",
+                "role": "admin"
+            }
+        }
+
+    # Supabase mode: fetch real profile
+    from supabase import Client
     supabase: Client = get_supabase()
 
     try:

@@ -1,36 +1,51 @@
 """
-Training Session Data Layer (Database Operations)
+Training Session Data Layer (Database Operations using SQLAlchemy)
 """
 from typing import List, Optional
 from datetime import datetime
-from app.database import get_supabase, get_supabase_admin
+from sqlalchemy.orm import joinedload
+from app.database import get_db_session
+from app.models import TrainingSession, Persona
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 
 
 class TrainingData:
-    """Data access layer for training sessions"""
+    """Data access layer for training sessions using SQLAlchemy"""
 
     def __init__(self, use_admin: bool = False, token: Optional[str] = None):
         """
-        Initialize with either user client (RLS) or admin client (bypass RLS)
+        Initialize data layer.
 
         Args:
-            use_admin: If True, uses admin client that bypasses RLS
-            token: JWT token for user authentication (used with RLS)
+            use_admin: Legacy parameter, no longer used with SQLAlchemy
+            token: Legacy parameter, no longer used with SQLAlchemy
         """
-        if use_admin:
-            self.db = get_supabase_admin()
-        else:
-            self.db = get_supabase(token=token)
+        pass
+
+    def _model_to_response(self, session: TrainingSession) -> TrainingSessionResponse:
+        """Convert SQLAlchemy model to response DTO"""
+        return TrainingSessionResponse(
+            id=str(session.id),
+            user_id=str(session.user_id),
+            persona_id=str(session.persona_id),
+            session_type=session.session_type or "voice",
+            transcript=[],  # Will be loaded separately if needed
+            scores=None,  # Will be loaded from session_scores if available
+            duration_seconds=session.duration_seconds,
+            status=session.status,
+            started_at=session.started_at,
+            completed_at=session.completed_at
+        )
 
     async def get_all_sessions(self) -> List[TrainingSessionResponse]:
         """Fetch all training sessions from database"""
         try:
-            result = self.db.table("training_sessions").select(
-                "*, personas(name, disc_type)"
-            ).order("started_at", desc=True).execute()
+            with get_db_session() as db:
+                sessions = db.query(TrainingSession).options(
+                    joinedload(TrainingSession.persona)
+                ).order_by(TrainingSession.started_at.desc()).all()
 
-            return [self._map_to_response(session) for session in result.data]
+                return [self._model_to_response(s) for s in sessions]
         except Exception as e:
             print(f"Error fetching sessions: {e}")
             return []
@@ -38,11 +53,14 @@ class TrainingData:
     async def get_sessions_by_user(self, user_id: str) -> List[TrainingSessionResponse]:
         """Fetch training sessions for a specific user"""
         try:
-            result = self.db.table("training_sessions").select(
-                "*, personas(name, disc_type)"
-            ).eq("user_id", user_id).order("started_at", desc=True).execute()
+            with get_db_session() as db:
+                sessions = db.query(TrainingSession).options(
+                    joinedload(TrainingSession.persona)
+                ).filter(
+                    TrainingSession.user_id == user_id
+                ).order_by(TrainingSession.started_at.desc()).all()
 
-            return [self._map_to_response(session) for session in result.data]
+                return [self._model_to_response(s) for s in sessions]
         except Exception as e:
             print(f"Error fetching sessions for user {user_id}: {e}")
             return []
@@ -50,41 +68,36 @@ class TrainingData:
     async def create_session(self, session: TrainingSessionCreate) -> Optional[TrainingSessionResponse]:
         """Insert new training session into database"""
         try:
-            session_dict = {
-                "user_id": session.user_id,
-                "persona_id": session.persona_id,
-                "status": "in_progress",
-                "started_at": datetime.now().isoformat()
-            }
+            with get_db_session() as db:
+                new_session = TrainingSession(
+                    user_id=session.user_id,
+                    persona_id=session.persona_id,
+                    status="in_progress",
+                    session_type="voice",
+                    started_at=datetime.utcnow()
+                )
+                db.add(new_session)
+                db.flush()
 
-            print(f"[DEBUG] Creating session with data: {session_dict}")
-
-            result = self.db.table("training_sessions").insert(session_dict).execute()
-
-            print(f"[DEBUG] Insert result: {result}")
-            print(f"[DEBUG] Result data: {result.data if hasattr(result, 'data') else 'No data attr'}")
-
-            if result.data:
-                return self._map_to_response(result.data[0])
-            return None
+                print(f"[DEBUG] Created session with id: {new_session.id}")
+                return self._model_to_response(new_session)
         except Exception as e:
             import traceback
             print(f"[ERROR] Error creating session: {e}")
-            print(f"[ERROR] Error type: {type(e)}")
-            print(f"[ERROR] Traceback:")
             traceback.print_exc()
             return None
 
     async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
-            result = self.db.table("training_sessions").select(
-                "*, personas(name, disc_type)"
-            ).eq("id", session_id).single().execute()
+            with get_db_session() as db:
+                session = db.query(TrainingSession).options(
+                    joinedload(TrainingSession.persona)
+                ).filter(TrainingSession.id == session_id).first()
 
-            if result.data:
-                return self._map_to_response(result.data)
-            return None
+                if session:
+                    return self._model_to_response(session)
+                return None
         except Exception as e:
             print(f"Error fetching session {session_id}: {e}")
             return None
@@ -98,22 +111,21 @@ class TrainingData:
     ) -> bool:
         """Update training session status"""
         try:
-            update_data = {
-                "status": status,
-                "updated_at": datetime.now().isoformat()
-            }
+            with get_db_session() as db:
+                session = db.query(TrainingSession).filter(
+                    TrainingSession.id == session_id
+                ).first()
 
-            if completed_at:
-                update_data["completed_at"] = completed_at.isoformat()
+                if not session:
+                    return False
 
-            if duration_seconds is not None:
-                update_data["duration_seconds"] = duration_seconds
+                session.status = status
+                if completed_at:
+                    session.completed_at = completed_at
+                if duration_seconds is not None:
+                    session.duration_seconds = duration_seconds
 
-            self.db.table("training_sessions").update(
-                update_data
-            ).eq("id", session_id).execute()
-
-            return True
+                return True
         except Exception as e:
             print(f"Error updating session status: {e}")
             return False
@@ -123,34 +135,30 @@ class TrainingData:
         return await self.update_session_status(
             session_id,
             status="completed",
-            completed_at=datetime.now()
+            completed_at=datetime.utcnow()
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:
         """Get transcript for a session"""
         try:
-            result = self.db.table("session_transcripts").select(
-                "*"
-            ).eq("session_id", session_id).single().execute()
+            from app.models import SessionTranscript
 
-            if result.data:
-                return result.data
-            return None
+            with get_db_session() as db:
+                transcript = db.query(SessionTranscript).filter(
+                    SessionTranscript.session_id == session_id
+                ).first()
+
+                if transcript:
+                    return {
+                        "id": str(transcript.id),
+                        "session_id": str(transcript.session_id),
+                        "speaker": transcript.speaker,
+                        "message": transcript.message,
+                        "timestamp": transcript.timestamp.isoformat() if transcript.timestamp else None,
+                        "audio_url": transcript.audio_url,
+                        "metadata": transcript.metadata
+                    }
+                return None
         except Exception as e:
             print(f"Error fetching transcript: {e}")
             return None
-
-    def _map_to_response(self, session_data: dict) -> TrainingSessionResponse:
-        """Map database row to DTO"""
-        return TrainingSessionResponse(
-            id=session_data["id"],
-            user_id=session_data["user_id"],
-            persona_id=session_data["persona_id"],
-            session_type="voice",  # For now, all sessions are voice
-            transcript=[],  # Will be loaded separately if needed
-            scores=None,  # Will be loaded from session_scores if available
-            duration_seconds=session_data.get("duration_seconds"),
-            status=session_data["status"],
-            started_at=datetime.fromisoformat(session_data["started_at"]),
-            completed_at=datetime.fromisoformat(session_data["completed_at"]) if session_data.get("completed_at") else None
-        )

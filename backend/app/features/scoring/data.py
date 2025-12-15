@@ -1,17 +1,18 @@
 """
-Scoring Data Layer
+Scoring Data Layer (Database Operations using SQLAlchemy)
 """
 from typing import Optional, List, Dict
 from datetime import datetime
-from app.database import get_supabase_admin
+from app.database import get_db_session
+from app.models import SessionScore
 from .dto import SessionScoreResponse, ScoreBreakdown
 
 
 class ScoringData:
-    """Data access layer for session scores"""
+    """Data access layer for session scores using SQLAlchemy"""
 
     def __init__(self):
-        self.db = get_supabase_admin()
+        pass
 
     async def save_scores(
         self,
@@ -37,27 +38,41 @@ class ScoringData:
             SessionScoreResponse if successful
         """
         try:
-            score_data = {
-                "session_id": session_id,
-                "tonality_score": scores.get('tonality', 0),
-                "pacing_score": scores.get('pacing', 0),
-                "objection_handling_score": scores.get('objection_handling', 0),
-                "talk_listen_ratio_score": scores.get('talk_listen_ratio', 0),
-                "overall_score": scores.get('overall', 0),
-                "strengths": strengths,
-                "improvements": improvements,
-                "next_steps": next_steps,
-                "metrics": metrics,
-                "created_at": datetime.now().isoformat()
-            }
+            with get_db_session() as db:
+                # Check if score already exists
+                existing_score = db.query(SessionScore).filter(
+                    SessionScore.session_id == session_id
+                ).first()
 
-            # Upsert to session_scores table
-            result = self.db.table("session_scores").upsert(score_data).execute()
+                if existing_score:
+                    # Update existing
+                    existing_score.tonality_score = scores.get('tonality', 0)
+                    existing_score.pacing_score = scores.get('pacing', 0)
+                    existing_score.objection_handling_score = scores.get('objection_handling', 0)
+                    existing_score.talk_listen_ratio = scores.get('talk_listen_ratio', 0)
+                    existing_score.overall_score = scores.get('overall', 0)
+                    existing_score.strengths = strengths
+                    existing_score.improvements = improvements
+                    existing_score.feedback = {"next_steps": next_steps, "metrics": metrics}
 
-            if result.data:
-                return self._map_to_response(result.data[0])
+                    return self._model_to_response(existing_score)
+                else:
+                    # Create new
+                    new_score = SessionScore(
+                        session_id=session_id,
+                        tonality_score=scores.get('tonality', 0),
+                        pacing_score=scores.get('pacing', 0),
+                        objection_handling_score=scores.get('objection_handling', 0),
+                        talk_listen_ratio=scores.get('talk_listen_ratio', 0),
+                        overall_score=scores.get('overall', 0),
+                        strengths=strengths,
+                        improvements=improvements,
+                        feedback={"next_steps": next_steps, "metrics": metrics}
+                    )
+                    db.add(new_score)
+                    db.flush()
 
-            return None
+                    return self._model_to_response(new_score)
 
         except Exception as e:
             print(f"Error saving scores: {e}")
@@ -74,32 +89,34 @@ class ScoringData:
             SessionScoreResponse if found
         """
         try:
-            result = self.db.table("session_scores").select("*").eq(
-                "session_id", session_id
-            ).single().execute()
+            with get_db_session() as db:
+                score = db.query(SessionScore).filter(
+                    SessionScore.session_id == session_id
+                ).first()
 
-            if result.data:
-                return self._map_to_response(result.data)
+                if score:
+                    return self._model_to_response(score)
 
-            return None
+                return None
 
         except Exception as e:
             print(f"Error fetching scores: {e}")
             return None
 
-    def _map_to_response(self, score_data: dict) -> SessionScoreResponse:
-        """Map database row to DTO"""
+    def _model_to_response(self, score: SessionScore) -> SessionScoreResponse:
+        """Convert SQLAlchemy model to response DTO"""
+        feedback = score.feedback or {}
         return SessionScoreResponse(
-            session_id=score_data["session_id"],
+            session_id=str(score.session_id),
             scores=ScoreBreakdown(
-                tonality=score_data["tonality_score"],
-                pacing=score_data["pacing_score"],
-                objection_handling=score_data["objection_handling_score"],
-                talk_listen_ratio=score_data["talk_listen_ratio_score"],
-                overall=score_data["overall_score"]
+                tonality=float(score.tonality_score) if score.tonality_score else 0,
+                pacing=float(score.pacing_score) if score.pacing_score else 0,
+                objection_handling=float(score.objection_handling_score) if score.objection_handling_score else 0,
+                talk_listen_ratio=float(score.talk_listen_ratio) if score.talk_listen_ratio else 0,
+                overall=float(score.overall_score) if score.overall_score else 0
             ),
-            strengths=score_data.get("strengths", []),
-            improvements=score_data.get("improvements", []),
-            next_steps=score_data.get("next_steps", []),
-            metrics=score_data.get("metrics", {})
+            strengths=score.strengths or [],
+            improvements=score.improvements or [],
+            next_steps=feedback.get("next_steps", []),
+            metrics=feedback.get("metrics", {})
         )

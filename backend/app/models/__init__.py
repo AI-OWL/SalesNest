@@ -12,6 +12,10 @@ from .personas import Persona
 from .training_sessions import TrainingSession
 from .session_transcripts import SessionTranscript
 from .session_scores import SessionScore
+from .leads import Lead
+from .scouting_reports import ScoutingReport
+from .research_cache import ResearchCache
+from .crm_connections import CRMConnection
 
 __all__ = [
     "Base",
@@ -20,5 +24,9 @@ __all__ = [
     "Persona",
     "TrainingSession",
     "SessionTranscript",
-    "SessionScore"
+    "SessionScore",
+    "Lead",
+    "ScoutingReport",
+    "ResearchCache",
+    "CRMConnection",
 ]

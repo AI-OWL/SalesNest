@@ -1,0 +1,266 @@
+"""
+Intelligence API Routes
+
+Endpoints for lead management, research, and scouting reports.
+"""
+import json
+import logging
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query, Depends
+from fastapi.responses import StreamingResponse
+
+from .dto import (
+    LeadCreate, LeadUpdate, LeadResponse, LeadListResponse,
+    ScoutingReportResponse, ResearchRequest, ResearchStatusResponse
+)
+from .engine import IntelligenceEngine
+from app.features.auth.routes import get_current_user
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+def get_user_id(user) -> str:
+    """Extract user ID from user object (handles both MockUser and dict)."""
+    if hasattr(user, 'id'):
+        return str(user.id)
+    return str(user.get("id"))
+
+
+# ============================================================================
+# LEAD ENDPOINTS
+# ============================================================================
+
+@router.post("/leads", response_model=LeadResponse)
+async def create_lead(
+    lead: LeadCreate,
+    user=Depends(get_current_user)
+):
+    """Create a new lead"""
+    engine = IntelligenceEngine()
+    return await engine.create_lead(get_user_id(user), lead)
+
+
+@router.get("/leads", response_model=LeadListResponse)
+async def list_leads(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    status: Optional[str] = Query(None, description="Filter by enrichment status"),
+    user=Depends(get_current_user)
+):
+    """List leads for the current user"""
+    engine = IntelligenceEngine()
+    result = await engine.list_leads(get_user_id(user), page, per_page, status)
+    return LeadListResponse(**result)
+
+
+@router.get("/leads/{lead_id}", response_model=LeadResponse)
+async def get_lead(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Get a specific lead"""
+    engine = IntelligenceEngine()
+    lead = await engine.get_lead(lead_id)
+
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    # Check ownership
+    if str(lead.user_id) != get_user_id(user):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    return lead
+
+
+@router.patch("/leads/{lead_id}", response_model=LeadResponse)
+async def update_lead(
+    lead_id: UUID,
+    updates: LeadUpdate,
+    user=Depends(get_current_user)
+):
+    """Update a lead"""
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    updated = await engine.update_lead(lead_id, updates)
+    if not updated:
+        raise HTTPException(status_code=500, detail="Failed to update lead")
+
+    return updated
+
+
+@router.delete("/leads/{lead_id}")
+async def delete_lead(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Delete a lead and its scouting report"""
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    success = await engine.delete_lead(lead_id)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to delete lead")
+
+    return {"message": "Lead deleted successfully"}
+
+
+# ============================================================================
+# RESEARCH ENDPOINTS
+# ============================================================================
+
+@router.post("/leads/{lead_id}/research")
+async def start_research(
+    lead_id: UUID,
+    request: ResearchRequest = ResearchRequest(),
+    user=Depends(get_current_user)
+):
+    """
+    Start research on a lead.
+
+    Returns a streaming response with research progress events.
+    """
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    async def event_generator():
+        """Generate SSE events"""
+        print(f"[SSE] event_generator started for lead {lead_id}")
+        try:
+            async for event in engine.start_research(lead_id, request):
+                # Format as SSE
+                data = json.dumps(event.model_dump(), default=str)
+                print(f"[SSE] Sending event: {event.event_type} - {event.message}")
+                yield f"data: {data}\n\n"
+        except Exception as e:
+            print(f"[SSE] Error: {e}")
+            logger.error(f"Research streaming error: {e}")
+            error_data = json.dumps({"type": "error", "message": str(e)})
+            yield f"data: {error_data}\n\n"
+        print(f"[SSE] event_generator finished for lead {lead_id}")
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "Access-Control-Allow-Origin": "*",
+        }
+    )
+
+
+@router.get("/leads/{lead_id}/research/status", response_model=ResearchStatusResponse)
+async def get_research_status(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Get the status of research on a lead"""
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    return await engine.get_research_status(lead_id)
+
+
+# ============================================================================
+# SCOUTING REPORT ENDPOINTS
+# ============================================================================
+
+@router.get("/leads/{lead_id}/report", response_model=ScoutingReportResponse)
+async def get_scouting_report(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Get the scouting report for a lead"""
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    report = await engine.get_scouting_report(lead_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Scouting report not found. Run research first.")
+
+    return report
+
+
+@router.get("/leads/{lead_id}/report/debug")
+async def debug_scouting_report(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Debug endpoint to see raw report data"""
+    from app.database import get_db_session
+    from app.models import ScoutingReport
+
+    with get_db_session() as db:
+        report = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+        if not report:
+            return {"error": "No report found"}
+
+        return {
+            "id": str(report.id),
+            "lead_id": str(report.lead_id),
+            "executive_summary": report.executive_summary,
+            "recommended_approach": report.recommended_approach,
+            "communication_tips": report.communication_tips,
+            "professional_background": report.professional_background,
+            "personality_profile": report.personality_profile,
+            "conversation_starters": report.conversation_starters,
+            "social_profiles": report.social_profiles,
+            "data_sources": report.data_sources,
+            "confidence_score": float(report.confidence_score) if report.confidence_score else 0,
+        }
+
+
+@router.delete("/leads/{lead_id}/report")
+async def delete_scouting_report(
+    lead_id: UUID,
+    user=Depends(get_current_user)
+):
+    """Delete a scouting report to allow re-research"""
+    engine = IntelligenceEngine()
+
+    # Check existence and ownership
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    success = await engine.delete_scouting_report(lead_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Scouting report not found")
+
+    return {"message": "Scouting report deleted. Lead can now be re-researched."}

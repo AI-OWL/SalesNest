@@ -23,11 +23,13 @@ const config: Config = {
   			},
   			primary: {
   				DEFAULT: 'hsl(var(--primary))',
-  				foreground: 'hsl(var(--primary-foreground))'
+  				foreground: 'hsl(var(--primary-foreground))',
+  				hover: 'hsl(var(--primary-hover))'
   			},
   			secondary: {
   				DEFAULT: 'hsl(var(--secondary))',
-  				foreground: 'hsl(var(--secondary-foreground))'
+  				foreground: 'hsl(var(--secondary-foreground))',
+  				hover: 'hsl(var(--secondary-hover))'
   			},
   			muted: {
   				DEFAULT: 'hsl(var(--muted))',
@@ -41,21 +43,115 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--destructive))',
   				foreground: 'hsl(var(--destructive-foreground))'
   			},
+  			success: {
+  				DEFAULT: 'hsl(var(--success))',
+  				foreground: 'hsl(var(--success-foreground))'
+  			},
+  			warning: {
+  				DEFAULT: 'hsl(var(--warning))',
+  				foreground: 'hsl(var(--warning-foreground))'
+  			},
   			border: 'hsl(var(--border))',
+  			'border-strong': 'hsl(var(--border-strong))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
+  			// Gamification colors
+  			xp: 'hsl(var(--xp))',
+  			streak: 'hsl(var(--streak))',
+  			level: {
+  				bronze: 'hsl(var(--level-bronze))',
+  				silver: 'hsl(var(--level-silver))',
+  				gold: 'hsl(var(--level-gold))',
+  				platinum: 'hsl(var(--level-platinum))',
+  				diamond: 'hsl(var(--level-diamond))'
+  			},
+  			// Chart colors
   			chart: {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',
   				'3': 'hsl(var(--chart-3))',
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
+  			},
+  			// Surface variants
+  			surface: {
+  				DEFAULT: 'hsl(var(--surface))',
+  				alt: 'hsl(var(--surface-alt))'
   			}
   		},
   		borderRadius: {
+  			'2xl': 'calc(var(--radius) + 8px)',
+  			xl: 'calc(var(--radius) + 4px)',
   			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			md: 'calc(var(--radius) - 4px)',
+  			sm: 'calc(var(--radius) - 8px)'
+  		},
+  		boxShadow: {
+  			'glow': '0 0 20px hsl(var(--primary) / 0.4)',
+  			'glow-success': '0 0 20px hsl(var(--success) / 0.4)',
+  			'glow-warning': '0 0 15px hsl(var(--warning) / 0.5)',
+  			'glow-streak': '0 0 20px hsl(var(--streak) / 0.5)',
+  			'soft': '0 4px 6px -1px hsl(var(--primary) / 0.08), 0 2px 4px -1px hsl(var(--primary) / 0.04)',
+  			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)'
+  		},
+  		backgroundImage: {
+  			'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)',
+  			'gradient-success': 'linear-gradient(135deg, hsl(var(--success)) 0%, hsl(var(--accent)) 100%)',
+  			'gradient-warm': 'linear-gradient(135deg, hsl(var(--streak)) 0%, hsl(var(--warning)) 100%)',
+  			'gradient-surface': 'linear-gradient(180deg, hsl(var(--surface)) 0%, hsl(var(--background)) 100%)',
+  			'gradient-gold': 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
+  			'gradient-diamond': 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',
+  			'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))'
+  		},
+  		fontFamily: {
+  			sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+  		},
+  		animation: {
+  			'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
+  			'bounce-in': 'bounce-in 0.5s ease-out',
+  			'slide-up': 'slide-up 0.3s ease-out',
+  			'scale-in': 'scale-in 0.2s ease-out',
+  			'streak-flame': 'streak-flame 1s ease-in-out infinite',
+  			'xp-fill': 'xp-fill 1s ease-out forwards',
+  			'level-up': 'level-up 0.6s ease-out',
+  			'confetti-fall': 'confetti-fall 3s ease-out forwards'
+  		},
+  		keyframes: {
+  			'pulse-glow': {
+  				'0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.4)' },
+  				'50%': { boxShadow: '0 0 30px hsl(var(--primary) / 0.6)' }
+  			},
+  			'bounce-in': {
+  				'0%': { transform: 'scale(0.3)', opacity: '0' },
+  				'50%': { transform: 'scale(1.05)' },
+  				'70%': { transform: 'scale(0.9)' },
+  				'100%': { transform: 'scale(1)', opacity: '1' }
+  			},
+  			'slide-up': {
+  				'0%': { transform: 'translateY(10px)', opacity: '0' },
+  				'100%': { transform: 'translateY(0)', opacity: '1' }
+  			},
+  			'scale-in': {
+  				'0%': { transform: 'scale(0.9)', opacity: '0' },
+  				'100%': { transform: 'scale(1)', opacity: '1' }
+  			},
+  			'streak-flame': {
+  				'0%, 100%': { transform: 'scale(1) rotate(-2deg)' },
+  				'50%': { transform: 'scale(1.1) rotate(2deg)' }
+  			},
+  			'xp-fill': {
+  				'0%': { width: '0%' },
+  				'100%': { width: 'var(--xp-progress)' }
+  			},
+  			'level-up': {
+  				'0%': { transform: 'scale(1)' },
+  				'50%': { transform: 'scale(1.2)' },
+  				'100%': { transform: 'scale(1)' }
+  			},
+  			'confetti-fall': {
+  				'0%': { transform: 'translateY(-100%) rotate(0deg)', opacity: '1' },
+  				'100%': { transform: 'translateY(100vh) rotate(720deg)', opacity: '0' }
+  			}
   		}
   	}
   },

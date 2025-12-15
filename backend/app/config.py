@@ -2,6 +2,7 @@
 Application Configuration
 """
 from pydantic_settings import BaseSettings
+from typing import Optional
 
 
 class Settings(BaseSettings):
@@ -12,14 +13,39 @@ class Settings(BaseSettings):
     API_PORT: int = 8000
     DEBUG: bool = True
 
-    # Supabase
-    SUPABASE_URL: str
-    SUPABASE_ANON_KEY: str
-    SUPABASE_SERVICE_ROLE_KEY: str
+    # Database Mode: "local" for local PostgreSQL, "supabase" for Supabase cloud
+    DB_MODE: str = "supabase"
+
+    # Local PostgreSQL (used when DB_MODE=local)
+    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/salesnest"
+
+    # Supabase (used when DB_MODE=supabase)
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
 
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""  # For research orchestrator
+
+    # Search Providers
+    SERPER_API_KEY: str = ""   # Primary search provider (serper.dev)
+    ZENSERP_API_KEY: str = ""  # Fallback search provider
+    BRAVE_API_KEY: str = ""    # Fallback search provider
+
+    # CRM Integrations - OAuth Credentials
+    HUBSPOT_CLIENT_ID: str = ""
+    HUBSPOT_CLIENT_SECRET: str = ""
+    SALESFORCE_CLIENT_ID: str = ""
+    SALESFORCE_CLIENT_SECRET: str = ""
+
+    # CRM Security
+    CREDENTIALS_ENCRYPTION_KEY: str = ""  # Fernet key for encrypting OAuth tokens
+
+    # Feature Flags
+    CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
+    RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"

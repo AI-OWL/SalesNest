@@ -1,0 +1,290 @@
+"""
+CRM API Routes
+
+Endpoints for CRM connection management and sync operations.
+"""
+import json
+import logging
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query, Depends, Request
+from fastapi.responses import StreamingResponse, RedirectResponse
+
+from app.features.auth.routes import get_current_user
+from app.config import settings
+from .engine import CRMEngine
+from .dto import (
+    CRMConnectionResponse,
+    CRMConnectionListResponse,
+    CRMProvidersResponse,
+    OAuthURLResponse,
+    OAuthCallbackRequest,
+    APIKeyConnectRequest,
+    SyncStatusResponse,
+    SyncProgressEvent,
+    MessageResponse,
+)
+from .providers import get_provider_ids
+from .providers.base import CRMAuthError, CRMProviderError, AuthType
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+def get_engine() -> CRMEngine:
+    """Get CRM engine instance."""
+    return CRMEngine()
+
+
+def get_organization_id(user) -> UUID:
+    """
+    Get organization ID from user context.
+
+    For now, we'll use a default organization or the user's org.
+    In production, this should come from the user's session.
+    """
+    # Handle both dict and object (MockUser) types
+    if hasattr(user, 'organization_id'):
+        org_id = user.organization_id
+    elif isinstance(user, dict):
+        org_id = user.get("organization_id")
+    else:
+        org_id = getattr(user, 'organization_id', None)
+
+    if org_id:
+        return UUID(org_id) if isinstance(org_id, str) else org_id
+
+    # Fallback: use user ID as org ID (single-tenant mode)
+    # In production, you'd want proper organization management
+    user_id = user.id if hasattr(user, 'id') else user.get("id")
+    return UUID(user_id) if isinstance(user_id, str) else user_id
+
+
+# ============================================================================
+# PROVIDER DISCOVERY
+# ============================================================================
+
+@router.get("/providers", response_model=CRMProvidersResponse)
+async def list_providers(
+    user=Depends(get_current_user),
+):
+    """
+    List all available CRM providers.
+
+    Returns metadata about each provider including auth type.
+    """
+    engine = get_engine()
+    return await engine.list_providers()
+
+
+# ============================================================================
+# CONNECTION MANAGEMENT
+# ============================================================================
+
+@router.get("/connections", response_model=CRMConnectionListResponse)
+async def list_connections(
+    user=Depends(get_current_user),
+):
+    """
+    List all CRM connections for the organization.
+    """
+    engine = get_engine()
+    org_id = get_organization_id(user)
+    return await engine.list_connections(org_id)
+
+
+@router.get("/connections/{provider}", response_model=CRMConnectionResponse)
+async def get_connection(
+    provider: str,
+    user=Depends(get_current_user),
+):
+    """
+    Get a specific CRM connection.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+    connection = await engine.get_connection(org_id, provider)
+
+    if not connection:
+        raise HTTPException(status_code=404, detail="Connection not found")
+
+    return connection
+
+
+@router.delete("/connections/{provider}", response_model=MessageResponse)
+async def disconnect(
+    provider: str,
+    user=Depends(get_current_user),
+):
+    """
+    Disconnect a CRM integration.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+    success = await engine.disconnect(org_id, provider)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Connection not found")
+
+    return MessageResponse(message=f"{provider} disconnected successfully")
+
+
+# ============================================================================
+# OAUTH FLOW (HubSpot, Salesforce)
+# ============================================================================
+
+@router.get("/connections/{provider}/oauth/url", response_model=OAuthURLResponse)
+async def get_oauth_url(
+    provider: str,
+    request: Request,
+    user=Depends(get_current_user),
+):
+    """
+    Get OAuth authorization URL for a provider.
+
+    Redirects to this URL to start the OAuth flow.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+
+    # Build redirect URI for OAuth callback
+    # In production, this should be configurable
+    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations?provider={provider}&callback=true"
+
+    try:
+        return await engine.get_oauth_url(org_id, provider, redirect_uri)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/connections/{provider}/oauth/callback", response_model=CRMConnectionResponse)
+async def oauth_callback(
+    provider: str,
+    callback: OAuthCallbackRequest,
+    request: Request,
+    user=Depends(get_current_user),
+):
+    """
+    Handle OAuth callback and exchange code for tokens.
+
+    Called by frontend after OAuth redirect with code and state.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    # Build redirect URI (must match what was used in authorization)
+    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations?provider={provider}&callback=true"
+
+    engine = get_engine()
+
+    try:
+        connection = await engine.handle_oauth_callback(
+            provider, callback.code, callback.state, redirect_uri
+        )
+        return connection
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except CRMAuthError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
+# ============================================================================
+# API KEY CONNECTION (Follow Up Boss)
+# ============================================================================
+
+@router.post("/connections/{provider}/connect", response_model=CRMConnectionResponse)
+async def connect_with_api_key(
+    provider: str,
+    request_body: APIKeyConnectRequest,
+    user=Depends(get_current_user),
+):
+    """
+    Connect to a CRM using API key authentication.
+
+    Used for Follow Up Boss and other API key-based providers.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+
+    try:
+        connection = await engine.connect_with_api_key(
+            org_id, provider, request_body.api_key
+        )
+        return connection
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ============================================================================
+# SYNC OPERATIONS
+# ============================================================================
+
+@router.get("/connections/{provider}/sync/status", response_model=SyncStatusResponse)
+async def get_sync_status(
+    provider: str,
+    user=Depends(get_current_user),
+):
+    """
+    Get the current sync status for a connection.
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+    return await engine.get_sync_status(org_id, provider)
+
+
+@router.post("/connections/{provider}/sync")
+async def sync_leads(
+    provider: str,
+    limit: Optional[int] = Query(None, description="Maximum leads to sync"),
+    user=Depends(get_current_user),
+):
+    """
+    Trigger a lead sync from the CRM.
+
+    Returns a streaming response with sync progress events (SSE).
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+    raw_user_id = user.id if hasattr(user, 'id') else user.get("id")
+    user_id = UUID(raw_user_id) if isinstance(raw_user_id, str) else raw_user_id
+
+    async def event_generator():
+        """Generate SSE events for sync progress."""
+        try:
+            async for event in engine.sync_leads(org_id, user_id, provider, limit):
+                # Format as SSE
+                data = json.dumps(event.model_dump(), default=str)
+                yield f"data: {data}\n\n"
+        except Exception as e:
+            logger.error(f"Sync streaming error: {e}")
+            error_data = json.dumps({"type": "error", "message": str(e)})
+            yield f"data: {error_data}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )

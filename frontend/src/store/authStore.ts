@@ -2,11 +2,34 @@
  * Auth Store
  *
  * Manages user authentication state using Supabase Auth
+ * Supports local dev mode that bypasses Supabase
  */
 
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
+
+// Check if we're in local auth mode
+const isLocalMode = process.env.NEXT_PUBLIC_AUTH_MODE === 'local';
+
+// Mock user for local development
+const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
+const mockUser = {
+  id: DEV_USER_ID,
+  email: 'dev@localhost',
+  user_metadata: { full_name: 'Dev User' },
+  app_metadata: {},
+  aud: 'authenticated',
+  created_at: new Date().toISOString(),
+} as User;
+
+const mockSession = {
+  access_token: 'dev-token',
+  refresh_token: 'dev-refresh-token',
+  expires_in: 3600,
+  token_type: 'bearer',
+  user: mockUser,
+} as Session;
 
 interface AuthState {
   user: User | null;
@@ -29,6 +52,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
 
   initialize: async () => {
+    // Local mode: auto-login with mock user
+    if (isLocalMode) {
+      set({
+        session: mockSession,
+        user: mockUser,
+        loading: false,
+        initialized: true,
+      });
+      return;
+    }
+
+    // Supabase mode: real auth
     try {
       // Get initial session
       const { data: { session } } = await supabase.auth.getSession();
@@ -55,6 +90,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signUp: async (email: string, password: string, fullName: string) => {
+    // Local mode: instant signup
+    if (isLocalMode) {
+      set({
+        session: mockSession,
+        user: mockUser,
+        loading: false,
+      });
+      return { error: null };
+    }
+
+    // Supabase mode: real signup
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -98,6 +144,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signIn: async (email: string, password: string) => {
+    // Local mode: instant signin
+    if (isLocalMode) {
+      set({
+        session: mockSession,
+        user: mockUser,
+        loading: false,
+      });
+      return { error: null };
+    }
+
+    // Supabase mode: real signin
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -120,6 +177,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    // Local mode: just clear state
+    if (isLocalMode) {
+      set({
+        session: null,
+        user: null,
+        loading: false,
+      });
+      return;
+    }
+
+    // Supabase mode: real signout
     try {
       await supabase.auth.signOut();
       set({
@@ -133,6 +201,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   getToken: async () => {
+    // Local mode: return dev token
+    if (isLocalMode) {
+      return 'dev-token';
+    }
+
     const session = get().session;
     if (!session) return null;
 

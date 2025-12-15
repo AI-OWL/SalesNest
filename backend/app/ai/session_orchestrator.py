@@ -2,7 +2,7 @@
 Session Orchestrator
 
 Manages training session state, coordinates between frontend WebSocket,
-AI provider, and database. Handles real-time transcript storage.
+AI provider, and database. Handles real-time transcript storage and audio recording.
 """
 import asyncio
 from typing import Optional, Dict, Any, List
@@ -13,6 +13,7 @@ from .base import AIProvider
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
 from app.features.personas.dto import PersonaResponse
+from app.features.storage import StorageEngine
 from app.database import get_supabase_admin
 
 
@@ -86,6 +87,13 @@ class SessionOrchestrator:
         # Database
         self.db = get_supabase_admin()
 
+        # Storage for audio files
+        self.storage = StorageEngine()
+
+        # Audio recording - accumulate user audio chunks for grading
+        self.user_audio_chunks: List[bytes] = []
+        self.audio_url: Optional[str] = None
+
         # Metrics
         self.turn_count = 0
         self.user_word_count = 0
@@ -129,11 +137,17 @@ class SessionOrchestrator:
         """
         Process audio from user and send to AI.
 
+        Also accumulates audio chunks for later grading analysis.
+
         Args:
-            audio_chunk: Raw audio bytes from frontend
+            audio_chunk: Raw PCM16 audio bytes from frontend (24kHz, mono, 16-bit)
         """
         if not self.is_active:
             raise RuntimeError("Session not active")
+
+        # Store audio chunk for grading (only user audio, not AI responses)
+        if len(audio_chunk) > 0:
+            self.user_audio_chunks.append(audio_chunk)
 
         await self.ai_provider.send_audio(audio_chunk)
 
@@ -179,6 +193,9 @@ class SessionOrchestrator:
         # Save final transcript
         await self._save_transcript()
 
+        # Save user audio for grading
+        await self._save_user_audio()
+
         # Update session status and metrics
         duration_seconds = (self.end_time - self.start_time).total_seconds()
         await self._update_session_status(
@@ -193,7 +210,8 @@ class SessionOrchestrator:
             "turn_count": self.turn_count,
             "user_word_count": self.user_word_count,
             "assistant_word_count": self.assistant_word_count,
-            "transcript_length": len(self.transcript)
+            "transcript_length": len(self.transcript),
+            "audio_url": self.audio_url
         }
 
     async def abandon(self) -> None:
@@ -212,7 +230,39 @@ class SessionOrchestrator:
 
         # Save what we have
         await self._save_transcript()
+        await self._save_user_audio()  # Still save audio for partial analysis
         await self._update_session_status("abandoned")
+
+    async def _save_user_audio(self) -> None:
+        """
+        Save accumulated user audio chunks to storage.
+
+        Combines all PCM chunks into a single WAV file.
+        """
+        if not self.user_audio_chunks:
+            print(f"[Session {self.session_id}] No audio chunks to save")
+            return
+
+        try:
+            # Save audio using storage engine
+            self.audio_url = self.storage.save_session_audio(
+                str(self.session_id),
+                self.user_audio_chunks
+            )
+
+            if self.audio_url:
+                print(f"[Session {self.session_id}] Saved user audio: {self.audio_url}")
+
+                # Update session with audio URL
+                self.db.table("training_sessions").update({
+                    "audio_url": self.audio_url,
+                    "updated_at": datetime.now().isoformat()
+                }).eq("id", str(self.session_id)).execute()
+            else:
+                print(f"[Session {self.session_id}] No audio data to save")
+
+        except Exception as e:
+            print(f"[Session {self.session_id}] Error saving user audio: {e}")
 
     async def _handle_transcript(self, response: Dict[str, Any]) -> None:
         """

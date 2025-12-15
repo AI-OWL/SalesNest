@@ -50,3 +50,7 @@ coverage/
 
 # Misc
 .turbo/
+
+# Local storage (audio files, etc.)
+backend/storage/audio/*.wav
+!backend/storage/audio/.gitkeep

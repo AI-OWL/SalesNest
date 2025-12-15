@@ -47,17 +47,17 @@ export function CRMSettingsPanel() {
   }, [getToken, fetchProviders, fetchConnections])
 
   // Handle OAuth connect
-  const handleConnect = async (provider: CRMProvider) => {
-    const token = await getToken()
-    if (!token) return
-
-    try {
-      const url = await startOAuthFlow(provider, token)
-      // Redirect to OAuth URL
-      window.location.href = url
-    } catch (error) {
-      console.error('Failed to start OAuth:', error)
-    }
+  const handleConnect = (provider: CRMProvider) => {
+    getToken().then(token => {
+      if (!token) {
+        console.error('No auth token available')
+        return
+      }
+      // startOAuthFlow now handles the redirect internally
+      startOAuthFlow(provider, token).catch(error => {
+        console.error('Failed to start OAuth:', error)
+      })
+    })
   }
 
   // Handle API key connect

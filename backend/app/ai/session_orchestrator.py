@@ -189,6 +189,17 @@ class SessionOrchestrator:
         # Disconnect from AI
         await self.ai_provider.disconnect()
 
+        # Save any accumulated but not finalized transcript text
+        if self.current_user_text.strip():
+            entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+            self.transcript.append(entry)
+            self.current_user_text = ""
+
+        if self.current_assistant_text.strip():
+            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            self.transcript.append(entry)
+            self.current_assistant_text = ""
+
         # Save final transcript
         await self._save_transcript()
 
@@ -227,10 +238,28 @@ class SessionOrchestrator:
         if self.ai_provider.is_connected:
             await self.ai_provider.disconnect()
 
+        # Save any accumulated but not finalized transcript text
+        if self.current_user_text.strip():
+            entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+            self.transcript.append(entry)
+            self.current_user_text = ""
+
+        if self.current_assistant_text.strip():
+            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            self.transcript.append(entry)
+            self.current_assistant_text = ""
+
         # Save what we have
         await self._save_transcript()
         await self._save_user_audio()  # Still save audio for partial analysis
-        await self._update_session_status("abandoned")
+
+        # If there's actual transcript content, mark as completed (user likely just closed the window)
+        # Otherwise mark as abandoned (user left before any conversation happened)
+        if len(self.transcript) > 0:
+            duration_seconds = (self.end_time - self.start_time).total_seconds() if self.start_time else 0
+            await self._update_session_status("completed", duration_seconds=duration_seconds)
+        else:
+            await self._update_session_status("abandoned")
 
     async def _save_user_audio(self) -> None:
         """
@@ -277,37 +306,46 @@ class SessionOrchestrator:
         """
         Process transcript updates from AI.
 
+        Accumulates streaming transcript chunks and saves complete messages.
+
         Args:
             response: Response dict with transcript data
         """
         role = response.get("role", "assistant")
         text = response.get("data", "")
-
-        if not text:
-            return
+        is_final = response.get("is_final", False)
 
         # Accumulate text for current speaker
         if role == "user":
-            self.current_user_text += text
+            if text:
+                self.current_user_text += text
+
+            # User transcripts are always final/complete
+            if is_final and self.current_user_text:
+                entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+                self.transcript.append(entry)
+                self.user_word_count += len(self.current_user_text.split())
+                self.turn_count += 1
+                print(f"[Session {self.session_id}] User said: {self.current_user_text[:50]}...")
+                self.current_user_text = ""
         else:
-            self.current_assistant_text += text
+            # Assistant - accumulate streaming deltas
+            if text:
+                self.current_assistant_text += text
 
-        # Check if this is a complete turn (you may need to adjust this logic)
-        # For now, we'll save each chunk but you might want to batch them
-        if len(text) > 0:
-            entry = TranscriptEntry(role=role, content=text)
-            self.transcript.append(entry)
+            # Save when we get the final signal
+            if is_final and self.current_assistant_text:
+                entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+                self.transcript.append(entry)
+                self.assistant_word_count += len(self.current_assistant_text.split())
+                self.turn_count += 1
+                print(f"[Session {self.session_id}] Assistant said: {self.current_assistant_text[:50]}...")
+                self.current_assistant_text = ""
 
-            # Update word counts
-            word_count = len(text.split())
-            if role == "user":
-                self.user_word_count += word_count
-            else:
-                self.assistant_word_count += word_count
-
-            # Save to database in real-time (every few entries to avoid too many writes)
-            if len(self.transcript) % 5 == 0:
-                await self._save_transcript()
+        # Save to database periodically (every 4 complete turns)
+        unsaved_count = len([e for e in self.transcript if not e.saved])
+        if unsaved_count >= 4:
+            await self._save_transcript()
 
     async def _save_transcript(self) -> None:
         """

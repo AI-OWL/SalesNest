@@ -63,7 +63,9 @@ export function CRMConnectionCard({
   const hasError = connection?.status === 'error'
   const isAPIKeyAuth = provider.auth_type === 'api_key'
 
-  const handleConnect = () => {
+  const handleConnect = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
     if (isAPIKeyAuth) {
       setShowAPIKeyInput(true)
     } else {
@@ -195,6 +197,7 @@ export function CRMConnectionCard({
               </div>
             ) : (
               <Button
+                type="button"
                 onClick={handleConnect}
                 disabled={isConnecting}
               >

@@ -23,7 +23,7 @@ class OpenAIRealtimeProvider(AIProvider):
     """
 
     REALTIME_API_URL = "wss://api.openai.com/v1/realtime"
-    DEFAULT_MODEL = "gpt-4o-realtime-preview-2024-12-17"
+    DEFAULT_MODEL = "gpt-4o-mini-realtime-preview-2024-12-17"
     DEFAULT_VOICE = "alloy"  # Options: alloy, echo, shimmer
 
     def __init__(self, api_key: str):
@@ -325,7 +325,7 @@ class OpenAIRealtimeProvider(AIProvider):
                     }
                 })
 
-        # Audio transcript
+        # Audio transcript (streaming chunks from assistant)
         elif event_type == "response.audio_transcript.delta":
             transcript = event.get("delta", "")
             if transcript:
@@ -333,13 +333,28 @@ class OpenAIRealtimeProvider(AIProvider):
                     "type": "transcript",
                     "data": transcript,
                     "role": "assistant",
+                    "is_final": False,  # Streaming chunk, not final
                     "metadata": {
                         "timestamp": datetime.now().isoformat(),
                         "item_id": event.get("item_id")
                     }
                 })
 
-        # User input transcript
+        # Audio transcript complete (assistant finished speaking)
+        elif event_type == "response.audio_transcript.done":
+            # Signal that assistant transcript is complete
+            await self._audio_queue.put({
+                "type": "transcript",
+                "data": "",  # No new text, just signaling completion
+                "role": "assistant",
+                "is_final": True,
+                "metadata": {
+                    "timestamp": datetime.now().isoformat(),
+                    "item_id": event.get("item_id")
+                }
+            })
+
+        # User input transcript (complete transcription from Whisper)
         elif event_type == "conversation.item.input_audio_transcription.completed":
             transcript = event.get("transcript", "")
             if transcript:
@@ -347,6 +362,7 @@ class OpenAIRealtimeProvider(AIProvider):
                     "type": "transcript",
                     "data": transcript,
                     "role": "user",
+                    "is_final": True,  # User transcription is always complete
                     "metadata": {
                         "timestamp": datetime.now().isoformat(),
                         "item_id": event.get("item_id")

@@ -31,10 +31,16 @@ from .providers.base import CRMAuthError, CRMProviderError, AuthType
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+# Singleton engine instance to preserve OAuth state between requests
+_engine_instance: CRMEngine | None = None
+
 
 def get_engine() -> CRMEngine:
-    """Get CRM engine instance."""
-    return CRMEngine()
+    """Get CRM engine singleton instance."""
+    global _engine_instance
+    if _engine_instance is None:
+        _engine_instance = CRMEngine()
+    return _engine_instance
 
 
 def get_organization_id(user) -> UUID:

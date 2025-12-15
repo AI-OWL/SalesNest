@@ -6,9 +6,17 @@ from fastapi import APIRouter, HTTPException, Depends
 from app.features.auth.routes import get_current_user
 from app.config import settings
 from app.database import get_db_session
-from app.models import TrainingSession, SessionScore, Persona
+from app.models import TrainingSession, SessionScore, Persona, SessionTranscript, Lead
 from .engine import ScoringEngine
-from .dto import SessionScoreResponse, PracticeGradeResponse
+from .dto import (
+    SessionScoreResponse,
+    PracticeGradeResponse,
+    PracticeSessionDetailResponse,
+    ScoreBreakdown,
+    ObjectionAnalysis,
+    ObjectionDetail,
+    TranscriptEntry,
+)
 
 router = APIRouter()
 
@@ -109,3 +117,90 @@ async def get_lead_practice_grades(
     except Exception as e:
         print(f"Error fetching practice grades: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch practice grades")
+
+
+@router.get("/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse)
+async def get_practice_session_detail(
+    session_id: str,
+    current_user=Depends(get_current_user)
+):
+    """
+    Get full details of a practice session including transcript, scores, and feedback.
+    """
+    try:
+        from sqlalchemy.orm import joinedload
+
+        with get_db_session() as db:
+            # Get session with all related data
+            session = db.query(TrainingSession).options(
+                joinedload(TrainingSession.persona),
+                joinedload(TrainingSession.scores),
+                joinedload(TrainingSession.lead),
+                joinedload(TrainingSession.transcripts)
+            ).filter(
+                TrainingSession.id == session_id
+            ).first()
+
+            if not session:
+                raise HTTPException(status_code=404, detail="Session not found")
+
+            if not session.scores:
+                raise HTTPException(status_code=404, detail="Session has no scores yet")
+
+            # Parse feedback JSON for objections and next_steps
+            feedback = session.scores.feedback or {}
+            objections_data = feedback.get("objections", {"total_raised": 0, "total_overcome": 0, "details": []})
+
+            # Build objection details
+            objection_details = [
+                ObjectionDetail(
+                    objection=d.get("objection", ""),
+                    overcome=d.get("overcome", False),
+                    rep_response=d.get("rep_response", ""),
+                    better_response=d.get("better_response")
+                )
+                for d in objections_data.get("details", [])
+            ]
+
+            # Build transcript entries
+            transcript_entries = [
+                TranscriptEntry(
+                    speaker=t.speaker,
+                    message=t.message,
+                    timestamp=t.timestamp.isoformat() if t.timestamp else None
+                )
+                for t in sorted(session.transcripts, key=lambda x: x.timestamp or x.created_at)
+            ]
+
+            return PracticeSessionDetailResponse(
+                session_id=str(session.id),
+                lead_id=str(session.lead_id) if session.lead_id else None,
+                lead_name=session.lead.full_name if session.lead else None,
+                persona_id=str(session.persona_id),
+                persona_name=session.persona.name if session.persona else "Unknown",
+                scores=ScoreBreakdown(
+                    tonality=int(session.scores.tonality_score or 0),
+                    pacing=int(session.scores.pacing_score or 0),
+                    objection_handling=int(session.scores.objection_handling_score or 0),
+                    talk_listen_ratio=int(session.scores.talk_listen_ratio or 0),
+                    overall=int(session.scores.overall_score or 0)
+                ),
+                objections=ObjectionAnalysis(
+                    total_raised=objections_data.get("total_raised", 0),
+                    total_overcome=objections_data.get("total_overcome", 0),
+                    details=objection_details
+                ),
+                strengths=session.scores.strengths or [],
+                improvements=session.scores.improvements or [],
+                next_steps=feedback.get("next_steps", []),
+                transcript=transcript_entries,
+                duration_seconds=session.duration_seconds or 0,
+                completed_at=session.completed_at.isoformat() if session.completed_at else None,
+                metrics=feedback.get("metrics", {})
+            )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error fetching session detail: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch session details")

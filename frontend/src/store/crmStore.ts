@@ -103,11 +103,20 @@ export const useCRMStore = create<CRMState>((set, get) => ({
     }
   },
 
-  // Start OAuth flow - returns URL to redirect to
+  // Start OAuth flow - redirects to OAuth provider
   startOAuthFlow: async (provider: CRMProvider, token: string) => {
-    set({ connecting: provider, error: null })
+    // Don't set connecting state - it causes re-renders that can interfere with redirect
     try {
       const response = await getOAuthURL(provider, { token })
+      // Store state in localStorage for persistence across redirect
+      if (typeof window !== 'undefined' && response.url) {
+        localStorage.setItem('crm_oauth_state', response.state)
+        localStorage.setItem('crm_oauth_provider', provider)
+        // Use replace to avoid back-button issues, and do it immediately
+        window.location.replace(response.url)
+        // Return early - code below won't execute after redirect
+        return response.url
+      }
       set({ oauthState: response.state })
       return response.url
     } catch (error) {

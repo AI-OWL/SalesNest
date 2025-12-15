@@ -575,8 +575,9 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     }
 
     try {
-      // Wait a moment for backend to finish saving transcript/audio
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // Wait for backend to finish saving transcript/audio
+      // The backend needs time to disconnect from OpenAI, save transcript, and save audio
+      await new Promise(resolve => setTimeout(resolve, 2500))
 
       // Score the session
       const scores = await scoreSession(sessionId, { token })

@@ -1,11 +1,11 @@
 """
 Scoring Data Layer (Database Operations using SQLAlchemy)
 """
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from app.database import get_db_session
 from app.models import SessionScore
-from .dto import SessionScoreResponse, ScoreBreakdown
+from .dto import SessionScoreResponse, ScoreBreakdown, ObjectionAnalysis, ObjectionDetail
 
 
 class ScoringData:
@@ -21,7 +21,8 @@ class ScoringData:
         strengths: List[str],
         improvements: List[str],
         next_steps: List[str],
-        metrics: Dict
+        metrics: Dict,
+        objections: Optional[Dict[str, Any]] = None
     ) -> Optional[SessionScoreResponse]:
         """
         Save session scores to database.
@@ -33,6 +34,7 @@ class ScoringData:
             improvements: List of areas for improvement
             next_steps: List of actionable next steps
             metrics: Conversation metrics
+            objections: Objection analysis data
 
         Returns:
             SessionScoreResponse if successful
@@ -44,6 +46,12 @@ class ScoringData:
                     SessionScore.session_id == session_id
                 ).first()
 
+                feedback_data = {
+                    "next_steps": next_steps,
+                    "metrics": metrics,
+                    "objections": objections or {"total_raised": 0, "total_overcome": 0, "details": []}
+                }
+
                 if existing_score:
                     # Update existing
                     existing_score.tonality_score = scores.get('tonality', 0)
@@ -53,7 +61,7 @@ class ScoringData:
                     existing_score.overall_score = scores.get('overall', 0)
                     existing_score.strengths = strengths
                     existing_score.improvements = improvements
-                    existing_score.feedback = {"next_steps": next_steps, "metrics": metrics}
+                    existing_score.feedback = feedback_data
 
                     return self._model_to_response(existing_score)
                 else:
@@ -67,7 +75,7 @@ class ScoringData:
                         overall_score=scores.get('overall', 0),
                         strengths=strengths,
                         improvements=improvements,
-                        feedback={"next_steps": next_steps, "metrics": metrics}
+                        feedback=feedback_data
                     )
                     db.add(new_score)
                     db.flush()
@@ -106,14 +114,32 @@ class ScoringData:
     def _model_to_response(self, score: SessionScore) -> SessionScoreResponse:
         """Convert SQLAlchemy model to response DTO"""
         feedback = score.feedback or {}
+
+        # Parse objections from feedback
+        objections_data = feedback.get("objections", {"total_raised": 0, "total_overcome": 0, "details": []})
+        objection_details = [
+            ObjectionDetail(
+                objection=d.get("objection", ""),
+                overcome=d.get("overcome", False),
+                rep_response=d.get("rep_response", ""),
+                better_response=d.get("better_response")
+            )
+            for d in objections_data.get("details", [])
+        ]
+
         return SessionScoreResponse(
             session_id=str(score.session_id),
             scores=ScoreBreakdown(
-                tonality=float(score.tonality_score) if score.tonality_score else 0,
-                pacing=float(score.pacing_score) if score.pacing_score else 0,
-                objection_handling=float(score.objection_handling_score) if score.objection_handling_score else 0,
-                talk_listen_ratio=float(score.talk_listen_ratio) if score.talk_listen_ratio else 0,
-                overall=float(score.overall_score) if score.overall_score else 0
+                tonality=int(float(score.tonality_score)) if score.tonality_score else 0,
+                pacing=int(float(score.pacing_score)) if score.pacing_score else 0,
+                objection_handling=int(float(score.objection_handling_score)) if score.objection_handling_score else 0,
+                talk_listen_ratio=int(float(score.talk_listen_ratio)) if score.talk_listen_ratio else 0,
+                overall=int(float(score.overall_score)) if score.overall_score else 0
+            ),
+            objections=ObjectionAnalysis(
+                total_raised=objections_data.get("total_raised", 0),
+                total_overcome=objections_data.get("total_overcome", 0),
+                details=objection_details
             ),
             strengths=score.strengths or [],
             improvements=score.improvements or [],

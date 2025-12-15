@@ -50,16 +50,25 @@ class ScoringEngine:
         Returns:
             SessionScoreResponse with scores and feedback
         """
+        import asyncio
+
         # Get session from database
         session = await self.training_data.get_session_by_id(session_id)
         if not session:
             print(f"Session {session_id} not found")
             return None
 
-        # Get transcript
-        transcript_data = await self.training_data.get_session_transcript(session_id)
+        # Get transcript with retry logic (transcript may still be saving)
+        transcript_data = None
+        for attempt in range(3):
+            transcript_data = await self.training_data.get_session_transcript(session_id)
+            if transcript_data and transcript_data.get('transcript'):
+                break
+            print(f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3")
+            await asyncio.sleep(1)
+
         if not transcript_data or not transcript_data.get('transcript'):
-            print(f"No transcript found for session {session_id}")
+            print(f"No transcript found for session {session_id} after retries")
             return None
 
         transcript = transcript_data['transcript']
@@ -98,6 +107,13 @@ class ScoringEngine:
             combined_metrics['audio'] = audio_analysis.get('metrics', {})
             combined_metrics['audio_scores'] = audio_analysis.get('scores', {})
 
+        # 6. Get objection analysis
+        objections = transcript_analysis.get('objections', {
+            'total_raised': 0,
+            'total_overcome': 0,
+            'details': []
+        })
+
         # Save scores to database
         score_response = await self.scoring_data.save_scores(
             session_id=session_id,
@@ -105,7 +121,8 @@ class ScoringEngine:
             strengths=all_strengths,
             improvements=all_improvements,
             next_steps=all_next_steps,
-            metrics=combined_metrics
+            metrics=combined_metrics,
+            objections=objections
         )
 
         return score_response

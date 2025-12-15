@@ -173,7 +173,7 @@ class CRMEngine:
         Args:
             provider_id: Provider ID
             code: Authorization code
-            state: CSRF state token
+            state: CSRF state token (may contain PKCE code_verifier as state|verifier)
             redirect_uri: Same redirect_uri used in authorization
 
         Returns:
@@ -183,8 +183,16 @@ class CRMEngine:
             ValueError for invalid state or provider
             CRMAuthError for token exchange failures
         """
+        # Parse state - may contain PKCE code_verifier (format: original_state|code_verifier)
+        code_verifier = None
+        original_state = state
+        if "|" in state:
+            parts = state.split("|", 1)
+            original_state = parts[0]
+            code_verifier = parts[1]
+
         # Validate state token
-        state_data = self._oauth_states.pop(state, None)
+        state_data = self._oauth_states.pop(original_state, None)
         if not state_data:
             raise ValueError("Invalid or expired OAuth state")
 
@@ -198,8 +206,17 @@ class CRMEngine:
         if not provider:
             raise ValueError(f"Unknown provider: {provider_id}")
 
-        # Exchange code for tokens
-        credentials = await provider.exchange_code(code, redirect_uri)
+        # Exchange code for tokens (pass code_verifier for PKCE if present)
+        if code_verifier and hasattr(provider, 'exchange_code'):
+            # Check if provider's exchange_code accepts code_verifier
+            import inspect
+            sig = inspect.signature(provider.exchange_code)
+            if 'code_verifier' in sig.parameters:
+                credentials = await provider.exchange_code(code, redirect_uri, code_verifier)
+            else:
+                credentials = await provider.exchange_code(code, redirect_uri)
+        else:
+            credentials = await provider.exchange_code(code, redirect_uri)
 
         # Check if connection already exists
         existing = await self.data.get_connection(organization_id, provider_id)

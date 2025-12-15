@@ -3,14 +3,16 @@
 /**
  * ScoutingReportPanel Component
  *
- * Right-side slide-out panel showing full scouting report for a lead
+ * Right-side slide-out panel showing full scouting report for a lead.
+ * Redesigned with 3 tabs: Profile, Playbook, Practice
  */
 
+import { useState } from 'react'
 import { Lead, ScoutingReport } from '@/types'
 import { PracticeGrade } from '@/features/training/api'
 
 type DISCType = 'D' | 'I' | 'S' | 'C'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -20,28 +22,20 @@ import {
   X,
   Phone,
   Search,
-  User,
-  Briefcase,
-  Brain,
-  MessageSquare,
-  Lightbulb,
   AlertTriangle,
-  ExternalLink,
-  Linkedin,
-  Mail,
-  Building,
-  GraduationCap,
-  Award,
+  ChevronDown,
+  ChevronRight,
+  ChevronRightIcon,
   Loader2,
   Sparkles,
-  Target,
   TrendingUp,
   Trophy,
   Mic,
   Timer,
+  MessageSquare,
   BarChart2,
-  CheckCircle2,
 } from 'lucide-react'
+import { PracticeDetailModal } from './PracticeDetailModal'
 import { cn } from '@/lib/utils'
 
 interface ResearchProgress {
@@ -59,6 +53,7 @@ interface ScoutingReportPanelProps {
   isCallActive: boolean
   researchProgress?: ResearchProgress
   practiceGrades?: PracticeGrade[]
+  token: string
   onClose: () => void
   onStartResearch: () => void
   onStartCall: () => void
@@ -68,12 +63,9 @@ interface ScoutingReportPanelProps {
 function extractDISCLetter(discDescription?: string): DISCType | null {
   if (!discDescription) return null
   const upper = discDescription.toUpperCase()
-  // Look for pattern like "(C)" or "(D)"
   const parenMatch = upper.match(/\(([DISC])\)/)
   if (parenMatch) return parenMatch[1] as DISCType
-  // Look for first letter if it's D, I, S, or C
   if (upper[0] && 'DISC'.includes(upper[0])) return upper[0] as DISCType
-  // Look for keywords
   if (upper.includes('DOMINANT')) return 'D'
   if (upper.includes('INFLUENTIAL') || upper.includes('INFLUENCER')) return 'I'
   if (upper.includes('STEADY')) return 'S'
@@ -82,31 +74,11 @@ function extractDISCLetter(discDescription?: string): DISCType | null {
 }
 
 // DISC type styling
-const discStyles: Record<DISCType, { bg: string; text: string; label: string; description: string }> = {
-  D: {
-    bg: 'bg-red-500',
-    text: 'text-white',
-    label: 'Dominant',
-    description: 'Direct, results-oriented, decisive',
-  },
-  I: {
-    bg: 'bg-amber-500',
-    text: 'text-white',
-    label: 'Influential',
-    description: 'Enthusiastic, optimistic, collaborative',
-  },
-  S: {
-    bg: 'bg-green-500',
-    text: 'text-white',
-    label: 'Steady',
-    description: 'Patient, reliable, team-oriented',
-  },
-  C: {
-    bg: 'bg-blue-500',
-    text: 'text-white',
-    label: 'Conscientious',
-    description: 'Analytical, detail-focused, systematic',
-  },
+const discStyles: Record<DISCType, { bg: string; text: string; label: string }> = {
+  D: { bg: 'bg-red-500', text: 'text-white', label: 'Dominant' },
+  I: { bg: 'bg-amber-500', text: 'text-white', label: 'Influential' },
+  S: { bg: 'bg-green-500', text: 'text-white', label: 'Steady' },
+  C: { bg: 'bg-blue-500', text: 'text-white', label: 'Conscientious' },
 }
 
 // Helper functions for practice grades
@@ -147,10 +119,14 @@ export function ScoutingReportPanel({
   isCallActive,
   researchProgress,
   practiceGrades = [],
+  token,
   onClose,
   onStartResearch,
   onStartCall,
 }: ScoutingReportPanelProps) {
+  const [sourcesExpanded, setSourcesExpanded] = useState(false)
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -160,8 +136,8 @@ export function ScoutingReportPanel({
       .slice(0, 2)
   }
 
-  const discDescription = report?.personality.predicted_disc_type  // Full description
-  const discLetter = extractDISCLetter(discDescription)  // Just the letter for styling
+  const discDescription = report?.personality.predicted_disc_type
+  const discLetter = extractDISCLetter(discDescription)
   const discInfo = discLetter ? discStyles[discLetter] : null
 
   return (
@@ -215,14 +191,8 @@ export function ScoutingReportPanel({
                 </Badge>
               )}
               <div className="space-y-2">
-                <Progress
-                  value={researchProgress.progress}
-                  variant="gradient"
-                  className="h-3"
-                />
-                <p className="text-sm text-muted-foreground">
-                  {researchProgress.progress}% complete
-                </p>
+                <Progress value={researchProgress.progress} variant="gradient" className="h-3" />
+                <p className="text-sm text-muted-foreground">{researchProgress.progress}% complete</p>
               </div>
             </div>
           </div>
@@ -275,497 +245,420 @@ export function ScoutingReportPanel({
           </div>
         )}
 
-        {/* Full Report */}
+        {/* Full Report - 3 Tab Layout */}
         {!loading && !error && report && (
-          <div className="p-4 space-y-4">
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* DISC Type */}
-              {discInfo && discLetter && (
-                <Card className={cn('border-2', `border-${discLetter.toLowerCase()}-500/30`)}>
-                  <CardContent className="p-4 text-center">
-                    <div className={cn('w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2', discInfo.bg)}>
-                      <span className={cn('text-xl font-bold', discInfo.text)}>{discLetter}</span>
-                    </div>
-                    <p className="font-semibold text-foreground">{discInfo.label}</p>
-                    {/* Show full description if available, otherwise default */}
-                    <p className="text-xs text-muted-foreground">
-                      {discDescription || discInfo.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Confidence Score */}
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl font-bold text-gradient-primary mb-1">
-                    {Math.round(report.confidence_score * 100)}%
-                  </div>
-                  <p className="text-sm text-muted-foreground">Confidence Score</p>
-                  <Progress
-                    value={report.confidence_score * 100}
-                    variant="gradient"
-                    className="h-2 mt-2"
-                  />
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Tabbed Content */}
-            <Tabs defaultValue="summary" className="w-full">
-              <TabsList className="w-full grid grid-cols-5">
-                <TabsTrigger value="summary">Summary</TabsTrigger>
-                <TabsTrigger value="personality">Persona</TabsTrigger>
-                <TabsTrigger value="background">Background</TabsTrigger>
-                <TabsTrigger value="conversation">Tips</TabsTrigger>
+          <Tabs defaultValue="profile" className="w-full h-full flex flex-col">
+            <div className="px-4 pt-4 border-b border-border">
+              <TabsList className="w-full grid grid-cols-3">
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="playbook">Playbook</TabsTrigger>
                 <TabsTrigger value="practice" className="gap-1">
                   Practice
                   {practiceGrades.length > 0 && (
-                    <Badge variant="secondary" size="sm" className="ml-1 px-1 text-[10px]">
+                    <Badge variant="secondary" size="sm" className="ml-1 px-1.5 text-[10px]">
                       {practiceGrades.length}
                     </Badge>
                   )}
                 </TabsTrigger>
               </TabsList>
+            </div>
 
-              {/* Executive Summary Tab */}
-              <TabsContent value="summary" className="space-y-4 mt-4">
+            {/* Profile Tab */}
+            <TabsContent value="profile" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
+              <div className="divide-y divide-border">
+                {/* DISC + Confidence Header */}
+                <div className="pb-4 flex items-center gap-4">
+                  {discInfo && discLetter && (
+                    <div className="flex items-center gap-2">
+                      <div className={cn('w-10 h-10 rounded-full flex items-center justify-center', discInfo.bg)}>
+                        <span className={cn('text-lg font-bold', discInfo.text)}>{discLetter}</span>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground text-sm">{discInfo.label}</p>
+                        <p className="text-xs text-muted-foreground">{discDescription}</p>
+                      </div>
+                    </div>
+                  )}
+                  <div className="ml-auto text-right">
+                    <p className="text-2xl font-bold text-gradient-primary">{Math.round(report.confidence_score * 100)}%</p>
+                    <p className="text-xs text-muted-foreground">Confidence</p>
+                  </div>
+                </div>
+
+                {/* Executive Summary */}
                 {report.executive_summary && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Target className="w-4 h-4 text-primary" />
-                        Executive Summary
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-foreground leading-relaxed">
-                        {report.executive_summary}
-                      </p>
-                    </CardContent>
-                  </Card>
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2">Summary</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{report.executive_summary}</p>
+                  </div>
                 )}
 
-                {report.recommended_approach && (
-                  <Card className="border-success/30 bg-success/5">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2 text-success">
-                        <TrendingUp className="w-4 h-4" />
-                        Recommended Approach
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-foreground leading-relaxed">
-                        {report.recommended_approach}
-                      </p>
-                    </CardContent>
-                  </Card>
+                {/* Communication & Decision Style */}
+                {(report.personality.communication_style || report.personality.decision_making_style) && (
+                  <div className="py-4 space-y-3">
+                    {report.personality.communication_style && (
+                      <div>
+                        <h3 className="text-sm font-semibold text-foreground mb-1">Communication Style</h3>
+                        <p className="text-sm text-muted-foreground">{report.personality.communication_style}</p>
+                      </div>
+                    )}
+                    {report.personality.decision_making_style && (
+                      <div>
+                        <h3 className="text-sm font-semibold text-foreground mb-1">Decision Making</h3>
+                        <p className="text-sm text-muted-foreground">{report.personality.decision_making_style}</p>
+                      </div>
+                    )}
+                  </div>
                 )}
 
-                {report.communication_tips.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Lightbulb className="w-4 h-4 text-warning" />
-                        Communication Tips
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-2">
-                        {report.communication_tips.map((tip, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-sm">
-                            <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
-                              {idx + 1}
-                            </span>
-                            <span className="text-foreground">{tip}</span>
-                          </li>
+                {/* Values & Interests */}
+                {(report.personality.values.length > 0 || report.personality.interests.length > 0) && (
+                  <div className="py-4 space-y-3">
+                    {report.personality.values.length > 0 && (
+                      <div>
+                        <span className="text-sm font-semibold text-foreground mr-2">Values:</span>
+                        {report.personality.values.map((value, idx) => (
+                          <Badge key={idx} variant="secondary" className="mr-1 mb-1">{value}</Badge>
                         ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-
-              {/* Personality Tab */}
-              <TabsContent value="personality" className="space-y-4 mt-4">
-                {report.personality.communication_style && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-primary" />
-                        Communication Style
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-foreground">{report.personality.communication_style}</p>
-                    </CardContent>
-                  </Card>
+                      </div>
+                    )}
+                    {report.personality.interests.length > 0 && (
+                      <div>
+                        <span className="text-sm font-semibold text-foreground mr-2">Interests:</span>
+                        {report.personality.interests.map((interest, idx) => (
+                          <Badge key={idx} variant="outline" className="mr-1 mb-1">{interest}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
 
-                {report.personality.decision_making_style && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Brain className="w-4 h-4 text-accent" />
-                        Decision Making
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-foreground">{report.personality.decision_making_style}</p>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {report.personality.values.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Values</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                      {report.personality.values.map((value, idx) => (
-                        <Badge key={idx} variant="secondary">{value}</Badge>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {report.personality.interests.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Interests</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                      {report.personality.interests.map((interest, idx) => (
-                        <Badge key={idx} variant="outline">{interest}</Badge>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-
-              {/* Background Tab */}
-              <TabsContent value="background" className="space-y-4 mt-4">
-                {/* Current Role */}
-                {(report.professional.current_role || report.professional.current_company) && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Briefcase className="w-4 h-4 text-primary" />
-                        Current Position
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="font-medium text-foreground">{report.professional.current_role}</p>
-                      <p className="text-sm text-muted-foreground">{report.professional.current_company}</p>
-                      {report.professional.years_experience && (
-                        <Badge variant="outline" className="mt-2">
-                          {report.professional.years_experience}+ years experience
-                        </Badge>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Career History */}
-                {report.professional.career_history.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Building className="w-4 h-4 text-accent" />
-                        Career History
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {report.professional.career_history.slice(0, 3).map((job, idx) => (
-                        <div key={idx} className="border-l-2 border-border pl-3">
-                          <p className="font-medium text-sm text-foreground">{job.title}</p>
-                          <p className="text-xs text-muted-foreground">{job.company}</p>
-                          {job.start_date && (
-                            <p className="text-xs text-muted-foreground">
-                              {job.start_date} - {job.end_date || 'Present'}
+                {/* Career Timeline */}
+                {(report.professional.current_role || report.professional.career_history.length > 0) && (
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2">Career</h3>
+                    <div className="space-y-2">
+                      {report.professional.current_role && (
+                        <div className="flex items-start gap-2">
+                          <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              {report.professional.current_role}
+                              {report.professional.current_company && (
+                                <span className="text-muted-foreground"> @ {report.professional.current_company}</span>
+                              )}
                             </p>
-                          )}
+                            {report.professional.years_experience && (
+                              <p className="text-xs text-muted-foreground">{report.professional.years_experience}+ years experience</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {report.professional.career_history.slice(0, 3).map((job, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <div className="w-2 h-2 rounded-full bg-border mt-1.5 shrink-0" />
+                          <div>
+                            <p className="text-sm text-foreground">
+                              {job.title}
+                              {job.company && <span className="text-muted-foreground"> @ {job.company}</span>}
+                            </p>
+                            {job.start_date && (
+                              <p className="text-xs text-muted-foreground">
+                                {job.start_date} – {job.end_date || 'Present'}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       ))}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 )}
 
                 {/* Education */}
                 {report.professional.education.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <GraduationCap className="w-4 h-4 text-success" />
-                        Education
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2">Education</h3>
+                    <div className="space-y-1">
                       {report.professional.education.map((edu, idx) => (
-                        <div key={idx}>
-                          <p className="font-medium text-sm text-foreground">{edu.degree}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {edu.school} {edu.year && `(${edu.year})`}
-                          </p>
-                        </div>
+                        <p key={idx} className="text-sm text-muted-foreground">
+                          {edu.degree} — {edu.school} {edu.year && `(${edu.year})`}
+                        </p>
                       ))}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 )}
 
                 {/* Skills */}
                 {report.professional.skills.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Award className="w-4 h-4 text-warning" />
-                        Skills
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                      {report.professional.skills.slice(0, 10).map((skill, idx) => (
-                        <Badge key={idx} variant="secondary" size="sm">{skill}</Badge>
-                      ))}
-                    </CardContent>
-                  </Card>
+                  <div className="py-4">
+                    <span className="text-sm font-semibold text-foreground mr-2">Skills:</span>
+                    {report.professional.skills.slice(0, 10).map((skill, idx) => (
+                      <Badge key={idx} variant="secondary" size="sm" className="mr-1 mb-1">{skill}</Badge>
+                    ))}
+                  </div>
                 )}
-              </TabsContent>
 
-              {/* Conversation Tab */}
-              <TabsContent value="conversation" className="space-y-4 mt-4">
+                {/* Collapsible Sources */}
+                {report.data_sources.length > 0 && (
+                  <div className="py-4">
+                    <button
+                      onClick={() => setSourcesExpanded(!sourcesExpanded)}
+                      className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {sourcesExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      <span>Sources ({report.data_sources.length})</span>
+                    </button>
+                    {sourcesExpanded && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {report.data_sources.map((source, idx) => (
+                          <Badge key={idx} variant="outline" size="sm">{source}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            {/* Playbook Tab */}
+            <TabsContent value="playbook" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
+              <div className="divide-y divide-border">
+                {/* Recommended Approach - Keep prominent */}
+                {report.recommended_approach && (
+                  <div className="pb-4">
+                    <Card className="border-success/30 bg-success/5">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <TrendingUp className="w-4 h-4 text-success" />
+                          <h3 className="text-sm font-semibold text-success">Recommended Approach</h3>
+                        </div>
+                        <p className="text-sm text-foreground leading-relaxed">{report.recommended_approach}</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
                 {/* Ice Breakers */}
                 {report.conversation.ice_breakers.length > 0 && (
-                  <Card className="border-primary/30 bg-primary/5">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2 text-primary">
-                        <Sparkles className="w-4 h-4" />
-                        Ice Breakers
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-2">
-                        {report.conversation.ice_breakers.map((item, idx) => (
-                          <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                            <span className="text-primary">•</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Recent News */}
-                {report.conversation.recent_news.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Recent News</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-2">
-                        {report.conversation.recent_news.map((item, idx) => (
-                          <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                            <span className="text-muted-foreground">•</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                      Ice Breakers
+                    </h3>
+                    <ul className="space-y-1.5">
+                      {report.conversation.ice_breakers.map((item, idx) => (
+                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="text-primary shrink-0">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
 
                 {/* Pain Points */}
                 {report.conversation.pain_points.length > 0 && (
-                  <Card className="border-warning/30 bg-warning/5">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2 text-warning">
-                        <Target className="w-4 h-4" />
-                        Potential Pain Points
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-2">
-                        {report.conversation.pain_points.map((item, idx) => (
-                          <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                            <span className="text-warning">•</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-warning mb-2">Potential Pain Points</h3>
+                    <ul className="space-y-1.5">
+                      {report.conversation.pain_points.map((item, idx) => (
+                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="text-warning shrink-0">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Communication Tips */}
+                {report.communication_tips.length > 0 && (
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2">Communication Tips</h3>
+                    <ol className="space-y-1.5">
+                      {report.communication_tips.map((tip, idx) => (
+                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
+                            {idx + 1}
+                          </span>
+                          <span>{tip}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {/* Recent News */}
+                {report.conversation.recent_news.length > 0 && (
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2">Recent News</h3>
+                    <ul className="space-y-1.5">
+                      {report.conversation.recent_news.map((item, idx) => (
+                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="text-muted-foreground shrink-0">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
 
                 {/* Topics to Avoid */}
                 {report.conversation.topics_to_avoid.length > 0 && (
-                  <Card className="border-destructive/30 bg-destructive/5">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base flex items-center gap-2 text-destructive">
-                        <AlertTriangle className="w-4 h-4" />
-                        Topics to Avoid
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-2">
-                        {report.conversation.topics_to_avoid.map((item, idx) => (
-                          <li key={idx} className="text-sm text-foreground flex items-start gap-2">
-                            <span className="text-destructive">•</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-destructive mb-2 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4" />
+                      Topics to Avoid
+                    </h3>
+                    <ul className="space-y-1.5">
+                      {report.conversation.topics_to_avoid.map((item, idx) => (
+                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="text-destructive shrink-0">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-              </TabsContent>
+              </div>
+            </TabsContent>
 
-              {/* Practice Grades Tab */}
-              <TabsContent value="practice" className="space-y-4 mt-4">
-                {practiceGrades.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Trophy className="w-8 h-8 text-primary" />
+            {/* Practice Tab - Keep mostly as-is */}
+            <TabsContent value="practice" className="flex-1 overflow-auto p-4 mt-0">
+              {practiceGrades.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center">
+                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Trophy className="w-8 h-8 text-primary" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-2">No Practice Sessions Yet</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Start a practice call to get AI-powered feedback on your sales skills.
+                    </p>
+                    <Button variant="gradient" onClick={onStartCall} className="gap-2">
+                      <Phone className="w-4 h-4" />
+                      Start Practice Call
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Best Score Summary */}
+                  <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Best Overall Score</p>
+                          <div className="flex items-baseline gap-2">
+                            <span className={cn(
+                              'text-3xl font-bold',
+                              getScoreColor(Math.max(...practiceGrades.map(g => g.scores.overall)))
+                            )}>
+                              {Math.max(...practiceGrades.map(g => g.scores.overall))}
+                            </span>
+                            <span className="text-lg text-muted-foreground">/100</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-muted-foreground">Sessions</p>
+                          <p className="text-2xl font-bold text-foreground">{practiceGrades.length}</p>
+                        </div>
                       </div>
-                      <h3 className="font-semibold text-foreground mb-2">No Practice Sessions Yet</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Start a practice call to get AI-powered feedback on your sales skills.
-                      </p>
-                      <Button variant="gradient" onClick={onStartCall} className="gap-2">
-                        <Phone className="w-4 h-4" />
-                        Start Practice Call
-                      </Button>
                     </CardContent>
                   </Card>
-                ) : (
-                  <>
-                    {/* Best Score Summary */}
-                    {practiceGrades.length > 0 && (
-                      <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+
+                  {/* Practice Session List */}
+                  <div className="space-y-3">
+                    {practiceGrades.map((grade) => (
+                      <Card
+                        key={grade.session_id}
+                        className="cursor-pointer hover:border-primary/50 transition-colors"
+                        onClick={() => setSelectedSessionId(grade.session_id)}
+                      >
                         <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-start justify-between mb-3">
                             <div>
-                              <p className="text-xs text-muted-foreground mb-1">Best Overall Score</p>
-                              <div className="flex items-baseline gap-2">
-                                <span className={cn(
-                                  'text-3xl font-bold',
-                                  getScoreColor(Math.max(...practiceGrades.map(g => g.scores.overall)))
-                                )}>
-                                  {Math.max(...practiceGrades.map(g => g.scores.overall))}
-                                </span>
-                                <span className="text-lg text-muted-foreground">/100</span>
-                              </div>
+                              <p className="font-medium text-foreground">{grade.persona_name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatDate(grade.completed_at)} • {formatDuration(grade.duration_seconds)}
+                              </p>
                             </div>
-                            <div className="text-right">
-                              <p className="text-xs text-muted-foreground">Sessions</p>
-                              <p className="text-2xl font-bold text-foreground">{practiceGrades.length}</p>
+                            <div className="flex items-center gap-2">
+                              <div className="text-right">
+                                <span className={cn('text-2xl font-bold', getScoreColor(grade.scores.overall))}>
+                                  {grade.scores.overall}
+                                </span>
+                                <p className="text-xs text-muted-foreground">{getScoreLabel(grade.scores.overall)}</p>
+                              </div>
+                              <ChevronRightIcon className="w-5 h-5 text-muted-foreground" />
+                            </div>
+                          </div>
+
+                          {/* Score Breakdown */}
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-2">
+                              <Mic className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">Tonality</span>
+                              <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.tonality))}>
+                                {grade.scores.tonality}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Timer className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">Pacing</span>
+                              <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.pacing))}>
+                                {grade.scores.pacing}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <MessageSquare className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">Objections</span>
+                              <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.objection_handling))}>
+                                {grade.scores.objection_handling}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <BarChart2 className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">Talk/Listen</span>
+                              <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.talk_listen_ratio))}>
+                                {grade.scores.talk_listen_ratio}
+                              </span>
                             </div>
                           </div>
                         </CardContent>
                       </Card>
-                    )}
+                    ))}
+                  </div>
 
-                    {/* Practice Session List */}
-                    <div className="space-y-3">
-                      {practiceGrades.map((grade, idx) => (
-                        <Card key={grade.session_id}>
-                          <CardContent className="p-4">
-                            <div className="flex items-start justify-between mb-3">
-                              <div>
-                                <p className="font-medium text-foreground">{grade.persona_name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {formatDate(grade.completed_at)} • {formatDuration(grade.duration_seconds)}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                <span className={cn(
-                                  'text-2xl font-bold',
-                                  getScoreColor(grade.scores.overall)
-                                )}>
-                                  {grade.scores.overall}
-                                </span>
-                                <p className="text-xs text-muted-foreground">
-                                  {getScoreLabel(grade.scores.overall)}
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Score Breakdown */}
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="flex items-center gap-2">
-                                <Mic className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground">Tonality</span>
-                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.tonality))}>
-                                  {grade.scores.tonality}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Timer className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground">Pacing</span>
-                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.pacing))}>
-                                  {grade.scores.pacing}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <MessageSquare className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground">Objections</span>
-                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.objection_handling))}>
-                                  {grade.scores.objection_handling}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <BarChart2 className="w-3 h-3 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground">Talk/Listen</span>
-                                <span className={cn('text-xs font-semibold ml-auto', getScoreColor(grade.scores.talk_listen_ratio))}>
-                                  {grade.scores.talk_listen_ratio}
-                                </span>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-
-                    {/* Practice More CTA */}
-                    <Button variant="outline" onClick={onStartCall} className="w-full gap-2">
-                      <Phone className="w-4 h-4" />
-                      Practice Again
-                    </Button>
-                  </>
-                )}
-              </TabsContent>
-            </Tabs>
-
-            {/* Data Sources */}
-            {report.data_sources.length > 0 && (
-              <div className="pt-4 border-t border-border">
-                <p className="text-xs text-muted-foreground mb-2">Data Sources</p>
-                <div className="flex flex-wrap gap-1">
-                  {report.data_sources.map((source, idx) => (
-                    <Badge key={idx} variant="outline" size="sm">{source}</Badge>
-                  ))}
+                  {/* Practice More CTA */}
+                  <Button variant="outline" onClick={onStartCall} className="w-full gap-2">
+                    <Phone className="w-4 h-4" />
+                    Practice Again
+                  </Button>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </TabsContent>
+          </Tabs>
         )}
       </div>
 
       {/* Footer - Call Button */}
-      {!loading && (report || lead.has_scouting_report) && !isCallActive && (
-        <div className="p-4 border-t border-border bg-surface">
-          <Button
-            variant="gradient"
-            size="lg"
-            onClick={onStartCall}
-            className="w-full gap-2"
-          >
+      {!loading && report && !isCallActive && (
+        <div className="flex-shrink-0 p-4 border-t border-border bg-surface">
+          <Button variant="gradient" size="lg" onClick={onStartCall} className="w-full gap-2">
             <Phone className="w-5 h-5" />
             Start Call
           </Button>
         </div>
       )}
+
+      {/* Practice Detail Modal */}
+      <PracticeDetailModal
+        isOpen={!!selectedSessionId}
+        sessionId={selectedSessionId}
+        token={token}
+        onClose={() => setSelectedSessionId(null)}
+      />
     </div>
   )
 }

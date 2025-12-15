@@ -2,10 +2,14 @@
 Salesforce CRM Provider
 
 OAuth 2.0 authentication via Connected App with SOQL queries.
+Implements PKCE (Proof Key for Code Exchange) for enhanced security.
 """
+import base64
+import hashlib
 import logging
+import secrets
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Dict, Any, Optional
+from typing import AsyncGenerator, Dict, Any, Optional, Tuple
 from urllib.parse import urlencode
 
 import httpx
@@ -71,9 +75,27 @@ class SalesforceProvider(CRMProvider):
         """Check if Salesforce OAuth is configured."""
         return bool(settings.SALESFORCE_CLIENT_ID and settings.SALESFORCE_CLIENT_SECRET)
 
+    @staticmethod
+    def _generate_pkce() -> Tuple[str, str]:
+        """
+        Generate PKCE code verifier and challenge.
+
+        Returns:
+            Tuple of (code_verifier, code_challenge)
+        """
+        # Generate a random code verifier (43-128 characters)
+        code_verifier = secrets.token_urlsafe(32)
+
+        # Create code challenge using S256 method
+        code_challenge = base64.urlsafe_b64encode(
+            hashlib.sha256(code_verifier.encode()).digest()
+        ).decode().rstrip('=')
+
+        return code_verifier, code_challenge
+
     def get_oauth_url(self, state: str, redirect_uri: str) -> Optional[str]:
         """
-        Get Salesforce OAuth authorization URL.
+        Get Salesforce OAuth authorization URL with PKCE.
 
         Args:
             state: CSRF protection state parameter
@@ -85,22 +107,34 @@ class SalesforceProvider(CRMProvider):
         if not self.is_configured():
             raise CRMProviderError(self.name, "Salesforce OAuth not configured")
 
+        # Generate PKCE codes
+        code_verifier, code_challenge = self._generate_pkce()
+
+        # Store code_verifier in state (will be parsed back in exchange_code)
+        # Format: original_state|code_verifier
+        combined_state = f"{state}|{code_verifier}"
+
         params = {
             "response_type": "code",
             "client_id": settings.SALESFORCE_CLIENT_ID,
             "redirect_uri": redirect_uri,
-            "state": state,
+            "state": combined_state,
             "scope": "api refresh_token",
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
         }
         return f"{self.AUTH_URL}?{urlencode(params)}"
 
-    async def exchange_code(self, code: str, redirect_uri: str) -> CRMCredentials:
+    async def exchange_code(
+        self, code: str, redirect_uri: str, code_verifier: Optional[str] = None
+    ) -> CRMCredentials:
         """
         Exchange authorization code for OAuth tokens.
 
         Args:
             code: Authorization code from OAuth callback
             redirect_uri: Same redirect_uri used in authorization
+            code_verifier: PKCE code verifier (required for Salesforce)
 
         Returns:
             CRMCredentials with tokens and instance_url
@@ -108,16 +142,22 @@ class SalesforceProvider(CRMProvider):
         if not self.is_configured():
             raise CRMProviderError(self.name, "Salesforce OAuth not configured")
 
+        request_data = {
+            "grant_type": "authorization_code",
+            "client_id": settings.SALESFORCE_CLIENT_ID,
+            "client_secret": settings.SALESFORCE_CLIENT_SECRET,
+            "redirect_uri": redirect_uri,
+            "code": code,
+        }
+
+        # Add PKCE code verifier if provided
+        if code_verifier:
+            request_data["code_verifier"] = code_verifier
+
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 self.TOKEN_URL,
-                data={
-                    "grant_type": "authorization_code",
-                    "client_id": settings.SALESFORCE_CLIENT_ID,
-                    "client_secret": settings.SALESFORCE_CLIENT_SECRET,
-                    "redirect_uri": redirect_uri,
-                    "code": code,
-                },
+                data=request_data,
             )
 
             if response.status_code != 200:

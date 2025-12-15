@@ -56,9 +56,23 @@ export interface SessionScores {
   overall: number
 }
 
+export interface ObjectionDetail {
+  objection: string
+  overcome: boolean
+  rep_response: string
+  better_response?: string | null
+}
+
+export interface ObjectionAnalysis {
+  total_raised: number
+  total_overcome: number
+  details: ObjectionDetail[]
+}
+
 export interface DetailedSessionScore {
   session_id: string
   scores: SessionScores
+  objections: ObjectionAnalysis
   strengths: string[]
   improvements: string[]
   next_steps: string[]
@@ -78,6 +92,23 @@ export interface PracticeGrade {
   next_steps: string[]
   duration_seconds: number
   completed_at: string
+}
+
+export interface PracticeSessionDetail {
+  session_id: string
+  lead_id?: string | null
+  lead_name?: string | null
+  persona_id: string
+  persona_name: string
+  scores: SessionScores
+  objections: ObjectionAnalysis
+  strengths: string[]
+  improvements: string[]
+  next_steps: string[]
+  transcript: TranscriptEntry[]
+  duration_seconds: number
+  completed_at?: string | null
+  metrics: Record<string, unknown>
 }
 
 export interface CreateTrainingSessionInput {

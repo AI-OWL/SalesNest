@@ -37,6 +37,7 @@ Analyze the transcript and provide scores (0-100) for these dimensions:
    - Empathy before responding
    - Turning objections into opportunities
    - Not being defensive
+   IMPORTANT: Carefully identify EVERY objection the buyer raised. An objection is any concern, pushback, hesitation, or reason not to buy. Count them all.
 
 4. **Talk/Listen Ratio** (0-100)
    - Appropriate balance (ideal: 40% talk, 60% listen)
@@ -49,6 +50,11 @@ Also provide:
 - **Key Strengths**: 2-3 things they did well
 - **Areas for Improvement**: 2-3 specific things to work on
 - **Next Steps**: 1-2 actionable recommendations
+- **Objection Analysis**: For EACH objection raised by the buyer, provide:
+  - The objection itself (what they said)
+  - Whether it was overcome (true/false)
+  - How the rep responded
+  - A better way they could have responded (if not overcome well)
 
 Respond in JSON format only:
 {
@@ -58,6 +64,24 @@ Respond in JSON format only:
     "objection_handling": 75,
     "talk_listen_ratio": 80,
     "overall": 82
+  },
+  "objections": {
+    "total_raised": 3,
+    "total_overcome": 2,
+    "details": [
+      {
+        "objection": "I don't have the budget for this right now",
+        "overcome": true,
+        "rep_response": "I understand budget is a concern. Let me show you the ROI...",
+        "better_response": null
+      },
+      {
+        "objection": "We're already working with a competitor",
+        "overcome": false,
+        "rep_response": "Oh, okay...",
+        "better_response": "That's great that you're already investing in this area. What made you choose them? I'd love to understand what's working and what might be missing..."
+      }
+    ]
   },
   "strengths": ["Great rapport building", "Strong opening"],
   "improvements": ["Listen more", "Address price objection directly"],

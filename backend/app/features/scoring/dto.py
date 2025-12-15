@@ -14,10 +14,26 @@ class ScoreBreakdown(BaseModel):
     overall: int = Field(..., ge=0, le=100, description="Overall weighted score")
 
 
+class ObjectionDetail(BaseModel):
+    """Details about a single objection"""
+    objection: str = Field(..., description="The objection raised by the buyer")
+    overcome: bool = Field(..., description="Whether the objection was overcome")
+    rep_response: str = Field(..., description="How the rep responded")
+    better_response: Optional[str] = Field(None, description="A better way to respond (if not overcome well)")
+
+
+class ObjectionAnalysis(BaseModel):
+    """Summary of all objections in a session"""
+    total_raised: int = Field(0, description="Total number of objections raised")
+    total_overcome: int = Field(0, description="Number of objections overcome")
+    details: List[ObjectionDetail] = Field(default_factory=list, description="Details for each objection")
+
+
 class SessionScoreResponse(BaseModel):
     """Complete session score with feedback"""
     session_id: str
     scores: ScoreBreakdown
+    objections: ObjectionAnalysis = Field(default_factory=ObjectionAnalysis, description="Objection analysis")
     strengths: List[str] = Field(default_factory=list, description="Key strengths identified")
     improvements: List[str] = Field(default_factory=list, description="Areas for improvement")
     next_steps: List[str] = Field(default_factory=list, description="Actionable next steps")
@@ -27,6 +43,13 @@ class SessionScoreResponse(BaseModel):
         from_attributes = True
 
 
+class TranscriptEntry(BaseModel):
+    """A single transcript entry"""
+    speaker: str = Field(..., description="'user' or 'ai'")
+    message: str = Field(..., description="The message content")
+    timestamp: Optional[str] = Field(None, description="Timestamp of the message")
+
+
 class PracticeGradeResponse(BaseModel):
     """Practice grade for display in lead's practice tab"""
     session_id: str
@@ -34,6 +57,27 @@ class PracticeGradeResponse(BaseModel):
     scores: ScoreBreakdown
     completed_at: str
     duration_seconds: int
+
+    class Config:
+        from_attributes = True
+
+
+class PracticeSessionDetailResponse(BaseModel):
+    """Full details of a practice session including transcript and feedback"""
+    session_id: str
+    lead_id: Optional[str] = None
+    lead_name: Optional[str] = None
+    persona_id: str
+    persona_name: str
+    scores: ScoreBreakdown
+    objections: ObjectionAnalysis = Field(default_factory=ObjectionAnalysis)
+    strengths: List[str] = Field(default_factory=list)
+    improvements: List[str] = Field(default_factory=list)
+    next_steps: List[str] = Field(default_factory=list)
+    transcript: List[TranscriptEntry] = Field(default_factory=list)
+    duration_seconds: int = 0
+    completed_at: Optional[str] = None
+    metrics: dict = Field(default_factory=dict)
 
     class Config:
         from_attributes = True

@@ -236,7 +236,7 @@ export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps)
       {/* Table Content */}
       <CardContent className="flex-1 overflow-auto p-0">
         {/* Table Header */}
-        <div className="flex items-center gap-4 px-4 py-3 border-b border-border bg-surface/50 sticky top-0">
+        <div className="flex items-center gap-4 px-4 py-3 border-b border-border bg-muted sticky top-0 z-10">
           <div className="flex-shrink-0">
             <Checkbox
               checked={allSelected}

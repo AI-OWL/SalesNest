@@ -1,7 +1,7 @@
 /**
  * Training Sessions API Client
  */
-import { TrainingSession, CreateTrainingSessionInput, DetailedSessionScore } from '@/types'
+import { TrainingSession, CreateTrainingSessionInput, DetailedSessionScore, PracticeSessionDetail } from '@/types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -141,6 +141,29 @@ export async function getPracticeGrades(
 
   if (!response.ok) {
     throw new Error('Failed to fetch practice grades')
+  }
+
+  return response.json()
+}
+
+/**
+ * Get full details of a practice session including transcript and feedback.
+ */
+export async function getPracticeSessionDetail(
+  sessionId: string,
+  options: ApiOptions = {}
+): Promise<PracticeSessionDetail> {
+  const headers: Record<string, string> = {}
+  if (options.token) {
+    headers['Authorization'] = `Bearer ${options.token}`
+  }
+
+  const response = await fetch(`${API_URL}/api/scoring/sessions/${sessionId}/detail`, {
+    headers,
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch session details')
   }
 
   return response.json()

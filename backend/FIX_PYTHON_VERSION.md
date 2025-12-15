@@ -9,7 +9,7 @@ Your virtual environment is using Python 3.13, but `pydantic==2.5.3` doesn't sup
 
 Your system Python is 3.9.21, which is compatible with all your dependencies.
 
-```bash
+```bash 
 cd backend
 
 # Remove old venv

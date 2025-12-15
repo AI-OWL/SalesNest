@@ -1,15 +1,13 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 /**
- * Salesforce OAuth Callback Page
- *
- * Handles the OAuth redirect from Salesforce and passes the code
- * back to the integrations page.
+ * Salesforce OAuth Callback Handler
  */
-export default function SalesforceCallbackPage() {
+function SalesforceCallbackHandler() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -31,11 +29,27 @@ export default function SalesforceCallbackPage() {
   }, [router, searchParams]);
 
   return (
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+      <p className="text-muted-foreground">Connecting to Salesforce...</p>
+    </div>
+  );
+}
+
+/**
+ * Salesforce OAuth Callback Page
+ */
+export default function SalesforceCallbackPage() {
+  return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-        <p className="text-muted-foreground">Connecting to Salesforce...</p>
-      </div>
+      <Suspense fallback={
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      }>
+        <SalesforceCallbackHandler />
+      </Suspense>
     </div>
   );
 }

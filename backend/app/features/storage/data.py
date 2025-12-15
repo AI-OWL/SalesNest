@@ -23,7 +23,7 @@ class StorageData:
     LOCAL_STORAGE_PATH = Path(__file__).parent.parent.parent.parent / "storage"
 
     # Supabase storage bucket name
-    AUDIO_BUCKET = "session-audio"
+    AUDIO_BUCKET = "audio-files"
 
     def __init__(self):
         """Initialize storage data layer."""

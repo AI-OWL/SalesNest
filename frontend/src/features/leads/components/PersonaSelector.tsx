@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 interface PersonaSelectorProps {
   isOpen: boolean
   leadName: string
+  token: string
   onClose: () => void
   onSelectPersona: (persona: Persona) => void
 }
@@ -40,6 +41,7 @@ const discStyles: Record<string, { bg: string; text: string; label: string }> = 
 export function PersonaSelector({
   isOpen,
   leadName,
+  token,
   onClose,
   onSelectPersona,
 }: PersonaSelectorProps) {
@@ -62,13 +64,13 @@ export function PersonaSelector({
 
   // Fetch personas when drawer opens
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !token) return
 
     const fetchPersonas = async () => {
       setLoading(true)
       setError(null)
       try {
-        const data = await getPersonas()
+        const data = await getPersonas({ token })
         setPersonas(data)
       } catch (err) {
         setError('Failed to load personas')
@@ -79,7 +81,7 @@ export function PersonaSelector({
     }
 
     fetchPersonas()
-  }, [isOpen])
+  }, [isOpen, token])
 
   const handleSelect = (persona: Persona) => {
     setSelectedId(persona.id)
@@ -138,7 +140,7 @@ export function PersonaSelector({
                 className="mt-3"
                 onClick={() => {
                   setLoading(true)
-                  getPersonas()
+                  getPersonas({ token })
                     .then(setPersonas)
                     .catch(() => setError('Failed to load personas'))
                     .finally(() => setLoading(false))

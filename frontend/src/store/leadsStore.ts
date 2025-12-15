@@ -516,7 +516,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
         persona_id: persona.id,
         session_type: 'voice',
         lead_id: selectedLead.id,
-      })
+      }, { token })
 
       set({
         isCallActive: true,

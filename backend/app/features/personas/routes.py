@@ -22,7 +22,8 @@ router = APIRouter()
 async def list_personas(
     active_only: bool = Query(True, description="Only return active personas"),
     disc_type: Optional[str] = Query(None, description="Filter by DISC type (D, I, S, C)"),
-    industry: Optional[str] = Query(None, description="Filter by industry")
+    industry: Optional[str] = Query(None, description="Filter by industry"),
+    user=Depends(get_current_user),
 ):
     """List all personas with optional filters"""
     engine = PersonaEngine()
@@ -35,7 +36,8 @@ async def list_personas(
 
 @router.get("/random", response_model=PersonaResponse)
 async def get_random_persona(
-    disc_type: Optional[str] = Query(None, description="Filter by DISC type")
+    disc_type: Optional[str] = Query(None, description="Filter by DISC type"),
+    user=Depends(get_current_user),
 ):
     """Get a random active persona"""
     engine = PersonaEngine()
@@ -48,7 +50,10 @@ async def get_random_persona(
 
 
 @router.get("/{persona_id}", response_model=PersonaResponse)
-async def get_persona(persona_id: str):
+async def get_persona(
+    persona_id: str,
+    user=Depends(get_current_user),
+):
     """Get a specific persona by ID"""
     engine = PersonaEngine()
     persona = await engine.get_persona(persona_id)

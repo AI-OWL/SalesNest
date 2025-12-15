@@ -52,10 +52,11 @@ export default function SessionDetailPage() {
   const fetchSessionDetails = async () => {
     try {
       const token = await getToken();
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
       // Fetch transcript
       const transcriptResponse = await fetch(
-        `http://localhost:8000/api/training/sessions/${sessionId}`,
+        `${apiUrl}/api/training/sessions/${sessionId}`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       );
 
@@ -66,7 +67,7 @@ export default function SessionDetailPage() {
 
       // Fetch scores
       const scoresResponse = await fetch(
-        `http://localhost:8000/api/scoring/sessions/${sessionId}/scores`,
+        `${apiUrl}/api/scoring/sessions/${sessionId}/scores`,
         { headers: { 'Authorization': `Bearer ${token}` } }
       );
 

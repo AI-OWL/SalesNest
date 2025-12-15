@@ -203,6 +203,7 @@ export default function LeadsPage() {
           <PersonaSelector
             isOpen={isPersonaSelectorOpen}
             leadName={selectedLead?.full_name || ''}
+            token={useAuthStore.getState().session?.access_token || ''}
             onClose={closePersonaSelector}
             onSelectPersona={handleSelectPersona}
           />

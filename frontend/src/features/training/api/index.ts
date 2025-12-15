@@ -9,20 +9,36 @@ interface ApiOptions {
   token?: string
 }
 
-export async function getTrainingSessions(userId?: string): Promise<TrainingSession[]> {
+export async function getTrainingSessions(
+  userId?: string,
+  options: ApiOptions = {}
+): Promise<TrainingSession[]> {
   const url = userId
     ? `${API_URL}/api/training/sessions?user_id=${userId}`
     : `${API_URL}/api/training/sessions`
 
-  const response = await fetch(url)
+  const headers: Record<string, string> = {}
+  if (options.token) {
+    headers['Authorization'] = `Bearer ${options.token}`
+  }
+
+  const response = await fetch(url, { headers })
   if (!response.ok) {
     throw new Error('Failed to fetch training sessions')
   }
   return response.json()
 }
 
-export async function getTrainingSession(id: string): Promise<TrainingSession> {
-  const response = await fetch(`${API_URL}/api/training/sessions/${id}`)
+export async function getTrainingSession(
+  id: string,
+  options: ApiOptions = {}
+): Promise<TrainingSession> {
+  const headers: Record<string, string> = {}
+  if (options.token) {
+    headers['Authorization'] = `Bearer ${options.token}`
+  }
+
+  const response = await fetch(`${API_URL}/api/training/sessions/${id}`, { headers })
   if (!response.ok) {
     throw new Error('Failed to fetch training session')
   }
@@ -30,13 +46,19 @@ export async function getTrainingSession(id: string): Promise<TrainingSession> {
 }
 
 export async function createTrainingSession(
-  data: CreateTrainingSessionInput
+  data: CreateTrainingSessionInput,
+  options: ApiOptions = {}
 ): Promise<TrainingSession> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+  if (options.token) {
+    headers['Authorization'] = `Bearer ${options.token}`
+  }
+
   const response = await fetch(`${API_URL}/api/training/sessions`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(data),
   })
   if (!response.ok) {
@@ -45,9 +67,18 @@ export async function createTrainingSession(
   return response.json()
 }
 
-export async function completeTrainingSession(id: string): Promise<void> {
+export async function completeTrainingSession(
+  id: string,
+  options: ApiOptions = {}
+): Promise<void> {
+  const headers: Record<string, string> = {}
+  if (options.token) {
+    headers['Authorization'] = `Bearer ${options.token}`
+  }
+
   const response = await fetch(`${API_URL}/api/training/sessions/${id}/complete`, {
     method: 'POST',
+    headers,
   })
   if (!response.ok) {
     throw new Error('Failed to complete training session')

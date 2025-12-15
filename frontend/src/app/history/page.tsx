@@ -50,7 +50,8 @@ export default function HistoryPage() {
   const fetchSessions = async () => {
     try {
       const token = await getToken();
-      const response = await fetch('http://localhost:8000/api/training/sessions', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const response = await fetch(`${apiUrl}/api/training/sessions`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 

@@ -117,13 +117,14 @@ export default function ResultsPage() {
     try {
       setLoading(true);
       const token = await getToken();
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-      let response = await fetch(`http://localhost:8000/api/scoring/sessions/${sessionId}/scores`, {
+      let response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 
       if (!response.ok) {
-        response = await fetch(`http://localhost:8000/api/scoring/sessions/${sessionId}/score`, {
+        response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` },
         });

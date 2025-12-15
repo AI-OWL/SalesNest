@@ -191,7 +191,7 @@ export default function LeadsPage() {
                 isCallActive={isCallActive}
                 researchProgress={researchProgress}
                 practiceGrades={practiceGrades}
-                token={useAuthStore.getState().token || ''}
+                token={useAuthStore.getState().session?.access_token || ''}
                 onClose={handleClosePanel}
                 onStartResearch={handleStartResearch}
                 onStartCall={handleStartCallFromPanel}

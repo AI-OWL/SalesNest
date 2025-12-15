@@ -164,8 +164,8 @@ async def get_oauth_url(
     org_id = get_organization_id(user)
 
     # Build redirect URI for OAuth callback
-    # In production, this should be configurable
-    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations?provider={provider}&callback=true"
+    # Use dedicated callback routes for OAuth providers (they don't like query params)
+    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
 
     try:
         return await engine.get_oauth_url(org_id, provider, redirect_uri)
@@ -189,7 +189,7 @@ async def oauth_callback(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     # Build redirect URI (must match what was used in authorization)
-    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations?provider={provider}&callback=true"
+    redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
 
     engine = get_engine()
 

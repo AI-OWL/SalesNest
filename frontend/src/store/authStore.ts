@@ -128,6 +128,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (profileError) {
           console.error('Error creating profile:', profileError);
         }
+
+        // Create default John Doe lead for new user
+        const { error: leadError } = await supabase
+          .from('leads')
+          .insert({
+            user_id: data.user.id,
+            first_name: 'John',
+            last_name: 'Doe',
+            email: 'john.doe@example.com',
+            phone: '+1 (555) 123-4567',
+            company_name: 'Acme Corporation',
+            job_title: 'VP of Sales',
+            linkedin_url: 'https://linkedin.com/in/johndoe',
+            source: 'manual',
+            enrichment_status: 'pending',
+          });
+
+        if (leadError) {
+          console.error('Error creating default lead:', leadError);
+        }
       }
 
       // Only set user/session if session exists (email already confirmed or confirmation disabled)

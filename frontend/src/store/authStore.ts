@@ -130,11 +130,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       }
 
-      set({
-        session: data.session,
-        user: data.user,
-        loading: false,
-      });
+      // Only set user/session if session exists (email already confirmed or confirmation disabled)
+      // If session is null but user exists, email confirmation is required - don't set user
+      // to avoid triggering redirect before showing the "check your email" message
+      if (data.session) {
+        set({
+          session: data.session,
+          user: data.user,
+          loading: false,
+        });
+      }
 
       return { error: null };
     } catch (error: any) {

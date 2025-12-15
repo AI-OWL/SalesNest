@@ -51,6 +51,11 @@ async def list_leads(
     user=Depends(get_current_user)
 ):
     """List leads for the current user"""
+    from app.features.auth.routes import ensure_default_lead_exists
+
+    # Ensure user has at least the default John Doe lead
+    ensure_default_lead_exists(get_user_id(user))
+
     engine = IntelligenceEngine()
     result = await engine.list_leads(get_user_id(user), page, per_page, status)
     return LeadListResponse(**result)

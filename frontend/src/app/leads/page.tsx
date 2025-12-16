@@ -7,7 +7,7 @@
  * and floating draggable window for voice calls
  */
 
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useState } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import {
@@ -21,11 +21,22 @@ import {
 import { useLeadsStore } from '@/store/leadsStore'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAuthStore } from '@/store/authStore'
+import { getAuthToken } from '@/lib/api'
 import { Lead, Persona } from '@/types'
 import { cn } from '@/lib/utils'
 
 export default function LeadsPage() {
   const { getToken, user } = useAuthStore()
+  const [authToken, setAuthToken] = useState<string | null>(null)
+
+  // Fetch auth token on mount and keep it updated
+  useEffect(() => {
+    const fetchToken = async () => {
+      const token = await getAuthToken()
+      setAuthToken(token)
+    }
+    fetchToken()
+  }, [user]) // Re-fetch when user changes
 
   const {
     selectedLead,
@@ -191,7 +202,7 @@ export default function LeadsPage() {
                 isCallActive={isCallActive}
                 researchProgress={researchProgress}
                 practiceGrades={practiceGrades}
-                token={useAuthStore.getState().session?.access_token || ''}
+                token={authToken || ''}
                 onClose={handleClosePanel}
                 onStartResearch={handleStartResearch}
                 onStartCall={handleStartCallFromPanel}
@@ -203,7 +214,7 @@ export default function LeadsPage() {
           <PersonaSelector
             isOpen={isPersonaSelectorOpen}
             leadName={selectedLead?.full_name || ''}
-            token={useAuthStore.getState().session?.access_token || ''}
+            token={authToken || ''}
             onClose={closePersonaSelector}
             onSelectPersona={handleSelectPersona}
           />

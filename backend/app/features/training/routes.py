@@ -73,22 +73,57 @@ async def complete_training_session(
 async def voice_training_websocket(
     websocket: WebSocket,
     session_id: str,
-    token: str = Query(..., description="JWT token for authentication")
+    token: Optional[str] = Query(None, description="JWT token for authentication (deprecated, use auth message)")
 ):
     """
     WebSocket endpoint for real-time voice training.
 
     Flow:
-    1. Client connects with session_id and JWT token
-    2. Backend validates session and connects to OpenAI
-    3. Client sends audio chunks as base64
-    4. Backend streams audio to OpenAI and returns responses
-    5. Client receives audio chunks and transcripts
+    1. Client connects with session_id
+    2. Client sends auth message with JWT token as first message
+    3. Backend validates session and connects to OpenAI
+    4. Client sends audio chunks as base64
+    5. Backend streams audio to OpenAI and returns responses
+    6. Client receives audio chunks and transcripts
     """
     await websocket.accept()
 
     try:
         print(f"[WS] WebSocket connection accepted for session {session_id}")
+
+        # If token not in query params, wait for auth message
+        if not token:
+            print(f"[WS] Waiting for auth message...")
+            try:
+                auth_data = await websocket.receive_json()
+                if auth_data.get("type") == "auth" and auth_data.get("token"):
+                    token = auth_data.get("token")
+                    print(f"[WS] Received auth token via message")
+                else:
+                    print(f"[WS] Invalid auth message received")
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": "Authentication required. Send auth message with token."
+                    })
+                    await websocket.close(code=1008)
+                    return
+            except Exception as e:
+                print(f"[WS] Error receiving auth message: {e}")
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "Authentication failed"
+                })
+                await websocket.close(code=1008)
+                return
+
+        # Validate token
+        if not token:
+            await websocket.send_json({
+                "type": "error",
+                "message": "No authentication token provided"
+            })
+            await websocket.close(code=1008)
+            return
 
         # Validate session and get persona
         engine = TrainingEngine(token=token)

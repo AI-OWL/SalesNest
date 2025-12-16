@@ -95,8 +95,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     });
 
     try {
-      // Create WebSocket connection
-      const wsUrl = `${WS_BASE_URL}/api/training/voice/${sessionId}?token=${encodeURIComponent(token)}`;
+      // Create WebSocket connection without token in URL (security improvement)
+      // Token will be sent as first message after connection
+      const wsUrl = `${WS_BASE_URL}/api/training/voice/${sessionId}`;
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
@@ -104,7 +105,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       let heartbeatInterval: NodeJS.Timeout | null = null;
 
       ws.onopen = () => {
-        console.log('WebSocket connected successfully');
+        console.log('WebSocket connected, sending authentication...');
 
         // Check if we're still trying to connect (not disconnected in the meantime)
         if (!get().isConnecting) {
@@ -112,6 +113,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           ws.close();
           return;
         }
+
+        // Send authentication token as first message
+        ws.send(JSON.stringify({
+          type: 'auth',
+          token: token,
+        }));
 
         set({
           isConnected: true,

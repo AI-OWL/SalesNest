@@ -24,7 +24,7 @@ export function useTrainingSessions(options: UseTrainingSessionsOptions = {}) {
       }
       try {
         setLoading(true)
-        const data = await getTrainingSessions(userId, { token })
+        const data = await getTrainingSessions({ token, userId })
         setSessions(data)
       } catch (err) {
         setError(err as Error)

@@ -1,96 +1,84 @@
 /**
  * Training Sessions API Client
- *
- * All functions require authentication token.
- * Uses centralized auth-aware fetch for consistent token handling.
  */
 import { TrainingSession, CreateTrainingSessionInput, DetailedSessionScore, PracticeSessionDetail } from '@/types'
-import { api, getAuthToken } from '@/lib/api'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-/**
- * Required options for all API calls
- */
 interface ApiOptions {
-  /** Authentication token - required for all calls */
   token: string
 }
 
-/**
- * Get all training sessions for a user
- */
 export async function getTrainingSessions(
-  options: ApiOptions & { userId?: string } = { token: '' }
+  options: ApiOptions & { userId?: string }
 ): Promise<TrainingSession[]> {
-  const { userId } = options
-  const endpoint = userId
-    ? `/api/training/sessions?user_id=${userId}`
-    : `/api/training/sessions`
+  const { token, userId } = options
+  const url = userId
+    ? `${API_URL}/api/training/sessions?user_id=${userId}`
+    : `${API_URL}/api/training/sessions`
 
-  const { data, error } = await api.get<TrainingSession[]>(endpoint)
-
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(url, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to fetch training sessions')
   }
-
-  return data || []
+  return response.json()
 }
 
-/**
- * Get a specific training session by ID
- */
 export async function getTrainingSession(
   id: string,
   options: ApiOptions
 ): Promise<TrainingSession> {
-  const { data, error } = await api.get<TrainingSession>(`/api/training/sessions/${id}`)
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/training/sessions/${id}`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to fetch training session')
   }
-
-  if (!data) {
-    throw new Error('Training session not found')
-  }
-
-  return data
+  return response.json()
 }
 
-/**
- * Create a new training session
- */
 export async function createTrainingSession(
   data: CreateTrainingSessionInput,
   options: ApiOptions
 ): Promise<TrainingSession> {
-  const { data: result, error } = await api.post<TrainingSession>(
-    '/api/training/sessions',
-    data
-  )
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
-  }
-
-  if (!result) {
+  const response = await fetch(`${API_URL}/api/training/sessions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+  if (!response.ok) {
     throw new Error('Failed to create training session')
   }
-
-  return result
+  return response.json()
 }
 
-/**
- * Mark a training session as completed
- */
 export async function completeTrainingSession(
   id: string,
   options: ApiOptions
 ): Promise<void> {
-  const { error } = await api.post(`/api/training/sessions/${id}/complete`)
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/training/sessions/${id}/complete`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to complete training session')
   }
 }
 
@@ -102,19 +90,22 @@ export async function scoreSession(
   sessionId: string,
   options: ApiOptions
 ): Promise<DetailedSessionScore> {
-  const { data, error } = await api.post<DetailedSessionScore>(
-    `/api/scoring/sessions/${sessionId}/score`
-  )
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/scoring/sessions/${sessionId}/score`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ detail: 'Failed to score session' }))
+    throw new Error(error.detail || 'Failed to score session')
   }
 
-  if (!data) {
-    throw new Error('Failed to score session')
-  }
-
-  return data
+  return response.json()
 }
 
 /**
@@ -124,19 +115,23 @@ export async function getSessionScores(
   sessionId: string,
   options: ApiOptions
 ): Promise<DetailedSessionScore | null> {
-  const { data, error, status } = await api.get<DetailedSessionScore>(
-    `/api/scoring/sessions/${sessionId}/scores`
-  )
+  const { token } = options
 
-  if (status === 404) {
+  const response = await fetch(`${API_URL}/api/scoring/sessions/${sessionId}/scores`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+
+  if (response.status === 404) {
     return null
   }
 
-  if (error) {
-    throw new Error(error)
+  if (!response.ok) {
+    throw new Error('Failed to fetch session scores')
   }
 
-  return data
+  return response.json()
 }
 
 export interface PracticeGrade {
@@ -160,15 +155,19 @@ export async function getPracticeGrades(
   leadId: string,
   options: ApiOptions
 ): Promise<PracticeGrade[]> {
-  const { data, error } = await api.get<PracticeGrade[]>(
-    `/api/scoring/leads/${leadId}/practice-grades`
-  )
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/scoring/leads/${leadId}/practice-grades`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch practice grades')
   }
 
-  return data || []
+  return response.json()
 }
 
 /**
@@ -178,17 +177,17 @@ export async function getPracticeSessionDetail(
   sessionId: string,
   options: ApiOptions
 ): Promise<PracticeSessionDetail> {
-  const { data, error } = await api.get<PracticeSessionDetail>(
-    `/api/scoring/sessions/${sessionId}/detail`
-  )
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
-  }
+  const response = await fetch(`${API_URL}/api/scoring/sessions/${sessionId}/detail`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
 
-  if (!data) {
+  if (!response.ok) {
     throw new Error('Failed to fetch session details')
   }
 
-  return data
+  return response.json()
 }

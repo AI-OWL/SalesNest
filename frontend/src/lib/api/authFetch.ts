@@ -18,6 +18,15 @@ let lastTokenFetch = 0
 const TOKEN_CACHE_MS = 5000 // Cache token for 5 seconds to prevent excessive fetches
 
 /**
+ * Validate that a token looks like a valid JWT
+ */
+function isValidJWT(token: string | null | undefined): token is string {
+  if (!token || typeof token !== 'string') return false
+  const parts = token.split('.')
+  return parts.length === 3 && parts.every(part => part.length > 0)
+}
+
+/**
  * Get a valid auth token, with refresh queue to prevent race conditions.
  * Multiple simultaneous calls will share the same refresh promise.
  */
@@ -25,8 +34,8 @@ export async function getAuthToken(): Promise<string | null> {
   const now = Date.now()
   const store = useAuthStore.getState()
 
-  // If we have a cached session and it's recent, use it
-  if (store.session?.access_token && now - lastTokenFetch < TOKEN_CACHE_MS) {
+  // If we have a valid cached session and it's recent, use it
+  if (isValidJWT(store.session?.access_token) && now - lastTokenFetch < TOKEN_CACHE_MS) {
     return store.session.access_token
   }
 
@@ -39,6 +48,13 @@ export async function getAuthToken(): Promise<string | null> {
   refreshPromise = (async () => {
     try {
       const token = await store.getToken()
+
+      // Validate the token before returning
+      if (!isValidJWT(token)) {
+        console.warn('[authFetch] Invalid or missing JWT token')
+        return null
+      }
+
       lastTokenFetch = Date.now()
       return token
     } finally {

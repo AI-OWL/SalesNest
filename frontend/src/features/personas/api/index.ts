@@ -1,77 +1,69 @@
 /**
  * Personas API Client
- *
- * All functions require authentication token.
- * Uses centralized auth-aware fetch for consistent token handling.
  */
 import { Persona, CreatePersonaInput } from '@/types'
-import { api } from '@/lib/api'
 
-/**
- * Required options for all API calls
- */
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
 interface ApiOptions {
-  /** Authentication token - required for all calls */
   token: string
 }
 
-/**
- * Get all available personas
- */
 export async function getPersonas(options: ApiOptions): Promise<Persona[]> {
-  const { data, error } = await api.get<Persona[]>('/api/personas')
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/personas`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to fetch personas')
   }
-
-  return data || []
+  return response.json()
 }
 
-/**
- * Get a specific persona by ID
- */
 export async function getPersona(id: string, options: ApiOptions): Promise<Persona> {
-  const { data, error } = await api.get<Persona>(`/api/personas/${id}`)
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/personas/${id}`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to fetch persona')
   }
-
-  if (!data) {
-    throw new Error('Persona not found')
-  }
-
-  return data
+  return response.json()
 }
 
-/**
- * Create a new persona
- */
-export async function createPersona(
-  personaData: CreatePersonaInput,
-  options: ApiOptions
-): Promise<Persona> {
-  const { data, error } = await api.post<Persona>('/api/personas', personaData)
+export async function createPersona(data: CreatePersonaInput, options: ApiOptions): Promise<Persona> {
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
-  }
-
-  if (!data) {
+  const response = await fetch(`${API_URL}/api/personas`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+  if (!response.ok) {
     throw new Error('Failed to create persona')
   }
-
-  return data
+  return response.json()
 }
 
-/**
- * Delete a persona by ID
- */
 export async function deletePersona(id: string, options: ApiOptions): Promise<void> {
-  const { error } = await api.delete(`/api/personas/${id}`)
+  const { token } = options
 
-  if (error) {
-    throw new Error(error)
+  const response = await fetch(`${API_URL}/api/personas/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to delete persona')
   }
 }

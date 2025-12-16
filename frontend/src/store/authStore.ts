@@ -231,7 +231,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return 'dev-token';
     }
 
-    const session = get().session;
+    // Check if we have a session in state
+    let session = get().session;
+
+    // If no session in state, try to get it from Supabase
+    if (!session) {
+      const { data } = await supabase.auth.getSession();
+      session = data.session;
+
+      // Update store if we got a session
+      if (session) {
+        set({
+          session,
+          user: session.user,
+          loading: false,
+        });
+      }
+    }
+
     if (!session) return null;
 
     return session.access_token;

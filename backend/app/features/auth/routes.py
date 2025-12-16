@@ -87,13 +87,25 @@ async def get_current_user(authorization: str = Header(None)):
     token = await get_token(authorization)
 
     from supabase import Client
-    supabase: Client = get_supabase()
+    from app.database import get_supabase_admin
+
+    # Debug: log token info
+    logger.info(f"[Auth] Token length: {len(token) if token else 0}")
+    logger.info(f"[Auth] Token starts with: {token[:20] if token else 'None'}...")
+
+    # Use admin client (service role key) to validate user tokens
+    supabase_admin: Client = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+
     try:
-        user_response = supabase.auth.get_user(token)
+        user_response = supabase_admin.auth.get_user(token)
         if not user_response.user:
             raise HTTPException(status_code=401, detail="Invalid token")
+        logger.info(f"[Auth] User validated: {user_response.user.id}")
         return user_response.user
     except Exception as e:
+        logger.error(f"[Auth] Validation failed: {str(e)}")
         raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 

@@ -51,7 +51,6 @@ export async function getAuthToken(): Promise<string | null> {
 
       // Validate the token before returning
       if (!isValidJWT(token)) {
-        console.warn('[authFetch] Invalid or missing JWT token')
         return null
       }
 

@@ -15,7 +15,7 @@ import { Loader2, AlertCircle, Link } from 'lucide-react'
 import type { CRMProvider } from '@/types'
 
 export function CRMSettingsPanel() {
-  const { getToken } = useAuthStore()
+  const { getToken, session, initialized } = useAuthStore()
   const {
     providers,
     connections,
@@ -35,7 +35,10 @@ export function CRMSettingsPanel() {
   } = useCRMStore()
 
   // Load providers and connections on mount
+  // Wait for auth to be initialized and session to exist
   useEffect(() => {
+    if (!initialized || !session) return
+
     const loadData = async () => {
       const token = await getToken()
       if (token) {
@@ -44,7 +47,7 @@ export function CRMSettingsPanel() {
       }
     }
     loadData()
-  }, [getToken, fetchProviders, fetchConnections])
+  }, [initialized, session, getToken, fetchProviders, fetchConnections])
 
   // Handle OAuth connect
   const handleConnect = (provider: CRMProvider) => {

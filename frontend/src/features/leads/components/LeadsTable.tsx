@@ -47,7 +47,7 @@ interface LeadsTableProps {
 }
 
 export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps) {
-  const { getToken } = useAuthStore()
+  const { getToken, session, initialized } = useAuthStore()
 
   const {
     leads,
@@ -69,7 +69,10 @@ export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps)
   } = useLeadsStore()
 
   // Fetch leads on mount and when filters/pagination change
+  // Wait for auth to be initialized and session to exist
   useEffect(() => {
+    if (!initialized || !session) return
+
     const loadLeads = async () => {
       const token = await getToken()
       if (token) {
@@ -77,7 +80,7 @@ export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps)
       }
     }
     loadLeads()
-  }, [filters, pagination.page, pagination.perPage])
+  }, [initialized, session, filters, pagination.page, pagination.perPage, getToken, fetchLeads])
 
   // Handle search with debounce
   const handleSearch = useCallback((value: string) => {

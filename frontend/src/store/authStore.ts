@@ -214,14 +214,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Supabase mode: real signout
     try {
-      await supabase.auth.signOut();
+      // Sign out from Supabase (clears server session)
+      await supabase.auth.signOut({ scope: 'global' });
+
+      // Clear local state
       set({
         session: null,
         user: null,
         loading: false,
       });
+
+      // Force clear any cached auth data from localStorage
+      if (typeof window !== 'undefined') {
+        // Remove Supabase auth keys
+        const keysToRemove = Object.keys(localStorage).filter(
+          key => key.startsWith('sb-') || key.includes('supabase')
+        );
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+      }
     } catch (error) {
       console.error('Sign out error:', error);
+      // Even if signOut fails, clear local state
+      set({
+        session: null,
+        user: null,
+        loading: false,
+      });
     }
   },
 

@@ -11,7 +11,6 @@ import { LevelBadge } from "@/components/gamification/LevelBadge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   Home,
-  Mic,
   Trophy,
   History,
   Users,
@@ -26,7 +25,6 @@ import { useAuthStore } from "@/store/authStore"
 const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/leads", label: "Leads", icon: Users },
-  { href: "/training", label: "Practice", icon: Mic },
   { href: "/dashboard", label: "Leaderboard", icon: Trophy },
   { href: "/history", label: "History", icon: History },
   { href: "/settings/integrations", label: "Integrations", icon: Settings },

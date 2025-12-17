@@ -333,4 +333,44 @@
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
+
+  /* Custom slider styles */
+  .slider-primary {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .slider-primary::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: hsl(var(--primary));
+    cursor: pointer;
+    border: 3px solid hsl(var(--background));
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .slider-primary::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px hsl(var(--primary) / 0.2);
+  }
+
+  .slider-primary::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: hsl(var(--primary));
+    cursor: pointer;
+    border: 3px solid hsl(var(--background));
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .slider-primary::-moz-range-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px hsl(var(--primary) / 0.2);
+  }
 }

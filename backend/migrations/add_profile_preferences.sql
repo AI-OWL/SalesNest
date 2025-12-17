@@ -29,3 +29,4 @@ COMMENT ON COLUMN profiles.theme IS 'UI theme preference';
 COMMENT ON COLUMN profiles.show_streak IS 'Show streak counter in UI';
 COMMENT ON COLUMN profiles.show_success_rate IS 'Show success rate percentage in UI';
 
+

@@ -63,3 +63,4 @@ async def get_profile(
         show_on_leaderboard=profile.show_on_leaderboard,
     )
 
+

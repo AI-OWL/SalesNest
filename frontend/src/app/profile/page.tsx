@@ -412,18 +412,78 @@ export default function ProfilePage() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
-                      <label className="font-semibold text-foreground block mb-2">
+                      <label className="font-semibold text-foreground block mb-4">
                         Default Difficulty Level
                       </label>
-                      <select
-                        value={formData.default_difficulty ?? 'intermediate'}
-                        onChange={(e) => setFormData({ ...formData, default_difficulty: e.target.value as any })}
-                        className="w-full border-2 border-border rounded-lg px-4 py-2 bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                      >
-                        <option value="beginner">Beginner</option>
-                        <option value="intermediate">Intermediate</option>
-                        <option value="advanced">Advanced</option>
-                      </select>
+                      
+                      {/* Difficulty Slider */}
+                      <div className="space-y-4">
+                        <div className="relative">
+                          <input
+                            type="range"
+                            min="0"
+                            max="2"
+                            step="1"
+                            value={
+                              formData.default_difficulty === 'beginner' ? 0 :
+                              formData.default_difficulty === 'intermediate' ? 1 :
+                              formData.default_difficulty === 'advanced' ? 2 : 1
+                            }
+                            onChange={(e) => {
+                              const value = parseInt(e.target.value);
+                              const difficulty = value === 0 ? 'beginner' : value === 1 ? 'intermediate' : 'advanced';
+                              setFormData({ ...formData, default_difficulty: difficulty as any });
+                            }}
+                            className="w-full h-3 bg-border rounded-lg appearance-none cursor-pointer slider-primary"
+                            style={{
+                              background: `linear-gradient(to right, 
+                                ${formData.default_difficulty === 'beginner' ? '#8B5CF6' : '#E9D5FF'} 0%, 
+                                ${formData.default_difficulty === 'intermediate' ? '#8B5CF6' : '#E9D5FF'} 50%, 
+                                ${formData.default_difficulty === 'advanced' ? '#8B5CF6' : '#E9D5FF'} 100%)`
+                            }}
+                          />
+                        </div>
+                        
+                        {/* Difficulty Labels */}
+                        <div className="flex justify-between items-center px-1">
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, default_difficulty: 'beginner' as any })}
+                            className={cn(
+                              "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                              formData.default_difficulty === 'beginner'
+                                ? "bg-primary text-primary-foreground shadow-glow"
+                                : "text-muted-foreground hover:text-foreground hover:bg-surface-alt"
+                            )}
+                          >
+                            Beginner
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, default_difficulty: 'intermediate' as any })}
+                            className={cn(
+                              "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                              formData.default_difficulty === 'intermediate'
+                                ? "bg-primary text-primary-foreground shadow-glow"
+                                : "text-muted-foreground hover:text-foreground hover:bg-surface-alt"
+                            )}
+                          >
+                            Intermediate
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, default_difficulty: 'advanced' as any })}
+                            className={cn(
+                              "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                              formData.default_difficulty === 'advanced'
+                                ? "bg-primary text-primary-foreground shadow-glow"
+                                : "text-muted-foreground hover:text-foreground hover:bg-surface-alt"
+                            )}
+                          >
+                            Advanced
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div>

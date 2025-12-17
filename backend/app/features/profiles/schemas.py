@@ -62,3 +62,4 @@ class PublicProfileResponse(BaseModel):
     class Config:
         from_attributes = True
 
+

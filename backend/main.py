@@ -25,6 +25,7 @@ from app.features.training import routes as training_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.crm import routes as crm_routes
+from app.features.profiles import routes as profiles_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -65,3 +66,4 @@ app.include_router(training_routes.router, prefix="/api/training", tags=["Traini
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
+app.include_router(profiles_routes.router, prefix="/api/profiles", tags=["Profiles"])

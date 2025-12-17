@@ -108,12 +108,14 @@ export function Navbar({
 
             {/* Profile dropdown */}
             <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 border-2 border-primary">
-                <AvatarImage src="" />
-                <AvatarFallback className="bg-gradient-primary text-white text-xs font-semibold">
-                  {userInitials}
-                </AvatarFallback>
-              </Avatar>
+              <Link href="/profile" className="cursor-pointer">
+                <Avatar className="h-8 w-8 border-2 border-primary hover:opacity-80 hover:border-primary/80 transition-all hover:scale-105">
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-gradient-primary text-white text-xs font-semibold">
+                    {userInitials}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
               <Button
                 variant="ghost"
                 size="icon-sm"

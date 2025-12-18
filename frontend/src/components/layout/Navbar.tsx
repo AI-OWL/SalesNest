@@ -19,34 +19,35 @@ import {
   X,
   Zap,
   Settings,
+  BarChart3,
+  GraduationCap,
+  Award,
+  Flame,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/store/authStore"
+import { useGamificationStore } from "@/store/gamificationStore"
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
+  { href: "/training", label: "Training", icon: GraduationCap },
   { href: "/leads", label: "Leads", icon: Users },
-  { href: "/dashboard", label: "Leaderboard", icon: Trophy },
+  { href: "/achievements", label: "Achievements", icon: Award },
   { href: "/history", label: "History", icon: History },
   { href: "/settings/integrations", label: "Integrations", icon: Settings },
 ]
 
-interface NavbarProps {
-  // Mock data - in production these would come from user state
-  userXP?: number
-  userMaxXP?: number
-  userLevel?: number
-  userStreak?: number
-}
-
-export function Navbar({
-  userXP = 2450,
-  userMaxXP = 3000,
-  userLevel = 12,
-  userStreak = 7,
-}: NavbarProps) {
+export function Navbar() {
   const pathname = usePathname()
+  const router = useRouter()
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const { user, signOut } = useAuthStore()
+  const { summary } = useGamificationStore()
+
+  const userXP = summary?.xp_in_level ?? 0
+  const userMaxXP = summary?.xp_to_next ?? 100
+  const userLevel = summary?.level ?? 1
+  const userStreak = summary?.streak_current ?? 0
 
   const userInitials = user?.email
     ?.split("@")[0]
@@ -88,12 +89,12 @@ export function Navbar({
           </nav>
 
           {/* Right side - Stats & Profile */}
-          <div className="hidden md:flex items-center gap-4">
-            {/* Streak */}
-            <StreakBadge days={userStreak} size="sm" />
+          <div className="hidden md:flex items-center gap-3">
+            {/* Streak - Always show, even if 0 */}
+            <StreakBadge days={userStreak} size="sm" showLabel={false} />
 
-            {/* Level */}
-            <LevelBadge level={userLevel} size="sm" />
+            {/* Level - Always show */}
+            <LevelBadge level={userLevel} size="sm" showLabel={false} />
 
             {/* XP Bar (compact) */}
             <div className="w-32">
@@ -108,12 +109,19 @@ export function Navbar({
 
             {/* Profile dropdown */}
             <div className="flex items-center gap-2">
-              <Avatar className="h-8 w-8 border-2 border-primary">
-                <AvatarImage src="" />
-                <AvatarFallback className="bg-gradient-primary text-white text-xs font-semibold">
-                  {userInitials}
-                </AvatarFallback>
-              </Avatar>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => router.push('/profile')}
+                className="h-8 w-8 p-0"
+              >
+                <Avatar className="h-8 w-8 border-2 border-primary cursor-pointer hover:border-primary/80 transition-colors">
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-gradient-primary text-white text-xs font-semibold">
+                    {userInitials}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -141,8 +149,8 @@ export function Navbar({
           <div className="md:hidden py-4 border-t border-border animate-slide-up">
             {/* Stats row */}
             <div className="flex items-center justify-center gap-4 pb-4 mb-4 border-b border-border">
-              <StreakBadge days={userStreak} size="sm" />
-              <LevelBadge level={userLevel} size="sm" />
+              <StreakBadge days={userStreak} size="sm" showLabel />
+              <LevelBadge level={userLevel} size="sm" showLabel />
             </div>
 
             {/* XP Bar */}

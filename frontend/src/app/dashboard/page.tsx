@@ -6,7 +6,7 @@
  * Gamified leaderboard with rankings, stats, and competition
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,8 +25,10 @@ import {
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { LeaderboardRow, ScoreDisplay } from '@/components/gamification';
+import { LeaderboardRow, ScoreDisplay, UserProfileModal } from '@/components/gamification';
 import { cn } from '@/lib/utils';
+import { useGamificationStore } from '@/store/gamificationStore';
+import { useAuthStore } from '@/store/authStore';
 
 interface TeamMember {
   id: string;
@@ -34,6 +36,7 @@ interface TeamMember {
   total_sessions: number;
   average_score: number;
   best_score: number;
+  xp_total: number;
   rank: number;
   previousRank?: number;
   streak?: number;
@@ -41,21 +44,38 @@ interface TeamMember {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const { user } = useAuthStore();
+  const currentUserId = user?.id || '';
+
+  const { leaderboard, initialized, loading: gamificationLoading, refreshLeaderboard } = useGamificationStore();
   const [loading, setLoading] = useState(true);
-  const currentUserId = '3'; // Mock current user
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUserName, setSelectedUserName] = useState<string | null>(null);
 
   useEffect(() => {
-    // Mock data
-    setTeamMembers([
-      { id: '1', name: 'Sarah Johnson', total_sessions: 15, average_score: 87, best_score: 94, rank: 1, previousRank: 2, streak: 12 },
-      { id: '2', name: 'Mike Chen', total_sessions: 12, average_score: 82, best_score: 91, rank: 2, previousRank: 1, streak: 5 },
-      { id: '3', name: 'Alex Rodriguez', total_sessions: 18, average_score: 79, best_score: 88, rank: 3, previousRank: 4, streak: 7 },
-      { id: '4', name: 'Jamie Taylor', total_sessions: 9, average_score: 75, best_score: 83, rank: 4, previousRank: 3, streak: 2 },
-      { id: '5', name: 'Chris Park', total_sessions: 7, average_score: 71, best_score: 79, rank: 5, previousRank: 5, streak: 0 },
-    ]);
-    setLoading(false);
-  }, []);
+    // Initialize if not already done
+    const { initialize } = useGamificationStore.getState();
+    if (!initialized) {
+      initialize().finally(() => setLoading(false));
+    } else {
+      // Refresh leaderboard on page mount
+      refreshLeaderboard().finally(() => setLoading(false));
+    }
+  }, [initialized, refreshLeaderboard]);
+
+  const teamMembers: TeamMember[] = useMemo(() => {
+    return (leaderboard || []).map((m) => ({
+      id: m.user_id,
+      name: m.name,
+      total_sessions: m.total_sessions,
+      average_score: m.average_score,
+      best_score: m.best_score,
+      xp_total: m.xp_total,
+      rank: m.rank,
+      previousRank: m.previous_rank ?? undefined,
+      streak: m.streak_current,
+    }));
+  }, [leaderboard]);
 
   // Calculate team stats
   const teamStats = {
@@ -68,7 +88,8 @@ export default function DashboardPage() {
   // Get current user's rank
   const currentUser = teamMembers.find(m => m.id === currentUserId);
 
-  if (loading) {
+  // Show loading only if we're actually loading and haven't gotten any data yet
+  if ((loading || gamificationLoading) && !initialized && teamMembers.length === 0) {
     return (
       <ProtectedRoute>
         <AppShell>
@@ -193,7 +214,7 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
-                      <span>{currentUser.average_score} avg score</span>
+                      <span>{currentUser.xp_total.toLocaleString()} XP</span>
                       <span>•</span>
                       <span>{currentUser.total_sessions} sessions</span>
                     </div>
@@ -217,8 +238,8 @@ export default function DashboardPage() {
                     </div>
                     <Badge variant="silver" className="mb-2">2nd Place</Badge>
                     <h3 className="font-bold text-foreground truncate">{teamMembers[1]?.name || '-'}</h3>
-                    <p className="text-2xl font-bold text-gradient-primary mt-2">{teamMembers[1]?.average_score || 0}</p>
-                    <p className="text-xs text-muted-foreground">avg score</p>
+                    <p className="text-2xl font-bold text-gradient-primary mt-2">{(teamMembers[1]?.xp_total || 0).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">XP</p>
                   </CardContent>
                 </Card>
 
@@ -230,8 +251,8 @@ export default function DashboardPage() {
                     </div>
                     <Badge variant="gold" className="mb-2">1st Place</Badge>
                     <h3 className="font-bold text-lg text-foreground truncate">{teamMembers[0]?.name || '-'}</h3>
-                    <p className="text-3xl font-bold text-gradient-primary mt-2">{teamMembers[0]?.average_score || 0}</p>
-                    <p className="text-xs text-muted-foreground">avg score</p>
+                    <p className="text-3xl font-bold text-gradient-primary mt-2">{(teamMembers[0]?.xp_total || 0).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">XP</p>
                     {teamMembers[0]?.streak && teamMembers[0].streak > 0 && (
                       <div className="flex items-center justify-center gap-1 mt-2 text-streak">
                         <Flame className="w-4 h-4" />
@@ -249,8 +270,8 @@ export default function DashboardPage() {
                     </div>
                     <Badge variant="bronze" className="mb-2">3rd Place</Badge>
                     <h3 className="font-bold text-foreground truncate">{teamMembers[2]?.name || '-'}</h3>
-                    <p className="text-xl font-bold text-gradient-primary mt-2">{teamMembers[2]?.average_score || 0}</p>
-                    <p className="text-xs text-muted-foreground">avg score</p>
+                    <p className="text-xl font-bold text-gradient-primary mt-2">{(teamMembers[2]?.xp_total || 0).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">XP</p>
                   </CardContent>
                 </Card>
               </div>
@@ -265,17 +286,30 @@ export default function DashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {teamMembers.map((member) => (
-                  <LeaderboardRow
-                    key={member.id}
-                    rank={member.rank}
-                    previousRank={member.previousRank}
-                    name={member.name}
-                    score={member.average_score}
-                    subtitle={`${member.total_sessions} sessions • Best: ${member.best_score}`}
-                    isCurrentUser={member.id === currentUserId}
-                  />
-                ))}
+                {teamMembers.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Trophy className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>No leaderboard data available yet.</p>
+                    <p className="text-sm mt-2">Complete training sessions to appear on the leaderboard!</p>
+                  </div>
+                ) : (
+                  teamMembers.map((member) => (
+                    <LeaderboardRow
+                      key={member.id}
+                      rank={member.rank}
+                      previousRank={member.previousRank}
+                      name={member.name}
+                      score={member.xp_total}
+                      subtitle={`${member.total_sessions} sessions • Avg: ${member.average_score} • Best: ${member.best_score}`}
+                      isCurrentUser={member.id === currentUserId}
+                      userId={member.id}
+                      onClick={() => {
+                        setSelectedUserId(member.id);
+                        setSelectedUserName(member.name);
+                      }}
+                    />
+                  ))
+                )}
               </CardContent>
             </Card>
 
@@ -295,6 +329,19 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        
+        {/* User Profile Modal */}
+        {selectedUserId && selectedUserName && (
+          <UserProfileModal
+            userId={selectedUserId}
+            userName={selectedUserName}
+            isOpen={!!selectedUserId}
+            onClose={() => {
+              setSelectedUserId(null);
+              setSelectedUserName(null);
+            }}
+          />
+        )}
       </AppShell>
     </ProtectedRoute>
   );

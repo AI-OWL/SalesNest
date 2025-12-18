@@ -110,6 +110,9 @@ npm run dev:frontend
 
 # Backend (localhost:8000)
 npm run dev:backend
+
+# Or run both together (from repo root)
+npm run dev
 ```
 
 ## Production Deployment

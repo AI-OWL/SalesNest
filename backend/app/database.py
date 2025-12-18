@@ -18,11 +18,43 @@ if settings.DB_MODE == "local":
     # Local PostgreSQL
     DATABASE_URL = settings.DATABASE_URL
 else:
-    # Supabase - construct PostgreSQL connection string from Supabase URL
-    # Supabase direct connection: postgresql://postgres:[password]@db.[project-ref].supabase.co:5432/postgres
-    # For now, we'll require DATABASE_URL to be set for Supabase mode too
-    # This allows direct PostgreSQL connection which is more reliable than the REST API
-    DATABASE_URL = settings.DATABASE_URL
+    # Supabase - prioritize DIRECT_URL (connection pooler) if available
+    # Then check DATABASE_URL, then construct from SUPABASE_URL and SUPABASE_DB_PASSWORD
+    if settings.DIRECT_URL:
+        # Use DIRECT_URL from Supabase (connection pooler - IPv4 compatible)
+        # Convert postgresql:// to postgresql+psycopg2:// for SQLAlchemy
+        # Password should already be URL-encoded in .env file
+        if settings.DIRECT_URL.startswith('postgresql://'):
+            DATABASE_URL = settings.DIRECT_URL.replace('postgresql://', 'postgresql+psycopg2://', 1)
+        elif settings.DIRECT_URL.startswith('postgresql+psycopg2://'):
+            DATABASE_URL = settings.DIRECT_URL
+        else:
+            DATABASE_URL = f"postgresql+psycopg2://{settings.DIRECT_URL.split('://', 1)[1] if '://' in settings.DIRECT_URL else settings.DIRECT_URL}"
+    elif settings.DATABASE_URL and "localhost" not in settings.DATABASE_URL:
+        # DATABASE_URL is set and doesn't point to localhost - use it
+        DATABASE_URL = settings.DATABASE_URL
+    elif settings.SUPABASE_URL and settings.SUPABASE_DB_PASSWORD:
+        # Construct from Supabase URL
+        # Extract project ref from SUPABASE_URL (e.g., https://xxxxx.supabase.co -> xxxxx)
+        import re
+        from urllib.parse import quote
+        match = re.search(r'https://([^.]+)\.supabase\.co', settings.SUPABASE_URL)
+        if match:
+            project_ref = match.group(1)
+            # URL-encode the password in case it contains special characters like @
+            encoded_password = quote(settings.SUPABASE_DB_PASSWORD, safe='')
+            # Try connection pooler first (IPv4 compatible, works without IPv4 add-on)
+            # Format: aws-0-[region].[project-ref].pooler.supabase.com
+            # Default to us-east-1 if region not specified
+            # Note: You may need to check your Supabase dashboard for the correct pooler endpoint
+            # For now, try the direct connection format first, but user should check Supabase dashboard
+            DATABASE_URL = f"postgresql+psycopg2://postgres:{encoded_password}@db.{project_ref}.supabase.co:5432/postgres?sslmode=require"
+        else:
+            # Fallback to DATABASE_URL if we can't parse
+            DATABASE_URL = settings.DATABASE_URL
+    else:
+        # Fallback to DATABASE_URL
+        DATABASE_URL = settings.DATABASE_URL
 
 
 # Create SQLAlchemy engine

@@ -125,6 +125,23 @@ class ScoringEngine:
             objections=objections
         )
 
+        # Award XP based on the saved score (idempotent per session_id)
+        try:
+            from app.features.gamification.engine import GamificationEngine
+
+            gamification = GamificationEngine()
+            award = gamification.award_training_xp_from_score(session_id)
+            if score_response:
+                score_response.xp_awarded = award.get("xp_awarded")
+                score_response.xp_total = award.get("xp_total")
+                score_response.level = award.get("level")
+                score_response.xp_in_level = award.get("xp_in_level")
+                score_response.xp_to_next = award.get("xp_to_next")
+                score_response.achievements_unlocked = award.get("achievements_unlocked")
+        except Exception as e:
+            # Never fail scoring just because gamification failed
+            print(f"[Gamification] XP award failed for session {session_id}: {e}")
+
         return score_response
 
     async def _analyze_session_audio(

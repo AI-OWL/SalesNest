@@ -14,6 +14,8 @@ interface LeaderboardRowProps {
   subtitle?: string
   isCurrentUser?: boolean
   className?: string
+  userId?: string
+  onClick?: () => void
 }
 
 function getRankBadge(rank: number) {
@@ -55,6 +57,8 @@ export function LeaderboardRow({
   subtitle,
   isCurrentUser = false,
   className,
+  userId,
+  onClick,
 }: LeaderboardRowProps) {
   const rankBadge = getRankBadge(rank)
   const rankChange = getRankChange(rank, previousRank)
@@ -68,11 +72,13 @@ export function LeaderboardRow({
 
   return (
     <div
+      onClick={onClick}
       className={cn(
         "flex items-center gap-4 rounded-xl border p-4 transition-all duration-200",
         isCurrentUser
           ? "border-primary/30 bg-primary/5 shadow-glow"
           : "border-transparent bg-surface hover:bg-surface-alt hover:border-border-strong",
+        onClick && "cursor-pointer",
         className
       )}
     >

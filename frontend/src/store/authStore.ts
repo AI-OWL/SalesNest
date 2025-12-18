@@ -8,9 +8,18 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
+import { useGamificationStore } from './gamificationStore';
 
 // Check if we're in local auth mode
-const isLocalMode = process.env.NEXT_PUBLIC_AUTH_MODE === 'local';
+const hasSupabaseEnv =
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+const explicitAuthMode = process.env.NEXT_PUBLIC_AUTH_MODE; // 'local' | 'supabase' (optional)
+const forceSupabase = explicitAuthMode === 'supabase';
+
+// Dev-friendly behavior: if Supabase env vars are missing, fall back to local auth
+// unless the user explicitly forces Supabase mode.
+const isLocalMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
 
 // Mock user for local development
 const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -176,6 +185,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         loading: false,
       });
+      // Trigger gamification initialization after signin
+      setTimeout(() => {
+        const { initialize } = useGamificationStore.getState();
+        initialize().catch(err => console.error('Failed to initialize gamification:', err));
+      }, 500);
       return { error: null };
     }
 
@@ -193,6 +207,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: data.user,
         loading: false,
       });
+
+      // Trigger gamification initialization after signin to get XP and streak updates
+      setTimeout(() => {
+        const { initialize } = useGamificationStore.getState();
+        initialize().catch(err => console.error('Failed to initialize gamification:', err));
+      }, 500);
 
       return { error: null };
     } catch (error: any) {

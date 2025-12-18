@@ -30,6 +30,7 @@ import {
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import { ScoreDisplay, XPBar } from '@/components/gamification';
 import { cn } from '@/lib/utils';
 
@@ -62,6 +63,7 @@ export default function ResultsPage() {
   const [nextSteps, setNextSteps] = useState<string[]>([]);
   const [xpEarned, setXpEarned] = useState(0);
   const [showXpAnimation, setShowXpAnimation] = useState(false);
+  const { addXPNotification, refresh } = useGamificationStore();
 
   // Fetch scores on mount
   useEffect(() => {
@@ -145,6 +147,14 @@ export default function ResultsPage() {
       setStrengths(data.strengths || []);
       setImprovements(data.improvements || []);
       setNextSteps(data.next_steps || []);
+
+      // Check for XP awarded from backend
+      if (data.xp_awarded && data.xp_awarded > 0) {
+        setXpEarned(data.xp_awarded);
+        addXPNotification(data.xp_awarded, 'Training session completed');
+        // Refresh gamification stats
+        refresh();
+      }
 
       const metrics = data.metrics || {};
       setSessionData({

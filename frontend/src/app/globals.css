@@ -209,6 +209,16 @@
     @apply bg-gradient-diamond text-cyan-900 shadow-glow;
   }
 
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;  /* Chrome, Safari and Opera */
+  }
+
   /* Achievement Card */
   .achievement-card {
     @apply relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-soft transition-all duration-200;

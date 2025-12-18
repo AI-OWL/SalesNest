@@ -16,6 +16,8 @@ from .leads import Lead
 from .scouting_reports import ScoutingReport
 from .research_cache import ResearchCache
 from .crm_connections import CRMConnection
+from .gamification import UserGamification, XpEvent, Achievement, UserAchievement
+from .skills import Skill, SkillScore, AIAnalysis, ManagerFeedback
 
 __all__ = [
     "Base",
@@ -29,4 +31,12 @@ __all__ = [
     "ScoutingReport",
     "ResearchCache",
     "CRMConnection",
+    "UserGamification",
+    "XpEvent",
+    "Achievement",
+    "UserAchievement",
+    "Skill",
+    "SkillScore",
+    "AIAnalysis",
+    "ManagerFeedback",
 ]

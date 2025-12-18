@@ -106,27 +106,32 @@ const config: Config = {
   		fontFamily: {
   			sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
   		},
-  		animation: {
-  			'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
-  			'bounce-in': 'bounce-in 0.5s ease-out',
-  			'slide-up': 'slide-up 0.3s ease-out',
-  			'scale-in': 'scale-in 0.2s ease-out',
-  			'streak-flame': 'streak-flame 1s ease-in-out infinite',
-  			'xp-fill': 'xp-fill 1s ease-out forwards',
-  			'level-up': 'level-up 0.6s ease-out',
-  			'confetti-fall': 'confetti-fall 3s ease-out forwards'
-  		},
-  		keyframes: {
-  			'pulse-glow': {
-  				'0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.4)' },
-  				'50%': { boxShadow: '0 0 30px hsl(var(--primary) / 0.6)' }
-  			},
-  			'bounce-in': {
-  				'0%': { transform: 'scale(0.3)', opacity: '0' },
-  				'50%': { transform: 'scale(1.05)' },
-  				'70%': { transform: 'scale(0.9)' },
-  				'100%': { transform: 'scale(1)', opacity: '1' }
-  			},
+		animation: {
+			'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
+			'bounce-in': 'bounce-in 0.5s ease-out',
+			'slide-up': 'slide-up 0.3s ease-out',
+			'scale-in': 'scale-in 0.2s ease-out',
+			'streak-flame': 'streak-flame 1s ease-in-out infinite',
+			'xp-fill': 'xp-fill 1s ease-out forwards',
+			'level-up': 'level-up 0.6s ease-out',
+			'confetti-fall': 'confetti-fall 3s ease-out forwards',
+			'shimmer': 'shimmer 3s infinite'
+		},
+		keyframes: {
+			'pulse-glow': {
+				'0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.4)' },
+				'50%': { boxShadow: '0 0 30px hsl(var(--primary) / 0.6)' }
+			},
+			'bounce-in': {
+				'0%': { transform: 'scale(0.3)', opacity: '0' },
+				'50%': { transform: 'scale(1.05)' },
+				'70%': { transform: 'scale(0.9)' },
+				'100%': { transform: 'scale(1)', opacity: '1' }
+			},
+			'shimmer': {
+				'0%': { transform: 'translateX(-100%)' },
+				'100%': { transform: 'translateX(100%)' }
+			},
   			'slide-up': {
   				'0%': { transform: 'translateY(10px)', opacity: '0' },
   				'100%': { transform: 'translateY(0)', opacity: '1' }

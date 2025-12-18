@@ -98,12 +98,47 @@ class ScoringData:
         """
         try:
             with get_db_session() as db:
+                from app.models import TrainingSession
+                
                 score = db.query(SessionScore).filter(
                     SessionScore.session_id == session_id
                 ).first()
 
                 if score:
-                    return self._model_to_response(score)
+                    response = self._model_to_response(score)
+                    
+                    # Get XP data from gamification system
+                    try:
+                        from app.features.gamification.engine import GamificationEngine
+                        from app.features.gamification.data import GamificationData
+                        
+                        session = db.query(TrainingSession).filter(
+                            TrainingSession.id == session_id
+                        ).first()
+                        
+                        if session:
+                            user_id = str(session.user_id)
+                            gamification_data = GamificationData()
+                            stats = gamification_data.get_or_create_user_gamification(user_id)
+                            
+                            # Check if XP was awarded for this session
+                            from app.models import XpEvent
+                            xp_event = db.query(XpEvent).filter(
+                                XpEvent.user_id == user_id,
+                                XpEvent.event_key == f"training_score:{session_id}"
+                            ).first()
+                            
+                            if xp_event:
+                                response.xp_awarded = int(xp_event.xp_amount)
+                                response.xp_total = int(stats.xp_total or 0)
+                                response.level = int(stats.level or 1)
+                                response.xp_in_level = int(stats.xp_in_level or 0)
+                                response.xp_to_next = int(stats.xp_to_next or 100)
+                    except Exception as e:
+                        # Non-fatal - just don't include XP data
+                        print(f"[Scoring] Could not fetch XP data: {e}")
+                    
+                    return response
 
                 return None
 

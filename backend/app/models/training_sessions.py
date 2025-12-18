@@ -32,3 +32,5 @@ class TrainingSession(Base):
     lead = relationship("Lead", back_populates="training_sessions")
     transcripts = relationship("SessionTranscript", back_populates="session", cascade="all, delete-orphan")
     scores = relationship("SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan")
+    ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
+    manager_feedbacks = relationship("ManagerFeedback", back_populates="session", cascade="all, delete-orphan")

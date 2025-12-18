@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     SUPABASE_URL: Optional[str] = None
     SUPABASE_ANON_KEY: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    SUPABASE_DB_PASSWORD: Optional[str] = None  # Database password for direct PostgreSQL connection
+    DIRECT_URL: Optional[str] = None  # Direct connection URL from Supabase (connection pooler)
 
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
@@ -53,6 +55,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "ignore"  # Ignore extra fields in .env that aren't defined in Settings
 
 
 settings = Settings()

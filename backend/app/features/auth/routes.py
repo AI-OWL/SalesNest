@@ -54,7 +54,7 @@ class MockUser:
         self.user_metadata = {"full_name": "Dev User"}
 
 
-async def get_token(authorization: str = Header(None)) -> str:
+async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
     """
     Dependency to extract JWT token from Authorization header.
     In local mode, accepts any token or no token.
@@ -63,18 +63,24 @@ async def get_token(authorization: str = Header(None)) -> str:
         return "dev-token"
 
     if not authorization:
+        logger.warning("[Auth] Missing authorization header")
         raise HTTPException(status_code=401, detail="Missing authorization header")
 
     try:
-        scheme, token = authorization.split()
+        scheme, token = authorization.split(" ", 1)
         if scheme.lower() != "bearer":
+            logger.warning(f"[Auth] Invalid authentication scheme: {scheme}")
             raise HTTPException(status_code=401, detail="Invalid authentication scheme")
+        
+        # Debug logging
+        logger.info(f"[Auth] Token received: {token[:20]}... (length: {len(token)})")
         return token
-    except ValueError:
+    except ValueError as e:
+        logger.warning(f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}")
         raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
 
-async def get_current_user(authorization: str = Header(None)):
+async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
     """
     Dependency to get current authenticated user from JWT token.
     In local mode, returns a mock dev user (bypasses auth).
@@ -114,10 +120,19 @@ async def sign_up(request: SignUpRequest):
     """Register a new user. In local mode, returns mock auth response."""
     # Local mode: return mock response
     if settings.DB_MODE == "local":
+        user_id = DEV_USER_ID
+        # Initialize gamification for new user (local mode)
+        try:
+            from app.features.gamification.engine import GamificationEngine
+            engine = GamificationEngine()
+            engine.register_login(user_id)  # This will create user_gamification record
+        except Exception as e:
+            logger.warning(f"Failed to initialize gamification for new user (local mode): {e}")
+        
         return AuthResponse(
             access_token="dev-token",
             user={
-                "id": DEV_USER_ID,
+                "id": user_id,
                 "email": request.email,
                 "full_name": request.full_name
             }
@@ -141,10 +156,22 @@ async def sign_up(request: SignUpRequest):
         if not response.user:
             raise HTTPException(status_code=400, detail="Sign up failed")
 
+        user_id = response.user.id
+        
+        # Initialize gamification for new user (automatic)
+        try:
+            from app.features.gamification.engine import GamificationEngine
+            engine = GamificationEngine()
+            engine.register_login(user_id)  # This will create user_gamification record and award first login XP
+            logger.info(f"Gamification initialized for new user {user_id}")
+        except Exception as e:
+            # Don't fail signup if gamification fails, just log it
+            logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
+
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
             user={
-                "id": response.user.id,
+                "id": user_id,
                 "email": response.user.email,
                 "full_name": request.full_name
             }
@@ -158,10 +185,19 @@ async def sign_in(request: SignInRequest):
     """Sign in existing user. In local mode, returns mock auth response."""
     # Local mode: return mock response
     if settings.DB_MODE == "local":
+        user_id = DEV_USER_ID
+        # Award gamification XP on login (local mode)
+        try:
+            from app.features.gamification.engine import GamificationEngine
+            engine = GamificationEngine()
+            engine.register_login(user_id)
+        except Exception as e:
+            logger.warning(f"Failed to register gamification login (local mode): {e}")
+        
         return AuthResponse(
             access_token="dev-token",
             user={
-                "id": DEV_USER_ID,
+                "id": user_id,
                 "email": request.email
             }
         )
@@ -179,10 +215,22 @@ async def sign_in(request: SignInRequest):
         if not response.user or not response.session:
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
+        user_id = response.user.id
+        
+        # Award gamification XP on login (automatic)
+        try:
+            from app.features.gamification.engine import GamificationEngine
+            engine = GamificationEngine()
+            engine.register_login(user_id)
+            logger.info(f"Gamification login registered for user {user_id}")
+        except Exception as e:
+            # Don't fail auth if gamification fails, just log it
+            logger.warning(f"Failed to register gamification login for user {user_id}: {e}")
+
         return AuthResponse(
             access_token=response.session.access_token,
             user={
-                "id": response.user.id,
+                "id": user_id,
                 "email": response.user.email
             }
         )

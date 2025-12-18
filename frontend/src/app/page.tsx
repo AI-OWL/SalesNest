@@ -21,23 +21,48 @@ import {
   ArrowRight,
   Sparkles,
   TrendingUp,
+  BarChart3,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { XPBar, StreakBadge, LevelBadge, ScoreDisplay } from '@/components/gamification';
+import { useGamificationStore } from '@/store/gamificationStore';
+import { useAuthStore } from '@/store/authStore';
+import { useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
   const router = useRouter();
+  const { user } = useAuthStore();
+  const { summary, leaderboard, initialized, loading, initialize } = useGamificationStore();
 
-  // Mock user stats - in production these come from user state
+  // Ensure gamification is initialized when user is available
+  // Note: AppShell also initializes, but this ensures it happens on home page too
+  useEffect(() => {
+    if (user && !initialized && !loading) {
+      initialize().catch(err => {
+        console.error('Failed to initialize gamification:', err);
+      });
+    }
+  }, [user, initialized, loading, initialize]);
+
+  // Calculate rank from leaderboard
+  const userRankEntry = leaderboard.find(entry => entry.user_id === user?.id);
+  const calculatedRank = userRankEntry?.rank || (leaderboard.length > 0 && userRankEntry 
+    ? leaderboard.findIndex(entry => entry.user_id === user?.id) + 1 
+    : null);
+
+  // Use real data from gamification store - all from backend
   const userStats = {
-    level: 12,
-    currentXP: 2450,
-    maxXP: 3000,
-    streak: 7,
-    totalSessions: 34,
-    avgScore: 85,
-    rank: 3,
+    level: summary?.level ?? 1,
+    currentXP: summary?.xp_in_level ?? 0,
+    maxXP: summary?.xp_to_next ?? 100,
+    totalXP: summary?.xp_total ?? 0,
+    streak: summary?.streak_current ?? 0,
+    totalSessions: summary?.total_sessions ?? 0,
+    avgScore: summary?.average_score ?? 0,
+    bestScore: summary?.best_score ?? 0,
+    rank: summary?.rank ?? calculatedRank ?? null,
   };
 
   return (
@@ -64,23 +89,42 @@ export default function Home() {
               </p>
 
               {/* Quick Stats Row */}
-              <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
-                <StreakBadge days={userStats.streak} size="lg" />
-                <LevelBadge level={userStats.level} size="lg" showLabel />
-                <div className="bg-surface rounded-full px-4 py-2 flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-warning" />
-                  <span className="font-bold text-foreground">Rank #{userStats.rank}</span>
+              {loading ? (
+                <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
+                  <Skeleton className="h-10 w-24 rounded-full" />
+                  <Skeleton className="h-10 w-32 rounded-full" />
+                  <Skeleton className="h-10 w-28 rounded-full" />
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
+                  <StreakBadge days={userStats.streak} size="lg" />
+                  <LevelBadge level={userStats.level} size="lg" showLabel />
+                  {userStats.rank && userStats.rank > 0 ? (
+                    <div className="bg-surface rounded-full px-4 py-2 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-warning" />
+                      <span className="font-bold text-foreground">Rank #{userStats.rank}</span>
+                    </div>
+                  ) : (
+                    <div className="bg-surface rounded-full px-4 py-2 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-muted-foreground" />
+                      <span className="font-bold text-muted-foreground">No rank yet</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* XP Progress */}
               <div className="max-w-md mx-auto mb-10">
-                <XPBar
-                  currentXP={userStats.currentXP}
-                  maxXP={userStats.maxXP}
-                  level={userStats.level}
-                  size="lg"
-                />
+                {loading ? (
+                  <Skeleton className="h-16 w-full rounded-lg" />
+                ) : (
+                  <XPBar
+                    currentXP={userStats.currentXP}
+                    maxXP={userStats.maxXP}
+                    level={userStats.level}
+                    size="lg"
+                  />
+                )}
               </div>
 
               {/* CTA Button */}
@@ -104,24 +148,36 @@ export default function Home() {
                 <div className="flex items-center justify-center w-12 h-12 bg-primary/10 rounded-xl mx-auto mb-3">
                   <MessageSquare className="w-6 h-6 text-primary" />
                 </div>
-                <ScoreDisplay score={userStats.totalSessions} label="Sessions" size="lg" animated={false} />
+                {loading ? (
+                  <Skeleton className="h-12 w-24 mx-auto" />
+                ) : (
+                  <ScoreDisplay score={userStats.totalSessions} label="Sessions" size="lg" animated={false} />
+                )}
               </Card>
 
               <Card variant="interactive" className="text-center p-6">
                 <div className="flex items-center justify-center w-12 h-12 bg-success/10 rounded-xl mx-auto mb-3">
                   <Target className="w-6 h-6 text-success" />
                 </div>
-                <ScoreDisplay score={userStats.avgScore} label="Avg Score" size="lg" animated={false} showPercentage />
+                {loading ? (
+                  <Skeleton className="h-12 w-24 mx-auto" />
+                ) : (
+                  <ScoreDisplay score={userStats.avgScore} label="Avg Score" size="lg" animated={false} showPercentage />
+                )}
               </Card>
 
               <Card variant="interactive" className="text-center p-6">
                 <div className="flex items-center justify-center w-12 h-12 bg-secondary/10 rounded-xl mx-auto mb-3">
                   <TrendingUp className="w-6 h-6 text-secondary" />
                 </div>
-                <div className="text-center">
-                  <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Improvement</span>
-                  <p className="text-3xl font-bold text-gradient-primary">+12%</p>
-                </div>
+                {loading ? (
+                  <Skeleton className="h-12 w-24 mx-auto" />
+                ) : (
+                  <div className="text-center">
+                    <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total XP</span>
+                    <p className="text-3xl font-bold text-gradient-primary">{userStats.totalXP.toLocaleString()}</p>
+                  </div>
+                )}
               </Card>
             </div>
           </section>
@@ -132,7 +188,7 @@ export default function Home() {
               Choose Your Path
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
               {/* Voice Training */}
               <Card
                 variant="interactive"
@@ -150,6 +206,28 @@ export default function Home() {
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">+50 XP per session</span>
+                    <ArrowRight className="w-5 h-5 text-primary" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Skill Heatmap */}
+              <Card
+                variant="interactive"
+                onClick={() => router.push('/heatmap')}
+              >
+                <CardHeader>
+                  <div className="w-14 h-14 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mb-4 shadow-glow">
+                    <BarChart3 className="w-7 h-7 text-white" />
+                  </div>
+                  <CardTitle className="text-xl">Skill Heatmap</CardTitle>
+                  <CardDescription>
+                    Visualize strengths and weaknesses across all skills
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Track progress</span>
                     <ArrowRight className="w-5 h-5 text-primary" />
                   </div>
                 </CardContent>
@@ -193,7 +271,9 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">You&apos;re #{userStats.rank}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {userStats.rank ? `You're #${userStats.rank}` : 'View rankings'}
+                    </span>
                     <ArrowRight className="w-5 h-5 text-primary" />
                   </div>
                 </CardContent>

@@ -47,7 +47,35 @@ export async function getAuthToken(): Promise<string | null> {
   // Start a new refresh
   refreshPromise = (async () => {
     try {
+      // Wait a bit if auth is still initializing
+      if (store.loading || !store.initialized) {
+        // Wait up to 2 seconds for auth to initialize
+        let attempts = 0
+        while ((store.loading || !store.initialized) && attempts < 20) {
+          await new Promise(resolve => setTimeout(resolve, 100))
+          attempts++
+        }
+      }
+      
       const token = await store.getToken()
+
+      // Debug logging in development
+      if (process.env.NODE_ENV === 'development') {
+        if (!token) {
+          console.warn('[authFetch] No token available from auth store')
+          console.log('[authFetch] Auth store state:', {
+            hasSession: !!store.session,
+            hasUser: !!store.user,
+            initialized: store.initialized,
+            loading: store.loading,
+            sessionToken: store.session?.access_token?.substring(0, 20) + '...',
+          })
+        } else if (!isValidJWT(token)) {
+          console.warn('[authFetch] Token is not a valid JWT:', token.substring(0, 20) + '...')
+        } else {
+          console.log('[authFetch] Token retrieved successfully:', token.substring(0, 20) + '...')
+        }
+      }
 
       // Validate the token before returning
       if (!isValidJWT(token)) {
@@ -114,6 +142,18 @@ export async function authFetch<T = unknown>(
     const token = await getAuthToken()
 
     if (!token) {
+      // Debug: Log why token is missing
+      if (process.env.NODE_ENV === 'development') {
+        const authState = useAuthStore.getState()
+        console.error('[authFetch] No token available for request to:', endpoint)
+        console.error('[authFetch] Auth state:', {
+          hasSession: !!authState.session,
+          hasUser: !!authState.user,
+          initialized: authState.initialized,
+          loading: authState.loading,
+          sessionToken: authState.session?.access_token?.substring(0, 30) + '...',
+        })
+      }
       return {
         data: null,
         error: 'Not authenticated',
@@ -125,9 +165,15 @@ export async function authFetch<T = unknown>(
     if (isTokenExpired(token)) {
       // Force a fresh token fetch
       const freshToken = await useAuthStore.getState().getToken()
-      if (freshToken) {
+      if (freshToken && isValidJWT(freshToken)) {
         headers['Authorization'] = `Bearer ${freshToken}`
+        if (process.env.NODE_ENV === 'development') {
+          console.log('[authFetch] Using refreshed token')
+        }
       } else {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('[authFetch] Token expired and no fresh token available')
+        }
         return {
           data: null,
           error: 'Session expired',
@@ -136,6 +182,9 @@ export async function authFetch<T = unknown>(
       }
     } else {
       headers['Authorization'] = `Bearer ${token}`
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[authFetch] Sending request with token:', token.substring(0, 30) + '...')
+      }
     }
   }
 

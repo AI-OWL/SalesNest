@@ -38,6 +38,13 @@ class SessionScoreResponse(BaseModel):
     improvements: List[str] = Field(default_factory=list, description="Areas for improvement")
     next_steps: List[str] = Field(default_factory=list, description="Actionable next steps")
     metrics: dict = Field(default_factory=dict, description="Basic conversation metrics")
+    # Optional gamification fields (for real-time UI updates)
+    xp_awarded: Optional[int] = None
+    xp_total: Optional[int] = None
+    level: Optional[int] = None
+    xp_in_level: Optional[int] = None
+    xp_to_next: Optional[int] = None
+    achievements_unlocked: Optional[List[str]] = None
 
     class Config:
         from_attributes = True

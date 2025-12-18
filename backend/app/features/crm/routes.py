@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Singleton engine instance to preserve OAuth state between requests
-_engine_instance: CRMEngine | None = None
+_engine_instance: CRMEngine
 
 
 def get_engine() -> CRMEngine:

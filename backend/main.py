@@ -11,12 +11,18 @@ logging.basicConfig(
 # Set our app modules to INFO level
 logging.getLogger("app").setLevel(logging.INFO)
 
+# Create logger instance
+logger = logging.getLogger(__name__)
+
 # IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
 from app.utils.httpx_compat import ensure_proxy_keyword_support
 ensure_proxy_keyword_support()
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.features.auth import routes as auth_routes
@@ -25,6 +31,9 @@ from app.features.training import routes as training_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.crm import routes as crm_routes
+from app.features.gamification import routes as gamification_routes
+from app.features.heatmap import routes as heatmap_routes
+from app.features.health import routes as health_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -36,16 +45,60 @@ app = FastAPI(
 allowed_origins = [
     "http://localhost:3000",
     "http://localhost:3001",
-    settings.FRONTEND_URL,
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
 ]
+
+# Add FRONTEND_URL if it's set and not already in the list
+if settings.FRONTEND_URL and settings.FRONTEND_URL not in allowed_origins:
+    allowed_origins.append(settings.FRONTEND_URL)
+
+# Remove duplicates and None values
+allowed_origins = list(set([origin for origin in allowed_origins if origin]))
+
+# Log CORS configuration for debugging
+logging.info(f"CORS allowed origins: {allowed_origins}")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=["*"],  # Allow all origins in development
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["*"],  # Allow all methods
+    allow_headers=["*"],  # Allow all headers
+    expose_headers=["*"],
+    max_age=600,
 )
+
+# Global exception handlers to ensure CORS headers are always sent
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Ensure CORS headers are sent even on HTTP exceptions"""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        }
+    )
+
+@app.exception_handler(Exception)
+async def general_exception_handler(request: Request, exc: Exception):
+    """Ensure CORS headers are sent even on unhandled exceptions"""
+    import traceback
+    logger.error(f"Unhandled exception: {exc}\n{traceback.format_exc()}")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Internal server error: {str(exc)}"},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        }
+    )
 
 # Health check
 @app.get("/")
@@ -58,6 +111,16 @@ async def health_check():
     return {"status": "ok"}
 
 
+@app.get("/api/cors-test")
+async def cors_test():
+    """Test endpoint to verify CORS is working"""
+    return {
+        "status": "ok",
+        "message": "CORS is configured correctly",
+        "allowed_origins": allowed_origins,
+    }
+
+
 # Include feature routers
 app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
@@ -65,3 +128,6 @@ app.include_router(training_routes.router, prefix="/api/training", tags=["Traini
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
+app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
+app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
+app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])

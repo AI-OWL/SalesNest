@@ -1,6 +1,7 @@
 """
 User Model
 """
+
 from datetime import datetime
 from typing import Optional
 
@@ -19,4 +20,5 @@ class User:
     - created_at: datetime
     - updated_at: datetime
     """
+
     pass

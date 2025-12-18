@@ -8,21 +8,23 @@ Ported from PeopleFinderAI with full function calling implementation:
 - Streams progress events including tool calls and results
 - Maintains structured knowledge base
 """
+
+import asyncio
 import json
 import logging
-import asyncio
 import uuid
-from typing import Any, AsyncGenerator, Dict, List, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import httpx
 
 from app.config import settings
+
+from ..cache import get_cache
+from ..search import fetch_page, search
 from .knowledge_base import KnowledgeBase
 from .prompts import ResearchPrompts
-from ..search import search, fetch_page
-from ..cache import get_cache
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,7 @@ MAX_STEPS = 30
 @dataclass
 class AgentTask:
     """A single agent task from the research plan"""
+
     name: str
     focus: str
     prompt: str
@@ -45,6 +48,7 @@ class AgentTask:
 @dataclass
 class ResearchPlan:
     """Research plan created by the orchestrator"""
+
     summary: str
     agents: List[AgentTask]
     created_at: datetime = field(default_factory=datetime.utcnow)
@@ -53,6 +57,7 @@ class ResearchPlan:
 @dataclass
 class ResearchEvent:
     """Event emitted during research for SSE streaming"""
+
     event_type: str  # plan, agent_start, agent_complete, tool_call, tool_result, knowledge, text_delta, error, complete
     agent_name: Optional[str] = None
     message: Optional[str] = None
@@ -79,11 +84,11 @@ TOOL_DEFINITIONS = [
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "The search query (2-4 words recommended)"
+                    "description": "The search query (2-4 words recommended)",
                 }
             },
-            "required": ["query"]
-        }
+            "required": ["query"],
+        },
     },
     {
         "name": "view_page",
@@ -91,13 +96,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {
-                    "type": "string",
-                    "description": "The URL to fetch content from"
-                }
+                "url": {"type": "string", "description": "The URL to fetch content from"}
             },
-            "required": ["url"]
-        }
+            "required": ["url"],
+        },
     },
     {
         "name": "add_knowledge",
@@ -107,29 +109,36 @@ TOOL_DEFINITIONS = [
             "properties": {
                 "category": {
                     "type": "string",
-                    "enum": ["professional", "education", "social", "contact", "news", "personality", "interests", "company", "other"],
-                    "description": "The category of knowledge"
+                    "enum": [
+                        "professional",
+                        "education",
+                        "social",
+                        "contact",
+                        "news",
+                        "personality",
+                        "interests",
+                        "company",
+                        "other",
+                    ],
+                    "description": "The category of knowledge",
                 },
                 "key": {
                     "type": "string",
-                    "description": "A short key/label for this fact (e.g., 'current_role', 'linkedin_url', 'disc_type')"
+                    "description": "A short key/label for this fact (e.g., 'current_role', 'linkedin_url', 'disc_type')",
                 },
-                "value": {
-                    "type": "string",
-                    "description": "The actual fact/value to store"
-                },
+                "value": {"type": "string", "description": "The actual fact/value to store"},
                 "confidence": {
                     "type": "number",
-                    "description": "Confidence score 0.0-1.0 (0.9+ for official sources, 0.7-0.9 for reliable secondary, 0.5-0.7 for inferred)"
+                    "description": "Confidence score 0.0-1.0 (0.9+ for official sources, 0.7-0.9 for reliable secondary, 0.5-0.7 for inferred)",
                 },
                 "source_url": {
                     "type": "string",
-                    "description": "The URL where this information was found (optional)"
-                }
+                    "description": "The URL where this information was found (optional)",
+                },
             },
-            "required": ["category", "key", "value", "confidence"]
-        }
-    }
+            "required": ["category", "key", "value", "confidence"],
+        },
+    },
 ]
 
 
@@ -145,10 +154,12 @@ class ResearchOrchestrator:
         report = orchestrator.get_report()  # Get final structured report
     """
 
-    GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    GEMINI_URL = (
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    )
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or getattr(settings, 'GEMINI_API_KEY', None)
+        self.api_key = api_key or getattr(settings, "GEMINI_API_KEY", None)
         self.knowledge_base = KnowledgeBase()
         self.plan: Optional[ResearchPlan] = None
         self._cache = get_cache()
@@ -187,7 +198,12 @@ class ResearchOrchestrator:
             yield ResearchEvent(
                 "plan",
                 message=self.plan.summary,
-                data={"agents": [{"name": a.name, "focus": a.focus, "depends_on": a.depends_on} for a in self.plan.agents]}
+                data={
+                    "agents": [
+                        {"name": a.name, "focus": a.focus, "depends_on": a.depends_on}
+                        for a in self.plan.agents
+                    ]
+                },
             )
         except Exception as e:
             logger.error(f"Failed to create plan: {e}")
@@ -201,16 +217,11 @@ class ResearchOrchestrator:
 
         # Step 3: Complete
         yield ResearchEvent(
-            "complete",
-            message="Research complete",
-            data={"entries": len(self.knowledge_base)}
+            "complete", message="Research complete", data={"entries": len(self.knowledge_base)}
         )
 
     def _build_context(
-        self,
-        company: Optional[str],
-        email: Optional[str],
-        linkedin_url: Optional[str]
+        self, company: Optional[str], email: Optional[str], linkedin_url: Optional[str]
     ) -> str:
         """Build context string from provided info"""
         parts = []
@@ -223,9 +234,7 @@ class ResearchOrchestrator:
         return "\n".join(parts)
 
     async def _execute_agents_parallel(
-        self,
-        name: str,
-        context: str
+        self, name: str, context: str
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Execute agents with parallel execution where dependencies allow.
@@ -259,13 +268,17 @@ class ResearchOrchestrator:
                 # Deadlock - deps can't be satisfied
                 logger.error(f"Dependency deadlock: {[a.name for a in still_waiting]}")
                 for agent in still_waiting:
-                    yield ResearchEvent("error", agent_name=agent.name, message="Dependency deadlock")
+                    yield ResearchEvent(
+                        "error", agent_name=agent.name, message="Dependency deadlock"
+                    )
                 break
 
             remaining = still_waiting
 
             # Log execution info
-            logger.info(f"Ready agents: {[a.name for a in ready]}, Still waiting: {[a.name for a in still_waiting]}")
+            logger.info(
+                f"Ready agents: {[a.name for a in ready]}, Still waiting: {[a.name for a in still_waiting]}"
+            )
 
             # Log parallel execution
             if len(ready) > 1:
@@ -273,7 +286,7 @@ class ResearchOrchestrator:
                 yield ResearchEvent(
                     "parallel_start",
                     message=f"Running {len(ready)} agents in parallel",
-                    data={"agents": [a.name for a in ready]}
+                    data={"agents": [a.name for a in ready]},
                 )
             else:
                 logger.info(f"Running single agent: {ready[0].name if ready else 'none'}")
@@ -298,7 +311,9 @@ class ResearchOrchestrator:
                             await event_queue.put(event)
                     except Exception as e:
                         logger.error(f"Agent {agent.name} error: {e}")
-                        await event_queue.put(ResearchEvent("error", agent_name=agent.name, message=str(e)))
+                        await event_queue.put(
+                            ResearchEvent("error", agent_name=agent.name, message=str(e))
+                        )
                     finally:
                         # Signal this agent is done
                         await event_queue.put(("DONE", agent.name))
@@ -326,17 +341,14 @@ class ResearchOrchestrator:
                 await asyncio.gather(*tasks)
 
     async def _run_single_agent(
-        self,
-        agent: AgentTask,
-        name: str,
-        context: str
+        self, agent: AgentTask, name: str, context: str
     ) -> AsyncGenerator[ResearchEvent, None]:
         """Run a single agent and yield events"""
         yield ResearchEvent(
             "agent_start",
             agent_name=agent.name,
             message=f"Starting {agent.focus}",
-            data={"task": agent.name, "prompt": agent.prompt}
+            data={"task": agent.name, "prompt": agent.prompt},
         )
 
         agent.status = "running"
@@ -353,7 +365,7 @@ class ResearchOrchestrator:
                 key=f"agent_{agent.name}_completed",
                 value=f"Agent {agent.name} completed: {agent.focus}",
                 confidence=1.0,
-                agent=agent.name
+                agent=agent.name,
             )
 
             yield ResearchEvent("agent_complete", agent_name=agent.name, message="Completed")
@@ -368,9 +380,7 @@ class ResearchOrchestrator:
         prompt = ResearchPrompts.get_orchestrator_prompt(name, context)
 
         response = await self._call_gemini_simple(
-            system=ResearchPrompts.ORCHESTRATOR_SYSTEM,
-            user=prompt,
-            json_mode=True
+            system=ResearchPrompts.ORCHESTRATOR_SYSTEM, user=prompt, json_mode=True
         )
 
         # Parse JSON response
@@ -379,7 +389,8 @@ class ResearchOrchestrator:
         except json.JSONDecodeError:
             # Try to extract JSON from response
             import re
-            match = re.search(r'\{[\s\S]*\}', response)
+
+            match = re.search(r"\{[\s\S]*\}", response)
             if match:
                 data = json.loads(match.group())
             else:
@@ -390,21 +401,15 @@ class ResearchOrchestrator:
                 name=a.get("name", f"agent_{i}"),
                 focus=a.get("focus", ""),
                 prompt=a.get("prompt", ""),
-                depends_on=a.get("depends_on", [])
+                depends_on=a.get("depends_on", []),
             )
             for i, a in enumerate(data.get("agents", []))
         ]
 
-        return ResearchPlan(
-            summary=data.get("summary", "Research plan created"),
-            agents=agents
-        )
+        return ResearchPlan(summary=data.get("summary", "Research plan created"), agents=agents)
 
     async def _run_agent(
-        self,
-        agent: AgentTask,
-        name: str,
-        context: str
+        self, agent: AgentTask, name: str, context: str
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Run a single research agent with function calling.
@@ -417,16 +422,11 @@ class ResearchOrchestrator:
         """
         # Build the full agent prompt
         system_prompt = ResearchPrompts.get_agent_prompt(
-            agent.name,
-            name,
-            knowledge_summary=self.knowledge_base.to_summary(),
-            context=context
+            agent.name, name, knowledge_summary=self.knowledge_base.to_summary(), context=context
         )
 
         # Initialize conversation history
-        messages = [
-            {"role": "user", "parts": [{"text": system_prompt}]}
-        ]
+        messages = [{"role": "user", "parts": [{"text": system_prompt}]}]
 
         step = 0
         agent_text_output = ""
@@ -467,8 +467,8 @@ class ResearchOrchestrator:
                             "toolName": "search",
                             "args": {"query": query},
                             "state": "call",
-                            "grounding": True
-                        }
+                            "grounding": True,
+                        },
                     )
                     yield ResearchEvent(
                         "tool_result",
@@ -479,8 +479,8 @@ class ResearchOrchestrator:
                             "toolName": "search",
                             "state": "result",
                             "result": f"Found {len(grounding_chunks)} grounding chunks",
-                            "grounding": True
-                        }
+                            "grounding": True,
+                        },
                     )
 
             # Process each part in the response
@@ -496,7 +496,7 @@ class ResearchOrchestrator:
                         "text_delta",
                         agent_name=agent.name,
                         message=text[:200] + "..." if len(text) > 200 else text,
-                        data={"text": text}
+                        data={"text": text},
                     )
 
                 # Handle function calls
@@ -518,8 +518,8 @@ class ResearchOrchestrator:
                             "toolCallId": tool_call_id,
                             "toolName": func_name,
                             "args": func_args,
-                            "state": "call"
-                        }
+                            "state": "call",
+                        },
                     )
 
                     # Execute the tool
@@ -535,17 +535,18 @@ class ResearchOrchestrator:
                             "toolName": func_name,
                             "args": func_args,
                             "state": "result",
-                            "result": result[:500] if isinstance(result, str) and len(result) > 500 else result
-                        }
+                            "result": (
+                                result[:500]
+                                if isinstance(result, str) and len(result) > 500
+                                else result
+                            ),
+                        },
                     )
 
                     # Prepare function response for Gemini
-                    function_responses.append({
-                        "functionResponse": {
-                            "name": func_name,
-                            "response": {"result": result}
-                        }
-                    })
+                    function_responses.append(
+                        {"functionResponse": {"name": func_name, "response": {"result": result}}}
+                    )
 
             # If there were function calls, add the model response and function results to history
             if has_function_calls:
@@ -570,18 +571,13 @@ class ResearchOrchestrator:
                 key=f"agent_{agent.name}_output",
                 value=agent_text_output[:2000],  # Truncate if too long
                 confidence=0.9,
-                agent=agent.name
+                agent=agent.name,
             )
 
         if step >= MAX_STEPS:
             logger.warning(f"Agent {agent.name} reached max steps ({MAX_STEPS})")
 
-    async def _execute_tool(
-        self,
-        tool_name: str,
-        args: Dict[str, Any],
-        agent_name: str
-    ) -> str:
+    async def _execute_tool(self, tool_name: str, args: Dict[str, Any], agent_name: str) -> str:
         """Execute a tool and return the result"""
         try:
             if tool_name == "search":
@@ -653,7 +649,7 @@ class ResearchOrchestrator:
                     value=value,
                     confidence=confidence,
                     source_url=source_url,
-                    agent=agent_name
+                    agent=agent_name,
                 )
 
                 return f"Stored: {category}/{key}"
@@ -674,18 +670,12 @@ class ResearchOrchestrator:
 
         payload = {
             "contents": messages,
-            "tools": [{
-                "functionDeclarations": TOOL_DEFINITIONS
-            }],
+            "tools": [{"functionDeclarations": TOOL_DEFINITIONS}],
             "generationConfig": {
                 "temperature": 0.7,
                 "maxOutputTokens": 8192,
             },
-            "toolConfig": {
-                "functionCallingConfig": {
-                    "mode": "AUTO"
-                }
-            }
+            "toolConfig": {"functionCallingConfig": {"mode": "AUTO"}},
         }
 
         for attempt in range(max_retries):
@@ -695,8 +685,10 @@ class ResearchOrchestrator:
 
                     if response.status_code == 429:
                         # Rate limited - wait and retry
-                        wait_time = (2 ** attempt) * 5  # 5s, 10s, 20s
-                        logger.warning(f"Rate limited, waiting {wait_time}s before retry {attempt + 1}/{max_retries}")
+                        wait_time = (2**attempt) * 5  # 5s, 10s, 20s
+                        logger.warning(
+                            f"Rate limited, waiting {wait_time}s before retry {attempt + 1}/{max_retries}"
+                        )
                         await asyncio.sleep(wait_time)
                         continue
 
@@ -704,20 +696,17 @@ class ResearchOrchestrator:
                     return response.json()
             except httpx.HTTPStatusError as e:
                 if e.response.status_code == 429 and attempt < max_retries - 1:
-                    wait_time = (2 ** attempt) * 5
-                    logger.warning(f"Rate limited, waiting {wait_time}s before retry {attempt + 1}/{max_retries}")
+                    wait_time = (2**attempt) * 5
+                    logger.warning(
+                        f"Rate limited, waiting {wait_time}s before retry {attempt + 1}/{max_retries}"
+                    )
                     await asyncio.sleep(wait_time)
                     continue
                 raise
 
         raise Exception("Max retries exceeded for Gemini API call")
 
-    async def _call_gemini_simple(
-        self,
-        system: str,
-        user: str,
-        json_mode: bool = False
-    ) -> str:
+    async def _call_gemini_simple(self, system: str, user: str, json_mode: bool = False) -> str:
         """Call Gemini API without function calling (for orchestrator)"""
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY not configured")
@@ -725,13 +714,11 @@ class ResearchOrchestrator:
         url = f"{self.GEMINI_URL}?key={self.api_key}"
 
         payload = {
-            "contents": [
-                {"role": "user", "parts": [{"text": f"{system}\n\n{user}"}]}
-            ],
+            "contents": [{"role": "user", "parts": [{"text": f"{system}\n\n{user}"}]}],
             "generationConfig": {
                 "temperature": 0.7,
                 "maxOutputTokens": 4096,
-            }
+            },
         }
 
         if json_mode:

@@ -1,19 +1,22 @@
 """
 Personas API Routes
 """
-from fastapi import APIRouter, HTTPException, Query, Depends
+
 from typing import List, Optional, Union
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.features.auth.routes import get_current_user
 
 from .dto import (
     PersonaCreate,
-    PersonaResponse,
-    PersonaUpdate,
+    PersonaResearchErrorResponse,
     PersonaResearchRequest,
     PersonaResearchResponse,
-    PersonaResearchErrorResponse
+    PersonaResponse,
+    PersonaUpdate,
 )
 from .engine import PersonaEngine
-from app.features.auth.routes import get_current_user
 
 router = APIRouter()
 
@@ -28,9 +31,7 @@ async def list_personas(
     """List all personas with optional filters"""
     engine = PersonaEngine()
     return await engine.list_personas(
-        active_only=active_only,
-        disc_type=disc_type,
-        industry=industry
+        active_only=active_only, disc_type=disc_type, industry=industry
     )
 
 
@@ -66,8 +67,7 @@ async def get_persona(
 
 @router.post("/", response_model=PersonaResponse)
 async def create_persona(
-    persona: PersonaCreate,
-    user=Depends(get_current_user)  # Requires authentication
+    persona: PersonaCreate, user=Depends(get_current_user)  # Requires authentication
 ):
     """Create a new persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -87,7 +87,7 @@ async def create_persona(
 async def update_persona(
     persona_id: str,
     updates: PersonaUpdate,
-    user=Depends(get_current_user)  # Requires authentication
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Update an existing persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -106,8 +106,10 @@ async def update_persona(
 @router.delete("/{persona_id}")
 async def delete_persona(
     persona_id: str,
-    hard_delete: bool = Query(False, description="If true, permanently deletes. Otherwise, deactivates."),
-    user=Depends(get_current_user)  # Requires authentication
+    hard_delete: bool = Query(
+        False, description="If true, permanently deletes. Otherwise, deactivates."
+    ),
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Delete a persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -129,24 +131,24 @@ Provider → Calls Perplexity API with the generated prompt
 Response → Parsed and returned to frontend
 """
 
+
 @router.post("/research")
 async def research_persona(
-    request: PersonaResearchRequest,
-    user=Depends(get_current_user)  # Requires authentication
+    request: PersonaResearchRequest, user=Depends(get_current_user)  # Requires authentication
 ):
     """
     Research a person using Perplexity AI web scraping
-    
+
     This endpoint uses Perplexity's research model to gather publicly available
     information about a person and return structured persona data.
-    
+
     Returns:
         - 200 OK with PersonaResearchResponse on success
         - 200 OK with PersonaResearchErrorResponse if insufficient data or error occurs
     """
     engine = PersonaEngine()
     result = await engine.research_persona(request)
-    
+
     # Return the result (either success or error response)
     # FastAPI will serialize the Pydantic model automatically
     return result

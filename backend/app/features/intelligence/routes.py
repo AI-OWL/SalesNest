@@ -3,20 +3,27 @@ Intelligence API Routes
 
 Endpoints for lead management, research, and scouting reports.
 """
+
 import json
 import logging
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Depends
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
+from app.features.auth.routes import get_current_user
+
 from .dto import (
-    LeadCreate, LeadUpdate, LeadResponse, LeadListResponse,
-    ScoutingReportResponse, ResearchRequest, ResearchStatusResponse
+    LeadCreate,
+    LeadListResponse,
+    LeadResponse,
+    LeadUpdate,
+    ResearchRequest,
+    ResearchStatusResponse,
+    ScoutingReportResponse,
 )
 from .engine import IntelligenceEngine
-from app.features.auth.routes import get_current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -24,7 +31,7 @@ router = APIRouter()
 
 def get_user_id(user) -> str:
     """Extract user ID from user object (handles both MockUser and dict)."""
-    if hasattr(user, 'id'):
+    if hasattr(user, "id"):
         return str(user.id)
     return str(user.get("id"))
 
@@ -33,11 +40,9 @@ def get_user_id(user) -> str:
 # LEAD ENDPOINTS
 # ============================================================================
 
+
 @router.post("/leads", response_model=LeadResponse)
-async def create_lead(
-    lead: LeadCreate,
-    user=Depends(get_current_user)
-):
+async def create_lead(lead: LeadCreate, user=Depends(get_current_user)):
     """Create a new lead"""
     engine = IntelligenceEngine()
     return await engine.create_lead(get_user_id(user), lead)
@@ -48,7 +53,7 @@ async def list_leads(
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     status: Optional[str] = Query(None, description="Filter by enrichment status"),
-    user=Depends(get_current_user)
+    user=Depends(get_current_user),
 ):
     """List leads for the current user"""
     from app.features.auth.routes import ensure_default_lead_exists
@@ -62,10 +67,7 @@ async def list_leads(
 
 
 @router.get("/leads/{lead_id}", response_model=LeadResponse)
-async def get_lead(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def get_lead(lead_id: UUID, user=Depends(get_current_user)):
     """Get a specific lead"""
     engine = IntelligenceEngine()
     lead = await engine.get_lead(lead_id)
@@ -81,11 +83,7 @@ async def get_lead(
 
 
 @router.patch("/leads/{lead_id}", response_model=LeadResponse)
-async def update_lead(
-    lead_id: UUID,
-    updates: LeadUpdate,
-    user=Depends(get_current_user)
-):
+async def update_lead(lead_id: UUID, updates: LeadUpdate, user=Depends(get_current_user)):
     """Update a lead"""
     engine = IntelligenceEngine()
 
@@ -104,10 +102,7 @@ async def update_lead(
 
 
 @router.delete("/leads/{lead_id}")
-async def delete_lead(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def delete_lead(lead_id: UUID, user=Depends(get_current_user)):
     """Delete a lead and its scouting report"""
     engine = IntelligenceEngine()
 
@@ -129,11 +124,10 @@ async def delete_lead(
 # RESEARCH ENDPOINTS
 # ============================================================================
 
+
 @router.post("/leads/{lead_id}/research")
 async def start_research(
-    lead_id: UUID,
-    request: ResearchRequest = ResearchRequest(),
-    user=Depends(get_current_user)
+    lead_id: UUID, request: ResearchRequest = ResearchRequest(), user=Depends(get_current_user)
 ):
     """
     Start research on a lead.
@@ -172,15 +166,12 @@ async def start_research(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "Access-Control-Allow-Origin": "*",
-        }
+        },
     )
 
 
 @router.get("/leads/{lead_id}/research/status", response_model=ResearchStatusResponse)
-async def get_research_status(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def get_research_status(lead_id: UUID, user=Depends(get_current_user)):
     """Get the status of research on a lead"""
     engine = IntelligenceEngine()
 
@@ -198,11 +189,9 @@ async def get_research_status(
 # SCOUTING REPORT ENDPOINTS
 # ============================================================================
 
+
 @router.get("/leads/{lead_id}/report", response_model=ScoutingReportResponse)
-async def get_scouting_report(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def get_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
     """Get the scouting report for a lead"""
     engine = IntelligenceEngine()
 
@@ -215,16 +204,15 @@ async def get_scouting_report(
 
     report = await engine.get_scouting_report(lead_id)
     if not report:
-        raise HTTPException(status_code=404, detail="Scouting report not found. Run research first.")
+        raise HTTPException(
+            status_code=404, detail="Scouting report not found. Run research first."
+        )
 
     return report
 
 
 @router.get("/leads/{lead_id}/report/debug")
-async def debug_scouting_report(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def debug_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
     """Debug endpoint to see raw report data"""
     from app.database import get_db_session
     from app.models import ScoutingReport
@@ -250,10 +238,7 @@ async def debug_scouting_report(
 
 
 @router.delete("/leads/{lead_id}/report")
-async def delete_scouting_report(
-    lead_id: UUID,
-    user=Depends(get_current_user)
-):
+async def delete_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
     """Delete a scouting report to allow re-research"""
     engine = IntelligenceEngine()
 

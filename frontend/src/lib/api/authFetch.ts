@@ -70,10 +70,13 @@ export async function getAuthToken(): Promise<string | null> {
             loading: store.loading,
             sessionToken: store.session?.access_token?.substring(0, 20) + '...',
           })
-        } else if (!isValidJWT(token)) {
-          console.warn('[authFetch] Token is not a valid JWT:', token.substring(0, 20) + '...')
-        } else {
-          console.log('[authFetch] Token retrieved successfully:', token.substring(0, 20) + '...')
+        } else if (typeof token === 'string') {
+          const tokenPreview = token.substring(0, 20) + '...'
+          if (!isValidJWT(token)) {
+            console.warn('[authFetch] Token is not a valid JWT:', tokenPreview)
+          } else {
+            console.log('[authFetch] Token retrieved successfully:', tokenPreview)
+          }
         }
       }
 

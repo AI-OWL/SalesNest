@@ -8,9 +8,11 @@ Features:
 
 Ported from PeopleFinderAI with improvements.
 """
-import re
+
 import logging
+import re
 from typing import Optional
+
 import httpx
 from bs4 import BeautifulSoup
 
@@ -100,7 +102,7 @@ class WebScraper:
 
     async def _fetch_via_jina(self, url: str) -> str:
         """Fetch via Jina.ai reader API for protected sites"""
-        clean_url = re.sub(r'^https?://', '', url)
+        clean_url = re.sub(r"^https?://", "", url)
         jina_url = f"https://r.jina.ai/{clean_url}"
 
         try:
@@ -120,8 +122,9 @@ class WebScraper:
     async def _extract_pdf(self, content: bytes) -> str:
         """Extract text from PDF content"""
         try:
-            from pypdf import PdfReader
             from io import BytesIO
+
+            from pypdf import PdfReader
 
             reader = PdfReader(BytesIO(content))
             text_parts = []
@@ -132,7 +135,7 @@ class WebScraper:
                     text_parts.append(page_text)
 
             full_text = "\n".join(text_parts)
-            full_text = re.sub(r'\s+', ' ', full_text).strip()
+            full_text = re.sub(r"\s+", " ", full_text).strip()
             return full_text[:MAX_CONTENT_CHARS]
 
         except ImportError:
@@ -153,12 +156,12 @@ class WebScraper:
                 tag.decompose()
 
             # Remove hidden elements
-            for el in soup.find_all(style=re.compile(r'display:\s*none', re.I)):
+            for el in soup.find_all(style=re.compile(r"display:\s*none", re.I)):
                 el.decompose()
 
             # Get text
             text = soup.get_text(separator=" ", strip=True)
-            text = re.sub(r'\s+', ' ', text)
+            text = re.sub(r"\s+", " ", text)
             return text[:MAX_CONTENT_CHARS]
 
         except Exception as e:
@@ -167,12 +170,12 @@ class WebScraper:
 
     def _basic_html_extraction(self, html: str) -> str:
         """Fallback HTML extraction using regex"""
-        text = re.sub(r'<script[^>]*>[\s\S]*?</script>', '', html, flags=re.IGNORECASE)
-        text = re.sub(r'<style[^>]*>[\s\S]*?</style>', '', text, flags=re.IGNORECASE)
-        text = re.sub(r'<[^>]+>', ' ', text)
-        text = re.sub(r'&nbsp;', ' ', text)
-        text = re.sub(r'&amp;', '&', text)
-        text = re.sub(r'\s+', ' ', text).strip()
+        text = re.sub(r"<script[^>]*>[\s\S]*?</script>", "", html, flags=re.IGNORECASE)
+        text = re.sub(r"<style[^>]*>[\s\S]*?</style>", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"<[^>]+>", " ", text)
+        text = re.sub(r"&nbsp;", " ", text)
+        text = re.sub(r"&amp;", "&", text)
+        text = re.sub(r"\s+", " ", text).strip()
         return text[:MAX_CONTENT_CHARS]
 
 

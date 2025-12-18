@@ -1,12 +1,3 @@
-'use client';
-
-/**
- * Protected Route Component
- *
- * Wrapper component that redirects to login if user is not authenticated.
- * Properly awaits auth initialization before rendering children.
- */
-
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';

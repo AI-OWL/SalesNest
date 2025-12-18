@@ -4,26 +4,28 @@ Salesforce CRM Provider
 OAuth 2.0 authentication via Connected App with SOQL queries.
 Implements PKCE (Proof Key for Code Exchange) for enhanced security.
 """
+
 import base64
 import hashlib
 import logging
 import secrets
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Dict, Any, Optional, Tuple
+from typing import Any, AsyncGenerator, Dict, Optional, Tuple
 from urllib.parse import urlencode
 
 import httpx
 
 from app.config import settings
+
 from .base import (
-    CRMProvider,
+    AuthType,
+    CRMAuthError,
     CRMContact,
     CRMCredentials,
+    CRMProvider,
     CRMProviderError,
-    CRMAuthError,
     CRMRateLimitError,
     SyncProgressEvent,
-    AuthType,
 )
 
 logger = logging.getLogger(__name__)
@@ -87,9 +89,11 @@ class SalesforceProvider(CRMProvider):
         code_verifier = secrets.token_urlsafe(32)
 
         # Create code challenge using S256 method
-        code_challenge = base64.urlsafe_b64encode(
-            hashlib.sha256(code_verifier.encode()).digest()
-        ).decode().rstrip('=')
+        code_challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
+            .decode()
+            .rstrip("=")
+        )
 
         return code_verifier, code_challenge
 

@@ -223,7 +223,7 @@ export function AchievementUnlockModal({
                 +{achievement.xp_reward} XP Reward
               </Badge>
               <span className="text-sm text-muted-foreground">
-                You'll earn {achievement.xp_reward} XP when you unlock this achievement
+                You&apos;ll earn {achievement.xp_reward} XP when you unlock this achievement
               </span>
             </div>
           )}

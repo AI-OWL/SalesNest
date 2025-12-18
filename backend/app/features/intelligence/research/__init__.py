@@ -6,9 +6,10 @@ Components:
 - prompts.py: Prompt templates for orchestrator and agents
 - orchestrator.py: Coordinates multi-agent research workflow
 """
-from .knowledge_base import KnowledgeBase, KnowledgeEntry, KnowledgeCategory
-from .prompts import ResearchPrompts
+
+from .knowledge_base import KnowledgeBase, KnowledgeCategory, KnowledgeEntry
 from .orchestrator import ResearchOrchestrator
+from .prompts import ResearchPrompts
 
 __all__ = [
     "KnowledgeBase",

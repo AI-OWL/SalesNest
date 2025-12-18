@@ -3,20 +3,23 @@ CRM Feature DTOs (Data Transfer Objects)
 
 Request and response models for CRM API endpoints.
 """
-from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
+
 from datetime import datetime
 from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
 
 from .providers.base import AuthType, CRMProviderInfo
-
 
 # ============================================================================
 # Enums
 # ============================================================================
 
+
 class ConnectionStatus(str, Enum):
     """CRM connection status."""
+
     DISCONNECTED = "disconnected"
     CONNECTED = "connected"
     ERROR = "error"
@@ -25,6 +28,7 @@ class ConnectionStatus(str, Enum):
 
 class SyncStatus(str, Enum):
     """Sync operation status."""
+
     SUCCESS = "success"
     PARTIAL = "partial"
     FAILED = "failed"
@@ -34,8 +38,10 @@ class SyncStatus(str, Enum):
 # Connection DTOs
 # ============================================================================
 
+
 class CRMConnectionResponse(BaseModel):
     """Response model for a CRM connection."""
+
     id: str
     organization_id: str
     provider: str
@@ -53,11 +59,13 @@ class CRMConnectionResponse(BaseModel):
 
 class CRMConnectionListResponse(BaseModel):
     """Response model for listing connections."""
+
     connections: List[CRMConnectionResponse]
 
 
 class CRMProvidersResponse(BaseModel):
     """Response model for listing available providers."""
+
     providers: List[CRMProviderInfo]
 
 
@@ -65,14 +73,17 @@ class CRMProvidersResponse(BaseModel):
 # OAuth DTOs
 # ============================================================================
 
+
 class OAuthURLResponse(BaseModel):
     """Response containing OAuth authorization URL."""
+
     url: str
     state: str  # For CSRF validation on callback
 
 
 class OAuthCallbackRequest(BaseModel):
     """Request model for OAuth callback."""
+
     code: str
     state: str
 
@@ -81,8 +92,10 @@ class OAuthCallbackRequest(BaseModel):
 # API Key Connect DTOs
 # ============================================================================
 
+
 class APIKeyConnectRequest(BaseModel):
     """Request model for API key connection (Follow Up Boss)."""
+
     api_key: str
 
 
@@ -90,8 +103,10 @@ class APIKeyConnectRequest(BaseModel):
 # Sync DTOs
 # ============================================================================
 
+
 class SyncProgressEvent(BaseModel):
     """SSE event for sync progress."""
+
     type: str  # 'start', 'progress', 'contact', 'complete', 'error'
     message: Optional[str] = None
     contacts_fetched: int = 0
@@ -105,6 +120,7 @@ class SyncProgressEvent(BaseModel):
 
 class SyncStatusResponse(BaseModel):
     """Response for sync status endpoint."""
+
     status: ConnectionStatus
     last_sync_at: Optional[datetime] = None
     last_sync_status: Optional[SyncStatus] = None
@@ -115,6 +131,7 @@ class SyncStatusResponse(BaseModel):
 
 class SyncTriggerResponse(BaseModel):
     """Response when triggering a sync."""
+
     message: str
     status: str
 
@@ -123,12 +140,15 @@ class SyncTriggerResponse(BaseModel):
 # Generic DTOs
 # ============================================================================
 
+
 class MessageResponse(BaseModel):
     """Generic message response."""
+
     message: str
 
 
 class ErrorResponse(BaseModel):
     """Error response."""
+
     error: str
     detail: Optional[str] = None

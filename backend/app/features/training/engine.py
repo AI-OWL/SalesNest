@@ -1,12 +1,15 @@
 """
 Training Session Business Logic
 """
-from typing import List, Optional, Dict
+
+from typing import Dict, List, Optional
 from uuid import UUID
-from .dto import TrainingSessionCreate, TrainingSessionResponse
-from .data import TrainingData
-from app.features.personas.engine import PersonaEngine
+
 from app.ai.session_orchestrator import SessionOrchestrator
+from app.features.personas.engine import PersonaEngine
+
+from .data import TrainingData
+from .dto import TrainingSessionCreate, TrainingSessionResponse
 
 
 class TrainingEngine:
@@ -28,7 +31,9 @@ class TrainingEngine:
             return await self.data.get_sessions_by_user(user_id)
         return await self.data.get_all_sessions()
 
-    async def create_session(self, session: TrainingSessionCreate) -> Optional[TrainingSessionResponse]:
+    async def create_session(
+        self, session: TrainingSessionCreate
+    ) -> Optional[TrainingSessionResponse]:
         """Create a new training session"""
         # Validate persona exists
         persona_engine = PersonaEngine()
@@ -57,7 +62,7 @@ class TrainingEngine:
         session_id: str,
         openai_api_key: str,
         scenario: Optional[str] = None,
-        voice: Optional[str] = None
+        voice: Optional[str] = None,
     ) -> Optional[SessionOrchestrator]:
         """
         Start a voice training session with AI.
@@ -87,7 +92,7 @@ class TrainingEngine:
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),
             persona=persona,
-            openai_api_key=openai_api_key
+            openai_api_key=openai_api_key,
         )
 
         # Start session

@@ -1,11 +1,15 @@
 """
 Training Session Data Layer (Database Operations using SQLAlchemy)
 """
-from typing import List, Optional
+
 from datetime import datetime
+from typing import List, Optional
+
 from sqlalchemy.orm import joinedload
+
 from app.database import get_db_session
-from app.models import TrainingSession, Persona
+from app.models import Persona, TrainingSession
+
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 
 
@@ -34,16 +38,19 @@ class TrainingData:
             duration_seconds=session.duration_seconds,
             status=session.status,
             started_at=session.started_at,
-            completed_at=session.completed_at
+            completed_at=session.completed_at,
         )
 
     async def get_all_sessions(self) -> List[TrainingSessionResponse]:
         """Fetch all training sessions from database"""
         try:
             with get_db_session() as db:
-                sessions = db.query(TrainingSession).options(
-                    joinedload(TrainingSession.persona)
-                ).order_by(TrainingSession.started_at.desc()).all()
+                sessions = (
+                    db.query(TrainingSession)
+                    .options(joinedload(TrainingSession.persona))
+                    .order_by(TrainingSession.started_at.desc())
+                    .all()
+                )
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
@@ -54,18 +61,22 @@ class TrainingData:
         """Fetch training sessions for a specific user"""
         try:
             with get_db_session() as db:
-                sessions = db.query(TrainingSession).options(
-                    joinedload(TrainingSession.persona)
-                ).filter(
-                    TrainingSession.user_id == user_id
-                ).order_by(TrainingSession.started_at.desc()).all()
+                sessions = (
+                    db.query(TrainingSession)
+                    .options(joinedload(TrainingSession.persona))
+                    .filter(TrainingSession.user_id == user_id)
+                    .order_by(TrainingSession.started_at.desc())
+                    .all()
+                )
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
             print(f"Error fetching sessions for user {user_id}: {e}")
             return []
 
-    async def create_session(self, session: TrainingSessionCreate) -> Optional[TrainingSessionResponse]:
+    async def create_session(
+        self, session: TrainingSessionCreate
+    ) -> Optional[TrainingSessionResponse]:
         """Insert new training session into database"""
         try:
             with get_db_session() as db:
@@ -75,15 +86,18 @@ class TrainingData:
                     lead_id=session.lead_id,  # Link to lead for practice tracking
                     status="in_progress",
                     session_type="voice",
-                    started_at=datetime.utcnow()
+                    started_at=datetime.utcnow(),
                 )
                 db.add(new_session)
                 db.flush()
 
-                print(f"[DEBUG] Created session with id: {new_session.id}, lead_id: {session.lead_id}")
+                print(
+                    f"[DEBUG] Created session with id: {new_session.id}, lead_id: {session.lead_id}"
+                )
                 return self._model_to_response(new_session)
         except Exception as e:
             import traceback
+
             print(f"[ERROR] Error creating session: {e}")
             traceback.print_exc()
             return None
@@ -92,9 +106,12 @@ class TrainingData:
         """Fetch training session by ID from database"""
         try:
             with get_db_session() as db:
-                session = db.query(TrainingSession).options(
-                    joinedload(TrainingSession.persona)
-                ).filter(TrainingSession.id == session_id).first()
+                session = (
+                    db.query(TrainingSession)
+                    .options(joinedload(TrainingSession.persona))
+                    .filter(TrainingSession.id == session_id)
+                    .first()
+                )
 
                 if session:
                     return self._model_to_response(session)
@@ -108,14 +125,12 @@ class TrainingData:
         session_id: str,
         status: str,
         completed_at: Optional[datetime] = None,
-        duration_seconds: Optional[int] = None
+        duration_seconds: Optional[int] = None,
     ) -> bool:
         """Update training session status"""
         try:
             with get_db_session() as db:
-                session = db.query(TrainingSession).filter(
-                    TrainingSession.id == session_id
-                ).first()
+                session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
 
                 if not session:
                     return False
@@ -134,9 +149,7 @@ class TrainingData:
     async def complete_session(self, session_id: str) -> bool:
         """Update training session status to completed"""
         return await self.update_session_status(
-            session_id,
-            status="completed",
-            completed_at=datetime.utcnow()
+            session_id, status="completed", completed_at=datetime.utcnow()
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:
@@ -155,25 +168,32 @@ class TrainingData:
             from app.models import SessionTranscript
 
             with get_db_session() as db:
-                entries = db.query(SessionTranscript).filter(
-                    SessionTranscript.session_id == session_id
-                ).order_by(SessionTranscript.timestamp.asc()).all()
+                entries = (
+                    db.query(SessionTranscript)
+                    .filter(SessionTranscript.session_id == session_id)
+                    .order_by(SessionTranscript.timestamp.asc())
+                    .all()
+                )
 
                 if entries:
                     # Convert to grading-compatible format
                     transcript = []
                     for entry in entries:
                         role = "user" if entry.speaker == "user" else "assistant"
-                        transcript.append({
-                            "role": role,
-                            "content": entry.message,
-                            "timestamp": entry.timestamp.isoformat() if entry.timestamp else None
-                        })
+                        transcript.append(
+                            {
+                                "role": role,
+                                "content": entry.message,
+                                "timestamp": (
+                                    entry.timestamp.isoformat() if entry.timestamp else None
+                                ),
+                            }
+                        )
 
                     return {
                         "session_id": session_id,
                         "transcript": transcript,
-                        "entry_count": len(entries)
+                        "entry_count": len(entries),
                     }
                 return None
         except Exception as e:

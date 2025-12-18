@@ -5,19 +5,26 @@ Gamification API Routes
 from __future__ import annotations
 
 import logging
+from datetime import date, timedelta
+from typing import Dict, List
 
 from fastapi import APIRouter, Depends, Query
-from typing import List, Dict
-from datetime import date, timedelta
+from sqlalchemy import and_, func
 
-from app.features.auth.routes import get_current_user
 from app.database import get_db_session
+from app.features.auth.routes import get_current_user
 from app.models import TrainingSession, XpEvent
-from sqlalchemy import func, and_
 
-from .dto import GamificationSummary, LeaderboardEntry, AchievementItem, XpTimeseriesPoint, UserActivityResponse, ActivityData
-from .engine import GamificationEngine
 from .data import GamificationData
+from .dto import (
+    AchievementItem,
+    ActivityData,
+    GamificationSummary,
+    LeaderboardEntry,
+    UserActivityResponse,
+    XpTimeseriesPoint,
+)
+from .engine import GamificationEngine
 
 logger = logging.getLogger(__name__)
 
@@ -36,10 +43,7 @@ async def login_info():
         "endpoint": "/api/gamification/login",
         "method": "POST",
         "description": "Register a login (awards daily login XP + updates streak). Idempotent per day.",
-        "headers": {
-            "Authorization": "Bearer <your_jwt_token>",
-            "Content-Type": "application/json"
-        }
+        "headers": {"Authorization": "Bearer <your_jwt_token>", "Content-Type": "application/json"},
     }
 
 
@@ -48,7 +52,7 @@ async def register_login(current_user=Depends(get_current_user)):
     """
     Register a login (awards daily login XP + updates streak).
     Idempotent per day.
-    
+
     NOTE: This endpoint is now OPTIONAL. Gamification is automatically
     initialized when users sign in via /api/auth/signin. This endpoint
     is kept for backward compatibility and manual refresh scenarios.
@@ -62,7 +66,10 @@ async def register_login(current_user=Depends(get_current_user)):
         return summary
     except Exception as e:
         import traceback
-        logger.error(f"Error in register_login for user {current_user.id}: {str(e)}\n{traceback.format_exc()}")
+
+        logger.error(
+            f"Error in register_login for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
+        )
         raise
 
 
@@ -145,7 +152,10 @@ async def list_achievements(current_user=Depends(get_current_user)):
         return out
     except Exception as e:
         import traceback
-        logger.error(f"Error in list_achievements for user {current_user.id}: {str(e)}\n{traceback.format_exc()}")
+
+        logger.error(
+            f"Error in list_achievements for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
+        )
         raise
 
 
@@ -162,30 +172,32 @@ async def get_leaderboard(
     """
     data = GamificationData()
     current_user_id = str(current_user.id)
-    
+
     # Get a larger limit to ensure we include all users
     rows = data.list_leaderboard(limit=limit)
     prev_ranks = data.compute_previous_ranks(days=previous_days, limit=limit)
 
     # Check if current user is in the results
     current_user_in_results = any(r["user_id"] == current_user_id for r in rows)
-    
+
     # If current user is not in results, fetch their data separately
     if not current_user_in_results:
         current_user_data = data.get_training_stats(current_user_id)
         current_user_gamification = data.get_or_create_user_gamification(current_user_id)
         current_user_name = data.get_profile_name(current_user_id)
-        
-        rows.append({
-            "user_id": current_user_id,
-            "name": current_user_name,
-            "xp_total": int(current_user_gamification.xp_total or 0),
-            "streak_current": int(current_user_gamification.streak_current or 0),
-            "total_sessions": current_user_data["total_sessions"],
-            "average_score": current_user_data["average_score"],
-            "best_score": current_user_data["best_score"],
-        })
-        
+
+        rows.append(
+            {
+                "user_id": current_user_id,
+                "name": current_user_name,
+                "xp_total": int(current_user_gamification.xp_total or 0),
+                "streak_current": int(current_user_gamification.streak_current or 0),
+                "total_sessions": current_user_data["total_sessions"],
+                "average_score": current_user_data["average_score"],
+                "best_score": current_user_data["best_score"],
+            }
+        )
+
         # Re-sort with current user included
         rows.sort(key=lambda x: (x["xp_total"], -x["total_sessions"]), reverse=True)
 
@@ -218,7 +230,7 @@ async def get_user_profile(
     """
     engine = GamificationEngine()
     data = GamificationData()
-    
+
     # Recompute level and get fresh stats
     with get_db_session() as db:
         stats = engine._recompute_and_persist_level(user_id, db=db)
@@ -232,7 +244,7 @@ async def get_user_profile(
 
     training_stats = data.get_training_stats(user_id)
     rank = data.get_user_rank_by_xp(user_id)
-    
+
     return GamificationSummary(
         user_id=user_id,
         xp_total=xp_total,
@@ -285,7 +297,10 @@ async def get_user_achievements(
         return out
     except Exception as e:
         import traceback
-        logger.error(f"Error in get_user_achievements for user {user_id}: {str(e)}\n{traceback.format_exc()}")
+
+        logger.error(
+            f"Error in get_user_achievements for user {user_id}: {str(e)}\n{traceback.format_exc()}"
+        )
         raise
 
 
@@ -300,88 +315,101 @@ async def get_user_activity(
     """
     end_date = date.today()
     start_date = end_date - timedelta(days=days)
-    
+
     with get_db_session() as db:
         user_id = str(current_user.id)
-        
+
         # Get daily login activity (from xp_events with event_type='login')
-        login_events = db.query(
-            func.date(XpEvent.created_at).label('activity_date'),
-            func.count(XpEvent.id).label('login_count')
-        ).filter(
-            and_(
-                XpEvent.user_id == user_id,
-                XpEvent.event_type == 'login',
-                func.date(XpEvent.created_at) >= start_date,
-                func.date(XpEvent.created_at) <= end_date
+        login_events = (
+            db.query(
+                func.date(XpEvent.created_at).label("activity_date"),
+                func.count(XpEvent.id).label("login_count"),
             )
-        ).group_by(func.date(XpEvent.created_at)).all()
-        
+            .filter(
+                and_(
+                    XpEvent.user_id == user_id,
+                    XpEvent.event_type == "login",
+                    func.date(XpEvent.created_at) >= start_date,
+                    func.date(XpEvent.created_at) <= end_date,
+                )
+            )
+            .group_by(func.date(XpEvent.created_at))
+            .all()
+        )
+
         # Get daily training activity (from training_sessions with duration)
-        training_sessions = db.query(
-            func.date(TrainingSession.completed_at).label('activity_date'),
-            func.count(TrainingSession.id).label('session_count'),
-            func.sum(TrainingSession.duration_seconds).label('total_duration')
-        ).filter(
-            and_(
-                TrainingSession.user_id == user_id,
-                TrainingSession.status == 'completed',
-                TrainingSession.completed_at.isnot(None),
-                func.date(TrainingSession.completed_at) >= start_date,
-                func.date(TrainingSession.completed_at) <= end_date
+        training_sessions = (
+            db.query(
+                func.date(TrainingSession.completed_at).label("activity_date"),
+                func.count(TrainingSession.id).label("session_count"),
+                func.sum(TrainingSession.duration_seconds).label("total_duration"),
             )
-        ).group_by(func.date(TrainingSession.completed_at)).all()
-        
+            .filter(
+                and_(
+                    TrainingSession.user_id == user_id,
+                    TrainingSession.status == "completed",
+                    TrainingSession.completed_at.isnot(None),
+                    func.date(TrainingSession.completed_at) >= start_date,
+                    func.date(TrainingSession.completed_at) <= end_date,
+                )
+            )
+            .group_by(func.date(TrainingSession.completed_at))
+            .all()
+        )
+
         # Build activity map
         activity_map = {}
-        
+
         # Process login events
         for event in login_events:
             activity_date = event.activity_date.isoformat()
             if activity_date not in activity_map:
                 activity_map[activity_date] = {
-                    'login': True,
-                    'training_sessions': 0,
-                    'total_duration_seconds': 0,
-                    'total_hours': 0.0
+                    "login": True,
+                    "training_sessions": 0,
+                    "total_duration_seconds": 0,
+                    "total_hours": 0.0,
                 }
             else:
-                activity_map[activity_date]['login'] = True
-        
+                activity_map[activity_date]["login"] = True
+
         # Process training sessions
         for session in training_sessions:
             activity_date = session.activity_date.isoformat()
             duration_seconds = int(session.total_duration or 0)
             duration_hours = duration_seconds / 3600.0
-            
+
             if activity_date not in activity_map:
                 activity_map[activity_date] = {
-                    'login': False,
-                    'training_sessions': 0,
-                    'total_duration_seconds': 0,
-                    'total_hours': 0.0
+                    "login": False,
+                    "training_sessions": 0,
+                    "total_duration_seconds": 0,
+                    "total_hours": 0.0,
                 }
-            
-            activity_map[activity_date]['training_sessions'] = int(session.session_count or 0)
-            activity_map[activity_date]['total_duration_seconds'] = duration_seconds
-            activity_map[activity_date]['total_hours'] = round(duration_hours, 2)
-        
+
+            activity_map[activity_date]["training_sessions"] = int(session.session_count or 0)
+            activity_map[activity_date]["total_duration_seconds"] = duration_seconds
+            activity_map[activity_date]["total_hours"] = round(duration_hours, 2)
+
         # Build full date range with activity levels
         activity_list = []
         current_date = start_date
         while current_date <= end_date:
             date_str = current_date.isoformat()
-            activity = activity_map.get(date_str, {
-                'login': False,
-                'training_sessions': 0,
-                'total_duration_seconds': 0,
-                'total_hours': 0.0
-            })
-            
+            activity = activity_map.get(
+                date_str,
+                {
+                    "login": False,
+                    "training_sessions": 0,
+                    "total_duration_seconds": 0,
+                    "total_hours": 0.0,
+                },
+            )
+
             # Determine activity level (0-4) based on hours spent
             # 0 = no activity, 1 = login only (< 0.5h), 2 = light (0.5-1h), 3 = medium (1-2h), 4 = heavy (>2h)
-            hours = activity['total_hours']
-            if activity['login'] or activity['training_sessions'] > 0:
+            hours = activity["total_hours"]
+            if activity["login"] or activity["training_sessions"] > 0:
                 if hours >= 2.0:
                     level = 4  # Dark green
                 elif hours >= 1.0:
@@ -392,35 +420,35 @@ async def get_user_activity(
                     level = 1  # Very light green (login only or very short session)
             else:
                 level = 0  # No activity
-            
-            activity_list.append({
-                'date': date_str,
-                'level': level,
-                'login': activity['login'],
-                'training_sessions': activity['training_sessions'],
-                'total_hours': activity['total_hours']
-            })
-            
+
+            activity_list.append(
+                {
+                    "date": date_str,
+                    "level": level,
+                    "login": activity["login"],
+                    "training_sessions": activity["training_sessions"],
+                    "total_hours": activity["total_hours"],
+                }
+            )
+
             current_date += timedelta(days=1)
-        
+
         # Calculate stats
-        total_active_days = len([a for a in activity_list if a['level'] > 0])
+        total_active_days = len([a for a in activity_list if a["level"] > 0])
         max_streak = 0
         current_streak = 0
         for activity in activity_list:
-            if activity['level'] > 0:
+            if activity["level"] > 0:
                 current_streak += 1
                 max_streak = max(max_streak, current_streak)
             else:
                 current_streak = 0
-        
+
         return UserActivityResponse(
             activities=[ActivityData(**a) for a in activity_list],
             total_active_days=total_active_days,
             max_streak=max_streak,
             current_streak=current_streak,
             start_date=start_date.isoformat(),
-            end_date=end_date.isoformat()
+            end_date=end_date.isoformat(),
         )
-
-

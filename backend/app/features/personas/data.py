@@ -1,11 +1,15 @@
 """
 Personas Data Layer (Database Operations using SQLAlchemy)
 """
+
 from typing import List, Optional
 from uuid import UUID
+
 from sqlalchemy.orm import Session
+
 from app.database import get_db_session
 from app.models import Persona
+
 from .dto import PersonaCreate, PersonaResponse, PersonaUpdate
 
 
@@ -36,7 +40,7 @@ class PersonaData:
             system_prompt=persona.system_prompt,
             is_active=persona.is_active,
             created_at=persona.created_at,
-            updated_at=persona.updated_at
+            updated_at=persona.updated_at,
         )
 
     async def get_all_personas(self, active_only: bool = True) -> List[PersonaResponse]:
@@ -71,10 +75,11 @@ class PersonaData:
         """Fetch personas by DISC type"""
         try:
             with get_db_session() as db:
-                personas = db.query(Persona).filter(
-                    Persona.disc_type == disc_type,
-                    Persona.is_active == True
-                ).all()
+                personas = (
+                    db.query(Persona)
+                    .filter(Persona.disc_type == disc_type, Persona.is_active == True)
+                    .all()
+                )
 
                 return [self._model_to_response(p) for p in personas]
         except Exception as e:
@@ -85,10 +90,11 @@ class PersonaData:
         """Fetch personas by industry (partial match)"""
         try:
             with get_db_session() as db:
-                personas = db.query(Persona).filter(
-                    Persona.industry.ilike(f"%{industry}%"),
-                    Persona.is_active == True
-                ).all()
+                personas = (
+                    db.query(Persona)
+                    .filter(Persona.industry.ilike(f"%{industry}%"), Persona.is_active == True)
+                    .all()
+                )
 
                 return [self._model_to_response(p) for p in personas]
         except Exception as e:
@@ -109,7 +115,7 @@ class PersonaData:
                     objection_patterns=persona.objection_patterns or [],
                     background=persona.background,
                     system_prompt=persona.system_prompt,
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(new_persona)
                 db.flush()  # Get the ID before commit
@@ -119,7 +125,9 @@ class PersonaData:
             print(f"Error creating persona: {e}")
             return None
 
-    async def update_persona(self, persona_id: str, updates: PersonaUpdate) -> Optional[PersonaResponse]:
+    async def update_persona(
+        self, persona_id: str, updates: PersonaUpdate
+    ) -> Optional[PersonaResponse]:
         """Update existing persona"""
         try:
             with get_db_session() as db:

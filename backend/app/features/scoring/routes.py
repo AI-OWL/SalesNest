@@ -1,31 +1,32 @@
 """
 Scoring API Routes
 """
+
 from typing import List
-from fastapi import APIRouter, HTTPException, Depends
-from app.features.auth.routes import get_current_user
+
+from fastapi import APIRouter, Depends, HTTPException
+
 from app.config import settings
 from app.database import get_db_session
-from app.models import TrainingSession, SessionScore, Persona, SessionTranscript, Lead
-from .engine import ScoringEngine
+from app.features.auth.routes import get_current_user
+from app.models import Lead, Persona, SessionScore, SessionTranscript, TrainingSession
+
 from .dto import (
-    SessionScoreResponse,
+    ObjectionAnalysis,
+    ObjectionDetail,
     PracticeGradeResponse,
     PracticeSessionDetailResponse,
     ScoreBreakdown,
-    ObjectionAnalysis,
-    ObjectionDetail,
+    SessionScoreResponse,
     TranscriptEntry,
 )
+from .engine import ScoringEngine
 
 router = APIRouter()
 
 
 @router.post("/sessions/{session_id}/score", response_model=SessionScoreResponse)
-async def score_session(
-    session_id: str,
-    current_user=Depends(get_current_user)
-):
+async def score_session(session_id: str, current_user=Depends(get_current_user)):
     """
     Analyze a training session and generate performance scores.
 
@@ -41,19 +42,13 @@ async def score_session(
     scores = await engine.score_session(session_id)
 
     if not scores:
-        raise HTTPException(
-            status_code=404,
-            detail="Session not found or transcript unavailable"
-        )
+        raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")
 
     return scores
 
 
 @router.get("/sessions/{session_id}/scores", response_model=SessionScoreResponse)
-async def get_session_scores(
-    session_id: str,
-    current_user=Depends(get_current_user)
-):
+async def get_session_scores(session_id: str, current_user=Depends(get_current_user)):
     """
     Get existing scores for a session.
 
@@ -64,19 +59,13 @@ async def get_session_scores(
     scores = await engine.get_session_scores(session_id)
 
     if not scores:
-        raise HTTPException(
-            status_code=404,
-            detail="Scores not found for this session"
-        )
+        raise HTTPException(status_code=404, detail="Scores not found for this session")
 
     return scores
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
-async def get_lead_practice_grades(
-    lead_id: str,
-    current_user=Depends(get_current_user)
-):
+async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_current_user)):
     """
     Get all practice grades for a specific lead.
 
@@ -87,30 +76,36 @@ async def get_lead_practice_grades(
 
         with get_db_session() as db:
             # Get completed sessions for this lead that have scores
-            sessions = db.query(TrainingSession).options(
-                joinedload(TrainingSession.persona),
-                joinedload(TrainingSession.scores)
-            ).filter(
-                TrainingSession.lead_id == lead_id,
-                TrainingSession.status == "completed"
-            ).order_by(TrainingSession.completed_at.desc()).all()
+            sessions = (
+                db.query(TrainingSession)
+                .options(joinedload(TrainingSession.persona), joinedload(TrainingSession.scores))
+                .filter(TrainingSession.lead_id == lead_id, TrainingSession.status == "completed")
+                .order_by(TrainingSession.completed_at.desc())
+                .all()
+            )
 
             grades = []
             for session in sessions:
                 if session.scores:
-                    grades.append(PracticeGradeResponse(
-                        session_id=str(session.id),
-                        persona_name=session.persona.name if session.persona else "Unknown",
-                        scores={
-                            "tonality": int(session.scores.tonality_score or 0),
-                            "pacing": int(session.scores.pacing_score or 0),
-                            "objection_handling": int(session.scores.objection_handling_score or 0),
-                            "talk_listen_ratio": int(session.scores.talk_listen_ratio or 0),
-                            "overall": int(session.scores.overall_score or 0),
-                        },
-                        completed_at=session.completed_at.isoformat() if session.completed_at else "",
-                        duration_seconds=session.duration_seconds or 0
-                    ))
+                    grades.append(
+                        PracticeGradeResponse(
+                            session_id=str(session.id),
+                            persona_name=session.persona.name if session.persona else "Unknown",
+                            scores={
+                                "tonality": int(session.scores.tonality_score or 0),
+                                "pacing": int(session.scores.pacing_score or 0),
+                                "objection_handling": int(
+                                    session.scores.objection_handling_score or 0
+                                ),
+                                "talk_listen_ratio": int(session.scores.talk_listen_ratio or 0),
+                                "overall": int(session.scores.overall_score or 0),
+                            },
+                            completed_at=(
+                                session.completed_at.isoformat() if session.completed_at else ""
+                            ),
+                            duration_seconds=session.duration_seconds or 0,
+                        )
+                    )
 
             return grades
 
@@ -120,10 +115,7 @@ async def get_lead_practice_grades(
 
 
 @router.get("/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse)
-async def get_practice_session_detail(
-    session_id: str,
-    current_user=Depends(get_current_user)
-):
+async def get_practice_session_detail(session_id: str, current_user=Depends(get_current_user)):
     """
     Get full details of a practice session including transcript, scores, and feedback.
     """
@@ -132,14 +124,17 @@ async def get_practice_session_detail(
 
         with get_db_session() as db:
             # Get session with all related data
-            session = db.query(TrainingSession).options(
-                joinedload(TrainingSession.persona),
-                joinedload(TrainingSession.scores),
-                joinedload(TrainingSession.lead),
-                joinedload(TrainingSession.transcripts)
-            ).filter(
-                TrainingSession.id == session_id
-            ).first()
+            session = (
+                db.query(TrainingSession)
+                .options(
+                    joinedload(TrainingSession.persona),
+                    joinedload(TrainingSession.scores),
+                    joinedload(TrainingSession.lead),
+                    joinedload(TrainingSession.transcripts),
+                )
+                .filter(TrainingSession.id == session_id)
+                .first()
+            )
 
             if not session:
                 raise HTTPException(status_code=404, detail="Session not found")
@@ -149,7 +144,9 @@ async def get_practice_session_detail(
 
             # Parse feedback JSON for objections and next_steps
             feedback = session.scores.feedback or {}
-            objections_data = feedback.get("objections", {"total_raised": 0, "total_overcome": 0, "details": []})
+            objections_data = feedback.get(
+                "objections", {"total_raised": 0, "total_overcome": 0, "details": []}
+            )
 
             # Build objection details
             objection_details = [
@@ -157,7 +154,7 @@ async def get_practice_session_detail(
                     objection=d.get("objection", ""),
                     overcome=d.get("overcome", False),
                     rep_response=d.get("rep_response", ""),
-                    better_response=d.get("better_response")
+                    better_response=d.get("better_response"),
                 )
                 for d in objections_data.get("details", [])
             ]
@@ -167,7 +164,7 @@ async def get_practice_session_detail(
                 TranscriptEntry(
                     speaker=t.speaker,
                     message=t.message,
-                    timestamp=t.timestamp.isoformat() if t.timestamp else None
+                    timestamp=t.timestamp.isoformat() if t.timestamp else None,
                 )
                 for t in sorted(session.transcripts, key=lambda x: x.timestamp or x.created_at)
             ]
@@ -183,12 +180,12 @@ async def get_practice_session_detail(
                     pacing=int(session.scores.pacing_score or 0),
                     objection_handling=int(session.scores.objection_handling_score or 0),
                     talk_listen_ratio=int(session.scores.talk_listen_ratio or 0),
-                    overall=int(session.scores.overall_score or 0)
+                    overall=int(session.scores.overall_score or 0),
                 ),
                 objections=ObjectionAnalysis(
                     total_raised=objections_data.get("total_raised", 0),
                     total_overcome=objections_data.get("total_overcome", 0),
-                    details=objection_details
+                    details=objection_details,
                 ),
                 strengths=session.scores.strengths or [],
                 improvements=session.scores.improvements or [],
@@ -196,7 +193,7 @@ async def get_practice_session_detail(
                 transcript=transcript_entries,
                 duration_seconds=session.duration_seconds or 0,
                 completed_at=session.completed_at.isoformat() if session.completed_at else None,
-                metrics=feedback.get("metrics", {})
+                metrics=feedback.get("metrics", {}),
             )
 
     except HTTPException:

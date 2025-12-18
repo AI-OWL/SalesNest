@@ -3,15 +3,17 @@ CRM Data Layer
 
 Database operations for CRM connections using SQLAlchemy.
 """
+
 import logging
-from typing import Optional, List
-from uuid import UUID
 from datetime import datetime
+from typing import List, Optional
+from uuid import UUID
 
 from app.database import get_db_session
-from app.models import CRMConnection, Organization, Lead
-from .dto import CRMConnectionResponse, ConnectionStatus, SyncStatus
-from .encryption import encrypt_credentials, decrypt_credentials
+from app.models import CRMConnection, Lead, Organization
+
+from .dto import ConnectionStatus, CRMConnectionResponse, SyncStatus
+from .encryption import decrypt_credentials, encrypt_credentials
 from .providers.base import CRMCredentials
 
 logger = logging.getLogger(__name__)
@@ -40,10 +42,14 @@ class CRMData:
             CRMConnectionResponse or None if not found
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-                CRMConnection.provider == provider,
-            ).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
             if connection:
                 return self.connection_to_response(connection)
             return None
@@ -62,9 +68,13 @@ class CRMData:
             List of CRMConnectionResponse DTOs
         """
         with get_db_session() as db:
-            connections = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-            ).all()
+            connections = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                )
+                .all()
+            )
             return [self.connection_to_response(c) for c in connections]
 
     async def create_connection(
@@ -88,8 +98,8 @@ class CRMData:
             # Encrypt credentials
             creds_dict = credentials.model_dump()
             # Convert datetime to ISO string for JSON serialization
-            if creds_dict.get('expires_at'):
-                creds_dict['expires_at'] = creds_dict['expires_at'].isoformat()
+            if creds_dict.get("expires_at"):
+                creds_dict["expires_at"] = creds_dict["expires_at"].isoformat()
 
             encrypted = encrypt_credentials(creds_dict)
 
@@ -124,9 +134,7 @@ class CRMData:
             Updated CRMConnection or None
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.id == connection_id
-            ).first()
+            connection = db.query(CRMConnection).filter(CRMConnection.id == connection_id).first()
 
             if not connection:
                 return None
@@ -157,18 +165,22 @@ class CRMData:
             CRMConnectionResponse DTO or None
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-                CRMConnection.provider == provider,
-            ).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
 
             if not connection:
                 return None
 
             # Encrypt credentials
             creds_dict = credentials.model_dump()
-            if creds_dict.get('expires_at'):
-                creds_dict['expires_at'] = creds_dict['expires_at'].isoformat()
+            if creds_dict.get("expires_at"):
+                creds_dict["expires_at"] = creds_dict["expires_at"].isoformat()
 
             connection.credentials_encrypted = encrypt_credentials(creds_dict)
             connection.status = "connected"
@@ -195,10 +207,14 @@ class CRMData:
             True if deleted, False if not found
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-                CRMConnection.provider == provider,
-            ).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
 
             if not connection:
                 return False
@@ -226,10 +242,14 @@ class CRMData:
             CRMCredentials or None
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-                CRMConnection.provider == provider,
-            ).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
 
             if not connection or not connection.credentials_encrypted:
                 return None
@@ -243,8 +263,8 @@ class CRMData:
             return None
 
         # Parse datetime if present
-        if creds_dict.get('expires_at') and isinstance(creds_dict['expires_at'], str):
-            creds_dict['expires_at'] = datetime.fromisoformat(creds_dict['expires_at'])
+        if creds_dict.get("expires_at") and isinstance(creds_dict["expires_at"], str):
+            creds_dict["expires_at"] = datetime.fromisoformat(creds_dict["expires_at"])
 
         return CRMCredentials(**creds_dict)
 
@@ -276,10 +296,14 @@ class CRMData:
             Updated CRMConnection or None
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(
-                CRMConnection.organization_id == organization_id,
-                CRMConnection.provider == provider,
-            ).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
 
             if not connection:
                 return None
@@ -324,11 +348,15 @@ class CRMData:
             Lead UUID or None
         """
         with get_db_session() as db:
-            lead = db.query(Lead).filter(
-                Lead.user_id == user_id,
-                Lead.source == source,
-                Lead.source_id == source_id,
-            ).first()
+            lead = (
+                db.query(Lead)
+                .filter(
+                    Lead.user_id == user_id,
+                    Lead.source == source,
+                    Lead.source_id == source_id,
+                )
+                .first()
+            )
             return lead.id if lead else None
 
     async def create_lead(
@@ -409,7 +437,9 @@ class CRMData:
             provider=connection.provider,
             status=ConnectionStatus(connection.status),
             last_sync_at=connection.last_sync_at,
-            last_sync_status=SyncStatus(connection.last_sync_status) if connection.last_sync_status else None,
+            last_sync_status=(
+                SyncStatus(connection.last_sync_status) if connection.last_sync_status else None
+            ),
             last_sync_leads_count=connection.last_sync_leads_count or 0,
             last_sync_error=connection.last_sync_error,
             created_at=connection.created_at,

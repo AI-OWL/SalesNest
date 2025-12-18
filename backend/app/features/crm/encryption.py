@@ -4,10 +4,12 @@ Credential Encryption Utilities
 Uses Fernet symmetric encryption for storing OAuth tokens and API keys securely.
 Credentials are stored as base64-encoded text strings in the database.
 """
+
+import base64
 import json
 import logging
-import base64
 from typing import Optional
+
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import settings
@@ -22,9 +24,11 @@ def get_fernet() -> Optional[Fernet]:
     Returns:
         Fernet instance or None if not configured
     """
-    key = getattr(settings, 'CREDENTIALS_ENCRYPTION_KEY', None)
+    key = getattr(settings, "CREDENTIALS_ENCRYPTION_KEY", None)
     if not key:
-        logger.warning("CREDENTIALS_ENCRYPTION_KEY not configured - credentials will not be encrypted")
+        logger.warning(
+            "CREDENTIALS_ENCRYPTION_KEY not configured - credentials will not be encrypted"
+        )
         return None
     try:
         return Fernet(key.encode() if isinstance(key, str) else key)
@@ -50,10 +54,10 @@ def encrypt_credentials(credentials_dict: dict) -> Optional[str]:
         return json.dumps(credentials_dict)
 
     try:
-        json_bytes = json.dumps(credentials_dict).encode('utf-8')
+        json_bytes = json.dumps(credentials_dict).encode("utf-8")
         encrypted_bytes = fernet.encrypt(json_bytes)
         # Return as base64 string for text column storage
-        return encrypted_bytes.decode('utf-8')
+        return encrypted_bytes.decode("utf-8")
     except Exception as e:
         logger.error(f"Failed to encrypt credentials: {e}")
         return None
@@ -78,9 +82,9 @@ def decrypt_credentials(encrypted_text: str) -> Optional[dict]:
     if fernet:
         try:
             # Fernet tokens are already base64, just encode to bytes
-            encrypted_bytes = encrypted_text.encode('utf-8')
+            encrypted_bytes = encrypted_text.encode("utf-8")
             decrypted = fernet.decrypt(encrypted_bytes)
-            return json.loads(decrypted.decode('utf-8'))
+            return json.loads(decrypted.decode("utf-8"))
         except InvalidToken:
             # Might be unencrypted fallback data
             pass
@@ -105,4 +109,4 @@ def generate_encryption_key() -> str:
     Returns:
         Base64-encoded encryption key string
     """
-    return Fernet.generate_key().decode('utf-8')
+    return Fernet.generate_key().decode("utf-8")

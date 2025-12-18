@@ -1,11 +1,14 @@
 """
 Scoring Data Layer (Database Operations using SQLAlchemy)
 """
-from typing import Optional, List, Dict, Any
+
 from datetime import datetime
+from typing import Any, Dict, List, Optional
+
 from app.database import get_db_session
 from app.models import SessionScore
-from .dto import SessionScoreResponse, ScoreBreakdown, ObjectionAnalysis, ObjectionDetail
+
+from .dto import ObjectionAnalysis, ObjectionDetail, ScoreBreakdown, SessionScoreResponse
 
 
 class ScoringData:
@@ -22,7 +25,7 @@ class ScoringData:
         improvements: List[str],
         next_steps: List[str],
         metrics: Dict,
-        objections: Optional[Dict[str, Any]] = None
+        objections: Optional[Dict[str, Any]] = None,
     ) -> Optional[SessionScoreResponse]:
         """
         Save session scores to database.
@@ -42,23 +45,24 @@ class ScoringData:
         try:
             with get_db_session() as db:
                 # Check if score already exists
-                existing_score = db.query(SessionScore).filter(
-                    SessionScore.session_id == session_id
-                ).first()
+                existing_score = (
+                    db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+                )
 
                 feedback_data = {
                     "next_steps": next_steps,
                     "metrics": metrics,
-                    "objections": objections or {"total_raised": 0, "total_overcome": 0, "details": []}
+                    "objections": objections
+                    or {"total_raised": 0, "total_overcome": 0, "details": []},
                 }
 
                 if existing_score:
                     # Update existing
-                    existing_score.tonality_score = scores.get('tonality', 0)
-                    existing_score.pacing_score = scores.get('pacing', 0)
-                    existing_score.objection_handling_score = scores.get('objection_handling', 0)
-                    existing_score.talk_listen_ratio = scores.get('talk_listen_ratio', 0)
-                    existing_score.overall_score = scores.get('overall', 0)
+                    existing_score.tonality_score = scores.get("tonality", 0)
+                    existing_score.pacing_score = scores.get("pacing", 0)
+                    existing_score.objection_handling_score = scores.get("objection_handling", 0)
+                    existing_score.talk_listen_ratio = scores.get("talk_listen_ratio", 0)
+                    existing_score.overall_score = scores.get("overall", 0)
                     existing_score.strengths = strengths
                     existing_score.improvements = improvements
                     existing_score.feedback = feedback_data
@@ -68,14 +72,14 @@ class ScoringData:
                     # Create new
                     new_score = SessionScore(
                         session_id=session_id,
-                        tonality_score=scores.get('tonality', 0),
-                        pacing_score=scores.get('pacing', 0),
-                        objection_handling_score=scores.get('objection_handling', 0),
-                        talk_listen_ratio=scores.get('talk_listen_ratio', 0),
-                        overall_score=scores.get('overall', 0),
+                        tonality_score=scores.get("tonality", 0),
+                        pacing_score=scores.get("pacing", 0),
+                        objection_handling_score=scores.get("objection_handling", 0),
+                        talk_listen_ratio=scores.get("talk_listen_ratio", 0),
+                        overall_score=scores.get("overall", 0),
                         strengths=strengths,
                         improvements=improvements,
-                        feedback=feedback_data
+                        feedback=feedback_data,
                     )
                     db.add(new_score)
                     db.flush()
@@ -99,35 +103,40 @@ class ScoringData:
         try:
             with get_db_session() as db:
                 from app.models import TrainingSession
-                
-                score = db.query(SessionScore).filter(
-                    SessionScore.session_id == session_id
-                ).first()
+
+                score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
 
                 if score:
                     response = self._model_to_response(score)
-                    
+
                     # Get XP data from gamification system
                     try:
-                        from app.features.gamification.engine import GamificationEngine
                         from app.features.gamification.data import GamificationData
-                        
-                        session = db.query(TrainingSession).filter(
-                            TrainingSession.id == session_id
-                        ).first()
-                        
+                        from app.features.gamification.engine import GamificationEngine
+
+                        session = (
+                            db.query(TrainingSession)
+                            .filter(TrainingSession.id == session_id)
+                            .first()
+                        )
+
                         if session:
                             user_id = str(session.user_id)
                             gamification_data = GamificationData()
                             stats = gamification_data.get_or_create_user_gamification(user_id)
-                            
+
                             # Check if XP was awarded for this session
                             from app.models import XpEvent
-                            xp_event = db.query(XpEvent).filter(
-                                XpEvent.user_id == user_id,
-                                XpEvent.event_key == f"training_score:{session_id}"
-                            ).first()
-                            
+
+                            xp_event = (
+                                db.query(XpEvent)
+                                .filter(
+                                    XpEvent.user_id == user_id,
+                                    XpEvent.event_key == f"training_score:{session_id}",
+                                )
+                                .first()
+                            )
+
                             if xp_event:
                                 response.xp_awarded = int(xp_event.xp_amount)
                                 response.xp_total = int(stats.xp_total or 0)
@@ -137,7 +146,7 @@ class ScoringData:
                     except Exception as e:
                         # Non-fatal - just don't include XP data
                         print(f"[Scoring] Could not fetch XP data: {e}")
-                    
+
                     return response
 
                 return None
@@ -151,13 +160,15 @@ class ScoringData:
         feedback = score.feedback or {}
 
         # Parse objections from feedback
-        objections_data = feedback.get("objections", {"total_raised": 0, "total_overcome": 0, "details": []})
+        objections_data = feedback.get(
+            "objections", {"total_raised": 0, "total_overcome": 0, "details": []}
+        )
         objection_details = [
             ObjectionDetail(
                 objection=d.get("objection", ""),
                 overcome=d.get("overcome", False),
                 rep_response=d.get("rep_response", ""),
-                better_response=d.get("better_response")
+                better_response=d.get("better_response"),
             )
             for d in objections_data.get("details", [])
         ]
@@ -167,17 +178,23 @@ class ScoringData:
             scores=ScoreBreakdown(
                 tonality=int(float(score.tonality_score)) if score.tonality_score else 0,
                 pacing=int(float(score.pacing_score)) if score.pacing_score else 0,
-                objection_handling=int(float(score.objection_handling_score)) if score.objection_handling_score else 0,
-                talk_listen_ratio=int(float(score.talk_listen_ratio)) if score.talk_listen_ratio else 0,
-                overall=int(float(score.overall_score)) if score.overall_score else 0
+                objection_handling=(
+                    int(float(score.objection_handling_score))
+                    if score.objection_handling_score
+                    else 0
+                ),
+                talk_listen_ratio=(
+                    int(float(score.talk_listen_ratio)) if score.talk_listen_ratio else 0
+                ),
+                overall=int(float(score.overall_score)) if score.overall_score else 0,
             ),
             objections=ObjectionAnalysis(
                 total_raised=objections_data.get("total_raised", 0),
                 total_overcome=objections_data.get("total_overcome", 0),
-                details=objection_details
+                details=objection_details,
             ),
             strengths=score.strengths or [],
             improvements=score.improvements or [],
             next_steps=feedback.get("next_steps", []),
-            metrics=feedback.get("metrics", {})
+            metrics=feedback.get("metrics", {}),
         )

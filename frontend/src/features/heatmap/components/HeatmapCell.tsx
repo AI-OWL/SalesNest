@@ -68,8 +68,8 @@ export function HeatmapCell({
 
       {/* Sample size indicator */}
       {sampleSize < 5 && (
-        <div className="absolute top-1 right-1">
-          <AlertCircle className="w-3 h-3 text-gray-400" title="Low sample size" />
+        <div className="absolute top-1 right-1" title="Low sample size">
+          <AlertCircle className="w-3 h-3 text-gray-400" />
         </div>
       )}
 

@@ -3,6 +3,7 @@ Storage Data Layer
 
 Handles file I/O for both local filesystem and Supabase Storage.
 """
+
 import os
 from pathlib import Path
 from typing import Optional
@@ -40,10 +41,7 @@ class StorageData:
         audio_dir.mkdir(parents=True, exist_ok=True)
 
     def save_audio(
-        self,
-        session_id: str,
-        audio_data: bytes,
-        content_type: str = "audio/wav"
+        self, session_id: str, audio_data: bytes, content_type: str = "audio/wav"
     ) -> str:
         """
         Save audio file for a session.
@@ -72,20 +70,13 @@ class StorageData:
 
         return str(file_path.absolute())
 
-    def _save_supabase(
-        self,
-        filename: str,
-        data: bytes,
-        content_type: str
-    ) -> str:
+    def _save_supabase(self, filename: str, data: bytes, content_type: str) -> str:
         """Upload file to Supabase Storage."""
         if not self.supabase:
             raise RuntimeError("Supabase client not initialized")
 
         self.supabase.storage.from_(self.AUDIO_BUCKET).upload(
-            filename,
-            data,
-            {"content-type": content_type, "upsert": "true"}
+            filename, data, {"content-type": content_type, "upsert": "true"}
         )
 
         return self.supabase.storage.from_(self.AUDIO_BUCKET).get_public_url(filename)

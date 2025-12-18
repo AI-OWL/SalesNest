@@ -1,13 +1,17 @@
 """
 Authentication API Routes
 """
+
 import logging
-from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+
 from app.config import settings
-from app.database import get_supabase, get_db_session
+from app.database import get_db_session, get_supabase
 from app.models import Lead
-from .dto import SignUpRequest, SignInRequest, AuthResponse
+
+from .dto import AuthResponse, SignInRequest, SignUpRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -46,8 +50,10 @@ def ensure_default_lead_exists(user_id: str) -> None:
     except Exception as e:
         logger.error(f"Error creating default lead for user {user_id}: {e}")
 
+
 class MockUser:
     """Mock user object for local development"""
+
     def __init__(self):
         self.id = DEV_USER_ID
         self.email = "dev@localhost"
@@ -71,12 +77,14 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
         if scheme.lower() != "bearer":
             logger.warning(f"[Auth] Invalid authentication scheme: {scheme}")
             raise HTTPException(status_code=401, detail="Invalid authentication scheme")
-        
+
         # Debug logging
         logger.info(f"[Auth] Token received: {token[:20]}... (length: {len(token)})")
         return token
     except ValueError as e:
-        logger.warning(f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}")
+        logger.warning(
+            f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}"
+        )
         raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
 
@@ -93,6 +101,7 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
     token = await get_token(authorization)
 
     from supabase import Client
+
     from app.database import get_supabase_admin
 
     # Debug: log token info
@@ -124,45 +133,44 @@ async def sign_up(request: SignUpRequest):
         # Initialize gamification for new user (local mode)
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
             engine.register_login(user_id)  # This will create user_gamification record
         except Exception as e:
             logger.warning(f"Failed to initialize gamification for new user (local mode): {e}")
-        
+
         return AuthResponse(
             access_token="dev-token",
-            user={
-                "id": user_id,
-                "email": request.email,
-                "full_name": request.full_name
-            }
+            user={"id": user_id, "email": request.email, "full_name": request.full_name},
         )
 
     # Supabase mode: real signup
     from supabase import Client
+
     supabase: Client = get_supabase()
 
     try:
-        response = supabase.auth.sign_up({
-            "email": request.email,
-            "password": request.password,
-            "options": {
-                "data": {
-                    "full_name": request.full_name
-                }
+        response = supabase.auth.sign_up(
+            {
+                "email": request.email,
+                "password": request.password,
+                "options": {"data": {"full_name": request.full_name}},
             }
-        })
+        )
 
         if not response.user:
             raise HTTPException(status_code=400, detail="Sign up failed")
 
         user_id = response.user.id
-        
+
         # Initialize gamification for new user (automatic)
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
-            engine.register_login(user_id)  # This will create user_gamification record and award first login XP
+            engine.register_login(
+                user_id
+            )  # This will create user_gamification record and award first login XP
             logger.info(f"Gamification initialized for new user {user_id}")
         except Exception as e:
             # Don't fail signup if gamification fails, just log it
@@ -170,11 +178,7 @@ async def sign_up(request: SignUpRequest):
 
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
-            user={
-                "id": user_id,
-                "email": response.user.email,
-                "full_name": request.full_name
-            }
+            user={"id": user_id, "email": response.user.email, "full_name": request.full_name},
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -189,37 +193,33 @@ async def sign_in(request: SignInRequest):
         # Award gamification XP on login (local mode)
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
             engine.register_login(user_id)
         except Exception as e:
             logger.warning(f"Failed to register gamification login (local mode): {e}")
-        
-        return AuthResponse(
-            access_token="dev-token",
-            user={
-                "id": user_id,
-                "email": request.email
-            }
-        )
+
+        return AuthResponse(access_token="dev-token", user={"id": user_id, "email": request.email})
 
     # Supabase mode: real signin
     from supabase import Client
+
     supabase: Client = get_supabase()
 
     try:
-        response = supabase.auth.sign_in_with_password({
-            "email": request.email,
-            "password": request.password
-        })
+        response = supabase.auth.sign_in_with_password(
+            {"email": request.email, "password": request.password}
+        )
 
         if not response.user or not response.session:
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
         user_id = response.user.id
-        
+
         # Award gamification XP on login (automatic)
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
             engine.register_login(user_id)
             logger.info(f"Gamification login registered for user {user_id}")
@@ -229,10 +229,7 @@ async def sign_in(request: SignInRequest):
 
         return AuthResponse(
             access_token=response.session.access_token,
-            user={
-                "id": user_id,
-                "email": response.user.email
-            }
+            user={"id": user_id, "email": response.user.email},
         )
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
@@ -247,6 +244,7 @@ async def sign_out(user=Depends(get_current_user)):
 
     # Supabase mode: real signout
     from supabase import Client
+
     supabase: Client = get_supabase()
 
     try:
@@ -267,15 +265,12 @@ async def get_me(user=Depends(get_current_user)):
         return {
             "id": user.id,
             "email": user.email,
-            "profile": {
-                "id": user.id,
-                "full_name": "Dev User",
-                "role": "admin"
-            }
+            "profile": {"id": user.id, "full_name": "Dev User", "role": "admin"},
         }
 
     # Supabase mode: fetch real profile
     from supabase import Client
+
     supabase: Client = get_supabase()
 
     try:
@@ -283,11 +278,7 @@ async def get_me(user=Depends(get_current_user)):
         return {
             "id": user.id,
             "email": user.email,
-            "profile": profile.data if profile.data else None
+            "profile": profile.data if profile.data else None,
         }
     except Exception as e:
-        return {
-            "id": user.id,
-            "email": user.email,
-            "profile": None
-        }
+        return {"id": user.id, "email": user.email, "profile": None}

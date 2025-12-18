@@ -50,7 +50,7 @@ class GamificationSummary(BaseModel):
     best_score: int = 0
 
     rank: Optional[int] = None
-    
+
     # Optional: XP awarded in this request (for notifications)
     xp_awarded: Optional[int] = None
 
@@ -82,5 +82,3 @@ class UserActivityResponse(BaseModel):
     current_streak: int
     start_date: str
     end_date: str
-
-

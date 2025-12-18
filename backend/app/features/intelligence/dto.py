@@ -3,19 +3,22 @@ Lead Intelligence Data Transfer Objects (DTOs)
 
 Comprehensive schemas for lead management, scouting reports, and research workflows.
 """
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
+
 from datetime import datetime
 from enum import Enum
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from pydantic import BaseModel, Field
 
 # ============================================================================
 # Enums
 # ============================================================================
 
+
 class EnrichmentStatus(str, Enum):
     """Status of lead enrichment/research"""
+
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
@@ -24,6 +27,7 @@ class EnrichmentStatus(str, Enum):
 
 class LeadSource(str, Enum):
     """Source of the lead"""
+
     MANUAL = "manual"
     HUBSPOT = "hubspot"
     SALESFORCE = "salesforce"
@@ -34,6 +38,7 @@ class LeadSource(str, Enum):
 
 class DISCType(str, Enum):
     """DISC personality types"""
+
     D = "D"  # Dominant
     I = "I"  # Influential
     S = "S"  # Steady
@@ -44,8 +49,10 @@ class DISCType(str, Enum):
 # Lead DTOs
 # ============================================================================
 
+
 class LeadCreate(BaseModel):
     """Schema for creating a new lead"""
+
     first_name: Optional[str] = Field(None, max_length=100)
     last_name: Optional[str] = Field(None, max_length=100)
     email: Optional[str] = Field(None, max_length=255)
@@ -59,6 +66,7 @@ class LeadCreate(BaseModel):
 
 class LeadUpdate(BaseModel):
     """Schema for updating a lead"""
+
     first_name: Optional[str] = Field(None, max_length=100)
     last_name: Optional[str] = Field(None, max_length=100)
     email: Optional[str] = Field(None, max_length=255)
@@ -70,6 +78,7 @@ class LeadUpdate(BaseModel):
 
 class LeadResponse(BaseModel):
     """Schema for lead response"""
+
     id: UUID
     user_id: UUID
     organization_id: Optional[UUID] = None
@@ -102,6 +111,7 @@ class LeadResponse(BaseModel):
 
 class LeadListResponse(BaseModel):
     """Schema for paginated lead list"""
+
     leads: List[LeadResponse]
     total: int
     page: int
@@ -112,8 +122,10 @@ class LeadListResponse(BaseModel):
 # Scouting Report Components
 # ============================================================================
 
+
 class CareerEntry(BaseModel):
     """A single career history entry"""
+
     title: Optional[str] = None
     company: Optional[str] = None
     start_date: Optional[str] = None
@@ -124,6 +136,7 @@ class CareerEntry(BaseModel):
 
 class EducationEntry(BaseModel):
     """A single education entry"""
+
     school: Optional[str] = None
     degree: Optional[str] = None
     field: Optional[str] = None
@@ -133,6 +146,7 @@ class EducationEntry(BaseModel):
 
 class SocialProfile(BaseModel):
     """A social media profile"""
+
     platform: str
     url: str
     username: Optional[str] = None
@@ -141,6 +155,7 @@ class SocialProfile(BaseModel):
 
 class ProfessionalBackground(BaseModel):
     """Professional background section of scouting report"""
+
     current_role: Optional[str] = None
     current_company: Optional[str] = None
     years_experience: Optional[int] = None
@@ -153,7 +168,10 @@ class ProfessionalBackground(BaseModel):
 
 class PersonalityProfile(BaseModel):
     """Personality analysis section of scouting report"""
-    predicted_disc_type: Optional[str] = None  # Full description like "Primary Conscientious (C) with Dominant traits"
+
+    predicted_disc_type: Optional[str] = (
+        None  # Full description like "Primary Conscientious (C) with Dominant traits"
+    )
     disc_confidence: float = 0.0
     communication_style: Optional[str] = None
     decision_making_style: Optional[str] = None
@@ -164,6 +182,7 @@ class PersonalityProfile(BaseModel):
 
 class ConversationStarters(BaseModel):
     """Conversation starters and insights for sales prep"""
+
     recent_news: List[str] = Field(default_factory=list)
     shared_interests: List[str] = Field(default_factory=list)
     pain_points: List[str] = Field(default_factory=list)
@@ -175,8 +194,10 @@ class ConversationStarters(BaseModel):
 # Scouting Report DTOs
 # ============================================================================
 
+
 class ScoutingReportResponse(BaseModel):
     """Full scouting report response"""
+
     id: UUID
     lead_id: UUID
 
@@ -204,6 +225,7 @@ class ScoutingReportResponse(BaseModel):
 
 class ScoutingReportSummary(BaseModel):
     """Brief summary of a scouting report (for list views)"""
+
     id: UUID
     lead_id: UUID
     predicted_disc_type: Optional[str] = None
@@ -216,14 +238,17 @@ class ScoutingReportSummary(BaseModel):
 # Research Request/Response DTOs
 # ============================================================================
 
+
 class ResearchRequest(BaseModel):
     """Request to start research on a lead"""
+
     tier: str = Field("standard", pattern="^(basic|standard|premium)$")
     force_refresh: bool = False  # Ignore cache and re-research
 
 
 class ResearchStatusResponse(BaseModel):
     """Status of an ongoing research job"""
+
     lead_id: UUID
     status: EnrichmentStatus
     progress_percent: int = 0
@@ -236,6 +261,7 @@ class ResearchStatusResponse(BaseModel):
 
 class ResearchProgressEvent(BaseModel):
     """SSE event for real-time research progress"""
+
     event_type: str  # 'plan', 'agent_start', 'agent_complete', 'tool_call', 'knowledge', 'error', 'complete'
     agent_name: Optional[str] = None
     message: Optional[str] = None
@@ -247,8 +273,10 @@ class ResearchProgressEvent(BaseModel):
 # Knowledge Base DTOs (for internal use)
 # ============================================================================
 
+
 class KnowledgeEntryDTO(BaseModel):
     """A single knowledge entry discovered during research"""
+
     category: str  # 'professional', 'social', 'news', 'personality', 'contact'
     key: str
     value: Any
@@ -260,6 +288,7 @@ class KnowledgeEntryDTO(BaseModel):
 
 class AgentTaskDTO(BaseModel):
     """A task for a research agent"""
+
     name: str
     focus: str
     prompt: str
@@ -268,6 +297,7 @@ class AgentTaskDTO(BaseModel):
 
 class ResearchPlanDTO(BaseModel):
     """Plan created by the orchestrator"""
+
     summary: str
     agents: List[AgentTaskDTO]
     estimated_cost_cents: int = 0
@@ -278,13 +308,16 @@ class ResearchPlanDTO(BaseModel):
 # Bulk Operations
 # ============================================================================
 
+
 class BulkLeadCreate(BaseModel):
     """Schema for bulk lead creation (CSV import)"""
+
     leads: List[LeadCreate]
 
 
 class BulkLeadResponse(BaseModel):
     """Response for bulk lead creation"""
+
     created: int
     failed: int
     errors: List[Dict[str, str]] = Field(default_factory=list)

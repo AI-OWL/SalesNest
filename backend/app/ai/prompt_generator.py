@@ -4,7 +4,9 @@ Persona Prompt Generator
 Generates system prompts for AI personas based on DISC type and persona data.
 Ensures consistent, high-quality roleplay experiences.
 """
+
 from typing import Optional
+
 from app.features.personas.dto import PersonaResponse
 
 
@@ -52,7 +54,7 @@ PERSONALITY TYPE: DOMINANT (D)
 - Interrupt if the rep is wasting time
 - Ask tough, pointed questions
 - Focus on: "What's the bottom line?"
-"""
+""",
         },
         "I": {
             "name": "Influential",
@@ -68,7 +70,7 @@ PERSONALITY TYPE: INFLUENTIAL (I)
 - Share personal anecdotes
 - Value social proof and testimonials
 - Focus on: "How will this make me look/feel?"
-"""
+""",
         },
         "S": {
             "name": "Steady",
@@ -84,7 +86,7 @@ PERSONALITY TYPE: STEADY (S)
 - Express concerns politely but firmly
 - Want reassurance and guarantees
 - Focus on: "How will this affect my team?"
-"""
+""",
         },
         "C": {
             "name": "Conscientious",
@@ -100,16 +102,12 @@ PERSONALITY TYPE: CONSCIENTIOUS (C)
 - Want to review everything carefully
 - Concerned about risks and compliance
 - Focus on: "Where's the data to support this?"
-"""
-        }
+""",
+        },
     }
 
     @classmethod
-    def generate_prompt(
-        cls,
-        persona: PersonaResponse,
-        scenario: Optional[str] = None
-    ) -> str:
+    def generate_prompt(cls, persona: PersonaResponse, scenario: Optional[str] = None) -> str:
         """
         Generate a complete system prompt for a persona.
 
@@ -122,16 +120,13 @@ PERSONALITY TYPE: CONSCIENTIOUS (C)
         """
         # Get DISC-specific patterns
         disc_pattern = cls.DISC_PATTERNS.get(
-            persona.disc_type,
-            cls.DISC_PATTERNS["D"]  # Default to Dominant
+            persona.disc_type, cls.DISC_PATTERNS["D"]  # Default to Dominant
         )
 
         # Build objections section
         objections_text = ""
         if persona.objection_patterns:
-            objections_list = "\n".join(
-                f"- {obj}" for obj in persona.objection_patterns
-            )
+            objections_list = "\n".join(f"- {obj}" for obj in persona.objection_patterns)
             objections_text = f"""
 YOUR COMMON OBJECTIONS:
 {objections_list}
@@ -227,7 +222,7 @@ Remember: You are {persona.name}, not an AI assistant. Respond as this person wo
         base_prompt: str,
         mood: Optional[str] = None,
         time_pressure: Optional[str] = None,
-        budget_constraint: Optional[str] = None
+        budget_constraint: Optional[str] = None,
     ) -> str:
         """
         Add contextual modifiers to the base prompt for more dynamic scenarios.
@@ -269,7 +264,7 @@ Remember: You are {persona.name}, not an AI assistant. Respond as this person wo
         Returns:
             Formatted research prompt for Perplexity API
         """
-        return f'''Research the person named "{name}" using only publicly available web information.
+        return f"""Research the person named "{name}" using only publicly available web information.
 
 Create a persona JSON object with this exact schema and return ONLY valid JSON:
 
@@ -291,4 +286,4 @@ If you cannot find sufficient public information, return:
 {{
   "error": "INSUFFICIENT_PUBLIC_DATA",
   "message": "Could not build a reliable persona for this name from public web sources."
-}}'''
+}}"""

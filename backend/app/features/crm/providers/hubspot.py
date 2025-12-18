@@ -3,23 +3,25 @@ HubSpot CRM Provider
 
 OAuth 2.0 authentication with Contacts API v3.
 """
+
 import logging
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Dict, Any, Optional
+from typing import Any, AsyncGenerator, Dict, Optional
 from urllib.parse import urlencode
 
 import httpx
 
 from app.config import settings
+
 from .base import (
-    CRMProvider,
+    AuthType,
+    CRMAuthError,
     CRMContact,
     CRMCredentials,
+    CRMProvider,
     CRMProviderError,
-    CRMAuthError,
     CRMRateLimitError,
     SyncProgressEvent,
-    AuthType,
 )
 
 logger = logging.getLogger(__name__)

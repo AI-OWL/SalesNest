@@ -4,14 +4,14 @@ Database Connection - SQLAlchemy for both local PostgreSQL and Supabase
 Uses SQLAlchemy as the unified data access layer. Both local PostgreSQL
 and Supabase (which is PostgreSQL) work with SQLAlchemy.
 """
-from typing import Optional, Generator
+
 from contextlib import contextmanager
+from typing import Generator, Optional
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
-
 
 # Build the database URL
 if settings.DB_MODE == "local":
@@ -24,9 +24,9 @@ else:
         # Use DIRECT_URL from Supabase (connection pooler - IPv4 compatible)
         # Convert postgresql:// to postgresql+psycopg2:// for SQLAlchemy
         # Password should already be URL-encoded in .env file
-        if settings.DIRECT_URL.startswith('postgresql://'):
-            DATABASE_URL = settings.DIRECT_URL.replace('postgresql://', 'postgresql+psycopg2://', 1)
-        elif settings.DIRECT_URL.startswith('postgresql+psycopg2://'):
+        if settings.DIRECT_URL.startswith("postgresql://"):
+            DATABASE_URL = settings.DIRECT_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+        elif settings.DIRECT_URL.startswith("postgresql+psycopg2://"):
             DATABASE_URL = settings.DIRECT_URL
         else:
             DATABASE_URL = f"postgresql+psycopg2://{settings.DIRECT_URL.split('://', 1)[1] if '://' in settings.DIRECT_URL else settings.DIRECT_URL}"
@@ -38,11 +38,12 @@ else:
         # Extract project ref from SUPABASE_URL (e.g., https://xxxxx.supabase.co -> xxxxx)
         import re
         from urllib.parse import quote
-        match = re.search(r'https://([^.]+)\.supabase\.co', settings.SUPABASE_URL)
+
+        match = re.search(r"https://([^.]+)\.supabase\.co", settings.SUPABASE_URL)
         if match:
             project_ref = match.group(1)
             # URL-encode the password in case it contains special characters like @
-            encoded_password = quote(settings.SUPABASE_DB_PASSWORD, safe='')
+            encoded_password = quote(settings.SUPABASE_DB_PASSWORD, safe="")
             # Try connection pooler first (IPv4 compatible, works without IPv4 add-on)
             # Format: aws-0-[region].[project-ref].pooler.supabase.com
             # Default to us-east-1 if region not specified
@@ -63,7 +64,7 @@ engine = create_engine(
     echo=False,  # Disable SQL query logging (too verbose)
     pool_pre_ping=True,  # Verify connections before using
     pool_size=5,
-    max_overflow=10
+    max_overflow=10,
 )
 
 # Session factory
@@ -118,18 +119,15 @@ supabase_admin = None
 if settings.DB_MODE == "supabase" and settings.SUPABASE_URL:
     try:
         from supabase import Client, create_client
+
         from app.utils.httpx_compat import ensure_proxy_keyword_support
 
         ensure_proxy_keyword_support()
 
-        supabase: Client = create_client(
-            settings.SUPABASE_URL,
-            settings.SUPABASE_ANON_KEY
-        )
+        supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
 
         supabase_admin: Client = create_client(
-            settings.SUPABASE_URL,
-            settings.SUPABASE_SERVICE_ROLE_KEY
+            settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY
         )
     except Exception as e:
         print(f"Warning: Could not initialize Supabase client: {e}")
@@ -145,6 +143,7 @@ def get_supabase(token: Optional[str] = None):
 
     if token:
         from supabase import create_client
+
         client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
         client.postgrest.auth(token)
         return client

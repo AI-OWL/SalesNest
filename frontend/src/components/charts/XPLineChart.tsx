@@ -26,7 +26,7 @@ export function XPLineChart({ data, className, height = 200 }: XPLineChartProps)
   const xpRange = maxXp - minXp || 1;
 
   // Chart dimensions (using fixed viewBox for proper scaling)
-  const chartPadding = { top: 20, right: 20, bottom: 40, left: 50 };
+  const chartPadding = useMemo(() => ({ top: 20, right: 20, bottom: 40, left: 50 }), []);
   const chartWidth = 800;
   const chartHeight = height;
   const plotWidth = chartWidth - chartPadding.left - chartPadding.right;

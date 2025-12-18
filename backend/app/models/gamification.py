@@ -15,15 +15,15 @@ from datetime import datetime
 
 from sqlalchemy import (
     Column,
-    String,
-    DateTime,
-    Integer,
-    ForeignKey,
     Date,
-    UniqueConstraint,
+    DateTime,
+    ForeignKey,
     Index,
+    Integer,
+    String,
+    UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from . import Base
@@ -96,7 +96,9 @@ class Achievement(Base):
         DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
-    user_links = relationship("UserAchievement", back_populates="achievement", cascade="all, delete-orphan")
+    user_links = relationship(
+        "UserAchievement", back_populates="achievement", cascade="all, delete-orphan"
+    )
 
 
 class UserAchievement(Base):
@@ -124,5 +126,3 @@ class UserAchievement(Base):
         UniqueConstraint("user_id", "achievement_id", name="uq_user_achievements_user_achievement"),
         Index("ix_user_achievements_user", "user_id"),
     )
-
-

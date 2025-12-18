@@ -4,13 +4,15 @@ Base AI Provider Interface
 This abstract class defines the interface for AI voice providers.
 Allows easy switching between OpenAI, ElevenLabs, or other providers.
 """
+
 from abc import ABC, abstractmethod
-from typing import Optional, AsyncIterator, Dict, Any
 from enum import Enum
+from typing import Any, AsyncIterator, Dict, Optional
 
 
 class AIProviderType(str, Enum):
     """Supported AI provider types"""
+
     OPENAI = "openai"
     ELEVENLABS = "elevenlabs"
 
@@ -35,11 +37,7 @@ class AIProvider(ABC):
 
     @abstractmethod
     async def connect(
-        self,
-        system_prompt: str,
-        voice: Optional[str] = None,
-        model: Optional[str] = None,
-        **kwargs
+        self, system_prompt: str, voice: Optional[str] = None, model: Optional[str] = None, **kwargs
     ) -> None:
         """
         Establish connection to the AI service.

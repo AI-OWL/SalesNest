@@ -1,18 +1,22 @@
 """
 Personas Business Logic
 """
+
 from typing import List, Optional, Union
+
 import httpx
+
+from app.ai.perplexity_provider import PerplexityProvider
+
+from .data import PersonaData
 from .dto import (
     PersonaCreate,
-    PersonaResponse,
-    PersonaUpdate,
+    PersonaResearchErrorResponse,
     PersonaResearchRequest,
     PersonaResearchResponse,
-    PersonaResearchErrorResponse
+    PersonaResponse,
+    PersonaUpdate,
 )
-from .data import PersonaData
-from app.ai.perplexity_provider import PerplexityProvider
 
 
 class PersonaEngine:
@@ -25,7 +29,7 @@ class PersonaEngine:
         self,
         active_only: bool = True,
         disc_type: Optional[str] = None,
-        industry: Optional[str] = None
+        industry: Optional[str] = None,
     ) -> List[PersonaResponse]:
         """
         Retrieve personas with optional filters
@@ -74,9 +78,7 @@ class PersonaEngine:
         return await self.data.create_persona(persona)
 
     async def update_persona(
-        self,
-        persona_id: str,
-        updates: PersonaUpdate
+        self, persona_id: str, updates: PersonaUpdate
     ) -> Optional[PersonaResponse]:
         """
         Update an existing persona
@@ -106,7 +108,9 @@ class PersonaEngine:
         else:
             return await self.data.delete_persona(persona_id)
 
-    async def get_random_persona(self, disc_type: Optional[str] = None) -> Optional[PersonaResponse]:
+    async def get_random_persona(
+        self, disc_type: Optional[str] = None
+    ) -> Optional[PersonaResponse]:
         """
         Get a random active persona, optionally filtered by DISC type
 
@@ -123,8 +127,7 @@ class PersonaEngine:
         return random.choice(personas)
 
     async def research_persona(
-        self,
-        request: PersonaResearchRequest
+        self, request: PersonaResearchRequest
     ) -> Union[PersonaResearchResponse, PersonaResearchErrorResponse]:
         """
         Research a person using Perplexity AI and return structured persona data
@@ -147,15 +150,17 @@ class PersonaEngine:
 
             if not persona_data:
                 return PersonaResearchErrorResponse(
-                    error="PARSE_ERROR",
-                    message="Failed to parse response from Perplexity API"
+                    error="PARSE_ERROR", message="Failed to parse response from Perplexity API"
                 )
 
             # Check if response indicates insufficient data
             if "error" in persona_data and persona_data["error"] == "INSUFFICIENT_PUBLIC_DATA":
                 return PersonaResearchErrorResponse(
                     error="INSUFFICIENT_PUBLIC_DATA",
-                    message=persona_data.get("message", "Could not build a reliable persona for this name from public web sources.")
+                    message=persona_data.get(
+                        "message",
+                        "Could not build a reliable persona for this name from public web sources.",
+                    ),
                 )
 
             # Validate and return the research response
@@ -164,21 +169,17 @@ class PersonaEngine:
             except Exception as e:
                 return PersonaResearchErrorResponse(
                     error="VALIDATION_ERROR",
-                    message=f"Response did not match expected schema: {str(e)}"
+                    message=f"Response did not match expected schema: {str(e)}",
                 )
 
         except httpx.HTTPStatusError as e:
             return PersonaResearchErrorResponse(
                 error="API_ERROR",
-                message=f"Perplexity API error: {e.response.status_code} - {e.response.text}"
+                message=f"Perplexity API error: {e.response.status_code} - {e.response.text}",
             )
         except ValueError as e:
-            return PersonaResearchErrorResponse(
-                error="CONFIGURATION_ERROR",
-                message=str(e)
-            )
+            return PersonaResearchErrorResponse(error="CONFIGURATION_ERROR", message=str(e))
         except Exception as e:
             return PersonaResearchErrorResponse(
-                error="UNKNOWN_ERROR",
-                message=f"An unexpected error occurred: {str(e)}"
+                error="UNKNOWN_ERROR", message=f"An unexpected error occurred: {str(e)}"
             )

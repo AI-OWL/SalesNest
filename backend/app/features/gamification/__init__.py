@@ -1,5 +1,3 @@
 """
 Gamification feature package
 """
-
-

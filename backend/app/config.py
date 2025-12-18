@@ -1,8 +1,10 @@
 """
 Application Configuration
 """
-from pydantic_settings import BaseSettings
+
 from typing import Optional
+
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -32,9 +34,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""  # For research orchestrator
 
     # Search Providers
-    SERPER_API_KEY: str = ""   # Primary search provider (serper.dev)
+    SERPER_API_KEY: str = ""  # Primary search provider (serper.dev)
     ZENSERP_API_KEY: str = ""  # Fallback search provider
-    BRAVE_API_KEY: str = ""    # Fallback search provider
+    BRAVE_API_KEY: str = ""  # Fallback search provider
 
     # CRM Integrations - OAuth Credentials
     HUBSPOT_CLIENT_ID: str = ""

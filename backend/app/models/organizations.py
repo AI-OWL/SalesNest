@@ -1,11 +1,13 @@
 """
 Organization Model - Maps to organizations table
 """
-from sqlalchemy import Column, String, DateTime
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import relationship
-from datetime import datetime
+
 import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, DateTime, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import relationship
 
 from . import Base
 
@@ -18,9 +20,13 @@ class Organization(Base):
     industry = Column(String, nullable=True)
     settings = Column(JSONB, nullable=True, default=dict)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
     # Relationships
     profiles = relationship("Profile", back_populates="organization")
     leads = relationship("Lead", back_populates="organization")
-    crm_connections = relationship("CRMConnection", back_populates="organization", cascade="all, delete-orphan")
+    crm_connections = relationship(
+        "CRMConnection", back_populates="organization", cascade="all, delete-orphan"
+    )

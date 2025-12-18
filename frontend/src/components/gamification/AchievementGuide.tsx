@@ -282,7 +282,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">
-                    As you earn XP, you'll level up. Each level requires more XP than the previous one.
+                    As you earn XP, you&apos;ll level up. Each level requires more XP than the previous one.
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="text-center p-4 bg-surface/50 rounded-lg">
@@ -507,7 +507,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                       <div>
                         <h4 className="font-medium mb-1">Maintain Your Streak</h4>
                         <p className="text-sm text-muted-foreground">
-                          Streak achievements unlock at 3, 7, 14, 30+ days. Don't break your streak!
+                          Streak achievements unlock at 3, 7, 14, 30+ days. Don&apos;t break your streak!
                         </p>
                       </div>
                     </div>
@@ -537,7 +537,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                       </li>
                       <li className="flex items-start gap-2 text-sm">
                         <Star className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
-                        <span><strong>Track your progress:</strong> Check your achievements to see what's next</span>
+                        <span><strong>Track your progress:</strong> Check your achievements to see what&apos;s next</span>
                       </li>
                     </ul>
                   </CardContent>
@@ -564,7 +564,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                 </div>
                 <div className="flex items-start gap-2 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-success mt-0.5 flex-shrink-0" />
-                  <span>Even a quick login counts - you don't need to do anything else</span>
+                  <span>Even a quick login counts - you don&apos;t need to do anything else</span>
                 </div>
                 <div className="flex items-start gap-2 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-success mt-0.5 flex-shrink-0" />

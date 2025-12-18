@@ -1,11 +1,13 @@
 """
 Training Session Model - Maps to training_sessions table
 """
-from sqlalchemy import Column, String, DateTime, Integer, ForeignKey
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import relationship
-from datetime import datetime
+
 import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import relationship
 
 from . import Base
 
@@ -18,19 +20,29 @@ class TrainingSession(Base):
     persona_id = Column(UUID(as_uuid=True), ForeignKey("personas.id"), nullable=False)
     lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True)
     session_type = Column(String, nullable=False, default="voice")  # voice, text
-    status = Column(String, nullable=False, default="in_progress")  # in_progress, completed, abandoned
+    status = Column(
+        String, nullable=False, default="in_progress"
+    )  # in_progress, completed, abandoned
     started_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     session_metadata = Column("metadata", JSONB, nullable=True, default=dict)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
     # Relationships
     user = relationship("Profile", back_populates="training_sessions")
     persona = relationship("Persona", back_populates="training_sessions")
     lead = relationship("Lead", back_populates="training_sessions")
-    transcripts = relationship("SessionTranscript", back_populates="session", cascade="all, delete-orphan")
-    scores = relationship("SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan")
+    transcripts = relationship(
+        "SessionTranscript", back_populates="session", cascade="all, delete-orphan"
+    )
+    scores = relationship(
+        "SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan"
+    )
     ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
-    manager_feedbacks = relationship("ManagerFeedback", back_populates="session", cascade="all, delete-orphan")
+    manager_feedbacks = relationship(
+        "ManagerFeedback", back_populates="session", cascade="all, delete-orphan"
+    )

@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from typing import Dict, List, Tuple
 
 from app.database import get_db_session
-from app.models import Achievement, TrainingSession, SessionScore, UserGamification
+from app.models import Achievement, SessionScore, TrainingSession, UserGamification
 
 from .data import GamificationData
 
@@ -61,7 +61,7 @@ class GamificationEngine:
         if db is None:
             with get_db_session() as session:
                 return self._recompute_and_persist_level(user_id, db=session)
-        
+
         row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
         if not row:
             row = UserGamification(user_id=user_id)
@@ -70,11 +70,16 @@ class GamificationEngine:
 
         # Source of truth: ledger sum - query within the same session
         from sqlalchemy import func
+
         from app.models import XpEvent
-        total = db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0)).filter(
-            XpEvent.user_id == user_id
-        ).scalar() or 0
-        
+
+        total = (
+            db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
+            .filter(XpEvent.user_id == user_id)
+            .scalar()
+            or 0
+        )
+
         level, xp_in_level, xp_to_next = level_from_total_xp(total)
         row.xp_total = total
         row.level = level
@@ -89,7 +94,7 @@ class GamificationEngine:
         Award XP once per day and maintain streak.
         """
         today = date.today()
-        
+
         with get_db_session() as db:
             # Query or create stats within this session to avoid DetachedInstanceError
             stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
@@ -97,10 +102,10 @@ class GamificationEngine:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
                 db.flush()
-            
+
             # Access last_login_date while still in session
             last = stats.last_login_date
-            
+
             # Update streak based on last_login_date
             if last == today:
                 # Already processed today, ensure XP event exists too (idempotent)
@@ -112,7 +117,9 @@ class GamificationEngine:
                 stats.streak_current = 1
                 stats.last_login_date = today
 
-            stats.streak_longest = max(int(stats.streak_longest or 0), int(stats.streak_current or 0))
+            stats.streak_longest = max(
+                int(stats.streak_longest or 0), int(stats.streak_current or 0)
+            )
             db.commit()
 
         # Idempotent daily login XP
@@ -157,11 +164,7 @@ class GamificationEngine:
                 return {"xp_awarded": 0, "reason": "session_not_found"}
             user_id = str(session.user_id)
 
-            score = (
-                db.query(SessionScore)
-                .filter(SessionScore.session_id == session_id)
-                .first()
-            )
+            score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
 
         # Mirror frontend display logic: round(overall * 0.75)
@@ -206,35 +209,38 @@ class GamificationEngine:
         # Query everything within a single session to avoid DetachedInstanceError
         with get_db_session() as db:
             from sqlalchemy import func
-            from app.models import XpEvent, UserGamification
-            
+
+            from app.models import UserGamification, XpEvent
+
             # Get stats within this session
             stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             if not stats:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
                 db.flush()
-            
+
             # Access stats attributes while still in session
             current_streak = int(stats.streak_current or 0)
-            
+
             # Get login count
             login_count = (
                 db.query(func.count(XpEvent.id))
                 .filter(XpEvent.user_id == user_id, XpEvent.event_type == "login")
                 .scalar()
             ) or 0
-            
+
             # Get achievements and extract all attributes while still in session
             achievement_rows = db.query(Achievement).all()
             achievements = []
             for ach in achievement_rows:
-                achievements.append({
-                    "id": str(ach.id),
-                    "code": ach.code,
-                    "criteria": ach.criteria or {},
-                    "xp_reward": int(ach.xp_reward or 0),
-                })
+                achievements.append(
+                    {
+                        "id": str(ach.id),
+                        "code": ach.code,
+                        "criteria": ach.criteria or {},
+                        "xp_reward": int(ach.xp_reward or 0),
+                    }
+                )
 
         total_sessions = int(training_stats["total_sessions"])
         best_score = int(training_stats["best_score"])
@@ -289,5 +295,3 @@ class GamificationEngine:
                     unlocked_codes.append(ach["code"])
 
         return unlocked_codes
-
-

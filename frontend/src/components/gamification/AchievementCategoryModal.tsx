@@ -21,10 +21,10 @@ interface Achievement {
   description: string;
   rarity: string;
   category: string;
-  icon?: string;
+  icon?: string | null;
   xp_reward: number;
   unlocked: boolean;
-  unlocked_at?: string;
+  unlocked_at?: string | null;
   progress: number;
   max_progress: number;
   criteria: Record<string, any>;

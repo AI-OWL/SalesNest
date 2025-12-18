@@ -488,7 +488,7 @@ Focus on actionable insights that help sales reps prepare for calls.
         name: str,
         knowledge_summary: str = "",
         context: str = "",
-        company: str = ""
+        company: str = "",
     ) -> str:
         """Build complete agent prompt"""
         templates = {
@@ -522,7 +522,7 @@ Focus on actionable insights that help sales reps prepare for calls.
             context=f"Context: {context}" if context else "",
             knowledge_summary=knowledge_summary if "synthesis" in agent_type.lower() else "",
             company=company or "[company]",
-            industry="[industry]"  # Placeholder - agent will infer from context
+            industry="[industry]",  # Placeholder - agent will infer from context
         )
 
         return base + "\n\n" + specific

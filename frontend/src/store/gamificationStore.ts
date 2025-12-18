@@ -17,6 +17,7 @@ interface XPNotification {
 
 interface GamificationState {
   summary: GamificationSummary | null
+  previousSummary: GamificationSummary | null
   xpSeries: XpTimeseriesPoint[]
   achievements: AchievementItem[]
   leaderboard: LeaderboardEntry[]
@@ -29,6 +30,11 @@ interface GamificationState {
   xpNotifications: XPNotification[]
   addXPNotification: (xp: number, reason?: string) => void
   removeXPNotification: (id: string) => void
+
+  // Streak Animation
+  streakAnimation: { days: number; previousDays: number } | null
+  showStreakAnimation: (days: number, previousDays: number) => void
+  clearStreakAnimation: () => void
 
   initialize: () => Promise<void>
   refresh: () => Promise<void>

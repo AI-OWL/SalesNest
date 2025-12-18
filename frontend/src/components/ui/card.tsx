@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & {
-    variant?: "default" | "elevated" | "interactive" | "gradient"
+    variant?: "default" | "elevated" | "interactive" | "gradient" | "glass"
   }
 >(({ className, variant = "default", ...props }, ref) => (
   <div
@@ -17,6 +17,7 @@ const Card = React.forwardRef<
         "shadow-elevated": variant === "elevated",
         "shadow-soft transition-all duration-200 hover:shadow-elevated hover:border-border-strong hover:-translate-y-1 cursor-pointer": variant === "interactive",
         "bg-gradient-surface shadow-soft": variant === "gradient",
+        "bg-surface/50 backdrop-blur-sm border-white/10": variant === "glass",
       },
       className
     )}

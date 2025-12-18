@@ -3,17 +3,24 @@ Intelligence Data Layer - Database operations using SQLAlchemy
 
 Handles CRUD for leads, scouting reports, and research cache.
 """
+
 import logging
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
-from datetime import datetime
 
 from app.database import get_db_session
 from app.models import Lead, ScoutingReport
+
 from .dto import (
-    LeadCreate, LeadUpdate, LeadResponse,
-    ScoutingReportResponse, EnrichmentStatus,
-    ProfessionalBackground, PersonalityProfile, ConversationStarters
+    ConversationStarters,
+    EnrichmentStatus,
+    LeadCreate,
+    LeadResponse,
+    LeadUpdate,
+    PersonalityProfile,
+    ProfessionalBackground,
+    ScoutingReportResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -70,7 +77,7 @@ class IntelligenceData:
                     company_name=lead.company_name,
                     job_title=lead.job_title,
                     linkedin_url=lead.linkedin_url,
-                    source=lead.source.value if hasattr(lead.source, 'value') else lead.source,
+                    source=lead.source.value if hasattr(lead.source, "value") else lead.source,
                     source_id=lead.source_id,
                     enrichment_status="pending",
                 )
@@ -92,11 +99,7 @@ class IntelligenceData:
             return None
 
     async def list_leads(
-        self,
-        user_id: UUID,
-        page: int = 1,
-        per_page: int = 20,
-        status: Optional[str] = None
+        self, user_id: UUID, page: int = 1, per_page: int = 20, status: Optional[str] = None
     ) -> Dict[str, Any]:
         """List leads for a user with pagination"""
         try:
@@ -148,7 +151,7 @@ class IntelligenceData:
             with get_db_session() as db:
                 lead = db.query(Lead).filter(Lead.id == lead_id).first()
                 if lead:
-                    lead.enrichment_status = status.value if hasattr(status, 'value') else status
+                    lead.enrichment_status = status.value if hasattr(status, "value") else status
                     lead.updated_at = datetime.utcnow()
                     return True
                 return False
@@ -230,11 +233,7 @@ class IntelligenceData:
             return None
 
     async def save_scouting_report(
-        self,
-        lead_id: UUID,
-        report_data: Dict[str, Any],
-        duration_ms: int = 0,
-        cost_cents: int = 0
+        self, lead_id: UUID, report_data: Dict[str, Any], duration_ms: int = 0, cost_cents: int = 0
     ) -> Optional[ScoutingReportResponse]:
         """Save or update scouting report"""
         try:
@@ -244,11 +243,15 @@ class IntelligenceData:
 
             with get_db_session() as db:
                 # Check if report exists
-                existing = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                existing = (
+                    db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                )
 
                 if existing:
                     # Update existing
-                    existing.professional_background = report_data.get("professional_background", {})
+                    existing.professional_background = report_data.get(
+                        "professional_background", {}
+                    )
                     existing.personality_profile = report_data.get("personality_profile", {})
                     existing.conversation_starters = report_data.get("conversation_starters", {})
                     existing.social_profiles = report_data.get("social_profiles", {})

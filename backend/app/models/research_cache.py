@@ -1,10 +1,12 @@
 """
 Research Cache Model - Maps to research_cache table for caching search/scrape results
 """
-from sqlalchemy import Column, String, DateTime, Integer, Text
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from datetime import datetime
+
 import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from . import Base
 

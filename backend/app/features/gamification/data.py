@@ -7,17 +7,17 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import func, case
+from sqlalchemy import case, func
 
 from app.database import get_db_session
 from app.models import (
+    Achievement,
     Profile,
+    SessionScore,
+    TrainingSession,
+    UserAchievement,
     UserGamification,
     XpEvent,
-    Achievement,
-    UserAchievement,
-    TrainingSession,
-    SessionScore,
 )
 
 
@@ -74,9 +74,11 @@ class GamificationData:
 
     def sum_user_xp(self, user_id: str) -> int:
         with get_db_session() as db:
-            total = db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0)).filter(
-                XpEvent.user_id == user_id
-            ).scalar()
+            total = (
+                db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
+                .filter(XpEvent.user_id == user_id)
+                .scalar()
+            )
             return int(total or 0)
 
     def get_training_stats(self, user_id: str) -> Dict[str, int]:
@@ -123,7 +125,9 @@ class GamificationData:
             p = db.query(Profile).filter(Profile.id == user_id).first()
             if not p:
                 return "Unknown"
-            return p.full_name or (p.email.split("@")[0] if p.email and "@" in p.email else str(p.id)[:8])
+            return p.full_name or (
+                p.email.split("@")[0] if p.email and "@" in p.email else str(p.id)[:8]
+            )
 
     def ensure_default_achievements(self) -> None:
         defaults = [
@@ -217,7 +221,9 @@ class GamificationData:
                     & (UserAchievement.user_id == user_id),
                     isouter=True,
                 )
-                .order_by(Achievement.category.asc(), Achievement.rarity.asc(), Achievement.title.asc())
+                .order_by(
+                    Achievement.category.asc(), Achievement.rarity.asc(), Achievement.title.asc()
+                )
                 .all()
             )
             out = []
@@ -236,12 +242,16 @@ class GamificationData:
                             "xp_reward": int(ach.xp_reward or 0),
                             "criteria": ach.criteria or {},
                         },
-                        "user": {
-                            "id": str(uach.id) if uach else None,
-                            "unlocked_at": uach.unlocked_at if uach else None,
-                            "progress": int(uach.progress or 0) if uach else 0,
-                            "max_progress": int(uach.max_progress or 0) if uach else 0,
-                        } if uach else None,
+                        "user": (
+                            {
+                                "id": str(uach.id) if uach else None,
+                                "unlocked_at": uach.unlocked_at if uach else None,
+                                "progress": int(uach.progress or 0) if uach else 0,
+                                "max_progress": int(uach.max_progress or 0) if uach else 0,
+                            }
+                            if uach
+                            else None
+                        ),
                     }
                 )
             return out
@@ -316,7 +326,7 @@ class GamificationData:
                 .order_by(
                     func.coalesce(UserGamification.xp_total, 0).desc(),
                     func.coalesce(stats_subq.c.total_sessions, 0).desc(),
-                    Profile.created_at.asc()
+                    Profile.created_at.asc(),
                 )
                 .limit(limit)
             )
@@ -327,7 +337,7 @@ class GamificationData:
                 # Use full_name or fallback to user_id prefix
                 # Note: We don't query email here to avoid potential column issues
                 name = r.full_name or f"User {str(r.user_id)[:8]}"
-                
+
                 out.append(
                     {
                         "user_id": str(r.user_id),
@@ -361,14 +371,18 @@ class GamificationData:
             rows = (
                 db.query(
                     Profile.id.label("user_id"),
-                    (func.coalesce(UserGamification.xp_total, 0) - func.coalesce(xp_recent_subq.c.xp_recent, 0)).label(
-                        "xp_prev"
-                    ),
+                    (
+                        func.coalesce(UserGamification.xp_total, 0)
+                        - func.coalesce(xp_recent_subq.c.xp_recent, 0)
+                    ).label("xp_prev"),
                 )
                 .join(UserGamification, UserGamification.user_id == Profile.id, isouter=True)
                 .join(xp_recent_subq, xp_recent_subq.c.user_id == Profile.id, isouter=True)
                 .order_by(
-                    (func.coalesce(UserGamification.xp_total, 0) - func.coalesce(xp_recent_subq.c.xp_recent, 0)).desc(),
+                    (
+                        func.coalesce(UserGamification.xp_total, 0)
+                        - func.coalesce(xp_recent_subq.c.xp_recent, 0)
+                    ).desc(),
                     Profile.created_at.asc(),
                 )
                 .limit(limit)
@@ -401,5 +415,3 @@ class GamificationData:
                 d = start + timedelta(days=i)
                 out.append({"day": d, "xp": by_day.get(d, 0)})
             return out
-
-

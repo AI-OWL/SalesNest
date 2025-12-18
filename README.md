@@ -60,15 +60,31 @@ SalesNest helps sales teams practice realistic conversations with AI-powered buy
 ### Prerequisites
 - Node.js 18+
 - Python 3.11+
+- Git
 - Supabase account
 - OpenAI API key
 
-### Local Development
+### Cloning the Repository
+
+```bash
+git clone <repository-url>
+cd SalesNest
+```
+
+### Local Development Setup
 
 1. **Install dependencies:**
+
 ```bash
-npm run install:all
-npm run install:backend
+# Install frontend dependencies
+cd frontend
+npm install
+
+# Install backend dependencies
+cd ../backend
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+python3 -m pip install -r requirements.txt
 ```
 
 2. **Set up environment variables:**
@@ -104,16 +120,115 @@ FRONTEND_URL=http://localhost:3000
 ```
 
 3. **Run development servers:**
+
 ```bash
-# Frontend (localhost:3000)
-npm run dev:frontend
-
-# Backend (localhost:8000)
-npm run dev:backend
-
-# Or run both together (from repo root)
+# From project root, run both servers:
 npm run dev
+
+# Or run separately:
+# Frontend (localhost:3000)
+cd frontend
+npm run dev
+
+# Backend (localhost:8000) - in a separate terminal
+cd backend
+source venv/bin/activate
+uvicorn main:app --reload
 ```
+
+## Developer Workflow
+
+### Before Pushing Code
+
+**Always run CI checks locally before pushing to ensure builds pass:**
+
+1. **Run the CI check script** (validates frontend build and backend code quality):
+
+```bash
+# From project root
+./ci-check.sh
+```
+
+This script will:
+- Validate frontend build
+- Check backend code formatting (Black)
+- Check backend import sorting (isort)
+- Verify application imports
+
+2. **If formatting issues are found, fix them:**
+
+```bash
+# Auto-format backend code
+cd backend
+python3 -m black .
+python3 -m isort .
+```
+
+3. **Verify frontend build manually (optional):**
+
+```bash
+cd frontend
+npm run build
+```
+
+### Pre-Push Checklist
+
+Before pushing your code, ensure:
+
+- [ ] All local changes are committed
+- [ ] `./ci-check.sh` passes successfully
+- [ ] Frontend builds without errors (`npm run build` in `frontend/`)
+- [ ] Backend code is properly formatted (`python3 -m black .` and `python3 -m isort .`)
+- [ ] No TypeScript/ESLint errors in frontend
+- [ ] Application imports successfully
+
+### Recommended Workflow
+
+```bash
+# 1. Make your changes
+# ... edit files ...
+
+# 2. Stage your changes
+git add .
+
+# 3. Run CI checks BEFORE committing
+./ci-check.sh
+
+# 4. If checks pass, commit
+git commit -m "Your commit message"
+
+# 5. Push to GitHub
+git push
+
+# 6. GitHub Actions CI will run automatically
+# Check results in GitHub → Actions tab or PR status
+```
+
+### CI/CD Pipeline
+
+The project uses GitHub Actions for continuous integration:
+
+- **Triggers**: Runs automatically on:
+  - Every push to any branch
+  - Every pull request (opening or updating)
+
+- **Checks performed**:
+  - Frontend build validation
+  - Backend code formatting (Black)
+  - Backend import sorting (isort)
+  - Application import verification
+
+- **View results**:
+  - GitHub → Actions tab
+  - Pull Request status checks
+  - Commit status indicators
+
+**Note**: The CI pipeline will fail if:
+- Frontend build fails
+- Backend code doesn't meet formatting standards
+- Application imports fail
+
+Always run `./ci-check.sh` locally first to catch these issues before pushing.
 
 ## Production Deployment
 

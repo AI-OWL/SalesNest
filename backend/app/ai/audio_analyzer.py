@@ -4,9 +4,11 @@ Audio Analyzer
 Uses GPT-4o to analyze sales call audio for tonality, pacing, pauses,
 filler words, and overall vocal performance.
 """
+
 import base64
 import json
-from typing import Dict, Any, Optional, List
+from typing import Any, Dict, List, Optional
+
 from openai import OpenAI
 
 
@@ -91,9 +93,7 @@ Respond in JSON format only:
         self.client = OpenAI(api_key=api_key)
 
     def analyze_audio(
-        self,
-        audio_data: bytes,
-        duration_seconds: Optional[float] = None
+        self, audio_data: bytes, duration_seconds: Optional[float] = None
     ) -> Dict[str, Any]:
         """
         Analyze audio recording for vocal performance.
@@ -106,7 +106,7 @@ Respond in JSON format only:
             Dict with vocal scores and metrics
         """
         # Encode audio as base64 for API
-        audio_base64 = base64.b64encode(audio_data).decode('utf-8')
+        audio_base64 = base64.b64encode(audio_data).decode("utf-8")
 
         # Build context message
         context = ""
@@ -119,28 +119,22 @@ Respond in JSON format only:
                 model="gpt-4o-mini-audio-preview-2024-12-17",
                 modalities=["text"],
                 messages=[
-                    {
-                        "role": "system",
-                        "content": self.AUDIO_ANALYSIS_PROMPT
-                    },
+                    {"role": "system", "content": self.AUDIO_ANALYSIS_PROMPT},
                     {
                         "role": "user",
                         "content": [
                             {
                                 "type": "text",
-                                "text": f"Please analyze this sales rep's vocal performance in the following audio recording.{context}"
+                                "text": f"Please analyze this sales rep's vocal performance in the following audio recording.{context}",
                             },
                             {
                                 "type": "input_audio",
-                                "input_audio": {
-                                    "data": audio_base64,
-                                    "format": "wav"
-                                }
-                            }
-                        ]
-                    }
+                                "input_audio": {"data": audio_base64, "format": "wav"},
+                            },
+                        ],
+                    },
                 ],
-                temperature=0.3  # Lower temperature for consistent scoring
+                temperature=0.3,  # Lower temperature for consistent scoring
             )
 
             # Parse response
@@ -173,28 +167,16 @@ Respond in JSON format only:
                 "speaking_pace": 70,
                 "filler_words": 70,
                 "pause_quality": 70,
-                "overall_vocal": 70
+                "overall_vocal": 70,
             },
-            "metrics": {
-                "estimated_wpm": 0,
-                "filler_word_count": 0,
-                "notable_fillers": []
-            },
-            "vocal_strengths": [
-                "Audio analysis unavailable",
-                "Scores based on defaults"
-            ],
-            "vocal_improvements": [
-                "Re-run analysis when available",
-                "Check audio file format"
-            ],
-            "analysis_error": True
+            "metrics": {"estimated_wpm": 0, "filler_word_count": 0, "notable_fillers": []},
+            "vocal_strengths": ["Audio analysis unavailable", "Scores based on defaults"],
+            "vocal_improvements": ["Re-run analysis when available", "Check audio file format"],
+            "analysis_error": True,
         }
 
     def analyze_audio_from_path(
-        self,
-        audio_path: str,
-        duration_seconds: Optional[float] = None
+        self, audio_path: str, duration_seconds: Optional[float] = None
     ) -> Dict[str, Any]:
         """
         Analyze audio from a file path.

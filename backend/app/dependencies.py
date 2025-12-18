@@ -1,6 +1,7 @@
 """
 Shared Dependencies for Dependency Injection
 """
+
 from typing import Generator
 
 

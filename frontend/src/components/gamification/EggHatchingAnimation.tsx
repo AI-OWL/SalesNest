@@ -56,8 +56,7 @@ export function EggHatchingAnimation({ isLoading, onComplete, className }: EggHa
       <div className="relative">
         {/* Egg */}
         <AnimatePresence mode="wait">
-          {stage !== 'complete' && (
-            <motion.div
+          <motion.div
               key="egg"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ 
@@ -324,8 +323,7 @@ export function EggHatchingAnimation({ isLoading, onComplete, className }: EggHa
                   </div>
                 )}
               </div>
-            </motion.div>
-          )}
+          </motion.div>
         </AnimatePresence>
 
         {/* Loading text */}

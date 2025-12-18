@@ -1,19 +1,22 @@
 """
 Perplexity AI Provider for Web Research
 """
+
 import json
 import re
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+
 import httpx
-from app.config import settings
+
 from app.ai.prompt_generator import PersonaPromptGenerator
+from app.config import settings
 
 
 class PerplexityProvider:
     """Provider for Perplexity AI API for web research and scraping"""
 
     PERPLEXITY_URL = "https://api.perplexity.ai/chat/completions"
-    MODEL_NAME = "sonar-research"  
+    MODEL_NAME = "sonar-research"
 
     def __init__(self, api_key: Optional[str] = None):
         """
@@ -27,10 +30,7 @@ class PerplexityProvider:
             raise ValueError("PERPLEXITY_API_KEY is required")
 
     async def research_person(
-        self,
-        name: str,
-        model: str = None,
-        temperature: float = 0.2
+        self, name: str, model: str = None, temperature: float = 0.2
     ) -> Dict[str, Any]:
         """
         Research a person using Perplexity AI and return structured persona data
@@ -58,9 +58,7 @@ class PerplexityProvider:
                 },
                 json={
                     "model": model or self.MODEL_NAME,
-                    "messages": [
-                        {"role": "user", "content": prompt}
-                    ],
+                    "messages": [{"role": "user", "content": prompt}],
                     "temperature": temperature,
                 },
             )
@@ -89,13 +87,13 @@ class PerplexityProvider:
 
             # Try to extract JSON from the content
             # First, try to find JSON in code blocks (most common format)
-            json_match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', content, re.DOTALL)
+            json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", content, re.DOTALL)
             if json_match:
                 content = json_match.group(1)
             else:
                 # If no code block, try to find JSON object directly
                 # Look for the outermost JSON object
-                json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', content, re.DOTALL)
+                json_match = re.search(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", content, re.DOTALL)
                 if json_match:
                     content = json_match.group(0)
 
@@ -106,4 +104,3 @@ class PerplexityProvider:
         except (json.JSONDecodeError, KeyError, AttributeError, ValueError) as e:
             # If parsing fails, return None
             return None
-

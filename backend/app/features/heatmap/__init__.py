@@ -1,4 +1,3 @@
 """
 Skill Heatmap Feature Module
 """
-

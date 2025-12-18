@@ -4,17 +4,19 @@ Session Orchestrator
 Manages training session state, coordinates between frontend WebSocket,
 AI provider, and database. Handles real-time transcript storage and audio recording.
 """
+
 import asyncio
-from typing import Optional, Dict, Any, List
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 from uuid import UUID, uuid4
+
+from app.database import get_db_session
+from app.features.personas.dto import PersonaResponse
+from app.features.storage import StorageEngine
 
 from .base import AIProvider
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
-from app.features.personas.dto import PersonaResponse
-from app.features.storage import StorageEngine
-from app.database import get_db_session
 
 
 class TranscriptEntry:
@@ -25,7 +27,7 @@ class TranscriptEntry:
         role: str,  # "user" or "assistant"
         content: str,
         timestamp: Optional[datetime] = None,
-        saved: bool = False
+        saved: bool = False,
     ):
         self.role = role
         self.content = content
@@ -33,11 +35,7 @@ class TranscriptEntry:
         self.saved = saved  # Track if this entry has been saved to DB
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
-            "role": self.role,
-            "content": self.content,
-            "timestamp": self.timestamp.isoformat()
-        }
+        return {"role": self.role, "content": self.content, "timestamp": self.timestamp.isoformat()}
 
 
 class SessionOrchestrator:
@@ -53,11 +51,7 @@ class SessionOrchestrator:
     """
 
     def __init__(
-        self,
-        session_id: UUID,
-        user_id: UUID,
-        persona: PersonaResponse,
-        openai_api_key: str
+        self, session_id: UUID, user_id: UUID, persona: PersonaResponse, openai_api_key: str
     ):
         """
         Initialize session orchestrator.
@@ -98,11 +92,7 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
-    async def start(
-        self,
-        scenario: Optional[str] = None,
-        voice: Optional[str] = None
-    ) -> None:
+    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
         Start the training session and connect to AI.
 
@@ -117,16 +107,11 @@ class SessionOrchestrator:
         self.start_time = datetime.now()
 
         # Generate system prompt from persona
-        system_prompt = PersonaPromptGenerator.generate_prompt(
-            self.persona,
-            scenario=scenario
-        )
+        system_prompt = PersonaPromptGenerator.generate_prompt(self.persona, scenario=scenario)
 
         # Connect to AI provider
         await self.ai_provider.connect(
-            system_prompt=system_prompt,
-            voice=voice or "alloy",
-            temperature=0.8
+            system_prompt=system_prompt, voice=voice or "alloy", temperature=0.8
         )
 
         # Update session status in database
@@ -208,10 +193,7 @@ class SessionOrchestrator:
 
         # Update session status and metrics
         duration_seconds = (self.end_time - self.start_time).total_seconds()
-        await self._update_session_status(
-            "completed",
-            duration_seconds=duration_seconds
-        )
+        await self._update_session_status("completed", duration_seconds=duration_seconds)
 
         # Return summary
         return {
@@ -221,7 +203,7 @@ class SessionOrchestrator:
             "user_word_count": self.user_word_count,
             "assistant_word_count": self.assistant_word_count,
             "transcript_length": len(self.transcript),
-            "audio_url": self.audio_url
+            "audio_url": self.audio_url,
         }
 
     async def abandon(self) -> None:
@@ -256,7 +238,9 @@ class SessionOrchestrator:
         # If there's actual transcript content, mark as completed (user likely just closed the window)
         # Otherwise mark as abandoned (user left before any conversation happened)
         if len(self.transcript) > 0:
-            duration_seconds = (self.end_time - self.start_time).total_seconds() if self.start_time else 0
+            duration_seconds = (
+                (self.end_time - self.start_time).total_seconds() if self.start_time else 0
+            )
             await self._update_session_status("completed", duration_seconds=duration_seconds)
         else:
             await self._update_session_status("abandoned")
@@ -275,8 +259,7 @@ class SessionOrchestrator:
         try:
             # Save audio using storage engine
             self.audio_url = self.storage.save_session_audio(
-                str(self.session_id),
-                self.user_audio_chunks
+                str(self.session_id), self.user_audio_chunks
             )
 
             if self.audio_url:
@@ -284,10 +267,13 @@ class SessionOrchestrator:
 
                 # Update session metadata with audio URL using SQLAlchemy
                 from app.models import TrainingSession
+
                 with get_db_session() as db:
-                    session = db.query(TrainingSession).filter(
-                        TrainingSession.id == self.session_id
-                    ).first()
+                    session = (
+                        db.query(TrainingSession)
+                        .filter(TrainingSession.id == self.session_id)
+                        .first()
+                    )
 
                     if session:
                         # Store audio_url in session_metadata
@@ -335,11 +321,15 @@ class SessionOrchestrator:
 
             # Save when we get the final signal
             if is_final and self.current_assistant_text:
-                entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+                entry = TranscriptEntry(
+                    role="assistant", content=self.current_assistant_text.strip()
+                )
                 self.transcript.append(entry)
                 self.assistant_word_count += len(self.current_assistant_text.split())
                 self.turn_count += 1
-                print(f"[Session {self.session_id}] Assistant said: {self.current_assistant_text[:50]}...")
+                print(
+                    f"[Session {self.session_id}] Assistant said: {self.current_assistant_text[:50]}..."
+                )
                 self.current_assistant_text = ""
 
         # Save to database periodically (every 4 complete turns)
@@ -377,7 +367,7 @@ class SessionOrchestrator:
                         session_id=self.session_id,
                         speaker=speaker,
                         message=entry.content,
-                        timestamp=entry.timestamp
+                        timestamp=entry.timestamp,
                     )
                     db.add(new_row)
                     entry.saved = True
@@ -388,9 +378,7 @@ class SessionOrchestrator:
             print(f"Error saving transcript: {e}")
 
     async def _update_session_status(
-        self,
-        status: str,
-        duration_seconds: Optional[float] = None
+        self, status: str, duration_seconds: Optional[float] = None
     ) -> None:
         """
         Update session status in database.
@@ -401,10 +389,11 @@ class SessionOrchestrator:
         """
         try:
             from app.models import TrainingSession
+
             with get_db_session() as db:
-                session = db.query(TrainingSession).filter(
-                    TrainingSession.id == self.session_id
-                ).first()
+                session = (
+                    db.query(TrainingSession).filter(TrainingSession.id == self.session_id).first()
+                )
 
                 if session:
                     session.status = status
@@ -442,5 +431,5 @@ class SessionOrchestrator:
             "user_word_count": self.user_word_count,
             "assistant_word_count": self.assistant_word_count,
             "transcript_entries": len(self.transcript),
-            "latency_ms": self.ai_provider.latency_ms
+            "latency_ms": self.ai_provider.latency_ms,
         }

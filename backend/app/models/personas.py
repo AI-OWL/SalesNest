@@ -1,11 +1,13 @@
 """
 Persona Model - Maps to personas table
 """
-from sqlalchemy import Column, String, DateTime, Boolean, Text, ARRAY
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import ARRAY, Boolean, Column, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
-from datetime import datetime
-import uuid
 
 from . import Base
 
@@ -25,7 +27,9 @@ class Persona(Base):
     system_prompt = Column(Text, nullable=False)
     is_active = Column(Boolean, nullable=True, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
     # Relationships
     training_sessions = relationship("TrainingSession", back_populates="persona")

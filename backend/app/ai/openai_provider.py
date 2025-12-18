@@ -4,12 +4,14 @@ OpenAI Realtime API Provider
 Implements voice-to-voice conversation using OpenAI's Realtime API.
 Documentation: https://platform.openai.com/docs/guides/realtime
 """
+
 import asyncio
-import json
 import base64
-import websockets
-from typing import Optional, AsyncIterator, Dict, Any
+import json
 from datetime import datetime
+from typing import Any, AsyncIterator, Dict, Optional
+
+import websockets
 
 from .base import AIProvider
 
@@ -43,11 +45,7 @@ class OpenAIRealtimeProvider(AIProvider):
         self._latency: Optional[int] = None
 
     async def connect(
-        self,
-        system_prompt: str,
-        voice: Optional[str] = None,
-        model: Optional[str] = None,
-        **kwargs
+        self, system_prompt: str, voice: Optional[str] = None, model: Optional[str] = None, **kwargs
     ) -> None:
         """
         Establish WebSocket connection to OpenAI Realtime API.
@@ -65,10 +63,7 @@ class OpenAIRealtimeProvider(AIProvider):
         self.voice = voice or self.DEFAULT_VOICE
 
         # Connect to WebSocket with API key
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "OpenAI-Beta": "realtime=v1"
-        }
+        headers = {"Authorization": f"Bearer {self.api_key}", "OpenAI-Beta": "realtime=v1"}
 
         url = f"{self.REALTIME_API_URL}?model={self.model}"
 
@@ -87,19 +82,17 @@ class OpenAIRealtimeProvider(AIProvider):
                     "voice": self.voice,
                     "input_audio_format": "pcm16",
                     "output_audio_format": "pcm16",
-                    "input_audio_transcription": {
-                        "model": "whisper-1"
-                    },
+                    "input_audio_transcription": {"model": "whisper-1"},
                     "turn_detection": {
                         "type": "server_vad",  # Server-side voice activity detection
                         "threshold": 0.5,
                         "prefix_padding_ms": 300,
                         "silence_duration_ms": 500,
-                        "create_response": True  # Automatically create response when speech stops
+                        "create_response": True,  # Automatically create response when speech stops
                     },
                     "temperature": kwargs.get("temperature", 0.8),
-                    "max_response_output_tokens": kwargs.get("max_tokens", 4096)
-                }
+                    "max_response_output_tokens": kwargs.get("max_tokens", 4096),
+                },
             }
 
             print(f"[OpenAI] Sending session configuration...")
@@ -128,27 +121,29 @@ class OpenAIRealtimeProvider(AIProvider):
             # PCM16 should have pairs of bytes (16-bit samples)
             num_samples = len(audio_chunk) // 2
             duration_ms = (num_samples / 24000) * 1000  # 24kHz sample rate
-            print(f"[OpenAI] Sending audio chunk: {len(audio_chunk)} bytes, {num_samples} samples, ~{duration_ms:.1f}ms")
+            print(
+                f"[OpenAI] Sending audio chunk: {len(audio_chunk)} bytes, {num_samples} samples, ~{duration_ms:.1f}ms"
+            )
 
             # Check if audio has any non-zero values (is not silent)
             import struct
+
             has_audio = False
             for i in range(0, min(len(audio_chunk), 100), 2):  # Check first 50 samples
                 if len(audio_chunk) >= i + 2:
-                    sample = struct.unpack('<h', audio_chunk[i:i+2])[0]  # Little-endian signed short
+                    sample = struct.unpack("<h", audio_chunk[i : i + 2])[
+                        0
+                    ]  # Little-endian signed short
                     if abs(sample) > 100:  # Threshold to detect non-silence
                         has_audio = True
                         break
             print(f"[OpenAI] Audio contains non-silence: {has_audio}")
 
         # Encode audio as base64
-        audio_base64 = base64.b64encode(audio_chunk).decode('utf-8')
+        audio_base64 = base64.b64encode(audio_chunk).decode("utf-8")
 
         # Send audio append event
-        event = {
-            "type": "input_audio_buffer.append",
-            "audio": audio_base64
-        }
+        event = {"type": "input_audio_buffer.append", "audio": audio_base64}
 
         await self.websocket.send(json.dumps(event))
 
@@ -160,9 +155,7 @@ class OpenAIRealtimeProvider(AIProvider):
         if not self.is_connected or not self.websocket:
             raise RuntimeError("Not connected to OpenAI Realtime API")
 
-        event = {
-            "type": "input_audio_buffer.commit"
-        }
+        event = {"type": "input_audio_buffer.commit"}
 
         print(f"[OpenAI] Manually committing audio buffer")
         await self.websocket.send(json.dumps(event))
@@ -175,9 +168,7 @@ class OpenAIRealtimeProvider(AIProvider):
         if not self.is_connected or not self.websocket:
             raise RuntimeError("Not connected to OpenAI Realtime API")
 
-        event = {
-            "type": "response.create"
-        }
+        event = {"type": "response.create"}
 
         print(f"[OpenAI] Manually triggering response")
         await self.websocket.send(json.dumps(event))
@@ -197,13 +188,8 @@ class OpenAIRealtimeProvider(AIProvider):
             "item": {
                 "type": "message",
                 "role": "user",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": text
-                    }
-                ]
-            }
+                "content": [{"type": "input_text", "text": text}],
+            },
         }
 
         await self.websocket.send(json.dumps(event))
@@ -223,10 +209,7 @@ class OpenAIRealtimeProvider(AIProvider):
         """
         while self.is_connected:
             try:
-                response = await asyncio.wait_for(
-                    self._audio_queue.get(),
-                    timeout=30.0
-                )
+                response = await asyncio.wait_for(self._audio_queue.get(), timeout=30.0)
                 yield response
             except asyncio.TimeoutError:
                 continue
@@ -234,7 +217,7 @@ class OpenAIRealtimeProvider(AIProvider):
                 yield {
                     "type": "error",
                     "data": str(e),
-                    "metadata": {"timestamp": datetime.now().isoformat()}
+                    "metadata": {"timestamp": datetime.now().isoformat()},
                 }
                 break
 
@@ -247,9 +230,7 @@ class OpenAIRealtimeProvider(AIProvider):
         if not self.is_connected or not self.websocket:
             return
 
-        event = {
-            "type": "response.cancel"
-        }
+        event = {"type": "response.cancel"}
 
         await self.websocket.send(json.dumps(event))
 
@@ -294,11 +275,13 @@ class OpenAIRealtimeProvider(AIProvider):
         except websockets.exceptions.ConnectionClosed:
             self.is_connected = False
         except Exception as e:
-            await self._audio_queue.put({
-                "type": "error",
-                "data": f"Receive loop error: {e}",
-                "metadata": {"timestamp": datetime.now().isoformat()}
-            })
+            await self._audio_queue.put(
+                {
+                    "type": "error",
+                    "data": f"Receive loop error: {e}",
+                    "metadata": {"timestamp": datetime.now().isoformat()},
+                }
+            )
 
     async def _handle_event(self, event: Dict[str, Any]) -> None:
         """
@@ -315,59 +298,67 @@ class OpenAIRealtimeProvider(AIProvider):
             audio_base64 = event.get("delta", "")
             if audio_base64:
                 audio_bytes = base64.b64decode(audio_base64)
-                await self._audio_queue.put({
-                    "type": "audio",
-                    "data": audio_bytes,
-                    "metadata": {
-                        "timestamp": datetime.now().isoformat(),
-                        "item_id": event.get("item_id"),
-                        "output_index": event.get("output_index")
+                await self._audio_queue.put(
+                    {
+                        "type": "audio",
+                        "data": audio_bytes,
+                        "metadata": {
+                            "timestamp": datetime.now().isoformat(),
+                            "item_id": event.get("item_id"),
+                            "output_index": event.get("output_index"),
+                        },
                     }
-                })
+                )
 
         # Audio transcript (streaming chunks from assistant)
         elif event_type == "response.audio_transcript.delta":
             transcript = event.get("delta", "")
             if transcript:
-                await self._audio_queue.put({
-                    "type": "transcript",
-                    "data": transcript,
-                    "role": "assistant",
-                    "is_final": False,  # Streaming chunk, not final
-                    "metadata": {
-                        "timestamp": datetime.now().isoformat(),
-                        "item_id": event.get("item_id")
+                await self._audio_queue.put(
+                    {
+                        "type": "transcript",
+                        "data": transcript,
+                        "role": "assistant",
+                        "is_final": False,  # Streaming chunk, not final
+                        "metadata": {
+                            "timestamp": datetime.now().isoformat(),
+                            "item_id": event.get("item_id"),
+                        },
                     }
-                })
+                )
 
         # Audio transcript complete (assistant finished speaking)
         elif event_type == "response.audio_transcript.done":
             # Signal that assistant transcript is complete
-            await self._audio_queue.put({
-                "type": "transcript",
-                "data": "",  # No new text, just signaling completion
-                "role": "assistant",
-                "is_final": True,
-                "metadata": {
-                    "timestamp": datetime.now().isoformat(),
-                    "item_id": event.get("item_id")
+            await self._audio_queue.put(
+                {
+                    "type": "transcript",
+                    "data": "",  # No new text, just signaling completion
+                    "role": "assistant",
+                    "is_final": True,
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "item_id": event.get("item_id"),
+                    },
                 }
-            })
+            )
 
         # User input transcript (complete transcription from Whisper)
         elif event_type == "conversation.item.input_audio_transcription.completed":
             transcript = event.get("transcript", "")
             if transcript:
-                await self._audio_queue.put({
-                    "type": "transcript",
-                    "data": transcript,
-                    "role": "user",
-                    "is_final": True,  # User transcription is always complete
-                    "metadata": {
-                        "timestamp": datetime.now().isoformat(),
-                        "item_id": event.get("item_id")
+                await self._audio_queue.put(
+                    {
+                        "type": "transcript",
+                        "data": transcript,
+                        "role": "user",
+                        "is_final": True,  # User transcription is always complete
+                        "metadata": {
+                            "timestamp": datetime.now().isoformat(),
+                            "item_id": event.get("item_id"),
+                        },
                     }
-                })
+                )
 
         # Response done
         elif event_type == "response.done":
@@ -378,14 +369,16 @@ class OpenAIRealtimeProvider(AIProvider):
 
             self._last_response_time = datetime.now()
 
-            await self._audio_queue.put({
-                "type": "response_complete",
-                "data": None,
-                "metadata": {
-                    "timestamp": datetime.now().isoformat(),
-                    "response": event.get("response", {})
+            await self._audio_queue.put(
+                {
+                    "type": "response_complete",
+                    "data": None,
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "response": event.get("response", {}),
+                    },
                 }
-            })
+            )
 
         # Input audio buffer events
         elif event_type == "input_audio_buffer.speech_started":
@@ -406,11 +399,13 @@ class OpenAIRealtimeProvider(AIProvider):
             print(f"[OpenAI] Response created: {event.get('response', {}).get('id')}")
 
         elif event_type == "response.output_item.added":
-            item = event.get('item', {})
-            print(f"[OpenAI] Response output item added: type={item.get('type')}, id={item.get('id')}")
+            item = event.get("item", {})
+            print(
+                f"[OpenAI] Response output item added: type={item.get('type')}, id={item.get('id')}"
+            )
 
         elif event_type == "response.content_part.added":
-            part = event.get('part', {})
+            part = event.get("part", {})
             print(f"[OpenAI] Response content part added: type={part.get('type')}")
 
         # Session events
@@ -423,16 +418,20 @@ class OpenAIRealtimeProvider(AIProvider):
         # Errors
         elif event_type == "error":
             error_details = event.get("error", {})
-            print(f"[OpenAI] ERROR: {error_details.get('message')} (code: {error_details.get('code')})")
-            await self._audio_queue.put({
-                "type": "error",
-                "data": error_details.get("message", "Unknown error"),
-                "metadata": {
-                    "timestamp": datetime.now().isoformat(),
-                    "error_code": error_details.get("code"),
-                    "event": event
+            print(
+                f"[OpenAI] ERROR: {error_details.get('message')} (code: {error_details.get('code')})"
+            )
+            await self._audio_queue.put(
+                {
+                    "type": "error",
+                    "data": error_details.get("message", "Unknown error"),
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "error_code": error_details.get("code"),
+                        "event": event,
+                    },
                 }
-            })
+            )
 
         # Log unhandled events for debugging
         else:

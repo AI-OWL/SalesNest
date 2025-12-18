@@ -3,20 +3,21 @@ Follow Up Boss CRM Provider
 
 Simple API Key authentication with People API.
 """
-import logging
+
 import base64
-from typing import AsyncGenerator, Dict, Any, Optional
+import logging
+from typing import Any, AsyncGenerator, Dict, Optional
 
 import httpx
 
 from .base import (
-    CRMProvider,
+    AuthType,
+    CRMAuthError,
     CRMContact,
     CRMCredentials,
+    CRMProvider,
     CRMProviderError,
-    CRMAuthError,
     SyncProgressEvent,
-    AuthType,
 )
 
 logger = logging.getLogger(__name__)
@@ -68,10 +69,7 @@ class FollowUpBossProvider(CRMProvider):
         Raises:
             CRMProviderError
         """
-        raise CRMProviderError(
-            self.name,
-            "Follow Up Boss uses API key authentication, not OAuth"
-        )
+        raise CRMProviderError(self.name, "Follow Up Boss uses API key authentication, not OAuth")
 
     async def refresh_tokens(self, credentials: CRMCredentials) -> CRMCredentials:
         """

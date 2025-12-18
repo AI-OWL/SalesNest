@@ -4,19 +4,22 @@ CRM Provider Abstract Base Class
 Defines the interface that all CRM providers must implement.
 Follows the SearchProvider pattern from intelligence/search/providers.py.
 """
+
 from abc import ABC, abstractmethod
-from typing import List, Optional, Dict, Any, AsyncGenerator
-from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
+from pydantic import BaseModel, Field
 
 # ============================================================================
 # Enums
 # ============================================================================
 
+
 class AuthType(str, Enum):
     """Authentication type for CRM providers."""
+
     OAUTH2 = "oauth2"
     API_KEY = "api_key"
 
@@ -25,8 +28,10 @@ class AuthType(str, Enum):
 # Models
 # ============================================================================
 
+
 class CRMProviderInfo(BaseModel):
     """Provider metadata for display."""
+
     id: str
     name: str
     auth_type: AuthType
@@ -42,6 +47,7 @@ class CRMCredentials(BaseModel):
     - OAuth2 (HubSpot, Salesforce): access_token, refresh_token, expires_at
     - API Key (Follow Up Boss): api_key
     """
+
     access_token: Optional[str] = None
     refresh_token: Optional[str] = None
     expires_at: Optional[datetime] = None
@@ -62,6 +68,7 @@ class CRMContact(BaseModel):
 
     All providers map their contact data to this structure.
     """
+
     source_id: str  # ID in the CRM system
     first_name: Optional[str] = None
     last_name: Optional[str] = None
@@ -82,6 +89,7 @@ class CRMContact(BaseModel):
 
 class SyncProgressEvent(BaseModel):
     """Progress event for sync streaming via SSE."""
+
     event_type: str  # 'start', 'progress', 'contact', 'complete', 'error'
     message: Optional[str] = None
     contacts_fetched: int = 0
@@ -96,6 +104,7 @@ class SyncProgressEvent(BaseModel):
 # ============================================================================
 # Exceptions
 # ============================================================================
+
 
 class CRMProviderError(Exception):
     """Exception raised when a CRM provider encounters an error."""
@@ -116,17 +125,20 @@ class CRMProviderError(Exception):
 
 class CRMAuthError(CRMProviderError):
     """Authentication or authorization error."""
+
     pass
 
 
 class CRMRateLimitError(CRMProviderError):
     """Rate limit exceeded error."""
+
     pass
 
 
 # ============================================================================
 # Abstract Base Class
 # ============================================================================
+
 
 class CRMProvider(ABC):
     """

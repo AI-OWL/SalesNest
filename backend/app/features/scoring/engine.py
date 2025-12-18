@@ -4,12 +4,15 @@ Scoring Engine
 Business logic for analyzing sessions and generating scores.
 Combines transcript analysis with audio analysis for comprehensive grading.
 """
-from typing import Optional, Dict, Any
-from app.ai.transcript_analyzer import TranscriptAnalyzer
+
+from typing import Any, Dict, Optional
+
 from app.ai.audio_analyzer import AudioAnalyzer
-from app.features.training.data import TrainingData
+from app.ai.transcript_analyzer import TranscriptAnalyzer
 from app.features.personas.engine import PersonaEngine
 from app.features.storage import StorageEngine
+from app.features.training.data import TrainingData
+
 from .data import ScoringData
 from .dto import SessionScoreResponse
 
@@ -62,16 +65,16 @@ class ScoringEngine:
         transcript_data = None
         for attempt in range(3):
             transcript_data = await self.training_data.get_session_transcript(session_id)
-            if transcript_data and transcript_data.get('transcript'):
+            if transcript_data and transcript_data.get("transcript"):
                 break
             print(f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3")
             await asyncio.sleep(1)
 
-        if not transcript_data or not transcript_data.get('transcript'):
+        if not transcript_data or not transcript_data.get("transcript"):
             print(f"No transcript found for session {session_id} after retries")
             return None
 
-        transcript = transcript_data['transcript']
+        transcript = transcript_data["transcript"]
 
         # Get persona details
         persona = await self.persona_engine.get_persona(session.persona_id)
@@ -81,9 +84,7 @@ class ScoringEngine:
 
         # 1. Analyze transcript (content-based scoring)
         transcript_analysis = self.transcript_analyzer.analyze_transcript(
-            transcript=transcript,
-            persona_name=persona.name,
-            persona_disc_type=persona.disc_type
+            transcript=transcript, persona_name=persona.name, persona_disc_type=persona.disc_type
         )
 
         # 2. Analyze audio if available (vocal-based scoring)
@@ -93,26 +94,24 @@ class ScoringEngine:
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)
 
         # 4. Merge strengths, improvements, and next steps
-        all_strengths = transcript_analysis.get('strengths', [])
-        all_improvements = transcript_analysis.get('improvements', [])
-        all_next_steps = transcript_analysis.get('next_steps', [])
+        all_strengths = transcript_analysis.get("strengths", [])
+        all_improvements = transcript_analysis.get("improvements", [])
+        all_next_steps = transcript_analysis.get("next_steps", [])
 
-        if audio_analysis and not audio_analysis.get('analysis_error'):
-            all_strengths.extend(audio_analysis.get('vocal_strengths', []))
-            all_improvements.extend(audio_analysis.get('vocal_improvements', []))
+        if audio_analysis and not audio_analysis.get("analysis_error"):
+            all_strengths.extend(audio_analysis.get("vocal_strengths", []))
+            all_improvements.extend(audio_analysis.get("vocal_improvements", []))
 
         # 5. Combine metrics
-        combined_metrics = transcript_analysis.get('metrics', {})
+        combined_metrics = transcript_analysis.get("metrics", {})
         if audio_analysis:
-            combined_metrics['audio'] = audio_analysis.get('metrics', {})
-            combined_metrics['audio_scores'] = audio_analysis.get('scores', {})
+            combined_metrics["audio"] = audio_analysis.get("metrics", {})
+            combined_metrics["audio_scores"] = audio_analysis.get("scores", {})
 
         # 6. Get objection analysis
-        objections = transcript_analysis.get('objections', {
-            'total_raised': 0,
-            'total_overcome': 0,
-            'details': []
-        })
+        objections = transcript_analysis.get(
+            "objections", {"total_raised": 0, "total_overcome": 0, "details": []}
+        )
 
         # Save scores to database
         score_response = await self.scoring_data.save_scores(
@@ -122,7 +121,7 @@ class ScoringEngine:
             improvements=all_improvements,
             next_steps=all_next_steps,
             metrics=combined_metrics,
-            objections=objections
+            objections=objections,
         )
 
         # Award XP based on the saved score (idempotent per session_id)
@@ -145,9 +144,7 @@ class ScoringEngine:
         return score_response
 
     async def _analyze_session_audio(
-        self,
-        session_id: str,
-        duration_seconds: Optional[int] = None
+        self, session_id: str, duration_seconds: Optional[int] = None
     ) -> Optional[Dict[str, Any]]:
         """
         Analyze audio for a session if available.
@@ -174,14 +171,11 @@ class ScoringEngine:
 
         # Run audio analysis
         return self.audio_analyzer.analyze_audio(
-            audio_data=audio_data,
-            duration_seconds=duration_seconds
+            audio_data=audio_data, duration_seconds=duration_seconds
         )
 
     def _combine_scores(
-        self,
-        transcript_analysis: Dict[str, Any],
-        audio_analysis: Optional[Dict[str, Any]]
+        self, transcript_analysis: Dict[str, Any], audio_analysis: Optional[Dict[str, Any]]
     ) -> Dict[str, int]:
         """
         Combine transcript and audio scores into final scores.
@@ -202,31 +196,30 @@ class ScoringEngine:
         Returns:
             Combined score breakdown
         """
-        transcript_scores = transcript_analysis.get('scores', {})
+        transcript_scores = transcript_analysis.get("scores", {})
 
         # If no audio analysis, return transcript scores directly
-        if not audio_analysis or audio_analysis.get('analysis_error'):
+        if not audio_analysis or audio_analysis.get("analysis_error"):
             return transcript_scores
 
-        audio_scores = audio_analysis.get('scores', {})
+        audio_scores = audio_analysis.get("scores", {})
 
         # Combine tonality: prioritize audio (actual voice) over transcript inference
         tonality = int(
-            audio_scores.get('vocal_confidence', 70) * 0.7 +
-            transcript_scores.get('tonality', 70) * 0.3
+            audio_scores.get("vocal_confidence", 70) * 0.7
+            + transcript_scores.get("tonality", 70) * 0.3
         )
 
         # Combine pacing: prioritize audio (actual pace) over transcript inference
         pacing = int(
-            audio_scores.get('speaking_pace', 70) * 0.7 +
-            transcript_scores.get('pacing', 70) * 0.3
+            audio_scores.get("speaking_pace", 70) * 0.7 + transcript_scores.get("pacing", 70) * 0.3
         )
 
         # Objection handling: purely content-based from transcript
-        objection_handling = transcript_scores.get('objection_handling', 70)
+        objection_handling = transcript_scores.get("objection_handling", 70)
 
         # Talk/listen ratio: purely content-based from transcript
-        talk_listen_ratio = transcript_scores.get('talk_listen_ratio', 70)
+        talk_listen_ratio = transcript_scores.get("talk_listen_ratio", 70)
 
         # Calculate overall with weights
         # - Tonality & confidence: 25%
@@ -234,22 +227,22 @@ class ScoringEngine:
         # - Objection handling: 30%
         # - Talk/listen ratio: 15%
         # - Filler words (from audio): 10%
-        filler_score = audio_scores.get('filler_words', 70)
+        filler_score = audio_scores.get("filler_words", 70)
 
         overall = int(
-            tonality * 0.25 +
-            pacing * 0.20 +
-            objection_handling * 0.30 +
-            talk_listen_ratio * 0.15 +
-            filler_score * 0.10
+            tonality * 0.25
+            + pacing * 0.20
+            + objection_handling * 0.30
+            + talk_listen_ratio * 0.15
+            + filler_score * 0.10
         )
 
         return {
-            'tonality': tonality,
-            'pacing': pacing,
-            'objection_handling': objection_handling,
-            'talk_listen_ratio': talk_listen_ratio,
-            'overall': overall
+            "tonality": tonality,
+            "pacing": pacing,
+            "objection_handling": objection_handling,
+            "talk_listen_ratio": talk_listen_ratio,
+            "overall": overall,
         }
 
     async def get_session_scores(self, session_id: str) -> Optional[SessionScoreResponse]:

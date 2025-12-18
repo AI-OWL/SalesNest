@@ -1,12 +1,12 @@
 """
 SalesNest FastAPI Application Entry Point
 """
+
 import logging
 
 # Configure logging FIRST
 logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 # Set our app modules to INFO level
 logging.getLogger("app").setLevel(logging.INFO)
@@ -16,24 +16,25 @@ logger = logging.getLogger(__name__)
 
 # IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
 from app.utils.httpx_compat import ensure_proxy_keyword_support
+
 ensure_proxy_keyword_support()
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.features.auth import routes as auth_routes
-from app.features.personas import routes as persona_routes
-from app.features.training import routes as training_routes
-from app.features.scoring import routes as scoring_routes
-from app.features.intelligence import routes as intelligence_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
-from app.features.heatmap import routes as heatmap_routes
 from app.features.health import routes as health_routes
+from app.features.heatmap import routes as heatmap_routes
+from app.features.intelligence import routes as intelligence_routes
+from app.features.personas import routes as persona_routes
+from app.features.scoring import routes as scoring_routes
+from app.features.training import routes as training_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -69,6 +70,7 @@ app.add_middleware(
     max_age=600,
 )
 
+
 # Global exception handlers to ensure CORS headers are always sent
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
@@ -81,13 +83,15 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "*",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
+
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     """Ensure CORS headers are sent even on unhandled exceptions"""
     import traceback
+
     logger.error(f"Unhandled exception: {exc}\n{traceback.format_exc()}")
     return JSONResponse(
         status_code=500,
@@ -97,8 +101,9 @@ async def general_exception_handler(request: Request, exc: Exception):
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "*",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
+
 
 # Health check
 @app.get("/")

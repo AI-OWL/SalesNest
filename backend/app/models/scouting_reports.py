@@ -1,11 +1,13 @@
 """
 Scouting Report Model - Maps to scouting_reports table for AI-generated lead intelligence
 """
-from sqlalchemy import Column, String, DateTime, Integer, ForeignKey, Text, DECIMAL, ARRAY
-from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import relationship
-from datetime import datetime
+
 import uuid
+from datetime import datetime
+
+from sqlalchemy import ARRAY, DECIMAL, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import relationship
 
 from . import Base
 
@@ -14,7 +16,9 @@ class ScoutingReport(Base):
     __tablename__ = "scouting_reports"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, unique=True)
+    lead_id = Column(
+        UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
 
     # Structured research data (JSONB for flexibility)
     professional_background = Column(JSONB, nullable=True, default=dict)
@@ -37,7 +41,9 @@ class ScoutingReport(Base):
 
     # Timestamps
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
     expires_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships

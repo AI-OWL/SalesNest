@@ -1,11 +1,13 @@
 """
 Profile Model - Maps to profiles table
 """
-from sqlalchemy import Column, String, DateTime, ForeignKey
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
-from datetime import datetime
-import uuid
 
 from . import Base
 
@@ -20,14 +22,28 @@ class Profile(Base):
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     role = Column(String, nullable=False, default="rep")  # rep, manager, admin
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
     # Relationships
     organization = relationship("Organization", back_populates="profiles")
     training_sessions = relationship("TrainingSession", back_populates="user")
     leads = relationship("Lead", back_populates="user")
-    gamification = relationship("UserGamification", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    gamification = relationship(
+        "UserGamification", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
     skill_scores = relationship("SkillScore", back_populates="rep", cascade="all, delete-orphan")
     ai_analyses = relationship("AIAnalysis", back_populates="rep", cascade="all, delete-orphan")
-    manager_feedbacks_received = relationship("ManagerFeedback", foreign_keys="ManagerFeedback.rep_id", back_populates="rep", cascade="all, delete-orphan")
-    manager_feedbacks_given = relationship("ManagerFeedback", foreign_keys="ManagerFeedback.manager_id", back_populates="manager", cascade="all, delete-orphan")
+    manager_feedbacks_received = relationship(
+        "ManagerFeedback",
+        foreign_keys="ManagerFeedback.rep_id",
+        back_populates="rep",
+        cascade="all, delete-orphan",
+    )
+    manager_feedbacks_given = relationship(
+        "ManagerFeedback",
+        foreign_keys="ManagerFeedback.manager_id",
+        back_populates="manager",
+        cascade="all, delete-orphan",
+    )

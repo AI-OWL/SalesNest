@@ -4,8 +4,10 @@ Transcript Analyzer
 Uses OpenAI to analyze sales conversation transcripts and generate performance scores.
 Evaluates: tonality, pacing, objection handling, talk/listen ratio.
 """
+
 import json
-from typing import Dict, List, Any
+from typing import Any, Dict, List
+
 from openai import OpenAI
 
 
@@ -98,10 +100,7 @@ Respond in JSON format only:
         self.client = OpenAI(api_key=api_key)
 
     def analyze_transcript(
-        self,
-        transcript: List[Dict[str, Any]],
-        persona_name: str,
-        persona_disc_type: str
+        self, transcript: List[Dict[str, Any]], persona_name: str, persona_disc_type: str
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.
@@ -138,17 +137,17 @@ Analyze this sales conversation and provide scores."""
                 model="gpt-5-mini-2025-08-07",
                 messages=[
                     {"role": "system", "content": self.SCORING_PROMPT},
-                    {"role": "user", "content": analysis_prompt}
+                    {"role": "user", "content": analysis_prompt},
                 ],
                 temperature=0.3,  # Lower temperature for consistent scoring
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             # Parse response
             result = json.loads(response.choices[0].message.content)
 
             # Add basic metrics
-            result['metrics'] = basic_metrics
+            result["metrics"] = basic_metrics
 
             return result
 
@@ -170,8 +169,8 @@ Analyze this sales conversation and provide scores."""
         lines = []
 
         for entry in transcript:
-            role = entry.get('role', 'unknown')
-            content = entry.get('content', '')
+            role = entry.get("role", "unknown")
+            content = entry.get("content", "")
 
             # Clean up role names
             speaker = "Sales Rep" if role == "user" else "Buyer"
@@ -195,20 +194,20 @@ Analyze this sales conversation and provide scores."""
         turn_count = len(transcript)
 
         for entry in transcript:
-            role = entry.get('role', '')
-            content = entry.get('content', '')
+            role = entry.get("role", "")
+            content = entry.get("content", "")
             word_count = len(content.split())
 
-            if role == 'user':
+            if role == "user":
                 user_words += word_count
-            elif role == 'assistant':
+            elif role == "assistant":
                 ai_words += word_count
 
         return {
-            'user_word_count': user_words,
-            'ai_word_count': ai_words,
-            'turn_count': turn_count,
-            'total_words': user_words + ai_words,
+            "user_word_count": user_words,
+            "ai_word_count": ai_words,
+            "turn_count": turn_count,
+            "total_words": user_words + ai_words,
         }
 
     def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
@@ -222,9 +221,9 @@ Analyze this sales conversation and provide scores."""
             Dict with estimated scores
         """
         # Simple heuristic-based scoring
-        total_words = basic_metrics['total_words']
-        user_words = basic_metrics['user_word_count']
-        ai_words = basic_metrics['ai_word_count']
+        total_words = basic_metrics["total_words"]
+        user_words = basic_metrics["user_word_count"]
+        ai_words = basic_metrics["ai_word_count"]
 
         # Talk/listen ratio score (ideal is 40/60)
         user_ratio = (user_words / total_words * 100) if total_words > 0 else 50
@@ -235,24 +234,26 @@ Analyze this sales conversation and provide scores."""
         engagement_score = min(100, (total_words / 10))  # More words = more engaged
 
         return {
-            'scores': {
-                'tonality': int(engagement_score * 0.9),
-                'pacing': int(engagement_score * 0.85),
-                'objection_handling': 70,  # Default neutral score
-                'talk_listen_ratio': int(ratio_score),
-                'overall': int((engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4)
+            "scores": {
+                "tonality": int(engagement_score * 0.9),
+                "pacing": int(engagement_score * 0.85),
+                "objection_handling": 70,  # Default neutral score
+                "talk_listen_ratio": int(ratio_score),
+                "overall": int(
+                    (engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4
+                ),
             },
-            'strengths': [
-                'Completed the training session',
-                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges'
+            "strengths": [
+                "Completed the training session",
+                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges',
             ],
-            'improvements': [
-                'Practice more to improve scores',
-                'Focus on specific objection handling techniques'
+            "improvements": [
+                "Practice more to improve scores",
+                "Focus on specific objection handling techniques",
             ],
-            'next_steps': [
-                'Review transcript and identify improvement areas',
-                'Try another session with a different persona type'
+            "next_steps": [
+                "Review transcript and identify improvement areas",
+                "Try another session with a different persona type",
             ],
-            'metrics': basic_metrics
+            "metrics": basic_metrics,
         }

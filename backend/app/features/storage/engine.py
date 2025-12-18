@@ -3,10 +3,11 @@ Storage Engine
 
 Business logic for file storage operations.
 """
+
+import io
 import struct
 import wave
-import io
-from typing import Optional, List
+from typing import List, Optional
 
 from .data import StorageData
 
@@ -27,11 +28,7 @@ class StorageEngine:
         """Initialize storage engine."""
         self.data = StorageData()
 
-    def save_session_audio(
-        self,
-        session_id: str,
-        audio_chunks: List[bytes]
-    ) -> Optional[str]:
+    def save_session_audio(self, session_id: str, audio_chunks: List[bytes]) -> Optional[str]:
         """
         Combine audio chunks and save as WAV file.
 

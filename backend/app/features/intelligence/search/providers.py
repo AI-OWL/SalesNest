@@ -6,9 +6,11 @@ Supports:
 - Brave Search - Fallback
 - ZenSERP - Legacy fallback
 """
+
 import logging
 from abc import ABC, abstractmethod
 from typing import List, Optional
+
 import httpx
 from pydantic import BaseModel
 
@@ -21,8 +23,10 @@ logger = logging.getLogger(__name__)
 # Models
 # ============================================================================
 
+
 class SearchResult(BaseModel):
     """A single search result"""
+
     position: Optional[int] = None
     title: str
     url: str
@@ -34,6 +38,7 @@ class SearchResult(BaseModel):
 
 class SearchProviderError(Exception):
     """Exception raised when a search provider encounters an error"""
+
     def __init__(self, provider: str, message: str, status_code: Optional[int] = None):
         self.provider = provider
         self.message = message
@@ -44,6 +49,7 @@ class SearchProviderError(Exception):
 # ============================================================================
 # Abstract Base
 # ============================================================================
+
 
 class SearchProvider(ABC):
     """Abstract base class for search providers"""
@@ -69,13 +75,14 @@ class SearchProvider(ABC):
 # Serper.dev Provider (Primary)
 # ============================================================================
 
+
 class SerperProvider(SearchProvider):
     """Serper.dev API provider for Google search results - Primary provider"""
 
     BASE_URL = "https://google.serper.dev/search"
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or getattr(settings, 'SERPER_API_KEY', None)
+        self.api_key = api_key or getattr(settings, "SERPER_API_KEY", None)
 
     @property
     def name(self) -> str:
@@ -99,24 +106,28 @@ class SerperProvider(SearchProvider):
                     headers={
                         "X-API-KEY": self.api_key,
                         "Content-Type": "application/json",
-                    }
+                    },
                 )
 
                 if response.status_code != 200:
                     logger.error(f"Serper API error: {response.status_code}")
-                    raise SearchProviderError(self.name, f"API returned {response.status_code}", response.status_code)
+                    raise SearchProviderError(
+                        self.name, f"API returned {response.status_code}", response.status_code
+                    )
 
                 data = response.json()
                 organic = data.get("organic", [])
 
                 results = []
                 for idx, item in enumerate(organic[:max_results]):
-                    results.append(SearchResult(
-                        position=item.get("position") or (idx + 1),
-                        title=item.get("title") or "",
-                        url=item.get("link") or "",
-                        snippet=item.get("snippet") or "",
-                    ))
+                    results.append(
+                        SearchResult(
+                            position=item.get("position") or (idx + 1),
+                            title=item.get("title") or "",
+                            url=item.get("link") or "",
+                            snippet=item.get("snippet") or "",
+                        )
+                    )
 
                 logger.info(f"Serper: {len(results)} results for '{query[:50]}...'")
                 return results
@@ -134,13 +145,14 @@ class SerperProvider(SearchProvider):
 # ZenSERP Provider (Legacy)
 # ============================================================================
 
+
 class ZenSerpProvider(SearchProvider):
     """ZenSERP API provider for Google search results"""
 
     BASE_URL = "https://app.zenserp.com/api/v2/search"
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or getattr(settings, 'ZENSERP_API_KEY', None)
+        self.api_key = api_key or getattr(settings, "ZENSERP_API_KEY", None)
 
     @property
     def name(self) -> str:
@@ -161,24 +173,28 @@ class ZenSerpProvider(SearchProvider):
                         "apikey": self.api_key,
                         "q": query,
                         "num": str(min(max_results, 100)),
-                    }
+                    },
                 )
 
                 if response.status_code != 200:
                     logger.error(f"ZenSERP API error: {response.status_code}")
-                    raise SearchProviderError(self.name, f"API returned {response.status_code}", response.status_code)
+                    raise SearchProviderError(
+                        self.name, f"API returned {response.status_code}", response.status_code
+                    )
 
                 data = response.json()
                 organic = data.get("organic", [])
 
                 results = []
                 for idx, item in enumerate(organic[:max_results]):
-                    results.append(SearchResult(
-                        position=item.get("position") or item.get("rank") or (idx + 1),
-                        title=item.get("title") or "",
-                        url=item.get("url") or "",
-                        snippet=item.get("description") or "",
-                    ))
+                    results.append(
+                        SearchResult(
+                            position=item.get("position") or item.get("rank") or (idx + 1),
+                            title=item.get("title") or "",
+                            url=item.get("url") or "",
+                            snippet=item.get("description") or "",
+                        )
+                    )
 
                 logger.info(f"ZenSERP: {len(results)} results for '{query[:50]}...'")
                 return results
@@ -196,6 +212,7 @@ class ZenSerpProvider(SearchProvider):
 # Brave Search Provider
 # ============================================================================
 
+
 class BraveSearchProvider(SearchProvider):
     """Brave Search API provider"""
 
@@ -203,7 +220,7 @@ class BraveSearchProvider(SearchProvider):
     USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or getattr(settings, 'BRAVE_API_KEY', None)
+        self.api_key = api_key or getattr(settings, "BRAVE_API_KEY", None)
 
     @property
     def name(self) -> str:
@@ -230,24 +247,28 @@ class BraveSearchProvider(SearchProvider):
                         "X-Subscription-Token": self.api_key,
                         "User-Agent": self.USER_AGENT,
                         "Accept": "application/json",
-                    }
+                    },
                 )
 
                 if response.status_code != 200:
                     logger.error(f"Brave API error: {response.status_code}")
-                    raise SearchProviderError(self.name, f"API returned {response.status_code}", response.status_code)
+                    raise SearchProviderError(
+                        self.name, f"API returned {response.status_code}", response.status_code
+                    )
 
                 data = response.json()
                 web_results = data.get("web", {}).get("results", [])
 
                 results = []
                 for idx, item in enumerate(web_results[:max_results]):
-                    results.append(SearchResult(
-                        position=item.get("rank") or (idx + 1),
-                        title=item.get("title") or "",
-                        url=item.get("url") or "",
-                        snippet=item.get("description") or "",
-                    ))
+                    results.append(
+                        SearchResult(
+                            position=item.get("rank") or (idx + 1),
+                            title=item.get("title") or "",
+                            url=item.get("url") or "",
+                            snippet=item.get("description") or "",
+                        )
+                    )
 
                 logger.info(f"Brave: {len(results)} results for '{query[:50]}...'")
                 return results
@@ -265,6 +286,7 @@ class BraveSearchProvider(SearchProvider):
 # Search Service (Unified Interface)
 # ============================================================================
 
+
 class SearchService:
     """
     Unified search service with automatic fallback.
@@ -280,7 +302,9 @@ class SearchService:
         fallbacks: Optional[List[SearchProvider]] = None,
     ):
         self.primary = primary or SerperProvider()
-        self.fallbacks = fallbacks if fallbacks is not None else [BraveSearchProvider(), ZenSerpProvider()]
+        self.fallbacks = (
+            fallbacks if fallbacks is not None else [BraveSearchProvider(), ZenSerpProvider()]
+        )
 
         # Build provider chain
         self._chain: List[SearchProvider] = []

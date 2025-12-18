@@ -2,6 +2,7 @@
 Compatibility helpers for httpx versions that don't yet accept the newer
 `proxy=` keyword Supabase expects.
 """
+
 from __future__ import annotations
 
 import inspect
@@ -23,7 +24,7 @@ def ensure_proxy_keyword_support() -> None:
     """
     # Import httpx module explicitly to avoid scoping issues
     import httpx as httpx_module
-    
+
     # Check if httpx already supports proxy parameter
     try:
         client_init = inspect.signature(httpx_module.Client.__init__)
@@ -36,11 +37,12 @@ def ensure_proxy_keyword_support() -> None:
     # Store original classes
     _original_client = httpx_module.Client
     _original_async_client = httpx_module.AsyncClient
-    
+
     # SyncClient might be an alias for Client or in _client module
     try:
         import httpx._client as httpx_client_module
-        _original_sync_client = getattr(httpx_client_module, 'SyncClient', _original_client)
+
+        _original_sync_client = getattr(httpx_client_module, "SyncClient", _original_client)
     except (ImportError, AttributeError):
         _original_sync_client = _original_client
 
@@ -78,19 +80,20 @@ def ensure_proxy_keyword_support() -> None:
     # Apply patches to httpx module
     httpx_module.Client = ProxyCompatibleClient  # type: ignore[assignment]
     httpx_module.AsyncClient = ProxyCompatibleAsyncClient  # type: ignore[attr-defined]
-    
+
     # Patch SyncClient if it exists, otherwise create alias
-    if hasattr(httpx_module, 'SyncClient'):
+    if hasattr(httpx_module, "SyncClient"):
         httpx_module.SyncClient = ProxyCompatibleSyncClient  # type: ignore[attr-defined]
     else:
         # Create SyncClient as alias to Client if it doesn't exist
         httpx_module.SyncClient = ProxyCompatibleSyncClient  # type: ignore[attr-defined]
-    
+
     # Also patch the classes in case they're imported directly from _client
     try:
         import httpx._client as httpx_client_module
+
         httpx_client_module.Client = ProxyCompatibleClient  # type: ignore[assignment]
-        if hasattr(httpx_client_module, 'SyncClient'):
+        if hasattr(httpx_client_module, "SyncClient"):
             httpx_client_module.SyncClient = ProxyCompatibleSyncClient  # type: ignore[assignment]
         httpx_client_module.AsyncClient = ProxyCompatibleAsyncClient  # type: ignore[assignment]
     except (ImportError, AttributeError):

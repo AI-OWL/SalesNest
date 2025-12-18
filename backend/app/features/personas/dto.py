@@ -1,13 +1,16 @@
 """
 Personas Data Transfer Objects (DTOs)
 """
-from pydantic import BaseModel, Field, UUID4
-from typing import Optional, List
+
 from datetime import datetime
+from typing import List, Optional
+
+from pydantic import UUID4, BaseModel, Field
 
 
 class PersonaCreate(BaseModel):
     """Schema for creating a new persona"""
+
     name: str = Field(..., min_length=1, max_length=200)
     industry: str = Field(..., min_length=1)
     disc_type: str = Field(..., pattern="^[DISC]$")
@@ -22,6 +25,7 @@ class PersonaCreate(BaseModel):
 
 class PersonaResponse(BaseModel):
     """Schema for persona response"""
+
     id: UUID4
     name: str
     industry: str
@@ -42,6 +46,7 @@ class PersonaResponse(BaseModel):
 
 class PersonaUpdate(BaseModel):
     """Schema for updating a persona"""
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     industry: Optional[str] = None
     disc_type: Optional[str] = Field(None, pattern="^[DISC]$")
@@ -56,29 +61,43 @@ class PersonaUpdate(BaseModel):
 
 class PersonaResearchRequest(BaseModel):
     """Schema for persona research request"""
-    name: str = Field(..., min_length=1, max_length=200, description="Full name of the person to research")
+
+    name: str = Field(
+        ..., min_length=1, max_length=200, description="Full name of the person to research"
+    )
 
 
 class PublicProfile(BaseModel):
     """Schema for public profile information"""
+
     type: str = Field(..., description="Type of profile (e.g., LinkedIn, GitHub, Twitter)")
     url: str = Field(..., description="URL of the profile")
 
 
 class PersonaResearchResponse(BaseModel):
     """Schema for persona research response from web scraping"""
+
     full_name: str = Field(default="", description="Full name of the person")
     headline_or_title: str = Field(default="", description="Current headline or job title")
-    current_roles: List[str] = Field(default_factory=list, description="List of current roles/positions")
+    current_roles: List[str] = Field(
+        default_factory=list, description="List of current roles/positions"
+    )
     past_roles: List[str] = Field(default_factory=list, description="List of past roles/positions")
-    education: List[str] = Field(default_factory=list, description="List of educational institutions/degrees")
+    education: List[str] = Field(
+        default_factory=list, description="List of educational institutions/degrees"
+    )
     skills: List[str] = Field(default_factory=list, description="List of skills")
-    notable_public_projects: List[str] = Field(default_factory=list, description="List of notable public projects")
-    public_profiles: List[PublicProfile] = Field(default_factory=list, description="List of public profile URLs")
+    notable_public_projects: List[str] = Field(
+        default_factory=list, description="List of notable public projects"
+    )
+    public_profiles: List[PublicProfile] = Field(
+        default_factory=list, description="List of public profile URLs"
+    )
     disclaimer: str = Field(default="", description="Disclaimer about data source")
 
 
 class PersonaResearchErrorResponse(BaseModel):
     """Schema for persona research error response"""
+
     error: str = Field(..., description="Error code")
     message: str = Field(..., description="Error message")

@@ -45,5 +45,3 @@ async def db_connectivity_check():
                 "hint": "Check backend/.env DATABASE_URL points to Supabase Postgres (not localhost) and includes sslmode=require.",
             },
         )
-
-

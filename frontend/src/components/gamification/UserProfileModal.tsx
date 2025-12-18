@@ -94,7 +94,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <span>{userName}'s Profile</span>
+              <span>{userName}&apos;s Profile</span>
             </DialogTitle>
           </DialogHeader>
 
@@ -142,7 +142,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
                 Loading profile...
               </motion.p>
               <p className="text-sm text-muted-foreground">
-                Fetching {userName}'s achievements and stats
+                Fetching {userName}&apos;s achievements and stats
               </p>
             </motion.div>
 

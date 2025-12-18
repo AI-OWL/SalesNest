@@ -7,20 +7,26 @@ Orchestrates:
 - Scouting report generation
 - Progress streaming
 """
+
 import asyncio
 import logging
 from datetime import datetime
-from typing import AsyncGenerator, Dict, List, Optional, Any
+from typing import Any, AsyncGenerator, Dict, List, Optional
 from uuid import UUID
 
-from .dto import (
-    LeadCreate, LeadUpdate, LeadResponse, ScoutingReportResponse,
-    ResearchRequest, ResearchStatusResponse, ResearchProgressEvent,
-    EnrichmentStatus
-)
-from .data import IntelligenceData
-from .research import ResearchOrchestrator, KnowledgeBase
 from .cache import get_cache
+from .data import IntelligenceData
+from .dto import (
+    EnrichmentStatus,
+    LeadCreate,
+    LeadResponse,
+    LeadUpdate,
+    ResearchProgressEvent,
+    ResearchRequest,
+    ResearchStatusResponse,
+    ScoutingReportResponse,
+)
+from .research import KnowledgeBase, ResearchOrchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +68,7 @@ class IntelligenceEngine:
         return await self.data.get_lead(lead_id)
 
     async def list_leads(
-        self,
-        user_id: UUID,
-        page: int = 1,
-        per_page: int = 20,
-        status: Optional[str] = None
+        self, user_id: UUID, page: int = 1, per_page: int = 20, status: Optional[str] = None
     ) -> Dict[str, Any]:
         """List leads for a user with pagination"""
         return await self.data.list_leads(user_id, page, per_page, status)
@@ -84,9 +86,7 @@ class IntelligenceEngine:
     # =========================================================================
 
     async def start_research(
-        self,
-        lead_id: UUID,
-        request: ResearchRequest
+        self, lead_id: UUID, request: ResearchRequest
     ) -> AsyncGenerator[ResearchProgressEvent, None]:
         """
         Start research on a lead in the background, yielding progress events.
@@ -112,8 +112,7 @@ class IntelligenceEngine:
                 queue = _research_queues.get(lead_id_str)
                 if queue:
                     yield ResearchProgressEvent(
-                        event_type="reconnect",
-                        message="Reconnected to ongoing research"
+                        event_type="reconnect", message="Reconnected to ongoing research"
                     )
                     # Stream events from existing queue
                     async for event in self._stream_from_queue(queue):
@@ -123,10 +122,7 @@ class IntelligenceEngine:
         # Get lead
         lead = await self.data.get_lead(lead_id)
         if not lead:
-            yield ResearchProgressEvent(
-                event_type="error",
-                message=f"Lead {lead_id} not found"
-            )
+            yield ResearchProgressEvent(event_type="error", message=f"Lead {lead_id} not found")
             return
 
         # Create event queue for this research
@@ -134,9 +130,7 @@ class IntelligenceEngine:
         _research_queues[lead_id_str] = queue
 
         # Start background task
-        task = asyncio.create_task(
-            self._run_research_background(lead_id, lead, request, queue)
-        )
+        task = asyncio.create_task(self._run_research_background(lead_id, lead, request, queue))
         _background_research[lead_id_str] = task
 
         # Stream events from queue
@@ -144,8 +138,7 @@ class IntelligenceEngine:
             yield event
 
     async def _stream_from_queue(
-        self,
-        queue: asyncio.Queue
+        self, queue: asyncio.Queue
     ) -> AsyncGenerator[ResearchProgressEvent, None]:
         """Stream events from a queue until complete or error."""
         print("[ENGINE] _stream_from_queue started, waiting for events")
@@ -160,18 +153,11 @@ class IntelligenceEngine:
                     break
 
             except asyncio.TimeoutError:
-                yield ResearchProgressEvent(
-                    event_type="error",
-                    message="Research timed out"
-                )
+                yield ResearchProgressEvent(event_type="error", message="Research timed out")
                 break
 
     async def _run_research_background(
-        self,
-        lead_id: UUID,
-        lead: LeadResponse,
-        request: ResearchRequest,
-        queue: asyncio.Queue
+        self, lead_id: UUID, lead: LeadResponse, request: ResearchRequest, queue: asyncio.Queue
     ):
         """
         Run research in the background, pushing events to the queue.
@@ -185,10 +171,11 @@ class IntelligenceEngine:
         await self.data.update_lead_status(lead_id, EnrichmentStatus.IN_PROGRESS)
 
         print(f"[ENGINE] RESEARCH STARTING for {lead.full_name}")
-        await queue.put(ResearchProgressEvent(
-            event_type="start",
-            message=f"Starting research on {lead.full_name}"
-        ))
+        await queue.put(
+            ResearchProgressEvent(
+                event_type="start", message=f"Starting research on {lead.full_name}"
+            )
+        )
         print("[ENGINE] Start event put into queue")
 
         # Create orchestrator
@@ -204,15 +191,17 @@ class IntelligenceEngine:
                 name=lead.full_name,
                 company=lead.company_name,
                 email=lead.email,
-                linkedin_url=lead.linkedin_url
+                linkedin_url=lead.linkedin_url,
             ):
                 logger.info(f"=== Research event: {event.event_type} - {event.message} ===")
-                await queue.put(ResearchProgressEvent(
-                    event_type=event.event_type,
-                    agent_name=event.agent_name,
-                    message=event.message,
-                    data=event.data
-                ))
+                await queue.put(
+                    ResearchProgressEvent(
+                        event_type=event.event_type,
+                        agent_name=event.agent_name,
+                        message=event.message,
+                        data=event.data,
+                    )
+                )
 
             # Get report from orchestrator
             report_data = orchestrator.get_report()
@@ -228,32 +217,31 @@ class IntelligenceEngine:
 
             # Save scouting report
             await self.data.save_scouting_report(
-                lead_id=lead_id,
-                report_data=report_data,
-                duration_ms=duration_ms
+                lead_id=lead_id, report_data=report_data, duration_ms=duration_ms
             )
 
             # Update lead status
             await self.data.update_lead_status(lead_id, EnrichmentStatus.COMPLETED)
 
-            await queue.put(ResearchProgressEvent(
-                event_type="complete",
-                message="Research complete",
-                data={
-                    "duration_ms": duration_ms,
-                    "confidence": report_data.get("confidence_score", 0)
-                }
-            ))
+            await queue.put(
+                ResearchProgressEvent(
+                    event_type="complete",
+                    message="Research complete",
+                    data={
+                        "duration_ms": duration_ms,
+                        "confidence": report_data.get("confidence_score", 0),
+                    },
+                )
+            )
 
             logger.info(f"Research completed for lead {lead_id} in {duration_ms}ms")
 
         except Exception as e:
             logger.error(f"Research failed for lead {lead_id}: {e}", exc_info=True)
             await self.data.update_lead_status(lead_id, EnrichmentStatus.FAILED)
-            await queue.put(ResearchProgressEvent(
-                event_type="error",
-                message=f"Research failed: {str(e)}"
-            ))
+            await queue.put(
+                ResearchProgressEvent(event_type="error", message=f"Research failed: {str(e)}")
+            )
 
         finally:
             # Cleanup
@@ -268,9 +256,7 @@ class IntelligenceEngine:
         lead = await self.data.get_lead(lead_id)
         if not lead:
             return ResearchStatusResponse(
-                lead_id=lead_id,
-                status=EnrichmentStatus.FAILED,
-                progress_percent=0
+                lead_id=lead_id, status=EnrichmentStatus.FAILED, progress_percent=0
             )
 
         # Check if actively researching
@@ -278,7 +264,9 @@ class IntelligenceEngine:
         if orchestrator and orchestrator.plan:
             completed = sum(1 for a in orchestrator.plan.agents if a.status == "completed")
             total = len(orchestrator.plan.agents)
-            running = next((a.name for a in orchestrator.plan.agents if a.status == "running"), None)
+            running = next(
+                (a.name for a in orchestrator.plan.agents if a.status == "running"), None
+            )
 
             return ResearchStatusResponse(
                 lead_id=lead_id,
@@ -286,14 +274,14 @@ class IntelligenceEngine:
                 progress_percent=int((completed / total) * 100) if total > 0 else 0,
                 current_agent=running,
                 agents_completed=completed,
-                agents_total=total
+                agents_total=total,
             )
 
         # Return from database status
         return ResearchStatusResponse(
             lead_id=lead_id,
             status=EnrichmentStatus(lead.enrichment_status),
-            progress_percent=100 if lead.enrichment_status == "completed" else 0
+            progress_percent=100 if lead.enrichment_status == "completed" else 0,
         )
 
     # =========================================================================

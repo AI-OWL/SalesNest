@@ -3,30 +3,32 @@ CRM API Routes
 
 Endpoints for CRM connection management and sync operations.
 """
+
 import json
 import logging
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Depends, Request
-from fastapi.responses import StreamingResponse, RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse, StreamingResponse
 
-from app.features.auth.routes import get_current_user
 from app.config import settings
-from .engine import CRMEngine
+from app.features.auth.routes import get_current_user
+
 from .dto import (
-    CRMConnectionResponse,
-    CRMConnectionListResponse,
-    CRMProvidersResponse,
-    OAuthURLResponse,
-    OAuthCallbackRequest,
     APIKeyConnectRequest,
-    SyncStatusResponse,
-    SyncProgressEvent,
+    CRMConnectionListResponse,
+    CRMConnectionResponse,
+    CRMProvidersResponse,
     MessageResponse,
+    OAuthCallbackRequest,
+    OAuthURLResponse,
+    SyncProgressEvent,
+    SyncStatusResponse,
 )
+from .engine import CRMEngine
 from .providers import get_provider_ids
-from .providers.base import CRMAuthError, CRMProviderError, AuthType
+from .providers.base import AuthType, CRMAuthError, CRMProviderError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -51,25 +53,26 @@ def get_organization_id(user) -> UUID:
     In production, this should come from the user's session.
     """
     # Handle both dict and object (MockUser) types
-    if hasattr(user, 'organization_id'):
+    if hasattr(user, "organization_id"):
         org_id = user.organization_id
     elif isinstance(user, dict):
         org_id = user.get("organization_id")
     else:
-        org_id = getattr(user, 'organization_id', None)
+        org_id = getattr(user, "organization_id", None)
 
     if org_id:
         return UUID(org_id) if isinstance(org_id, str) else org_id
 
     # Fallback: use user ID as org ID (single-tenant mode)
     # In production, you'd want proper organization management
-    user_id = user.id if hasattr(user, 'id') else user.get("id")
+    user_id = user.id if hasattr(user, "id") else user.get("id")
     return UUID(user_id) if isinstance(user_id, str) else user_id
 
 
 # ============================================================================
 # PROVIDER DISCOVERY
 # ============================================================================
+
 
 @router.get("/providers", response_model=CRMProvidersResponse)
 async def list_providers(
@@ -87,6 +90,7 @@ async def list_providers(
 # ============================================================================
 # CONNECTION MANAGEMENT
 # ============================================================================
+
 
 @router.get("/connections", response_model=CRMConnectionListResponse)
 async def list_connections(
@@ -145,6 +149,7 @@ async def disconnect(
 # ============================================================================
 # OAUTH FLOW (HubSpot, Salesforce)
 # ============================================================================
+
 
 @router.get("/connections/{provider}/oauth/url", response_model=OAuthURLResponse)
 async def get_oauth_url(
@@ -208,6 +213,7 @@ async def oauth_callback(
 # API KEY CONNECTION (Follow Up Boss)
 # ============================================================================
 
+
 @router.post("/connections/{provider}/connect", response_model=CRMConnectionResponse)
 async def connect_with_api_key(
     provider: str,
@@ -226,9 +232,7 @@ async def connect_with_api_key(
     org_id = get_organization_id(user)
 
     try:
-        connection = await engine.connect_with_api_key(
-            org_id, provider, request_body.api_key
-        )
+        connection = await engine.connect_with_api_key(org_id, provider, request_body.api_key)
         return connection
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -237,6 +241,7 @@ async def connect_with_api_key(
 # ============================================================================
 # SYNC OPERATIONS
 # ============================================================================
+
 
 @router.get("/connections/{provider}/sync/status", response_model=SyncStatusResponse)
 async def get_sync_status(
@@ -270,7 +275,7 @@ async def sync_leads(
 
     engine = get_engine()
     org_id = get_organization_id(user)
-    raw_user_id = user.id if hasattr(user, 'id') else user.get("id")
+    raw_user_id = user.id if hasattr(user, "id") else user.get("id")
     user_id = UUID(raw_user_id) if isinstance(raw_user_id, str) else raw_user_id
 
     async def event_generator():

@@ -8,17 +8,20 @@ Major improvement over PeopleFinderAI's flat string array:
 - Automatic merging and deduplication
 - Export to scouting report format
 """
-from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
-from pydantic import BaseModel, Field
-from enum import Enum
+
 import logging
+from datetime import datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional, Set
+
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
 
 class KnowledgeCategory(str, Enum):
     """Categories for organizing knowledge"""
+
     PROFESSIONAL = "professional"
     EDUCATION = "education"
     SOCIAL = "social"
@@ -32,6 +35,7 @@ class KnowledgeCategory(str, Enum):
 
 class SourceType(str, Enum):
     """How information was obtained"""
+
     SEARCH = "search"
     WEBPAGE = "webpage"
     INFERENCE = "inference"
@@ -40,6 +44,7 @@ class SourceType(str, Enum):
 
 class KnowledgeEntry(BaseModel):
     """A single piece of knowledge about the lead"""
+
     category: KnowledgeCategory
     key: str
     value: Any
@@ -75,7 +80,9 @@ class KnowledgeBase:
 
     def add(self, entry: KnowledgeEntry) -> bool:
         """Add a knowledge entry, handling deduplication and confidence boosting"""
-        cat = KnowledgeCategory(entry.category) if isinstance(entry.category, str) else entry.category
+        cat = (
+            KnowledgeCategory(entry.category) if isinstance(entry.category, str) else entry.category
+        )
         existing = self._find_existing(cat, entry.key, entry.value)
 
         if existing:
@@ -111,7 +118,9 @@ class KnowledgeBase:
         )
         return self.add(entry)
 
-    def _find_existing(self, category: KnowledgeCategory, key: str, value: Any) -> Optional[KnowledgeEntry]:
+    def _find_existing(
+        self, category: KnowledgeCategory, key: str, value: Any
+    ) -> Optional[KnowledgeEntry]:
         """Find existing entry with same key and similar value"""
         for entry in self._entries[category]:
             if entry.key == key and self._values_match(entry.value, value):
@@ -167,6 +176,7 @@ class KnowledgeBase:
 
     def to_structured_report(self) -> Dict[str, Any]:
         """Convert to structured scouting report format"""
+
         def get_best(cat: str, key: str) -> Any:
             entry = self.get(cat, key)
             return entry.value if entry else None
@@ -183,7 +193,12 @@ class KnowledgeBase:
         def get_all_from_category(cat: str) -> List[Dict[str, Any]]:
             """Get all entries from a category as dicts"""
             return [
-                {"key": e.key, "value": e.value, "confidence": e.confidence, "source_url": e.source_url}
+                {
+                    "key": e.key,
+                    "value": e.value,
+                    "confidence": e.confidence,
+                    "source_url": e.source_url,
+                }
                 for e in self._entries[KnowledgeCategory(cat)]
             ]
 
@@ -199,30 +214,32 @@ class KnowledgeBase:
 
         # Gather skills from multiple possible keys
         skills = (
-            get_all_values("professional", "skill") +
-            get_all_values("professional", "skills") +
-            get_values_by_prefix("professional", "skill_")
+            get_all_values("professional", "skill")
+            + get_all_values("professional", "skills")
+            + get_values_by_prefix("professional", "skill_")
         )
 
         # Build career history from various role entries
         career_history = []
         for entry in self._entries[KnowledgeCategory.PROFESSIONAL]:
-            if entry.key in ("career_history", "past_roles", "past_role", "job_title", "job_titles"):
+            if entry.key in (
+                "career_history",
+                "past_roles",
+                "past_role",
+                "job_title",
+                "job_titles",
+            ):
                 # If value is a dict, use it; if string, wrap it
                 if isinstance(entry.value, dict):
                     career_history.append(entry.value)
                 elif isinstance(entry.value, str):
-                    career_history.append({
-                        "title": entry.value,
-                        "company": None,
-                        "source_url": entry.source_url
-                    })
+                    career_history.append(
+                        {"title": entry.value, "company": None, "source_url": entry.source_url}
+                    )
             elif entry.key.startswith("role_") or entry.key.startswith("position_"):
-                career_history.append({
-                    "title": entry.value,
-                    "company": None,
-                    "source_url": entry.source_url
-                })
+                career_history.append(
+                    {"title": entry.value, "company": None, "source_url": entry.source_url}
+                )
 
         # Build education from education category
         education = []
@@ -230,73 +247,85 @@ class KnowledgeBase:
             if isinstance(entry.value, dict):
                 education.append(entry.value)
             elif isinstance(entry.value, str):
-                education.append({
-                    "school": entry.value if "university" in entry.value.lower() or "college" in entry.value.lower() else None,
-                    "degree": entry.value if "degree" in entry.key.lower() else None,
-                    "field": entry.value if "field" in entry.key.lower() or "major" in entry.key.lower() else None,
-                    "description": entry.value,
-                    "source_url": entry.source_url
-                })
+                education.append(
+                    {
+                        "school": (
+                            entry.value
+                            if "university" in entry.value.lower()
+                            or "college" in entry.value.lower()
+                            else None
+                        ),
+                        "degree": entry.value if "degree" in entry.key.lower() else None,
+                        "field": (
+                            entry.value
+                            if "field" in entry.key.lower() or "major" in entry.key.lower()
+                            else None
+                        ),
+                        "description": entry.value,
+                        "source_url": entry.source_url,
+                    }
+                )
 
         # Professional background
         professional = {
-            "current_role": get_best("professional", "current_role") or get_best("professional", "headline"),
-            "current_company": get_best("professional", "current_company") or get_best("company", "name"),
-            "years_experience": get_best("professional", "years_experience") or get_best("professional", "years_at_company"),
+            "current_role": get_best("professional", "current_role")
+            or get_best("professional", "headline"),
+            "current_company": get_best("professional", "current_company")
+            or get_best("company", "name"),
+            "years_experience": get_best("professional", "years_experience")
+            or get_best("professional", "years_at_company"),
             "skills": list(set(skills)),  # Dedupe
             "career_history": career_history,
             "education": education,
-            "certifications": get_all_values("professional", "certification") + get_values_by_prefix("professional", "cert_"),
+            "certifications": get_all_values("professional", "certification")
+            + get_values_by_prefix("professional", "cert_"),
             "confidence": 0.0,  # Will be calculated
         }
 
         # Personality profile - check multiple key variations
         disc_entry = (
-            self.get("personality", "disc_type") or
-            self.get("personality", "disc_assessment") or
-            self.get("personality", "predicted_disc_type")
+            self.get("personality", "disc_type")
+            or self.get("personality", "disc_assessment")
+            or self.get("personality", "predicted_disc_type")
         )
         disc_value = disc_entry.value if disc_entry else None
         disc_confidence = disc_entry.confidence if disc_entry else 0.0
 
         # Gather communication tips
-        comm_tips = (
-            get_values_by_prefix("personality", "communication_tip") +
-            get_all_values("personality", "communication_tips")
+        comm_tips = get_values_by_prefix("personality", "communication_tip") + get_all_values(
+            "personality", "communication_tips"
         )
 
         # Gather ice breakers
         ice_breakers = (
-            get_values_by_prefix("personality", "ice_breaker") +
-            get_all_values("personality", "ice_breakers") +
-            get_all_values("personality", "conversation_starter")
+            get_values_by_prefix("personality", "ice_breaker")
+            + get_all_values("personality", "ice_breakers")
+            + get_all_values("personality", "conversation_starter")
         )
 
         # Gather interests from multiple sources
         interests = (
-            get_all_values("interests", "interest") +
-            get_all_values("personality", "interests") +
-            get_values_by_prefix("interests", "hobby")
+            get_all_values("interests", "interest")
+            + get_all_values("personality", "interests")
+            + get_values_by_prefix("interests", "hobby")
         )
 
         # Gather values
-        values = (
-            get_all_values("personality", "value") +
-            get_all_values("personality", "values")
-        )
+        values = get_all_values("personality", "value") + get_all_values("personality", "values")
 
         # Gather evidence for personality assessment
         evidence = (
-            get_all_values("personality", "evidence") +
-            get_all_values("personality", "disc_evidence") +
-            get_values_by_prefix("personality", "evidence_")
+            get_all_values("personality", "evidence")
+            + get_all_values("personality", "disc_evidence")
+            + get_values_by_prefix("personality", "evidence_")
         )
 
         personality = {
             "predicted_disc_type": disc_value,
             "disc_confidence": disc_confidence,
             "communication_style": get_best("personality", "communication_style"),
-            "decision_making_style": get_best("personality", "decision_making_style") or get_best("personality", "decision_style"),
+            "decision_making_style": get_best("personality", "decision_making_style")
+            or get_best("personality", "decision_style"),
             "values": list(set(values)),
             "interests": list(set(interests)),
             "evidence": evidence,
@@ -354,7 +383,9 @@ class KnowledgeBase:
 
         # Calculate confidence
         all_entries = self.all_entries()
-        avg_confidence = sum(e.confidence for e in all_entries) / len(all_entries) if all_entries else 0
+        avg_confidence = (
+            sum(e.confidence for e in all_entries) / len(all_entries) if all_entries else 0
+        )
 
         # Also check for explicit report confidence
         report_conf = self.get("personality", "report_confidence")

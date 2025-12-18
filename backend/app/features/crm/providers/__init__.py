@@ -3,13 +3,13 @@ CRM Provider Registry
 
 Factory pattern for creating provider instances.
 """
-from typing import Dict, Type, Optional, List
+
+from typing import Dict, List, Optional, Type
 
 from .base import CRMProvider, CRMProviderInfo
+from .followupboss import FollowUpBossProvider
 from .hubspot import HubSpotProvider
 from .salesforce import SalesforceProvider
-from .followupboss import FollowUpBossProvider
-
 
 # Provider registry mapping provider IDs to classes
 _PROVIDERS: Dict[str, Type[CRMProvider]] = {
@@ -45,13 +45,15 @@ def list_providers() -> List[CRMProviderInfo]:
     providers = []
     for provider_id, provider_class in _PROVIDERS.items():
         instance = provider_class()
-        providers.append(CRMProviderInfo(
-            id=provider_id,
-            name=instance.name,
-            auth_type=instance.auth_type,
-            description=instance.description,
-            logo_url=instance.logo_url,
-        ))
+        providers.append(
+            CRMProviderInfo(
+                id=provider_id,
+                name=instance.name,
+                auth_type=instance.auth_type,
+                description=instance.description,
+                logo_url=instance.logo_url,
+            )
+        )
     return providers
 
 

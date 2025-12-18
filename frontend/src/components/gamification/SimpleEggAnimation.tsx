@@ -55,8 +55,7 @@ export function SimpleEggAnimation({ isLoading, onComplete, className }: SimpleE
       <div className="relative">
         {/* Egg */}
         <AnimatePresence mode="wait">
-          {stage !== 'complete' && (
-            <motion.div
+          <motion.div
               key="egg"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ 
@@ -156,8 +155,7 @@ export function SimpleEggAnimation({ isLoading, onComplete, className }: SimpleE
                   </motion.div>
                 )}
               </div>
-            </motion.div>
-          )}
+          </motion.div>
         </AnimatePresence>
 
         {/* Loading text */}

@@ -4,6 +4,7 @@ Cache Service - In-memory caching for research results
 For local development: Uses in-memory dict with TTL
 For production: Could be extended to use Supabase/Redis
 """
+
 import hashlib
 import logging
 from datetime import datetime, timedelta
@@ -13,7 +14,7 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class CacheEntry:
@@ -114,6 +115,7 @@ class ResearchCache:
 
         # Fetch fresh data
         import asyncio
+
         if asyncio.iscoroutinefunction(fetch_fn):
             result = await fetch_fn()
         else:

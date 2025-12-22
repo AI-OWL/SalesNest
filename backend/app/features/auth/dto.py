@@ -26,3 +26,7 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: dict
+
+class UserDTO(BaseModel):
+    id: str
+    email: str

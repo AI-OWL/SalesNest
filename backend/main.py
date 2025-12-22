@@ -3,6 +3,8 @@ SalesNest FastAPI Application Entry Point
 """
 
 import logging
+import app.models
+
 
 # Configure logging FIRST
 logging.basicConfig(
@@ -35,6 +37,7 @@ from app.features.intelligence import routes as intelligence_routes
 from app.features.personas import routes as persona_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
+from app.features.onboarding import routes as onboarding_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -136,3 +139,4 @@ app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
+app.include_router(onboarding_routes.router,prefix="/api/onboarding",tags=["Onboarding"])

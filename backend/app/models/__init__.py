@@ -2,16 +2,14 @@
 Database Models - SQLAlchemy models mapping to Supabase tables
 """
 
-from sqlalchemy.ext.declarative import declarative_base
+from app.database import Base  # ✅ USE THE SINGLE BASE
 
-Base = declarative_base()
-
+# Import ALL models so SQLAlchemy registers tables
+from .organizations import Organization
+from .organization_onboarding import OrganizationOnboarding
 from .crm_connections import CRMConnection
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .leads import Lead
-
-# Import models after Base is defined
-from .organizations import Organization
 from .personas import Persona
 from .profiles import Profile
 from .research_cache import ResearchCache
@@ -21,9 +19,11 @@ from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
 from .training_sessions import TrainingSession
 
+
 __all__ = [
     "Base",
     "Organization",
+    "OrganizationOnboarding",
     "Profile",
     "Persona",
     "TrainingSession",

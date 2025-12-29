@@ -36,7 +36,24 @@ def complete_onboarding(
         completed_at=datetime.utcnow(),
     )
 
+    
+
     db.add(onboarding)
     db.commit()
 
     return organization
+
+def get_onboarding_status(
+    db: Session,
+    organization_id,
+) -> bool:
+    record = (
+        db.query(OrganizationOnboarding)
+        .filter(
+            OrganizationOnboarding.organization_id == organization_id,
+            OrganizationOnboarding.completed == True,
+        )
+        .first()
+    )
+
+    return record is not None

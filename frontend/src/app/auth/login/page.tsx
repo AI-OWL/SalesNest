@@ -59,7 +59,7 @@ export default function LoginPage() {
       setError(error.message || 'Failed to sign in');
       setLoading(false);
     } else {
-      router.push('/');
+      router.push('/onboarding');
     }
   };
 

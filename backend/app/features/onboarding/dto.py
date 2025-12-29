@@ -28,3 +28,7 @@ class OnboardingRequest(BaseModel):
 class OnboardingResponse(BaseModel):
     success: bool
     onboarding_completed: bool
+
+    
+class OnboardingStatusResponse(BaseModel):
+    completed: bool

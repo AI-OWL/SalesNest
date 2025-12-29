@@ -44,7 +44,7 @@ const INDUSTRIES = [
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading: authLoading, getToken } = useAuthStore();
+  const { user, loading: authLoading } = useAuthStore();
   const { profile, loading, error, fetchProfile, updatePreferences } = useProfileStore();
   
   const [saving, setSaving] = useState(false);
@@ -54,45 +54,12 @@ export default function ProfilePage() {
   // Local state for form
   const [formData, setFormData] = useState<ProfilePreferencesUpdate>({});
 
-  // Check if we're in mock mode
-  const isMockMode = process.env.NEXT_PUBLIC_PROFILE_MODE === 'mock' || 
-                     process.env.NEXT_PUBLIC_AUTH_MODE === 'local';
-
   useEffect(() => {
-    // Only redirect to login if not in mock mode
-    if (!isMockMode && !authLoading && !user) {
-      router.push('/login');
+    // Load profile on mount
+    if (!profile && !loading) {
+      fetchProfile();
     }
-  }, [user, authLoading, router, isMockMode]);
-
-  useEffect(() => {
-    const loadProfile = async () => {
-      // In mock mode, load immediately without waiting for token
-      if (isMockMode && !profile && !loading) {
-        try {
-          await fetchProfile('mock-token');
-        } catch (err) {
-          console.error('Error loading profile:', err);
-        }
-        return;
-      }
-      
-      // Real mode: wait for token
-      const token = await getToken();
-      if (token && !profile && !loading) {
-        try {
-          await fetchProfile(token);
-        } catch (err) {
-          console.error('Error loading profile:', err);
-        }
-      }
-    };
-    
-    // Load profile if we have a user OR if we're in mock mode
-    if ((user || isMockMode) && !profile && !loading) {
-      loadProfile();
-    }
-  }, [user, profile, loading, getToken, fetchProfile, isMockMode]);
+  }, [profile, loading, fetchProfile]);
 
   // Update error message when store error changes
   useEffect(() => {
@@ -123,13 +90,10 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setSaving(true);
     setSuccessMessage('');
+    setErrorMessage('');
     
     try {
-      const token = await getToken();
-      const authToken = token || (isMockMode ? 'mock-token' : null);
-      if (!authToken) throw new Error('Not authenticated');
-      
-      await updatePreferences(authToken, formData);
+      await updatePreferences(formData);
       setSuccessMessage('Profile updated successfully!');
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (error) {
@@ -236,11 +200,6 @@ export default function ProfilePage() {
                       <Badge variant={getRoleBadgeVariant(profile.role)} size="lg">
                         {profile.role.toUpperCase()}
                       </Badge>
-                      {isMockMode && (
-                        <Badge variant="warning" size="sm">
-                          Mock Mode
-                        </Badge>
-                      )}
                     </div>
                     <p className="text-muted-foreground mb-4">
                       {user?.email || 'user@example.com'}
@@ -298,12 +257,9 @@ export default function ProfilePage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={async () => {
+                      onClick={() => {
                         setErrorMessage('');
-                        const token = await getToken();
-                        if (token || isMockMode) {
-                          await fetchProfile(token || 'mock-token');
-                        }
+                        fetchProfile();
                       }}
                     >
                       Retry

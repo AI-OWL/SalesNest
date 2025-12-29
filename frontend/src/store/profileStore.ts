@@ -2,15 +2,10 @@
  * Profile Store
  *
  * Zustand store for managing user profile and preferences
- * Supports mock mode for development without backend connection
+ * Frontend-only implementation with no backend integration
  */
 
 import { create } from 'zustand';
-import { api } from '@/lib/api';
-
-// Check if we're in mock mode
-const isMockMode = process.env.NEXT_PUBLIC_PROFILE_MODE === 'mock' || 
-                   process.env.NEXT_PUBLIC_AUTH_MODE === 'local';
 
 // Mock profile data
 const mockProfile: Profile = {
@@ -76,8 +71,8 @@ interface ProfileState {
   error: string | null;
 
   // Actions
-  fetchProfile: (token: string) => Promise<void>;
-  updatePreferences: (token: string, preferences: ProfilePreferencesUpdate) => Promise<void>;
+  fetchProfile: () => Promise<void>;
+  updatePreferences: (preferences: ProfilePreferencesUpdate) => Promise<void>;
   clearError: () => void;
 }
 
@@ -86,124 +81,41 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   loading: false,
   error: null,
 
-  fetchProfile: async (token: string) => {
+  fetchProfile: async () => {
     set({ loading: true, error: null });
     
-    // Mock mode: return mock data immediately
-    if (isMockMode) {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 300));
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    // Initialize with mock data if profile doesn't exist
+    const currentProfile = get().profile;
+    if (!currentProfile) {
       set({ 
         profile: { ...mockProfile },
         loading: false 
       });
-      return;
-    }
-
-    // Real mode: fetch from API with timeout and fallback to mock on error
-    try {
-      // Add timeout to prevent hanging (5 seconds)
-      const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Request timeout - using mock data')), 5000)
-      );
-      
-      const apiCall = api.get<Profile>('/api/profiles/me');
-      const result = await Promise.race([apiCall, timeoutPromise]);
-      const { data, error } = result as any;
-      
-      if (error) {
-        // If API fails, fall back to mock mode
-        console.warn('API call failed, using mock data:', error);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        set({ 
-          profile: { ...mockProfile },
-          loading: false,
-          error: null // Clear error since we're using mock data
-        });
-        return;
-      }
-      if (data) {
-        set({ profile: data, loading: false });
-      }
-    } catch (err) {
-      // If API call fails completely or times out, fall back to mock mode
-      console.warn('API call failed or timed out, using mock data:', err);
-      await new Promise(resolve => setTimeout(resolve, 300));
-      set({ 
-        profile: { ...mockProfile },
-        loading: false,
-        error: null // Clear error since we're using mock data
-      });
+    } else {
+      set({ loading: false });
     }
   },
 
-  updatePreferences: async (token: string, preferences: ProfilePreferencesUpdate) => {
+  updatePreferences: async (preferences: ProfilePreferencesUpdate) => {
     set({ loading: true, error: null });
     
-    // Mock mode: update local state
-    if (isMockMode) {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const currentProfile = get().profile || mockProfile;
-      const updatedProfile: Profile = {
-        ...currentProfile,
-        ...preferences,
-        updated_at: new Date().toISOString(),
-      };
-      
-      set({ 
-        profile: updatedProfile,
-        loading: false 
-      });
-      return;
-    }
-
-    // Real mode: update via API with timeout and fallback to local update on error
-    try {
-      // Add timeout to prevent hanging (5 seconds)
-      const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Request timeout - updating local state')), 5000)
-      );
-      
-      const apiCall = api.patch<Profile>('/api/profiles/me', preferences);
-      const result = await Promise.race([apiCall, timeoutPromise]);
-      const { data, error } = result as any;
-      
-      if (error) {
-        // If API fails, update local state anyway (mock mode fallback)
-        console.warn('API update failed, updating local state:', error);
-        const currentProfile = get().profile || mockProfile;
-        const updatedProfile: Profile = {
-          ...currentProfile,
-          ...preferences,
-          updated_at: new Date().toISOString(),
-        };
-        set({ 
-          profile: updatedProfile,
-          loading: false,
-          error: null
-        });
-        return;
-      }
-      if (data) {
-        set({ profile: data, loading: false });
-      }
-    } catch (err) {
-      // If API call fails completely or times out, update local state anyway
-      console.warn('API update failed or timed out, updating local state:', err);
-      const currentProfile = get().profile || mockProfile;
-      const updatedProfile: Profile = {
-        ...currentProfile,
-        ...preferences,
-        updated_at: new Date().toISOString(),
-      };
-      set({ 
-        profile: updatedProfile,
-        loading: false,
-        error: null
-      });
-    }
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const currentProfile = get().profile || mockProfile;
+    const updatedProfile: Profile = {
+      ...currentProfile,
+      ...preferences,
+      updated_at: new Date().toISOString(),
+    };
+    
+    set({ 
+      profile: updatedProfile,
+      loading: false 
+    });
   },
 
   clearError: () => set({ error: null }),

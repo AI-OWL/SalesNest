@@ -261,21 +261,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
 signOut: async () => {
-  console.log('🔴 signOut function called');
+  console.log('signOut function called');
   
   // Immediately set loading to true to prevent rendering issues
   set({ loading: true });
   
   // Local mode: just clear state
   if (isLocalMode) {
-    console.log('📍 Local mode - clearing state');
+    console.log(' Local mode - clearing state');
     set({
       session: null,
       user: null,
       profile: null,
       loading: false,
     });
-    console.log('✅ Local mode sign out complete');
+    console.log(' Local mode sign out complete');
     
     // Redirect to login
     if (typeof window !== 'undefined') {
@@ -286,7 +286,7 @@ signOut: async () => {
 
   // Supabase mode: real signout
   try {
-    console.log('📍 Supabase mode - signing out');
+    console.log(' Supabase mode - signing out');
     
     // Try to sign out from Supabase with a timeout
     const signOutPromise = supabase.auth.signOut({ scope: 'global' });
@@ -295,11 +295,11 @@ signOut: async () => {
     );
     
     await Promise.race([signOutPromise, timeoutPromise]).catch(err => {
-      console.warn('⚠️ Supabase signOut failed or timed out:', err);
+      console.warn(' Supabase signOut failed or timed out:', err);
     });
 
   } catch (error) {
-    console.error('❌ Sign out error:', error);
+    console.error('Sign out error:', error);
   } finally {
     // ALWAYS clear state and redirect
     set({
@@ -316,7 +316,7 @@ signOut: async () => {
       );
       keysToRemove.forEach(key => localStorage.removeItem(key));
       
-      console.log('✅ Redirecting to login...');
+      console.log('Redirecting to login...');
       // Use replace instead of href for cleaner redirect
       window.location.replace('/auth/login');
     }

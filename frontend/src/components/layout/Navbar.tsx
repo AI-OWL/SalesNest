@@ -58,13 +58,12 @@ export function Navbar() {
 
   
  const handleSignOut = async () => {
-  console.log('🔴 Sign out clicked');
+  console.log(' Sign out clicked');
   try {
     await signOut();
     // Don't do anything here - window.location.replace will handle redirect
   } catch (error) {
     console.error('Sign out error:', error);
-    // Force redirect anyway
     window.location.replace('/auth/login');
   }
 };

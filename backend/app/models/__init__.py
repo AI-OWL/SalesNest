@@ -2,7 +2,7 @@
 Database Models - SQLAlchemy models mapping to Supabase tables
 """
 
-from app.database import Base  # ✅ USE THE SINGLE BASE
+from app.database import Base  
 
 from .crm_connections import CRMConnection
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent

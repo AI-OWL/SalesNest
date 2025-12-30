@@ -23,7 +23,7 @@ export async function completeOnboarding(payload: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`, // ✅ correct
+        Authorization: `Bearer ${token}`, 
       },
       body: JSON.stringify(payload),
     }

@@ -17,7 +17,7 @@ const INDUSTRIES = [
 export function Step1Organization() {
   const router = useRouter();
 
-  // ✅ Pull setters ONCE, at the top level
+  
   const setOrganizationName = useOnboardingStore(
     (state) => state.setOrganizationName
   );
@@ -37,11 +37,11 @@ export function Step1Organization() {
 
     setLoading(true);
 
-    // ✅ Save to Zustand store (single source of truth)
+   
     setOrganizationName(organizationName.trim());
     setIndustry(industry);
 
-    // ✅ Move to next onboarding step
+    //  Move to next onboarding step
     router.push('/onboarding/step-2');
   }
 

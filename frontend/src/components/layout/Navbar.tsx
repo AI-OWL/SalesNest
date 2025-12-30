@@ -54,6 +54,21 @@ export function Navbar() {
     .slice(0, 2)
     .toUpperCase() || "SN"
 
+  
+
+  
+  const handleSignOut = async () => {
+    
+    
+  try {
+    await signOut();
+    
+    router.push('/auth/login');
+  } catch (error) {
+    console.error('Sign out error:', error);
+  }
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto px-4">
@@ -125,7 +140,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => signOut()}
+                onClick={handleSignOut}  
                 className="text-muted-foreground hover:text-destructive"
               >
                 <LogOut className="h-4 w-4" />
@@ -186,7 +201,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
-                onClick={() => signOut()}
+                onClick={handleSignOut}  
               >
                 <LogOut className="h-5 w-5" />
                 Sign Out

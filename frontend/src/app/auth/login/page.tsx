@@ -44,7 +44,17 @@ export default function LoginPage() {
   // Redirect if already logged in
   useEffect(() => {
     if (initialized && user) {
-      router.push('/');
+     const checkOnboarding = async () => {
+      const { profile } = useAuthStore.getState();
+      
+      if (!profile?.onboarding_completed) {
+        router.push('/onboarding');
+      } else {
+        router.push('/dashboard');  
+      }
+    };
+    
+    checkOnboarding();
     }
   }, [initialized, user, router]);
 
@@ -59,8 +69,20 @@ export default function LoginPage() {
       setError(error.message || 'Failed to sign in');
       setLoading(false);
     } else {
-      router.push('/onboarding');
-    }
+      setTimeout(() => {
+      const { profile } = useAuthStore.getState();
+
+       
+      
+      if (!profile?.onboarding_completed) {
+        console.log(' Redirecting to onboarding');
+        router.push('/onboarding');
+      } else {
+        console.log('Redirecting to dashboard'); 
+        router.push('/dashboard');
+      }
+    }, 200);
+  }
   };
 
   const handleSignup = async (e: React.FormEvent) => {

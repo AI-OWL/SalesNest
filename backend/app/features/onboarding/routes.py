@@ -22,7 +22,7 @@ def onboarding_status(
     profile = db.query(Profile).filter(Profile.id == user_id).first()
 
     return {
-        "completed": bool(profile and profile.organization_id)
+        "completed": bool(profile and profile.onboarding_completed)
     }
 
 @router.post("/complete")
@@ -46,6 +46,7 @@ def complete_onboarding(
 
     profile.organization_id = organization.id
     profile.role = "owner"
+    profile.onboarding_completed = True
 
     db.commit()
 

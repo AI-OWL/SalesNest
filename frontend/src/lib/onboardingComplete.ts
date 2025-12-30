@@ -1,6 +1,7 @@
 'use client';
 
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/store/authStore';
 
 export type CompleteOnboardingPayload = {
   organization_name: string;
@@ -13,16 +14,16 @@ export async function completeOnboarding(
   payload: CompleteOnboardingPayload
 ) {
   // Always fetch session at call time (never top-level)
-  const { data: sessionData, error } =
-    await supabase.auth.getSession();
+  const { data: sessionData, error } = await supabase.auth.getSession();
 
   if (error) {
     throw new Error('Failed to read auth session');
   }
 
   const token = sessionData.session?.access_token;
+  const userId = sessionData.session?.user?.id;
 
-  if (!token) {
+  if (!token || !userId) {
     throw new Error('Not authenticated');
   }
 
@@ -46,6 +47,10 @@ export async function completeOnboarding(
     } catch {}
     throw new Error(message);
   }
+
+
+  const { fetchProfile } = useAuthStore.getState();
+  await fetchProfile();
 
   return res.json();
 }

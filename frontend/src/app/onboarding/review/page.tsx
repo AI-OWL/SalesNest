@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { completeOnboarding } from '@/lib/onboardingComplete';
 
@@ -16,6 +16,18 @@ export default function OnboardingReviewPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  //  redirect if onboarding data is incomplete
+  useEffect(() => {
+    if (
+      !organizationName ||
+      !industry ||
+      !whatTheySell ||
+      !sellingTo
+    ) {
+      router.replace('/onboarding');
+    }
+  }, [organizationName, industry, whatTheySell, sellingTo, router]);
 
   async function handleComplete() {
     setLoading(true);
@@ -53,7 +65,7 @@ export default function OnboardingReviewPage() {
       <button
         onClick={handleComplete}
         disabled={loading}
-        className="w-full rounded-md border px-4 py-2 font-medium"
+        className="w-full rounded-md border px-4 py-2 font-medium disabled:opacity-50"
       >
         {loading ? 'Completing…' : 'Confirm & Continue'}
       </button>

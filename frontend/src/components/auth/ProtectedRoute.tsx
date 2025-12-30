@@ -3,40 +3,25 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Zap, Loader2 } from "lucide-react";
-
 import { useAuthStore } from "@/store/authStore";
-import { api } from "@/lib/api/authFetch";
-
-
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   loadingFallback?: React.ReactNode;
 }
 
+type AuthState = "loading" | "authenticated" | "unauthenticated";
+
 export function ProtectedRoute({
   children,
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
+  const { user, session, profile, loading, initialized, initialize } = useAuthStore();
+  const [authState, setAuthState] = useState<AuthState>("loading");
+  const [hasCheckedOnboarding, setHasCheckedOnboarding] = useState(false);
 
-  const {
-    user,
-    session,
-    loading,
-    initialized,
-    initialize,
-  } = useAuthStore();
-
-  const [authState, setAuthState] = useState<
-    "loading" | "authenticated" | "unauthenticated"
-  >("loading");
-
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-
-  /* -------------------------
-     Initialize auth store
-  --------------------------*/
+  /* Initialize auth store */
   const initializeAuth = useCallback(async () => {
     if (!initialized) {
       await initialize();
@@ -47,9 +32,7 @@ export function ProtectedRoute({
     initializeAuth();
   }, [initializeAuth]);
 
-  /* -------------------------
-     Determine auth state
-  --------------------------*/
+  /* Determine auth state */
   useEffect(() => {
     if (!initialized || loading) {
       setAuthState("loading");
@@ -63,56 +46,28 @@ export function ProtectedRoute({
     }
   }, [initialized, loading, user, session]);
 
-  /* -------------------------
-     Redirect unauthenticated
-  --------------------------*/
+  /* Redirect unauthenticated */
   useEffect(() => {
     if (authState === "unauthenticated") {
       router.replace("/auth/login");
     }
   }, [authState, router]);
 
-  /* -------------------------
-     Check onboarding status
-     (AUTH-FETCH ONLY)
-  --------------------------*/
-  const checkOnboarding = useCallback(async () => {
-    try {
-      const res = await api.get<{ completed: boolean }>(
-        "/api/onboarding/status"
-      );
-
-      if (res.status === 401) {
-        router.replace("/auth/login");
-        return;
-      }
-
-      if (res.error) {
-        throw new Error(res.error);
-      }
-
-      if (!res.data?.completed) {
-        router.replace("/onboarding");
-        return;
-      }
-
-      setOnboardingChecked(true);
-    } catch (err) {
-      console.error("Onboarding check failed:", err);
-      router.replace("/onboarding");
-    }
-  }, [router]);
-
+  /* Check onboarding status - ONLY ONCE when profile loads */
   useEffect(() => {
-    if (authState === "authenticated") {
-      checkOnboarding();
+    if (authState === "authenticated" && profile !== undefined && !hasCheckedOnboarding) {
+      // Mark as checked immediately to prevent re-checks
+      setHasCheckedOnboarding(true);
+      
+      // Only redirect if onboarding is NOT completed
+      if (!profile || !profile.onboarding_completed) {
+        router.replace("/onboarding");
+      }
     }
-  }, [authState, checkOnboarding]);
+  }, [authState, profile, hasCheckedOnboarding, router]);
 
-  /* -------------------------
-     Loading states
-  --------------------------*/
-  if (authState === "loading") {
+  /* Show loading while checking */
+  if (authState === "loading" || (authState === "authenticated" && !hasCheckedOnboarding)) {
     if (loadingFallback) return <>{loadingFallback}</>;
 
     return (
@@ -123,9 +78,7 @@ export function ProtectedRoute({
             <Zap className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           </div>
           <p className="text-lg font-semibold text-foreground">Loading...</p>
-          <p className="text-sm text-muted-foreground">
-            Verifying authentication
-          </p>
+          <p className="text-sm text-muted-foreground">Verifying authentication</p>
         </div>
       </div>
     );
@@ -139,16 +92,6 @@ export function ProtectedRoute({
     );
   }
 
-  if (!onboardingChecked) {
-    return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  /* -------------------------
-     Authenticated + onboarded
-  --------------------------*/
+  /* Only render children after onboarding check is done */
   return <>{children}</>;
 }

@@ -8,6 +8,7 @@ from app.features.onboarding.schemas import CompleteOnboardingPayload
 
 router = APIRouter()
 
+
 @router.get("/status")
 def onboarding_status(
     db: Session = Depends(get_db),
@@ -21,9 +22,8 @@ def onboarding_status(
 
     profile = db.query(Profile).filter(Profile.id == user_id).first()
 
-    return {
-        "completed": bool(profile and profile.onboarding_completed)
-    }
+    return {"completed": bool(profile and profile.onboarding_completed)}
+
 
 @router.post("/complete")
 def complete_onboarding(
@@ -37,9 +37,7 @@ def complete_onboarding(
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
 
-    organization = Organization(
-        name=payload.organization_name
-    )
+    organization = Organization(name=payload.organization_name)
 
     db.add(organization)
     db.flush()

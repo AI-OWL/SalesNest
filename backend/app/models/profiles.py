@@ -5,7 +5,7 @@ Profile Model - Maps to profiles table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, String , Boolean
+from sqlalchemy import Column, DateTime, ForeignKey, String, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -21,7 +21,7 @@ class Profile(Base):
     full_name = Column(String, nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     role = Column(String, nullable=False, default="rep")  # rep, manager, admin
-    onboarding_completed = Column(Boolean, default=False) 
+    onboarding_completed = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow

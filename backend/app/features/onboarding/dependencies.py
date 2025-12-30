@@ -8,10 +8,7 @@ from app.models.organization_onboarding import OrganizationOnboarding
 def require_onboarding_completed(
     db: Session = Depends(get_db),
 ):
-    onboarding = (
-        db.query(OrganizationOnboarding)
-        .first()
-    )
+    onboarding = db.query(OrganizationOnboarding).first()
 
     if not onboarding or not onboarding.onboarding_completed:
         raise HTTPException(

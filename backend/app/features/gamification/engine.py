@@ -144,7 +144,9 @@ class GamificationEngine:
 
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
-            final_stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            final_stats = (
+                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            )
             if not final_stats:
                 # Fallback if somehow stats don't exist
                 return {
@@ -157,7 +159,7 @@ class GamificationEngine:
                     "xp_to_next": 100,
                     "achievements_unlocked": unlocked,
                 }
-            
+
             # Extract all values while in session
             result = {
                 "xp_awarded": login_xp if created else 0,
@@ -169,7 +171,7 @@ class GamificationEngine:
                 "xp_to_next": int(final_stats.xp_to_next),
                 "achievements_unlocked": unlocked,
             }
-        
+
         return result
 
     def award_training_xp_from_score(self, session_id: str) -> Dict:

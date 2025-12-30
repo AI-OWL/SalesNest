@@ -36,12 +36,11 @@ def complete_onboarding(
         completed_at=datetime.utcnow(),
     )
 
-    
-
     db.add(onboarding)
     db.commit()
 
     return organization
+
 
 def get_onboarding_status(
     db: Session,

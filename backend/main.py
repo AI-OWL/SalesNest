@@ -139,4 +139,4 @@ app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
-app.include_router(onboarding_routes.router,prefix="/api/onboarding",tags=["Onboarding"])
+app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])

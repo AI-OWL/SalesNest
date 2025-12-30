@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Literal
 
+
 class CompleteOnboardingPayload(BaseModel):
     organization_name: str
     industry: str

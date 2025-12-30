@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Generator, Optional
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker,declarative_base
+from sqlalchemy.orm import Session, sessionmaker, declarative_base
 
 from app.config import settings
 

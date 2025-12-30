@@ -57,17 +57,17 @@ export function Navbar() {
   
 
   
-  const handleSignOut = async () => {
-    
-    
+ const handleSignOut = async () => {
+  console.log('🔴 Sign out clicked');
   try {
     await signOut();
-    
-    router.push('/auth/login');
+    // Don't do anything here - window.location.replace will handle redirect
   } catch (error) {
     console.error('Sign out error:', error);
+    // Force redirect anyway
+    window.location.replace('/auth/login');
   }
-  };
+};
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

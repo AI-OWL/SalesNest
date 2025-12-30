@@ -260,19 +260,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async () => {
+signOut: async () => {
+  console.log('🔴 signOut function called');
   
+  // Immediately set loading to true to prevent rendering issues
+  set({ loading: true });
   
   // Local mode: just clear state
   if (isLocalMode) {
-    
+    console.log('📍 Local mode - clearing state');
     set({
       session: null,
       user: null,
       profile: null,
       loading: false,
     });
-    console.log(' Local mode sign out complete');
+    console.log('✅ Local mode sign out complete');
     
     // Redirect to login
     if (typeof window !== 'undefined') {
@@ -283,39 +286,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   // Supabase mode: real signout
   try {
+    console.log('📍 Supabase mode - signing out');
     
-    await supabase.auth.signOut({ scope: 'global' });
+    // Try to sign out from Supabase with a timeout
+    const signOutPromise = supabase.auth.signOut({ scope: 'global' });
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Signout timeout')), 3000)
+    );
+    
+    await Promise.race([signOutPromise, timeoutPromise]).catch(err => {
+      console.warn('⚠️ Supabase signOut failed or timed out:', err);
+    });
 
+  } catch (error) {
+    console.error('❌ Sign out error:', error);
+  } finally {
+    // ALWAYS clear state and redirect
     set({
       session: null,
       user: null,
       profile: null,
-      loading: false,
+      loading: true,  // Keep loading true during redirect
     });
 
     if (typeof window !== 'undefined') {
+      // Clear localStorage
       const keysToRemove = Object.keys(localStorage).filter(
         key => key.startsWith('sb-') || key.includes('supabase')
       );
       keysToRemove.forEach(key => localStorage.removeItem(key));
       
-      // Redirect to login
-      window.location.href = '/auth/login';
-    }
-    
-   
-  } catch (error) {
-    console.error('Sign out error:', error);
-    set({
-      session: null,
-      user: null,
-      profile: null,
-      loading: false,
-    });
-    
-    // Redirect even on error
-    if (typeof window !== 'undefined') {
-      window.location.href = '/auth/login';
+      console.log('✅ Redirecting to login...');
+      // Use replace instead of href for cleaner redirect
+      window.location.replace('/auth/login');
     }
   }
 },

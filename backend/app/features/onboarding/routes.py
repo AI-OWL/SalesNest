@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.database import get_db
-from app.models.profiles import Profile
-from app.models.organizations import Organization
 from app.features.auth.dependencies import get_current_user
 from app.features.onboarding.schemas import CompleteOnboardingPayload
+from app.models.organizations import Organization
+from app.models.profiles import Profile
 
 router = APIRouter()
 

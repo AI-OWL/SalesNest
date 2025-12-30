@@ -1,6 +1,8 @@
-from sqlalchemy.orm import Session
-from app.models.organization_onboarding import OrganizationOnboarding
 from typing import Optional
+
+from sqlalchemy.orm import Session
+
+from app.models.organization_onboarding import OrganizationOnboarding
 
 
 def get_onboarding_by_org_id(db: Session, organization_id: str) -> Optional[OrganizationOnboarding]:

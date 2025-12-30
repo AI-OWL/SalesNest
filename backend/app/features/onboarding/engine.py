@@ -1,10 +1,11 @@
 import uuid
 from datetime import datetime
+
 from sqlalchemy.orm import Session
 
-from app.models.organizations import Organization
-from app.models.organization_onboarding import OrganizationOnboarding
 from app.features.onboarding.dto import OnboardingRequest
+from app.models.organization_onboarding import OrganizationOnboarding
+from app.models.organizations import Organization
 
 
 def complete_onboarding(

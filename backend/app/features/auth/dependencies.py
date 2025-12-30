@@ -1,6 +1,7 @@
 # app/features/auth/dependencies.py
-from fastapi import Depends, HTTPException, Header
-from jose import jwt, JWTError
+from fastapi import Depends, Header, HTTPException
+from jose import JWTError, jwt
+
 from app.config import settings
 
 

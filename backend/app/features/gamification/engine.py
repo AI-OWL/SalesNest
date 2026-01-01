@@ -142,16 +142,37 @@ class GamificationEngine:
         if unlocked:
             updated = self._recompute_and_persist_level(user_id)
 
-        return {
-            "xp_awarded": login_xp if created else 0,
-            "streak_current": int(updated.streak_current or 0),
-            "streak_longest": int(updated.streak_longest or 0),
-            "level": int(updated.level),
-            "xp_total": int(updated.xp_total),
-            "xp_in_level": int(updated.xp_in_level),
-            "xp_to_next": int(updated.xp_to_next),
-            "achievements_unlocked": unlocked,
-        }
+        # Extract values in a new session to avoid detached instance issues
+        with get_db_session() as db:
+            final_stats = (
+                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            )
+            if not final_stats:
+                # Fallback if somehow stats don't exist
+                return {
+                    "xp_awarded": login_xp if created else 0,
+                    "streak_current": 0,
+                    "streak_longest": 0,
+                    "level": 1,
+                    "xp_total": 0,
+                    "xp_in_level": 0,
+                    "xp_to_next": 100,
+                    "achievements_unlocked": unlocked,
+                }
+
+            # Extract all values while in session
+            result = {
+                "xp_awarded": login_xp if created else 0,
+                "streak_current": int(final_stats.streak_current or 0),
+                "streak_longest": int(final_stats.streak_longest or 0),
+                "level": int(final_stats.level),
+                "xp_total": int(final_stats.xp_total),
+                "xp_in_level": int(final_stats.xp_in_level),
+                "xp_to_next": int(final_stats.xp_to_next),
+                "achievements_unlocked": unlocked,
+            }
+
+        return result
 
     def award_training_xp_from_score(self, session_id: str) -> Dict:
         """

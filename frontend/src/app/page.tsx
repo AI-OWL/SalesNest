@@ -12,12 +12,10 @@ import { Button } from '@/components/ui/button';
 import {
   Zap,
   History,
-  Users,
   MessageSquare,
   Trophy,
   Target,
   Flame,
-  Star,
   ArrowRight,
   Sparkles,
   TrendingUp,
@@ -34,17 +32,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function Home() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const { summary, leaderboard, initialized, loading, initialize } = useGamificationStore();
+  const { summary, leaderboard, loading,initialized, initialize: initGamification } = useGamificationStore();
 
-  // Ensure gamification is initialized when user is available
-  // Note: AppShell also initializes, but this ensures it happens on home page too
+  // Initialize gamification when user is ready
   useEffect(() => {
-    if (user && !initialized && !loading) {
-      initialize().catch(err => {
+    if (user && !initialized) {
+      initGamification().catch(err => {
         console.error('Failed to initialize gamification:', err);
       });
     }
-  }, [user, initialized, loading, initialize]);
+  }, [user, initialized, initGamification]);
 
   // Calculate rank from leaderboard
   const userRankEntry = leaderboard.find(entry => entry.user_id === user?.id);

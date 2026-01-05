@@ -254,10 +254,10 @@ For an **INFP-T** (Mediator - Turbulent) persona:
 
 ## Implemented Features
 
-- ✅ Personality type filtering in persona list (see `docs/PERSONALITY_TYPE_FILTERING_AND_CHARTS.md`)
-- ✅ Visual personality type charts (Bar chart and Pie chart)
-- ✅ Persona cluster filtering and display
-- ✅ Voice modulation based on 16 personality types
+- Personality type filtering in persona list (see `docs/PERSONALITY_TYPE_FILTERING_AND_CHARTS.md`)
+- Visual personality type charts (Bar chart and Pie chart)
+- Persona cluster filtering and display
+- Voice modulation based on 16 personality types
 
 ## Future Enhancements
 

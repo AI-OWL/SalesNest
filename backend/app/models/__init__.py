@@ -13,6 +13,7 @@ from .leads import Lead
 # Import models after Base is defined
 from .organizations import Organization
 from .personas import Persona
+from .personality_profiles import PersonalityProfile
 from .profiles import Profile
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
@@ -41,4 +42,5 @@ __all__ = [
     "SkillScore",
     "AIAnalysis",
     "ManagerFeedback",
+    "PersonalityProfile",
 ]

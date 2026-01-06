@@ -33,6 +33,7 @@ from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.personas import routes as persona_routes
+from app.features.personality import routes as personality_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
 
@@ -135,4 +136,7 @@ app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
+app.include_router(
+    personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
+)
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])

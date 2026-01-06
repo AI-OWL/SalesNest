@@ -52,6 +52,9 @@ class Lead(Base):
         "ScoutingReport", back_populates="lead", uselist=False, cascade="all, delete-orphan"
     )
     training_sessions = relationship("TrainingSession", back_populates="lead")
+    personality_profile = relationship(
+        "PersonalityProfile", back_populates="lead", uselist=False, cascade="all, delete-orphan"
+    )
 
     @property
     def full_name(self) -> str:

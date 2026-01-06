@@ -129,6 +129,7 @@ async def generate_persona_from_lead(
 ):
     """Generate a persona from a lead using LLM-based personality analysis"""
     from uuid import UUID
+
     from app.features.personas.persona_generator_service import PersonaGeneratorService
 
     try:

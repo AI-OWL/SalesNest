@@ -15,8 +15,8 @@ from uuid import UUID
 from app.ai.persona_generator import PersonaGenerator
 from app.ai.personality_analyzer import PersonalityAnalyzer
 from app.config import settings
-from app.features.intelligence.engine import IntelligenceEngine
 from app.features.intelligence.data import IntelligenceData
+from app.features.intelligence.engine import IntelligenceEngine
 from app.utils.personality_mapper import (
     Big5Scores,
     get_persona_cluster,

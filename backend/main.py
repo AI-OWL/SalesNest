@@ -32,8 +32,8 @@ from app.features.gamification import routes as gamification_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
-from app.features.personas import routes as persona_routes
 from app.features.personality import routes as personality_routes
+from app.features.personas import routes as persona_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
 

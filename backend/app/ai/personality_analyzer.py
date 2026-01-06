@@ -1,0 +1,254 @@
+"""
+Personality Analyzer - LLM-based Big 5 (OCEAN) Trait Extraction
+
+Uses OpenAI or Gemini to analyze lead data and extract Big 5 personality traits.
+"""
+
+import json
+import logging
+from typing import Dict, Optional
+
+import httpx
+from pydantic import BaseModel, Field
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+class Big5Scores(BaseModel):
+    """Big 5 personality trait scores (0-100)"""
+
+    openness: float = Field(..., ge=0, le=100, description="Openness to experience")
+    conscientiousness: float = Field(..., ge=0, le=100, description="Organization and discipline")
+    extraversion: float = Field(..., ge=0, le=100, description="Sociability and assertiveness")
+    agreeableness: float = Field(..., ge=0, le=100, description="Trust and kindness")
+    neuroticism: float = Field(..., ge=0, le=100, description="Emotional stability (inverse)")
+
+
+class PersonalityAnalysisResult(BaseModel):
+    """Result of personality analysis"""
+
+    big5: Big5Scores
+    confidence: float = Field(..., ge=0, le=1, description="Confidence in analysis (0-1)")
+    reasoning: Optional[str] = Field(None, description="Explanation of the analysis")
+    evidence: Optional[list[str]] = Field(default_factory=list, description="Supporting evidence")
+
+
+class PersonalityAnalyzer:
+    """
+    Analyzes lead data using LLM APIs to extract Big 5 personality traits.
+
+    Supports OpenAI and Gemini APIs.
+    """
+
+    def __init__(self, provider: str = "openai"):
+        """
+        Initialize analyzer with LLM provider.
+
+        Args:
+            provider: "openai" or "gemini"
+        """
+        self.provider = provider.lower()
+        if self.provider == "openai":
+            self.api_key = settings.OPENAI_API_KEY
+            if not self.api_key:
+                raise ValueError("OPENAI_API_KEY not configured")
+        elif self.provider == "gemini":
+            self.api_key = settings.GEMINI_API_KEY
+            if not self.api_key:
+                raise ValueError("GEMINI_API_KEY not configured")
+        else:
+            raise ValueError(f"Unknown provider: {provider}. Use 'openai' or 'gemini'")
+
+    async def analyze_lead(
+        self,
+        lead_data: Dict,
+        scouting_report: Optional[Dict] = None,
+    ) -> PersonalityAnalysisResult:
+        """
+        Analyze a lead's personality using Big 5 (OCEAN) model.
+
+        Args:
+            lead_data: Lead information (name, company, job_title, etc.)
+            scouting_report: Optional scouting report with personality insights
+
+        Returns:
+            PersonalityAnalysisResult with Big 5 scores
+        """
+        # Build context from lead data and scouting report
+        context = self._build_context(lead_data, scouting_report)
+
+        # Use appropriate LLM provider
+        if self.provider == "openai":
+            return await self._analyze_with_openai(context)
+        else:  # gemini
+            return await self._analyze_with_gemini(context)
+
+    def _build_context(self, lead_data: Dict, scouting_report: Optional[Dict] = None) -> str:
+        """Build context string from lead data and scouting report"""
+        context_parts = []
+
+        # Lead basic info
+        context_parts.append("LEAD INFORMATION:")
+        if lead_data.get("full_name"):
+            context_parts.append(f"Name: {lead_data['full_name']}")
+        if lead_data.get("job_title"):
+            context_parts.append(f"Job Title: {lead_data['job_title']}")
+        if lead_data.get("company_name"):
+            context_parts.append(f"Company: {lead_data['company_name']}")
+        if lead_data.get("linkedin_url"):
+            context_parts.append(f"LinkedIn: {lead_data['linkedin_url']}")
+
+        # Scouting report insights
+        if scouting_report:
+            context_parts.append("\nSCOUTING REPORT INSIGHTS:")
+            personality = scouting_report.get("personality_profile", {})
+            professional = scouting_report.get("professional", {})
+
+            if personality.get("communication_style"):
+                context_parts.append(f"Communication Style: {personality['communication_style']}")
+            if personality.get("decision_making_style"):
+                context_parts.append(f"Decision Making: {personality['decision_making_style']}")
+            if personality.get("values"):
+                context_parts.append(f"Values: {', '.join(personality['values'][:5])}")
+            if personality.get("interests"):
+                context_parts.append(f"Interests: {', '.join(personality['interests'][:5])}")
+
+            if professional.get("current_role"):
+                context_parts.append(f"Current Role: {professional['current_role']}")
+            if professional.get("career_history"):
+                context_parts.append(f"Career: {', '.join(professional['career_history'][:3])}")
+
+            if scouting_report.get("executive_summary"):
+                context_parts.append(f"\nSummary: {scouting_report['executive_summary']}")
+
+        return "\n".join(context_parts)
+
+    async def _analyze_with_openai(self, context: str) -> PersonalityAnalysisResult:
+        """Analyze personality using OpenAI API"""
+        system_prompt = """You are an expert psychologist specializing in Big 5 (OCEAN) personality assessment.
+
+Analyze the provided information about a person and determine their Big 5 personality trait scores (0-100 scale).
+
+BIG 5 TRAITS:
+1. Openness (O): Openness to experience, creativity, curiosity, willingness to try new things
+   - High (70-100): Creative, curious, values novelty, open to new ideas
+   - Low (0-40): Prefers routine, practical, conservative, values tradition
+
+2. Conscientiousness (C): Organization, discipline, dependability, self-control
+   - High (70-100): Organized, disciplined, reliable, detail-oriented
+   - Low (0-40): Flexible, spontaneous, less structured
+
+3. Extraversion (E): Sociability, assertiveness, emotional expressiveness, energy
+   - High (70-100): Outgoing, energetic, assertive, enjoys socializing
+   - Low (0-40): Reserved, thoughtful, prefers small groups
+
+4. Agreeableness (A): Trust, altruism, kindness, cooperation
+   - High (70-100): Cooperative, trusting, helpful, empathetic
+   - Low (0-40): Competitive, skeptical, direct, challenges others
+
+5. Neuroticism (N): Emotional instability, anxiety, moodiness (inverse = emotional stability)
+   - High (70-100): More anxious, moody, stress-sensitive
+   - Low (0-40): Emotionally stable, calm, confident
+
+Respond with a JSON object containing:
+- big5: Object with openness, conscientiousness, extraversion, agreeableness, neuroticism (all 0-100)
+- confidence: Your confidence in the analysis (0-1)
+- reasoning: Brief explanation of your assessment
+- evidence: List of specific evidence from the data that supports your assessment
+
+Be analytical and base scores on actual evidence from the provided information."""
+
+        user_prompt = f"""Analyze this person's Big 5 personality traits:
+
+{context}
+
+Provide your analysis in JSON format."""
+
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "gpt-4o-mini",
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "temperature": 0.3,
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                content = data["choices"][0]["message"]["content"]
+                result = json.loads(content)
+
+                return PersonalityAnalysisResult(
+                    big5=Big5Scores(**result["big5"]),
+                    confidence=result.get("confidence", 0.7),
+                    reasoning=result.get("reasoning"),
+                    evidence=result.get("evidence", []),
+                )
+        except Exception as e:
+            logger.error(f"OpenAI personality analysis failed: {e}")
+            raise
+
+    async def _analyze_with_gemini(self, context: str) -> PersonalityAnalysisResult:
+        """Analyze personality using Gemini API"""
+        system_prompt = """You are an expert psychologist specializing in Big 5 (OCEAN) personality assessment.
+
+Analyze the provided information about a person and determine their Big 5 personality trait scores (0-100 scale).
+
+BIG 5 TRAITS:
+1. Openness (O): Openness to experience, creativity, curiosity
+2. Conscientiousness (C): Organization, discipline, dependability
+3. Extraversion (E): Sociability, assertiveness, emotional expressiveness
+4. Agreeableness (A): Trust, altruism, kindness, cooperation
+5. Neuroticism (N): Emotional instability, anxiety, moodiness (inverse = stability)
+
+Respond with a JSON object containing big5 scores (0-100 each), confidence (0-1), reasoning, and evidence."""
+
+        user_prompt = f"""Analyze this person's Big 5 personality traits:
+
+{context}
+
+Provide your analysis in JSON format."""
+
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.api_key}"
+
+                response = await client.post(
+                    url,
+                    json={
+                        "contents": [
+                            {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
+                        ],
+                        "generationConfig": {
+                            "temperature": 0.3,
+                            "maxOutputTokens": 2048,
+                            "responseMimeType": "application/json",
+                        },
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                content = data["candidates"][0]["content"]["parts"][0]["text"]
+                result = json.loads(content)
+
+                return PersonalityAnalysisResult(
+                    big5=Big5Scores(**result["big5"]),
+                    confidence=result.get("confidence", 0.7),
+                    reasoning=result.get("reasoning"),
+                    evidence=result.get("evidence", []),
+                )
+        except Exception as e:
+            logger.error(f"Gemini personality analysis failed: {e}")
+            raise
+

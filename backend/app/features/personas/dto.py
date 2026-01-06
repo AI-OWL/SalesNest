@@ -30,10 +30,18 @@ class PersonaResponse(BaseModel):
     name: str
     industry: str
     disc_type: str
-    personality_type_16: Optional[str] = Field(None, description="16 personality type (e.g., ENTJ-A, INFP-T)")
-    persona_cluster: Optional[str] = Field(None, description="Persona cluster: Strategist, Explorer, Supporter, Doer")
-    big5_traits: Optional[Dict[str, float]] = Field(None, description="Big 5 trait scores (0-100 each)")
-    source_lead_id: Optional[str] = Field(None, description="ID of lead this persona was generated from")
+    personality_type_16: Optional[str] = Field(
+        None, description="16 personality type (e.g., ENTJ-A, INFP-T)"
+    )
+    persona_cluster: Optional[str] = Field(
+        None, description="Persona cluster: Strategist, Explorer, Supporter, Doer"
+    )
+    big5_traits: Optional[Dict[str, float]] = Field(
+        None, description="Big 5 trait scores (0-100 each)"
+    )
+    source_lead_id: Optional[str] = Field(
+        None, description="ID of lead this persona was generated from"
+    )
     gender: Optional[str] = None
     age_range: Optional[str] = None
     tone: Optional[str] = None

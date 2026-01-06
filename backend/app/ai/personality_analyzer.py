@@ -227,9 +227,7 @@ Provide your analysis in JSON format."""
                 response = await client.post(
                     url,
                     json={
-                        "contents": [
-                            {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
-                        ],
+                        "contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
                         "generationConfig": {
                             "temperature": 0.3,
                             "maxOutputTokens": 2048,
@@ -251,4 +249,3 @@ Provide your analysis in JSON format."""
         except Exception as e:
             logger.error(f"Gemini personality analysis failed: {e}")
             raise
-

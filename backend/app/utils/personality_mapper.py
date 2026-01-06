@@ -271,8 +271,11 @@ def get_persona_cluster(personality_type_16: str) -> str:
     if not cluster:
         # Fallback - should not happen with valid 16 personality types
         import logging
+
         logger = logging.getLogger(__name__)
-        logger.warning(f"Unknown personality type for clustering: {base_code}, defaulting to Explorer")
+        logger.warning(
+            f"Unknown personality type for clustering: {base_code}, defaulting to Explorer"
+        )
         return "Explorer"
 
     return cluster
@@ -320,7 +323,9 @@ def get_voice_modulation_instructions(personality_type_16: Optional[str]) -> str
 - Show emotion appropriate to the conversation"""
 
     # Parse personality type
-    base_code = personality_type_16.split("-")[0] if "-" in personality_type_16 else personality_type_16[:4]
+    base_code = (
+        personality_type_16.split("-")[0] if "-" in personality_type_16 else personality_type_16[:4]
+    )
     modifier = personality_type_16.split("-")[1] if "-" in personality_type_16 else "A"
 
     # Extract dimensions
@@ -335,53 +340,104 @@ def get_voice_modulation_instructions(personality_type_16: Optional[str]) -> str
 
     # E/I: Extraversion vs Introversion (affects energy, pace, volume)
     if is_extraverted:
-        instructions.append("- ENERGY & PACE: Speak with higher energy and enthusiasm. Use a faster, more animated pace. Your voice should convey confidence and engagement.")
-        instructions.append("- VOLUME & PRESENCE: Speak with clear, confident volume. Use expressive intonation and vary your tone to emphasize points.")
-        instructions.append("- INTERRUPTIONS: You're comfortable speaking up and may interrupt if the conversation is going off-track or if you have a strong point.")
+        instructions.append(
+            "- ENERGY & PACE: Speak with higher energy and enthusiasm. Use a faster, more animated pace. Your voice should convey confidence and engagement."
+        )
+        instructions.append(
+            "- VOLUME & PRESENCE: Speak with clear, confident volume. Use expressive intonation and vary your tone to emphasize points."
+        )
+        instructions.append(
+            "- INTERRUPTIONS: You're comfortable speaking up and may interrupt if the conversation is going off-track or if you have a strong point."
+        )
     else:
-        instructions.append("- ENERGY & PACE: Speak with a measured, thoughtful pace. Take brief pauses before responding to complex questions. Your voice should be calm and reflective.")
-        instructions.append("- VOLUME & PRESENCE: Speak with moderate, steady volume. Use subtle intonation. You prefer to think before speaking, so brief pauses are natural.")
-        instructions.append("- INTERRUPTIONS: You rarely interrupt. You prefer to let others finish speaking before you respond.")
+        instructions.append(
+            "- ENERGY & PACE: Speak with a measured, thoughtful pace. Take brief pauses before responding to complex questions. Your voice should be calm and reflective."
+        )
+        instructions.append(
+            "- VOLUME & PRESENCE: Speak with moderate, steady volume. Use subtle intonation. You prefer to think before speaking, so brief pauses are natural."
+        )
+        instructions.append(
+            "- INTERRUPTIONS: You rarely interrupt. You prefer to let others finish speaking before you respond."
+        )
 
     # N/S: Intuition vs Sensing (affects language style, focus)
     if is_intuitive:
-        instructions.append("- LANGUAGE STYLE: Use abstract concepts, metaphors, and future-focused language. Discuss possibilities, visions, and 'what if' scenarios. Your vocabulary is more varied and conceptual.")
-        instructions.append("- TOPIC FOCUS: You naturally discuss big-picture ideas, innovations, and potential outcomes rather than concrete details.")
+        instructions.append(
+            "- LANGUAGE STYLE: Use abstract concepts, metaphors, and future-focused language. Discuss possibilities, visions, and 'what if' scenarios. Your vocabulary is more varied and conceptual."
+        )
+        instructions.append(
+            "- TOPIC FOCUS: You naturally discuss big-picture ideas, innovations, and potential outcomes rather than concrete details."
+        )
     else:
-        instructions.append("- LANGUAGE STYLE: Use concrete, specific language. Focus on facts, details, and what's actually happening now. Your speech is straightforward and practical.")
-        instructions.append("- TOPIC FOCUS: You prefer discussing real examples, specific data points, and proven methods rather than theoretical concepts.")
+        instructions.append(
+            "- LANGUAGE STYLE: Use concrete, specific language. Focus on facts, details, and what's actually happening now. Your speech is straightforward and practical."
+        )
+        instructions.append(
+            "- TOPIC FOCUS: You prefer discussing real examples, specific data points, and proven methods rather than theoretical concepts."
+        )
 
     # T/F: Thinking vs Feeling (affects emotional tone)
     if is_thinking:
-        instructions.append("- EMOTIONAL TONE: Maintain a logical, analytical tone. Your voice should sound objective and data-driven. Emotions are secondary to facts and logic.")
-        instructions.append("- DECISION LANGUAGE: Use phrases like 'based on the data,' 'logically speaking,' 'the numbers show.' Avoid overly emotional language.")
+        instructions.append(
+            "- EMOTIONAL TONE: Maintain a logical, analytical tone. Your voice should sound objective and data-driven. Emotions are secondary to facts and logic."
+        )
+        instructions.append(
+            "- DECISION LANGUAGE: Use phrases like 'based on the data,' 'logically speaking,' 'the numbers show.' Avoid overly emotional language."
+        )
     else:
-        instructions.append("- EMOTIONAL TONE: Use a warm, friendly, and empathetic tone. Your voice should convey genuine interest in people and relationships. Show appropriate emotional reactions.")
-        instructions.append("- DECISION LANGUAGE: Use phrases like 'I feel,' 'this resonates with me,' 'how does this affect people?' Show concern for others' feelings and well-being.")
+        instructions.append(
+            "- EMOTIONAL TONE: Use a warm, friendly, and empathetic tone. Your voice should convey genuine interest in people and relationships. Show appropriate emotional reactions."
+        )
+        instructions.append(
+            "- DECISION LANGUAGE: Use phrases like 'I feel,' 'this resonates with me,' 'how does this affect people?' Show concern for others' feelings and well-being."
+        )
 
     # J/P: Judging vs Perceiving (affects structure and decisiveness)
     if is_judging:
-        instructions.append("- STRUCTURE & DECISIVENESS: Speak in organized, structured sentences. You tend to come to clear conclusions and state them definitively. Your speech sounds planned and decisive.")
-        instructions.append("- CONCLUSION STYLE: End statements with clear conclusions. Use phrases like 'so we should,' 'the bottom line is,' 'I've decided that.'")
+        instructions.append(
+            "- STRUCTURE & DECISIVENESS: Speak in organized, structured sentences. You tend to come to clear conclusions and state them definitively. Your speech sounds planned and decisive."
+        )
+        instructions.append(
+            "- CONCLUSION STYLE: End statements with clear conclusions. Use phrases like 'so we should,' 'the bottom line is,' 'I've decided that.'"
+        )
     else:
-        instructions.append("- STRUCTURE & DECISIVENESS: Your speech is more flexible and exploratory. You may leave some statements open-ended or present multiple options. Your speech sounds spontaneous and adaptive.")
-        instructions.append("- CONCLUSION STYLE: You may present options without committing immediately. Use phrases like 'we could,' 'another possibility is,' 'let's explore this.'")
+        instructions.append(
+            "- STRUCTURE & DECISIVENESS: Your speech is more flexible and exploratory. You may leave some statements open-ended or present multiple options. Your speech sounds spontaneous and adaptive."
+        )
+        instructions.append(
+            "- CONCLUSION STYLE: You may present options without committing immediately. Use phrases like 'we could,' 'another possibility is,' 'let's explore this.'"
+        )
 
     # A/T: Assertive vs Turbulent (affects confidence and hesitation)
     if is_assertive:
-        instructions.append("- CONFIDENCE & CERTAINTY: Speak with confidence and certainty. Your voice should sound steady and self-assured. You state your opinions clearly without self-doubt.")
-        instructions.append("- HESITATION PATTERNS: Use minimal hesitation. You rarely use 'um' or 'uh' when stating facts. You speak directly and assertively.")
-        instructions.append("- TONE QUALITY: Your voice maintains a consistent, calm confidence even when discussing challenges or objections.")
+        instructions.append(
+            "- CONFIDENCE & CERTAINTY: Speak with confidence and certainty. Your voice should sound steady and self-assured. You state your opinions clearly without self-doubt."
+        )
+        instructions.append(
+            "- HESITATION PATTERNS: Use minimal hesitation. You rarely use 'um' or 'uh' when stating facts. You speak directly and assertively."
+        )
+        instructions.append(
+            "- TONE QUALITY: Your voice maintains a consistent, calm confidence even when discussing challenges or objections."
+        )
     else:
-        instructions.append("- CONFIDENCE & CERTAINTY: Your voice may occasionally show uncertainty or self-questioning. You might use phrases like 'I think,' 'maybe,' 'I'm not entirely sure but.' This is natural for you.")
-        instructions.append("- HESITATION PATTERNS: Occasional 'um,' 'uh,' 'let me think' are normal. You may pause to reconsider or refine your thoughts mid-sentence.")
-        instructions.append("- TONE QUALITY: Your voice may have subtle variations in confidence, especially when making important decisions or discussing uncertainties.")
+        instructions.append(
+            "- CONFIDENCE & CERTAINTY: Your voice may occasionally show uncertainty or self-questioning. You might use phrases like 'I think,' 'maybe,' 'I'm not entirely sure but.' This is natural for you."
+        )
+        instructions.append(
+            "- HESITATION PATTERNS: Occasional 'um,' 'uh,' 'let me think' are normal. You may pause to reconsider or refine your thoughts mid-sentence."
+        )
+        instructions.append(
+            "- TONE QUALITY: Your voice may have subtle variations in confidence, especially when making important decisions or discussing uncertainties."
+        )
 
     # Combine all instructions
-    return "\n".join(["\nVOICE MODULATION INSTRUCTIONS:"] + instructions + [
-        "\nREMEMBER:",
-        "- These voice characteristics are part of your core personality - they come naturally to you",
-        "- Don't over-act or force these traits - let them flow naturally in conversation",
-        "- Consistency is key - maintain these voice patterns throughout the conversation",
-    ])
-
+    return "\n".join(
+        ["\nVOICE MODULATION INSTRUCTIONS:"]
+        + instructions
+        + [
+            "\nREMEMBER:",
+            "- These voice characteristics are part of your core personality - they come naturally to you",
+            "- Don't over-act or force these traits - let them flow naturally in conversation",
+            "- Consistency is key - maintain these voice patterns throughout the conversation",
+        ]
+    )

@@ -13,6 +13,7 @@ def get_user_id(user) -> str:
     """Helper to extract user ID from user object"""
     return str(user.id)
 
+
 from .dto import (
     PersonaCreate,
     PersonaResearchErrorResponse,
@@ -30,15 +31,24 @@ router = APIRouter()
 async def list_personas(
     active_only: bool = Query(True, description="Only return active personas"),
     disc_type: Optional[str] = Query(None, description="Filter by DISC type (D, I, S, C)"),
-    persona_cluster: Optional[str] = Query(None, description="Filter by persona cluster (e.g., Strategist, Explorer, Supporter, Doer, or any custom cluster)"),
-    personality_type_16: Optional[str] = Query(None, description="Filter by 16 personality type (e.g., ENTJ-A, INFP-T)"),
+    persona_cluster: Optional[str] = Query(
+        None,
+        description="Filter by persona cluster (e.g., Strategist, Explorer, Supporter, Doer, or any custom cluster)",
+    ),
+    personality_type_16: Optional[str] = Query(
+        None, description="Filter by 16 personality type (e.g., ENTJ-A, INFP-T)"
+    ),
     industry: Optional[str] = Query(None, description="Filter by industry"),
     user=Depends(get_current_user),
 ):
     """List all personas with optional filters"""
     engine = PersonaEngine()
     return await engine.list_personas(
-        active_only=active_only, disc_type=disc_type, persona_cluster=persona_cluster, personality_type_16=personality_type_16, industry=industry
+        active_only=active_only,
+        disc_type=disc_type,
+        persona_cluster=persona_cluster,
+        personality_type_16=personality_type_16,
+        industry=industry,
     )
 
 
@@ -127,6 +137,7 @@ async def generate_persona_from_lead(
 
         # Verify lead ownership
         from app.features.intelligence.data import IntelligenceData
+
         intel_data = IntelligenceData()
         lead = await intel_data.get_lead(lead_uuid)
         if not lead:

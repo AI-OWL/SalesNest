@@ -35,7 +35,11 @@ class PersonaData:
             personality_type_16=getattr(persona, "personality_type_16", None),
             persona_cluster=getattr(persona, "persona_cluster", None),
             big5_traits=getattr(persona, "big5_traits", None),
-            source_lead_id=str(persona.source_lead_id) if hasattr(persona, "source_lead_id") and persona.source_lead_id else None,
+            source_lead_id=(
+                str(persona.source_lead_id)
+                if hasattr(persona, "source_lead_id") and persona.source_lead_id
+                else None
+            ),
             gender=persona.gender,
             age_range=persona.age_range,
             tone=persona.tone,
@@ -116,7 +120,11 @@ class PersonaData:
                     personality_type_16=getattr(persona, "personality_type_16", None),
                     persona_cluster=getattr(persona, "persona_cluster", None),
                     big5_traits=getattr(persona, "big5_traits", None),
-                    source_lead_id=UUID(getattr(persona, "source_lead_id", None)) if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id") else None,
+                    source_lead_id=(
+                        UUID(getattr(persona, "source_lead_id", None))
+                        if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id")
+                        else None
+                    ),
                     gender=persona.gender,
                     age_range=persona.age_range,
                     tone=persona.tone,
@@ -132,6 +140,7 @@ class PersonaData:
         except Exception as e:
             print(f"Error creating persona: {e}")
             import traceback
+
             traceback.print_exc()
             return None
 

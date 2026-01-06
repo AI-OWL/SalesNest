@@ -85,7 +85,9 @@ class PersonaGeneratorService:
             from app.models import ScoutingReport
 
             with get_db_session() as db:
-                report_model = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                report_model = (
+                    db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                )
                 if report_model:
                     # Get executive summary from report data if available
                     executive_summary = None
@@ -152,7 +154,9 @@ class PersonaGeneratorService:
 
         # Step 7: Build persona name
         personality_name = get_personality_type_name(personality_type_16)
-        persona_name = f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
+        persona_name = (
+            f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
+        )
 
         # Step 8: Create persona
         persona_create = PersonaCreate(
@@ -218,4 +222,3 @@ class PersonaGeneratorService:
             # INFJ, ISFJ, INFP, ISFP → Steady (S)
             else:
                 return "S"
-

@@ -189,9 +189,7 @@ Generate JSON with: background, tone, objection_patterns (array), system_prompt 
                 response = await client.post(
                     url,
                     json={
-                        "contents": [
-                            {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
-                        ],
+                        "contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
                         "generationConfig": {
                             "temperature": 0.7,
                             "maxOutputTokens": 4096,
@@ -213,4 +211,3 @@ Generate JSON with: background, tone, objection_patterns (array), system_prompt 
         except Exception as e:
             logger.error(f"Gemini persona generation failed: {e}")
             raise
-

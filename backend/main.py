@@ -4,6 +4,8 @@ SalesNest FastAPI Application Entry Point
 
 import logging
 
+import app.models
+
 # Configure logging FIRST
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -33,6 +35,7 @@ from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.personality import routes as personality_routes
+from app.features.onboarding import routes as onboarding_routes
 from app.features.personas import routes as persona_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
@@ -140,3 +143,4 @@ app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
+app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])

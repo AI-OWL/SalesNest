@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { useGamificationStore } from './gamificationStore';
+import { Flashlight } from 'lucide-react';
 
 // Check if we're in local auth mode
 const hasSupabaseEnv =
@@ -43,6 +44,7 @@ const mockSession = {
 interface AuthState {
   user: User | null;
   session: Session | null;
+  profile: any | null;
   loading: boolean;
   initialized: boolean;
 
@@ -52,13 +54,38 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
+  fetchProfile: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
+  profile: null,
   loading: true,
   initialized: false,
+
+  fetchProfile: async () => {
+    const user = get().user;
+    if (!user || isLocalMode) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (error) {
+        console.error('Error fetching profile:', error);
+        return;
+      }
+      console.log(' Profile fetched:', data);  
+
+      set({ profile: data });
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  },
 
   initialize: async () => {
     // Local mode: auto-login with mock user
@@ -66,6 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
+        profile: { onboarding_completed: false},
         loading: false,
         initialized: true,
       });
@@ -83,14 +111,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
         initialized: true,
       });
+      if (session?.user) {
+        await get().fetchProfile();
+      }
 
       // Listen for auth changes
-      supabase.auth.onAuthStateChange((_event, session) => {
+      supabase.auth.onAuthStateChange(async(_event, session) => {
         set({
           session,
           user: session?.user ?? null,
           loading: false,
         });
+        if (session?.user) {
+          await get().fetchProfile();
+        } else {
+          set({ profile: null });
+        }
       });
     } catch (error) {
       console.error('Error initializing auth:', error);
@@ -183,6 +219,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
+        profile: { onboarding_completed: false },
         loading: false,
       });
       // Trigger gamification initialization after signin
@@ -208,6 +245,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
 
+      get().fetchProfile();
+
       // Trigger gamification initialization after signin to get XP and streak updates
       setTimeout(() => {
         const { initialize } = useGamificationStore.getState();
@@ -221,48 +260,69 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async () => {
-    // Local mode: just clear state
-    if (isLocalMode) {
-      set({
-        session: null,
-        user: null,
-        loading: false,
-      });
-      return;
+signOut: async () => {
+  console.log('signOut function called');
+  
+  // Immediately set loading to true to prevent rendering issues
+  set({ loading: true });
+  
+  // Local mode: just clear state
+  if (isLocalMode) {
+    console.log(' Local mode - clearing state');
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      loading: false,
+    });
+    console.log(' Local mode sign out complete');
+    
+    // Redirect to login
+    if (typeof window !== 'undefined') {
+      window.location.href = '/auth/login';
     }
+    return;
+  }
 
-    // Supabase mode: real signout
-    try {
-      // Sign out from Supabase (clears server session)
-      await supabase.auth.signOut({ scope: 'global' });
+  // Supabase mode: real signout
+  try {
+    console.log(' Supabase mode - signing out');
+    
+    // Try to sign out from Supabase with a timeout
+    const signOutPromise = supabase.auth.signOut({ scope: 'global' });
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Signout timeout')), 3000)
+    );
+    
+    await Promise.race([signOutPromise, timeoutPromise]).catch(err => {
+      console.warn(' Supabase signOut failed or timed out:', err);
+    });
 
-      // Clear local state
-      set({
-        session: null,
-        user: null,
-        loading: false,
-      });
+  } catch (error) {
+    console.error('Sign out error:', error);
+  } finally {
+    // ALWAYS clear state and redirect
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      loading: true,  // Keep loading true during redirect
+    });
 
-      // Force clear any cached auth data from localStorage
-      if (typeof window !== 'undefined') {
-        // Remove Supabase auth keys
-        const keysToRemove = Object.keys(localStorage).filter(
-          key => key.startsWith('sb-') || key.includes('supabase')
-        );
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-      }
-    } catch (error) {
-      console.error('Sign out error:', error);
-      // Even if signOut fails, clear local state
-      set({
-        session: null,
-        user: null,
-        loading: false,
-      });
+    if (typeof window !== 'undefined') {
+      // Clear localStorage
+      const keysToRemove = Object.keys(localStorage).filter(
+        key => key.startsWith('sb-') || key.includes('supabase')
+      );
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
+      console.log('Redirecting to login...');
+      // Use replace instead of href for cleaner redirect
+      window.location.replace('/auth/login');
     }
-  },
-
+  }
+},
+     
   getToken: async () => {
     // Local mode: return dev token
     if (isLocalMode) {

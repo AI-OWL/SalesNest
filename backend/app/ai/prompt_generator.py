@@ -8,6 +8,7 @@ Ensures consistent, high-quality roleplay experiences.
 from typing import Optional
 
 from app.features.personas.dto import PersonaResponse
+from app.utils.personality_mapper import get_voice_modulation_instructions
 
 
 class PersonaPromptGenerator:
@@ -161,6 +162,9 @@ BACKGROUND:
 {persona.background if hasattr(persona, 'background') else f'You work in {persona.industry} and are evaluating solutions for your organization.'}
 """
 
+        # Generate personality-based voice modulation instructions
+        voice_instructions = get_voice_modulation_instructions(persona.personality_type_16)
+
         # Combine all sections
         full_prompt = f"""{cls.BASE_INSTRUCTIONS}
 
@@ -172,12 +176,7 @@ BACKGROUND:
 
 {scenario_text}
 
-VOICE GUIDELINES:
-- Speak naturally as you would in a real business call
-- Use "um," "uh," "you know," "I mean" occasionally
-- Vary your sentence length and complexity
-- Show emotion appropriate to the conversation
-- Don't be overly formal unless that matches your personality
+{voice_instructions}
 
 Remember: You are {persona.name}, not an AI assistant. Respond as this person would in a real sales conversation.
 """

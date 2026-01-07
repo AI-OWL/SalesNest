@@ -2,16 +2,16 @@
 Database Models - SQLAlchemy models mapping to Supabase tables
 """
 
-from sqlalchemy.ext.declarative import declarative_base
-
-Base = declarative_base()
+from app.database import Base
 
 from .crm_connections import CRMConnection
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .leads import Lead
+from .organization_onboarding import OrganizationOnboarding
 
-# Import models after Base is defined
+# Import ALL models so SQLAlchemy registers tables
 from .organizations import Organization
+from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .profiles import Profile
 from .research_cache import ResearchCache
@@ -24,6 +24,7 @@ from .training_sessions import TrainingSession
 __all__ = [
     "Base",
     "Organization",
+    "OrganizationOnboarding",
     "Profile",
     "Persona",
     "TrainingSession",
@@ -41,4 +42,5 @@ __all__ = [
     "SkillScore",
     "AIAnalysis",
     "ManagerFeedback",
+    "PersonalityProfile",
 ]

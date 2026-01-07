@@ -8,6 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.features.auth.routes import get_current_user
 
+
+def get_user_id(user) -> str:
+    """Helper to extract user ID from user object"""
+    return str(user.id)
+
+
 from .dto import (
     PersonaCreate,
     PersonaResearchErrorResponse,
@@ -25,13 +31,24 @@ router = APIRouter()
 async def list_personas(
     active_only: bool = Query(True, description="Only return active personas"),
     disc_type: Optional[str] = Query(None, description="Filter by DISC type (D, I, S, C)"),
+    persona_cluster: Optional[str] = Query(
+        None,
+        description="Filter by persona cluster (e.g., Strategist, Explorer, Supporter, Doer, or any custom cluster)",
+    ),
+    personality_type_16: Optional[str] = Query(
+        None, description="Filter by 16 personality type (e.g., ENTJ-A, INFP-T)"
+    ),
     industry: Optional[str] = Query(None, description="Filter by industry"),
     user=Depends(get_current_user),
 ):
     """List all personas with optional filters"""
     engine = PersonaEngine()
     return await engine.list_personas(
-        active_only=active_only, disc_type=disc_type, industry=industry
+        active_only=active_only,
+        disc_type=disc_type,
+        persona_cluster=persona_cluster,
+        personality_type_16=personality_type_16,
+        industry=industry,
     )
 
 
@@ -101,6 +118,47 @@ async def update_persona(
         return updated_persona
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/from-lead/{lead_id}", response_model=PersonaResponse)
+async def generate_persona_from_lead(
+    lead_id: str,
+    use_scouting_report: bool = Query(True, description="Use scouting report data if available"),
+    llm_provider: str = Query("openai", description="LLM provider: 'openai' or 'gemini'"),
+    user=Depends(get_current_user),  # Requires authentication
+):
+    """Generate a persona from a lead using LLM-based personality analysis"""
+    from uuid import UUID
+
+    from app.features.personas.persona_generator_service import PersonaGeneratorService
+
+    try:
+        lead_uuid = UUID(lead_id)
+        user_uuid = UUID(str(get_user_id(user)))
+
+        # Verify lead ownership
+        from app.features.intelligence.data import IntelligenceData
+
+        intel_data = IntelligenceData()
+        lead = await intel_data.get_lead(lead_uuid)
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead not found")
+        if str(lead.user_id) != str(user_uuid):
+            raise HTTPException(status_code=403, detail="Not authorized to access this lead")
+
+        # Generate persona
+        service = PersonaGeneratorService(llm_provider=llm_provider)
+        persona = await service.generate_persona_from_lead(
+            lead_id=lead_uuid,
+            user_id=user_uuid,
+            use_scouting_report=use_scouting_report,
+        )
+
+        return persona
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate persona: {str(e)}")
 
 
 @router.delete("/{persona_id}")

@@ -1,20 +1,27 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/authStore';
-import { Zap, Loader2 } from 'lucide-react';
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { Zap, Loader2 } from "lucide-react";
+import { useAuthStore } from "@/store/authStore";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  /** Optional fallback to show while loading (defaults to branded spinner) */
   loadingFallback?: React.ReactNode;
 }
 
-export function ProtectedRoute({ children, loadingFallback }: ProtectedRouteProps) {
-  const router = useRouter();
-  const { user, session, loading, initialized, initialize } = useAuthStore();
-  const [authState, setAuthState] = useState<'loading' | 'authenticated' | 'unauthenticated'>('loading');
+type AuthState = "loading" | "authenticated" | "unauthenticated";
 
-  // Initialize auth and handle state transitions
+export function ProtectedRoute({
+  children,
+  loadingFallback,
+}: ProtectedRouteProps) {
+  const router = useRouter();
+  const { user, session, profile, loading, initialized, initialize } = useAuthStore();
+  const [authState, setAuthState] = useState<AuthState>("loading");
+  const [hasCheckedOnboarding, setHasCheckedOnboarding] = useState(false);
+
+  /* Initialize auth store */
   const initializeAuth = useCallback(async () => {
     if (!initialized) {
       await initialize();
@@ -25,32 +32,43 @@ export function ProtectedRoute({ children, loadingFallback }: ProtectedRouteProp
     initializeAuth();
   }, [initializeAuth]);
 
-  // Determine auth state after initialization
+  /* Determine auth state */
   useEffect(() => {
     if (!initialized || loading) {
-      setAuthState('loading');
+      setAuthState("loading");
       return;
     }
 
     if (user && session) {
-      setAuthState('authenticated');
+      setAuthState("authenticated");
     } else {
-      setAuthState('unauthenticated');
+      setAuthState("unauthenticated");
     }
   }, [initialized, loading, user, session]);
 
-  // Handle redirect for unauthenticated users
+  /* Redirect unauthenticated */
   useEffect(() => {
-    if (authState === 'unauthenticated') {
-      router.push('/auth/login');
+    if (authState === "unauthenticated") {
+      router.replace("/auth/login");
     }
   }, [authState, router]);
 
-  // Show loading state
-  if (authState === 'loading') {
-    if (loadingFallback) {
-      return <>{loadingFallback}</>;
+  /* Check onboarding status - ONLY ONCE when profile loads */
+  useEffect(() => {
+    if (authState === "authenticated" && profile !== undefined && !hasCheckedOnboarding) {
+      // Mark as checked immediately to prevent re-checks
+      setHasCheckedOnboarding(true);
+      
+      // Only redirect if onboarding is NOT completed
+      if (!profile || !profile.onboarding_completed) {
+        router.replace("/onboarding");
+      }
     }
+  }, [authState, profile, hasCheckedOnboarding, router]);
+
+  /* Show loading while checking */
+  if (authState === "loading" || (authState === "authenticated" && !hasCheckedOnboarding)) {
+    if (loadingFallback) return <>{loadingFallback}</>;
 
     return (
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
@@ -66,8 +84,7 @@ export function ProtectedRoute({ children, loadingFallback }: ProtectedRouteProp
     );
   }
 
-  // Show nothing while redirecting to login
-  if (authState === 'unauthenticated') {
+  if (authState === "unauthenticated") {
     return (
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -75,6 +92,6 @@ export function ProtectedRoute({ children, loadingFallback }: ProtectedRouteProp
     );
   }
 
-  // User is authenticated, render children
+  /* Only render children after onboarding check is done */
   return <>{children}</>;
 }

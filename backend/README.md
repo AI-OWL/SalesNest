@@ -52,4 +52,4 @@ app/
 
 1. Create directory: `app/features/{feature_name}/`
 2. Add files: `routes.py`, `engine.py`, `data.py`, `dto.py`
-3. Register router in `main.py`
+3. Register router in `main.py` 

@@ -7,7 +7,7 @@ import { useGamificationStore } from "@/store/gamificationStore"
 import { useAuthStore } from "@/store/authStore"
 import { XPNotificationManager } from "@/components/gamification/XPNotification"
 import { StreakAnimation } from "@/components/gamification/StreakAnimation"
-import { EggHatchingAnimation } from "@/components/gamification/EggHatchingAnimation"
+import { LoadingAnimation } from "@/components/gamification/LoadingAnimation"
 
 interface AppShellProps {
   children: React.ReactNode
@@ -31,7 +31,7 @@ export function AppShell({
     loading: gamificationLoading
   } = useGamificationStore()
 
-  const [showEggAnimation, setShowEggAnimation] = React.useState(true)
+  const [showLoadingAnimation, setShowLoadingAnimation] = React.useState(true)
   const [animationComplete, setAnimationComplete] = React.useState(false)
 
   React.useEffect(() => {
@@ -66,19 +66,19 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Egg Hatching Animation - Global for all pages */}
-      {showEggAnimation && (
-        <EggHatchingAnimation
+      {/* Loading Animation - Global for all pages */}
+      {showLoadingAnimation && (
+        <LoadingAnimation
           isLoading={!allDataLoaded}
           onComplete={() => {
             setAnimationComplete(true)
-            setTimeout(() => setShowEggAnimation(false), 500)
+            setTimeout(() => setShowLoadingAnimation(false), 500)
           }}
         />
       )}
 
       {showNavbar && <Navbar />}
-      <main className={cn("", className, showEggAnimation ? 'opacity-0' : 'opacity-100 transition-opacity duration-700')}>
+      <main className={cn("", className, showLoadingAnimation ? 'opacity-0' : 'opacity-100 transition-opacity duration-700')}>
         {children}
       </main>
       {/* XP Notifications */}

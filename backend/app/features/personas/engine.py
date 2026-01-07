@@ -29,6 +29,8 @@ class PersonaEngine:
         self,
         active_only: bool = True,
         disc_type: Optional[str] = None,
+        persona_cluster: Optional[str] = None,
+        personality_type_16: Optional[str] = None,
         industry: Optional[str] = None,
     ) -> List[PersonaResponse]:
         """
@@ -37,11 +39,19 @@ class PersonaEngine:
         Args:
             active_only: Only return active personas
             disc_type: Filter by DISC type (D, I, S, C)
+            persona_cluster: Filter by persona cluster (any string value)
+            personality_type_16: Filter by 16 personality type (e.g., ENTJ-A, INFP-T)
             industry: Filter by industry (partial match)
         """
         # Apply filters if provided
         if disc_type:
             return await self.data.get_personas_by_disc_type(disc_type.upper())
+
+        if persona_cluster:
+            return await self.data.get_personas_by_cluster(persona_cluster)
+
+        if personality_type_16:
+            return await self.data.get_personas_by_personality_type(personality_type_16)
 
         if industry:
             return await self.data.get_personas_by_industry(industry)

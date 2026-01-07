@@ -11,6 +11,7 @@ from .organization_onboarding import OrganizationOnboarding
 
 # Import ALL models so SQLAlchemy registers tables
 from .organizations import Organization
+from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .profiles import Profile
 from .research_cache import ResearchCache
@@ -41,4 +42,5 @@ __all__ = [
     "SkillScore",
     "AIAnalysis",
     "ManagerFeedback",
+    "PersonalityProfile",
 ]

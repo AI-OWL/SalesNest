@@ -1,400 +1,259 @@
 'use client';
 
-/**
- * Persona Selection Page
- *
- * Gamified interface - select a persona to start training
- */
-
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Zap,
-  Shield,
-  Brain,
-  Sparkles,
-  Target,
-  ArrowRight,
-  Loader2,
-  Search,
-  Flame,
-} from 'lucide-react';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { useAuthStore } from '@/store/authStore';
-import { cn } from '@/lib/utils';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { Button } from '@/components/ui/button';
+import { 
+  Zap, 
+  Home,
+  Users,
+  PlayCircle,
+  Trophy,
+  Settings,
+  Bell,
+  LogOut,
+  User,
+  Mic,
+  MicOff,
+  Phone
+} from 'lucide-react';
 
-interface Persona {
-  id: string;
-  name: string;
-  industry: string;
-  disc_type: string;
-  role?: string;
-  background?: string;
-  company_type?: string;
-}
-
-// DISC type metadata with new brand colors
-const discMetadata = {
-  'D': {
-    name: 'Dominant',
-    color: 'bg-destructive',
-    gradient: 'bg-gradient-to-br from-destructive to-secondary',
-    textColor: 'text-destructive',
-    badgeVariant: 'destructive' as const,
-    icon: Zap,
-    description: 'Direct, results-focused, challenges aggressively',
-    difficulty: 'Hard',
-    xpBonus: 75,
-  },
-  'I': {
-    name: 'Influential',
-    color: 'bg-secondary',
-    gradient: 'bg-gradient-to-br from-secondary to-primary',
-    textColor: 'text-secondary',
-    badgeVariant: 'secondary' as const,
-    icon: Sparkles,
-    description: 'Enthusiastic, social, loves storytelling',
-    difficulty: 'Medium',
-    xpBonus: 50,
-  },
-  'S': {
-    name: 'Steady',
-    color: 'bg-success',
-    gradient: 'bg-gradient-to-br from-success to-accent',
-    textColor: 'text-success',
-    badgeVariant: 'success' as const,
-    icon: Shield,
-    description: 'Patient, risk-averse, needs reassurance',
-    difficulty: 'Easy',
-    xpBonus: 40,
-  },
-  'C': {
-    name: 'Conscientious',
-    color: 'bg-accent',
-    gradient: 'bg-gradient-to-br from-accent to-primary',
-    textColor: 'text-accent',
-    badgeVariant: 'accent' as const,
-    icon: Brain,
-    description: 'Analytical, detail-oriented, needs data',
-    difficulty: 'Hard',
-    xpBonus: 75,
-  },
-};
-
-export default function TrainingPage() {
+export default function TrainingCallPage() {
   const router = useRouter();
-  const { getToken, user } = useAuthStore();
-  const [personas, setPersonas] = useState<Persona[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [startingSession, setStartingSession] = useState<string | null>(null);
-  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const { user, signOut } = useAuthStore();
+  const [activeNav, setActiveNav] = useState('leads');
+  const [isMuted, setIsMuted] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [callDuration, setCallDuration] = useState(0);
 
-  // Fetch personas on mount
+  // Get params from URL
+  const leadId = searchParams.get('lead');
+  const difficulty = searchParams.get('difficulty');
+  const persona = searchParams.get('persona');
+
+  // Timer for call duration
   useEffect(() => {
-    fetchPersonas();
+    const timer = setInterval(() => {
+      setCallDuration(prev => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
   }, []);
 
-  const fetchPersonas = async () => {
-    try {
-      const token = await getToken();
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const response = await fetch(`${apiUrl}/api/personas/`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      setPersonas(data);
-    } catch (error) {
-      console.error('Failed to fetch personas:', error);
-      // Mock data for development
-      setPersonas([
-        {
-          id: '1',
-          name: 'David Chen',
-          industry: 'Enterprise SaaS',
-          disc_type: 'D',
-          role: 'VP of Operations',
-          company_type: 'Fortune 500',
-        },
-        {
-          id: '2',
-          name: 'Isabelle Rodriguez',
-          industry: 'Marketing',
-          disc_type: 'I',
-          role: 'Creative Director',
-          company_type: 'Agency',
-        },
-        {
-          id: '3',
-          name: 'Sarah Mitchell',
-          industry: 'Healthcare',
-          disc_type: 'S',
-          role: 'Operations Manager',
-          company_type: 'Regional Hospital',
-        },
-        {
-          id: '4',
-          name: 'Charles Pemberton',
-          industry: 'Financial Services',
-          disc_type: 'C',
-          role: 'CFO',
-          company_type: 'Investment Firm',
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
+  // Simulate voice activity animation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIsListening(prev => !prev);
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleSignOut = async () => {
+    await signOut();
   };
 
-  // Start training session
-  const startTraining = async (personaId: string) => {
-    try {
-      setStartingSession(personaId);
-      const token = await getToken();
-
-      if (!user) {
-        alert('You must be logged in to start a training session');
-        return;
-      }
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const response = await fetch(`${apiUrl}/api/training/sessions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          persona_id: personaId,
-          user_id: user.id,
-          session_type: 'voice'
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(`Failed to create session: ${JSON.stringify(errorData)}`);
-      }
-
-      const session = await response.json();
-      router.push(`/training/${session.id}`);
-    } catch (error) {
-      console.error('Failed to create session:', error);
-      alert(`Failed to create session: ${error}`);
-    } finally {
-      setStartingSession(null);
-    }
+  const handleEndCall = () => {
+    // Navigate back to leads page or show results
+    router.push('/leads');
   };
 
-  // Filter personas by DISC type
-  const filteredPersonas = selectedFilter
-    ? personas.filter(p => p.disc_type === selectedFilter)
-    : personas;
-
-  // Get initials
-  const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('');
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-            <div className="text-center">
-              <div className="relative">
-                <div className="w-16 h-16 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto mb-4" />
-                <Zap className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-              </div>
-              <p className="text-lg font-semibold text-foreground">Loading personas...</p>
-              <p className="text-sm text-muted-foreground">Preparing your training partners</p>
-            </div>
-          </div>
-        </AppShell>
-      </ProtectedRoute>
-    );
-  }
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/' },
+    { id: 'leads', label: 'Leads & Training', icon: Users, path: '/leads' },
+    { id: 'sessions', label: 'Sessions', icon: PlayCircle, path: '/sessions' },
+    { id: 'leaderboard', label: 'Leaderboard', icon: Trophy, path: '/leaderboard' },
+  ];
+
+  const bottomNavItems = [
+    { id: 'settings', label: 'Setting', icon: Settings, path: '/settings' },
+    { id: 'notifications', label: 'Notifications', icon: Bell, path: '/notifications' },
+  ];
 
   return (
     <ProtectedRoute>
-      <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
-          <div className="container mx-auto px-4 py-8">
-            {/* Header */}
-            <div className="text-center mb-10">
-              <div className="inline-flex items-center gap-2 bg-surface rounded-full px-4 py-2 mb-4 animate-bounce-in">
-                <Target className="w-4 h-4 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Select Your Challenge</span>
+      <div className="flex h-screen bg-background">
+        
+        {/* Sidebar Navigation */}
+        <aside className="w-64 bg-slate-900 text-white flex flex-col">
+          <div className="p-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                <Zap className="w-6 h-6 text-white" />
               </div>
+              <h1 className="text-2xl font-bold">SalesNest</h1>
+            </div>
+          </div>
 
-              <h1 className="text-4xl md:text-5xl font-bold mb-4">
-                <span className="text-foreground">Choose Your </span>
-                <span className="text-gradient-primary">Opponent</span>
-              </h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Each persona has unique traits and objections. Pick your challenge and earn XP!
+          <nav className="flex-1 px-3 space-y-1">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveNav(item.id);
+                  router.push(item.path);
+                }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  activeNav === item.id
+                    ? 'bg-rose-500 text-white'
+                    : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <item.icon className="w-5 h-5" />
+                <span className="font-medium">{item.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="px-3 space-y-1 mb-4">
+            {bottomNavItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveNav(item.id);
+                  router.push(item.path);
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition-colors"
+              >
+                <item.icon className="w-5 h-5" />
+                <span className="font-medium">{item.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="p-4 border-t border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-rose-500 rounded-full flex items-center justify-center">
+                <User className="w-6 h-6 text-white" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-sm">{user?.user_metadata?.full_name || 'User'}</p>
+                <p className="text-xs text-slate-400">Sales</p>
+              </div>
+              <button 
+                onClick={handleSignOut}
+                className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4 text-slate-400" />
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Content - Call Screen */}
+        <main className="flex-1 bg-gray-50 flex items-center justify-center">
+          <div className="max-w-2xl w-full p-8">
+            
+            {/* Call Info Header */}
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-foreground mb-2">
+                Training Session in Progress
+              </h2>
+              <p className="text-muted-foreground">
+                Difficulty: <span className="font-semibold capitalize">{difficulty || 'Medium'}</span> • 
+                Persona: <span className="font-semibold capitalize">{persona || 'Male'}</span>
+              </p>
+              <p className="text-lg font-semibold text-rose-600 mt-2">
+                {formatTime(callDuration)}
               </p>
             </div>
 
-            {/* DISC Filter */}
-            <div className="flex flex-wrap justify-center gap-2 mb-10">
-              <Button
-                variant={selectedFilter === null ? 'gradient' : 'outline'}
-                onClick={() => setSelectedFilter(null)}
-                size="lg"
-                className="rounded-full"
-              >
-                All Personas
-              </Button>
-              {Object.entries(discMetadata).map(([type, meta]) => {
-                const Icon = meta.icon;
-                const isSelected = selectedFilter === type;
-                return (
-                  <Button
-                    key={type}
-                    variant={isSelected ? 'default' : 'outline'}
-                    onClick={() => setSelectedFilter(type)}
-                    className={cn(
-                      "gap-2 rounded-full",
-                      isSelected && meta.color
-                    )}
-                    size="lg"
-                  >
-                    <Icon className="w-4 h-4" />
-                    {meta.name}
-                  </Button>
-                );
-              })}
-            </div>
-
-            {/* Persona Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
-              {filteredPersonas.map((persona, index) => {
-                const discMeta = discMetadata[persona.disc_type as keyof typeof discMetadata];
-                const Icon = discMeta.icon;
-                const isStarting = startingSession === persona.id;
-
-                return (
-                  <Card
-                    key={persona.id}
-                    variant="interactive"
-                    className={cn(
-                      "overflow-hidden animate-slide-up",
-                      isStarting && "ring-2 ring-primary"
-                    )}
-                    style={{ animationDelay: `${index * 50}ms` }}
-                    onClick={() => !isStarting && startTraining(persona.id)}
-                  >
-                    {/* Header gradient */}
-                    <div className={cn("h-2", discMeta.gradient)} />
-
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between mb-3">
-                        <Avatar className={cn("w-14 h-14 border-2 border-background shadow-lg", discMeta.gradient)}>
-                          <AvatarFallback className="text-lg font-bold text-white bg-transparent">
-                            {getInitials(persona.name)}
-                          </AvatarFallback>
-                        </Avatar>
-
-                        <div className="text-right">
-                          <Badge variant={discMeta.badgeVariant} className="mb-1">
-                            <Icon className="w-3 h-3 mr-1" />
-                            {persona.disc_type}
-                          </Badge>
-                          <p className="text-xs text-muted-foreground">{discMeta.difficulty}</p>
-                        </div>
-                      </div>
-
-                      <CardTitle className="text-lg">{persona.name}</CardTitle>
-                      <CardDescription>
-                        {persona.role} • {persona.company_type}
-                      </CardDescription>
-                    </CardHeader>
-
-                    <CardContent className="pt-0">
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Target className="w-4 h-4 text-primary" />
-                          {persona.industry}
-                        </div>
-
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {discMeta.description}
-                        </p>
-
-                        {/* XP Reward */}
-                        <div className="flex items-center justify-between pt-2 border-t border-border">
-                          <div className="flex items-center gap-1 text-sm">
-                            <Flame className="w-4 h-4 text-streak" />
-                            <span className="font-semibold text-foreground">+{discMeta.xpBonus} XP</span>
-                          </div>
-                          <ArrowRight className={cn(
-                            "w-5 h-5 transition-transform",
-                            isStarting ? "text-primary animate-pulse" : "text-muted-foreground"
-                          )} />
-                        </div>
-                      </div>
-                    </CardContent>
-
-                    {/* Loading overlay */}
-                    {isStarting && (
-                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
-                        <div className="text-center">
-                          <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto mb-2" />
-                          <p className="text-sm font-semibold text-foreground">Starting session...</p>
-                        </div>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
-
-            {/* Empty state */}
-            {filteredPersonas.length === 0 && (
-              <div className="text-center py-16">
-                <div className="w-20 h-20 bg-surface rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Search className="w-10 h-10 text-muted-foreground" />
-                </div>
-                <h3 className="text-2xl font-bold text-foreground mb-2">No personas found</h3>
-                <p className="text-muted-foreground mb-4">Try selecting a different filter</p>
-                <Button variant="outline" onClick={() => setSelectedFilter(null)}>
-                  Show All Personas
-                </Button>
-              </div>
-            )}
-
-            {/* Footer tip */}
-            <div className="mt-12 text-center">
-              <Card className="inline-block max-w-2xl">
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
-                      <Sparkles className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-semibold text-foreground mb-1">Pro Tip</p>
-                      <p className="text-sm text-muted-foreground">
-                        Start with <span className="text-success font-medium">Steady (S)</span> or{' '}
-                        <span className="text-secondary font-medium">Influential (I)</span> personas to build confidence,
-                        then challenge yourself with{' '}
-                        <span className="text-destructive font-medium">Dominant (D)</span> or{' '}
-                        <span className="text-accent font-medium">Conscientious (C)</span> buyers for bonus XP!
-                      </p>
+            {/* Active Call Modal/Card */}
+            <div className="bg-white rounded-2xl shadow-2xl p-12">
+              
+              {/* Avatar/Waveform Circle */}
+              <div className="flex items-center justify-center mb-12">
+                <div className={`relative transition-all duration-300 ${
+                  isListening ? 'scale-105' : 'scale-100'
+                }`}>
+                  {/* Outer pulse ring */}
+                  <div className={`absolute inset-0 rounded-full bg-rose-400/20 ${
+                    isListening ? 'animate-ping' : ''
+                  }`} style={{ width: '280px', height: '280px' }} />
+                  
+                  {/* Main circle */}
+                  <div className={`relative w-64 h-64 rounded-full flex items-center justify-center transition-all ${
+                    isListening 
+                      ? 'bg-gradient-to-br from-rose-400 to-pink-500' 
+                      : 'bg-gradient-to-br from-gray-300 to-gray-400'
+                  }`}>
+                    {/* Icon in center */}
+                    <div className="text-white">
+                      {persona === 'male' ? (
+                        <span className="text-8xl">👨‍💼</span>
+                      ) : (
+                        <span className="text-8xl">👩‍💼</span>
+                      )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+
+                  {/* Voice indicator dots */}
+                  {isListening && (
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-2">
+                      <div className="w-2 h-2 rounded-full bg-white animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-white animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-white animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Status Text */}
+              <div className="text-center mb-8">
+                <p className="text-lg font-medium text-foreground">
+                  {isListening ? 'AI is speaking...' : 'Listening...'}
+                </p>
+              </div>
+
+              {/* Control Buttons */}
+              <div className="flex items-center justify-center gap-4 mb-8">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setIsMuted(!isMuted)}
+                  className="w-16 h-16 rounded-full p-0"
+                >
+                  {isMuted ? (
+                    <MicOff className="w-6 h-6" />
+                  ) : (
+                    <Mic className="w-6 h-6" />
+                  )}
+                </Button>
+              </div>
+
+              {/* End Call Button */}
+              <Button 
+                variant="destructive"
+                size="lg"
+                onClick={handleEndCall}
+                className="w-full bg-gray-400 hover:bg-gray-500 text-white py-6 text-lg font-semibold"
+              >
+                <Phone className="w-5 h-5 mr-2" />
+                End Call
+              </Button>
+
             </div>
+
+            {/* Tips */}
+            <div className="mt-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                💡 Tip: Speak clearly and naturally. The AI will respond to your questions and objections.
+              </p>
+            </div>
+
           </div>
-        </div>
-      </AppShell>
+        </main>
+      </div>
     </ProtectedRoute>
   );
 }

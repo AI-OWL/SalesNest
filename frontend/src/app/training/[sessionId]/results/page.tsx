@@ -218,7 +218,7 @@ export default function ResultsPage() {
 
   return (
     <ProtectedRoute>
-      <AppShell showNavbar={false}>
+      <AppShell showSidebar={false}>
         <div className="min-h-screen bg-gradient-surface py-8 px-4">
           <div className="max-w-4xl mx-auto space-y-6">
             {/* Header */}

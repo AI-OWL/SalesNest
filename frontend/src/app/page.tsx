@@ -1,348 +1,299 @@
 'use client';
 
-/**
- * SalesNest Home Page
- *
- * Landing page with navigation to all features - Gamified Duolingo-style
- */
-
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import {
-  Zap,
-  History,
-  Users,
-  MessageSquare,
-  Trophy,
-  Target,
-  Flame,
-  Star,
-  ArrowRight,
-  Sparkles,
-  TrendingUp,
-  BarChart3,
-} from 'lucide-react';
+import { useEffect } from 'react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { XPBar, StreakBadge, LevelBadge, ScoreDisplay } from '@/components/gamification';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Flame, Trophy, Clock } from 'lucide-react';
+
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useAuthStore } from '@/store/authStore';
-import { useEffect } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
+
+/* ================= FAKE DATA (UI ONLY) ================= */
+
+const FAKE_RECENT_SESSIONS = [
+  { 
+    id: '1', 
+    name: 'John Doe', 
+    company: 'Acme Corporation',
+    duration: '12m 34s',
+    date: 'Today',
+    score: 85 
+  },
+  { 
+    id: '2', 
+    name: 'Sarah Johnson', 
+    company: 'Acme Corporation',
+    duration: '15m 3s',
+    date: 'Yesterday',
+    score: 65 
+  },
+  { 
+    id: '3', 
+    name: 'Mike Chen', 
+    company: 'Acme Corporation',
+    duration: '10m 45s',
+    date: '2d ago',
+    score: 75 
+  },
+  { 
+    id: '4', 
+    name: 'David Park', 
+    company: 'Acme Corporation',
+    duration: '5m 45s',
+    date: '3d ago',
+    score: 95 
+  },
+];
+
+const FAKE_ACHIEVEMENTS = [
+  { text: 'Completed training session', time: '2h ago' },
+  { text: 'Moved up 3 ranks', time: '5h ago' },
+  { text: 'Score increased by 20', time: '1d ago' },
+  { text: 'New streak unlocked', time: '2d ago' },
+];
+
+const FAKE_WEEKLY_GOALS = [
+  { label: 'Complete 5 sessions', percent: 87 },
+  { label: 'Maintain 80% score', percent: 87 },
+  { label: 'Advanced difficulty', percent: 87 },
+  { label: 'Perfect voice clarity', percent: 87 },
+];
+
+/* ================= PAGE ================= */
 
 export default function Home() {
-  const router = useRouter();
   const { user } = useAuthStore();
-  const { summary, leaderboard, initialized, loading, initialize } = useGamificationStore();
+  const { summary, initialized, initialize } = useGamificationStore();
 
-  // Ensure gamification is initialized when user is available
-  // Note: AppShell also initializes, but this ensures it happens on home page too
   useEffect(() => {
-    if (user && !initialized && !loading) {
-      initialize().catch(err => {
-        console.error('Failed to initialize gamification:', err);
-      });
+    if (user && !initialized) {
+      initialize();
     }
-  }, [user, initialized, loading, initialize]);
+  }, [user, initialized, initialize]);
 
-  // Calculate rank from leaderboard
-  const userRankEntry = leaderboard.find(entry => entry.user_id === user?.id);
-  const calculatedRank = userRankEntry?.rank || (leaderboard.length > 0 && userRankEntry 
-    ? leaderboard.findIndex(entry => entry.user_id === user?.id) + 1 
-    : null);
-
-  // Use real data from gamification store - all from backend
-  const userStats = {
-    level: summary?.level ?? 1,
-    currentXP: summary?.xp_in_level ?? 0,
-    maxXP: summary?.xp_to_next ?? 100,
-    totalXP: summary?.xp_total ?? 0,
-    streak: summary?.streak_current ?? 0,
-    totalSessions: summary?.total_sessions ?? 0,
-    avgScore: summary?.average_score ?? 0,
-    bestScore: summary?.best_score ?? 0,
-    rank: summary?.rank ?? calculatedRank ?? null,
-  };
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split('@')[0] ||
+    'there';
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
-          {/* Hero Section */}
-          <section className="container mx-auto px-4 py-12">
-            <div className="max-w-4xl mx-auto text-center">
-              {/* Welcome Badge */}
-              <div className="inline-flex items-center gap-2 bg-surface rounded-full px-4 py-2 mb-6 animate-bounce-in">
-                <Sparkles className="w-4 h-4 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Your Sales Journey Awaits</span>
+        <div className="bg-neutral-50 p-5 pb-8 space-y-4 flex-shrink-0">
+
+          {/* ================= HEADER + STATS ================= */}
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-neutral-900">Dashboard</h1>
+
+            <div className="flex gap-3">
+              <StatCard
+                label="Total Practice Sessions"
+                value={summary ? String(summary.total_sessions) : '0'}
+              />
+
+              <StatCard
+                label="Avg Score"
+                value={summary ? `${Math.round(summary.average_score)}/100` : '0/100'}
+              />
+
+              <StatCard
+                label="Rank"
+                value={summary?.rank ? `#${summary.rank}` : '#0'}
+              />
+
+              <StatCard
+                icon={<Flame className="w-3.5 h-3.5 text-rose-500" />}
+                label="Win Streak"
+                value={summary ? `${summary.streak_current} days` : '0 days'}
+              />
+            </div>
+          </div>
+
+          {/* ================= WELCOME CARD ================= */}
+          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-100">
+            <CardContent className="flex items-center justify-between p-6">
+              <div>
+                <h2 className="text-xl font-bold text-neutral-900">
+                  Welcome back, {displayName}!
+                </h2>
+                <p className="text-sm text-neutral-600 mt-1.5">
+                  Track your progress and continue mastering your sales skills with AI-powered training.
+                </p>
               </div>
 
-              <h1 className="text-5xl md:text-6xl font-bold mb-4">
-                <span className="text-foreground">Master Sales with </span>
-                <span className="text-gradient-primary">AI Practice</span>
-              </h1>
-
-              <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Train with realistic AI personas, track your progress, and climb the leaderboard.
-                Every conversation makes you better.
-              </p>
-
-              {/* Quick Stats Row */}
-              {loading ? (
-                <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
-                  <Skeleton className="h-10 w-24 rounded-full" />
-                  <Skeleton className="h-10 w-32 rounded-full" />
-                  <Skeleton className="h-10 w-28 rounded-full" />
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
-                  <StreakBadge days={userStats.streak} size="lg" />
-                  <LevelBadge level={userStats.level} size="lg" showLabel />
-                  {userStats.rank && userStats.rank > 0 ? (
-                    <div className="bg-surface rounded-full px-4 py-2 flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-warning" />
-                      <span className="font-bold text-foreground">Rank #{userStats.rank}</span>
-                    </div>
-                  ) : (
-                    <div className="bg-surface rounded-full px-4 py-2 flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-bold text-muted-foreground">No rank yet</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* XP Progress */}
-              <div className="max-w-md mx-auto mb-10">
-                {loading ? (
-                  <Skeleton className="h-16 w-full rounded-lg" />
-                ) : (
-                  <XPBar
-                    currentXP={userStats.currentXP}
-                    maxXP={userStats.maxXP}
-                    level={userStats.level}
-                    size="lg"
-                  />
-                )}
-              </div>
-
-              {/* CTA Button */}
-              <Button
-                size="xl"
-                variant="gradient"
-                onClick={() => router.push('/training')}
-                className="group"
+              <Button 
+                className="bg-neutral-900 hover:bg-neutral-800 text-white px-6 py-5 text-base font-medium"
               >
-                <Zap className="w-6 h-6 mr-2" />
                 Start Training
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
               </Button>
-            </div>
-          </section>
+            </CardContent>
+          </Card>
 
-          {/* Stats Cards */}
-          <section className="container mx-auto px-4 pb-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
-              <Card variant="interactive" className="text-center p-6">
-                <div className="flex items-center justify-center w-12 h-12 bg-primary/10 rounded-xl mx-auto mb-3">
-                  <MessageSquare className="w-6 h-6 text-primary" />
-                </div>
-                {loading ? (
-                  <Skeleton className="h-12 w-24 mx-auto" />
-                ) : (
-                  <ScoreDisplay score={userStats.totalSessions} label="Sessions" size="lg" animated={false} />
-                )}
-              </Card>
-
-              <Card variant="interactive" className="text-center p-6">
-                <div className="flex items-center justify-center w-12 h-12 bg-success/10 rounded-xl mx-auto mb-3">
-                  <Target className="w-6 h-6 text-success" />
-                </div>
-                {loading ? (
-                  <Skeleton className="h-12 w-24 mx-auto" />
-                ) : (
-                  <ScoreDisplay score={userStats.avgScore} label="Avg Score" size="lg" animated={false} showPercentage />
-                )}
-              </Card>
-
-              <Card variant="interactive" className="text-center p-6">
-                <div className="flex items-center justify-center w-12 h-12 bg-secondary/10 rounded-xl mx-auto mb-3">
-                  <TrendingUp className="w-6 h-6 text-secondary" />
-                </div>
-                {loading ? (
-                  <Skeleton className="h-12 w-24 mx-auto" />
-                ) : (
-                  <div className="text-center">
-                    <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total XP</span>
-                    <p className="text-3xl font-bold text-gradient-primary">{userStats.totalXP.toLocaleString()}</p>
-                  </div>
-                )}
-              </Card>
-            </div>
-          </section>
-
-          {/* Feature Cards */}
-          <section className="container mx-auto px-4 pb-16">
-            <h2 className="text-2xl font-bold text-center text-foreground mb-8">
-              Choose Your Path
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-              {/* Voice Training */}
-              <Card
-                variant="interactive"
-                onClick={() => router.push('/training')}
+          {/* ================= RECENT SESSIONS ================= */}
+          <Card className="border-neutral-200 bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-3 px-6 pt-5">
+              <CardTitle className="text-lg font-bold text-rose-600">Recent Sessions</CardTitle>
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="border-neutral-300 text-neutral-700 hover:bg-neutral-50 h-8 text-xs"
               >
-                <CardHeader>
-                  <div className="w-14 h-14 bg-gradient-primary rounded-2xl flex items-center justify-center mb-4 shadow-glow">
-                    <MessageSquare className="w-7 h-7 text-white" />
-                  </div>
-                  <CardTitle className="text-xl">Voice Training</CardTitle>
-                  <CardDescription>
-                    Practice with AI buyer personas in real-time voice conversations
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">+50 XP per session</span>
-                    <ArrowRight className="w-5 h-5 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
+                View All
+              </Button>
+            </CardHeader>
 
-              {/* Skill Heatmap */}
-              <Card
-                variant="interactive"
-                onClick={() => router.push('/heatmap')}
-              >
-                <CardHeader>
-                  <div className="w-14 h-14 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mb-4 shadow-glow">
-                    <BarChart3 className="w-7 h-7 text-white" />
-                  </div>
-                  <CardTitle className="text-xl">Skill Heatmap</CardTitle>
-                  <CardDescription>
-                    Visualize strengths and weaknesses across all skills
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Track progress</span>
-                    <ArrowRight className="w-5 h-5 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Session History */}
-              <Card
-                variant="interactive"
-                onClick={() => router.push('/history')}
-              >
-                <CardHeader>
-                  <div className="w-14 h-14 bg-gradient-success rounded-2xl flex items-center justify-center mb-4">
-                    <History className="w-7 h-7 text-white" />
-                  </div>
-                  <CardTitle className="text-xl">Training History</CardTitle>
-                  <CardDescription>
-                    Review past sessions, transcripts, and performance scores
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">{userStats.totalSessions} sessions logged</span>
-                    <ArrowRight className="w-5 h-5 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Team Dashboard */}
-              <Card
-                variant="interactive"
-                onClick={() => router.push('/dashboard')}
-              >
-                <CardHeader>
-                  <div className="w-14 h-14 bg-gradient-warm rounded-2xl flex items-center justify-center mb-4 shadow-glow-streak">
-                    <Trophy className="w-7 h-7 text-white" />
-                  </div>
-                  <CardTitle className="text-xl">Leaderboard</CardTitle>
-                  <CardDescription>
-                    See team rankings and compete with colleagues
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      {userStats.rank ? `You're #${userStats.rank}` : 'View rankings'}
-                    </span>
-                    <ArrowRight className="w-5 h-5 text-primary" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </section>
-
-          {/* How It Works */}
-          <section className="container mx-auto px-4 pb-16">
-            <h2 className="text-2xl font-bold text-center text-foreground mb-12">
-              How It Works
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
-              {[
-                { step: 1, title: "Choose a Persona", desc: "Select from 6 DISC-based buyer personalities", color: "bg-primary" },
-                { step: 2, title: "Start Conversation", desc: "Practice your pitch in a real-time voice call", color: "bg-secondary" },
-                { step: 3, title: "Get Scored", desc: "AI analyzes your performance across 4 dimensions", color: "bg-accent" },
-                { step: 4, title: "Level Up", desc: "Earn XP, badges, and climb the leaderboard", color: "bg-success" },
-              ].map((item, index) => (
-                <div key={item.step} className="text-center animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
-                  <div className={`w-16 h-16 ${item.color} text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-4 shadow-elevated`}>
-                    {item.step}
-                  </div>
-                  <h3 className="font-bold text-lg mb-2 text-foreground">{item.title}</h3>
-                  <p className="text-muted-foreground text-sm">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* CTA Section */}
-          <section className="container mx-auto px-4 pb-16">
-            <div className="max-w-4xl mx-auto bg-gradient-primary rounded-3xl p-12 text-center text-white shadow-glow">
-              <div className="flex items-center justify-center gap-2 mb-4">
-                <Flame className="w-8 h-8 animate-streak-flame" />
-                <span className="text-lg font-semibold opacity-90">Keep your streak alive!</span>
+            <CardContent className="px-6 pb-4">
+              <div className="divide-y divide-neutral-100">
+                {FAKE_RECENT_SESSIONS.map((s) => (
+                  <SessionRow
+                    key={s.id}
+                    name={s.name}
+                    company={s.company}
+                    duration={s.duration}
+                    date={s.date}
+                    score={s.score}
+                  />
+                ))}
               </div>
+            </CardContent>
+          </Card>
 
-              <h2 className="text-4xl font-bold mb-4">
-                Ready to Level Up?
-              </h2>
-              <p className="text-xl mb-8 opacity-90">
-                Complete a training session today and earn bonus XP
-              </p>
+          {/* ================= BOTTOM GRID ================= */}
+          <div className="grid grid-cols-2 gap-5">
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button
-                  size="lg"
-                  onClick={() => router.push('/training')}
-                  className="bg-white text-primary hover:bg-white/90 shadow-elevated"
-                >
-                  <Zap className="w-5 h-5 mr-2" />
-                  Start Training
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => router.push('/dashboard')}
-                  className="border-2 border-white text-white hover:bg-white/10 bg-transparent"
-                >
-                  <Trophy className="w-5 h-5 mr-2" />
-                  View Leaderboard
-                </Button>
-              </div>
-            </div>
-          </section>
+            {/* Achievements */}
+            <Card className="border-neutral-200 bg-white">
+              <CardHeader className="pb-3 px-6 pt-5">
+                <CardTitle className="text-lg font-bold text-rose-600">Recent Achievements</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 px-6 pb-4">
+                {FAKE_ACHIEVEMENTS.map((item, idx) => (
+                  <AchievementRow key={idx} text={item.text} time={item.time} />
+                ))}
+              </CardContent>
+            </Card>
+
+            {/* Weekly Goals */}
+            <Card className="border-neutral-200 bg-white">
+              <CardHeader className="pb-3 px-6 pt-5">
+                <CardTitle className="text-lg font-bold text-rose-600">Weekly Goals</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 px-6 pb-4">
+                {FAKE_WEEKLY_GOALS.map((g, idx) => (
+                  <GoalRow key={idx} label={g.label} percent={g.percent} />
+                ))}
+              </CardContent>
+            </Card>
+
+          </div>
         </div>
       </AppShell>
     </ProtectedRoute>
+  );
+}
+
+/* ================= HELPER COMPONENTS ================= */
+
+function StatCard({
+  label,
+  value,
+  icon,
+}: {
+  label?: string;
+  value: string;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-neutral-200 bg-white px-4 py-2 min-w-[130px]">
+      <div className="flex items-center gap-2 mb-0.5">
+        {icon}
+        {label && <p className="text-neutral-500 text-[10px] font-medium">{label}</p>}
+      </div>
+      <p className="font-bold text-base text-neutral-900">{value}</p>
+    </div>
+  );
+}
+
+function SessionRow({
+  name,
+  company,
+  duration,
+  date,
+  score,
+}: {
+  name: string;
+  company: string;
+  duration: string;
+  date: string;
+  score: number;
+}) {
+  return (
+    <div className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 hover:bg-neutral-50 transition-colors -mx-6 px-6">
+      <div>
+        <p className="font-semibold text-sm text-neutral-900 mb-0.5">Training Session Title</p>
+        <div className="flex items-center gap-2.5 text-[11px] text-neutral-500">
+          <span>{name} - {company}</span>
+          <span className="flex items-center gap-1">
+            <Clock className="w-3 h-3" />
+            {duration}
+          </span>
+          <span>{date}</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="text-right">
+          <p className="font-bold text-lg text-neutral-900">{score}%</p>
+          <p className="text-[10px] text-neutral-500">Score</p>
+        </div>
+        <Button 
+          size="sm" 
+          variant="outline"
+          className="border-neutral-300 text-neutral-700 hover:bg-neutral-50 h-7 text-xs px-3"
+        >
+          View
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AchievementRow({ text, time }: { text: string; time: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2.5">
+        <div className="w-6 h-6 rounded-full bg-neutral-900 flex items-center justify-center flex-shrink-0">
+          <Trophy className="w-3 h-3 text-white" />
+        </div>
+        <span className="text-xs font-medium text-neutral-900">{text}</span>
+      </div>
+      <span className="text-[10px] text-neutral-500">{time}</span>
+    </div>
+  );
+}
+
+function GoalRow({
+  label,
+  percent,
+}: {
+  label: string;
+  percent: number;
+}) {
+  return (
+    <div>
+      <div className="flex justify-between text-xs mb-1.5">
+        <span className="font-medium text-neutral-900">{label}</span>
+        <span className="font-semibold text-neutral-900">{percent}%</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+        <div
+          className="h-1.5 rounded-full bg-gradient-to-r from-rose-500 to-rose-600"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </div>
   );
 }

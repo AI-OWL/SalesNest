@@ -1,255 +1,468 @@
 'use client'
 
-/**
- * Leads Management Page
- *
- * Gmail-style leads table with right-side panel for scouting reports
- * and floating draggable window for voice calls
- */
-
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
 import {
-  LeadsTable,
-  ScoutingReportPanel,
-  CSVImportModal,
-  PersonaSelector,
-  FloatingCallWindow,
-  GradingResultsModal,
-} from '@/features/leads/components'
+  Search,
+  Filter,
+  Upload,
+  Plus,
+  Plug2,
+  Flame,
+} from 'lucide-react'
+
+import EmptyLeadsState from '@/features/leads/components/EmptyLeadsState'
+import { CSVImportModal } from '@/features/leads/components/CSVImportModal'
+import { AddLeadModal } from '@/features/leads/components/Addleadmodal'
+import { LeadsTable } from '@/features/leads/components'
+import { ScoutingReportPanel } from '@/features/leads/components/ScoutingReportPanel'
+import { SelectCallOptionsModal } from '@/features/leads/components/SelectCallOptionsModal'
+import { ReadyToPracticeModal } from '@/features/leads/components/ReadyToPracticeModal'
+import { CallLoadingModal } from '@/features/leads/components/CallLoadingModal'
+import { GradingResultsModal } from '@/features/leads/components/GradingResultsModal'
+import { Pagination } from '@/features/leads/components/Pagination'
+
+import { useAuthStore } from '@/store/authStore'
+import { useGamificationStore } from '@/store/gamificationStore'
 import { useLeadsStore } from '@/store/leadsStore'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
-import { useAuthStore } from '@/store/authStore'
-import { getAuthToken } from '@/lib/api'
-import { Lead, Persona } from '@/types'
-import { cn } from '@/lib/utils'
+
+import { Lead, Persona, DetailedSessionScore, LeadCreate } from '@/types'
+import { getPersonas } from '@/features/personas/api'
+import { createTrainingSession, scoreSession } from '@/features/training/api'
+import { createLead } from '@/features/leads/api'
 
 export default function LeadsPage() {
-  const { getToken, user } = useAuthStore()
-  const [authToken, setAuthToken] = useState<string | null>(null)
-
-  // Fetch auth token on mount and keep it updated
-  useEffect(() => {
-    const fetchToken = async () => {
-      const token = await getAuthToken()
-      setAuthToken(token)
-    }
-    fetchToken()
-  }, [user]) // Re-fetch when user changes
-
+  const { user, getToken } = useAuthStore()
+  const { summary, initialized, initialize } = useGamificationStore()
   const {
+    leads,
     selectedLead,
     scoutingReport,
-    practiceGrades,
     loadingReport,
     reportError,
-    isPanelOpen,
-    isCallActive,
-    isImportModalOpen,
-    isPersonaSelectorOpen,
-    callSession,
-    grading,
     researchProgress,
+    fetchLeads,
     selectLead,
     runResearch,
-    importLeads,
     closePanel,
-    openPersonaSelector,
-    closePersonaSelector,
-    startCallWithPersona,
-    endCallAndGrade,
-    closeGradingModal,
-    retryGrading,
-    closeImportModal,
+    importLeads,
+    loading: leadsLoading,
+    error: leadsError,
+    pagination,
+    setPage,
   } = useLeadsStore()
 
-  const { connect } = useVoiceSessionStore()
+  const { connect, disconnect, endSession } = useVoiceSessionStore()
 
-  // Connect to WebSocket when session is created
+  const [showScoutingPanel, setShowScoutingPanel] = useState(false)
+
+  // CSV modal
+  const [isCSVModalOpen, setIsCSVModalOpen] = useState(false)
+  
+  // Add Lead modal
+  const [isAddLeadModalOpen, setIsAddLeadModalOpen] = useState(false)
+
+  // Call modals
+  const [isCallOptionsOpen, setIsCallOptionsOpen] = useState(false)
+  const [isReadyModalOpen, setIsReadyModalOpen] = useState(false)
+  const [isCallLoadingOpen, setIsCallLoadingOpen] = useState(false)
+  const [isGradingOpen, setIsGradingOpen] = useState(false)
+
+  // Call state
+  const [personas, setPersonas] = useState<Persona[]>([])
+  const [selectedPersona, setSelectedPersona] = useState<Persona | null>(null)
+  const [selectedDifficulty, setSelectedDifficulty] = useState('')
+  const [selectedGender, setSelectedGender] = useState('')
+  const [sessionId, setSessionId] = useState<string | null>(null)
+
+  const [gradingScores, setGradingScores] =
+    useState<DetailedSessionScore | null>(null)
+  const [gradingLoading, setGradingLoading] = useState(false)
+  const [gradingError, setGradingError] = useState<string | null>(null)
+
+  /* ---------------- INIT ---------------- */
+
   useEffect(() => {
-    const connectToSession = async () => {
-      if (callSession.sessionId && !callSession.isCreating) {
-        const token = await getToken()
-        if (token) {
-          connect(callSession.sessionId, token)
+    if (user && !initialized) {
+      // Initialize gamification but don't block UI if it fails
+      initialize().catch(err => {
+        console.warn('[LeadsPage] Gamification init failed, continuing anyway:', err)
+      })
+    }
+  }, [user, initialized, initialize])
+
+  useEffect(() => {
+    const load = async () => {
+      const token = await getToken()
+      if (token) {
+        console.log('[LeadsPage] Fetching leads with token:', token.substring(0, 20) + '...')
+        try {
+          await fetchLeads(token)
+          console.log('[LeadsPage] Leads fetched successfully')
+        } catch (err) {
+          console.error('[LeadsPage] Failed to fetch leads:', err)
         }
+      } else {
+        console.error('[LeadsPage] No token available')
       }
     }
-    connectToSession()
-  }, [callSession.sessionId, callSession.isCreating, getToken, connect])
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Only run once on mount
 
-  // Handle lead click - open panel and fetch report
-  const handleLeadClick = useCallback(async (lead: Lead) => {
-    const token = await getToken()
-    if (token) {
-      selectLead(lead, token)
+  useEffect(() => {
+    setShowScoutingPanel(!!selectedLead)
+  }, [selectedLead])
+
+  useEffect(() => {
+    const loadPersonas = async () => {
+      const token = await getToken()
+      if (!token) return
+      const data = await getPersonas({ token })
+      setPersonas(data)
     }
-  }, [getToken, selectLead])
+    loadPersonas()
+  }, [getToken])
 
-  // Handle research start from table
-  const handleResearch = useCallback(async (lead: Lead) => {
-    const token = await getToken()
-    if (token) {
-      selectLead(lead, token)
-    }
-  }, [getToken, selectLead])
+  /* ---------------- HANDLERS ---------------- */
 
-  // Handle call start from table - select lead and open persona selector
-  const handleCall = useCallback(async (lead: Lead) => {
-    const token = await getToken()
-    if (token) {
-      await selectLead(lead, token)
-      openPersonaSelector()
-    }
-  }, [getToken, selectLead, openPersonaSelector])
-
-  // Handle start call from panel - open persona selector
-  const handleStartCallFromPanel = useCallback(() => {
-    openPersonaSelector()
-  }, [openPersonaSelector])
-
-  // Handle persona selection - create session and start call
-  const handleSelectPersona = useCallback(async (persona: Persona) => {
-    if (!user?.id) return
-
-    const token = await getToken()
-    if (token) {
-      await startCallWithPersona(persona, user.id, token)
-    }
-  }, [user?.id, getToken, startCallWithPersona])
-
-  // Handle end call - triggers grading
-  const handleEndCall = useCallback(async () => {
-    const token = await getToken()
-    if (token) {
-      endCallAndGrade(token)
-    }
-  }, [getToken, endCallAndGrade])
-
-  // Handle close grading modal
-  const handleCloseGradingModal = useCallback(() => {
-    closeGradingModal()
-  }, [closeGradingModal])
-
-  // Handle retry grading
-  const handleRetryGrading = useCallback(async () => {
-    const token = await getToken()
-    if (token) {
-      retryGrading(token)
-    }
-  }, [getToken, retryGrading])
-
-  // Handle close panel
   const handleClosePanel = useCallback(() => {
+    setShowScoutingPanel(false)
     closePanel()
   }, [closePanel])
 
-  // Handle start research from panel
-  const handleStartResearch = useCallback(async () => {
-    if (!selectedLead) return
+  const handlePageChange = useCallback(async (newPage: number) => {
+    setPage(newPage)
+    const token = await getToken()
+    if (token) {
+      await fetchLeads(token)
+    }
+  }, [setPage, getToken, fetchLeads])
+
+  const handleLeadClick = useCallback(
+    async (lead: Lead) => {
+      const token = await getToken()
+      if (token) await selectLead(lead, token)
+    },
+    [getToken, selectLead]
+  )
+
+  const handleResearch = useCallback(
+    async (lead: Lead) => {
+      const token = await getToken()
+      if (!token) return
+      await selectLead(lead, token)
+      await runResearch(lead.id, token)
+    },
+    [getToken, selectLead, runResearch]
+  )
+
+  const handleCall = useCallback(
+    async (lead: Lead) => {
+      const token = await getToken()
+      if (!token) return
+      await selectLead(lead, token)
+      setIsCallOptionsOpen(true)
+    },
+    [getToken, selectLead]
+  )
+
+  /* ---------------- CSV IMPORT ---------------- */
+
+  const handleCSVImport = async (leadsData: LeadCreate[]) => {
+    const token = await getToken()
+    if (!token) return { created: 0, failed: leadsData.length }
+    return await importLeads(leadsData, token)
+  }
+
+  /* ---------------- ADD LEAD ---------------- */
+
+  const handleAddLead = async (leadData: LeadCreate) => {
+    const token = await getToken()
+    if (!token) throw new Error('No authentication token')
+
+    // Call API to add lead using existing createLead function
+    await createLead(leadData, { token })
+
+    // Refresh leads list
+    await fetchLeads(token)
+  }
+
+  /* ---------------- CALL FLOW ---------------- */
+
+  const handleStartCall = (difficulty: string, gender: string) => {
+    setSelectedDifficulty(difficulty)
+    setSelectedGender(gender)
+    setIsCallOptionsOpen(false)
+
+    const persona =
+      personas.find(
+        p =>
+          p.gender === gender.toLowerCase() &&
+          p.name.toLowerCase().includes(difficulty.toLowerCase())
+      ) || personas[0]
+
+    setSelectedPersona(persona)
+    setIsReadyModalOpen(true)
+  }
+
+  const handleStartRecording = async () => {
+    if (!user || !selectedPersona || !selectedLead) return
+    const token = await getToken()
+    if (!token) return
+
+    setIsReadyModalOpen(false)
+    setIsCallLoadingOpen(true)
+
+    const session = await createTrainingSession(
+      {
+        user_id: user.id,
+        persona_id: selectedPersona.id,
+        session_type: 'voice',
+        lead_id: selectedLead.id,
+      },
+      { token }
+    )
+
+    setSessionId(session.id)
+    connect(session.id, token)
+  }
+
+  const handleEndCall = async () => {
+    disconnect()
+    setIsCallLoadingOpen(false)
+    setIsGradingOpen(true)
+    setGradingLoading(true)
+
+    if (!sessionId) return
 
     const token = await getToken()
     if (!token) return
 
-    await runResearch(selectedLead.id, token)
-  }, [selectedLead, getToken, runResearch])
-
-  // Handle CSV import
-  const handleImport = useCallback(async (leads: any[]) => {
-    const token = await getToken()
-    if (token) {
-      return importLeads(leads, token)
+    try {
+      const scores = await scoreSession(sessionId, { token })
+      setGradingScores(scores)
+      setGradingLoading(false)
+    } catch (err: any) {
+      setGradingError(err.message || 'Failed to analyze call')
+      setGradingLoading(false)
     }
-    return { created: 0, failed: leads.length }
-  }, [getToken, importLeads])
+  }
+
+  /* ---------------- RENDER ---------------- */
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="h-[calc(100vh-64px)] flex overflow-hidden">
-          {/* Main Content - Leads Table */}
-          <div
-            className={cn(
-              'flex-1 transition-all duration-300 ease-out',
-              isPanelOpen ? 'mr-[500px] lg:mr-[600px]' : ''
-            )}
-          >
-            <div className="h-full p-6">
-              <LeadsTable
-                onLeadClick={handleLeadClick}
-                onResearch={handleResearch}
-                onCall={handleCall}
+        <div className="p-4 flex flex-col h-full gap-4">
+
+          {/* HEADER */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold">Leads & Training</h1>
+              <p className="text-sm text-muted-foreground">
+                Practice with AI personas at different difficulty levels
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <StatCard label="Total Practice Sessions" value={summary?.total_sessions?.toString() ?? '0'} />
+              <StatCard label="Avg Score" value={summary?.average_score ? `${Math.round(summary.average_score)}/100` : '0/100'} />
+              <StatCard label="Rank" value={summary?.rank ? `#${summary.rank}` : '-'} />
+              <StatCard
+                label="Day Streak"
+                value={summary?.streak_current ? `${summary.streak_current} days` : '0 days'}
+                icon={<Flame className="w-4 h-4 text-rose-500" />}
               />
             </div>
           </div>
 
-          {/* Right Panel - Scouting Report */}
-          {isPanelOpen && selectedLead && (
-            <>
-              {/* Backdrop for mobile */}
-              <div
-                className="fixed inset-0 bg-black/20 z-40 md:hidden"
-                onClick={handleClosePanel}
-              />
+          {/* MAIN CARD */}
+          <Card className="flex flex-1 overflow-hidden">
+            
+            {/* LEFT SIDE */}
+            <div className="flex flex-col flex-1 min-w-0">
 
-              {/* Scouting Report Panel - always visible when panel is open */}
-              <ScoutingReportPanel
-                lead={selectedLead}
-                report={scoutingReport}
-                loading={loadingReport}
-                error={reportError}
-                isCallActive={isCallActive}
-                researchProgress={researchProgress}
-                practiceGrades={practiceGrades}
-                token={authToken || ''}
-                onClose={handleClosePanel}
-                onStartResearch={handleStartResearch}
-                onStartCall={handleStartCallFromPanel}
-              />
-            </>
-          )}
+              {/* SEARCH BAR */}
+              <div className="p-4 border-b flex-shrink-0">
+                <div className="flex gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
+                    <Input placeholder="Search..." className="pl-10" />
+                  </div>
+                  <Button variant="ghost" size="icon">
+                    <Filter />
+                  </Button>
+                </div>
+              </div>
 
-          {/* Persona Selector Drawer */}
-          <PersonaSelector
-            isOpen={isPersonaSelectorOpen}
-            leadName={selectedLead?.full_name || ''}
-            token={authToken || ''}
-            onClose={closePersonaSelector}
-            onSelectPersona={handleSelectPersona}
-          />
+              {/* TABLE AREA - SCROLLABLE */}
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                {leadsLoading ? (
+                  <div className="flex items-center justify-center h-full">
+                    <div className="text-center">
+                      <div className="w-12 h-12 border-4 border-rose-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                      <p className="text-neutral-600">Loading leads...</p>
+                    </div>
+                  </div>
+                ) : leadsError ? (
+                  <div className="flex items-center justify-center h-full">
+                    <div className="text-center">
+                      <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span className="text-red-500 text-2xl">!</span>
+                      </div>
+                      <p className="text-neutral-900 font-semibold mb-2">Failed to load leads</p>
+                      <p className="text-neutral-600 text-sm mb-4">{leadsError}</p>
+                      <Button onClick={async () => {
+                        const token = await getToken()
+                        if (token) fetchLeads(token)
+                      }}>
+                        Try Again
+                      </Button>
+                    </div>
+                  </div>
+                ) : leads.length === 0 ? (
+                  <EmptyLeadsState
+                    onImportCSV={() => setIsCSVModalOpen(true)}
+                    onAddLead={() => setIsAddLeadModalOpen(true)}
+                    onConnectCRM={() => {}}
+                  />
+                ) : (
+                  <>
+                    <LeadsTable
+                      onLeadClick={handleLeadClick}
+                      onResearch={handleResearch}
+                      onCall={handleCall}
+                    />
+                    
+                    {/* Pagination */}
+                    {pagination.total > pagination.perPage && (
+                      <Pagination
+                        currentPage={pagination.page}
+                        totalPages={Math.ceil(pagination.total / pagination.perPage)}
+                        totalItems={pagination.total}
+                        itemsPerPage={pagination.perPage}
+                        onPageChange={handlePageChange}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
 
-          {/* Floating Call Window */}
-          {isCallActive && selectedLead && callSession.persona && callSession.sessionId && (
-            <FloatingCallWindow
-              lead={selectedLead}
-              persona={callSession.persona}
-              report={scoutingReport}
-              sessionId={callSession.sessionId}
-              onClose={handleEndCall}
-            />
-          )}
+              {/* FOOTER BUTTONS - ONLY SHOW WHEN LEADS EXIST */}
+              {leads.length > 0 && (
+                <div className="p-4 border-t flex-shrink-0 flex justify-end gap-3 bg-white">
+                  <Button variant="outline" onClick={() => setIsCSVModalOpen(true)}>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Import CSV
+                  </Button>
+                  <Button variant="outline" onClick={() => setIsAddLeadModalOpen(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add
+                  </Button>
+                  <Button className="bg-neutral-900 text-white">
+                    <Plug2 className="w-4 h-4 mr-2" />
+                    Connect CRM
+                  </Button>
+                </div>
+              )}
+            </div>
 
-          {/* CSV Import Modal */}
-          <CSVImportModal
-            isOpen={isImportModalOpen}
-            onClose={closeImportModal}
-            onImport={handleImport}
-          />
-
-          {/* Grading Results Modal */}
-          <GradingResultsModal
-            isOpen={grading.isModalOpen}
-            isLoading={grading.isGrading}
-            error={grading.error}
-            scores={grading.scores}
-            personaName={callSession.persona?.name || 'AI Persona'}
-            leadName={selectedLead?.full_name || 'Lead'}
-            onClose={handleCloseGradingModal}
-            onRetry={handleRetryGrading}
-          />
+            {/* RIGHT SIDE - SCOUTING PANEL */}
+            {showScoutingPanel && selectedLead && (
+              <div className="w-[420px] border-l flex-shrink-0">
+                <ScoutingReportPanel
+                  lead={selectedLead}
+                  report={scoutingReport}
+                  loading={loadingReport}
+                  error={reportError}
+                  isCallActive={isCallLoadingOpen}
+                  researchProgress={researchProgress}
+                  practiceGrades={[]}
+                  token=""
+                  onClose={handleClosePanel}
+                  onStartResearch={() => handleResearch(selectedLead)}
+                  onStartCall={() => setIsCallOptionsOpen(true)}
+                />
+              </div>
+            )}
+          </Card>
         </div>
+
+        {/* MODALS */}
+        <CSVImportModal
+          isOpen={isCSVModalOpen}
+          onClose={() => setIsCSVModalOpen(false)}
+          onImport={handleCSVImport}
+        />
+
+        <AddLeadModal
+          isOpen={isAddLeadModalOpen}
+          onClose={() => setIsAddLeadModalOpen(false)}
+          onSuccess={handleAddLead}
+        />
+
+        <SelectCallOptionsModal
+          isOpen={isCallOptionsOpen}
+          onClose={() => setIsCallOptionsOpen(false)}
+          onStartCall={handleStartCall}
+        />
+
+        <ReadyToPracticeModal
+          isOpen={isReadyModalOpen}
+          leadName={selectedLead?.full_name || ''}
+          leadRole={selectedLead?.job_title || ''}
+          leadCompany={selectedLead?.company_name || ''}
+          onClose={() => setIsReadyModalOpen(false)}
+          onStartRecording={handleStartRecording}
+        />
+
+        <CallLoadingModal
+          isOpen={isCallLoadingOpen}
+          leadName={selectedLead?.full_name || ''}
+          leadRole={selectedLead?.job_title || ''}
+          leadCompany={selectedLead?.company_name || ''}
+          onClose={handleEndCall}
+        />
+
+        <GradingResultsModal
+          isOpen={isGradingOpen}
+          isLoading={gradingLoading}
+          error={gradingError}
+          scores={gradingScores}
+          personaName={selectedPersona?.name || ''}
+          leadName={selectedLead?.full_name || ''}
+          onClose={() => setIsGradingOpen(false)}
+          onRetry={() => {}}
+        />
       </AppShell>
     </ProtectedRoute>
+  )
+}
+
+/* ---------------- STAT CARD ---------------- */
+
+function StatCard({
+  label,
+  value,
+  icon,
+}: {
+  label: string
+  value: string
+  icon?: React.ReactNode
+}) {
+  return (
+    <div className="rounded-lg border bg-white px-4 py-2 min-w-[140px]">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <div className="font-bold text-base">{value}</div>
+    </div>
   )
 }

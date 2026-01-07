@@ -1,101 +1,18 @@
-"use client"
+'use client';
 
-import * as React from "react"
-import { cn } from "@/lib/utils"
-import { Navbar } from "./Navbar"
-import { useGamificationStore } from "@/store/gamificationStore"
-import { useAuthStore } from "@/store/authStore"
-import { XPNotificationManager } from "@/components/gamification/XPNotification"
-import { StreakAnimation } from "@/components/gamification/StreakAnimation"
-import { EggHatchingAnimation } from "@/components/gamification/EggHatchingAnimation"
+import * as React from 'react';
+import { Sidebar } from './Sidebar';
 
-interface AppShellProps {
-  children: React.ReactNode
-  showNavbar?: boolean
-  className?: string
-}
-
-export function AppShell({
-  children,
-  showNavbar = true,
-  className,
-}: AppShellProps) {
-  const { initialized: authInitialized, loading: authLoading, user, session } = useAuthStore()
-  const { 
-    initialize: initGamification, 
-    xpNotifications, 
-    removeXPNotification,
-    streakAnimation,
-    clearStreakAnimation,
-    initialized: gamificationInitialized,
-    loading: gamificationLoading
-  } = useGamificationStore()
-
-  const [showEggAnimation, setShowEggAnimation] = React.useState(true)
-  const [animationComplete, setAnimationComplete] = React.useState(false)
-
-  React.useEffect(() => {
-    if (!authInitialized || authLoading) return
-    if (!user || !session) return
-    
-    // Ensure we have a valid token before initializing gamification
-    const initializeWithToken = async () => {
-      try {
-        const token = await useAuthStore.getState().getToken()
-        if (!token) {
-          console.warn('[AppShell] No token available, skipping gamification initialization')
-          return
-        }
-        await initGamification()
-      } catch (error) {
-        console.error('[AppShell] Failed to initialize gamification:', error)
-      }
-    }
-    
-    initializeWithToken()
-  }, [authInitialized, authLoading, user, session, initGamification])
-
-  // Check if all data is loaded (for egg animation)
-  const allDataLoaded = React.useMemo(() => {
-    if (!authInitialized || authLoading) return false
-    if (!user || !session) return false
-    if (!gamificationInitialized || gamificationLoading) return false
-    // Data is considered loaded once gamification is initialized
-    return true
-  }, [authInitialized, authLoading, user, session, gamificationInitialized, gamificationLoading])
-
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
-      {/* Egg Hatching Animation - Global for all pages */}
-      {showEggAnimation && (
-        <EggHatchingAnimation
-          isLoading={!allDataLoaded}
-          onComplete={() => {
-            setAnimationComplete(true)
-            setTimeout(() => setShowEggAnimation(false), 500)
-          }}
-        />
-      )}
+    <div className="h-screen bg-neutral-100 flex overflow-hidden">
+      {/* Sidebar */}
+      <Sidebar />
 
-      {showNavbar && <Navbar />}
-      <main className={cn("", className, showEggAnimation ? 'opacity-0' : 'opacity-100 transition-opacity duration-700')}>
+      {/* Main content - no margins, just padding left for sidebar width */}
+      <main className="flex-1 pl-[17rem] flex flex-col overflow-hidden">
         {children}
       </main>
-      {/* XP Notifications */}
-      {xpNotifications.length > 0 && (
-        <XPNotificationManager
-          notifications={xpNotifications}
-          onRemove={removeXPNotification}
-        />
-      )}
-      {/* Streak Animation */}
-      {streakAnimation && (
-        <StreakAnimation
-          days={streakAnimation.days}
-          previousDays={streakAnimation.previousDays}
-          onComplete={clearStreakAnimation}
-        />
-      )}
     </div>
-  )
+  );
 }

@@ -8,7 +8,7 @@ from typing import List, Optional
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
-from app.models import Persona, TrainingSession, SessionScore
+from app.models import Persona, SessionScore, TrainingSession
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 

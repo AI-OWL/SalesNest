@@ -33,7 +33,7 @@ class TrainingData:
         strengths = []
         improvements = []
         feedback = None
-        
+
         if session.scores:
             overall_score = session.scores.overall_score
             strengths = session.scores.strengths or []
@@ -41,10 +41,10 @@ class TrainingData:
             # Get feedback from scores table
             if session.scores.feedback:
                 if isinstance(session.scores.feedback, dict):
-                    feedback = session.scores.feedback.get('summary')
+                    feedback = session.scores.feedback.get("summary")
                 elif isinstance(session.scores.feedback, str):
                     feedback = session.scores.feedback
-        
+
         return TrainingSessionResponse(
             id=str(session.id),
             session_id=str(session.id),  # Alias for compatibility
@@ -77,7 +77,7 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                     )
                     .order_by(TrainingSession.started_at.desc())
                     .all()
@@ -96,7 +96,7 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                     )
                     .filter(TrainingSession.user_id == user_id)
                     .order_by(TrainingSession.started_at.desc())
@@ -145,7 +145,7 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                     )
                     .filter(TrainingSession.id == session_id)
                     .first()

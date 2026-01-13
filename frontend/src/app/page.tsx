@@ -1,71 +1,42 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Flame, Trophy, Clock } from 'lucide-react';
-
+import { Flame, Trophy, Target, Zap, Award, ChevronRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useAuthStore } from '@/store/authStore';
 
-/* ================= FAKE DATA (UI ONLY) ================= */
+interface Session {
+  id: string | number;
+  name: string;
+  company: string;
+  sessionType: string;
+  score: number;
+  xpEarned: number;
+}
 
-const FAKE_RECENT_SESSIONS = [
-  { 
-    id: '1', 
-    name: 'John Doe', 
-    company: 'Acme Corporation',
-    duration: '12m 34s',
-    date: 'Today',
-    score: 85 
-  },
-  { 
-    id: '2', 
-    name: 'Sarah Johnson', 
-    company: 'Acme Corporation',
-    duration: '15m 3s',
-    date: 'Yesterday',
-    score: 65 
-  },
-  { 
-    id: '3', 
-    name: 'Mike Chen', 
-    company: 'Acme Corporation',
-    duration: '10m 45s',
-    date: '2d ago',
-    score: 75 
-  },
-  { 
-    id: '4', 
-    name: 'David Park', 
-    company: 'Acme Corporation',
-    duration: '5m 45s',
-    date: '3d ago',
-    score: 95 
-  },
-];
+interface Challenge {
+  title: string;
+  progress: number;
+  total: number;
+  reward: string;
+}
 
-const FAKE_ACHIEVEMENTS = [
-  { text: 'Completed training session', time: '2h ago' },
-  { text: 'Moved up 3 ranks', time: '5h ago' },
-  { text: 'Score increased by 20', time: '1d ago' },
-  { text: 'New streak unlocked', time: '2d ago' },
-];
-
-const FAKE_WEEKLY_GOALS = [
-  { label: 'Complete 5 sessions', percent: 87 },
-  { label: 'Maintain 80% score', percent: 87 },
-  { label: 'Advanced difficulty', percent: 87 },
-  { label: 'Perfect voice clarity', percent: 87 },
-];
-
-/* ================= PAGE ================= */
+interface Insight {
+  area: string;
+  message: string;
+}
 
 export default function Home() {
-  const { user } = useAuthStore();
+  const router = useRouter();
+  const { user, getToken } = useAuthStore();
   const { summary, initialized, initialize } = useGamificationStore();
+  
+  const [recentSessions, setRecentSessions] = useState<Session[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (user && !initialized) {
@@ -73,227 +44,293 @@ export default function Home() {
     }
   }, [user, initialized, initialize]);
 
+  // Fetch recent sessions
+  useEffect(() => {
+    const fetchRecentSessions = async () => {
+      try {
+        setLoading(true);
+        const token = await getToken();
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        
+        const response = await fetch(`${apiUrl}/api/training/sessions?limit=3`, {
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch sessions');
+        }
+
+        const data = await response.json();
+        const sessionsArray = Array.isArray(data) ? data : data.sessions || [];
+        
+        const transformed = sessionsArray.slice(0, 3).map((session: any) => ({
+          id: session.session_id || session.id,
+          name: session.lead_name || 'Sarah Johnson',
+          company: session.company || 'TechCorp',
+          sessionType: 'Lead Training',
+          score: Math.round(session.overall_score || 0),
+          xpEarned: 400,
+        }));
+        
+        setRecentSessions(transformed.length > 0 ? transformed : mockSessions);
+      } catch (err) {
+        console.error('Error fetching recent sessions:', err);
+        setRecentSessions(mockSessions);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchRecentSessions();
+    }
+  }, [user, getToken]);
+
   const displayName =
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     user?.email?.split('@')[0] ||
-    'there';
+    'Catherine';
+
+  // Mock data
+  const mockSessions: Session[] = [
+    { id: '1', name: 'Sarah Johnson', company: 'TechCorp', sessionType: 'Lead Training', score: 57, xpEarned: 400 },
+    { id: '2', name: 'Sarah Johnson', company: 'TechCorp', sessionType: 'Lead Training', score: 32, xpEarned: 400 },
+    { id: '3', name: 'Sarah Johnson', company: 'TechCorp', sessionType: 'Lead Training', score: 0, xpEarned: 400 },
+  ];
+
+  const challenges: Challenge[] = [
+    { title: 'Complete 3 Sessions', progress: 2, total: 3, reward: '+500 XP' },
+    { title: 'Handle 5 Objections', progress: 5, total: 5, reward: '+ 400 XP EARNED' },
+    { title: 'Handle 5 Objections', progress: 5, total: 5, reward: '+ 400 XP EARNED' },
+    { title: 'Maintain streak', progress: 7, total: 28, reward: 'Reward: Legendary Badge' },
+  ];
+
+  const insights: Insight[] = [
+    { area: 'Focus Area', message: 'Your objection handling improved by 15% this week. Keep practicing with enterprise leads!' },
+    { area: 'Focus Area', message: 'Your objection handling improved by 15% this week. Keep practicing with enterprise leads!' },
+    { area: 'Focus Area', message: 'Your objection handling improved by 15% this week. Keep practicing with enterprise leads!' },
+  ];
+
+  const level = 8;
+  const xpGained = 5000;
+  const totalSessions = summary?.total_sessions ?? 43;
+  const avgScore = summary?.average_score ?? 41;
+  const rank = summary?.rank ?? 1;
+  const streak = summary?.streak_current ?? 8;
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-neutral-50 p-5 pb-8 space-y-4 flex-shrink-0">
+        <div className="bg-gray-50 p-6 space-y-6 min-h-screen overflow-auto">
 
-          {/* ================= HEADER + STATS ================= */}
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-neutral-900">Dashboard</h1>
+          {/* ================= WELCOME HEADER ================= */}
+          <div className="bg-white rounded-2xl border border-[#105C64] shadow-sm p-8">
+            {/* Top Row */}
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <h1 className="text-4xl font-bold text-teal-700 mb-2">
+                  WELCOME, {displayName.toUpperCase()}!
+                </h1>
+                <p className="text-gray-600 text-lg">Every conversation makes you better!</p>
+              </div>
+              
+              <div className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2">
+                <Flame className="w-4 h-4" />
+                Day Streak 🔥 {streak} days
+              </div>
+            </div>
 
-            <div className="flex gap-3">
-              <StatCard
-                label="Total Practice Sessions"
-                value={summary ? String(summary.total_sessions) : '0'}
-              />
+            {/* Stats Pills */}
+            <div className="flex gap-3 mb-4">
+              <div className="border-2 border-teal-600 rounded-full px-8 py-3 bg-white">
+                <p className="text-xs text-teal-700 mb-1 text-center">Total Practice Sessions</p>
+                <p className="text-2xl font-bold text-gray-900 text-center">{totalSessions}</p>
+              </div>
+              <div className="border-2 border-teal-600 rounded-full px-8 py-3 bg-white">
+                <p className="text-xs text-teal-700 mb-1 text-center">Avg Score</p>
+                <p className="text-2xl font-bold text-gray-900 text-center">{avgScore}/100</p>
+              </div>
+              <div className="border-2 border-teal-600 rounded-full px-8 py-3 bg-white">
+                <p className="text-xs text-teal-700 mb-1 text-center">Rank</p>
+                <p className="text-2xl font-bold text-gray-900 text-center">#{rank}</p>
+              </div>
+            </div>
 
-              <StatCard
-                label="Avg Score"
-                value={summary ? `${Math.round(summary.average_score)}/100` : '0/100'}
-              />
-
-              <StatCard
-                label="Rank"
-                value={summary?.rank ? `#${summary.rank}` : '#0'}
-              />
-
-              <StatCard
-                icon={<Flame className="w-3.5 h-3.5 text-rose-500" />}
-                label="Win Streak"
-                value={summary ? `${summary.streak_current} days` : '0 days'}
-              />
+            {/* Level Progress Bar */}
+            <div className="bg-gradient-to-r from-cyan-100 to-teal-100 rounded-xl p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-base font-bold text-gray-900">LEVEL {level}</span>
+                <span className="text-base font-bold text-gray-900">{xpGained} XP GAINED</span>
+              </div>
             </div>
           </div>
 
-          {/* ================= WELCOME CARD ================= */}
-          <Card className="bg-gradient-to-r from-rose-50 to-pink-50 border-rose-100">
-            <CardContent className="flex items-center justify-between p-6">
-              <div>
-                <h2 className="text-xl font-bold text-neutral-900">
-                  Welcome back, {displayName}!
-                </h2>
-                <p className="text-sm text-neutral-600 mt-1.5">
-                  Track your progress and continue mastering your sales skills with AI-powered training.
-                </p>
+          {/* ================= ACTION BUTTONS ================= */}
+          <div className="flex justify-center gap-8">
+            <button
+              onClick={() => router.push('/leads')}
+              className="group text-white rounded-[173px] shadow-[0_3px_0_0_rgba(0,0,0,1)] transition-all hover:shadow-[0_4px_0_0_rgba(0,0,0,1)] hover:translate-y-[-1px]"
+              style={{
+                width: '401px',
+                height: '88.75px',
+                background: 'linear-gradient(180deg, #007F88 0%, #105C64 100%)',
+              }}
+            >
+              <div className="flex items-center justify-between px-8">
+                <div className="text-left">
+                  <h3 className="text-xl font-bold mb-1">AI PRACTICE</h3>
+                  <p className="text-white/90 text-sm">Research & train on customers</p>
+                </div>
+                <ChevronRight className="w-6 h-6 text-white group-hover:translate-x-1 transition-transform" />
               </div>
+            </button>
 
-              <Button 
-                className="bg-neutral-900 hover:bg-neutral-800 text-white px-6 py-5 text-base font-medium"
-              >
-                Start Training
-              </Button>
-            </CardContent>
-          </Card>
+            <button
+              onClick={() => router.push('/ai-practice')}
+              className="group text-white rounded-[173px] shadow-[0_3px_0_0_rgba(0,0,0,1)] transition-all hover:shadow-[0_4px_0_0_rgba(0,0,0,1)] hover:translate-y-[-1px]"
+              style={{
+                width: '401px',
+                height: '88.75px',
+                background: 'linear-gradient(180deg, #007F88 0%, #105C64 100%)',
+              }}
+            >
+              <div className="flex items-center justify-between px-8">
+                <div className="text-left">
+                  <h3 className="text-xl font-bold mb-1">TRAIN ON A LEAD</h3>
+                  <p className="text-white/90 text-sm">Practice with leads</p>
+                </div>
+                <ChevronRight className="w-6 h-6 text-white group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+          </div>
 
-          {/* ================= RECENT SESSIONS ================= */}
-          <Card className="border-neutral-200 bg-white">
-            <CardHeader className="flex flex-row items-center justify-between pb-3 px-6 pt-5">
-              <CardTitle className="text-lg font-bold text-rose-600">Recent Sessions</CardTitle>
-              <Button 
-                variant="outline" 
-                size="sm"
-                className="border-neutral-300 text-neutral-700 hover:bg-neutral-50 h-8 text-xs"
-              >
-                View All
-              </Button>
-            </CardHeader>
+          {/* ================= ACHIEVEMENTS & THREE COLUMNS CONTAINER ================= */}
+          <div className="rounded-3xl p-8 space-y-6" style={{ background: 'linear-gradient(135deg, #5DAFB8 0%, #4AA5AF 100%)' }}>
+            
+            {/* ACHIEVEMENTS & BADGES */}
+            <div className="bg-[#bef4f7] rounded-2xl px-10 py-8">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-[#105C64]">ACHIEVEMENTS & BADGES</h2>
+                <div className="flex gap-5">
+                  <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                    <Award className="w-10 h-10 text-white" />
+                  </div>
+                  <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                    <Trophy className="w-10 h-10 text-white" />
+                  </div>
+                  <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                    <Flame className="w-10 h-10 text-white" />
+                  </div>
+                  <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                    <Target className="w-10 h-10 text-white" />
+                  </div>
+                  <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                    <Zap className="w-10 h-10 text-white" />
+                  </div>
+                </div>
+              </div>
+            </div>
 
-            <CardContent className="px-6 pb-4">
-              <div className="divide-y divide-neutral-100">
-                {FAKE_RECENT_SESSIONS.map((s) => (
-                  <SessionRow
-                    key={s.id}
-                    name={s.name}
-                    company={s.company}
-                    duration={s.duration}
-                    date={s.date}
-                    score={s.score}
-                  />
+            {/* THREE COLUMN LAYOUT */}
+            <div className="grid grid-cols-3 gap-6">
+            
+            {/* RECENT SESSIONS */}
+            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+              {/* Header */}
+              <div className="px-6 py-5 bg-gradient-to-r from-cyan-50 to-teal-50 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-[#105C64]">RECENT SESSIONS</h3>
+                  <Button 
+                    variant="link" 
+                    className="text-teal-700 hover:text-teal-800 text-sm font-semibold p-0 h-auto"
+                    onClick={() => router.push('/sessions')}
+                  >
+                    View All
+                  </Button>
+                </div>
+              </div>
+              <div className="p-6 space-y-3">
+                {loading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                ) : (
+                  recentSessions.map((session) => (
+                    <div 
+                      key={session.id} 
+                      className="flex items-center gap-4 bg-white border  rounded-[10px] p-4"
+                      style={{
+                        width: '320px',
+                        height: '87px',
+                      }}
+                    >
+                      <div className="w-[60px] h-[60px] bg-teal-600 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span className="text-white font-bold text-lg">
+                          {session.name.split(' ').map(n => n[0]).join('')}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-gray-900 mb-1 truncate">{session.name} - {session.company}</p>
+                        <p className="text-sm text-gray-600 mb-1">{session.sessionType} • Score: {session.score}%</p>
+                        <p className="text-orange-600 font-bold text-sm">+ {session.xpEarned} XP EARNED</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* DAILY CHALLENGES */}
+            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+              {/* Header */}
+              <div className="px-6 py-5 bg-gradient-to-r from-cyan-50 to-teal-50 border-b border-gray-200">
+                <h3 className="text-lg font-bold text-[#105C64]">DAILY CHALLENGES</h3>
+              </div>
+              {/* Content */}
+              <div className="p-6 space-y-5">
+                {challenges.map((challenge, idx) => (
+                  <div key={idx} className="pb-5 border-b border-gray-100 last:border-0 last:pb-0">
+                    <div className="flex items-start justify-between mb-2">
+                      <p className="font-bold text-gray-900">{challenge.title}</p>
+                      <span className="text-teal-700 font-bold">{challenge.progress}/{challenge.total}</span>
+                    </div>
+                    <p className="text-orange-600 font-semibold text-sm">{challenge.reward}</p>
+                  </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* ================= BOTTOM GRID ================= */}
-          <div className="grid grid-cols-2 gap-5">
-
-            {/* Achievements */}
-            <Card className="border-neutral-200 bg-white">
-              <CardHeader className="pb-3 px-6 pt-5">
-                <CardTitle className="text-lg font-bold text-rose-600">Recent Achievements</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 px-6 pb-4">
-                {FAKE_ACHIEVEMENTS.map((item, idx) => (
-                  <AchievementRow key={idx} text={item.text} time={item.time} />
+            {/* AI INSIGHTS */}
+            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+              {/* Header */}
+              <div className="px-6 py-5 bg-gradient-to-r from-cyan-50 to-teal-50 border-b border-gray-200">
+                <h3 className="text-lg font-bold text-[#105C64]">AI INSIGHTS</h3>
+              </div>
+              {/* Content */}
+              <div className="p-6 space-y-5">
+                {insights.map((insight, idx) => (
+                  <div key={idx} className="flex items-start gap-4">
+                    <div className="w-10 h-10 bg-teal-600 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Target className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-bold text-gray-900 mb-2">{insight.area}</p>
+                      <p className="text-sm text-gray-600 leading-relaxed">{insight.message}</p>
+                    </div>
+                  </div>
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            {/* Weekly Goals */}
-            <Card className="border-neutral-200 bg-white">
-              <CardHeader className="pb-3 px-6 pt-5">
-                <CardTitle className="text-lg font-bold text-rose-600">Weekly Goals</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 px-6 pb-4">
-                {FAKE_WEEKLY_GOALS.map((g, idx) => (
-                  <GoalRow key={idx} label={g.label} percent={g.percent} />
-                ))}
-              </CardContent>
-            </Card>
-
+          </div>
+          
           </div>
         </div>
       </AppShell>
     </ProtectedRoute>
-  );
-}
-
-/* ================= HELPER COMPONENTS ================= */
-
-function StatCard({
-  label,
-  value,
-  icon,
-}: {
-  label?: string;
-  value: string;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-neutral-200 bg-white px-4 py-2 min-w-[130px]">
-      <div className="flex items-center gap-2 mb-0.5">
-        {icon}
-        {label && <p className="text-neutral-500 text-[10px] font-medium">{label}</p>}
-      </div>
-      <p className="font-bold text-base text-neutral-900">{value}</p>
-    </div>
-  );
-}
-
-function SessionRow({
-  name,
-  company,
-  duration,
-  date,
-  score,
-}: {
-  name: string;
-  company: string;
-  duration: string;
-  date: string;
-  score: number;
-}) {
-  return (
-    <div className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 hover:bg-neutral-50 transition-colors -mx-6 px-6">
-      <div>
-        <p className="font-semibold text-sm text-neutral-900 mb-0.5">Training Session Title</p>
-        <div className="flex items-center gap-2.5 text-[11px] text-neutral-500">
-          <span>{name} - {company}</span>
-          <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" />
-            {duration}
-          </span>
-          <span>{date}</span>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <div className="text-right">
-          <p className="font-bold text-lg text-neutral-900">{score}%</p>
-          <p className="text-[10px] text-neutral-500">Score</p>
-        </div>
-        <Button 
-          size="sm" 
-          variant="outline"
-          className="border-neutral-300 text-neutral-700 hover:bg-neutral-50 h-7 text-xs px-3"
-        >
-          View
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function AchievementRow({ text, time }: { text: string; time: string }) {
-  return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2.5">
-        <div className="w-6 h-6 rounded-full bg-neutral-900 flex items-center justify-center flex-shrink-0">
-          <Trophy className="w-3 h-3 text-white" />
-        </div>
-        <span className="text-xs font-medium text-neutral-900">{text}</span>
-      </div>
-      <span className="text-[10px] text-neutral-500">{time}</span>
-    </div>
-  );
-}
-
-function GoalRow({
-  label,
-  percent,
-}: {
-  label: string;
-  percent: number;
-}) {
-  return (
-    <div>
-      <div className="flex justify-between text-xs mb-1.5">
-        <span className="font-medium text-neutral-900">{label}</span>
-        <span className="font-semibold text-neutral-900">{percent}%</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-neutral-200 overflow-hidden">
-        <div
-          className="h-1.5 rounded-full bg-gradient-to-r from-rose-500 to-rose-600"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-    </div>
   );
 }

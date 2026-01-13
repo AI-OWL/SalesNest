@@ -154,7 +154,7 @@ export function CallLoadingModal({
               key={i}
               className={cn(
                 "w-1 rounded-full animate-wave",
-                isAISpeaking ? "bg-green-500" : "bg-rose-500"
+                isAISpeaking ? "bg-green-500" : "bg-[#a07b83]"
               )}
               style={{
                 animationDelay: `${i * 0.05}s`,
@@ -168,9 +168,9 @@ export function CallLoadingModal({
         <div className="flex flex-col items-center mb-4">
           <button 
             onClick={handleClose}
-            className="w-20 h-20 rounded-full bg-rose-100 hover:bg-rose-200 transition-colors flex items-center justify-center cursor-pointer"
+            className="w-20 h-20 rounded-full bg-[#a07b83] hover:bg-[#a07b83] transition-colors flex items-center justify-center cursor-pointer"
           >
-            <Mic className="w-10 h-10 text-rose-600" />
+            <Mic className="w-10 h-10 text-white" />
           </button>
           <p className="text-xs text-neutral-500 mt-2">Click to end recording</p>
         </div>
@@ -180,7 +180,7 @@ export function CallLoadingModal({
           <span>PLAYBOOK</span>
           <div className="relative inline-block w-10 h-6">
             <input type="checkbox" className="sr-only peer" />
-            <div className="w-10 h-6 bg-neutral-300 rounded-full peer peer-checked:bg-rose-500 transition-colors" />
+            <div className="w-10 h-6 bg-neutral-300 rounded-full peer peer-checked:bg-[#a07b83] transition-colors" />
             <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
           </div>
         </div>

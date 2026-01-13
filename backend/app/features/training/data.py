@@ -8,7 +8,7 @@ from typing import List, Optional
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
-from app.models import Persona, TrainingSession
+from app.models import Persona, TrainingSession, SessionScore
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 
@@ -28,17 +28,45 @@ class TrainingData:
 
     def _model_to_response(self, session: TrainingSession) -> TrainingSessionResponse:
         """Convert SQLAlchemy model to response DTO"""
+        # Extract scores if available
+        overall_score = None
+        strengths = []
+        improvements = []
+        feedback = None
+        
+        if session.scores:
+            overall_score = session.scores.overall_score
+            strengths = session.scores.strengths or []
+            improvements = session.scores.improvements or []
+            # Get feedback from scores table
+            if session.scores.feedback:
+                if isinstance(session.scores.feedback, dict):
+                    feedback = session.scores.feedback.get('summary')
+                elif isinstance(session.scores.feedback, str):
+                    feedback = session.scores.feedback
+        
         return TrainingSessionResponse(
             id=str(session.id),
+            session_id=str(session.id),  # Alias for compatibility
             user_id=str(session.user_id),
             persona_id=str(session.persona_id),
+            lead_id=str(session.lead_id) if session.lead_id else None,
             session_type=session.session_type or "voice",
             transcript=[],  # Will be loaded separately if needed
             scores=None,  # Will be loaded from session_scores if available
-            duration_seconds=session.duration_seconds,
+            duration_seconds=session.duration_seconds or 0,
+            duration=session.duration_seconds or 0,  # Alias for compatibility
             status=session.status,
             started_at=session.started_at,
             completed_at=session.completed_at,
+            created_at=session.created_at,  # ← ADDED
+            # Score-related fields
+            overall_score=overall_score,  # ← ADDED
+            score=overall_score,  # Alias for compatibility
+            strengths=strengths,  # ← ADDED
+            improvements=improvements,  # ← ADDED
+            feedback=feedback or (strengths[0] if strengths else None),  # ← ADDED
+            description=feedback or (strengths[0] if strengths else None),  # Alias
         )
 
     async def get_all_sessions(self) -> List[TrainingSessionResponse]:
@@ -47,7 +75,10 @@ class TrainingData:
             with get_db_session() as db:
                 sessions = (
                     db.query(TrainingSession)
-                    .options(joinedload(TrainingSession.persona))
+                    .options(
+                        joinedload(TrainingSession.persona),
+                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                    )
                     .order_by(TrainingSession.started_at.desc())
                     .all()
                 )
@@ -63,7 +94,10 @@ class TrainingData:
             with get_db_session() as db:
                 sessions = (
                     db.query(TrainingSession)
-                    .options(joinedload(TrainingSession.persona))
+                    .options(
+                        joinedload(TrainingSession.persona),
+                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                    )
                     .filter(TrainingSession.user_id == user_id)
                     .order_by(TrainingSession.started_at.desc())
                     .all()
@@ -87,12 +121,13 @@ class TrainingData:
                     status="in_progress",
                     session_type="voice",
                     started_at=datetime.utcnow(),
+                    created_at=datetime.utcnow(),  # ← EXPLICITLY SET
                 )
                 db.add(new_session)
                 db.flush()
 
                 print(
-                    f"[DEBUG] Created session with id: {new_session.id}, lead_id: {session.lead_id}"
+                    f"[DEBUG] Created session with id: {new_session.id}, lead_id: {session.lead_id}, created_at: {new_session.created_at}"
                 )
                 return self._model_to_response(new_session)
         except Exception as e:
@@ -108,7 +143,10 @@ class TrainingData:
             with get_db_session() as db:
                 session = (
                     db.query(TrainingSession)
-                    .options(joinedload(TrainingSession.persona))
+                    .options(
+                        joinedload(TrainingSession.persona),
+                        joinedload(TrainingSession.scores)  # ← ADDED: Load scores
+                    )
                     .filter(TrainingSession.id == session_id)
                     .first()
                 )

@@ -4,7 +4,7 @@
  * ReadyToPracticeModal Component
  * 
  * Modal showing AI coaching tips with microphone button
- * Matches wireframe Image 2
+
  */
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'

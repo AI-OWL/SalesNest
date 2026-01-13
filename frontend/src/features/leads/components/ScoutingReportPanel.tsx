@@ -690,7 +690,7 @@ export function ScoutingReportPanel({
   <div className="p-4 border-neutral-200">
     <Button
     onClick={onStartCall}
-    className="w-full h-12 text-base font-semibold bg-rose-600 hover:bg-rose-700"
+    className="w-full h-12 text-base font-semibold bg-[#a07b83] hover:bg-[#a07b83]"
    >
     Start Call
   </Button>

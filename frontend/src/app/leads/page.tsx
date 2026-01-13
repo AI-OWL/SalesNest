@@ -34,7 +34,7 @@ import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { Lead, Persona, DetailedSessionScore, LeadCreate } from '@/types'
 import { getPersonas } from '@/features/personas/api'
 import { createTrainingSession, scoreSession } from '@/features/training/api'
-import { createLead } from '@/features/leads/api'
+import { createLead, getLeadPracticeGrades, generatePersonaFromLead } from '@/features/leads/api'
 
 export default function LeadsPage() {
   const { user, getToken } = useAuthStore()
@@ -60,6 +60,13 @@ export default function LeadsPage() {
   const { connect, disconnect, endSession } = useVoiceSessionStore()
 
   const [showScoutingPanel, setShowScoutingPanel] = useState(false)
+  
+  // Practice grades state
+  const [practiceGrades, setPracticeGrades] = useState<any[]>([])
+  const [loadingPracticeGrades, setLoadingPracticeGrades] = useState(false)
+  
+  // Token state for scouting panel
+  const [currentToken, setCurrentToken] = useState<string>('')
 
   // CSV modal
   const [isCSVModalOpen, setIsCSVModalOpen] = useState(false)
@@ -129,6 +136,36 @@ export default function LeadsPage() {
     loadPersonas()
   }, [getToken])
 
+  // NEW: Fetch practice grades when lead is selected
+  useEffect(() => {
+    const loadPracticeGrades = async () => {
+      if (!selectedLead) {
+        setPracticeGrades([])
+        return
+      }
+
+      try {
+        setLoadingPracticeGrades(true)
+        const token = await getToken()
+        if (!token) return
+        
+        setCurrentToken(token) // Store token for scouting panel
+
+        console.log('[LeadsPage] Fetching practice grades for lead:', selectedLead.id)
+        const grades = await getLeadPracticeGrades(selectedLead.id, { token })
+        console.log('[LeadsPage] Practice grades fetched:', grades.length)
+        setPracticeGrades(grades || [])
+      } catch (err) {
+        console.error('[LeadsPage] Failed to fetch practice grades:', err)
+        setPracticeGrades([])
+      } finally {
+        setLoadingPracticeGrades(false)
+      }
+    }
+
+    loadPracticeGrades()
+  }, [selectedLead, getToken])
+
   /* ---------------- HANDLERS ---------------- */
 
   const handleClosePanel = useCallback(() => {
@@ -172,6 +209,47 @@ export default function LeadsPage() {
     [getToken, selectLead]
   )
 
+  // NEW: Handle view report button click
+  const handleViewReport = useCallback(
+    async (lead: Lead) => {
+      const token = await getToken()
+      if (token) {
+        await selectLead(lead, token)
+        // Panel will open automatically via useEffect
+      }
+    },
+    [getToken, selectLead]
+  )
+
+  // NEW: Generate persona from lead
+  const handleGeneratePersona = async () => {
+    if (!selectedLead) return
+
+    try {
+      const token = await getToken()
+      if (!token) return
+
+      console.log('[LeadsPage] Generating persona for lead:', selectedLead.id)
+      const persona = await generatePersonaFromLead(selectedLead.id, {
+        token,
+        useScoutingReport: true,
+        llmProvider: 'openai'
+      })
+
+      console.log('[LeadsPage] Persona generated:', persona.personality_type_16, persona.persona_cluster)
+      
+      // You could show a success message or update UI here
+      alert(`Generated ${persona.name} (${persona.personality_type_16} - ${persona.persona_cluster})`)
+      
+      // Optionally refresh personas list
+      const updatedPersonas = await getPersonas({ token })
+      setPersonas(updatedPersonas)
+    } catch (err) {
+      console.error('[LeadsPage] Failed to generate persona:', err)
+      alert('Failed to generate persona. Please try again.')
+    }
+  }
+
   /* ---------------- CSV IMPORT ---------------- */
 
   const handleCSVImport = async (leadsData: LeadCreate[]) => {
@@ -195,17 +273,15 @@ export default function LeadsPage() {
 
   /* ---------------- CALL FLOW ---------------- */
 
-  const handleStartCall = (difficulty: string, gender: string) => {
+  const handleStartCall = (difficulty: string, personalityType: string) => {
     setSelectedDifficulty(difficulty)
-    setSelectedGender(gender)
+    setSelectedGender(personalityType) // Now stores personality type instead of gender
     setIsCallOptionsOpen(false)
 
-    const persona =
-      personas.find(
-        p =>
-          p.gender === gender.toLowerCase() &&
-          p.name.toLowerCase().includes(difficulty.toLowerCase())
-      ) || personas[0]
+    // Find persona by personality type
+    const persona = personas.find(p => 
+      p.personality_type_16 === personalityType
+    ) || personas[0]
 
     setSelectedPersona(persona)
     setIsReadyModalOpen(true)
@@ -338,6 +414,7 @@ export default function LeadsPage() {
                       onLeadClick={handleLeadClick}
                       onResearch={handleResearch}
                       onCall={handleCall}
+                      onViewReport={handleViewReport}
                     />
                     
                     {/* Pagination */}
@@ -383,8 +460,8 @@ export default function LeadsPage() {
                   error={reportError}
                   isCallActive={isCallLoadingOpen}
                   researchProgress={researchProgress}
-                  practiceGrades={[]}
-                  token=""
+                  practiceGrades={practiceGrades}
+                  token={currentToken}
                   onClose={handleClosePanel}
                   onStartResearch={() => handleResearch(selectedLead)}
                   onStartCall={() => setIsCallOptionsOpen(true)}

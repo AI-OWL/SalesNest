@@ -12,9 +12,10 @@ interface LeadsTableProps {
   onLeadClick: (lead: Lead) => void
   onResearch: (lead: Lead) => void
   onCall: (lead: Lead) => void
+  onViewReport?: (lead: Lead) => void  // NEW: Optional for now
 }
 
-export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps) {
+export function LeadsTable({ onLeadClick, onResearch, onCall, onViewReport }: LeadsTableProps) {
   const { getToken, session, initialized } = useAuthStore()
 
   const {
@@ -114,6 +115,8 @@ export function LeadsTable({ onLeadClick, onResearch, onCall }: LeadsTableProps)
                 onRetry={() => onResearch(lead)}
                 onCancel={() => {}}
                 onDelete={() => handleDelete(lead.id)}
+                onViewReport={onViewReport}
+                onResearch={onResearch}  // NEW: Pass onResearch
               />
             ))}
           </div>

@@ -57,7 +57,7 @@ export function LeadProfileModal({
                 onClick={() => setActiveTab('profile')}
                 className={`pb-2 border-b-2 font-medium transition-colors ${
                   activeTab === 'profile'
-                    ? 'border-rose-600 text-rose-600'
+                    ? 'border-[#a07b83] text-[#a07b83]'
                     : 'border-transparent text-neutral-500 hover:text-neutral-900'
                 }`}
               >
@@ -67,7 +67,7 @@ export function LeadProfileModal({
                 onClick={() => setActiveTab('playbook')}
                 className={`pb-2 border-b-2 font-medium transition-colors ${
                   activeTab === 'playbook'
-                    ? 'border-rose-600 text-rose-600'
+                    ? 'border-[#a07b83] text-[#a07b83]'
                     : 'border-transparent text-neutral-500 hover:text-neutral-900'
                 }`}
               >

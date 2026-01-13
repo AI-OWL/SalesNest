@@ -9,7 +9,7 @@
 import { Lead } from '@/types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Loader2, Pencil, Trash2, RefreshCw, X } from 'lucide-react'
+import { Loader2, Pencil, Trash2, RefreshCw, X, Eye, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface LeadRowProps {
@@ -21,6 +21,8 @@ interface LeadRowProps {
   onDelete?: () => void
   onRetry?: () => void
   onCancel?: () => void
+  onViewReport?: (lead: Lead) => void
+  onResearch?: (lead: Lead) => void  // NEW: For starting research
 }
 
 export function LeadRow({
@@ -32,6 +34,8 @@ export function LeadRow({
   onDelete,
   onRetry,
   onCancel,
+  onViewReport,
+  onResearch,  // NEW
 }: LeadRowProps) {
   const initials = lead.full_name
     .split(' ')
@@ -92,6 +96,19 @@ export function LeadRow({
       case 'completed':
         return (
           <>
+            {/* NEW: View Report Button */}
+            {onViewReport && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onViewReport(lead)
+                }}
+                className="p-1.5 hover:bg-green-50 rounded transition-colors"
+                title="View scouting report"
+              >
+                <Eye className="w-4 h-4 text-green-700" />
+              </button>
+            )}
             {onEdit && (
               <button
                 onClick={(e) => {
@@ -126,6 +143,19 @@ export function LeadRow({
       default:
         return (
           <>
+            {/* NEW: Research Button for Pending Status */}
+            {onResearch && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onResearch(lead)
+                }}
+                className="p-1.5 hover:bg-blue-50 rounded transition-colors"
+                title="Start research"
+              >
+                <Play className="w-4 h-4 text-blue-600" />
+              </button>
+            )}
             {onEdit && (
               <button
                 onClick={(e) => {
@@ -164,8 +194,8 @@ export function LeadRow({
 
       {/* NAME */}
       <div className="flex items-center gap-3">
-        <Avatar className="w-10 h-10 bg-rose-500">
-          <AvatarFallback className="bg-rose-500 text-white font-semibold text-sm">
+        <Avatar className="w-10 h-10 bg-[#a07b83]">
+          <AvatarFallback className="bg-[#a07b83] text-white font-semibold text-sm">
             {initials}
           </AvatarFallback>
         </Avatar>

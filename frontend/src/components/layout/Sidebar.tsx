@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
-  Clock,
+  ClipboardList,
   Trophy,
   Plug,
   Settings,
@@ -13,33 +13,14 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
+import Image from 'next/image';
 
 const navItems = [
-  {
-    label: 'Dashboard',
-    href: '/',
-    icon: LayoutDashboard,
-  },
-  {
-    label: 'Leads & Training',
-    href: '/leads',
-    icon: Users,
-  },
-  {
-    label: 'Sessions',
-    href: '/sessions',
-    icon: Clock,
-  },
-  {
-    label: 'Leaderboard',
-    href: '/dashboard',
-    icon: Trophy,
-  },
-  {
-    label: 'CRM Integrations',
-    href: '/integrations',
-    icon: Plug,
-  },
+  { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { label: 'Training Hub', href: '/training', icon: Users },
+  { label: 'Sessions', href: '/sessions', icon: ClipboardList },
+  { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
+  { label: 'CRM Integrations', href: '/settings/integrations', icon: Plug },
 ];
 
 export function Sidebar() {
@@ -51,34 +32,35 @@ export function Sidebar() {
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     user?.email?.split('@')[0] ||
-    'User';
+    'Catherine';
 
   return (
     <aside
       className="
-        fixed
-        left-0
-        top-0
-        bottom-0
-        w-[17rem]
-        bg-neutral-900
-        text-white
-        flex
-        flex-col
-        shadow-xl
+        fixed inset-y-0 left-0
+        w-[260px]
+        bg-white
+        border-r border-[#007F88]
+        flex flex-col
       "
     >
-      {/* Logo */}
-      <div className="px-6 py-8 text-2xl font-bold tracking-tight">
-        SalesNest
+      {/* ================= LOGO ================= */}
+      <div className="px-6 py-5 flex items-center gap-3">
+        <div className="w-10 h-10 bg-black rounded-lg" />
+        <span className="text-xl font-bold text-gray-900">
+          SalesNest
+        </span>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-4 space-y-1">
+      {/* ================= NAV ================= */}
+      <nav className="px-4 mt-2 space-y-1">
         {navItems.map((item) => {
+          // Fixed active state detection
           const isActive =
             item.href === '/'
               ? pathname === '/'
+              : item.href === '/training'
+              ? pathname === '/training'  // Exact match for training hub
               : pathname.startsWith(item.href);
 
           return (
@@ -86,10 +68,10 @@ export function Sidebar() {
               key={item.href}
               onClick={() => router.push(item.href)}
               className={cn(
-                'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition',
+                'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-colors',
                 isActive
-                  ? 'bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-md'
-                  : 'text-neutral-300 hover:bg-neutral-800'
+                  ? 'bg-teal-600 text-white'
+                  : 'text-gray-800 hover:bg-gray-100'
               )}
             >
               <item.icon className="w-5 h-5" />
@@ -99,36 +81,63 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Bottom Section */}
-      <div className="px-4 pb-6 space-y-2 border-t border-neutral-800 pt-4">
+      {/* ================= BOTTOM ================= */}
+      <div className="mt-auto px-4 pb-6">
+
+        {/* Settings */}
         <button
           onClick={() => router.push('/settings')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-neutral-300 hover:bg-neutral-800 transition"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
         >
           <Settings className="w-5 h-5" />
-          Settings
+          Setting
         </button>
 
+        {/* Notifications */}
         <button
           onClick={() => router.push('/notifications')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-neutral-300 hover:bg-neutral-800 transition"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
         >
           <Bell className="w-5 h-5" />
           Notifications
         </button>
 
-        {/* User */}
-        <div className="mt-4 flex items-center gap-3 px-3 py-2">
-          <div className="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center text-sm font-bold">
-            {displayName.charAt(0).toUpperCase()}
+        {/* ================= USER ================= */}
+        <div className="mt-6 flex items-center justify-between px-2 group">
+          <div className="flex items-center gap-3 min-w-0">
+            {user?.user_metadata?.avatar_url ? (
+              <Image
+                src={user.user_metadata.avatar_url}
+                alt={displayName}
+                width={40}
+                height={40}
+                className="rounded-full"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center">
+                <span className="text-white font-semibold">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
+
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-gray-900 truncate">
+                {displayName}
+              </p>
+              <p className="text-xs text-gray-500">
+                Sales
+              </p>
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{displayName}</p>
-            <p className="text-xs text-neutral-400">Sales</p>
-          </div>
+
           <button
             onClick={signOut}
-            className="text-neutral-400 hover:text-white transition flex-shrink-0"
+            className="
+              text-gray-400 hover:text-gray-700
+              opacity-0 group-hover:opacity-100
+              transition
+            "
             title="Logout"
           >
             <LogOut className="w-5 h-5" />

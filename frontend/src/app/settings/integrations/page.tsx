@@ -5,101 +5,89 @@
  *
  * Allows users to connect and manage CRM integrations.
  */
-import { useEffect, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
-import { CRMSettingsPanel } from '@/features/crm/components'
+import { CRMSettingsPanel } from '@/features/crm/components/CRMSettingsPanel'
+import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
-import { Loader2 } from 'lucide-react'
 import type { CRMProvider } from '@/types'
 
-function IntegrationsPageContent() {
-  const searchParams = useSearchParams()
+export default function IntegrationsPage() {
   const { getToken } = useAuthStore()
   const { completeOAuthFlow, fetchConnections } = useCRMStore()
+  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [connectedProvider, setConnectedProvider] = useState<string>('')
 
-  // Handle OAuth callback
+  // Handle OAuth callback on mount
   useEffect(() => {
-    // Use a flag to prevent duplicate processing (React Strict Mode runs effects twice)
     let isProcessing = false
 
     const handleCallback = async () => {
-      // Check for OAuth callback - can come from URL params or localStorage
-      let provider = searchParams.get('provider') as CRMProvider | null
-      const code = searchParams.get('code')
-      const state = searchParams.get('state')
+      // Use window.location to get URL params instead of useSearchParams
+      if (typeof window === 'undefined') return
 
-      // If we have code and state but no provider, check localStorage (set during OAuth initiation)
+      const params = new URLSearchParams(window.location.search)
+      let provider = params.get('provider') as CRMProvider | null
+      const code = params.get('code')
+      const state = params.get('state')
+
+      // If we have code and state but no provider, check localStorage
       if (code && state && !provider) {
         provider = localStorage.getItem('crm_oauth_provider') as CRMProvider | null
       }
 
-      // Process callback if we have code, state, and provider
       if (provider && code && state && !isProcessing) {
-        // Check if we've already processed this callback
         const processedKey = `oauth_processed_${code}`
         if (sessionStorage.getItem(processedKey)) {
-          console.log('OAuth callback already processed, skipping')
           return
         }
 
         isProcessing = true
         sessionStorage.setItem(processedKey, 'true')
 
-        console.log('Processing OAuth callback for:', provider)
         const token = await getToken()
         if (token) {
           try {
-            await completeOAuthFlow(provider, code, state, token)
-            console.log('OAuth flow completed successfully!')
-            // Clean up localStorage
+            const connection = await completeOAuthFlow(provider, code, state, token)
             localStorage.removeItem('crm_oauth_provider')
             localStorage.removeItem('crm_oauth_state')
-            // Clean up URL params
+            // Clean up URL
             window.history.replaceState({}, '', '/settings/integrations')
-            // Refresh connections to show updated status
-            fetchConnections(token)
+            // Refresh connections
+            await fetchConnections(token)
+            // Show success modal
+            setConnectedProvider(provider)
+            setShowSuccessModal(true)
           } catch (error) {
             console.error('OAuth callback failed:', error)
-            // Remove processed flag on error so user can retry
             sessionStorage.removeItem(processedKey)
           }
-        } else {
-          console.error('No auth token available for OAuth callback')
-          sessionStorage.removeItem(processedKey)
         }
         isProcessing = false
       }
     }
 
     handleCallback()
-  }, [searchParams, getToken, completeOAuthFlow, fetchConnections])
+  }, [getToken, completeOAuthFlow, fetchConnections])
 
-  return (
-    <AppShell>
-      <div className="container max-w-4xl mx-auto py-8 px-4">
-        <CRMSettingsPanel />
-      </div>
-    </AppShell>
-  )
-}
-
-export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
-      <Suspense
-        fallback={
-          <AppShell>
-            <div className="flex items-center justify-center min-h-screen">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
-          </AppShell>
-        }
-      >
-        <IntegrationsPageContent />
-      </Suspense>
+      <AppShell>
+        <div className="flex-1 overflow-auto">
+          <div className="max-w-7xl mx-auto p-8">
+            <CRMSettingsPanel />
+          </div>
+        </div>
+      </AppShell>
+      
+      {/* Success Modal after OAuth */}
+      <ConnectionSuccessModal
+        isOpen={showSuccessModal}
+        providerName={connectedProvider}
+        onClose={() => setShowSuccessModal(false)}
+      />
     </ProtectedRoute>
   )
 }

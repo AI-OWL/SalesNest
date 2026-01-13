@@ -14,16 +14,31 @@ import {
   Search,
   SlidersHorizontal,
   Clock,
-  Plus
+  Plus,
+  Flame
 } from 'lucide-react';
+
+interface Session {
+  id: string | number;
+  title: string;
+  description: string;
+  duration: string;
+  date: string;
+  score: number;
+  created_at?: string;
+  session_id?: string;
+}
 
 export default function SessionsPage() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, getToken } = useAuthStore();
   const { summary, initialized, initialize } = useGamificationStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSession, setSelectedSession] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user && !initialized) {
@@ -31,26 +46,96 @@ export default function SessionsPage() {
     }
   }, [user, initialized, initialize]);
 
-  // Mock sessions data
-  const sessions = [
-    { id: 1, title: 'Training Session Title', description: 'Excellent objection handling', duration: '12m 34s', date: 'Today', score: 100 },
-    { id: 2, title: 'Training Session Title', description: 'Work on value proposition', duration: '12m 34s', date: 'Today', score: 75 },
-    { id: 3, title: 'Training Session Title', description: 'Poor tonality and confidence', duration: '12m 34s', date: 'Today', score: 30 },
-    { id: 4, title: 'Training Session Title', description: 'Excellent objection handling', duration: '12m 34s', date: 'Today', score: 100 },
-    { id: 5, title: 'Training Session Title', description: 'Poor tonality and confidence', duration: '12m 34s', date: 'Today', score: 30 },
-    { id: 6, title: 'Training Session Title', description: 'Poor tonality and confidence', duration: '12m 34s', date: 'Today', score: 30 },
-    { id: 7, title: 'Training Session Title', description: 'Work on value proposition', duration: '12m 34s', date: 'Today', score: 65 },
-    { id: 8, title: 'Training Session Title', description: 'Poor tonality and confidence', duration: '12m 34s', date: 'Today', score: 30 },
-  ];
+  // Fetch sessions from backend
+  useEffect(() => {
+    const fetchSessions = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const token = await getToken();
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        
+        const response = await fetch(`${apiUrl}/api/training/sessions`, {
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch sessions');
+        }
+
+        const data = await response.json();
+        const sessionsArray = Array.isArray(data) ? data : data.sessions || [];
+        
+        // Transform backend data to frontend format
+        const transformed = sessionsArray.map((session: any) => ({
+          id: session.session_id || session.id,
+          title: session.title || 'Training Session Title',
+          description: session.feedback || session.description || 'Practice session',
+          duration: formatDuration(session.duration_seconds || session.duration || 0),
+          date: formatDate(session.created_at || session.date),
+          score: Math.round(session.overall_score || session.score || 0),
+        }));
+        
+        setSessions(transformed);
+      } catch (err) {
+        console.error('Error fetching sessions:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load sessions');
+        // Fallback to mock data
+        setSessions([
+          { id: 1, title: 'Training Session Title', description: 'Excellent objection handling', duration: '12m 34s', date: 'Today', score: 100 },
+          { id: 2, title: 'Training Session Title', description: 'Work on value proposition', duration: '12m 34s', date: 'Today', score: 75 },
+          { id: 3, title: 'Training Session Title', description: 'Poor tonality and confidence', duration: '12m 34s', date: 'Today', score: 30 },
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchSessions();
+    }
+  }, [user, getToken]);
+
+  // Helper function to format duration
+  const formatDuration = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs}s`;
+  };
+
+  // Helper function to format date
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return 'Yesterday';
+    } else {
+      const daysAgo = Math.floor((today.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+      return `${daysAgo}d ago`;
+    }
+  };
 
   const stats = {
-    totalSessions: summary?.total_sessions ?? 34,
-    avgScore: summary?.average_score ?? 85,
-    rank: summary?.rank ?? 5,
-    streak: summary?.streak_current ?? 7,
-    totalTime: '23h 24m',
-    thisWeek: 7,
-    bestScore: 95
+    totalSessions: summary?.total_sessions ?? 0,
+    avgScore: summary?.average_score ?? 0,
+    rank: summary?.rank ?? 0,
+    streak: summary?.streak_current ?? 0,
+    totalTime: '23h 24m', // This would need to be calculated from sessions
+    thisWeek: sessions.filter(s => {
+      const sessionDate = new Date(s.date);
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      return sessionDate > weekAgo;
+    }).length,
+    bestScore: summary?.best_score ?? 0
   };
 
   const getScoreBadgeColor = (score: number) => {
@@ -59,147 +144,172 @@ export default function SessionsPage() {
     return 'bg-red-100 text-red-700 border-red-300';
   };
 
+  // Filter sessions by search query
+  const filteredSessions = sessions.filter(session =>
+    session.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    session.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-8 space-y-6">
+        <div className="bg-[#f8f8f8] p-6 space-y-5 overflow-auto">
           
           {/* Header with Stats */}
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-foreground mb-2">Training Sessions</h1>
-              <p className="text-muted-foreground">Review your practice history and performance</p>
+              <h1 className="text-3xl font-bold">Training Sessions</h1>
+              <p className="text-gray-600 mt-1">Review your practice history and performance</p>
             </div>
             
             {/* Stats Cards */}
-            <div className="flex gap-4">
-              <div className="px-6 py-3 bg-white border border-border rounded-md shadow-sm">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Total Practice Sessions</p>
-                <p className="text-2xl font-bold text-foreground">{stats.totalSessions}</p>
+            <div className="flex gap-3">
+              <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px] shadow-sm">
+                <div className="text-xs text-gray-500 mb-1">Total Practice Sessions</div>
+                <div className="text-2xl font-bold">{stats.totalSessions}</div>
               </div>
 
-              <div className="px-6 py-3 bg-white border border-border rounded-md shadow-sm">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Avg Score</p>
-                <p className="text-2xl font-bold text-foreground">
+              <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px] shadow-sm">
+                <div className="text-xs text-gray-500 mb-1">Avg Score</div>
+                <div className="text-2xl font-bold">
                   {stats.avgScore}
-                  <span className="text-sm text-muted-foreground">/100</span>
-                </p>
+                  <span className="text-sm text-gray-500">/100</span>
+                </div>
               </div>
 
-              <div className="px-6 py-3 bg-white border border-border rounded-md shadow-sm">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Rank</p>
-                <p className="text-2xl font-bold text-foreground">#{stats.rank}</p>
+              <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px] shadow-sm">
+                <div className="text-xs text-gray-500 mb-1">Rank</div>
+                <div className="text-2xl font-bold">#{stats.rank}</div>
               </div>
 
-              <div className="px-6 py-3 bg-white space-y-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold text-foreground">Win Streak</p>
-                  <p className="text-sm font-semibold text-foreground">{stats.streak} days</p>
+              <div className="bg-white rounded-lg border px-5 py-3 min-w-[140px] shadow-sm">
+                <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
+                  <Flame className="w-3 h-3 text-rose-500" />
+                  Day Streak
                 </div>
-                <div className="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-gradient-to-r from-rose-400 to-rose-600"
-                    style={{ width: `${Math.min((stats.streak / 7) * 100, 100)}%` }}
-                  />
-                </div>
+                <div className="text-2xl font-bold">{stats.streak} days</div>
               </div>
             </div>
           </div>
 
-          {/* Summary Cards */}
-          <div className="grid grid-cols-3 gap-4">
-            <Card className="bg-white border border-border">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground mb-2">Total Time</p>
-                <p className="text-3xl font-bold text-foreground">{stats.totalTime}</p>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white border border-border">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground mb-2">This Week</p>
-                <p className="text-3xl font-bold text-foreground">{stats.thisWeek}</p>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white border border-border">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-muted-foreground mb-2">Best Score</p>
-                <p className="text-3xl font-bold text-foreground">{stats.bestScore}%</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sessions List Card */}
-          <Card className="bg-white">
-            <CardContent className="p-6">
-              
-              {/* Search and New Session Bar */}
-              <div className="flex items-center gap-4 mb-6">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                <Button variant="outline" size="icon">
-                  <SlidersHorizontal className="w-4 h-4" />
-                </Button>
-                <Button 
-                  className="bg-rose-600 hover:bg-rose-700 text-white"
-                  onClick={() => router.push('/leads')}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  New Session
-                </Button>
+          {/* Main Card Container */}
+          <div className="bg-white rounded-xl border border-[#a07b83] p-6 shadow-sm">
+            {/* Summary Cards */}
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+                <div className="text-sm font-medium text-[#a07b83] mb-2">Total Time</div>
+                <div className="text-3xl font-bold">{stats.totalTime}</div>
               </div>
 
-              {/* Sessions List */}
-              <div className="space-y-3">
-                {sessions.map((session) => (
-                  <div 
-                    key={session.id}
-                    className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-gray-50 transition-colors"
+              <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+                <div className="text-sm font-medium text-[#a07b83] mb-2">This Week</div>
+                <div className="text-3xl font-bold">{stats.thisWeek}</div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+                <div className="text-sm font-medium text-[#a07b83] mb-2">Best Score</div>
+                <div className="text-3xl font-bold">{stats.bestScore}%</div>
+              </div>
+            </div>
+
+            {/* Search and New Session Bar */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Button variant="outline" size="icon">
+                <SlidersHorizontal className="w-4 h-4" />
+              </Button>
+              <Button 
+                className="bg-[#a07b83] hover:bg-[#8f6a70] text-white"
+                onClick={() => router.push('/leads')}
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                New Session
+              </Button>
+            </div>
+
+            {/* Sessions List - Updated Layout */}
+            <div className="space-y-3">
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-[#a07b83] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading sessions...</p>
+                  </div>
+                </div>
+              ) : error ? (
+                <div className="text-center py-12">
+                  <p className="text-red-600 mb-2">⚠️ {error}</p>
+                  <p className="text-gray-500 text-sm">Showing sample data</p>
+                </div>
+              ) : filteredSessions.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-600 mb-4">
+                    {searchQuery ? `No sessions found matching "${searchQuery}"` : 'No training sessions yet'}
+                  </p>
+                  <Button 
+                    className="bg-[#a07b83] hover:bg-[#8f6a70] text-white"
+                    onClick={() => router.push('/leads')}
                   >
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground mb-1">{session.title}</h3>
-                      <p className="text-sm text-muted-foreground">{session.description}</p>
-                    </div>
-                    
-                    <div className="flex items-center gap-6">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Clock className="w-4 h-4" />
+                    <Plus className="w-4 h-4 mr-2" />
+                    Start Your First Session
+                  </Button>
+                </div>
+              ) : null}
+              
+              {!loading && filteredSessions.length > 0 && filteredSessions.map((session) => (
+                <div 
+                  key={session.id}
+                  className="flex items-center justify-between p-4 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+                >
+                  {/* Left side: Title and Description */}
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-base mb-0.5">Training Session Title</h3>
+                    <p className="text-sm text-gray-500">{session.description}</p>
+                  </div>
+                  
+                  {/* Right side: Time, Date, Score, View button */}
+                  <div className="flex items-center gap-4">
+                    {/* Time and Date column */}
+                    <div className="text-right min-w-[90px]">
+                      <div className="flex items-center gap-1.5 text-sm text-gray-500 justify-end mb-0.5">
+                        <Clock className="w-3.5 h-3.5" />
                         <span>{session.duration}</span>
                       </div>
-                      
-                      <span className="text-sm text-muted-foreground min-w-[60px]">
+                      <div className="text-sm text-gray-500">
                         {session.date}
-                      </span>
-                      
-                      <span className={`px-3 py-1 rounded-full text-sm font-bold border ${getScoreBadgeColor(session.score)}`}>
-                        {session.score}%
-                      </span>
-                      
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => {
-                          setSelectedSession(session);
-                          setIsModalOpen(true);
-                        }}
-                      >
-                        View
-                      </Button>
+                      </div>
                     </div>
+                    
+                    {/* Score badge */}
+                    <div className={`px-4 py-1.5 rounded-full text-sm font-bold border min-w-[70px] text-center ${getScoreBadgeColor(session.score)}`}>
+                      {session.score}%
+                    </div>
+                    
+                    {/* View button */}
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setSelectedSession(session);
+                        setIsModalOpen(true);
+                      }}
+                      className="min-w-[70px] bg-gray-100 hover:bg-gray-200 border-gray-300"
+                    >
+                      View
+                    </Button>
                   </div>
-                ))}
-              </div>
-
-            </CardContent>
-          </Card>
+                </div>
+              ))}
+            </div>
+          </div>
 
         </div>
 

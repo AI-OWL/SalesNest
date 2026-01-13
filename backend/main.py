@@ -39,6 +39,7 @@ from app.features.onboarding import routes as onboarding_routes
 from app.features.personas import routes as persona_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
+from app.features.audit import routes as audit_routes
 
 app = FastAPI(
     title="SalesNest API",
@@ -143,4 +144,5 @@ app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
+app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit Logs"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])

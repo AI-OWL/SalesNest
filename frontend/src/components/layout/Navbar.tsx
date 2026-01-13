@@ -28,21 +28,36 @@ import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/store/authStore"
 import { useGamificationStore } from "@/store/gamificationStore"
 
-const navItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/training", label: "Training", icon: GraduationCap },
-  { href: "/leads", label: "Leads", icon: Users },
-  { href: "/achievements", label: "Achievements", icon: Award },
-  { href: "/history", label: "History", icon: History },
-  { href: "/settings/integrations", label: "Integrations", icon: Settings },
+import { FileText } from "lucide-react"
+import type { UserRole } from "@/store/authStore"
+
+const navItems: Array<{
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  roles: UserRole[]
+}> = [
+  { href: "/", label: "Home", icon: Home, roles: ["admin", "user", "manager"] },
+  { href: "/training", label: "Training", icon: GraduationCap, roles: ["admin", "user", "manager"] },
+  { href: "/leads", label: "Leads", icon: Users, roles: ["admin", "user", "manager"] },
+  { href: "/achievements", label: "Achievements", icon: Award, roles: ["admin", "user", "manager"] },
+  { href: "/history", label: "History", icon: History, roles: ["admin", "user", "manager"] },
+  { href: "/settings/integrations", label: "Integrations", icon: Settings, roles: ["admin", "user", "manager"] },
+  { href: "/audit", label: "Audit Logs", icon: FileText, roles: ["admin"] },
 ]
 
 export function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
-  const { user, signOut } = useAuthStore()
+  const { user, signOut, role } = useAuthStore()
   const { summary } = useGamificationStore()
+  
+  // Filter nav items based on user role
+  const visibleNavItems = navItems.filter((item) => {
+    if (!role) return false;
+    return item.roles.includes(role);
+  })
 
   const userXP = summary?.xp_in_level ?? 0
   const userMaxXP = summary?.xp_to_next ?? 100
@@ -82,7 +97,7 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive = pathname === item.href
               return (
                 <Link key={item.href} href={item.href}>
@@ -179,7 +194,7 @@ export function Navbar() {
 
             {/* Nav links */}
             <nav className="flex flex-col gap-1">
-              {navItems.map((item) => {
+              {visibleNavItems.map((item) => {
                 const isActive = pathname === item.href
                 return (
                   <Link

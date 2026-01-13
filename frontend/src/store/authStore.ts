@@ -41,10 +41,13 @@ const mockSession = {
   user: mockUser,
 } as Session;
 
+export type UserRole = 'admin' | 'user' | 'manager';
+
 interface AuthState {
   user: User | null;
   session: Session | null;
   profile: any | null;
+  role: UserRole | null;
   loading: boolean;
   initialized: boolean;
 
@@ -55,12 +58,15 @@ interface AuthState {
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
   fetchProfile: () => Promise<void>;
+  isAdmin: () => boolean;
+  hasRole: (role: UserRole | UserRole[]) => boolean;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
   profile: null,
+  role: null,
   loading: true,
   initialized: false,
 
@@ -81,7 +87,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       console.log(' Profile fetched:', data);  
 
-      set({ profile: data });
+      const role = (data?.role || 'user') as UserRole;
+      set({ profile: data, role });
     } catch (error) {
       console.error('Error fetching profile:', error);
     }
@@ -93,7 +100,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false},
+        profile: { onboarding_completed: false, role: 'admin' },
+        role: 'admin',
         loading: false,
         initialized: true,
       });
@@ -113,6 +121,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       if (session?.user) {
         await get().fetchProfile();
+      } else {
+        set({ role: null });
       }
 
       // Listen for auth changes
@@ -125,7 +135,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (session?.user) {
           await get().fetchProfile();
         } else {
-          set({ profile: null });
+          set({ profile: null, role: null });
         }
       });
     } catch (error) {
@@ -140,6 +150,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
+        profile: { onboarding_completed: false, role: 'admin' },
+        role: 'admin',
         loading: false,
       });
       return { error: null };
@@ -159,16 +171,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (error) return { error };
 
-      // Create profile in database
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            email: data.user.email,
-            full_name: fullName,
-            organization_id: null, // Can be set later
-          });
+        // Create profile in database
+        if (data.user) {
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .insert({
+              id: data.user.id,
+              email: data.user.email,
+              full_name: fullName,
+              organization_id: null, // Can be set later
+              role: 'user', // Default role for new users
+            });
 
         if (profileError) {
           console.error('Error creating profile:', profileError);
@@ -199,11 +212,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // If session is null but user exists, email confirmation is required - don't set user
       // to avoid triggering redirect before showing the "check your email" message
       if (data.session) {
+        const role = (data.user?.user_metadata?.role || 'user') as UserRole;
         set({
           session: data.session,
           user: data.user,
+          role,
           loading: false,
         });
+        await get().fetchProfile();
       }
 
       return { error: null };
@@ -219,7 +235,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false },
+        profile: { onboarding_completed: false, role: 'admin' },
+        role: 'admin',
         loading: false,
       });
       // Trigger gamification initialization after signin
@@ -239,13 +256,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (error) return { error };
 
+      // Fetch profile to get role
+      await get().fetchProfile();
+      
       set({
         session: data.session,
         user: data.user,
         loading: false,
       });
-
-      get().fetchProfile();
 
       // Trigger gamification initialization after signin to get XP and streak updates
       setTimeout(() => {
@@ -306,6 +324,7 @@ signOut: async () => {
       session: null,
       user: null,
       profile: null,
+      role: null,
       loading: true,  // Keep loading true during redirect
     });
 
@@ -350,5 +369,19 @@ signOut: async () => {
     if (!session) return null;
 
     return session.access_token;
+  },
+
+  isAdmin: () => {
+    const role = get().role;
+    return role === 'admin';
+  },
+
+  hasRole: (requiredRole: UserRole | UserRole[]) => {
+    const role = get().role;
+    if (!role) return false;
+    if (Array.isArray(requiredRole)) {
+      return requiredRole.includes(role);
+    }
+    return role === requiredRole;
   },
 }));

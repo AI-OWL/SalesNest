@@ -4,14 +4,16 @@ Authentication API Routes
 
 import logging
 from typing import Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.config import settings
 from app.database import get_db_session, get_supabase
-from app.models import Lead
+from app.models import Lead, Profile
 
 from .dto import AuthResponse, SignInRequest, SignUpRequest
+from .rbac import UserRole
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -141,7 +143,12 @@ async def sign_up(request: SignUpRequest):
 
         return AuthResponse(
             access_token="dev-token",
-            user={"id": user_id, "email": request.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": request.email,
+                "full_name": request.full_name,
+                "role": UserRole.ADMIN.value,
+            },
         )
 
     # Supabase mode: real signup
@@ -163,6 +170,32 @@ async def sign_up(request: SignUpRequest):
 
         user_id = response.user.id
 
+        # Create profile with default USER role
+        from app.database import get_db_session
+        from app.models import Profile
+
+        try:
+            with get_db_session() as db:
+                # Convert user_id to UUID
+                user_uuid = UUID(str(user_id)) if isinstance(user_id, str) else user_id
+                # Check if profile already exists
+                existing_profile = db.query(Profile).filter(Profile.id == user_uuid).first()
+                if not existing_profile:
+                    profile = Profile(
+                        id=user_uuid,
+                        email=response.user.email,
+                        full_name=request.full_name,
+                        role=UserRole.USER.value,  # Default role for new users
+                    )
+                    db.add(profile)
+                    db.flush()
+                    logger.info(
+                        f"Created profile for new user {user_id} with role {UserRole.USER.value}"
+                    )
+        except Exception as e:
+            logger.error(f"Error creating profile for user {user_id}: {e}")
+            # Continue even if profile creation fails
+
         # Initialize gamification for new user (automatic)
         try:
             from app.features.gamification.engine import GamificationEngine
@@ -176,9 +209,24 @@ async def sign_up(request: SignUpRequest):
             # Don't fail signup if gamification fails, just log it
             logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
 
+        # Get user role for response
+        user_role = UserRole.USER.value
+        try:
+            with get_db_session() as db:
+                profile = db.query(Profile).filter(Profile.id == user_id).first()
+                if profile:
+                    user_role = profile.role or UserRole.USER.value
+        except Exception:
+            pass
+
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
-            user={"id": user_id, "email": response.user.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": response.user.email,
+                "full_name": request.full_name,
+                "role": user_role,
+            },
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -199,7 +247,10 @@ async def sign_in(request: SignInRequest):
         except Exception as e:
             logger.warning(f"Failed to register gamification login (local mode): {e}")
 
-        return AuthResponse(access_token="dev-token", user={"id": user_id, "email": request.email})
+        return AuthResponse(
+            access_token="dev-token",
+            user={"id": user_id, "email": request.email, "role": UserRole.ADMIN.value},
+        )
 
     # Supabase mode: real signin
     from supabase import Client
@@ -216,6 +267,31 @@ async def sign_in(request: SignInRequest):
 
         user_id = response.user.id
 
+        # Get user role from profile
+        from app.database import get_db_session
+        from app.models import Profile
+
+        user_role = UserRole.USER.value
+        try:
+            with get_db_session() as db:
+                # Convert user_id to UUID
+                user_uuid = UUID(str(user_id)) if isinstance(user_id, str) else user_id
+                profile = db.query(Profile).filter(Profile.id == user_uuid).first()
+                if profile:
+                    user_role = profile.role or UserRole.USER.value
+                else:
+                    # Create profile if it doesn't exist (backward compatibility)
+                    profile = Profile(
+                        id=user_uuid,
+                        email=response.user.email,
+                        role=UserRole.USER.value,
+                    )
+                    db.add(profile)
+                    db.flush()
+                    logger.info(f"Created profile for existing user {user_id} with default role")
+        except Exception as e:
+            logger.error(f"Error fetching/creating profile for user {user_id}: {e}")
+
         # Award gamification XP on login (automatic)
         try:
             from app.features.gamification.engine import GamificationEngine
@@ -229,7 +305,7 @@ async def sign_in(request: SignInRequest):
 
         return AuthResponse(
             access_token=response.session.access_token,
-            user={"id": user_id, "email": response.user.email},
+            user={"id": user_id, "email": response.user.email, "role": user_role},
         )
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
@@ -265,20 +341,56 @@ async def get_me(user=Depends(get_current_user)):
         return {
             "id": user.id,
             "email": user.email,
-            "profile": {"id": user.id, "full_name": "Dev User", "role": "admin"},
+            "profile": {"id": user.id, "full_name": "Dev User", "role": UserRole.ADMIN.value},
+            "role": UserRole.ADMIN.value,
         }
 
     # Supabase mode: fetch real profile
-    from supabase import Client
-
-    supabase: Client = get_supabase()
+    from app.database import get_db_session
+    from app.models import Profile
 
     try:
-        profile = supabase.table("profiles").select("*").eq("id", user.id).single().execute()
+        with get_db_session() as db:
+            # Convert user.id to UUID (handle both string and UUID types)
+            user_uuid = UUID(str(user.id)) if isinstance(user.id, str) else user.id
+            profile = db.query(Profile).filter(Profile.id == user_uuid).first()
+            if profile:
+                return {
+                    "id": user.id,
+                    "email": user.email,
+                    "profile": {
+                        "id": str(profile.id),
+                        "full_name": profile.full_name,
+                        "role": profile.role or UserRole.USER.value,
+                        "email": profile.email,
+                    },
+                    "role": profile.role or UserRole.USER.value,
+                }
+            else:
+                # Create default profile if missing
+                profile = Profile(
+                    id=user.id,
+                    email=user.email,
+                    role=UserRole.USER.value,
+                )
+                db.add(profile)
+                db.flush()
+                return {
+                    "id": user.id,
+                    "email": user.email,
+                    "profile": {
+                        "id": str(profile.id),
+                        "full_name": profile.full_name,
+                        "role": profile.role,
+                        "email": profile.email,
+                    },
+                    "role": profile.role,
+                }
+    except Exception as e:
+        logger.error(f"Error fetching profile for user {user.id}: {e}")
         return {
             "id": user.id,
             "email": user.email,
-            "profile": profile.data if profile.data else None,
+            "profile": None,
+            "role": UserRole.USER.value,
         }
-    except Exception as e:
-        return {"id": user.id, "email": user.email, "profile": None}

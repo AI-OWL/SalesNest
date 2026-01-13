@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Zap, Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 
+// Re-export for convenience
+export type { UserRole } from "@/store/authStore";
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   loadingFallback?: React.ReactNode;

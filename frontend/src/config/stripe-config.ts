@@ -1,5 +1,5 @@
 // Stripe Configuration
-// Update these when actual pricing is decided
+// Update price IDs when actual pricing is decided
 
 export const STRIPE_API_VERSION = '2024-12-18.acacia';
 
@@ -76,7 +76,7 @@ export const STRIPE_PLANS = {
 
 // Type exports
 export type PlanType = keyof typeof STRIPE_PLANS;
-export type PlanConfig = typeof STRIPE_PLANS[PlanType];
+export type PlanConfig = (typeof STRIPE_PLANS)[PlanType];
 
 // Helper functions
 export function getPlanConfig(planType: PlanType): PlanConfig {
@@ -103,19 +103,23 @@ export function getMaxSkills(planType: PlanType): number {
   return getPlanConfig(planType).limits.maxSkills;
 }
 
-// ✅ FIXED: Stripe price ID lookup (for webhooks)
+// Stripe price ID lookup (for webhooks)
 export function getPlanTypeFromPriceId(priceId?: string): PlanType | null {
   if (!priceId) return null;
 
   // Check PRO plan
-  if (priceId === STRIPE_PLANS.PRO.priceId || 
-      priceId === STRIPE_PLANS.PRO.annualPriceId) {
+  if (
+    priceId === STRIPE_PLANS.PRO.priceId ||
+    priceId === STRIPE_PLANS.PRO.annualPriceId
+  ) {
     return 'PRO';
   }
 
   // Check ENTERPRISE plan
-  if (priceId === STRIPE_PLANS.ENTERPRISE.priceId || 
-      priceId === STRIPE_PLANS.ENTERPRISE.annualPriceId) {
+  if (
+    priceId === STRIPE_PLANS.ENTERPRISE.priceId ||
+    priceId === STRIPE_PLANS.ENTERPRISE.annualPriceId
+  ) {
     return 'ENTERPRISE';
   }
 

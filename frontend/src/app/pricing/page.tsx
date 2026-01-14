@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useAuthStore } from '@/store/authStore';
 import { STRIPE_PLANS, PlanType } from '@/config/stripe-config';
+import { createCheckoutSession } from '@/lib/stripe/client';
 import { Check, Zap, Crown, Building2, Loader2, Sparkles } from 'lucide-react';
 
 export default function PricingPage() {
@@ -33,29 +34,15 @@ export default function PricingPage() {
     setLoadingPlan(planType);
 
     try {
-      const response = await fetch('/api/stripe/create-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planType,
-          interval,
-          userId: user.id,
-        }),
+      await createCheckoutSession({
+        planType,
+        interval,
+        userId: user.id,
       });
-
-      const data = await response.json();
-
-      if (data.error) {
-        alert(data.error);
-        setLoadingPlan(null);
-        return;
-      }
-
-      if (data.url) {
-        window.location.href = data.url;
-      }
+      // Redirects to Stripe automatically
     } catch (error: any) {
-      alert('Something went wrong. Please try again later.');
+      console.error('[Pricing] Checkout error:', error);
+      alert(error.message || 'Something went wrong. Please try again later.');
       setLoadingPlan(null);
     }
   };
@@ -140,7 +127,8 @@ export default function PricingPage() {
             {(Object.keys(STRIPE_PLANS) as PlanType[]).map((planType) => {
               const plan = STRIPE_PLANS[planType];
               const Icon = getPlanIcon(planType);
-              const price = interval === 'year' && 'annualPrice' in plan ? plan.annualPrice : plan.price;
+              const price =
+                interval === 'year' && 'annualPrice' in plan ? plan.annualPrice : plan.price;
               const pricePerMonth =
                 interval === 'year' && 'annualPrice' in plan
                   ? Math.round(plan.annualPrice / 12)

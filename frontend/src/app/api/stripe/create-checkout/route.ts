@@ -3,11 +3,7 @@ import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { PlanType, STRIPE_PLANS, STRIPE_API_VERSION } from '@/config/stripe-config';
 
-// Initialize Supabase
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+
 
 // Helper to safely initialize Stripe
 function getStripe() {
@@ -17,6 +13,17 @@ function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY, {
     apiVersion: STRIPE_API_VERSION as any,
   });
+}
+
+// Helper to get Supabase client
+function getSupabase() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Missing Supabase configuration');
+  }
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -30,6 +37,8 @@ export async function POST(req: NextRequest) {
         { status: 503 }
       );
     }
+
+    const supabase = getSupabase();
 
     const body = await req.json();
     const { planType, interval = 'month', userId } = body as {
@@ -73,6 +82,7 @@ export async function POST(req: NextRequest) {
 
     // If customer doesn't exist in Stripe, create one
     if (!stripeCustomerId) {
+      // Get email from profiles table
       const { data: profile } = await supabase
         .from('profiles')
         .select('email')
@@ -107,18 +117,18 @@ export async function POST(req: NextRequest) {
       line_items: [{ price: plan.priceId, quantity: 1 }],
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing`,
-      metadata: { 
-        user_id: userId, 
+      metadata: {
+        user_id: userId,
         plan_type: planType,
-        interval: interval 
+        interval: interval,
       },
       subscription_data: {
         metadata: {
           user_id: userId,
           plan_type: planType,
-          interval: interval
-        }
-      }
+          interval: interval,
+        },
+      },
     });
 
     return NextResponse.json({ url: session.url });

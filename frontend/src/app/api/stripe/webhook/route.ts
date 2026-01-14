@@ -1,24 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
-import { getPlanTypeFromPriceId } from '@/config/stripe-config';
-
-// Initialize Stripe
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2024-12-18.acacia' as any,
-});
-
-// Initialize Supabase
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
-// Webhook secret
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET!;
+import { getPlanTypeFromPriceId, STRIPE_API_VERSION } from '@/config/stripe-config';
 
 
+// Initialize inside the function to prevent build-time errors
+
+// Helper to get Stripe client
+function getStripe() {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error('STRIPE_SECRET_KEY is not configured');
+  }
+  return new Stripe(process.env.STRIPE_SECRET_KEY, {
+    apiVersion: STRIPE_API_VERSION as any,
+  });
+}
+
+// Helper to get Supabase client
+function getSupabase() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Supabase configuration is missing');
+  }
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
+
+// Main webhook handler
 export async function POST(req: NextRequest) {
+  // Initialize clients inside the function
+  const stripe = getStripe();
+  const supabase = getSupabase();
+
   const rawBody = await req.text();
   const signature = req.headers.get('stripe-signature');
 
@@ -27,11 +41,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No signature' }, { status: 400 });
   }
 
+  if (!process.env.STRIPE_WEBHOOK_SECRET) {
+    console.error('[Stripe Webhook] STRIPE_WEBHOOK_SECRET not configured');
+    return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 });
+  }
+
   let event: Stripe.Event;
 
   try {
-    
-    event = stripe.webhooks.constructEvent(rawBody, signature, STRIPE_WEBHOOK_SECRET);
+    event = stripe.webhooks.constructEvent(
+      rawBody,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET
+    );
   } catch (err: any) {
     console.error('[Stripe Webhook] Signature verification failed:', err.message);
     return NextResponse.json(
@@ -46,19 +68,19 @@ export async function POST(req: NextRequest) {
     switch (event.type) {
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
-        await handleSubscriptionUpdate(event.data.object as Stripe.Subscription);
+        await handleSubscriptionUpdate(event.data.object as Stripe.Subscription, supabase);
         break;
 
       case 'customer.subscription.deleted':
-        await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
+        await handleSubscriptionDeleted(event.data.object as Stripe.Subscription, supabase);
         break;
 
       case 'invoice.payment_succeeded':
-        await handlePaymentSucceeded(event.data.object as Stripe.Invoice);
+        await handlePaymentSucceeded(event.data.object as Stripe.Invoice, supabase);
         break;
 
       case 'invoice.payment_failed':
-        await handlePaymentFailed(event.data.object as Stripe.Invoice);
+        await handlePaymentFailed(event.data.object as Stripe.Invoice, supabase);
         break;
 
       case 'checkout.session.completed':
@@ -78,14 +100,13 @@ export async function POST(req: NextRequest) {
 
 // === HANDLER FUNCTIONS ===
 
-async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
+async function handleSubscriptionUpdate(subscription: Stripe.Subscription, supabase: any) {
   console.log('[Stripe Webhook] Processing subscription update:', subscription.id);
 
   const customerId = subscription.customer as string;
   const priceId = subscription.items.data[0]?.price.id;
   const planType = getPlanTypeFromPriceId(priceId) || 'FREE';
 
-  
   const sub = subscription as any;
 
   const subscriptionData = {
@@ -100,12 +121,9 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
       ? new Date(sub.current_period_end * 1000).toISOString()
       : null,
     cancel_at_period_end: sub.cancel_at_period_end || false,
-    canceled_at: sub.canceled_at
-      ? new Date(sub.canceled_at * 1000).toISOString()
-      : null,
+    canceled_at: sub.canceled_at ? new Date(sub.canceled_at * 1000).toISOString() : null,
   };
 
-  // Find user by customer ID
   const { data: existingSub, error: selectError } = await supabase
     .from('subscriptions')
     .select('user_id')
@@ -118,7 +136,6 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
   }
 
   if (existingSub) {
-    // Update existing subscription
     const { error } = await supabase
       .from('subscriptions')
       .update(subscriptionData)
@@ -131,13 +148,12 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
 
     console.log('[Stripe Webhook] Subscription updated successfully');
   } else {
-    // Throw error instead of just logging
     console.error('[Stripe Webhook] No user found for customer:', customerId);
     throw new Error(`No subscription found for Stripe customer: ${customerId}`);
   }
 }
 
-async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
+async function handleSubscriptionDeleted(subscription: Stripe.Subscription, supabase: any) {
   console.log('[Stripe Webhook] Processing subscription deletion:', subscription.id);
 
   const customerId = subscription.customer as string;
@@ -160,14 +176,12 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   console.log('[Stripe Webhook] Subscription downgraded to FREE');
 }
 
-async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
+async function handlePaymentSucceeded(invoice: Stripe.Invoice, supabase: any) {
   console.log('[Stripe Webhook] Payment succeeded for invoice:', invoice.id);
 
- 
   const inv = invoice as any;
-  const subscriptionId = typeof inv.subscription === 'string' 
-    ? inv.subscription 
-    : inv.subscription?.id;
+  const subscriptionId =
+    typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id;
 
   if (!subscriptionId) {
     console.log('[Stripe Webhook] No subscription ID found on invoice');
@@ -187,14 +201,12 @@ async function handlePaymentSucceeded(invoice: Stripe.Invoice) {
   console.log('[Stripe Webhook] Subscription status updated to active');
 }
 
-async function handlePaymentFailed(invoice: Stripe.Invoice) {
+async function handlePaymentFailed(invoice: Stripe.Invoice, supabase: any) {
   console.log('[Stripe Webhook] Payment failed for invoice:', invoice.id);
 
-  
   const inv = invoice as any;
-  const subscriptionId = typeof inv.subscription === 'string'
-    ? inv.subscription
-    : inv.subscription?.id;
+  const subscriptionId =
+    typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id;
 
   if (!subscriptionId) {
     console.log('[Stripe Webhook] No subscription ID found on invoice');
@@ -212,7 +224,6 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
   }
 
   console.log('[Stripe Webhook] Subscription marked as past_due');
-  // TODO: Notify user via email about payment failure
 }
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {

@@ -65,14 +65,14 @@ class Settings(BaseSettings):
         """
         db_mode = info.data.get("DB_MODE", "supabase")
         debug = info.data.get("DEBUG", True)
-        
+
         # Only require JWT secret when using Supabase mode in production
         if db_mode == "supabase" and not debug and not v:
             raise ValueError(
                 "SUPABASE_JWT_SECRET must be set when DB_MODE=supabase and DEBUG=False. "
                 "This is required for JWT token verification in production."
             )
-        
+
         return v
 
     class Config:

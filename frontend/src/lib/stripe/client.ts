@@ -1,8 +1,9 @@
 // lib/stripe/client.ts
+// Client-side Stripe utilities - SAFE for module level
 
 /**
- * Client-side Stripe utilities for checkout and billing portal
-
+ * Client-side Stripe utilities for checkout and billing portal.
+ * Uses API routes under the hood, so no secret keys exposed.
  */
 
 export interface CreateCheckoutParams {
@@ -76,6 +77,7 @@ export async function createBillingPortalSession(params: CreatePortalParams): Pr
 /**
  * Check if Stripe is configured (placeholder check)
  * Returns true if we can attempt checkout
+ * @returns boolean indicating if Stripe can be used
  */
 export function isStripeConfigured(): boolean {
   // This just checks if the app URL is set

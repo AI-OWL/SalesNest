@@ -9,7 +9,6 @@ import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { useGamificationStore } from './gamificationStore';
-import { Flashlight } from 'lucide-react';
 
 // Check if we're in local auth mode
 const hasSupabaseEnv =
@@ -79,7 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         console.error('Error fetching profile:', error);
         return;
       }
-      console.log(' Profile fetched:', data);  
+      console.log('Profile fetched:', data);  
 
       set({ profile: data });
     } catch (error) {
@@ -93,7 +92,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false},
+        profile:{ onboarding_completed: false },
         loading: false,
         initialized: true,
       });

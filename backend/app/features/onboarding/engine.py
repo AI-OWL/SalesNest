@@ -51,7 +51,7 @@ def get_onboarding_status(
         db.query(OrganizationOnboarding)
         .filter(
             OrganizationOnboarding.organization_id == organization_id,
-            OrganizationOnboarding.completed == True,
+            OrganizationOnboarding.completed,
         )
         .first()
     )

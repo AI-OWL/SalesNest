@@ -35,6 +35,7 @@ const navItems = [
   { href: "/achievements", label: "Achievements", icon: Award },
   { href: "/history", label: "History", icon: History },
   { href: "/settings/integrations", label: "Integrations", icon: Settings },
+  { href: "/pricing", label: "Pricing", icon: Zap },
 ]
 
 export function Navbar() {

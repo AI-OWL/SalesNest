@@ -14,8 +14,6 @@ export async function completeOnboarding(payload: {
     throw new Error('No access token');
   }
 
-  console.log('ACCESS TOKEN:', token);
-  console.log('TOKEN PARTS:', token.split('.'));
 
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_API_URL}/api/onboarding/complete`,

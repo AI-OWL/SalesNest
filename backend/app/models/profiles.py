@@ -20,7 +20,10 @@ class Profile(Base):
     email = Column(String(255), nullable=True, unique=False)
     full_name = Column(String, nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
-    role = Column(String, nullable=False, default="rep")  # rep, manager, admin
+    # Role taxonomy (RBAC):
+    # - salesrep (default), manager, admin, superadmin
+    # Legacy values like 'rep'/'user' are normalized in RBAC.
+    role = Column(String, nullable=False, default="salesrep")
     onboarding_completed = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

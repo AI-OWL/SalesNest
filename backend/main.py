@@ -29,6 +29,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.features.auth import routes as auth_routes
+from app.features.admin import routes as admin_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.health import routes as health_routes
@@ -133,6 +134,7 @@ async def cors_test():
 
 # Include feature routers
 app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])

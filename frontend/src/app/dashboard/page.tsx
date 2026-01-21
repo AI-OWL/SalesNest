@@ -24,6 +24,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { LeaderboardRow, ScoreDisplay, UserProfileModal } from '@/components/gamification';
 import { cn } from '@/lib/utils';
@@ -92,27 +93,30 @@ export default function DashboardPage() {
   if ((loading || gamificationLoading) && !initialized && teamMembers.length === 0) {
     return (
       <ProtectedRoute>
-        <AppShell>
-          <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-            <div className="text-center">
-              <div className="relative mb-6">
-                <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
-                <Trophy className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+        <RoleProtectedRoute allowedRoles={['manager', 'admin', 'superadmin']} redirectTo="/">
+          <AppShell>
+            <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+              <div className="text-center">
+                <div className="relative mb-6">
+                  <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+                  <Trophy className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                </div>
+                <h2 className="text-2xl font-bold text-foreground mb-2">Loading Leaderboard...</h2>
+                <p className="text-muted-foreground">Fetching team rankings</p>
               </div>
-              <h2 className="text-2xl font-bold text-foreground mb-2">Loading Leaderboard...</h2>
-              <p className="text-muted-foreground">Fetching team rankings</p>
             </div>
-          </div>
-        </AppShell>
+          </AppShell>
+        </RoleProtectedRoute>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
-          <div className="container mx-auto px-4 py-8">
+      <RoleProtectedRoute allowedRoles={['manager', 'admin', 'superadmin']} redirectTo="/">
+        <AppShell>
+          <div className="min-h-screen bg-gradient-surface">
+            <div className="container mx-auto px-4 py-8">
             {/* Header */}
             <div className="mb-8">
               <div className="flex items-center gap-3 mb-2">
@@ -327,22 +331,23 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             </div>
+            </div>
           </div>
-        </div>
-        
-        {/* User Profile Modal */}
-        {selectedUserId && selectedUserName && (
-          <UserProfileModal
-            userId={selectedUserId}
-            userName={selectedUserName}
-            isOpen={!!selectedUserId}
-            onClose={() => {
-              setSelectedUserId(null);
-              setSelectedUserName(null);
-            }}
-          />
-        )}
-      </AppShell>
+          
+          {/* User Profile Modal */}
+          {selectedUserId && selectedUserName && (
+            <UserProfileModal
+              userId={selectedUserId}
+              userName={selectedUserName}
+              isOpen={!!selectedUserId}
+              onClose={() => {
+                setSelectedUserId(null);
+                setSelectedUserName(null);
+              }}
+            />
+          )}
+        </AppShell>
+      </RoleProtectedRoute>
     </ProtectedRoute>
   );
 }

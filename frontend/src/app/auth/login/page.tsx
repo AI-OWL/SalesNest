@@ -15,11 +15,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Zap, Loader2, Trophy, Target, TrendingUp, Sparkles } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { signIn, signUp, user, initialize, initialized } = useAuthStore();
+  const { signIn, signUp, initialize, initialized, setDevRole } = useAuthStore();
+
+  // Local-auth mode: allow role selection for simulating access levels.
+  const hasSupabaseEnv =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const explicitAuthMode = process.env.NEXT_PUBLIC_AUTH_MODE; // 'local' | 'supabase' (optional)
+  const forceSupabase = explicitAuthMode === 'supabase';
+  const isLocalMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +36,7 @@ export default function LoginPage() {
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [loginRole, setLoginRole] = useState<'salesrep' | 'manager' | 'admin' | 'superadmin'>('salesrep');
 
   // Signup form state
   const [signupEmail, setSignupEmail] = useState('');
@@ -47,6 +56,12 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // In production/Supabase mode, role is NOT user-selectable.
+    // In local-auth mode, we use role selection to simulate access levels.
+    if (isLocalMode) {
+      setDevRole(loginRole);
+    }
 
     const { error } = await signIn(loginEmail, loginPassword);
 
@@ -197,6 +212,35 @@ export default function LoginPage() {
                         required
                         disabled={loading}
                       />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Role</Label>
+                      <Select
+                        value={loginRole}
+                        onValueChange={(v) => setLoginRole(v as any)}
+                        disabled={loading || !isLocalMode}
+                      >
+                        <SelectTrigger className="h-10">
+                          <SelectValue placeholder={isLocalMode ? 'Select role' : 'Assigned by admin'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="salesrep">SalesRep</SelectItem>
+                          <SelectItem value="manager">Manager</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="superadmin">SuperAdmin</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {!isLocalMode && (
+                        <p className="text-xs text-muted-foreground">
+                          Role is assigned by an admin and loaded after login.
+                        </p>
+                      )}
+                      {isLocalMode && (
+                        <p className="text-xs text-muted-foreground">
+                          Local dev only: choose a role to simulate portal access.
+                        </p>
+                      )}
                     </div>
 
                     {error && (

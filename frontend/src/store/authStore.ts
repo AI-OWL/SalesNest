@@ -41,13 +41,25 @@ const mockSession = {
   user: mockUser,
 } as Session;
 
-export type UserRole = 'admin' | 'user' | 'manager';
+export type UserRole = 'superadmin' | 'admin' | 'manager' | 'salesrep';
+
+function normalizeRole(rawRole: unknown): UserRole {
+  const value = String(rawRole ?? '').trim().toLowerCase();
+  if (value === 'superadmin') return 'superadmin';
+  if (value === 'admin') return 'admin';
+  if (value === 'manager') return 'manager';
+  if (value === 'salesrep') return 'salesrep';
+  // legacy
+  if (value === 'user' || value === 'rep') return 'salesrep';
+  return 'salesrep';
+}
 
 interface AuthState {
   user: User | null;
   session: Session | null;
   profile: any | null;
   role: UserRole | null;
+  devRole: UserRole; // local-auth only: simulate selected role
   loading: boolean;
   initialized: boolean;
 
@@ -60,6 +72,7 @@ interface AuthState {
   fetchProfile: () => Promise<void>;
   isAdmin: () => boolean;
   hasRole: (role: UserRole | UserRole[]) => boolean;
+  setDevRole: (role: UserRole) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -67,6 +80,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   profile: null,
   role: null,
+  devRole: 'superadmin',
   loading: true,
   initialized: false,
 
@@ -87,7 +101,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       console.log(' Profile fetched:', data);  
 
-      const role = (data?.role || 'user') as UserRole;
+      const role = normalizeRole(data?.role);
       set({ profile: data, role });
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -97,11 +111,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: async () => {
     // Local mode: auto-login with mock user
     if (isLocalMode) {
+      const devRole = get().devRole || 'superadmin';
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false, role: 'admin' },
-        role: 'admin',
+        profile: { onboarding_completed: false, role: devRole },
+        role: devRole,
         loading: false,
         initialized: true,
       });
@@ -147,11 +162,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signUp: async (email: string, password: string, fullName: string) => {
     // Local mode: instant signup
     if (isLocalMode) {
+      const devRole = get().devRole || 'superadmin';
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false, role: 'admin' },
-        role: 'admin',
+        profile: { onboarding_completed: false, role: devRole },
+        role: devRole,
         loading: false,
       });
       return { error: null };
@@ -180,7 +196,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               email: data.user.email,
               full_name: fullName,
               organization_id: null, // Can be set later
-              role: 'user', // Default role for new users
+              role: 'salesrep', // Default role for new users
             });
 
         if (profileError) {
@@ -212,7 +228,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // If session is null but user exists, email confirmation is required - don't set user
       // to avoid triggering redirect before showing the "check your email" message
       if (data.session) {
-        const role = (data.user?.user_metadata?.role || 'user') as UserRole;
+        const role = normalizeRole(data.user?.user_metadata?.role);
         set({
           session: data.session,
           user: data.user,
@@ -232,11 +248,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signIn: async (email: string, password: string) => {
     // Local mode: instant signin
     if (isLocalMode) {
+      const devRole = get().devRole || 'superadmin';
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false, role: 'admin' },
-        role: 'admin',
+        profile: { onboarding_completed: false, role: devRole },
+        role: devRole,
         loading: false,
       });
       // Trigger gamification initialization after signin
@@ -373,7 +390,7 @@ signOut: async () => {
 
   isAdmin: () => {
     const role = get().role;
-    return role === 'admin';
+    return role === 'admin' || role === 'superadmin';
   },
 
   hasRole: (requiredRole: UserRole | UserRole[]) => {
@@ -383,5 +400,13 @@ signOut: async () => {
       return requiredRole.includes(role);
     }
     return role === requiredRole;
+  },
+
+  setDevRole: (role: UserRole) => {
+    set({ devRole: role });
+    // If already authenticated in local mode, update effective role immediately
+    if (isLocalMode && get().user && get().session) {
+      set({ role, profile: { ...(get().profile || {}), role } });
+    }
   },
 }));

@@ -28,7 +28,7 @@ import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/store/authStore"
 import { useGamificationStore } from "@/store/gamificationStore"
 
-import { FileText } from "lucide-react"
+import { Shield } from "lucide-react"
 import type { UserRole } from "@/store/authStore"
 
 const navItems: Array<{
@@ -37,13 +37,15 @@ const navItems: Array<{
   icon: React.ComponentType<{ className?: string }>
   roles: UserRole[]
 }> = [
-  { href: "/", label: "Home", icon: Home, roles: ["admin", "user", "manager"] },
-  { href: "/training", label: "Training", icon: GraduationCap, roles: ["admin", "user", "manager"] },
-  { href: "/leads", label: "Leads", icon: Users, roles: ["admin", "user", "manager"] },
-  { href: "/achievements", label: "Achievements", icon: Award, roles: ["admin", "user", "manager"] },
-  { href: "/history", label: "History", icon: History, roles: ["admin", "user", "manager"] },
-  { href: "/settings/integrations", label: "Integrations", icon: Settings, roles: ["admin", "user", "manager"] },
-  { href: "/audit", label: "Audit Logs", icon: FileText, roles: ["admin"] },
+  { href: "/", label: "Home", icon: Home, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/dashboard", label: "Leaderboard", icon: Trophy, roles: ["superadmin", "admin", "manager"] },
+  { href: "/heatmap", label: "Heatmap", icon: BarChart3, roles: ["superadmin", "admin", "manager"] },
+  { href: "/training", label: "Training", icon: GraduationCap, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/leads", label: "Leads", icon: Users, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/achievements", label: "Achievements", icon: Award, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/history", label: "History", icon: History, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/settings/integrations", label: "Integrations", icon: Settings, roles: ["superadmin", "admin", "manager", "salesrep"] },
+  { href: "/admin", label: "Admin", icon: Shield, roles: ["superadmin", "admin"] },
 ]
 
 export function Navbar() {

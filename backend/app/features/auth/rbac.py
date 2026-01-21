@@ -23,17 +23,46 @@ logger = logging.getLogger(__name__)
 class UserRole(str, Enum):
     """User roles in the system"""
 
+    SUPERADMIN = "superadmin"
     ADMIN = "admin"
-    USER = "user"  # Default role for regular users
-    MANAGER = "manager"  # Future: for team managers
+    MANAGER = "manager"
+    SALESREP = "salesrep"
 
 
 # Role hierarchy (higher number = more permissions)
 ROLE_HIERARCHY = {
-    UserRole.USER: 1,
+    UserRole.SALESREP: 1,
     UserRole.MANAGER: 2,
     UserRole.ADMIN: 3,
+    UserRole.SUPERADMIN: 4,
 }
+
+
+def normalize_role(raw_role: Optional[str]) -> UserRole:
+    """
+    Normalize legacy / inconsistent role strings into a supported UserRole.
+
+    Legacy mappings:
+    - rep, user -> salesrep
+    - admin -> admin
+    - manager -> manager
+    - superadmin -> superadmin
+    """
+    if not raw_role:
+        return UserRole.SALESREP
+
+    value = str(raw_role).strip().lower()
+    if value in {"rep", "user", "salesrep"}:
+        return UserRole.SALESREP
+    if value == "manager":
+        return UserRole.MANAGER
+    if value == "admin":
+        return UserRole.ADMIN
+    if value == "superadmin":
+        return UserRole.SUPERADMIN
+
+    # Fail secure: default to least privileged role
+    return UserRole.SALESREP
 
 
 async def get_user_role(user) -> UserRole:
@@ -53,7 +82,7 @@ async def get_user_role(user) -> UserRole:
 
     # Local mode: return admin role for dev user
     if settings.DB_MODE == "local":
-        return UserRole.ADMIN
+        return UserRole.SUPERADMIN
 
     try:
         with get_db_session() as db:
@@ -62,23 +91,14 @@ async def get_user_role(user) -> UserRole:
             profile = db.query(Profile).filter(Profile.id == user_uuid).first()
 
             if not profile:
-                logger.warning(f"Profile not found for user {user.id}, defaulting to USER role")
-                return UserRole.USER
+                logger.warning(f"Profile not found for user {user.id}, defaulting to SALESREP role")
+                return UserRole.SALESREP
 
-            # Validate role
-            try:
-                role = UserRole(profile.role)
-            except ValueError:
-                logger.warning(
-                    f"Invalid role '{profile.role}' for user {user.id}, defaulting to USER"
-                )
-                return UserRole.USER
-
-            return role
+            return normalize_role(profile.role)
     except Exception as e:
         logger.error(f"Error fetching user role for {user.id}: {e}")
-        # Default to USER role on error (fail secure)
-        return UserRole.USER
+        # Default to SALESREP role on error (fail secure)
+        return UserRole.SALESREP
 
 
 def require_role(allowed_roles: List[UserRole]):
@@ -151,9 +171,10 @@ def require_minimum_role(minimum_role: UserRole):
 
 
 # Convenience dependencies for common role checks
-require_admin = require_role([UserRole.ADMIN])
-require_manager_or_admin = require_role([UserRole.MANAGER, UserRole.ADMIN])
-require_authenticated = require_minimum_role(UserRole.USER)  # Any authenticated user
+require_superadmin = require_role([UserRole.SUPERADMIN])
+require_admin_panel = require_role([UserRole.ADMIN, UserRole.SUPERADMIN])
+require_manager_or_higher = require_minimum_role(UserRole.MANAGER)
+require_authenticated = require_minimum_role(UserRole.SALESREP)  # Any authenticated user
 
 
 def can_access_resource(user_id: str, resource_user_id: str, user_role: UserRole) -> bool:
@@ -172,7 +193,7 @@ def can_access_resource(user_id: str, resource_user_id: str, user_role: UserRole
     Returns:
         True if access is allowed, False otherwise
     """
-    if user_role == UserRole.ADMIN:
+    if user_role in {UserRole.ADMIN, UserRole.SUPERADMIN}:
         return True
     return str(user_id) == str(resource_user_id)
 

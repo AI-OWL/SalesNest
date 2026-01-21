@@ -147,7 +147,7 @@ async def sign_up(request: SignUpRequest):
                 "id": user_id,
                 "email": request.email,
                 "full_name": request.full_name,
-                "role": UserRole.ADMIN.value,
+                "role": UserRole.SUPERADMIN.value,
             },
         )
 
@@ -170,7 +170,7 @@ async def sign_up(request: SignUpRequest):
 
         user_id = response.user.id
 
-        # Create profile with default USER role
+        # Create profile with default SALESREP role
         from app.database import get_db_session
         from app.models import Profile
 
@@ -185,12 +185,12 @@ async def sign_up(request: SignUpRequest):
                         id=user_uuid,
                         email=response.user.email,
                         full_name=request.full_name,
-                        role=UserRole.USER.value,  # Default role for new users
+                        role=UserRole.SALESREP.value,  # Default role for new users
                     )
                     db.add(profile)
                     db.flush()
                     logger.info(
-                        f"Created profile for new user {user_id} with role {UserRole.USER.value}"
+                        f"Created profile for new user {user_id} with role {UserRole.SALESREP.value}"
                     )
         except Exception as e:
             logger.error(f"Error creating profile for user {user_id}: {e}")
@@ -210,12 +210,12 @@ async def sign_up(request: SignUpRequest):
             logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
 
         # Get user role for response
-        user_role = UserRole.USER.value
+        user_role = UserRole.SALESREP.value
         try:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == user_id).first()
                 if profile:
-                    user_role = profile.role or UserRole.USER.value
+                    user_role = profile.role or UserRole.SALESREP.value
         except Exception:
             pass
 
@@ -249,7 +249,7 @@ async def sign_in(request: SignInRequest):
 
         return AuthResponse(
             access_token="dev-token",
-            user={"id": user_id, "email": request.email, "role": UserRole.ADMIN.value},
+            user={"id": user_id, "email": request.email, "role": UserRole.SUPERADMIN.value},
         )
 
     # Supabase mode: real signin
@@ -271,20 +271,20 @@ async def sign_in(request: SignInRequest):
         from app.database import get_db_session
         from app.models import Profile
 
-        user_role = UserRole.USER.value
+        user_role = UserRole.SALESREP.value
         try:
             with get_db_session() as db:
                 # Convert user_id to UUID
                 user_uuid = UUID(str(user_id)) if isinstance(user_id, str) else user_id
                 profile = db.query(Profile).filter(Profile.id == user_uuid).first()
                 if profile:
-                    user_role = profile.role or UserRole.USER.value
+                    user_role = profile.role or UserRole.SALESREP.value
                 else:
                     # Create profile if it doesn't exist (backward compatibility)
                     profile = Profile(
                         id=user_uuid,
                         email=response.user.email,
-                        role=UserRole.USER.value,
+                        role=UserRole.SALESREP.value,
                     )
                     db.add(profile)
                     db.flush()
@@ -341,8 +341,12 @@ async def get_me(user=Depends(get_current_user)):
         return {
             "id": user.id,
             "email": user.email,
-            "profile": {"id": user.id, "full_name": "Dev User", "role": UserRole.ADMIN.value},
-            "role": UserRole.ADMIN.value,
+            "profile": {
+                "id": user.id,
+                "full_name": "Dev User",
+                "role": UserRole.SUPERADMIN.value,
+            },
+            "role": UserRole.SUPERADMIN.value,
         }
 
     # Supabase mode: fetch real profile
@@ -361,17 +365,17 @@ async def get_me(user=Depends(get_current_user)):
                     "profile": {
                         "id": str(profile.id),
                         "full_name": profile.full_name,
-                        "role": profile.role or UserRole.USER.value,
+                        "role": profile.role or UserRole.SALESREP.value,
                         "email": profile.email,
                     },
-                    "role": profile.role or UserRole.USER.value,
+                    "role": profile.role or UserRole.SALESREP.value,
                 }
             else:
                 # Create default profile if missing
                 profile = Profile(
                     id=user.id,
                     email=user.email,
-                    role=UserRole.USER.value,
+                    role=UserRole.SALESREP.value,
                 )
                 db.add(profile)
                 db.flush()
@@ -392,5 +396,5 @@ async def get_me(user=Depends(get_current_user)):
             "id": user.id,
             "email": user.email,
             "profile": None,
-            "role": UserRole.USER.value,
+            "role": UserRole.SALESREP.value,
         }

@@ -39,7 +39,7 @@ const navItems: Array<{
 }> = [
   { href: "/", label: "Home", icon: Home, roles: ["superadmin", "admin", "manager", "salesrep"] },
   { href: "/dashboard", label: "Leaderboard", icon: Trophy, roles: ["superadmin", "admin", "manager"] },
-  { href: "/heatmap", label: "Heatmap", icon: BarChart3, roles: ["superadmin", "admin", "manager"] },
+  { href: "/heatmap", label: "Heatmap", icon: BarChart3, roles: ["superadmin", "admin", "manager", "salesrep"] },
   { href: "/training", label: "Training", icon: GraduationCap, roles: ["superadmin", "admin", "manager", "salesrep"] },
   { href: "/leads", label: "Leads", icon: Users, roles: ["superadmin", "admin", "manager", "salesrep"] },
   { href: "/achievements", label: "Achievements", icon: Award, roles: ["superadmin", "admin", "manager", "salesrep"] },

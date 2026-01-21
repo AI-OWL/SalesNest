@@ -9,7 +9,6 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { AppShell } from '@/components/layout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { FilterBar, HeatmapFilters } from '@/features/heatmap/components/FilterBar';
 import { TeamHeatmapGrid, RepHeatmapGrid } from '@/features/heatmap/components/HeatmapGrid';
 import { CellDetailDrawer } from '@/features/heatmap/components/CellDetailDrawer';
@@ -107,109 +106,109 @@ export default function HeatmapPage() {
 
   return (
     <ProtectedRoute>
-      <RoleProtectedRoute allowedRoles={['manager', 'admin', 'superadmin']} redirectTo="/">
-        <AppShell>
-          <div className="container mx-auto p-6 space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Skill Heatmap</h1>
-              <p className="text-muted-foreground">
-                Visualize strengths and weaknesses across skills and reps
-              </p>
-            </div>
-
-            {/* Filters */}
-            <FilterBar
-              filters={filters}
-              onChange={setFilters}
-            />
-
-            {/* Error State */}
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="w-4 h-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            {/* Empty State */}
-            {!isLoading && !error && viewMode === 'rep' && repData && repData.cells.length === 0 && (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">
-                    No skill data available for this period. Complete training sessions to see your skill heatmap.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-
-            {!isLoading && !error && viewMode === 'team' && teamData && teamData.cells.length === 0 && (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">
-                    No team skill data available for this period.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Loading State */}
-            {isLoading ? (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="space-y-4">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                {/* Team Heatmap */}
-                {viewMode === 'team' && teamData && (
-                  <Card>
-                    <CardContent className="p-0">
-                      <TeamHeatmapGrid
-                        cells={teamData.cells}
-                        skills={teamData.skills}
-                        reps={teamData.reps}
-                        onCellClick={handleCellClick}
-                      />
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Rep Heatmap */}
-                {viewMode === 'rep' && repData && (
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="mb-4">
-                        <h2 className="text-xl font-semibold">{repData.rep_name}</h2>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(repData.period_start).toLocaleDateString()} -{' '}
-                          {new Date(repData.period_end).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <RepHeatmapGrid
-                        cells={repData.cells}
-                        onCellClick={handleRepCellClick}
-                      />
-                    </CardContent>
-                  </Card>
-                )}
-              </>
-            )}
-
-            {/* Cell Detail Drawer */}
-            <CellDetailDrawer
-              isOpen={!!selectedCell}
-              onClose={() => setSelectedCell(null)}
-              data={cellDetail}
-              isLoading={isDetailLoading}
-            />
+      <AppShell>
+        <div className="container mx-auto p-6 space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Skill Heatmap</h1>
+            <p className="text-muted-foreground">
+              {viewMode === "team"
+                ? "Visualize strengths and weaknesses across your team."
+                : "Visualize your strengths and weaknesses across skills."}
+            </p>
           </div>
-        </AppShell>
-      </RoleProtectedRoute>
+
+          {/* Filters */}
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+          />
+
+          {/* Error State */}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="w-4 h-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* Empty State */}
+          {!isLoading && !error && viewMode === 'rep' && repData && repData.cells.length === 0 && (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <p className="text-muted-foreground">
+                  No skill data available for this period. Complete training sessions to see your skill heatmap.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {!isLoading && !error && viewMode === 'team' && teamData && teamData.cells.length === 0 && (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <p className="text-muted-foreground">
+                  No team skill data available for this period.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Loading State */}
+          {isLoading ? (
+            <Card>
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              {/* Team Heatmap */}
+              {viewMode === 'team' && teamData && (
+                <Card>
+                  <CardContent className="p-0">
+                    <TeamHeatmapGrid
+                      cells={teamData.cells}
+                      skills={teamData.skills}
+                      reps={teamData.reps}
+                      onCellClick={handleCellClick}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Rep Heatmap */}
+              {viewMode === 'rep' && repData && (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="mb-4">
+                      <h2 className="text-xl font-semibold">{repData.rep_name}</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(repData.period_start).toLocaleDateString()} -{' '}
+                        {new Date(repData.period_end).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <RepHeatmapGrid
+                      cells={repData.cells}
+                      onCellClick={handleRepCellClick}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+
+          {/* Cell Detail Drawer */}
+          <CellDetailDrawer
+            isOpen={!!selectedCell}
+            onClose={() => setSelectedCell(null)}
+            data={cellDetail}
+            isLoading={isDetailLoading}
+          />
+        </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

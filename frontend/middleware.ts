@@ -14,6 +14,17 @@ function normalizeRole(rawRole: unknown): UserRole {
   return "salesrep";
 }
 
+const ROLE_LEVEL: Record<UserRole, number> = {
+  salesrep: 1,
+  manager: 2,
+  admin: 3,
+  superadmin: 4,
+};
+
+function hasMinimumRole(role: UserRole, minimum: UserRole): boolean {
+  return (ROLE_LEVEL[role] ?? 0) >= (ROLE_LEVEL[minimum] ?? 999);
+}
+
 export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
 
@@ -38,14 +49,26 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Server-side authorization: only admin/superadmin may access /admin/**
-  const { data: profile, error } = await supabase
+  // Fetch role once for any protected routes (admin/dashboard)
+  const { data: profile } = await supabase
     .from("profiles")
     .select("role")
     .eq("id", session.user.id)
     .single();
 
   const role = normalizeRole(profile?.role);
+
+  // Server-side authorization: only manager+ may access /dashboard
+  if (req.nextUrl.pathname === "/dashboard") {
+    const allowed = hasMinimumRole(role, "manager");
+    if (!allowed) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // Server-side authorization: only admin/superadmin may access /admin/**
   const allowed = role === "admin" || role === "superadmin";
 
   if (!allowed) {
@@ -58,6 +81,6 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/dashboard"],
 };
 

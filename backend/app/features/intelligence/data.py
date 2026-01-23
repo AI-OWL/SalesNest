@@ -91,11 +91,25 @@ class IntelligenceData:
     async def get_lead(self, lead_id: UUID) -> Optional[LeadResponse]:
         """Get lead by ID"""
         try:
+            print(f"🔍 [DATA] Getting lead: {lead_id}")
+            print(f"🔍 [DATA] Lead ID type: {type(lead_id)}")
+            
             with get_db_session() as db:
+                print(f"🔍 [DATA] DB session created")
                 lead = db.query(Lead).filter(Lead.id == lead_id).first()
-                return self._lead_to_response(lead) if lead else None
+                print(f"🔍 [DATA] Query result: {lead}")
+                
+                if lead:
+                    print(f"🔍 [DATA] Lead found: {lead.first_name} {lead.last_name}")
+                    return self._lead_to_response(lead)
+                else:
+                    print(f"❌ [DATA] Lead NOT found in database")
+                    return None
         except Exception as e:
             logger.error(f"Error getting lead {lead_id}: {e}")
+            print(f"❌ [DATA] Exception: {e}")
+            import traceback
+            traceback.print_exc()
             return None
 
     async def list_leads(

@@ -10,6 +10,7 @@ import {
   Settings,
   Bell,
   LogOut,
+  Layers, // Using Layers as a placeholder for the logo icon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -40,27 +41,30 @@ export function Sidebar() {
         fixed inset-y-0 left-0
         w-[260px]
         bg-white
-        border-r border-[#007F88]
+        border-r border-gray-200
         flex flex-col
+        z-50
       "
     >
       {/* ================= LOGO ================= */}
-      <div className="px-6 py-5 flex items-center gap-3">
-        <div className="w-10 h-10 bg-black rounded-lg" />
-        <span className="text-xl font-bold text-gray-900">
+      <div className="px-6 py-8 flex items-center gap-3">
+        {/* Placeholder for the specific logo icon in the image */}
+        <div className="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center">
+             <Layers className="w-5 h-5 text-violet-600" />
+        </div>
+        <span className="text-2xl font-bold text-violet-600 tracking-tight">
           SalesNest
         </span>
       </div>
 
       {/* ================= NAV ================= */}
-      <nav className="px-4 mt-2 space-y-1">
+      <nav className="px-4 mt-4 space-y-2 flex-1">
         {navItems.map((item) => {
-          // Fixed active state detection
           const isActive =
             item.href === '/'
               ? pathname === '/'
               : item.href === '/training'
-              ? pathname === '/training'  // Exact match for training hub
+              ? pathname === '/training'
               : pathname.startsWith(item.href);
 
           return (
@@ -68,13 +72,13 @@ export function Sidebar() {
               key={item.href}
               onClick={() => router.push(item.href)}
               className={cn(
-                'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-colors',
+                'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-teal-600 text-white'
-                  : 'text-gray-800 hover:bg-gray-100'
+                  ? 'bg-[#8B5CF6] text-white shadow-md shadow-violet-200' // The specific purple from your image
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               )}
             >
-              <item.icon className="w-5 h-5" />
+              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-gray-500")} />
               {item.label}
             </button>
           );
@@ -82,66 +86,70 @@ export function Sidebar() {
       </nav>
 
       {/* ================= BOTTOM ================= */}
-      <div className="mt-auto px-4 pb-6">
+      <div className="px-4 pb-8 space-y-2">
 
         {/* Settings */}
         <button
           onClick={() => router.push('/settings')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
         >
-          <Settings className="w-5 h-5" />
+          <Settings className="w-5 h-5 text-gray-500" />
           Setting
         </button>
 
         {/* Notifications */}
         <button
           onClick={() => router.push('/notifications')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
         >
-          <Bell className="w-5 h-5" />
+          <Bell className="w-5 h-5 text-gray-500" />
           Notifications
         </button>
 
-        {/* ================= USER ================= */}
-        <div className="mt-6 flex items-center justify-between px-2 group">
-          <div className="flex items-center gap-3 min-w-0">
-            {user?.user_metadata?.avatar_url ? (
-              <Image
-                src={user.user_metadata.avatar_url}
-                alt={displayName}
-                width={40}
-                height={40}
-                className="rounded-full"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center">
-                <span className="text-white font-semibold">
-                  {displayName.charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
+        <div className="pt-4 mt-2">
+            {/* ================= USER ================= */}
+            <div className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-3 min-w-0">
+                {user?.user_metadata?.avatar_url ? (
+                <Image
+                    src={user.user_metadata.avatar_url}
+                    alt={displayName}
+                    width={40}
+                    height={40}
+                    className="rounded-full border border-gray-100"
+                />
+                ) : (
+                <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center border border-gray-100">
+                     {/* Using the image from your screenshot style */}
+                    <img 
+                        src="https://api.dicebear.com/7.x/avataaars/svg?seed=Catherine" 
+                        alt="Avatar"
+                        className="w-8 h-8 rounded-full"
+                    />
+                </div>
+                )}
 
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-900 truncate">
-                {displayName}
-              </p>
-              <p className="text-xs text-gray-500">
-                Sales
-              </p>
+                <div className="min-w-0 flex flex-col items-start">
+                <p className="text-sm font-bold text-gray-900 truncate">
+                    {displayName}
+                </p>
+                <p className="text-xs text-gray-400 font-medium">
+                    Sales
+                </p>
+                </div>
             </div>
-          </div>
 
-          <button
-            onClick={signOut}
-            className="
-              text-gray-400 hover:text-gray-700
-              opacity-0 group-hover:opacity-100
-              transition
-            "
-            title="Logout"
-          >
-            <LogOut className="w-5 h-5" />
-          </button>
+            <button
+                onClick={signOut}
+                className="
+                text-gray-400 hover:text-gray-700
+                transition p-2
+                "
+                title="Logout"
+            >
+                <LogOut className="w-5 h-5" />
+            </button>
+            </div>
         </div>
       </div>
     </aside>

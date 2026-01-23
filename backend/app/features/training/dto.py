@@ -12,7 +12,7 @@ class TrainingSessionCreate(BaseModel):
     """DTO for creating a new training session"""
 
     user_id: str
-    persona_id: str
+    persona_id: Optional[str] = None  # ← FIXED: Made optional to handle persona generation failures
     lead_id: Optional[str] = None
     session_type: str = "voice"
 
@@ -24,7 +24,7 @@ class TrainingSessionResponse(BaseModel):
     id: str
     session_id: Optional[str] = None  # Alias for id
     user_id: str
-    persona_id: str
+    persona_id: Optional[str] = None  # ← ALSO FIXED: Made optional for consistency
     lead_id: Optional[str] = None
 
     # Session info
@@ -34,18 +34,18 @@ class TrainingSessionResponse(BaseModel):
     # Timestamps
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
-    created_at: Optional[datetime] = None  # ← ADDED
+    created_at: Optional[datetime] = None
 
     # Duration
     duration_seconds: Optional[int] = None
     duration: Optional[int] = None  # Alias for duration_seconds
 
     # Scoring data
-    overall_score: Optional[float] = None  # ← ADDED
+    overall_score: Optional[float] = None
     score: Optional[float] = None  # Alias for overall_score
-    strengths: Optional[List[str]] = Field(default_factory=list)  # ← ADDED
-    improvements: Optional[List[str]] = Field(default_factory=list)  # ← ADDED
-    feedback: Optional[str] = None  # ← ADDED
+    strengths: Optional[List[str]] = Field(default_factory=list)
+    improvements: Optional[List[str]] = Field(default_factory=list)
+    feedback: Optional[str] = None
     description: Optional[str] = None  # Alias for feedback
 
     # Related data (loaded separately if needed)

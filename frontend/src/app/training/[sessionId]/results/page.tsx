@@ -3,36 +3,31 @@
 /**
  * Training Session Results Page
  *
- * Gamified score celebration with confetti, XP rewards, and achievements
+ * Matches the specific wireframe design:
+ * - Circular Overall Score
+ * - Linear Metric Breakdown
+ * - Split Strengths/Improvements cards
+ * - AI Feedback Section
  */
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import confetti from 'canvas-confetti';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import {
-  Trophy,
-  TrendingUp,
-  Target,
-  MessageSquare,
-  BarChart3,
-  Home,
-  RotateCcw,
-  Flame,
+import { 
+  ArrowLeft, 
+  CheckCircle2, 
+  Eye, 
   Sparkles,
-  Check,
-  ArrowRight,
-  Zap,
+  ChevronRight,
+  Mic,
+  Clock,
+  Target,
+  BarChart2
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { ScoreDisplay, XPBar } from '@/components/gamification';
-import { cn } from '@/lib/utils';
 
 interface SessionScores {
   overall: number;
@@ -42,378 +37,347 @@ interface SessionScores {
   talk_listen_ratio: number;
 }
 
-const scoreMetrics = [
-  { key: 'tonality', label: 'Tonality & Confidence', icon: MessageSquare, color: 'text-primary' },
-  { key: 'pacing', label: 'Pacing & Energy', icon: TrendingUp, color: 'text-accent' },
-  { key: 'objection_handling', label: 'Objection Handling', icon: Target, color: 'text-success' },
-  { key: 'talk_listen_ratio', label: 'Talk/Listen Balance', icon: Trophy, color: 'text-secondary' },
-];
-
 export default function ResultsPage() {
   const router = useRouter();
   const params = useParams();
   const sessionId = params.sessionId as string;
   const { getToken } = useAuthStore();
+  const { refresh } = useGamificationStore();
 
   const [scores, setScores] = useState<SessionScores | null>(null);
   const [sessionData, setSessionData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [strengths, setStrengths] = useState<string[]>([]);
   const [improvements, setImprovements] = useState<string[]>([]);
-  const [nextSteps, setNextSteps] = useState<string[]>([]);
-  const [xpEarned, setXpEarned] = useState(0);
-  const [showXpAnimation, setShowXpAnimation] = useState(false);
-  const { addXPNotification, refresh } = useGamificationStore();
+  const [feedbackText, setFeedbackText] = useState<string>('');
 
   // Fetch scores on mount
   useEffect(() => {
-    fetchScores();
-  }, [sessionId]);
+    const fetchScores = async () => {
+      try {
+        setLoading(true);
+        const token = await getToken();
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-  // Trigger confetti when scores load
-  useEffect(() => {
-    if (scores && !loading) {
-      const timer = setTimeout(() => {
-        // Calculate XP based on score
-        const earnedXp = Math.round(scores.overall * 0.75);
-        setXpEarned(earnedXp);
-        setShowXpAnimation(true);
-
-        // Confetti burst
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#8B5CF6', '#F472B6', '#22D3EE', '#10B981'],
-        });
-
-        // Multiple bursts for high scores
-        if (scores.overall >= 80) {
-          setTimeout(() => {
-            confetti({
-              particleCount: 50,
-              angle: 60,
-              spread: 55,
-              origin: { x: 0 },
-              colors: ['#8B5CF6', '#F472B6'],
-            });
-          }, 250);
-
-          setTimeout(() => {
-            confetti({
-              particleCount: 50,
-              angle: 120,
-              spread: 55,
-              origin: { x: 1 },
-              colors: ['#22D3EE', '#10B981'],
-            });
-          }, 400);
-        }
-      }, 300);
-
-      return () => clearTimeout(timer);
-    }
-  }, [scores, loading]);
-
-  const fetchScores = async () => {
-    try {
-      setLoading(true);
-      const token = await getToken();
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-      let response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-
-      if (!response.ok) {
-        response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
-          method: 'POST',
+        // Try to get existing scores first
+        let response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
+
+        // If no scores, calculate them (POST)
+        if (!response.ok) {
+          response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+          });
+        }
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          setScores({
+            overall: Math.round(data.scores.overall),
+            tonality: Math.round(data.scores.tonality),
+            pacing: Math.round(data.scores.pacing),
+            objection_handling: Math.round(data.scores.objection_handling),
+            talk_listen_ratio: Math.round(data.scores.talk_listen_ratio),
+          });
+
+          setStrengths(data.strengths || []);
+          setImprovements(data.improvements || []);
+          setFeedbackText(data.feedback || "Great effort! Focus on maintaining a steady pace and addressing objections with more specific examples next time.");
+
+          // Mock session metadata if not returned
+          const metrics = data.metrics || {};
+          setSessionData({
+            leadName: "Sarah", // Should come from API
+            company: "TechCorp Inc.", // Should come from API
+            difficulty: "Advanced",
+            persona: "Persona 1"
+          });
+
+          // Trigger gamification update
+          if (data.xp_awarded) refresh();
+        }
+      } catch (error) {
+        console.error('Error fetching scores:', error);
+      } finally {
+        setLoading(false);
       }
+    };
 
-      if (!response.ok) throw new Error('Failed to fetch scores');
+    fetchScores();
+  }, [sessionId, getToken, refresh]);
 
-      const data = await response.json();
-
-      setScores({
-        overall: data.scores.overall,
-        tonality: data.scores.tonality,
-        pacing: data.scores.pacing,
-        objection_handling: data.scores.objection_handling,
-        talk_listen_ratio: data.scores.talk_listen_ratio,
-      });
-
-      setStrengths(data.strengths || []);
-      setImprovements(data.improvements || []);
-      setNextSteps(data.next_steps || []);
-
-      // Check for XP awarded from backend
-      if (data.xp_awarded && data.xp_awarded > 0) {
-        setXpEarned(data.xp_awarded);
-        addXPNotification(data.xp_awarded, 'Training session completed');
-        // Refresh gamification stats
-        refresh();
-      }
-
-      const metrics = data.metrics || {};
-      setSessionData({
-        duration: Math.round((metrics.duration_seconds || 0) / 60),
-        turnCount: metrics.turn_count || 0,
-        personaName: 'Sales Persona',
-        personaType: 'Training Session',
-      });
-
-    } catch (error) {
-      console.error('Error fetching scores:', error);
-      setScores({
-        overall: 75,
-        tonality: 80,
-        pacing: 75,
-        objection_handling: 70,
-        talk_listen_ratio: 75,
-      });
-      setSessionData({
-        duration: 10,
-        turnCount: 20,
-        personaName: 'Practice Session',
-        personaType: 'Mock Data',
-      });
-    } finally {
-      setLoading(false);
-    }
+  // Helper for progress bar color
+  const getProgressColor = (score: number) => {
+    if (score >= 80) return 'bg-[#22C55E]'; // Green
+    if (score >= 50) return 'bg-[#EAB308]'; // Yellow
+    return 'bg-[#EF4444]'; // Red
   };
 
-  const getScoreVariant = (score: number): 'success' | 'default' | 'warning' => {
-    if (score >= 90) return 'success';
-    if (score >= 75) return 'default';
-    return 'warning';
-  };
-
-  const getOverallFeedback = (score: number) => {
-    if (score >= 90) return { emoji: '🏆', title: 'Outstanding!', message: 'You absolutely crushed it!', tier: 'gold' };
-    if (score >= 75) return { emoji: '🌟', title: 'Great Job!', message: 'Solid performance with room to grow', tier: 'silver' };
-    if (score >= 60) return { emoji: '👍', title: 'Good Effort!', message: "You're on the right track", tier: 'bronze' };
-    return { emoji: '💪', title: 'Keep Practicing!', message: 'Every session makes you better', tier: 'default' };
-  };
-
-  if (loading || !scores || !sessionData) {
+  if (loading) {
     return (
       <ProtectedRoute>
-        <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-          <div className="text-center">
-            <div className="relative mb-6">
-              <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
-              <BarChart3 className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-            </div>
-            <h2 className="text-2xl font-bold text-foreground mb-2">Analyzing Performance...</h2>
-            <p className="text-muted-foreground">Calculating your scores</p>
-          </div>
-        </div>
+        <AppShell>
+           <div className="flex h-screen items-center justify-center bg-[#F9FAFB]">
+              <div className="flex flex-col items-center gap-4">
+                 <div className="w-12 h-12 border-4 border-[#8B5CF6] border-t-transparent rounded-full animate-spin"></div>
+                 <p className="text-gray-500 font-medium">Calculating results...</p>
+              </div>
+           </div>
+        </AppShell>
       </ProtectedRoute>
     );
   }
 
-  const feedback = getOverallFeedback(scores.overall);
+  // Fallback data if API fails to prevent crash
+  const safeScores = scores || { overall: 0, tonality: 0, pacing: 0, objection_handling: 0, talk_listen_ratio: 0 };
+  const leadName = sessionData?.leadName || "Lead";
+  const company = sessionData?.company || "Company";
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-gradient-surface py-8 px-4">
-          <div className="max-w-4xl mx-auto space-y-6">
-            {/* Header */}
-            <div className="text-center space-y-4 animate-bounce-in">
-              <div className="text-7xl md:text-8xl">{feedback.emoji}</div>
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground">{feedback.title}</h1>
-              <p className="text-xl text-muted-foreground">{feedback.message}</p>
-            </div>
-
-            {/* XP Earned */}
-            {showXpAnimation && (
-              <div className="flex justify-center animate-bounce-in" style={{ animationDelay: '200ms' }}>
-                <Badge variant="xp" size="lg" className="text-lg px-6 py-2 gap-2">
-                  <Flame className="w-5 h-5" />
-                  +{xpEarned} XP Earned!
-                </Badge>
+        <div className="bg-[#F9FAFB] min-h-screen p-8 font-sans">
+          
+          {/* --- HEADER --- */}
+          <div className="flex flex-col gap-6 mb-8">
+            <div className="flex items-start gap-4">
+              <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <ArrowLeft className="w-6 h-6 text-[#7C3AED]" />
+              </button>
+              <div>
+                <h1 className="text-2xl font-bold text-[#7C3AED] uppercase tracking-wide">PRACTICE RESULTS</h1>
+                <p className="text-gray-500">Training session with {leadName} at {company}</p>
               </div>
-            )}
-
-            {/* Overall Score Card */}
-            <Card className="border-2 border-primary/30 shadow-glow animate-scale-in" style={{ animationDelay: '100ms' }}>
-              <CardContent className="pt-8 pb-6 text-center">
-                <ScoreDisplay
-                  score={scores.overall}
-                  maxScore={100}
-                  label="Overall Score"
-                  size="xl"
-                  animated
-                />
-                <div className="mt-6 max-w-md mx-auto">
-                  <Progress value={scores.overall} variant="gradient" className="h-4" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Score Breakdown */}
-            <Card className="animate-slide-up" style={{ animationDelay: '200ms' }}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-primary" />
-                  Performance Breakdown
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {scoreMetrics.map((metric, index) => {
-                  const score = scores[metric.key as keyof SessionScores];
-                  const Icon = metric.icon;
-                  return (
-                    <div key={metric.key} className="animate-slide-up" style={{ animationDelay: `${300 + index * 100}ms` }}>
-                      <div className="flex justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <Icon className={cn("w-4 h-4", metric.color)} />
-                          <span className="font-medium text-foreground">{metric.label}</span>
-                        </div>
-                        <span className="font-bold text-foreground">{score}</span>
-                      </div>
-                      <Progress value={score} variant={getScoreVariant(score)} className="h-2" animated={false} />
-                    </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
-
-            {/* AI Feedback Sections */}
-            {strengths.length > 0 && (
-              <Card className="border-success/30 bg-success/5 animate-slide-up" style={{ animationDelay: '400ms' }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-success">
-                    <Trophy className="w-5 h-5" />
-                    Key Strengths
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {strengths.map((strength, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-success shrink-0 mt-0.5" />
-                        <span className="text-foreground">{strength}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {improvements.length > 0 && (
-              <Card className="border-warning/30 bg-warning/5 animate-slide-up" style={{ animationDelay: '500ms' }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-warning">
-                    <Target className="w-5 h-5" />
-                    Areas for Improvement
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {improvements.map((improvement, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <ArrowRight className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-                        <span className="text-foreground">{improvement}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {nextSteps.length > 0 && (
-              <Card className="border-primary/30 bg-primary/5 animate-slide-up" style={{ animationDelay: '600ms' }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-primary">
-                    <TrendingUp className="w-5 h-5" />
-                    Next Steps
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {nextSteps.map((step, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
-                          {idx + 1}
-                        </span>
-                        <span className="text-foreground">{step}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Session Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-slide-up" style={{ animationDelay: '700ms' }}>
-              <Card>
-                <CardContent className="pt-6 text-center">
-                  <div className="text-2xl font-bold text-gradient-primary">{sessionData.duration}m</div>
-                  <div className="text-sm text-muted-foreground">Duration</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="pt-6 text-center">
-                  <div className="text-2xl font-bold text-gradient-primary">{sessionData.turnCount}</div>
-                  <div className="text-sm text-muted-foreground">Turns</div>
-                </CardContent>
-              </Card>
-
-              <Card className="col-span-2">
-                <CardContent className="pt-6 text-center">
-                  <div className="text-lg font-bold text-foreground">{sessionData.personaName}</div>
-                  <Badge variant="outline" size="sm">{sessionData.personaType}</Badge>
-                </CardContent>
-              </Card>
             </div>
 
-            {/* Action Buttons */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => router.push('/history')}
-                className="gap-2"
-              >
-                <MessageSquare className="w-5 h-5" />
-                View History
-              </Button>
+            {/* Progress Stepper & Action */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 ml-12">
+               {/* Stepper */}
+               <div className="flex items-center gap-4 text-sm font-medium">
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <CheckCircle2 className="w-5 h-5 text-[#8B5CF6]" />
+                    <span className="text-gray-600">Prep</span>
+                  </div>
+                  <div className="w-12 h-[1px] bg-gray-300"></div>
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <CheckCircle2 className="w-5 h-5 text-[#8B5CF6]" />
+                    <span className="text-gray-600">Call</span>
+                  </div>
+                  <div className="w-12 h-[1px] bg-gray-300"></div>
+                  <div className="flex items-center gap-2 text-[#7C3AED]">
+                    <CheckCircle2 className="w-5 h-5 fill-[#7C3AED] text-white" />
+                    <span className="font-bold">Results</span>
+                  </div>
+               </div>
 
-              <Button
-                variant="gradient"
-                size="lg"
-                onClick={() => router.push('/training')}
-                className="gap-2"
-              >
-                <RotateCcw className="w-5 h-5" />
-                Train Again
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={() => router.push('/')}
-                className="gap-2"
-              >
-                <Home className="w-5 h-5" />
-                Dashboard
-              </Button>
-            </div>
-
-            {/* Motivational Footer */}
-            <div className="text-center pt-4 pb-8">
-              <div className="inline-flex items-center gap-2 text-muted-foreground">
-                <Sparkles className="w-4 h-4 text-primary" />
-                <span>Keep practicing to level up your sales skills!</span>
-                <Sparkles className="w-4 h-4 text-primary" />
-              </div>
+               {/* Transcript Button */}
+               <button className="flex items-center gap-2 px-4 py-2 bg-[#8B5CF6] text-white text-sm font-medium rounded-full hover:bg-[#7C3AED] transition-colors shadow-sm">
+                  <Eye className="w-4 h-4" />
+                  View Transcript
+               </button>
             </div>
           </div>
+
+          {/* --- MAIN CONTENT CARD --- */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-8">
+            
+            {/* 1. TOP SECTION: SCORE & BREAKDOWN */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-8 border-b border-gray-100">
+               
+               {/* Left: Overall Score (Donut Chart) */}
+               <div className="flex flex-col items-center justify-center p-4 border-r-0 lg:border-r border-gray-100">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-6 tracking-wide">OVERALL PERFORMANCE</h3>
+                  
+                  {/* Circular Progress CSS implementation */}
+                  <div className="relative w-48 h-48 mb-6">
+                     <svg className="w-full h-full transform -rotate-90">
+                        {/* Background Circle */}
+                        <circle
+                          cx="96"
+                          cy="96"
+                          r="80"
+                          stroke="currentColor"
+                          strokeWidth="12"
+                          fill="transparent"
+                          className="text-gray-100"
+                        />
+                        {/* Progress Circle */}
+                        <circle
+                          cx="96"
+                          cy="96"
+                          r="80"
+                          stroke="url(#gradient)"
+                          strokeWidth="12"
+                          fill="transparent"
+                          strokeDasharray={502} // 2 * PI * 80
+                          strokeDashoffset={502 - (502 * safeScores.overall) / 100}
+                          strokeLinecap="round"
+                          className="transition-all duration-1000 ease-out"
+                        />
+                        <defs>
+                           <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                              <stop offset="0%" stopColor="#C084FC" />
+                              <stop offset="100%" stopColor="#7C3AED" />
+                           </linearGradient>
+                        </defs>
+                     </svg>
+                     {/* Center Text */}
+                     <div className="absolute inset-0 flex flex-col items-center justify-center text-[#7C3AED]">
+                        <span className="text-5xl font-bold">{safeScores.overall}%</span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 mt-1">Score</span>
+                     </div>
+                  </div>
+
+                  <div className="px-6 py-1.5 rounded-full border border-gray-200 text-sm font-bold text-gray-700 shadow-sm">
+                     {safeScores.overall >= 80 ? 'Excellent' : safeScores.overall >= 60 ? 'Very Good' : 'Good Effort'}
+                  </div>
+               </div>
+
+               {/* Right: Score Breakdown */}
+               <div className="lg:col-span-2 px-4">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-6 tracking-wide">SCORE BREAKDOWN</h3>
+                  
+                  <div className="space-y-6">
+                     {/* Metric 1 */}
+                     <div>
+                        <div className="flex justify-between items-center mb-2">
+                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                              <Mic className="w-4 h-4 text-gray-400" />
+                              Tonality & Confidence
+                           </div>
+                           <span className="font-bold text-gray-900">{safeScores.tonality}</span>
+                        </div>
+                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                           <div className={`h-full rounded-full ${getProgressColor(safeScores.tonality)}`} style={{ width: `${safeScores.tonality}%` }}></div>
+                        </div>
+                     </div>
+
+                     {/* Metric 2 */}
+                     <div>
+                        <div className="flex justify-between items-center mb-2">
+                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                              <Clock className="w-4 h-4 text-gray-400" />
+                              Pacing & Energy
+                           </div>
+                           <span className="font-bold text-gray-900">{safeScores.pacing}</span>
+                        </div>
+                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                           <div className={`h-full rounded-full ${getProgressColor(safeScores.pacing)}`} style={{ width: `${safeScores.pacing}%` }}></div>
+                        </div>
+                     </div>
+
+                     {/* Metric 3 */}
+                     <div>
+                        <div className="flex justify-between items-center mb-2">
+                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                              <Target className="w-4 h-4 text-gray-400" />
+                              Objection Handling
+                           </div>
+                           <span className="font-bold text-gray-900">{safeScores.objection_handling}</span>
+                        </div>
+                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                           <div className={`h-full rounded-full ${getProgressColor(safeScores.objection_handling)}`} style={{ width: `${safeScores.objection_handling}%` }}></div>
+                        </div>
+                     </div>
+
+                     {/* Metric 4 */}
+                     <div>
+                        <div className="flex justify-between items-center mb-2">
+                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                              <BarChart2 className="w-4 h-4 text-gray-400" />
+                              Talk/Listen Balance
+                           </div>
+                           <span className="font-bold text-gray-900">{safeScores.talk_listen_ratio}</span>
+                        </div>
+                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                           <div className={`h-full rounded-full ${getProgressColor(safeScores.talk_listen_ratio)}`} style={{ width: `${safeScores.talk_listen_ratio}%` }}></div>
+                        </div>
+                     </div>
+                  </div>
+
+                  {/* Metadata Footer */}
+                  <div className="flex gap-4 mt-8">
+                     <div className="px-4 py-2 bg-gray-50 rounded-lg">
+                        <span className="text-xs text-gray-500 block">Difficulty Level</span>
+                        <span className="text-sm font-bold text-gray-800">{sessionData?.difficulty || 'Intermediate'}</span>
+                     </div>
+                     <div className="px-4 py-2 bg-gray-50 rounded-lg">
+                        <span className="text-xs text-gray-500 block">Personality</span>
+                        <span className="text-sm font-bold text-gray-800">{sessionData?.persona || 'Expressive'}</span>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+            {/* 2. MIDDLE SECTION: STRENGTHS & IMPROVEMENTS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               
+               {/* Strengths */}
+               <div className="border border-[#F3E8FF] rounded-xl p-5 bg-white">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-4 tracking-wide">STRENGTHS</h3>
+                  <div className="space-y-3">
+                     {strengths.length > 0 ? strengths.map((str, idx) => (
+                        <div key={idx} className="bg-[#F6F0FF] p-4 rounded-lg">
+                           <p className="text-sm font-bold text-[#6D28D9] mb-1">Strength Point {idx + 1}</p>
+                           <p className="text-xs text-gray-600 leading-relaxed">{str}</p>
+                        </div>
+                     )) : (
+                        <div className="bg-[#F6F0FF] p-4 rounded-lg">
+                           <p className="text-sm font-bold text-[#6D28D9] mb-1">General Performance</p>
+                           <p className="text-xs text-gray-600 leading-relaxed">Good overall flow and conversation management.</p>
+                        </div>
+                     )}
+                  </div>
+               </div>
+
+               {/* Improvements */}
+               <div className="border border-[#FFEDD5] rounded-xl p-5 bg-white">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-4 tracking-wide">AREAS FOR IMPROVEMENT</h3>
+                  <div className="space-y-3">
+                     {improvements.length > 0 ? improvements.map((imp, idx) => (
+                        <div key={idx} className="bg-[#FFF7ED] p-4 rounded-lg">
+                           <p className="text-sm font-bold text-[#C2410C] mb-1">Focus Area {idx + 1}</p>
+                           <p className="text-xs text-gray-600 leading-relaxed">{imp}</p>
+                        </div>
+                     )) : (
+                        <div className="bg-[#FFF7ED] p-4 rounded-lg">
+                           <p className="text-sm font-bold text-[#C2410C] mb-1">Deeper Discovery</p>
+                           <p className="text-xs text-gray-600 leading-relaxed">Try asking more open-ended questions to uncover needs.</p>
+                        </div>
+                     )}
+                  </div>
+               </div>
+            </div>
+
+            {/* 3. BOTTOM SECTION: AI FEEDBACK */}
+            <div className="bg-[#EFF6FF] rounded-xl p-6 border border-[#DBEAFE]">
+               <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="w-5 h-5 text-[#3B82F6]" fill="#3B82F6" />
+                  <h3 className="text-sm font-bold text-[#1E40AF] uppercase tracking-wide">AI FEEDBACK</h3>
+               </div>
+               <div className="space-y-2">
+                  <p className="text-sm font-bold text-[#1E3A8A]">Session Summary</p>
+                  <p className="text-sm text-[#475569] leading-relaxed">
+                     {feedbackText}
+                  </p>
+               </div>
+            </div>
+
+          </div>
+
+          {/* --- FOOTER ACTION --- */}
+          <div className="mt-8 flex justify-center">
+             <button 
+               onClick={() => router.push('/training')}
+               className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-lg font-bold py-4 px-12 rounded-full shadow-lg shadow-purple-200 transition-all transform hover:scale-105 flex items-center gap-2"
+             >
+               PRACTICE AGAIN <ChevronRight className="w-5 h-5" />
+             </button>
+          </div>
+
         </div>
       </AppShell>
     </ProtectedRoute>

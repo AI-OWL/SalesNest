@@ -1,545 +1,448 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
-import { AppShell } from '@/components/layout'
+import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
+import { useAuthStore } from '@/store/authStore'
+import type { Lead } from '@/types'
 import {
   Search,
-  Filter,
-  Upload,
   Plus,
-  Plug2,
-  Flame,
+  User,
+  Building2,
+  Mail,
+  MoreVertical,
+  RefreshCw,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react'
 
-import EmptyLeadsState from '@/features/leads/components/EmptyLeadsState'
-import { CSVImportModal } from '@/features/leads/components/CSVImportModal'
-import { AddLeadModal } from '@/features/leads/components/Addleadmodal'
-import { LeadsTable } from '@/features/leads/components'
-import { ScoutingReportPanel } from '@/features/leads/components/ScoutingReportPanel'
-import { SelectCallOptionsModal } from '@/features/leads/components/SelectCallOptionsModal'
-import { ReadyToPracticeModal } from '@/features/leads/components/ReadyToPracticeModal'
-import { CallLoadingModal } from '@/features/leads/components/CallLoadingModal'
-import { GradingResultsModal } from '@/features/leads/components/GradingResultsModal'
-import { Pagination } from '@/features/leads/components/Pagination'
+// Enhanced Skeleton with shimmer effect
+const LeadCardSkeleton = () => (
+  <div className="bg-white rounded-2xl p-6 border-2 border-gray-100 relative overflow-hidden">
+    {/* Shimmer effect */}
+    <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white to-transparent opacity-50"></div>
+    
+    <div className="flex justify-between items-start mb-4">
+      <div className="h-6 bg-gray-200 rounded w-24 animate-pulse"></div>
+      <div className="h-6 w-6 bg-gray-200 rounded-full animate-pulse"></div>
+    </div>
+    <div className="space-y-3 mb-6">
+      <div className="h-5 bg-gray-200 rounded w-3/4 animate-pulse"></div>
+      <div className="h-4 bg-gray-200 rounded w-1/2 animate-pulse"></div>
+      <div className="space-y-2 mt-4">
+        <div className="h-3 bg-gray-200 rounded w-2/3 animate-pulse"></div>
+        <div className="h-3 bg-gray-200 rounded w-3/4 animate-pulse"></div>
+      </div>
+    </div>
+    <div className="h-10 bg-gray-200 rounded-full w-full animate-pulse"></div>
+    
+    <style jsx>{`
+      @keyframes shimmer {
+        100% {
+          transform: translateX(100%);
+        }
+      }
+    `}</style>
+  </div>
+)
 
-import { useAuthStore } from '@/store/authStore'
-import { useGamificationStore } from '@/store/gamificationStore'
-import { useLeadsStore } from '@/store/leadsStore'
-import { useVoiceSessionStore } from '@/store/voiceSessionStore'
-
-import { Lead, Persona, DetailedSessionScore, LeadCreate } from '@/types'
-import { getPersonas } from '@/features/personas/api'
-import { createTrainingSession, scoreSession } from '@/features/training/api'
-import { createLead, getLeadPracticeGrades, generatePersonaFromLead } from '@/features/leads/api'
+type StatusFilter = 'all' | 'completed' | 'pending' | 'failed'
 
 export default function LeadsPage() {
-  const { user, getToken } = useAuthStore()
-  const { summary, initialized, initialize } = useGamificationStore()
-  const {
-    leads,
-    selectedLead,
-    scoutingReport,
-    loadingReport,
-    reportError,
-    researchProgress,
-    fetchLeads,
-    selectLead,
-    runResearch,
-    closePanel,
-    importLeads,
-    loading: leadsLoading,
-    error: leadsError,
-    pagination,
-    setPage,
-  } = useLeadsStore()
-
-  const { connect, disconnect, endSession } = useVoiceSessionStore()
-
-  const [showScoutingPanel, setShowScoutingPanel] = useState(false)
+  const router = useRouter()
+  const { getToken } = useAuthStore()
   
-  // Practice grades state
-  const [practiceGrades, setPracticeGrades] = useState<any[]>([])
-  const [loadingPracticeGrades, setLoadingPracticeGrades] = useState(false)
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [loading, setLoading] = useState(true) 
+  const [error, setError] = useState<string | null>(null)
   
-  // Token state for scouting panel
-  const [currentToken, setCurrentToken] = useState<string>('')
-
-  // CSV modal
-  const [isCSVModalOpen, setIsCSVModalOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<StatusFilter>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [retryingLeadId, setRetryingLeadId] = useState<string | null>(null)
   
-  // Add Lead modal
-  const [isAddLeadModalOpen, setIsAddLeadModalOpen] = useState(false)
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-  // Call modals
-  const [isCallOptionsOpen, setIsCallOptionsOpen] = useState(false)
-  const [isReadyModalOpen, setIsReadyModalOpen] = useState(false)
-  const [isCallLoadingOpen, setIsCallLoadingOpen] = useState(false)
-  const [isGradingOpen, setIsGradingOpen] = useState(false)
-
-  // Call state
-  const [personas, setPersonas] = useState<Persona[]>([])
-  const [selectedPersona, setSelectedPersona] = useState<Persona | null>(null)
-  const [selectedDifficulty, setSelectedDifficulty] = useState('')
-  const [selectedGender, setSelectedGender] = useState('')
-  const [sessionId, setSessionId] = useState<string | null>(null)
-
-  const [gradingScores, setGradingScores] =
-    useState<DetailedSessionScore | null>(null)
-  const [gradingLoading, setGradingLoading] = useState(false)
-  const [gradingError, setGradingError] = useState<string | null>(null)
-
-  /* ---------------- INIT ---------------- */
+  // Prevent double-fetch in dev mode
+  const hasLoadedRef = useRef(false)
 
   useEffect(() => {
-    if (user && !initialized) {
-      // Initialize gamification but don't block UI if it fails
-      initialize().catch(err => {
-        console.warn('[LeadsPage] Gamification init failed, continuing anyway:', err)
-      })
-    }
-  }, [user, initialized, initialize])
+    if (hasLoadedRef.current) return
+    hasLoadedRef.current = true
+    loadLeads()
+  }, [])
 
+  // Smart polling - only refresh pending leads
   useEffect(() => {
-    const load = async () => {
+    const pendingLeads = leads.filter(lead => lead.enrichment_status === 'pending')
+    if (pendingLeads.length === 0) return
+    
+    const interval = setInterval(() => {
+      refreshPendingLeads(pendingLeads.map(l => l.id))
+    }, 5000)
+    
+    return () => clearInterval(interval)
+  }, [leads])
+
+  const loadLeads = async () => {
+    try {
+      setLoading(true)
       const token = await getToken()
-      if (token) {
-        console.log('[LeadsPage] Fetching leads with token:', token.substring(0, 20) + '...')
-        try {
-          await fetchLeads(token)
-          console.log('[LeadsPage] Leads fetched successfully')
-        } catch (err) {
-          console.error('[LeadsPage] Failed to fetch leads:', err)
-        }
-      } else {
-        console.error('[LeadsPage] No token available')
-      }
-    }
-    load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // Only run once on mount
-
-  useEffect(() => {
-    setShowScoutingPanel(!!selectedLead)
-  }, [selectedLead])
-
-  useEffect(() => {
-    const loadPersonas = async () => {
-      const token = await getToken()
-      if (!token) return
-      const data = await getPersonas({ token })
-      setPersonas(data)
-    }
-    loadPersonas()
-  }, [getToken])
-
-  // NEW: Fetch practice grades when lead is selected
-  useEffect(() => {
-    const loadPracticeGrades = async () => {
-      if (!selectedLead) {
-        setPracticeGrades([])
+      if (!token) {
+        setError('Not authenticated')
         return
       }
 
-      try {
-        setLoadingPracticeGrades(true)
-        const token = await getToken()
-        if (!token) return
-        
-        setCurrentToken(token) // Store token for scouting panel
-
-        console.log('[LeadsPage] Fetching practice grades for lead:', selectedLead.id)
-        const grades = await getLeadPracticeGrades(selectedLead.id, { token })
-        console.log('[LeadsPage] Practice grades fetched:', grades.length)
-        setPracticeGrades(grades || [])
-      } catch (err) {
-        console.error('[LeadsPage] Failed to fetch practice grades:', err)
-        setPracticeGrades([])
-      } finally {
-        setLoadingPracticeGrades(false)
-      }
-    }
-
-    loadPracticeGrades()
-  }, [selectedLead, getToken])
-
-  /* ---------------- HANDLERS ---------------- */
-
-  const handleClosePanel = useCallback(() => {
-    setShowScoutingPanel(false)
-    closePanel()
-  }, [closePanel])
-
-  const handlePageChange = useCallback(async (newPage: number) => {
-    setPage(newPage)
-    const token = await getToken()
-    if (token) {
-      await fetchLeads(token)
-    }
-  }, [setPage, getToken, fetchLeads])
-
-  const handleLeadClick = useCallback(
-    async (lead: Lead) => {
-      const token = await getToken()
-      if (token) await selectLead(lead, token)
-    },
-    [getToken, selectLead]
-  )
-
-  const handleResearch = useCallback(
-    async (lead: Lead) => {
-      const token = await getToken()
-      if (!token) return
-      await selectLead(lead, token)
-      await runResearch(lead.id, token)
-    },
-    [getToken, selectLead, runResearch]
-  )
-
-  const handleCall = useCallback(
-    async (lead: Lead) => {
-      const token = await getToken()
-      if (!token) return
-      await selectLead(lead, token)
-      setIsCallOptionsOpen(true)
-    },
-    [getToken, selectLead]
-  )
-
-  // NEW: Handle view report button click
-  const handleViewReport = useCallback(
-    async (lead: Lead) => {
-      const token = await getToken()
-      if (token) {
-        await selectLead(lead, token)
-        // Panel will open automatically via useEffect
-      }
-    },
-    [getToken, selectLead]
-  )
-
-  // NEW: Generate persona from lead
-  const handleGeneratePersona = async () => {
-    if (!selectedLead) return
-
-    try {
-      const token = await getToken()
-      if (!token) return
-
-      console.log('[LeadsPage] Generating persona for lead:', selectedLead.id)
-      const persona = await generatePersonaFromLead(selectedLead.id, {
-        token,
-        useScoutingReport: true,
-        llmProvider: 'openai'
+      console.log('📊 Loading leads...')
+      const startTime = performance.now()
+      
+      // Load 50 leads (good balance between speed and quantity)
+      const response = await fetch(`${apiUrl}/api/intelligence/leads?per_page=50`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
 
-      console.log('[LeadsPage] Persona generated:', persona.personality_type_16, persona.persona_cluster)
+      if (!response.ok) throw new Error('Failed to load leads')
+
+      const data = await response.json()
+      setLeads(data.leads || [])
       
-      // You could show a success message or update UI here
-      alert(`Generated ${persona.name} (${persona.personality_type_16} - ${persona.persona_cluster})`)
+      const loadTime = performance.now() - startTime
+      console.log(`✅ Loaded ${data.leads?.length || 0} leads in ${loadTime.toFixed(0)}ms`)
       
-      // Optionally refresh personas list
-      const updatedPersonas = await getPersonas({ token })
-      setPersonas(updatedPersonas)
-    } catch (err) {
-      console.error('[LeadsPage] Failed to generate persona:', err)
-      alert('Failed to generate persona. Please try again.')
-    }
-  }
-
-  /* ---------------- CSV IMPORT ---------------- */
-
-  const handleCSVImport = async (leadsData: LeadCreate[]) => {
-    const token = await getToken()
-    if (!token) return { created: 0, failed: leadsData.length }
-    return await importLeads(leadsData, token)
-  }
-
-  /* ---------------- ADD LEAD ---------------- */
-
-  const handleAddLead = async (leadData: LeadCreate) => {
-    const token = await getToken()
-    if (!token) throw new Error('No authentication token')
-
-    // Call API to add lead using existing createLead function
-    await createLead(leadData, { token })
-
-    // Refresh leads list
-    await fetchLeads(token)
-  }
-
-  /* ---------------- CALL FLOW ---------------- */
-
-  const handleStartCall = (difficulty: string, personalityType: string) => {
-    setSelectedDifficulty(difficulty)
-    setSelectedGender(personalityType) // Now stores personality type instead of gender
-    setIsCallOptionsOpen(false)
-
-    // Find persona by personality type
-    const persona = personas.find(p => 
-      p.personality_type_16 === personalityType
-    ) || personas[0]
-
-    setSelectedPersona(persona)
-    setIsReadyModalOpen(true)
-  }
-
-  const handleStartRecording = async () => {
-    if (!user || !selectedPersona || !selectedLead) return
-    const token = await getToken()
-    if (!token) return
-
-    setIsReadyModalOpen(false)
-    setIsCallLoadingOpen(true)
-
-    const session = await createTrainingSession(
-      {
-        user_id: user.id,
-        persona_id: selectedPersona.id,
-        session_type: 'voice',
-        lead_id: selectedLead.id,
-      },
-      { token }
-    )
-
-    setSessionId(session.id)
-    connect(session.id, token)
-  }
-
-  const handleEndCall = async () => {
-    disconnect()
-    setIsCallLoadingOpen(false)
-    setIsGradingOpen(true)
-    setGradingLoading(true)
-
-    if (!sessionId) return
-
-    const token = await getToken()
-    if (!token) return
-
-    try {
-      const scores = await scoreSession(sessionId, { token })
-      setGradingScores(scores)
-      setGradingLoading(false)
     } catch (err: any) {
-      setGradingError(err.message || 'Failed to analyze call')
-      setGradingLoading(false)
+      console.error('Error loading leads:', err)
+      setError(err.message || 'Failed to load leads')
+    } finally {
+      setLoading(false)
     }
   }
 
-  /* ---------------- RENDER ---------------- */
+  const refreshPendingLeads = async (leadIds: string[]) => {
+    try {
+      const token = await getToken()
+      if (!token) return
+
+      // Batch fetch only pending leads
+      const promises = leadIds.map(id =>
+        fetch(`${apiUrl}/api/intelligence/leads/${id}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).then(r => r.ok ? r.json() : null)
+      )
+
+      const updatedLeads = await Promise.all(promises)
+      
+      setLeads(prev => prev.map(lead => {
+        const updated = updatedLeads.find((u: any) => u?.id === lead.id)
+        return updated || lead
+      }))
+    } catch (err) {
+      console.error('Error refreshing pending leads:', err)
+    }
+  }
+
+  const handleStartTraining = (leadId: string) => {
+    router.push(`/training/preparation?leadId=${leadId}&mode=lead`)
+  }
+
+  const handleRetryResearch = async (leadId: string) => {
+    try {
+      setRetryingLeadId(leadId)
+      const token = await getToken()
+      if (!token) throw new Error('Not authenticated')
+      
+      await fetch(`${apiUrl}/api/intelligence/leads/${leadId}/research`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ tier: 'standard', force_refresh: true })
+      })
+      
+      // Optimistically update to pending
+      setLeads(prev => prev.map(lead => 
+        lead.id === leadId 
+          ? { ...lead, enrichment_status: 'pending' as const }
+          : lead
+      ))
+    } catch (err: any) {
+      alert(err.message || 'Failed to retry research')
+    } finally {
+      setRetryingLeadId(null)
+    }
+  }
+
+  const handleDeleteLead = async (leadId: string) => {
+    if (!confirm('Are you sure you want to delete this lead?')) return
+    
+    try {
+      const token = await getToken()
+      if (!token) throw new Error('Not authenticated')
+      
+      await fetch(`${apiUrl}/api/intelligence/leads/${leadId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      
+      // Optimistically remove from UI
+      setLeads(prev => prev.filter(l => l.id !== leadId))
+      setOpenMenuId(null)
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete lead')
+    }
+  }
+
+  // Client-side filtering (instant!)
+  const filteredLeads = leads.filter(lead => {
+    const matchesStatus = activeTab === 'all' || lead.enrichment_status === activeTab
+    const matchesSearch = !searchQuery ||
+      lead.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lead.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lead.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lead.email?.toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesStatus && matchesSearch
+  })
+
+  const counts = {
+    all: leads.length,
+    completed: leads.filter(l => l.enrichment_status === 'completed').length,
+    pending: leads.filter(l => l.enrichment_status === 'pending').length,
+    failed: leads.filter(l => l.enrichment_status === 'failed').length,
+  }
+
+  const getStatusBadge = (status?: string) => {
+    switch (status) {
+      case 'completed':
+        return (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-300 flex items-center gap-1 w-fit">
+            <CheckCircle2 className="w-3 h-3" />
+            READY
+          </span>
+        )
+      case 'pending':
+        return (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700 border border-orange-300 flex items-center gap-1 w-fit">
+            <RefreshCw className="w-3 h-3 animate-spin" />
+            PENDING
+          </span>
+        )
+      case 'failed':
+        return (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-300 flex items-center gap-1 w-fit">
+            <AlertCircle className="w-3 h-3" />
+            FAILED
+          </span>
+        )
+      default:
+        return (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-300 flex items-center gap-1 w-fit">
+            <Clock className="w-3 h-3" />
+            NEW
+          </span>
+        )
+    }
+  }
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-4 flex flex-col h-full gap-4">
+        <div className="bg-[#F6F0FF] p-8 overflow-auto min-h-screen">
+          <div className="max-w-7xl mx-auto">
+            
+            {/* Header - Renders INSTANTLY */}
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h1 className="text-3xl font-bold text-[#8B5CF6] uppercase">SELECT LEAD TO TRAIN</h1>
+                  <p className="text-gray-600 mt-1">Choose a lead to start your training session</p>
+                </div>
+                <button
+                  onClick={() => router.push('/leads/import')}
+                  className="px-6 py-3 rounded-full font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  UPLOAD NEW LEADS
+                </button>
+              </div>
 
-          {/* HEADER */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">Leads & Training</h1>
-              <p className="text-sm text-muted-foreground">
-                Practice with AI personas at different difficulty levels
-              </p>
+              {/* Status Tabs */}
+              <div className="flex gap-2">
+                {(['all', 'completed', 'pending', 'failed'] as StatusFilter[]).map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setActiveTab(status)}
+                    className={`px-6 py-2 rounded-full font-bold text-sm transition-all ${
+                      activeTab === status
+                        ? 'bg-white text-[#8B5CF6] border-2 border-[#8B5CF6] shadow-md'
+                        : 'bg-white/50 text-gray-600 border-2 border-transparent hover:bg-white'
+                    }`}
+                  >
+                    {status.toUpperCase()} ({loading ? '...' : counts[status]})
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex gap-3">
-              <StatCard label="Total Practice Sessions" value={summary?.total_sessions?.toString() ?? '0'} />
-              <StatCard label="Avg Score" value={summary?.average_score ? `${Math.round(summary.average_score)}/100` : '0/100'} />
-              <StatCard label="Rank" value={summary?.rank ? `#${summary.rank}` : '-'} />
-              <StatCard
-                label="Day Streak"
-                value={summary?.streak_current ? `${summary.streak_current} days` : '0 days'}
-                icon={<Flame className="w-4 h-4 text-rose-500" />}
+            {/* Search Bar */}
+            <div className="mb-6 relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Input
+                placeholder="Search leads by name, company, role, or email..."
+                className="pl-12 bg-white border-2 border-gray-200 h-12 rounded-xl focus-visible:ring-[#8B5CF6] focus-visible:border-[#8B5CF6]"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-          </div>
 
-          {/* MAIN CARD */}
-          <Card className="flex flex-1 overflow-hidden">
-            
-            {/* LEFT SIDE */}
-            <div className="flex flex-col flex-1 min-w-0">
-
-              {/* SEARCH BAR */}
-              <div className="p-4 border-b flex-shrink-0">
-                <div className="flex gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
-                    <Input placeholder="Search..." className="pl-10" />
-                  </div>
-                  <Button variant="ghost" size="icon">
-                    <Filter />
-                  </Button>
-                </div>
+            {/* Content Area - Shows skeletons while loading */}
+            {error ? (
+              <div className="bg-white rounded-2xl p-12 text-center border-2 border-red-200">
+                <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-red-600 mb-2">Error Loading Leads</h3>
+                <p className="text-red-500 mb-6">{error}</p>
+                <Button onClick={loadLeads} className="bg-[#8B5CF6] hover:bg-[#7C3AED]">
+                  Retry
+                </Button>
               </div>
-
-              {/* TABLE AREA - SCROLLABLE */}
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                {leadsLoading ? (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="text-center">
-                      <div className="w-12 h-12 border-4 border-rose-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                      <p className="text-neutral-600">Loading leads...</p>
-                    </div>
-                  </div>
-                ) : leadsError ? (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="text-center">
-                      <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span className="text-red-500 text-2xl">!</span>
-                      </div>
-                      <p className="text-neutral-900 font-semibold mb-2">Failed to load leads</p>
-                      <p className="text-neutral-600 text-sm mb-4">{leadsError}</p>
-                      <Button onClick={async () => {
-                        const token = await getToken()
-                        if (token) fetchLeads(token)
-                      }}>
-                        Try Again
-                      </Button>
-                    </div>
-                  </div>
-                ) : leads.length === 0 ? (
-                  <EmptyLeadsState
-                    onImportCSV={() => setIsCSVModalOpen(true)}
-                    onAddLead={() => setIsAddLeadModalOpen(true)}
-                    onConnectCRM={() => {}}
-                  />
-                ) : (
-                  <>
-                    <LeadsTable
-                      onLeadClick={handleLeadClick}
-                      onResearch={handleResearch}
-                      onCall={handleCall}
-                      onViewReport={handleViewReport}
-                    />
-                    
-                    {/* Pagination */}
-                    {pagination.total > pagination.perPage && (
-                      <Pagination
-                        currentPage={pagination.page}
-                        totalPages={Math.ceil(pagination.total / pagination.perPage)}
-                        totalItems={pagination.total}
-                        itemsPerPage={pagination.perPage}
-                        onPageChange={handlePageChange}
-                      />
-                    )}
-                  </>
+            ) : loading ? (
+              // Skeleton Grid
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <LeadCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : filteredLeads.length === 0 ? (
+              // Empty State
+              <div className="bg-white rounded-2xl p-12 text-center border-2 border-gray-200">
+                <User className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-gray-400 mb-2">No leads found</h3>
+                <p className="text-gray-500 mb-6">
+                  {searchQuery ? 'Try adjusting your search' : 'Upload some leads to get started'}
+                </p>
+                {!searchQuery && (
+                  <button
+                    onClick={() => router.push('/leads/import')}
+                    className="px-6 py-3 rounded-full font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] transition-all shadow-lg"
+                  >
+                    UPLOAD NEW LEADS
+                  </button>
                 )}
               </div>
+            ) : (
+              // Lead Cards Grid
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredLeads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    className={`bg-white rounded-2xl p-6 border-2 transition-all hover:shadow-lg relative ${
+                      lead.enrichment_status === 'completed'
+                        ? 'border-green-200 hover:border-green-300'
+                        : lead.enrichment_status === 'pending'
+                        ? 'border-orange-200 hover:border-orange-300'
+                        : lead.enrichment_status === 'failed'
+                        ? 'border-red-200 hover:border-red-300'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    {/* Three-dot menu */}
+                    <div className="absolute top-4 right-4">
+                      <button
+                        onClick={() => setOpenMenuId(openMenuId === lead.id ? null : lead.id)}
+                        className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+                      >
+                        <MoreVertical className="w-5 h-5 text-gray-400" />
+                      </button>
+                      
+                      {openMenuId === lead.id && (
+                        <div className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+                          <button
+                            onClick={() => handleDeleteLead(lead.id)}
+                            className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
-              {/* FOOTER BUTTONS - ONLY SHOW WHEN LEADS EXIST */}
-              {leads.length > 0 && (
-                <div className="p-4 border-t flex-shrink-0 flex justify-end gap-3 bg-white">
-                  <Button variant="outline" onClick={() => setIsCSVModalOpen(true)}>
-                    <Upload className="w-4 h-4 mr-2" />
-                    Import CSV
-                  </Button>
-                  <Button variant="outline" onClick={() => setIsAddLeadModalOpen(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add
-                  </Button>
-                  <Button className="bg-neutral-900 text-white">
-                    <Plug2 className="w-4 h-4 mr-2" />
-                    Connect CRM
-                  </Button>
-                </div>
-              )}
-            </div>
+                    {/* Status Badge */}
+                    <div className="mb-4">
+                      {getStatusBadge(lead.enrichment_status)}
+                    </div>
 
-            {/* RIGHT SIDE - SCOUTING PANEL */}
-            {showScoutingPanel && selectedLead && (
-              <div className="w-[420px] border-l flex-shrink-0">
-                <ScoutingReportPanel
-                  lead={selectedLead}
-                  report={scoutingReport}
-                  loading={loadingReport}
-                  error={reportError}
-                  isCallActive={isCallLoadingOpen}
-                  researchProgress={researchProgress}
-                  practiceGrades={practiceGrades}
-                  token={currentToken}
-                  onClose={handleClosePanel}
-                  onStartResearch={() => handleResearch(selectedLead)}
-                  onStartCall={() => setIsCallOptionsOpen(true)}
-                />
+                    {/* Lead Info */}
+                    <div className="mb-4">
+                      <h3 className="font-bold text-lg text-gray-900 mb-1">{lead.full_name}</h3>
+                      {lead.job_title && (
+                        <p className="text-sm text-gray-600 mb-2">{lead.job_title}</p>
+                      )}
+                      
+                      <div className="space-y-2 text-xs text-gray-600">
+                        {lead.company_name && (
+                          <div className="flex items-center gap-2">
+                            <Building2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <span className="truncate">{lead.company_name}</span>
+                          </div>
+                        )}
+                        {lead.email && (
+                          <div className="flex items-center gap-2">
+                            <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <span className="truncate">{lead.email}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="mt-4">
+                      {lead.enrichment_status === 'completed' && (
+                        <button
+                          onClick={() => handleStartTraining(lead.id)}
+                          className="w-full px-4 py-2 rounded-full font-bold text-sm text-white bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] transition-all shadow-md hover:shadow-lg"
+                        >
+                          START TRAINING
+                        </button>
+                      )}
+                      {lead.enrichment_status === 'pending' && (
+                        <button
+                          disabled
+                          className="w-full px-4 py-2 rounded-full font-bold text-sm text-gray-400 bg-gray-100 cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          PROCESSING...
+                        </button>
+                      )}
+                      {lead.enrichment_status === 'failed' && (
+                        <button
+                          onClick={() => handleRetryResearch(lead.id)}
+                          disabled={retryingLeadId === lead.id}
+                          className="w-full px-4 py-2 rounded-full font-bold text-sm text-white bg-red-500 hover:bg-red-600 transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md"
+                        >
+                          {retryingLeadId === lead.id ? (
+                            <>
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                              RETRYING...
+                            </>
+                          ) : (
+                            'RETRY RESEARCHING'
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
-          </Card>
+          </div>
         </div>
-
-        {/* MODALS */}
-        <CSVImportModal
-          isOpen={isCSVModalOpen}
-          onClose={() => setIsCSVModalOpen(false)}
-          onImport={handleCSVImport}
-        />
-
-        <AddLeadModal
-          isOpen={isAddLeadModalOpen}
-          onClose={() => setIsAddLeadModalOpen(false)}
-          onSuccess={handleAddLead}
-        />
-
-        <SelectCallOptionsModal
-          isOpen={isCallOptionsOpen}
-          onClose={() => setIsCallOptionsOpen(false)}
-          onStartCall={handleStartCall}
-        />
-
-        <ReadyToPracticeModal
-          isOpen={isReadyModalOpen}
-          leadName={selectedLead?.full_name || ''}
-          leadRole={selectedLead?.job_title || ''}
-          leadCompany={selectedLead?.company_name || ''}
-          onClose={() => setIsReadyModalOpen(false)}
-          onStartRecording={handleStartRecording}
-        />
-
-        <CallLoadingModal
-          isOpen={isCallLoadingOpen}
-          leadName={selectedLead?.full_name || ''}
-          leadRole={selectedLead?.job_title || ''}
-          leadCompany={selectedLead?.company_name || ''}
-          onClose={handleEndCall}
-        />
-
-        <GradingResultsModal
-          isOpen={isGradingOpen}
-          isLoading={gradingLoading}
-          error={gradingError}
-          scores={gradingScores}
-          personaName={selectedPersona?.name || ''}
-          leadName={selectedLead?.full_name || ''}
-          onClose={() => setIsGradingOpen(false)}
-          onRetry={() => {}}
-        />
       </AppShell>
     </ProtectedRoute>
-  )
-}
-
-/* ---------------- STAT CARD ---------------- */
-
-function StatCard({
-  label,
-  value,
-  icon,
-}: {
-  label: string
-  value: string
-  icon?: React.ReactNode
-}) {
-  return (
-    <div className="rounded-lg border bg-white px-4 py-2 min-w-[140px]">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        {icon}
-        {label}
-      </div>
-      <div className="font-bold text-base">{value}</div>
-    </div>
   )
 }

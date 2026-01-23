@@ -1,15 +1,15 @@
 'use client'
 
 /**
- * CallLoadingModal Component
- * 
- * Modal showing "Listening..." state with waveform animation and audio recording
- * Matches wireframe Image 3
+ * CallLoadingModal - FIXED VERSION
+ * - Proper microphone cleanup on close
+ * - Async handleClose with delays for cleanup
+ * - Enhanced logging for debugging
  */
 
-import { useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Mic, X } from 'lucide-react'
+import { Mic, Phone, X } from 'lucide-react'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAudioRecorder } from '@/lib/audio/useAudioRecorder'
 import { useAudioPlayback } from '@/lib/audio/useAudioPlayback'
@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 
 interface CallLoadingModalProps {
   isOpen: boolean
+  sessionId: string
+  token: string
   leadName: string
   leadRole: string
   leadCompany: string
@@ -25,30 +27,92 @@ interface CallLoadingModalProps {
 
 export function CallLoadingModal({
   isOpen,
+  sessionId,
+  token,
   leadName,
   leadRole,
   leadCompany,
   onClose,
 }: CallLoadingModalProps) {
+  const [callDuration, setCallDuration] = useState(0)
+  const [isMuted, setIsMuted] = useState(false)
+
   const {
     isConnected,
     isAISpeaking,
+    connect,
+    disconnect,
     sendAudio,
   } = useVoiceSessionStore()
 
   const initials = leadName
     .split(' ')
-    .map(n => n[0])
+    .filter(Boolean)
+    .map((n) => n[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
 
-  // Audio recording callback
-  const handleAudioData = useCallback((base64Audio: string) => {
-    if (isConnected) {
-      sendAudio(base64Audio)
+  // 1. Connect WS when modal opens
+  useEffect(() => {
+    if (!isOpen) return
+
+    console.log('🔌 [CallModal] Modal opened. Initializing connection...')
+
+    if (sessionId && token) {
+      console.log('🔗 [CallModal] Connecting to WebSocket with Session ID:', sessionId)
+      connect(sessionId, token)
+    } else {
+      console.error('❌ [CallModal] Missing Session ID or Token!')
     }
-  }, [isConnected, sendAudio])
+
+    return () => {
+      console.log('🔌 [CallModal] Modal closing. Disconnecting...')
+      if (isRecording) {
+        console.log('🛑 [CallModal] Stopping recording on modal close')
+        stopRecording()
+      }
+      disconnect()
+    }
+  }, [isOpen, sessionId, token, connect, disconnect])
+
+  // Call timer
+  useEffect(() => {
+    if (!isOpen) {
+      setCallDuration(0)
+      return
+    }
+
+    const timer = setInterval(() => {
+      setCallDuration((prev) => prev + 1)
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [isOpen])
+
+  // Format time as MM:SS
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+
+  // 2. Audio recording callback
+  const handleAudioData = useCallback(
+    (base64Audio: string) => {
+      // Log every ~5 seconds to avoid spamming
+      if (Math.random() < 0.05) { 
+          console.log(`🎤 [CallModal] Audio chunk captured (${base64Audio.length} bytes)`) 
+      }
+
+      if (!isMuted && isConnected) {
+        sendAudio(base64Audio)
+      } else if (isMuted) {
+        console.log('🔇 [CallModal] Audio ignored (Muted)')
+      }
+    },
+    [isMuted, isConnected, sendAudio]
+  )
 
   // Audio hooks
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
@@ -64,45 +128,73 @@ export function CallLoadingModal({
   // Listen for AI audio events
   useEffect(() => {
     const handleAIAudio = (event: CustomEvent) => {
+      console.log('🤖 [CallModal] Received AI Audio chunk')
       queueAudio(event.detail.data)
     }
 
     window.addEventListener('ai-audio', handleAIAudio as EventListener)
-    return () => {
-      window.removeEventListener('ai-audio', handleAIAudio as EventListener)
-    }
+    return () => window.removeEventListener('ai-audio', handleAIAudio as EventListener)
   }, [queueAudio])
 
-  // Start recording when connected
+  // 3. Start recording when connected
   useEffect(() => {
-    if (isConnected && !isRecording && isOpen) {
-      console.log('Starting audio recording...')
+    if (isOpen && isConnected && !isRecording) {
+      console.log('✅ [CallModal] WebSocket Connected! Starting Microphone...')
       startRecording()
     }
-  }, [isConnected, isRecording, isOpen, startRecording])
+  }, [isOpen, isConnected, isRecording, startRecording])
 
-  // Stop recording when modal closes
+  // Stop recording when disconnected or modal closed
   useEffect(() => {
-    if (!isOpen && isRecording) {
-      console.log('Stopping audio recording...')
+    if ((!isOpen || !isConnected) && isRecording) {
+      console.log('🛑 [CallModal] Connection lost or closed. Stopping Microphone.')
       stopRecording()
     }
-  }, [isOpen, isRecording, stopRecording])
+  }, [isOpen, isConnected, isRecording, stopRecording])
 
-  // Cleanup on unmount
+  // Cleanup on unmount (CRITICAL)
   useEffect(() => {
     return () => {
+      console.log('🧹 [CallModal] Component unmounting - final cleanup')
       if (isRecording) {
+        console.log('🛑 [CallModal] Force stopping microphone on unmount')
         stopRecording()
       }
+      disconnect()
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const handleClose = () => {
+  // FIXED: Async handleClose with proper cleanup delays
+  const handleClose = async () => {
+    console.log('👋 [CallModal] User clicked Hang Up')
+    
+    // 1. Stop recording IMMEDIATELY
     if (isRecording) {
+      console.log('🛑 [CallModal] Stopping microphone')
       stopRecording()
     }
+    
+    // 2. Wait for recording to fully stop (critical!)
+    await new Promise(resolve => setTimeout(resolve, 200))
+    console.log('⏱️ [CallModal] Waited 200ms for recording cleanup')
+    
+    // 3. Disconnect WebSocket
+    console.log('🔌 [CallModal] Disconnecting WebSocket')
+    disconnect()
+    
+    // 4. Wait for WebSocket cleanup
+    await new Promise(resolve => setTimeout(resolve, 100))
+    console.log('⏱️ [CallModal] Waited 100ms for WebSocket cleanup')
+    
+    // 5. Call parent's onClose
+    console.log('✅ [CallModal] Cleanup complete, calling onClose()')
     onClose()
+  }
+
+  const toggleMute = () => {
+    console.log(isMuted ? '🎙️ [CallModal] Unmuting' : '🔇 [CallModal] Muting')
+    setIsMuted((v) => !v)
   }
 
   if (!isOpen) return null
@@ -110,51 +202,55 @@ export function CallLoadingModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+      <div className="relative bg-white rounded-[24px] shadow-2xl w-full max-w-lg mx-4 p-10">
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-4 right-4 p-1 hover:bg-neutral-100 rounded transition-colors"
+          className="absolute top-6 right-6 p-2 hover:bg-gray-100 rounded-full transition-colors"
         >
-          <X className="w-5 h-5 text-neutral-600" />
+          <X className="w-5 h-5 text-gray-400" />
         </button>
 
-        {/* Lead Info */}
-        <div className="flex items-center gap-3 mb-8">
-          <Avatar className="w-12 h-12 bg-neutral-600">
-            <AvatarFallback className="bg-neutral-600 text-white font-semibold">
+        {/* Customer Info */}
+        <div className="flex items-center gap-4 mb-8">
+          <Avatar className="w-16 h-16 bg-gray-300">
+            <AvatarFallback className="bg-gray-300 text-gray-600 font-semibold text-lg">
               {initials}
             </AvatarFallback>
           </Avatar>
           <div>
-            <h3 className="font-semibold text-neutral-900">{leadName}</h3>
-            <p className="text-sm text-neutral-600">
+            <h2 className="text-2xl font-bold text-gray-900">{leadName}</h2>
+            <p className="text-sm text-gray-600">
               {leadRole} at {leadCompany}
             </p>
           </div>
         </div>
 
-        {/* Listening Text */}
+        {/* Call Status */}
         <div className="text-center mb-6">
-          <h2 className="text-xl font-semibold text-neutral-900">
-            {isAISpeaking ? 'AI Speaking...' : 'Listening...'}
-          </h2>
-          {isRecording && (
-            <p className="text-sm text-neutral-500 mt-1">Recording audio...</p>
-          )}
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <div className={cn("w-2 h-2 rounded-full animate-pulse", isConnected ? "bg-green-500" : "bg-yellow-500")} />
+            <p className="text-sm text-gray-600">
+              {isConnected ? 'Call in progress' : 'Connecting...'}
+            </p>
+          </div>
+
+          <p className="text-5xl font-bold text-gray-900 tracking-tight">
+            {formatTime(callDuration)}
+          </p>
         </div>
 
         {/* Waveform Animation */}
-        <div className="flex items-center justify-center gap-1 h-24 mb-6">
-          {Array.from({ length: 50 }).map((_, i) => (
+        <div className="flex items-center justify-center gap-1 h-24 mb-8">
+          {Array.from({ length: 40 }).map((_, i) => (
             <div
               key={i}
               className={cn(
-                "w-1 rounded-full animate-wave",
-                isAISpeaking ? "bg-green-500" : "bg-[#a07b83]"
+                'w-1.5 rounded-full animate-wave',
+                isAISpeaking ? 'bg-green-500' : 'bg-[#8B5CF6]'
               )}
               style={{
                 animationDelay: `${i * 0.05}s`,
@@ -164,35 +260,42 @@ export function CallLoadingModal({
           ))}
         </div>
 
-        {/* Microphone Button */}
-        <div className="flex flex-col items-center mb-4">
-          <button 
-            onClick={handleClose}
-            className="w-20 h-20 rounded-full bg-[#a07b83] hover:bg-[#a07b83] transition-colors flex items-center justify-center cursor-pointer"
+        {/* Action Buttons */}
+        <div className="flex items-center justify-center gap-6 mb-6">
+          {/* Mute/Unmute Button */}
+          <button
+            onClick={toggleMute}
+            className={cn(
+              'w-16 h-16 rounded-full flex items-center justify-center transition-colors',
+              isMuted
+                ? 'bg-gray-200 hover:bg-gray-300'
+                : 'bg-white hover:bg-gray-50 border-2 border-gray-200'
+            )}
           >
-            <Mic className="w-10 h-10 text-white" />
+            <Mic className={cn('w-7 h-7', isMuted ? 'text-gray-400' : 'text-gray-600')} />
           </button>
-          <p className="text-xs text-neutral-500 mt-2">Click to end recording</p>
+
+          {/* End Call Button */}
+          <button
+            onClick={handleClose}
+            className="w-16 h-16 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] flex items-center justify-center transition-colors shadow-lg"
+          >
+            <Phone className="w-7 h-7 text-white" />
+          </button>
         </div>
 
-        {/* Playbook Toggle */}
-        <div className="flex items-center justify-center gap-2 text-sm text-neutral-600">
-          <span>PLAYBOOK</span>
-          <div className="relative inline-block w-10 h-6">
-            <input type="checkbox" className="sr-only peer" />
-            <div className="w-10 h-6 bg-neutral-300 rounded-full peer peer-checked:bg-[#a07b83] transition-colors" />
-            <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
-          </div>
-        </div>
+        <p className="text-center text-sm text-gray-500">
+          Speak naturally — AI is listening
+        </p>
 
-        {/* Add waveform animation styles */}
         <style jsx>{`
           @keyframes wave {
-            0%, 100% {
-              height: 12px;
+            0%,
+            100% {
+              height: 8px;
             }
             50% {
-              height: 48px;
+              height: 64px;
             }
           }
           .animate-wave {

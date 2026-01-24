@@ -55,7 +55,7 @@ const MOCK_AI_PRACTICE_SCENARIO: Scenario = {
     ],
   },
 };
-
+export const dynamic = 'force-dynamic'
 export default function TrainingPreparationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();

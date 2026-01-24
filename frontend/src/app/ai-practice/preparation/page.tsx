@@ -29,7 +29,7 @@ interface ScenarioData {
   };
   aiFindings: string;
 }
-
+export const dynamic = 'force-dynamic'
 export default function AIPracticePreparationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();

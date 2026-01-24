@@ -24,7 +24,7 @@ import {
   Loader2,
   Check,
 } from 'lucide-react';
-
+export const dynamic = 'force-dynamic'
 export default function AIPracticePage() {
   const router = useRouter();
   const { getToken } = useAuthStore();

@@ -282,6 +282,8 @@ export interface CRMConnection {
   last_sync_error?: string
   created_at: string
   updated_at: string
+  auto_sync_enabled?: boolean
+  sync_frequency?: string
 }
 
 export interface CRMConnectionListResponse {

@@ -64,12 +64,24 @@ export async function getConnections(options: RequestOptions): Promise<CRMConnec
 
 /**
  * Get OAuth URL for CRM provider
+ *  FIXED: Using correct endpoint /connections/{provider}/oauth/url
  */
 export async function getOAuthURL(
   provider: CRMProvider,
-  options: RequestOptions
-): Promise<CRMOAuthURLResponse> {
-  const response = await fetch(`${CRM_API_BASE}/connections/${provider}/oauth/url`, {
+  options: { token: string; redirectUri?: string }
+): Promise<{ url: string; state: string }> {
+  // FIXED: Use /connections/ instead of /providers/
+  const url = new URL(`${CRM_API_BASE}/connections/${provider}/oauth/url`)
+  
+  // Add redirect_uri as query parameter if provided
+  if (options.redirectUri) {
+    url.searchParams.append('redirect_uri', options.redirectUri)
+    console.log(' [CRM API] Adding redirect_uri:', options.redirectUri)
+  }
+
+  console.log(' [CRM API] Requesting OAuth URL:', url.toString())
+
+  const response = await fetch(url.toString(), {
     method: 'GET',
     headers: {
       'Authorization': `Bearer ${options.token}`,
@@ -78,11 +90,22 @@ export async function getOAuthURL(
   })
 
   if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.detail || 'Failed to get OAuth URL')
+    const error = await response.text()
+    console.error('[CRM API] OAuth URL request failed:', error)
+    throw new Error(`Failed to get OAuth URL: ${error}`)
   }
 
-  return response.json()
+  const data = await response.json()
+  
+  console.log(' [CRM API] OAuth URL received:', {
+    url: data.authorization_url || data.url,
+    state: data.state
+  })
+
+  return {
+    url: data.authorization_url || data.url,
+    state: data.state,
+  }
 }
 
 /**

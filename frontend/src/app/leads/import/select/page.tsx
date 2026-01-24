@@ -94,20 +94,19 @@ export default function SelectLeadsPage() {
         const token = await getToken()
         if (!token) return
 
-        console.log('📊 Polling for status update...')
+        
         await fetchLeads(token)
         
         // Get fresh leads from store
         const currentLeads = useLeadsStore.getState().leads
-        console.log('📦 Total leads in store:', currentLeads.length)
-        console.log('📧 Looking for emails:', importedEmails)
+        
 
         // Check if all imported leads are done (completed or failed)
         const matchedLeads = currentLeads.filter(bl => 
           bl.email && importedEmails.includes(bl.email)
         )
         
-        console.log('✅ Matched leads:', matchedLeads.length, matchedLeads.map(l => ({
+        console.log(' Matched leads:', matchedLeads.length, matchedLeads.map(l => ({
           id: l.id,
           email: l.email,
           status: l.enrichment_status
@@ -122,10 +121,10 @@ export default function SelectLeadsPage() {
           )
         })
 
-        console.log('🎯 All emails ready?', allEmailsReady)
+        
 
         if (allEmailsReady && matchedLeads.length > 0) {
-          console.log('✅ All leads processed!')
+          
           setPollingActive(false)
           
           // Wait a moment to show completion, then redirect
@@ -186,9 +185,9 @@ export default function SelectLeadsPage() {
         }
       })
 
-      console.log('🚀 Importing leads...')
+      
       const result = await importLeads(leadsToImport, token)
-      console.log('✅ Import result:', result)
+      
 
       // Save emails for tracking
       const emails = selectedLeads.map(l => l.email).filter(Boolean)
@@ -207,7 +206,7 @@ export default function SelectLeadsPage() {
         bl.email && emails.includes(bl.email)
       )
       
-      console.log('🔬 Starting research for', newlyCreatedLeads.length, 'leads')
+      
       
       // Trigger research for each lead
       const { runResearch } = useLeadsStore.getState()
@@ -232,7 +231,7 @@ export default function SelectLeadsPage() {
       sessionStorage.removeItem('csvFileName')
 
     } catch (err: any) {
-      console.error('❌ Import failed:', err)
+      console.error(' Import failed:', err)
       setImportError(err.message || 'Failed to import leads')
       setIsProcessing(false)
       setPollingActive(false)

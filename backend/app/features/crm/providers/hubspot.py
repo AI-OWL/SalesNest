@@ -2,6 +2,7 @@
 HubSpot CRM Provider
 
 OAuth 2.0 authentication with Contacts API v3.
+MODIFIED: Using requests library for OAuth token exchange (better network handling)
 """
 
 import logging
@@ -10,6 +11,7 @@ from typing import Any, AsyncGenerator, Dict, Optional
 from urllib.parse import urlencode
 
 import httpx
+import requests  
 
 from app.config import settings
 
@@ -99,6 +101,7 @@ class HubSpotProvider(CRMProvider):
     async def exchange_code(self, code: str, redirect_uri: str) -> CRMCredentials:
         """
         Exchange authorization code for OAuth tokens.
+         MODIFIED: Using requests library instead of httpx for better network handling
 
         Args:
             code: Authorization code from OAuth callback
@@ -110,8 +113,12 @@ class HubSpotProvider(CRMProvider):
         if not self.is_configured():
             raise CRMProviderError(self.name, "HubSpot OAuth not configured")
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
+        try:
+            logger.info("🔐 [HubSpot] Starting token exchange...")
+            logger.info(f"🔐 [HubSpot] Redirect URI: {redirect_uri}")
+            
+            # USE requests instead of httpx for better network handling
+            response = requests.post(
                 self.TOKEN_URL,
                 data={
                     "grant_type": "authorization_code",
@@ -120,10 +127,14 @@ class HubSpotProvider(CRMProvider):
                     "redirect_uri": redirect_uri,
                     "code": code,
                 },
+                timeout=90  # 90 second timeout
             )
+            
+            logger.info(f" [HubSpot] Response status: {response.status_code}")
 
             if response.status_code != 200:
-                logger.error(f"HubSpot token exchange failed: {response.text}")
+                error_text = response.text
+                logger.error(f" [HubSpot] Token exchange failed: {error_text}")
                 raise CRMAuthError(
                     self.name,
                     f"Token exchange failed: {response.status_code}",
@@ -131,16 +142,37 @@ class HubSpotProvider(CRMProvider):
                 )
 
             data = response.json()
+            logger.info("[HubSpot] Tokens received successfully")
 
             return CRMCredentials(
                 access_token=data["access_token"],
                 refresh_token=data["refresh_token"],
                 expires_at=datetime.utcnow() + timedelta(seconds=data["expires_in"]),
             )
+            
+        except requests.exceptions.Timeout:
+            logger.error("[HubSpot] Request timed out after 90 seconds")
+            raise CRMAuthError(
+                self.name,
+                "Connection to HubSpot timed out. Please check your network connection.",
+            )
+        except requests.exceptions.RequestException as e:
+            logger.error(f" [HubSpot] Network error: {str(e)}")
+            raise CRMAuthError(
+                self.name,
+                f"Network error during token exchange: {str(e)}",
+            )
+        except Exception as e:
+            logger.error(f" [HubSpot] Unexpected error: {str(e)}")
+            raise CRMAuthError(
+                self.name,
+                f"Token exchange failed: {str(e)}",
+            )
 
     async def refresh_tokens(self, credentials: CRMCredentials) -> CRMCredentials:
         """
         Refresh OAuth tokens if expired.
+         MODIFIED: Using requests library instead of httpx
 
         Args:
             credentials: Current credentials with refresh_token
@@ -154,8 +186,9 @@ class HubSpotProvider(CRMProvider):
         if not credentials.refresh_token:
             raise CRMAuthError(self.name, "No refresh token available")
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
+        try:
+            #  USE requests instead of httpx
+            response = requests.post(
                 self.TOKEN_URL,
                 data={
                     "grant_type": "refresh_token",
@@ -163,6 +196,7 @@ class HubSpotProvider(CRMProvider):
                     "client_secret": settings.HUBSPOT_CLIENT_SECRET,
                     "refresh_token": credentials.refresh_token,
                 },
+                timeout=90
             )
 
             if response.status_code != 200:
@@ -180,10 +214,16 @@ class HubSpotProvider(CRMProvider):
                 refresh_token=data.get("refresh_token", credentials.refresh_token),
                 expires_at=datetime.utcnow() + timedelta(seconds=data["expires_in"]),
             )
+            
+        except requests.exceptions.Timeout:
+            raise CRMAuthError(self.name, "Token refresh timed out")
+        except Exception as e:
+            raise CRMAuthError(self.name, f"Token refresh failed: {str(e)}")
 
     async def validate_credentials(self, credentials: CRMCredentials) -> bool:
         """
         Validate credentials by making a test API call.
+         MODIFIED: Using requests library instead of httpx
 
         Args:
             credentials: Credentials to validate
@@ -192,13 +232,14 @@ class HubSpotProvider(CRMProvider):
             True if credentials are valid
         """
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                response = await client.get(
-                    self.CONTACTS_URL,
-                    params={"limit": 1},
-                    headers={"Authorization": f"Bearer {credentials.access_token}"},
-                )
-                return response.status_code == 200
+            #  USE requests instead of httpx
+            response = requests.get(
+                self.CONTACTS_URL,
+                params={"limit": 1},
+                headers={"Authorization": f"Bearer {credentials.access_token}"},
+                timeout=60
+            )
+            return response.status_code == 200
         except Exception as e:
             logger.error(f"HubSpot credential validation failed: {e}")
             return False

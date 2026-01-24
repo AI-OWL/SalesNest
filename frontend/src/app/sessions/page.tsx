@@ -53,6 +53,7 @@ interface Lead {
   last_name?: string;
   company_name?: string;
   job_title?: string;
+  source?: string;
 }
 
 interface Session {
@@ -114,7 +115,7 @@ export default function SessionsPage() {
 
         const backendSessions: BackendSession[] = await response.json();
         
-        console.log('📊 Fetched sessions:', backendSessions.length);
+        
         
         // Get unique lead IDs
         const leadIds = [...new Set(backendSessions
@@ -124,7 +125,7 @@ export default function SessionsPage() {
         // Fetch lead details for sessions with leads
         const leadsMap = new Map<string, Lead>();
         if (leadIds.length > 0) {
-          console.log('📋 Fetching lead details for:', leadIds.length, 'unique leads');
+          
           try {
             const leadsResponses = await Promise.all(
               leadIds.map(async (id) => {
@@ -136,11 +137,11 @@ export default function SessionsPage() {
                     const lead = await response.json();
                     return lead;
                   } else {
-                    console.warn(`⚠️ Failed to fetch lead ${id}: ${response.status}`);
+                    console.warn(` Failed to fetch lead ${id}: ${response.status}`);
                     return null;
                   }
                 } catch (err) {
-                  console.error(`❌ Error fetching lead ${id}:`, err);
+                  console.error(` Error fetching lead ${id}:`, err);
                   return null;
                 }
               })
@@ -150,7 +151,7 @@ export default function SessionsPage() {
                 leadsMap.set(leadIds[idx], lead);
               }
             });
-            console.log('✅ Successfully loaded', leadsMap.size, 'leads');
+            
           } catch (err) {
             console.error('Error fetching lead details:', err);
           }
@@ -166,15 +167,16 @@ export default function SessionsPage() {
           return lead && lead.user_id && lead.user_id === user?.id;
         });
         
-        console.log(`📊 Filtered: ${filteredBackendSessions.length}/${backendSessions.length} sessions (yours only)`);
+        
         
         // Transform backend data to frontend format
         const transformed: Session[] = filteredBackendSessions.map((session, index) => {
           const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
           const score = session.overall_score || session.score || 0;
+          const isAiSession = !session.lead_id || (lead && lead.source === 'ai_practice');
           
           // Build title with proper fallbacks
-          let title = 'AI Training';
+          let title = isAiSession ? 'AI Training' : 'Unknown Lead';
           if (lead) {
             // Real lead found
             if (lead.full_name) {
@@ -202,9 +204,9 @@ export default function SessionsPage() {
             duration: formatDuration(session.duration_seconds || 0),
             date: formatDate(session.created_at || session.started_at),
             score: Math.round(score),
-            company: lead?.company_name || (session.lead_id ? 'TechCorp' : 'AI Practice'),
+            company: isAiSession ? 'AI Practice' : (lead?.company_name || 'Unknown Company'),
+            type: isAiSession ? 'AI' : 'Lead',
             xp: calculateXP(score),
-            type: session.lead_id ? 'Lead' : 'AI',
             transcript: '',
             feedback: session.feedback || session.strengths?.join('. ') || '',
             metrics: {

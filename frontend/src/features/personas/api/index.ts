@@ -91,7 +91,7 @@ export async function generatePersonaFromLead(
 
   const url = `${API_URL}/api/personas/from-lead/${leadId}?use_scouting_report=${useScoutingReport}&llm_provider=${llmProvider}`
   
-  console.log('🔵 Calling persona generation API:', url)
+  console.log(' Calling persona generation API:', url)
 
   const response = await fetch(url, {
     method: 'POST',
@@ -100,19 +100,19 @@ export async function generatePersonaFromLead(
     },
   })
   
-  console.log('🔵 Response status:', response.status, response.statusText)
+  console.log(' Response status:', response.status, response.statusText)
   
   if (!response.ok) {
     // Try to get detailed error
     let errorDetail = 'Failed to generate persona'
     try {
       const errorData = await response.json()
-      console.error('❌ Backend error response:', errorData)
+      console.error(' Backend error response:', errorData)
       errorDetail = errorData.detail || JSON.stringify(errorData)
     } catch (parseError) {
-      console.error('❌ Could not parse error response')
+      console.error(' Could not parse error response')
       const text = await response.text()
-      console.error('❌ Raw error text:', text)
+      console.error(' Raw error text:', text)
       errorDetail = text || 'Unknown error'
     }
     
@@ -120,6 +120,6 @@ export async function generatePersonaFromLead(
   }
   
   const data = await response.json()
-  console.log('✅ Persona generated successfully:', data.id)
+  console.log(' Persona generated successfully:', data.id)
   return data
 }

@@ -50,25 +50,25 @@ class TrainingEngine:
         if not session.persona_id:
             if session.lead_id:
                 # Case 1: "Train on Leads" mode - try to generate persona from lead
-                print(f"⚠️ No persona_id provided for session with lead {session.lead_id}")
-                print(f"ℹ️ Attempting to generate persona from lead...")
+                print(f" No persona_id provided for session with lead {session.lead_id}")
+                print(f" Attempting to generate persona from lead...")
                 
                 try:
                     persona = await self._generate_persona_from_lead(session.lead_id)
                     if persona and persona.id:
                         session.persona_id = persona.id
-                        print(f"✅ Successfully generated persona: {persona.id}")
+                        print(f" Successfully generated persona: {persona.id}")
                     else:
-                        print(f"⚠️ Persona generation returned None")
-                        print(f"ℹ️ Session will be created without persona")
+                        print(f" Persona generation returned None")
+                        print(f"ℹ Session will be created without persona")
                         
                 except Exception as e:
-                    print(f"❌ Persona generation failed: {e}")
-                    print(f"ℹ️ Session will be created without persona")
+                    print(f" Persona generation failed: {e}")
+                    print(f"ℹ Session will be created without persona")
                     # Continue without persona - that's OK now!
             else:
                 # Case 2: "AI Practice" mode - no lead, no persona needed
-                print(f"ℹ️ Creating session without persona or lead (AI Practice mode)")
+                print(f"ℹ Creating session without persona or lead (AI Practice mode)")
         
         # ═══════════════════════════════════════════════════════════
         # Validate persona if provided
@@ -79,15 +79,15 @@ class TrainingEngine:
 
             if not persona:
                 # Persona ID provided but doesn't exist - this is an error
-                print(f"❌ Persona {session.persona_id} not found in database")
+                print(f" Persona {session.persona_id} not found in database")
                 raise ValueError(f"Persona {session.persona_id} not found")
             else:
-                print(f"✅ Validated persona: {session.persona_id}")
+                print(f" Validated persona: {session.persona_id}")
 
         # ═══════════════════════════════════════════════════════════
         # Create session in database
         # ═══════════════════════════════════════════════════════════
-        print(f"📝 Creating session:")
+        print(f" Creating session:")
         print(f"   - user_id: {session.user_id}")
         print(f"   - persona_id: {session.persona_id or 'None'}")
         print(f"   - lead_id: {session.lead_id or 'None'}")
@@ -111,7 +111,7 @@ class TrainingEngine:
         try:
             from app.features.personas.service import PersonaGeneratorService
             
-            print(f"🤖 Generating persona from lead {lead_id}...")
+            print(f" Generating persona from lead {lead_id}...")
             
             # Initialize persona generator service
             persona_service = PersonaGeneratorService(token=self.token)
@@ -122,11 +122,11 @@ class TrainingEngine:
                 use_scouting_report=True
             )
             
-            print(f"✅ Persona generated successfully")
+            print(f" Persona generated successfully")
             return persona
             
         except Exception as e:
-            print(f"❌ Error generating persona from lead: {e}")
+            print(f" Error generating persona from lead: {e}")
             import traceback
             traceback.print_exc()
             return None
@@ -140,7 +140,7 @@ class TrainingEngine:
         session = await self.data.get_session_by_id(session_id)
         
         if session and not session.persona_id:
-            print(f"ℹ️ Session {session_id} has no persona - AI Practice or fallback mode")
+            print(f"Session {session_id} has no persona - AI Practice or fallback mode")
         
         return session
 
@@ -176,7 +176,7 @@ class TrainingEngine:
         # Get session from database
         session = await self.get_session(session_id)
         if not session:
-            print(f"❌ Session {session_id} not found")
+            print(f" Session {session_id} not found")
             return None
 
         # ═══════════════════════════════════════════════════════════
@@ -189,20 +189,20 @@ class TrainingEngine:
             # Try to load persona
             persona = await persona_engine.get_persona(session.persona_id)
             if persona:
-                print(f"✅ Using persona: {session.persona_id}")
+                print(f"Using persona: {session.persona_id}")
             else:
-                print(f"⚠️ Persona {session.persona_id} not found - will use fallback")
+                print(f" Persona {session.persona_id} not found - will use fallback")
         else:
-            print(f"ℹ️ Session has no persona - will use fallback")
+            print(f"Session has no persona - will use fallback")
         
         # If no persona, try to build one from lead data
         if not persona and session.lead_id:
-            print(f"ℹ️ Building fallback persona from lead {session.lead_id}")
+            print(f" Building fallback persona from lead {session.lead_id}")
             persona = await self._build_persona_from_lead(session.lead_id)
         
         # If still no persona, use generic defaults
         if not persona:
-            print(f"⚠️ No persona or lead data - using generic defaults")
+            print(f" No persona or lead data - using generic defaults")
             persona = self._build_generic_persona()
 
         # ═══════════════════════════════════════════════════════════
@@ -221,7 +221,7 @@ class TrainingEngine:
         # Store in active sessions
         self.active_sessions[session_id] = orchestrator
 
-        print(f"✅ Voice session started for {session_id}")
+        print(f" Voice session started for {session_id}")
         return orchestrator
 
     async def _build_persona_from_lead(self, lead_id: str) -> Optional[dict]:
@@ -244,7 +244,7 @@ class TrainingEngine:
             lead = await lead_engine.get_lead(lead_id)
             
             if not lead:
-                print(f"❌ Lead {lead_id} not found")
+                print(f" Lead {lead_id} not found")
                 return None
             
             # Try to get scouting report for additional context
@@ -252,7 +252,7 @@ class TrainingEngine:
             try:
                 scouting_report = await lead_engine.get_scouting_report(lead_id)
             except Exception as e:
-                print(f"⚠️ Could not load scouting report: {e}")
+                print(f" Could not load scouting report: {e}")
             
             # Build persona-like structure from lead data
             fallback_persona = {
@@ -276,11 +276,11 @@ class TrainingEngine:
                 ],
             }
             
-            print(f"✅ Built fallback persona from lead data")
+            print(f"Built fallback persona from lead data")
             return fallback_persona
             
         except Exception as e:
-            print(f"❌ Error building persona from lead: {e}")
+            print(f" Error building persona from lead: {e}")
             return None
 
     def _build_generic_persona(self) -> dict:

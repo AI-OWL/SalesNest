@@ -10,7 +10,7 @@ import {
   Settings,
   Bell,
   LogOut,
-  Layers, // Using Layers as a placeholder for the logo icon
+  Layers,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -33,7 +33,7 @@ export function Sidebar() {
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     user?.email?.split('@')[0] ||
-    'Catherine';
+    'Nandini Gadkol'; //
 
   return (
     <aside
@@ -46,26 +46,31 @@ export function Sidebar() {
         z-50
       "
     >
-      {/* ================= LOGO ================= */}
-      <div className="px-6 py-8 flex items-center gap-3">
-        {/* Placeholder for the specific logo icon in the image */}
-        <div className="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center">
-             <Layers className="w-5 h-5 text-violet-600" />
-        </div>
-        <span className="text-2xl font-bold text-violet-600 tracking-tight">
-          SalesNest
-        </span>
-      </div>
+      
+{/* Sidebar Header - Full Width & Low Padding */}
+<div className="flex justify-center items-center w-full pt-4 pb-0 select-none">
+  {/* - w-full: Allows the image to expand to the edges of the sidebar 
+    - max-w-[220px]: Prevents it from touching the actual side borders 
+    - h-auto: Keeps the height proportionate without adding extra vertical space
+  */}
+  <img 
+    src="/SalesNestlogo.svg" 
+    alt="SalesNest" 
+    className="w-full max-w-[220px] h-auto object-contain transition-transform duration-300 hover:scale-105"
+  />
+</div>
 
-      {/* ================= NAV ================= */}
+{/* Tightened Separator */}
+<div className="px-6 mt-2 mb-6">
+  <div className="h-[1px] w-full bg-purple-50" />
+</div>
+
+      {/* ================= MAIN NAV ================= */}
       <nav className="px-4 mt-4 space-y-2 flex-1">
         {navItems.map((item) => {
-          const isActive =
-            item.href === '/'
-              ? pathname === '/'
-              : item.href === '/training'
-              ? pathname === '/training'
-              : pathname.startsWith(item.href);
+          // Logic to ensure CRM Integrations stays active when in that sub-route
+          const isActive = pathname === item.href || 
+            (item.href !== '/' && pathname.startsWith(item.href));
 
           return (
             <button
@@ -74,7 +79,7 @@ export function Sidebar() {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-[#8B5CF6] text-white shadow-md shadow-violet-200' // The specific purple from your image
+                  ? 'bg-[#8B5CF6] text-white shadow-md shadow-violet-200'
                   : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               )}
             >
@@ -85,70 +90,76 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* ================= BOTTOM ================= */}
+      {/* ================= BOTTOM NAV ================= */}
       <div className="px-4 pb-8 space-y-2">
 
-        {/* Settings */}
+        {/* Setting - Highlighting logic included */}
         <button
-          onClick={() => router.push('/settings')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+          onClick={() => router.push('/setting')}
+          className={cn(
+            "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
+            pathname === '/setting' 
+              ? "bg-[#8B5CF6] text-white shadow-md shadow-violet-200" 
+              : "text-gray-600 hover:bg-gray-50"
+          )}
         >
-          <Settings className="w-5 h-5 text-gray-500" />
+          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-white" : "text-gray-500")} />
           Setting
         </button>
 
-        {/* Notifications */}
+        {/* Notifications - Highlighting logic included */}
         <button
           onClick={() => router.push('/notifications')}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+          className={cn(
+            "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
+            pathname === '/notifications' 
+              ? "bg-[#8B5CF6] text-white shadow-md shadow-violet-200" 
+              : "text-gray-600 hover:bg-gray-50"
+          )}
         >
-          <Bell className="w-5 h-5 text-gray-500" />
+          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-white" : "text-gray-500")} />
           Notifications
         </button>
 
         <div className="pt-4 mt-2">
-            {/* ================= USER ================= */}
+            {/* ================= USER PROFILE ================= */}
             <div className="flex items-center justify-between px-2">
-            <div className="flex items-center gap-3 min-w-0">
-                {user?.user_metadata?.avatar_url ? (
-                <Image
-                    src={user.user_metadata.avatar_url}
-                    alt={displayName}
-                    width={40}
-                    height={40}
-                    className="rounded-full border border-gray-100"
-                />
-                ) : (
-                <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center border border-gray-100">
-                     {/* Using the image from your screenshot style */}
-                    <img 
-                        src="https://api.dicebear.com/7.x/avataaars/svg?seed=Catherine" 
-                        alt="Avatar"
-                        className="w-8 h-8 rounded-full"
-                    />
-                </div>
-                )}
+              <div className="flex items-center gap-3 min-w-0">
+                  {user?.user_metadata?.avatar_url ? (
+                  <Image
+                      src={user.user_metadata.avatar_url}
+                      alt={displayName}
+                      width={40}
+                      height={40}
+                      className="rounded-full border border-gray-100"
+                  />
+                  ) : (
+                  <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center border border-gray-100 overflow-hidden">
+                      <img 
+                          src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nandini" 
+                          alt="Avatar"
+                          className="w-full h-full object-cover"
+                      />
+                  </div>
+                  )}
 
-                <div className="min-w-0 flex flex-col items-start">
-                <p className="text-sm font-bold text-gray-900 truncate">
-                    {displayName}
-                </p>
-                <p className="text-xs text-gray-400 font-medium">
-                    Sales
-                </p>
-                </div>
-            </div>
+                  <div className="min-w-0 flex flex-col items-start">
+                    <p className="text-sm font-bold text-gray-900 truncate">
+                        {displayName}
+                    </p>
+                    <p className="text-xs text-gray-400 font-medium">
+                        Sales
+                    </p>
+                  </div>
+              </div>
 
-            <button
-                onClick={signOut}
-                className="
-                text-gray-400 hover:text-gray-700
-                transition p-2
-                "
-                title="Logout"
-            >
-                <LogOut className="w-5 h-5" />
-            </button>
+              <button
+                  onClick={signOut}
+                  className="text-gray-400 hover:text-gray-700 transition p-2"
+                  title="Logout"
+              >
+                  <LogOut className="w-5 h-5" />
+              </button>
             </div>
         </div>
       </div>

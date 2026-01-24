@@ -60,10 +60,10 @@ export async function scoreSession(
       
       // Check for success
       if (result.data && !result.error) {
-        console.log(`[Scoring] ✅ Success after ${attempt} attempts (${(attempt * delayMs) / 1000}s)`);
+        console.log(`[Scoring]  Success after ${attempt} attempts (${(attempt * delayMs) / 1000}s)`);
         
         if (onProgress) {
-          onProgress(maxRetries, maxRetries, 'Completed! ✅');
+          onProgress(maxRetries, maxRetries, 'Completed! ');
         }
         
         return {
@@ -84,7 +84,7 @@ export async function scoreSession(
           await new Promise(resolve => setTimeout(resolve, delayMs));
           continue;
         } else {
-          console.warn(`[Scoring] ❌ Timeout after ${maxRetries} attempts`);
+          console.warn(`[Scoring]  Timeout after ${maxRetries} attempts`);
           return {
             success: false,
             error: 'Transcript processing is taking longer than expected. Please check results in a few minutes.',

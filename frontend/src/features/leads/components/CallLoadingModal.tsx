@@ -57,19 +57,19 @@ export function CallLoadingModal({
   useEffect(() => {
     if (!isOpen) return
 
-    console.log('🔌 [CallModal] Modal opened. Initializing connection...')
+    
 
     if (sessionId && token) {
-      console.log('🔗 [CallModal] Connecting to WebSocket with Session ID:', sessionId)
+      
       connect(sessionId, token)
     } else {
-      console.error('❌ [CallModal] Missing Session ID or Token!')
+      console.error(' [CallModal] Missing Session ID or Token!')
     }
 
     return () => {
-      console.log('🔌 [CallModal] Modal closing. Disconnecting...')
+     
       if (isRecording) {
-        console.log('🛑 [CallModal] Stopping recording on modal close')
+       
         stopRecording()
       }
       disconnect()
@@ -102,13 +102,13 @@ export function CallLoadingModal({
     (base64Audio: string) => {
       // Log every ~5 seconds to avoid spamming
       if (Math.random() < 0.05) { 
-          console.log(`🎤 [CallModal] Audio chunk captured (${base64Audio.length} bytes)`) 
+          console.log(` [CallModal] Audio chunk captured (${base64Audio.length} bytes)`) 
       }
 
       if (!isMuted && isConnected) {
         sendAudio(base64Audio)
       } else if (isMuted) {
-        console.log('🔇 [CallModal] Audio ignored (Muted)')
+        console.log(' [CallModal] Audio ignored (Muted)')
       }
     },
     [isMuted, isConnected, sendAudio]
@@ -128,7 +128,7 @@ export function CallLoadingModal({
   // Listen for AI audio events
   useEffect(() => {
     const handleAIAudio = (event: CustomEvent) => {
-      console.log('🤖 [CallModal] Received AI Audio chunk')
+     
       queueAudio(event.detail.data)
     }
 
@@ -139,7 +139,7 @@ export function CallLoadingModal({
   // 3. Start recording when connected
   useEffect(() => {
     if (isOpen && isConnected && !isRecording) {
-      console.log('✅ [CallModal] WebSocket Connected! Starting Microphone...')
+      
       startRecording()
     }
   }, [isOpen, isConnected, isRecording, startRecording])
@@ -147,7 +147,7 @@ export function CallLoadingModal({
   // Stop recording when disconnected or modal closed
   useEffect(() => {
     if ((!isOpen || !isConnected) && isRecording) {
-      console.log('🛑 [CallModal] Connection lost or closed. Stopping Microphone.')
+      
       stopRecording()
     }
   }, [isOpen, isConnected, isRecording, stopRecording])
@@ -155,9 +155,9 @@ export function CallLoadingModal({
   // Cleanup on unmount (CRITICAL)
   useEffect(() => {
     return () => {
-      console.log('🧹 [CallModal] Component unmounting - final cleanup')
+      
       if (isRecording) {
-        console.log('🛑 [CallModal] Force stopping microphone on unmount')
+        
         stopRecording()
       }
       disconnect()
@@ -167,28 +167,28 @@ export function CallLoadingModal({
 
   // FIXED: Async handleClose with proper cleanup delays
   const handleClose = async () => {
-    console.log('👋 [CallModal] User clicked Hang Up')
+    
     
     // 1. Stop recording IMMEDIATELY
     if (isRecording) {
-      console.log('🛑 [CallModal] Stopping microphone')
+      
       stopRecording()
     }
     
     // 2. Wait for recording to fully stop (critical!)
     await new Promise(resolve => setTimeout(resolve, 200))
-    console.log('⏱️ [CallModal] Waited 200ms for recording cleanup')
+    
     
     // 3. Disconnect WebSocket
-    console.log('🔌 [CallModal] Disconnecting WebSocket')
+
     disconnect()
     
     // 4. Wait for WebSocket cleanup
     await new Promise(resolve => setTimeout(resolve, 100))
-    console.log('⏱️ [CallModal] Waited 100ms for WebSocket cleanup')
+    console.log(' [CallModal] Waited 100ms for WebSocket cleanup')
     
     // 5. Call parent's onClose
-    console.log('✅ [CallModal] Cleanup complete, calling onClose()')
+    console.log(' [CallModal] Cleanup complete, calling onClose()')
     onClose()
   }
 

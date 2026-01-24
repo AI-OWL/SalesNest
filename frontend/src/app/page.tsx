@@ -48,7 +48,7 @@ export default function Home() {
   const router = useRouter();
   const { user, getToken } = useAuthStore();
   
-  // ✅ USE GAMIFICATION STORE - Instant data from cache!
+  //  USE GAMIFICATION STORE - Instant data from cache!
   const { summary } = useGamificationStore();
 
   const [recentSessions, setRecentSessions] = useState<Session[]>([]);
@@ -82,7 +82,6 @@ export default function Home() {
       const token = await getToken();
       if (!token) return;
 
-      console.log('📊 Loading secondary data in background...');
 
       // 1. Fetch Sessions
       const sessionsResponse = await fetch(`${apiUrl}/api/training/sessions?limit=3`, {
@@ -183,7 +182,6 @@ export default function Home() {
         .catch((err) => console.error('Error loading achievements:', err))
         .finally(() => setLoadingAchievements(false));
 
-      console.log('✅ Secondary data loading complete');
     } catch (err) {
       console.error('Error loading secondary data:', err);
       setLoadingSessions(false);
@@ -418,7 +416,7 @@ export default function Home() {
                   <h3 className="font-bold text-gray-800 uppercase">RECENT SESSIONS</h3>
                   <span
                     className="text-xs text-purple-600 font-bold cursor-pointer hover:underline"
-                    onClick={() => router.push('/history')}
+                    onClick={() => router.push('/sessions')}
                   >
                     View All
                   </span>

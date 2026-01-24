@@ -15,6 +15,7 @@ class TrainingSessionCreate(BaseModel):
     persona_id: Optional[str] = None  # ← FIXED: Made optional to handle persona generation failures
     lead_id: Optional[str] = None
     session_type: str = "voice"
+    
 
 
 class TrainingSessionResponse(BaseModel):

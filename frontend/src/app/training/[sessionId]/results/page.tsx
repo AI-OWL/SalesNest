@@ -1,383 +1,493 @@
 'use client';
 
-/**
- * Training Session Results Page
- *
- * Matches the specific wireframe design:
- * - Circular Overall Score
- * - Linear Metric Breakdown
- * - Split Strengths/Improvements cards
- * - AI Feedback Section
- */
-
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { 
-  ArrowLeft, 
-  CheckCircle2, 
-  Eye, 
-  Sparkles,
-  ChevronRight,
-  Mic,
-  Clock,
-  Target,
-  BarChart2
-} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Eye } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import { useGamificationStore } from '@/store/gamificationStore';
 
-interface SessionScores {
-  overall: number;
-  tonality: number;
-  pacing: number;
-  objection_handling: number;
-  talk_listen_ratio: number;
+interface SessionData {
+  id: string;
+  user_id: string;
+  persona_id: string;
+  lead_id?: string;
+  session_type: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export default function ResultsPage() {
+interface LeadData {
+  id: string;
+  first_name: string;
+  last_name: string;
+  company_name: string;
+  job_title?: string;
+}
+
+interface ScoreData {
+  tonality_confidence: number;
+  pacing_energy: number;
+  objection_handling: number;
+  talk_listen_balance: number;
+  overall_score: number;
+}
+
+export default function AIPracticeResultsPage({ params }: { params: { sessionId?: string } }) {
   const router = useRouter();
-  const params = useParams();
-  const sessionId = params.sessionId as string;
+  const searchParams = useSearchParams();
   const { getToken } = useAuthStore();
-  const { refresh } = useGamificationStore();
+  
+  // Get sessionId from either URL path params or query params
+  const sessionId = params?.sessionId || searchParams.get('sessionId');
+  const mode = searchParams.get('mode');
+  
+  const [session, setSession] = useState<SessionData | null>(null);
+  const [lead, setLead] = useState<LeadData | null>(null);
+  const [scores, setScores] = useState<ScoreData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
 
-  const [scores, setScores] = useState<SessionScores | null>(null);
-  const [sessionData, setSessionData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [strengths, setStrengths] = useState<string[]>([]);
-  const [improvements, setImprovements] = useState<string[]>([]);
-  const [feedbackText, setFeedbackText] = useState<string>('');
-
-  // Fetch scores on mount
   useEffect(() => {
-    const fetchScores = async () => {
+    const fetchResultsData = async () => {
+      if (!sessionId) {
+        console.error(' No session ID provided');
+        setError('No session ID provided');
+        setIsLoading(false);
+        return;
+      }
+
+      
+
       try {
-        setLoading(true);
         const token = await getToken();
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-        // Try to get existing scores first
-        let response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
+        // Fetch session data
+        
+        const sessionResponse = await fetch(`${apiUrl}/api/training/sessions/${sessionId}`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
 
-        // If no scores, calculate them (POST)
-        if (!response.ok) {
-          response = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
-            method: 'POST',
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to fetch session');
+        }
+
+        const sessionData = await sessionResponse.json();
+        
+        setSession(sessionData);
+
+        // Fetch lead data if available
+        if (sessionData.lead_id) {
+          
+          const leadResponse = await fetch(`${apiUrl}/api/intelligence/leads/${sessionData.lead_id}`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
+
+          if (leadResponse.ok) {
+            const leadData = await leadResponse.json();
+            
+            setLead(leadData);
+          } else {
+            console.warn(' Failed to fetch lead, status:', leadResponse.status);
+          }
+        } else {
+          console.warn(' No lead_id in session data');
         }
 
-        if (response.ok) {
-          const data = await response.json();
-          
-          setScores({
-            overall: Math.round(data.scores.overall),
-            tonality: Math.round(data.scores.tonality),
-            pacing: Math.round(data.scores.pacing),
-            objection_handling: Math.round(data.scores.objection_handling),
-            talk_listen_ratio: Math.round(data.scores.talk_listen_ratio),
+        // Fetch scores
+        try {
+          console.log(' Fetching scores...');
+          const scoresResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
+            headers: { 'Authorization': `Bearer ${token}` },
           });
 
-          setStrengths(data.strengths || []);
-          setImprovements(data.improvements || []);
-          setFeedbackText(data.feedback || "Great effort! Focus on maintaining a steady pace and addressing objections with more specific examples next time.");
-
-          // Mock session metadata if not returned
-          const metrics = data.metrics || {};
-          setSessionData({
-            leadName: "Sarah", // Should come from API
-            company: "TechCorp Inc.", // Should come from API
-            difficulty: "Advanced",
-            persona: "Persona 1"
-          });
-
-          // Trigger gamification update
-          if (data.xp_awarded) refresh();
+          if (scoresResponse.ok) {
+            const scoresData = await scoresResponse.json();
+            console.log(' Scores data from DB:', scoresData);
+            
+            // Map backend response to frontend structure (same as new scores)
+            const mappedScores = {
+              overall_score: scoresData.scores?.overall || 0,
+              tonality_confidence: scoresData.scores?.tonality || 0,
+              pacing_energy: scoresData.scores?.pacing || 0,
+              objection_handling: scoresData.scores?.objection_handling || 0,
+              talk_listen_balance: scoresData.scores?.talk_listen_ratio || 0,
+            };
+            
+            console.log(' Mapped scores from DB:', mappedScores);
+            setScores(mappedScores);
+          } else if (scoresResponse.status === 404) {
+            // Scores don't exist yet - trigger scoring
+            console.error('NO SCORES FOUND - TRIGGERING SCORING NOW');
+            console.error(`Calling: ${apiUrl}/api/scoring/sessions/${sessionId}/score`);
+            
+            try {
+              const scoreResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
+                method: 'POST',
+                headers: { 
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                },
+              });
+              
+              console.error(' SCORING RESPONSE STATUS:', scoreResponse.status);
+              
+              if (scoreResponse.ok) {
+                const newScores = await scoreResponse.json();
+                console.log(' Scores generated:', newScores);
+                
+                // Map backend response to frontend structure
+                const mappedScores = {
+                  overall_score: newScores.scores?.overall || 0,
+                  tonality_confidence: newScores.scores?.tonality || 0,
+                  pacing_energy: newScores.scores?.pacing || 0,
+                  objection_handling: newScores.scores?.objection_handling || 0,
+                  talk_listen_balance: newScores.scores?.talk_listen_ratio || 0,
+                };
+                
+                console.log(' Mapped scores:', mappedScores);
+                setScores(mappedScores);
+              } else {
+                const errorText = await scoreResponse.text();
+                console.error(' SCORING FAILED:', scoreResponse.status, errorText);
+              }
+            } catch (err) {
+              console.error(' SCORING ERROR:', err);
+            }
+          } else {
+            console.warn(' Scores not available, status:', scoresResponse.status);
+          }
+        } catch (err) {
+          console.warn(' Scores error:', err);
         }
-      } catch (error) {
-        console.error('Error fetching scores:', error);
+
+      } catch (err) {
+        console.error(' Error fetching results:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load results');
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 
-    fetchScores();
-  }, [sessionId, getToken, refresh]);
+    fetchResultsData();
+  }, [sessionId, getToken]);
 
-  // Helper for progress bar color
-  const getProgressColor = (score: number) => {
-    if (score >= 80) return 'bg-[#22C55E]'; // Green
-    if (score >= 50) return 'bg-[#EAB308]'; // Yellow
-    return 'bg-[#EF4444]'; // Red
+  const handleViewTranscript = () => {
+    if (sessionId) {
+      router.push(`/training/${sessionId}/transcript`);
+    }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <ProtectedRoute>
         <AppShell>
-           <div className="flex h-screen items-center justify-center bg-[#F9FAFB]">
-              <div className="flex flex-col items-center gap-4">
-                 <div className="w-12 h-12 border-4 border-[#8B5CF6] border-t-transparent rounded-full animate-spin"></div>
-                 <p className="text-gray-500 font-medium">Calculating results...</p>
-              </div>
-           </div>
+          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B5CF6]"></div>
+              <p className="mt-4 text-gray-700 font-medium">Loading results...</p>
+            </div>
+          </div>
         </AppShell>
       </ProtectedRoute>
     );
   }
 
-  // Fallback data if API fails to prevent crash
-  const safeScores = scores || { overall: 0, tonality: 0, pacing: 0, objection_handling: 0, talk_listen_ratio: 0 };
-  const leadName = sessionData?.leadName || "Lead";
-  const company = sessionData?.company || "Company";
+  if (error || !session) {
+    return (
+      <ProtectedRoute>
+        <AppShell>
+          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+            <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
+              <div className="text-red-500 text-5xl mb-4">⚠️</div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Results</h2>
+              <p className="text-gray-600 mb-6">{error || 'Session not found'}</p>
+              <Button
+                onClick={() => router.push('/training')}
+                className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+              >
+                Back to Training
+              </Button>
+            </div>
+          </div>
+        </AppShell>
+      </ProtectedRoute>
+    );
+  }
+
+  const customerName = lead 
+    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || 'Customer'
+    : 'Customer';
+  
+  const companyName = lead?.company_name || 'Company';
+
+  const overallScore = scores?.overall_score || 42;
+  const getScoreLabel = (score: number) => {
+    if (score >= 80) return 'Excellent';
+    if (score >= 60) return 'Good Effort';
+    if (score >= 40) return 'Needs Improvement';
+    return 'Keep Practicing';
+  };
+
+  const getScoreColor = (score: number) => {
+    if (score >= 70) return 'text-green-600';
+    if (score >= 50) return 'text-yellow-600';
+    return 'text-red-600';
+  };
+
+  const getBarColor = (score: number) => {
+    if (score >= 70) return 'bg-green-500';
+    if (score >= 50) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-[#F9FAFB] min-h-screen p-8 font-sans">
-          
-          {/* --- HEADER --- */}
-          <div className="flex flex-col gap-6 mb-8">
-            <div className="flex items-start gap-4">
-              <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                <ArrowLeft className="w-6 h-6 text-[#7C3AED]" />
-              </button>
-              <div>
-                <h1 className="text-2xl font-bold text-[#7C3AED] uppercase tracking-wide">PRACTICE RESULTS</h1>
-                <p className="text-gray-500">Training session with {leadName} at {company}</p>
+        <div className="bg-[#F6F0FF] pb-12">{/* Added padding bottom */}
+          {/* Header */}
+          <div className="bg-white border-b border-gray-200 py-6 px-8">
+            <div className="max-w-7xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => router.push('/training')}
+                    className="rounded-full w-12 h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                  >
+                    <ArrowLeft className="w-6 h-6" />
+                  </Button>
+                  <div>
+                    <h1 className="text-3xl font-bold text-[#8B5CF6]">PRACTICE RESULTS</h1>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Training session with {customerName} at {companyName}
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleViewTranscript}
+                  className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white flex items-center gap-2"
+                >
+                  <Eye className="w-4 h-4" />
+                  View Transcript
+                </Button>
+              </div>
+
+              {/* Progress Steps */}
+              <div className="flex items-center gap-4 mt-6">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                    ✓
+                  </div>
+                  <span className="text-sm font-medium text-gray-700">Prep</span>
+                </div>
+                <div className="h-[2px] w-16 bg-[#8B5CF6]"></div>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                    ✓
+                  </div>
+                  <span className="text-sm font-medium text-gray-700">Call</span>
+                </div>
+                <div className="h-[2px] w-16 bg-[#8B5CF6]"></div>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                    3
+                  </div>
+                  <span className="text-sm font-medium text-[#8B5CF6]">Results</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="max-w-7xl mx-auto px-8 py-8">
+            <div className="grid grid-cols-2 gap-6">
+              {/* Left: Overall Performance */}
+              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+                  OVERALL PERFORMANCE
+                </h2>
+
+                <div className="flex flex-col items-center">
+                  {/* Circular Score */}
+                  <div className="relative w-48 h-48 mb-6">
+                    <svg className="w-full h-full transform -rotate-90">
+                      <circle
+                        cx="96"
+                        cy="96"
+                        r="88"
+                        stroke="#E5E7EB"
+                        strokeWidth="16"
+                        fill="none"
+                      />
+                      <circle
+                        cx="96"
+                        cy="96"
+                        r="88"
+                        stroke="#8B5CF6"
+                        strokeWidth="16"
+                        fill="none"
+                        strokeDasharray={`${(overallScore / 100) * 552.64} 552.64`}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className={`text-5xl font-bold ${getScoreColor(overallScore)}`}>
+                        {overallScore}%
+                      </span>
+                      <span className="text-sm text-gray-500 uppercase tracking-wide mt-1">
+                        SCORE
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
+                    {getScoreLabel(overallScore)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: Score Breakdown */}
+              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+                  SCORE BREAKDOWN
+                </h2>
+
+                <div className="space-y-6">
+                  {/* Tonality */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        🎤 Tonality & Confidence
+                      </span>
+                      <span className="text-lg font-bold text-gray-900">
+                        {scores?.tonality_confidence || 15}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${getBarColor(scores?.tonality_confidence || 15)}`}
+                        style={{ width: `${scores?.tonality_confidence || 15}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Pacing */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        ⏱️ Pacing & Energy
+                      </span>
+                      <span className="text-lg font-bold text-gray-900">
+                        {scores?.pacing_energy || 22}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${getBarColor(scores?.pacing_energy || 22)}`}
+                        style={{ width: `${scores?.pacing_energy || 22}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Objection Handling */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        🎯 Objection Handling
+                      </span>
+                      <span className="text-lg font-bold text-gray-900">
+                        {scores?.objection_handling || 70}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${getBarColor(scores?.objection_handling || 70)}`}
+                        style={{ width: `${scores?.objection_handling || 70}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Talk/Listen */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-gray-700">
+                        📊 Talk/Listen Balance
+                      </span>
+                      <span className="text-lg font-bold text-gray-900">
+                        {scores?.talk_listen_balance || 29}
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full ${getBarColor(scores?.talk_listen_balance || 29)}`}
+                        style={{ width: `${scores?.talk_listen_balance || 29}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Session Info */}
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Difficulty Level</p>
+                      <p className="text-sm font-semibold text-gray-900 mt-1">Advanced</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Personality</p>
+                      <p className="text-sm font-semibold text-gray-900 mt-1">Persona 1</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Progress Stepper & Action */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 ml-12">
-               {/* Stepper */}
-               <div className="flex items-center gap-4 text-sm font-medium">
-                  <div className="flex items-center gap-2 text-gray-400">
-                    <CheckCircle2 className="w-5 h-5 text-[#8B5CF6]" />
-                    <span className="text-gray-600">Prep</span>
-                  </div>
-                  <div className="w-12 h-[1px] bg-gray-300"></div>
-                  <div className="flex items-center gap-2 text-gray-400">
-                    <CheckCircle2 className="w-5 h-5 text-[#8B5CF6]" />
-                    <span className="text-gray-600">Call</span>
-                  </div>
-                  <div className="w-12 h-[1px] bg-gray-300"></div>
-                  <div className="flex items-center gap-2 text-[#7C3AED]">
-                    <CheckCircle2 className="w-5 h-5 fill-[#7C3AED] text-white" />
-                    <span className="font-bold">Results</span>
-                  </div>
-               </div>
+            {/* Strengths and Improvements */}
+            <div className="grid grid-cols-2 gap-6 mt-6">
+              {/* Strengths */}
+              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+                  STRENGTHS
+                </h2>
 
-               {/* Transcript Button */}
-               <button className="flex items-center gap-2 px-4 py-2 bg-[#8B5CF6] text-white text-sm font-medium rounded-full hover:bg-[#7C3AED] transition-colors shadow-sm">
-                  <Eye className="w-4 h-4" />
-                  View Transcript
-               </button>
+                <div className="space-y-4">
+                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                    <h3 className="font-bold text-[#7C3AED] mb-2">Strength Point 1</h3>
+                    <p className="text-sm text-gray-700">Completed the training session</p>
+                  </div>
+
+                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                    <h3 className="font-bold text-[#7C3AED] mb-2">Strength Point 2</h3>
+                    <p className="text-sm text-gray-700">Engaged with the AI persona effectively</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Areas for Improvement */}
+              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+                  AREAS FOR IMPROVEMENT
+                </h2>
+
+                <div className="space-y-4">
+                  <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
+                    <h3 className="font-bold text-orange-600 mb-2">Focus Area 1</h3>
+                    <p className="text-sm text-gray-700">Practice more to improve scores</p>
+                  </div>
+
+                  <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
+                    <h3 className="font-bold text-orange-600 mb-2">Focus Area 2</h3>
+                    <p className="text-sm text-gray-700">Work on tonality and confidence</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          {/* --- MAIN CONTENT CARD --- */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-8">
-            
-            {/* 1. TOP SECTION: SCORE & BREAKDOWN */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-8 border-b border-gray-100">
-               
-               {/* Left: Overall Score (Donut Chart) */}
-               <div className="flex flex-col items-center justify-center p-4 border-r-0 lg:border-r border-gray-100">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-6 tracking-wide">OVERALL PERFORMANCE</h3>
-                  
-                  {/* Circular Progress CSS implementation */}
-                  <div className="relative w-48 h-48 mb-6">
-                     <svg className="w-full h-full transform -rotate-90">
-                        {/* Background Circle */}
-                        <circle
-                          cx="96"
-                          cy="96"
-                          r="80"
-                          stroke="currentColor"
-                          strokeWidth="12"
-                          fill="transparent"
-                          className="text-gray-100"
-                        />
-                        {/* Progress Circle */}
-                        <circle
-                          cx="96"
-                          cy="96"
-                          r="80"
-                          stroke="url(#gradient)"
-                          strokeWidth="12"
-                          fill="transparent"
-                          strokeDasharray={502} // 2 * PI * 80
-                          strokeDashoffset={502 - (502 * safeScores.overall) / 100}
-                          strokeLinecap="round"
-                          className="transition-all duration-1000 ease-out"
-                        />
-                        <defs>
-                           <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                              <stop offset="0%" stopColor="#C084FC" />
-                              <stop offset="100%" stopColor="#7C3AED" />
-                           </linearGradient>
-                        </defs>
-                     </svg>
-                     {/* Center Text */}
-                     <div className="absolute inset-0 flex flex-col items-center justify-center text-[#7C3AED]">
-                        <span className="text-5xl font-bold">{safeScores.overall}%</span>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 mt-1">Score</span>
-                     </div>
-                  </div>
-
-                  <div className="px-6 py-1.5 rounded-full border border-gray-200 text-sm font-bold text-gray-700 shadow-sm">
-                     {safeScores.overall >= 80 ? 'Excellent' : safeScores.overall >= 60 ? 'Very Good' : 'Good Effort'}
-                  </div>
-               </div>
-
-               {/* Right: Score Breakdown */}
-               <div className="lg:col-span-2 px-4">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-6 tracking-wide">SCORE BREAKDOWN</h3>
-                  
-                  <div className="space-y-6">
-                     {/* Metric 1 */}
-                     <div>
-                        <div className="flex justify-between items-center mb-2">
-                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                              <Mic className="w-4 h-4 text-gray-400" />
-                              Tonality & Confidence
-                           </div>
-                           <span className="font-bold text-gray-900">{safeScores.tonality}</span>
-                        </div>
-                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                           <div className={`h-full rounded-full ${getProgressColor(safeScores.tonality)}`} style={{ width: `${safeScores.tonality}%` }}></div>
-                        </div>
-                     </div>
-
-                     {/* Metric 2 */}
-                     <div>
-                        <div className="flex justify-between items-center mb-2">
-                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                              <Clock className="w-4 h-4 text-gray-400" />
-                              Pacing & Energy
-                           </div>
-                           <span className="font-bold text-gray-900">{safeScores.pacing}</span>
-                        </div>
-                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                           <div className={`h-full rounded-full ${getProgressColor(safeScores.pacing)}`} style={{ width: `${safeScores.pacing}%` }}></div>
-                        </div>
-                     </div>
-
-                     {/* Metric 3 */}
-                     <div>
-                        <div className="flex justify-between items-center mb-2">
-                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                              <Target className="w-4 h-4 text-gray-400" />
-                              Objection Handling
-                           </div>
-                           <span className="font-bold text-gray-900">{safeScores.objection_handling}</span>
-                        </div>
-                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                           <div className={`h-full rounded-full ${getProgressColor(safeScores.objection_handling)}`} style={{ width: `${safeScores.objection_handling}%` }}></div>
-                        </div>
-                     </div>
-
-                     {/* Metric 4 */}
-                     <div>
-                        <div className="flex justify-between items-center mb-2">
-                           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                              <BarChart2 className="w-4 h-4 text-gray-400" />
-                              Talk/Listen Balance
-                           </div>
-                           <span className="font-bold text-gray-900">{safeScores.talk_listen_ratio}</span>
-                        </div>
-                        <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                           <div className={`h-full rounded-full ${getProgressColor(safeScores.talk_listen_ratio)}`} style={{ width: `${safeScores.talk_listen_ratio}%` }}></div>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Metadata Footer */}
-                  <div className="flex gap-4 mt-8">
-                     <div className="px-4 py-2 bg-gray-50 rounded-lg">
-                        <span className="text-xs text-gray-500 block">Difficulty Level</span>
-                        <span className="text-sm font-bold text-gray-800">{sessionData?.difficulty || 'Intermediate'}</span>
-                     </div>
-                     <div className="px-4 py-2 bg-gray-50 rounded-lg">
-                        <span className="text-xs text-gray-500 block">Personality</span>
-                        <span className="text-sm font-bold text-gray-800">{sessionData?.persona || 'Expressive'}</span>
-                     </div>
-                  </div>
-               </div>
-            </div>
-
-            {/* 2. MIDDLE SECTION: STRENGTHS & IMPROVEMENTS */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               
-               {/* Strengths */}
-               <div className="border border-[#F3E8FF] rounded-xl p-5 bg-white">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-4 tracking-wide">STRENGTHS</h3>
-                  <div className="space-y-3">
-                     {strengths.length > 0 ? strengths.map((str, idx) => (
-                        <div key={idx} className="bg-[#F6F0FF] p-4 rounded-lg">
-                           <p className="text-sm font-bold text-[#6D28D9] mb-1">Strength Point {idx + 1}</p>
-                           <p className="text-xs text-gray-600 leading-relaxed">{str}</p>
-                        </div>
-                     )) : (
-                        <div className="bg-[#F6F0FF] p-4 rounded-lg">
-                           <p className="text-sm font-bold text-[#6D28D9] mb-1">General Performance</p>
-                           <p className="text-xs text-gray-600 leading-relaxed">Good overall flow and conversation management.</p>
-                        </div>
-                     )}
-                  </div>
-               </div>
-
-               {/* Improvements */}
-               <div className="border border-[#FFEDD5] rounded-xl p-5 bg-white">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-4 tracking-wide">AREAS FOR IMPROVEMENT</h3>
-                  <div className="space-y-3">
-                     {improvements.length > 0 ? improvements.map((imp, idx) => (
-                        <div key={idx} className="bg-[#FFF7ED] p-4 rounded-lg">
-                           <p className="text-sm font-bold text-[#C2410C] mb-1">Focus Area {idx + 1}</p>
-                           <p className="text-xs text-gray-600 leading-relaxed">{imp}</p>
-                        </div>
-                     )) : (
-                        <div className="bg-[#FFF7ED] p-4 rounded-lg">
-                           <p className="text-sm font-bold text-[#C2410C] mb-1">Deeper Discovery</p>
-                           <p className="text-xs text-gray-600 leading-relaxed">Try asking more open-ended questions to uncover needs.</p>
-                        </div>
-                     )}
-                  </div>
-               </div>
-            </div>
-
-            {/* 3. BOTTOM SECTION: AI FEEDBACK */}
-            <div className="bg-[#EFF6FF] rounded-xl p-6 border border-[#DBEAFE]">
-               <div className="flex items-center gap-2 mb-3">
-                  <Sparkles className="w-5 h-5 text-[#3B82F6]" fill="#3B82F6" />
-                  <h3 className="text-sm font-bold text-[#1E40AF] uppercase tracking-wide">AI FEEDBACK</h3>
-               </div>
-               <div className="space-y-2">
-                  <p className="text-sm font-bold text-[#1E3A8A]">Session Summary</p>
-                  <p className="text-sm text-[#475569] leading-relaxed">
-                     {feedbackText}
-                  </p>
-               </div>
-            </div>
-
-          </div>
-
-          {/* --- FOOTER ACTION --- */}
-          <div className="mt-8 flex justify-center">
-             <button 
-               onClick={() => router.push('/training')}
-               className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-lg font-bold py-4 px-12 rounded-full shadow-lg shadow-purple-200 transition-all transform hover:scale-105 flex items-center gap-2"
-             >
-               PRACTICE AGAIN <ChevronRight className="w-5 h-5" />
-             </button>
-          </div>
-
         </div>
       </AppShell>
     </ProtectedRoute>

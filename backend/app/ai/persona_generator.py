@@ -269,7 +269,7 @@ Example format:
             
             # Already strings - perfect!
             if all(isinstance(o, str) for o in objections):
-                logger.info(f"✅ Objections already strings: {objections}")
+                logger.info(f" Objections already strings: {objections}")
                 return objections
             
             # Contains dicts - extract text
@@ -300,10 +300,10 @@ Example format:
                             extracted.append(str_val)
                 
                 if extracted:
-                    logger.info(f"✅ Extracted {len(extracted)} objections from dicts")
+                    logger.info(f" Extracted {len(extracted)} objections from dicts")
                     return extracted
                 else:
-                    logger.error("❌ Could not extract objections from dicts")
+                    logger.error(" Could not extract objections from dicts")
                     return default
             
             # Mixed types - convert all to strings
@@ -328,5 +328,5 @@ Example format:
             return cleaned if cleaned else default
         
         # Unknown type
-        logger.error(f"❌ Unknown objections type: {type(objections)}, using defaults")
+        logger.error(f"Unknown objections type: {type(objections)}, using defaults")
         return default

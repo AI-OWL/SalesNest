@@ -337,7 +337,7 @@ async def seed_personas():
     for persona_data in PERSONAS:
         try:
             result = supabase.table("personas").insert(persona_data).execute()
-            print(f"✅ Created: {persona_data['name']}")
+            print(f" Created: {persona_data['name']}")
         except Exception as e:
             print(f"❌ Error creating {persona_data['name']}: {str(e)}")
 

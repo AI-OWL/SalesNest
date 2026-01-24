@@ -1,7 +1,7 @@
 /**
- * CRM Store
+ * CRM Store - UPDATED
  *
- * Zustand store for CRM integration state management.
+ * Fix: Pass correct redirect_uri to backend for OAuth flow
  */
 import { create } from 'zustand'
 import type {
@@ -103,28 +103,43 @@ export const useCRMStore = create<CRMState>((set, get) => ({
     }
   },
 
-  // Start OAuth flow - redirects to OAuth provider
+  //  UPDATED: Start OAuth flow - redirects to OAuth provider
   startOAuthFlow: async (provider: CRMProvider, token: string) => {
-    // Don't set connecting state - it causes re-renders that can interfere with redirect
     try {
-      const response = await getOAuthURL(provider, { token })
+      // Build the correct redirect URI that matches your callback route
+      const redirectUri = typeof window !== 'undefined' 
+        ? `${window.location.origin}/settings/integrations/callback/${provider}`
+        : '';
+
+      console.log(' Starting OAuth flow:', {
+        provider,
+        redirectUri
+      });
+
+      // Call backend with the redirect URI
+      const response = await getOAuthURL(provider, { token, redirectUri });
+      
       // Store state in localStorage for persistence across redirect
       if (typeof window !== 'undefined' && response.url) {
-        localStorage.setItem('crm_oauth_state', response.state)
-        localStorage.setItem('crm_oauth_provider', provider)
-        // Use replace to avoid back-button issues, and do it immediately
-        window.location.replace(response.url)
-        // Return early - code below won't execute after redirect
-        return response.url
+        localStorage.setItem('crm_oauth_state', response.state);
+        localStorage.setItem('crm_oauth_provider', provider);
+        
+        console.log(' Redirecting to OAuth URL:', response.url);
+        
+        // Use replace to avoid back-button issues
+        window.location.replace(response.url);
+        return response.url;
       }
-      set({ oauthState: response.state })
-      return response.url
+      
+      set({ oauthState: response.state });
+      return response.url;
     } catch (error) {
+      console.error(' OAuth flow failed:', error);
       set({
         error: error instanceof Error ? error.message : 'Failed to start OAuth',
         connecting: null,
-      })
-      throw error
+      });
+      throw error;
     }
   },
 
@@ -208,6 +223,14 @@ export const useCRMStore = create<CRMState>((set, get) => ({
   // Start sync with progress streaming
   startSync: (provider: CRMProvider, token: string, limit?: number) => {
     set({ syncing: provider, syncProgress: null, error: null })
+
+    set((state) => ({
+    connections: state.connections.map((c) => 
+      c.provider === provider 
+        ? { ...c, last_sync_at: new Date().toISOString(), status: 'syncing' } 
+        : c
+    )
+  }))
 
     syncCancelFn = syncLeads(provider, {
       token,

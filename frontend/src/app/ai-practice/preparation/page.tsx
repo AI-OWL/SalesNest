@@ -63,7 +63,6 @@ export default function AIPracticePreparationPage() {
         setSessionId(urlSessionId);
         sessionIdRef.current = urlSessionId; // Store in ref too
         sessionStorage.setItem('currentSessionId', urlSessionId);
-        console.log('✅ Using pre-created session:', urlSessionId);
       }
 
       setIsLoading(true);
@@ -84,7 +83,7 @@ export default function AIPracticePreparationPage() {
         }
 
         const lead = await leadResponse.json();
-        console.log('✅ Lead fetched:', lead);
+        
 
         // Fetch the scouting report (AI research from the form)
         const reportResponse = await fetch(`${apiUrl}/api/intelligence/leads/${leadId}/report`, {
@@ -94,9 +93,9 @@ export default function AIPracticePreparationPage() {
         let report = null;
         if (reportResponse.ok) {
           report = await reportResponse.json();
-          console.log('✅ Scouting report fetched:', report);
+          
         } else {
-          console.warn('⚠️ No scouting report yet - research may still be running');
+          
         }
 
         // Get the form data from sessionStorage (what you filled in)
@@ -241,14 +240,14 @@ export default function AIPracticePreparationPage() {
 
       // If session was already created (from form), just open the modal
       if (sessionIdRef.current) {
-        console.log('✅ Using pre-created session, opening call modal...');
+        
         setIsCallActive(true);
         hasAutoStarted.current = true;
         return;
       }
 
-      // Fallback: Create session on the fly (shouldn't happen in normal flow)
-      console.log('⚠️ No pre-created session, creating now...');
+      
+      
       
       const token = await getToken();
       setAuthToken(token);
@@ -308,7 +307,7 @@ export default function AIPracticePreparationPage() {
       hasAutoStarted.current = true;
       
     } catch (err) {
-      console.error('❌ Error starting call:', err);
+      console.error(' Error starting call:', err);
       setError(err instanceof Error ? err.message : 'Failed to start call');
       setIsCallActive(false);
       hasAutoStarted.current = false;

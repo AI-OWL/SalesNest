@@ -11,6 +11,9 @@ from app.database import get_db_session
 from app.models import Persona, SessionScore, TrainingSession
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+from uuid import UUID
+from sqlalchemy import select
+from app.models.session_transcripts import SessionTranscript 
 
 
 class TrainingData:
@@ -237,3 +240,4 @@ class TrainingData:
         except Exception as e:
             print(f"Error fetching transcript: {e}")
             return None
+        

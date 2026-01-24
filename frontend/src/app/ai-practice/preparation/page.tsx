@@ -70,7 +70,9 @@ export default function AIPracticePreparationPage() {
 
       try {
         const token = await getToken();
-        setAuthToken(token); // Store token for modal
+        if (token) {
+        setAuthToken(token);
+         } // Store token for modal
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
         // Fetch the lead we just created
@@ -250,7 +252,9 @@ export default function AIPracticePreparationPage() {
       
       
       const token = await getToken();
-      setAuthToken(token);
+      if (token) {
+       setAuthToken(token);
+      }
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
       // Generate persona

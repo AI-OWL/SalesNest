@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState , Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -24,7 +24,7 @@ import {
   Loader2,
   Check,
 } from 'lucide-react';
-export const dynamic = 'force-dynamic'
+
 export default function AIPracticePage() {
   const router = useRouter();
   const { getToken } = useAuthStore();
@@ -211,6 +211,11 @@ export default function AIPracticePage() {
   const isFormValid = customerName && companyName && productType;
 
   return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
+      </div>
+    }>
     <ProtectedRoute>
       <AppShell>
         <div className="flex-1 overflow-y-auto px-8 py-8 bg-[#F6F0FF]">
@@ -484,5 +489,6 @@ export default function AIPracticePage() {
         )}
       </AppShell>
     </ProtectedRoute>
+    </Suspense>
   );
 }

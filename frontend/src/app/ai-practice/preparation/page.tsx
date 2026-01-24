@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef,Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -29,7 +29,6 @@ interface ScenarioData {
   };
   aiFindings: string;
 }
-export const dynamic = 'force-dynamic'
 export default function AIPracticePreparationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -394,6 +393,11 @@ export default function AIPracticePreparationPage() {
   }
 
   return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
+      </div>
+    }>
     <ProtectedRoute>
       <AppShell>
         <div className="flex-1 overflow-y-auto px-8 py-8 bg-[#F6F0FF]">
@@ -604,5 +608,6 @@ export default function AIPracticePreparationPage() {
         )}
       </AppShell>
     </ProtectedRoute>
+    </Suspense>
   );
 }

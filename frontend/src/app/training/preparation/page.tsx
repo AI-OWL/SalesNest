@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef,Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CallLoadingModal } from "@/features/leads/components/CallLoadingModal";
 
@@ -55,7 +55,6 @@ const MOCK_AI_PRACTICE_SCENARIO: Scenario = {
     ],
   },
 };
-export const dynamic = 'force-dynamic'
 export default function TrainingPreparationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -339,6 +338,11 @@ export default function TrainingPreparationPage() {
   }
 
   return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
+      </div>
+    }>
     <div className="min-h-screen bg-[#F6F0FF] text-gray-900">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 py-4 px-8">
@@ -492,5 +496,7 @@ export default function TrainingPreparationPage() {
         />
       )}
     </div>
+    </Suspense>
   );
+  
 }

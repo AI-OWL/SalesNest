@@ -9,7 +9,7 @@ Key changes:
 
 import json
 import logging
-from typing import Dict, Optional, List, Any
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -61,12 +61,14 @@ class PersonaGenerator:
         logger.info("Normalizing objections from LLM response")
         raw_objections = result.get("objection_patterns", [])
         normalized_objections = self._normalize_objections(raw_objections)
-        
+
         # Replace with normalized version
         result["objection_patterns"] = normalized_objections
-        
-        logger.info(f"Objections normalized: {len(normalized_objections)} items, all strings: {all(isinstance(x, str) for x in normalized_objections)}")
-        
+
+        logger.info(
+            f"Objections normalized: {len(normalized_objections)} items, all strings: {all(isinstance(x, str) for x in normalized_objections)}"
+        )
+
         return result
 
     def _build_context(
@@ -167,20 +169,21 @@ Make the system_prompt detailed (300-500 words) with personality traits, communi
                 response.raise_for_status()
                 data = response.json()
                 content = data["choices"][0]["message"]["content"]
-                
+
                 logger.info(f"OpenAI raw response: {content[:500]}...")
-                
+
                 result = json.loads(content)
-                
+
                 logger.info(f"Parsed result keys: {result.keys()}")
                 logger.info(f"objection_patterns type: {type(result.get('objection_patterns'))}")
                 logger.info(f"objection_patterns value: {result.get('objection_patterns')}")
 
                 return result
-                
+
         except Exception as e:
             logger.error(f"OpenAI persona generation failed: {e}")
             import traceback
+
             traceback.print_exc()
             raise
 
@@ -226,27 +229,28 @@ Example format:
                 response.raise_for_status()
                 data = response.json()
                 content = data["candidates"][0]["content"]["parts"][0]["text"]
-                
+
                 logger.info(f"Gemini raw response: {content[:500]}...")
-                
+
                 result = json.loads(content)
-                
+
                 logger.info(f"Parsed result keys: {result.keys()}")
                 logger.info(f"objection_patterns type: {type(result.get('objection_patterns'))}")
                 logger.info(f"objection_patterns value: {result.get('objection_patterns')}")
 
                 return result
-                
+
         except Exception as e:
             logger.error(f"Gemini persona generation failed: {e}")
             import traceback
+
             traceback.print_exc()
             raise
 
     def _normalize_objections(self, objections: Any) -> List[str]:
         """
         Normalize objections to list[str] - BULLETPROOF version.
-        
+
         This MUST return list[str] regardless of input format.
         """
         default = [
@@ -254,24 +258,24 @@ Example format:
             "Price too high",
             "Need to think about it",
             "Want to compare options",
-            "Need manager approval"
+            "Need manager approval",
         ]
-        
+
         # Handle None/empty
         if not objections:
             logger.info("No objections, using defaults")
             return default
-        
+
         # Handle list
         if isinstance(objections, list):
             if not objections:
                 return default
-            
+
             # Already strings - perfect!
             if all(isinstance(o, str) for o in objections):
                 logger.info(f" Objections already strings: {objections}")
                 return objections
-            
+
             # Contains dicts - extract text
             if any(isinstance(o, dict) for o in objections):
                 logger.warning(f"⚠️ Objections contain dicts, extracting...")
@@ -280,14 +284,14 @@ Example format:
                     if isinstance(item, dict):
                         # Try all common keys
                         text = (
-                            item.get("objection") or
-                            item.get("text") or
-                            item.get("pattern") or
-                            item.get("value") or
-                            item.get("description") or
-                            item.get("content") or
-                            item.get("name") or
-                            str(item)[:100]  # Last resort: stringify
+                            item.get("objection")
+                            or item.get("text")
+                            or item.get("pattern")
+                            or item.get("value")
+                            or item.get("description")
+                            or item.get("content")
+                            or item.get("name")
+                            or str(item)[:100]  # Last resort: stringify
                         )
                         if text and isinstance(text, str):
                             extracted.append(text.strip())
@@ -298,14 +302,14 @@ Example format:
                         str_val = str(item).strip()
                         if str_val and str_val != "None":
                             extracted.append(str_val)
-                
+
                 if extracted:
                     logger.info(f" Extracted {len(extracted)} objections from dicts")
                     return extracted
                 else:
                     logger.error(" Could not extract objections from dicts")
                     return default
-            
+
             # Mixed types - convert all to strings
             logger.warning(f"⚠️ Mixed types in objections, converting...")
             converted = []
@@ -316,17 +320,18 @@ Example format:
                     str_val = str(item).strip()
                     if str_val and str_val != "None":
                         converted.append(str_val)
-            
+
             return converted if converted else default
-        
+
         # Handle string
         if isinstance(objections, str):
             logger.warning(f"⚠️ Objections is a string, splitting...")
             import re
+
             parts = re.split(r"[,;\n|]", objections)
             cleaned = [p.strip() for p in parts if p.strip()]
             return cleaned if cleaned else default
-        
+
         # Unknown type
         logger.error(f"Unknown objections type: {type(objections)}, using defaults")
         return default

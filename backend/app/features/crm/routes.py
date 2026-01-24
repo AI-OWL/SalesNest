@@ -74,8 +74,10 @@ def get_organization_id(user) -> UUID:
 # REQUEST/RESPONSE MODELS
 # ============================================================================
 
+
 class UpdateConnectionSettingsRequest(BaseModel):
     """Request model for updating connection settings"""
+
     auto_sync_enabled: Optional[bool] = None
     sync_frequency: Optional[str] = None
 
@@ -150,18 +152,15 @@ async def update_connection_settings(
 
     engine = get_engine()
     org_id = get_organization_id(user)
-    
+
     try:
         connection = await engine.update_connection_settings(
-            org_id,
-            provider,
-            settings_update.auto_sync_enabled,
-            settings_update.sync_frequency
+            org_id, provider, settings_update.auto_sync_enabled, settings_update.sync_frequency
         )
-        
+
         if not connection:
             raise HTTPException(status_code=404, detail="Connection not found")
-        
+
         return connection
     except Exception as e:
         logger.error(f"Failed to update settings: {e}")

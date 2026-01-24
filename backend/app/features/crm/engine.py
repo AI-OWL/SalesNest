@@ -99,7 +99,7 @@ class CRMEngine:
         organization_id: UUID,
         provider: str,
         auto_sync_enabled: Optional[bool],
-        sync_frequency: Optional[str]
+        sync_frequency: Optional[str],
     ) -> Optional[CRMConnectionResponse]:
         """
         Update connection settings (auto-sync, frequency, etc.)
@@ -114,10 +114,7 @@ class CRMEngine:
             Updated CRMConnectionResponse or None if not found
         """
         return await self.data.update_connection_settings(
-            organization_id,
-            provider,
-            auto_sync_enabled,
-            sync_frequency
+            organization_id, provider, auto_sync_enabled, sync_frequency
         )
 
     async def disconnect(

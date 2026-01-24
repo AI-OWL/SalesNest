@@ -11,7 +11,7 @@ from typing import Any, AsyncGenerator, Dict, Optional
 from urllib.parse import urlencode
 
 import httpx
-import requests  
+import requests
 
 from app.config import settings
 
@@ -116,7 +116,7 @@ class HubSpotProvider(CRMProvider):
         try:
             logger.info("🔐 [HubSpot] Starting token exchange...")
             logger.info(f"🔐 [HubSpot] Redirect URI: {redirect_uri}")
-            
+
             # USE requests instead of httpx for better network handling
             response = requests.post(
                 self.TOKEN_URL,
@@ -127,9 +127,9 @@ class HubSpotProvider(CRMProvider):
                     "redirect_uri": redirect_uri,
                     "code": code,
                 },
-                timeout=90  # 90 second timeout
+                timeout=90,  # 90 second timeout
             )
-            
+
             logger.info(f" [HubSpot] Response status: {response.status_code}")
 
             if response.status_code != 200:
@@ -149,7 +149,7 @@ class HubSpotProvider(CRMProvider):
                 refresh_token=data["refresh_token"],
                 expires_at=datetime.utcnow() + timedelta(seconds=data["expires_in"]),
             )
-            
+
         except requests.exceptions.Timeout:
             logger.error("[HubSpot] Request timed out after 90 seconds")
             raise CRMAuthError(
@@ -196,7 +196,7 @@ class HubSpotProvider(CRMProvider):
                     "client_secret": settings.HUBSPOT_CLIENT_SECRET,
                     "refresh_token": credentials.refresh_token,
                 },
-                timeout=90
+                timeout=90,
             )
 
             if response.status_code != 200:
@@ -214,7 +214,7 @@ class HubSpotProvider(CRMProvider):
                 refresh_token=data.get("refresh_token", credentials.refresh_token),
                 expires_at=datetime.utcnow() + timedelta(seconds=data["expires_in"]),
             )
-            
+
         except requests.exceptions.Timeout:
             raise CRMAuthError(self.name, "Token refresh timed out")
         except Exception as e:
@@ -237,7 +237,7 @@ class HubSpotProvider(CRMProvider):
                 self.CONTACTS_URL,
                 params={"limit": 1},
                 headers={"Authorization": f"Bearer {credentials.access_token}"},
-                timeout=60
+                timeout=60,
             )
             return response.status_code == 200
         except Exception as e:

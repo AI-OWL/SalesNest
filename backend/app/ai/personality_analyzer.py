@@ -117,18 +117,18 @@ class PersonalityAnalyzer:
 
             if professional.get("current_role"):
                 context_parts.append(f"Current Role: {professional['current_role']}")
-            
+
             # FIX: Handle career_history properly (can be list of dicts or list of strings)
             if professional.get("career_history"):
-                career_items = professional['career_history'][:3]
+                career_items = professional["career_history"][:3]
                 if career_items:
                     # Check if items are dicts (structured) or strings
                     if isinstance(career_items[0], dict):
                         # Extract job titles from dict objects
                         job_titles = []
                         for item in career_items:
-                            title = item.get('title', '')
-                            company = item.get('company', '')
+                            title = item.get("title", "")
+                            company = item.get("company", "")
                             if title:
                                 if company:
                                     job_titles.append(f"{title} at {company}")

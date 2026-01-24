@@ -93,12 +93,12 @@ class IntelligenceData:
         try:
             print(f"🔍 [DATA] Getting lead: {lead_id}")
             print(f"🔍 [DATA] Lead ID type: {type(lead_id)}")
-            
+
             with get_db_session() as db:
                 print(f"🔍 [DATA] DB session created")
                 lead = db.query(Lead).filter(Lead.id == lead_id).first()
                 print(f"🔍 [DATA] Query result: {lead}")
-                
+
                 if lead:
                     print(f"🔍 [DATA] Lead found: {lead.first_name} {lead.last_name}")
                     return self._lead_to_response(lead)
@@ -109,6 +109,7 @@ class IntelligenceData:
             logger.error(f"Error getting lead {lead_id}: {e}")
             print(f"❌ [DATA] Exception: {e}")
             import traceback
+
             traceback.print_exc()
             return None
 

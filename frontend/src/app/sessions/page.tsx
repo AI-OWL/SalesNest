@@ -284,50 +284,50 @@ export default function SessionsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-[#F6F0FF] p-6 md:p-8 space-y-6 h-full overflow-y-auto min-h-screen font-sans">
+        <div className="bg-muted p-6 md:p-8 space-y-6 h-full overflow-y-auto min-h-screen font-sans">
           
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white border border-[#E9D5FF] rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
                         <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total Sessions</p>
-                        <p className="text-3xl font-bold text-[#7C3AED]">{stats.totalSessions}</p>
+                        <p className="text-3xl font-bold text-primary">{stats.totalSessions}</p>
                     </div>
-                    <User className="text-[#D8B4FE] w-6 h-6" />
+                    <User className="text-purple-300 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-[#E9D5FF] rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
                         <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Average Score</p>
-                        <p className="text-3xl font-bold text-[#7C3AED]">{stats.avgScore}%</p>
+                        <p className="text-3xl font-bold text-primary">{stats.avgScore}%</p>
                     </div>
-                    <Trophy className="text-[#D8B4FE] w-6 h-6" />
+                    <Trophy className="text-purple-300 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-[#E9D5FF] rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                      <div>
                         <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Avg Duration</p>
-                        <p className="text-3xl font-bold text-[#7C3AED]">{stats.avgDuration}</p>
+                        <p className="text-3xl font-bold text-primary">{stats.avgDuration}</p>
                     </div>
-                    <Clock className="text-[#D8B4FE] w-6 h-6" />
+                    <Clock className="text-purple-300 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-[#FED7AA] rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-white border border-warning/30 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
                         <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total XP Earned</p>
-                        <p className="text-3xl font-bold text-[#F97316]">{stats.totalXp}</p>
+                        <p className="text-3xl font-bold text-warning">{stats.totalXp}</p>
                     </div>
-                    <Zap className="text-[#FDBA74] w-6 h-6 fill-[#FDBA74]" />
+                    <Zap className="text-warning/70 w-6 h-6 fill-warning/70" />
                 </div>
             </div>
           </div>
 
           {/* Main Card Container */}
-          <div className="bg-white rounded-[24px] border border-[#E9D5FF] p-6 shadow-sm min-h-[600px]">
+          <div className="bg-white rounded-[24px] border border-primary/20 p-6 shadow-sm min-h-[600px]">
             
             {/* Filter & Search Bar */}
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
@@ -339,19 +339,19 @@ export default function SessionsPage() {
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-[#FAFAFA] border-transparent hover:bg-gray-50 focus:bg-white focus:border-[#8B5CF6] rounded-full h-11 text-sm transition-all"
+                  className="pl-10 bg-gray-50 border-transparent hover:bg-gray-50 focus:bg-white focus:border-primary rounded-full h-11 text-sm transition-all"
                 />
               </div>
 
               {/* Toggle Buttons - Centered Pill */}
-              <div className="bg-[#F3F4F6] p-1.5 rounded-full flex items-center">
+              <div className="bg-gray-100 p-1.5 rounded-full flex items-center">
                  {['All Sessions', 'AI Training', 'Lead Training'].map((filter) => (
                     <button
                       key={filter}
                       onClick={() => setActiveFilter(filter)}
                       className={`px-6 py-2 rounded-full text-xs font-bold transition-all duration-200 ${
                         activeFilter === filter 
-                        ? 'bg-[#5B21B6] text-white shadow-md' 
+                        ? 'bg-secondary text-white shadow-md'
                         : 'text-gray-400 hover:text-gray-600'
                       }`}
                     >
@@ -368,7 +368,7 @@ export default function SessionsPage() {
             <div className="space-y-4">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-24 text-gray-400">
-                    <div className="w-8 h-8 border-2 border-[#8B5CF6] border-t-transparent rounded-full animate-spin mb-4"></div>
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
                     <p className="text-sm">Loading sessions...</p>
                 </div>
               ) : error ? (
@@ -376,7 +376,7 @@ export default function SessionsPage() {
                   <p className="text-red-600 mb-4">{error}</p>
                   <button 
                     onClick={() => window.location.reload()}
-                    className="px-4 py-2 bg-[#8B5CF6] text-white rounded-lg hover:bg-[#7C3AED]"
+                    className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover"
                   >
                     Retry
                   </button>
@@ -389,7 +389,7 @@ export default function SessionsPage() {
                 filteredSessions.map((session) => (
                   <div 
                     key={`session-${session.id}`}
-                    className="bg-white rounded-[20px] p-5 flex flex-col lg:flex-row items-center gap-6 border border-gray-100 hover:border-[#8B5CF6] hover:shadow-md transition-all cursor-pointer group"
+                    className="bg-white rounded-[20px] p-5 flex flex-col lg:flex-row items-center gap-6 border border-gray-100 hover:border-primary hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
                         setSelectedSession(session);
                         setIsModalOpen(true);
@@ -400,13 +400,13 @@ export default function SessionsPage() {
                     <div className="flex items-start gap-4 min-w-[240px]">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
                            session.type === 'AI' 
-                           ? 'bg-gradient-to-br from-[#7C3AED] to-[#5B21B6]' 
-                           : 'bg-white border border-[#E5E7EB]'
+                           ? 'bg-gradient-primary'
+                           : 'bg-white border border-gray-200'
                         }`}>
                             {session.type === 'AI' ? (
                                 <Star className="w-5 h-5 text-white fill-white" />
                             ) : (
-                                <User className="w-5 h-5 text-[#8B5CF6]" />
+                                <User className="w-5 h-5 text-primary" />
                             )}
                         </div>
                         
@@ -414,7 +414,7 @@ export default function SessionsPage() {
                             <div className="flex items-center gap-2 mb-1.5">
                                 <h3 className="font-bold text-gray-900 text-[15px]">{session.title}</h3>
                                 {session.type === 'AI' && (
-                                  <span className="px-2 py-[2px] rounded-full border border-[#E9D5FF] text-[10px] text-[#6D28D9] font-semibold bg-[#F5F3FF]">
+                                  <span className="px-2 py-[2px] rounded-full border border-primary/20 text-[10px] text-primary font-semibold bg-muted">
                                     Advanced
                                   </span>
                                 )}
@@ -446,7 +446,7 @@ export default function SessionsPage() {
                             </div>
                             <div className="h-1 bg-gray-100 rounded-full w-full">
                                 <div 
-                                  className="h-full bg-[#EF4444] rounded-full" 
+                                  className="h-full bg-destructive rounded-full" 
                                   style={{ width: `${(session.metrics?.tonality || 0) * 5}%` }}
                                 ></div>
                             </div>
@@ -463,7 +463,7 @@ export default function SessionsPage() {
                             </div>
                             <div className="h-1 bg-gray-100 rounded-full w-full">
                                 <div 
-                                  className="h-full bg-[#22C55E] rounded-full" 
+                                  className="h-full bg-success rounded-full" 
                                   style={{ width: `${(session.metrics?.pacing || 0) * 4}%` }}
                                 ></div>
                             </div>
@@ -480,7 +480,7 @@ export default function SessionsPage() {
                             </div>
                             <div className="h-1 bg-gray-100 rounded-full w-full">
                                 <div 
-                                  className="h-full bg-[#EAB308] rounded-full" 
+                                  className="h-full bg-warning rounded-full" 
                                   style={{ width: `${(session.metrics?.objection || 0) * 5}%` }}
                                 ></div>
                             </div>
@@ -497,7 +497,7 @@ export default function SessionsPage() {
                             </div>
                             <div className="h-1 bg-gray-100 rounded-full w-full">
                                 <div 
-                                  className="h-full bg-[#22C55E] rounded-full" 
+                                  className="h-full bg-success rounded-full" 
                                   style={{ width: `${Math.min((session.metrics?.listening || 0) * 2.86, 100)}%` }}
                                 ></div>
                             </div>
@@ -507,15 +507,15 @@ export default function SessionsPage() {
                     {/* Right: Score & Arrow */}
                     <div className="flex items-center gap-5 min-w-[100px] justify-end">
                         <div className="flex flex-col items-center">
-                            <div className="bg-[#8B5CF6] text-white rounded-[14px] w-[70px] h-[60px] flex flex-col items-center justify-center shadow-lg hover:bg-[#7C3AED] transition-colors">
+                            <div className="bg-primary text-white rounded-[14px] w-[70px] h-[60px] flex flex-col items-center justify-center shadow-lg hover:bg-primary-hover transition-colors">
                                 <span className="text-[9px] uppercase font-medium opacity-90 leading-tight">Score</span>
                                 <span className="text-2xl font-bold leading-none mt-0.5">{session.score}</span>
                             </div>
-                            <span className="text-[10px] font-bold text-[#F97316] mt-1.5">+ {session.xp} XP</span>
+                            <span className="text-[10px] font-bold text-warning mt-1.5">+ {session.xp} XP</span>
                         </div>
                         
-                        <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-[#F3E8FF] transition-colors">
-                            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-[#8B5CF6] transition-colors" />
+                        <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors" />
                         </div>
                     </div>
 

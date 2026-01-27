@@ -79,7 +79,7 @@ export function Sidebar() {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-[#8B5CF6] text-white shadow-md shadow-violet-200'
+                  ? 'bg-primary text-white shadow-md shadow-soft'
                   : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               )}
             >
@@ -99,7 +99,7 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/setting' 
-              ? "bg-[#8B5CF6] text-white shadow-md shadow-violet-200" 
+              ? "bg-primary text-white shadow-md shadow-soft" 
               : "text-gray-600 hover:bg-gray-50"
           )}
         >
@@ -113,7 +113,7 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/notifications' 
-              ? "bg-[#8B5CF6] text-white shadow-md shadow-violet-200" 
+              ? "bg-primary text-white shadow-md shadow-soft" 
               : "text-gray-600 hover:bg-gray-50"
           )}
         >

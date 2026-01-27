@@ -16,12 +16,12 @@
 @layer base {
   :root {
     /* ===== Core Canvas ===== */
-    --background: 260 30% 98%;              /* Very faint purple tint canvas */
+    --background: 264 100% 98%;             /* ~#F9F5FF */
     --foreground: 260 50% 10%;              /* Deep purple-slate text */
 
     /* Surface layers */
-    --surface: 0 0% 100%;                 
-    --surface-alt: 260 30% 96%;             /* Soft purple-grey contrast */
+    --surface: 0 0% 100%;
+    --surface-alt: 260 100% 97%;            /* ~#F6F0FF */
 
     /* Card & Popover */
     --card: 0 0% 100%;
@@ -30,18 +30,22 @@
     --popover-foreground: 260 50% 10%;
 
     /* ===== Primary (Royal Purple) ===== */
-    --primary: 262 70% 60%;                 /* Vibrant Purple (#8B5CF6) */
-    --primary-hover: 262 70% 50%;
+    --primary: 264 80% 64%;                 /* #9358ED */
+    --primary-hover: 263 83% 58%;           /* #7C3AED (darker hover) */
     --primary-foreground: 0 0% 100%;
 
     /* ===== Secondary (Deep Violet) ===== */
-    --secondary: 263 55% 35%;               /* Deep supporting purple */
+    --secondary: 263 52% 37%;               /* #542E91 */
     --secondary-hover: 263 55% 30%;
     --secondary-foreground: 0 0% 100%;
 
     /* ===== Accent (Electric Indigo) ===== */
     --accent: 250 85% 65%;                  /* Bright indigo for call-to-actions */
     --accent-foreground: 0 0% 100%;
+
+    /* ===== CRM Accent (Dusty Mauve) ===== */
+    --crm-accent: 348 15% 57%;             /* #a07b83 */
+    --crm-accent-foreground: 0 0% 100%;
 
     /* ===== Semantic ===== */
     --success: 160 84% 39%;                 /* Keep Green for Success */
@@ -54,17 +58,17 @@
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
-    --muted: 260 30% 96%;
+    --muted: 260 100% 97%;                  /* ~#F6F0FF */
     --muted-foreground: 260 15% 40%;
 
     /* ===== Borders & Inputs ===== */
-    --border: 260 20% 92%;                  /* Purple-tinted borders */
-    --border-strong: 260 20% 85%;
-    --input: 260 20% 92%;
-    --ring: 262 70% 60%;
+    --border: 268 100% 92%;                 /* ~#E9D5FF */
+    --border-strong: 268 60% 85%;
+    --input: 268 100% 92%;
+    --ring: 264 80% 64%;                    /* match new primary */
 
     /* ===== Gamification ===== */
-    --xp: 262 70% 60%;                      /* Purple XP */
+    --xp: 264 80% 64%;                      /* Purple XP */
     --streak: 25 95% 53%;                   /* Keep orange for fire icon */
 
     --level-bronze: 30 59% 50%;
@@ -74,7 +78,7 @@
     --level-diamond: 260 100% 90%;
 
     /* ===== Charts (Purple Gradient) ===== */
-    --chart-1: 262 70% 60%;                 /* Primary Purple */
+    --chart-1: 264 80% 64%;                 /* Primary Purple */
     --chart-2: 270 50% 45%;                 /* Muted Purple */
     --chart-3: 240 60% 60%;                 /* Indigo */
     --chart-4: 280 40% 55%;                 /* Lavender */
@@ -97,16 +101,26 @@
     --popover: 260 40% 12%;
     --popover-foreground: 260 20% 98%;
 
-    --primary: 262 70% 65%;
-    --primary-hover: 262 70% 70%;
+    --primary: 264 80% 69%;
+    --primary-hover: 264 80% 74%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 263 40% 50%;
-    --secondary-hover: 263 40% 55%;
+    --secondary: 263 52% 50%;
+    --secondary-hover: 263 52% 55%;
     --secondary-foreground: 0 0% 100%;
 
     --accent: 250 80% 65%;
     --accent-foreground: 0 0% 100%;
+
+    --crm-accent: 348 18% 65%;
+    --crm-accent-foreground: 0 0% 100%;
+
+    --success: 160 84% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 25 95% 60%;
+    --warning-foreground: 0 0% 100%;
+    --destructive: 0 84% 65%;
+    --destructive-foreground: 0 0% 100%;
 
     --muted: 260 30% 18%;
     --muted-foreground: 260 20% 70%;
@@ -114,6 +128,22 @@
     --border: 260 30% 18%;
     --border-strong: 260 30% 25%;
     --input: 260 30% 18%;
-    --ring: 262 70% 65%;
+    --ring: 264 80% 69%;
+
+    /* ===== Gamification ===== */
+    --xp: 264 80% 69%;
+    --streak: 25 95% 60%;
+    --level-bronze: 30 59% 55%;
+    --level-silver: 0 0% 78%;
+    --level-gold: 51 100% 55%;
+    --level-platinum: 260 10% 88%;
+    --level-diamond: 260 100% 92%;
+
+    /* ===== Charts (Purple Gradient) ===== */
+    --chart-1: 264 80% 69%;
+    --chart-2: 270 50% 55%;
+    --chart-3: 240 60% 68%;
+    --chart-4: 280 40% 62%;
+    --chart-5: 250 80% 75%;
   }
 }

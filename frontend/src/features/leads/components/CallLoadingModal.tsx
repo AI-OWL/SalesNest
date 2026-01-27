@@ -250,7 +250,7 @@ export function CallLoadingModal({
               key={i}
               className={cn(
                 'w-1.5 rounded-full animate-wave',
-                isAISpeaking ? 'bg-green-500' : 'bg-[#8B5CF6]'
+                isAISpeaking ? 'bg-green-500' : 'bg-primary'
               )}
               style={{
                 animationDelay: `${i * 0.05}s`,
@@ -278,7 +278,7 @@ export function CallLoadingModal({
           {/* End Call Button */}
           <button
             onClick={handleClose}
-            className="w-16 h-16 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] flex items-center justify-center transition-colors shadow-lg"
+            className="w-16 h-16 rounded-full bg-primary hover:bg-primary-hover flex items-center justify-center transition-colors shadow-lg"
           >
             <Phone className="w-7 h-7 text-white" />
           </button>

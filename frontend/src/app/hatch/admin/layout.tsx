@@ -18,7 +18,7 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
   // Role guard: only owner/admin can access
   useEffect(() => {
     if (profile && profile.role && !['owner', 'admin'].includes(profile.role)) {
-      router.replace('/home');
+      router.replace('/');
     }
   }, [profile, router]);
 

@@ -73,9 +73,9 @@ export default function InviteLandingPage() {
         if (result.data?.requires_personal_setup) {
           router.push('/onboarding/personal-setup');
         } else if (result.data?.requires_hatch) {
-          router.push('/hatch');
+          router.push('/hatch/learn');
         } else {
-          router.push('/dashboard');
+          router.push('/');
         }
       }, 1500);
     } else {
@@ -110,7 +110,7 @@ export default function InviteLandingPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
-            <Button variant="outline" onClick={() => router.push('/home')}>
+            <Button variant="outline" onClick={() => router.push('/')}>
               Go Home
             </Button>
           </CardContent>

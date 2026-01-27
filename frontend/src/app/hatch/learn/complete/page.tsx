@@ -24,7 +24,7 @@ export default function HatchCompletePage() {
     if (result?.success) {
       // Refresh profile so ProtectedRoute sees hatch_required=false
       await fetchProfile();
-      router.replace('/dashboard');
+      router.replace('/');
     }
   };
 

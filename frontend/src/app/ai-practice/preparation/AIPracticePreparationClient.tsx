@@ -356,10 +356,10 @@ export default function AIPracticePreparationPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center">
-              <Loader2 className="w-12 h-12 text-[#8B5CF6] animate-spin mx-auto mb-4" />
-              <p className="text-[#8B5CF6] font-semibold">Loading AI-generated scenario...</p>
+              <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
+              <p className="text-primary font-semibold">Loading AI-generated scenario...</p>
             </div>
           </div>
         </AppShell>
@@ -372,7 +372,7 @@ export default function AIPracticePreparationPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center max-w-md">
               <div className="bg-white rounded-[24px] p-8 border border-red-300">
                 <p className="text-red-600 font-semibold mb-4">
@@ -380,7 +380,7 @@ export default function AIPracticePreparationPage() {
                 </p>
                 <Button
                   onClick={() => router.push('/training')}
-                  className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                  className="bg-primary hover:bg-primary-hover text-white"
                 >
                   Back to Training
                 </Button>
@@ -400,7 +400,7 @@ export default function AIPracticePreparationPage() {
     }>
     <ProtectedRoute>
       <AppShell>
-        <div className="flex-1 overflow-y-auto px-8 py-8 bg-[#F6F0FF]">
+        <div className="flex-1 overflow-y-auto px-8 py-8 bg-muted">
           
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
@@ -409,13 +409,13 @@ export default function AIPracticePreparationPage() {
                 variant="ghost"
                 size="icon"
                 onClick={() => router.push('/training')}
-                className="rounded-full w-12 h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
               >
                 <ArrowLeft className="w-6 h-6" />
               </Button>
 
               <div>
-                <h1 className="text-3xl font-bold text-[#8B5CF6] tracking-wide">
+                <h1 className="text-3xl font-bold text-primary tracking-wide">
                   AI PRACTICE - PREPARATION
                 </h1>
                 <p className="text-sm text-gray-600 mt-1">
@@ -431,7 +431,7 @@ export default function AIPracticePreparationPage() {
                 <div className="flex items-center gap-2">
                   <Button
                     onClick={handleAddTime}
-                    className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white px-4 py-2 h-auto rounded-full text-sm font-medium"
+                    className="bg-primary hover:bg-primary-hover text-white px-4 py-2 h-auto rounded-full text-sm font-medium"
                   >
                     +30 seconds
                   </Button>
@@ -442,12 +442,12 @@ export default function AIPracticePreparationPage() {
                   className="absolute inset-0 rounded-full"
                   style={{
                     background: timeRemaining > 0 
-                      ? `conic-gradient(#8B5CF6 ${((60 - timeRemaining) / 60) * 360}deg, transparent 0)`
-                      : '#8B5CF6',
+                      ? `conic-gradient(hsl(var(--primary)) ${((60 - timeRemaining) / 60) * 360}deg, transparent 0)`
+                      : 'hsl(var(--primary))',
                   }}
                 />
                 <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center z-10">
-                  <span className="text-2xl font-bold text-[#8B5CF6]">
+                  <span className="text-2xl font-bold text-primary">
                     {timeRemaining}s
                   </span>
                 </div>
@@ -458,19 +458,19 @@ export default function AIPracticePreparationPage() {
           {/* Progress Steps */}
           <div className="flex items-center justify-center gap-8 mb-8">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold">
                 ✓
               </div>
-              <span className="font-semibold text-[#8B5CF6]">Prep</span>
+              <span className="font-semibold text-primary">Prep</span>
             </div>
 
-            <div className="h-px w-16 bg-[#8B5CF6]" />
+            <div className="h-px w-16 bg-primary" />
 
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold">
                 2
               </div>
-              <span className="font-semibold text-[#8B5CF6]">Call</span>
+              <span className="font-semibold text-primary">Call</span>
             </div>
 
             <div className="h-px w-16 bg-gray-300" />
@@ -487,7 +487,7 @@ export default function AIPracticePreparationPage() {
           <div className="grid grid-cols-3 gap-6 mb-8">
             
             {/* Column 1: Customer Overview */}
-            <div className="bg-white rounded-[24px] p-6 border border-[#8B5CF6]">
+            <div className="bg-white rounded-[24px] p-6 border border-primary">
               <h2 className="text-lg font-bold text-gray-900 mb-6">
                 CUSTOMER OVERVIEW
               </h2>
@@ -513,10 +513,10 @@ export default function AIPracticePreparationPage() {
                   <p className="font-semibold text-gray-900">{scenario.customer.product}</p>
                 </div>
 
-                <div className="bg-[#E0F2FE] rounded-xl p-4 mt-6">
+                <div className="bg-blue-50 rounded-xl p-4 mt-6">
                   <div className="flex items-center gap-2 mb-2">
-                    <Sparkles className="w-4 h-4 text-[#0284C7]" />
-                    <h3 className="text-sm font-semibold text-[#0284C7]">AI Findings</h3>
+                    <Sparkles className="w-4 h-4 text-sky-600" />
+                    <h3 className="text-sm font-semibold text-sky-600">AI Findings</h3>
                   </div>
                   <p className="text-sm text-gray-700 leading-relaxed">
                     {scenario.aiFindings}
@@ -526,7 +526,7 @@ export default function AIPracticePreparationPage() {
             </div>
 
             {/* Column 2: Research Insights */}
-            <div className="bg-white rounded-[24px] p-6 border border-[#8B5CF6]">
+            <div className="bg-white rounded-[24px] p-6 border border-primary">
               <h2 className="text-lg font-bold text-gray-900 mb-6">
                 RESEARCH INSIGHTS
               </h2>
@@ -534,7 +534,7 @@ export default function AIPracticePreparationPage() {
               <div className="space-y-4">
                 {scenario.insights.map((insight: string, index: number) => (
                   <div key={index} className="flex items-start gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] mt-2 flex-shrink-0" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0" />
                     <p className="text-sm text-gray-700 leading-relaxed">
                       {insight}
                     </p>
@@ -544,7 +544,7 @@ export default function AIPracticePreparationPage() {
             </div>
 
             {/* Column 3: Playbook Highlights */}
-            <div className="bg-white rounded-[24px] p-6 border border-[#8B5CF6]">
+            <div className="bg-white rounded-[24px] p-6 border border-primary">
               <h2 className="text-lg font-bold text-gray-900 mb-6">
                 PLAYBOOK HIGHLIGHTS
               </h2>
@@ -556,7 +556,7 @@ export default function AIPracticePreparationPage() {
                 <ul className="space-y-2">
                   {scenario.playbook.talkingPoints.map((point: string, index: number) => (
                     <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
-                      <span className="text-[#8B5CF6] flex-shrink-0">•</span>
+                      <span className="text-primary flex-shrink-0">•</span>
                       <span>{point}</span>
                     </li>
                   ))}
@@ -572,7 +572,7 @@ export default function AIPracticePreparationPage() {
                     <Badge
                       key={index}
                       variant="outline"
-                      className="border-[#8B5CF6] text-[#7C3AED] text-xs"
+                      className="border-primary text-primary text-xs"
                     >
                       {objection}
                     </Badge>
@@ -586,7 +586,7 @@ export default function AIPracticePreparationPage() {
           <div className="flex justify-center">
             <button
               onClick={handleStartCall}
-              className="h-16 px-12 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white font-bold text-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-lg shadow-purple-500/30"
+              className="h-16 px-12 rounded-full bg-gradient-primary text-white font-bold text-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-lg shadow-purple-500/30"
             >
               START PRACTICE CALL
               <ChevronRight className="w-6 h-6" />

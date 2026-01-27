@@ -313,9 +313,9 @@ export default function TrainingPreparationPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F0FF] flex items-center justify-center">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B5CF6]"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
           <p className="mt-4 text-gray-700 font-medium">Loading scenario...</p>
         </div>
       </div>
@@ -324,12 +324,12 @@ export default function TrainingPreparationPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#F6F0FF] flex items-center justify-center">
+      <div className="min-h-screen bg-muted flex items-center justify-center">
         <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
           <div className="text-red-500 text-5xl mb-4">⚠️</div>
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Scenario</h2>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button onClick={() => router.back()} className="px-6 py-3 bg-[#8B5CF6] text-white rounded-xl hover:bg-[#7C3AED]">
+          <button onClick={() => router.back()} className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover">
             Go Back
           </button>
         </div>
@@ -343,7 +343,7 @@ export default function TrainingPreparationPage() {
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
       </div>
     }>
-    <div className="min-h-screen bg-[#F6F0FF] text-gray-900">
+    <div className="min-h-screen bg-muted text-gray-900">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 py-4 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -351,15 +351,15 @@ export default function TrainingPreparationPage() {
             <button onClick={() => router.back()} className="text-gray-500 hover:text-gray-700 transition-colors">← Back</button>
             <div>
               <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-[#8B5CF6]"></div>
-                <span className="text-[#8B5CF6] font-semibold text-sm uppercase tracking-wide">PREPARATION PHASE</span>
+                <div className="w-2 h-2 rounded-full bg-primary"></div>
+                <span className="text-primary font-semibold text-sm uppercase tracking-wide">PREPARATION PHASE</span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">Practice Call Setup</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-sm font-bold text-white">✓</div>
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold text-white">✓</div>
               <span className="text-xs font-medium text-gray-700">Prep</span>
             </div>
             <div className="w-8 h-[2px] bg-gray-300"></div>
@@ -382,10 +382,10 @@ export default function TrainingPreparationPage() {
         <div className="mb-6 text-right">
           <div className="inline-flex items-center gap-3 bg-white px-6 py-3 rounded-xl border border-gray-200 shadow-sm">
             <span className="text-gray-600 text-sm">Time remaining to prepare</span>
-            <span className="text-3xl font-bold text-[#8B5CF6]">
+            <span className="text-3xl font-bold text-primary">
               {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, "0")}
             </span>
-            <button onClick={handleAddTime} className="ml-2 px-3 py-1.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white rounded-lg text-sm font-medium transition-colors">
+            <button onClick={handleAddTime} className="ml-2 px-3 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors">
               + 30s
             </button>
           </div>
@@ -415,7 +415,7 @@ export default function TrainingPreparationPage() {
               </div>
               <div className="pt-4 mt-4 border-t border-gray-200">
                 <label className="text-gray-500 text-xs font-medium uppercase tracking-wide block mb-2">AI Findings</label>
-                <div className="bg-[#F9FAFB] rounded-lg p-4 border border-gray-100">
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
                   <p className="text-sm text-gray-700 leading-relaxed">{scenario.customer.aiFindings}</p>
                 </div>
               </div>
@@ -428,7 +428,7 @@ export default function TrainingPreparationPage() {
             <ul className="space-y-3">
               {scenario.insights.map((insight, index) => (
                 <li key={index} className="flex items-start gap-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] mt-2 flex-shrink-0"></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0"></div>
                   <p className="text-gray-700 text-sm leading-relaxed">{insight}</p>
                 </li>
               ))}
@@ -440,11 +440,11 @@ export default function TrainingPreparationPage() {
             <h2 className="text-sm font-bold mb-4 pb-3 border-b border-gray-200 uppercase tracking-wide text-gray-700">PLAYBOOK HIGHLIGHTS</h2>
             <div className="space-y-5">
               <div>
-                <h3 className="text-xs font-bold text-[#8B5CF6] uppercase tracking-wide mb-3">Key Talking Points</h3>
+                <h3 className="text-xs font-bold text-primary uppercase tracking-wide mb-3">Key Talking Points</h3>
                 <ul className="space-y-2">
                   {scenario.playbook.talkingPoints.map((point, index) => (
                     <li key={index} className="flex items-start gap-2">
-                      <span className="text-[#8B5CF6] mt-0.5 font-bold">•</span>
+                      <span className="text-primary mt-0.5 font-bold">•</span>
                       <p className="text-gray-700 text-sm leading-relaxed">{point}</p>
                     </li>
                   ))}
@@ -454,7 +454,7 @@ export default function TrainingPreparationPage() {
                 <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide mb-3">Expected Objections</h3>
                 <div className="flex flex-wrap gap-2">
                   {scenario.playbook.objections.map((objection, index) => (
-                    <span key={index} className="px-3 py-1.5 bg-[#F3E8FF] text-[#7C3AED] rounded-lg text-xs font-medium border border-[#E9D5FF]">
+                    <span key={index} className="px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium border border-primary/20">
                       {objection.replace(/-/g, " ")}
                     </span>
                   ))}
@@ -469,7 +469,7 @@ export default function TrainingPreparationPage() {
           <button
             onClick={handleStartCall}
             disabled={loading || isPersonaGenerating}
-            className="px-10 py-3.5 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold rounded-xl text-base transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-200 flex items-center justify-center gap-2 mx-auto"
+            className="px-10 py-3.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl text-base transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-soft flex items-center justify-center gap-2 mx-auto"
           >
             {isPersonaGenerating ? (
               <>

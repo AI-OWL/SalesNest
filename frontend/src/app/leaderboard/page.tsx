@@ -187,15 +187,15 @@ export default function LeaderboardPage() {
         {/* FIX: Added `h-full`, `overflow-y-auto` and `pb-20` 
            to ensure the container scrolls within the AppShell 
         */}
-        <div className="h-full w-full overflow-y-auto bg-[#F3F0FF] p-8 pb-20 font-sans">
+        <div className="h-full w-full overflow-y-auto bg-primary/10 p-8 pb-20 font-sans">
           
           {/* Header Section */}
           <div className="mb-8 flex items-start gap-4">
-            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-[#7C3AED] text-white shadow-lg transition hover:bg-[#6D28D9]">
+            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-2xl font-bold uppercase tracking-wide text-[#7C3AED]">
+              <h1 className="text-2xl font-bold uppercase tracking-wide text-primary">
                 Leaderboard
               </h1>
               <p className="mt-1 text-sm text-gray-600">
@@ -209,10 +209,10 @@ export default function LeaderboardPage() {
             {top3.map((p) => (
               <div
                 key={p.rank}
-                className="relative flex flex-col justify-between rounded-xl border border-[#E9D5FF] bg-white p-5 shadow-sm transition hover:shadow-md"
+                className="relative flex flex-col justify-between rounded-xl border border-primary/20 bg-white p-5 shadow-sm transition hover:shadow-md"
               >
                 <div className="mb-4 flex items-center gap-2">
-                  <div className="text-[#7C3AED]">
+                  <div className="text-primary">
                     <Trophy className="h-5 w-5" /> 
                   </div>
                   <span className="text-sm font-bold text-gray-900">Rank #{p.rank}</span>
@@ -220,7 +220,7 @@ export default function LeaderboardPage() {
 
                 <div className="mb-6 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7C3AED] text-sm font-bold text-white shadow-sm">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-sm font-bold text-white shadow-sm">
                       {initials(p.name)}
                     </div>
                     <div>
@@ -249,10 +249,10 @@ export default function LeaderboardPage() {
           </div>
 
           {/* Main List Section */}
-          <div className="rounded-2xl border border-[#E9D5FF] bg-white shadow-sm">
+          <div className="rounded-2xl border border-primary/20 bg-white shadow-sm">
             {/* Toolbar */}
             <div className="flex flex-col items-center justify-between gap-4 border-b border-gray-100 p-5 md:flex-row">
-              <div className="flex items-center rounded-full bg-[#F3F0FF] p-1">
+              <div className="flex items-center rounded-full bg-primary/10 p-1">
                 {(['week', 'month', 'year'] as const).map((k) => (
                   <button
                     key={k}
@@ -261,8 +261,8 @@ export default function LeaderboardPage() {
                       rounded-full px-6 py-1.5 text-sm font-semibold transition-all
                       ${
                         uiRange === k
-                          ? 'bg-[#7C3AED] text-white shadow-sm'
-                          : 'text-gray-500 hover:text-[#7C3AED]'
+                          ? 'bg-primary text-white shadow-sm'
+                          : 'text-gray-500 hover:text-primary'
                       }
                     `}
                   >
@@ -278,7 +278,7 @@ export default function LeaderboardPage() {
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-10 w-full rounded-full border border-gray-100 bg-[#FAFAFA] pl-10 pr-4 text-sm outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                  className="h-10 w-full rounded-full border border-gray-100 bg-gray-50 pl-10 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function LeaderboardPage() {
             <div className="overflow-x-auto">
               {loading ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7C3AED] border-t-transparent" />
+                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                 </div>
               ) : (
                 <table className="w-full text-left">
@@ -309,7 +309,7 @@ export default function LeaderboardPage() {
                         <tr
                           key={row.rank}
                           className={`group transition-colors ${
-                            isMe ? 'bg-[#FAF7FF]' : 'hover:bg-gray-50'
+                            isMe ? 'bg-muted' : 'hover:bg-gray-50'
                           }`}
                         >
                           <td className="px-6 py-4">
@@ -324,7 +324,7 @@ export default function LeaderboardPage() {
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7C3AED] text-xs font-bold text-white">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
                                 {initials(row.name)}
                               </div>
                               <span className="text-sm font-semibold text-gray-900">{row.name}</span>

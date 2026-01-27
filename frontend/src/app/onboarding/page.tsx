@@ -29,7 +29,7 @@ export default function OnboardingPage() {
 
     // Real user with completed onboarding → go to dashboard
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
-      router.replace('/dashboard');
+      router.replace('/');
       return;
     }
 

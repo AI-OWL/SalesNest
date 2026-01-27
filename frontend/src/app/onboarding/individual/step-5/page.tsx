@@ -44,7 +44,7 @@ export default function IndividualStep5Page() {
         integrations,
         commitment_accepted: commitmentAccepted,
       });
-      router.replace('/dashboard');
+      router.replace('/');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
     } finally {

@@ -14,14 +14,14 @@ export default function TeamCompletePage() {
     // Auto-redirect after 5 seconds
     const timer = setTimeout(() => {
       reset();
-      router.replace(hatchEnabled ? '/hatch/admin' : '/dashboard');
+      router.replace(hatchEnabled ? '/hatch/admin' : '/');
     }, 5000);
     return () => clearTimeout(timer);
   }, [hatchEnabled, router, reset]);
 
   function handleGo() {
     reset();
-    router.replace(hatchEnabled ? '/hatch/admin' : '/dashboard');
+    router.replace(hatchEnabled ? '/hatch/admin' : '/');
   }
 
   return (

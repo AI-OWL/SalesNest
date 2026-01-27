@@ -218,7 +218,7 @@ export default function AIPracticePage() {
     }>
     <ProtectedRoute>
       <AppShell>
-        <div className="flex-1 overflow-y-auto px-8 py-8 bg-[#F6F0FF]">
+        <div className="flex-1 overflow-y-auto px-8 py-8 bg-muted">
           <div className="max-w-6xl mx-auto">
             
             {/* Header */}
@@ -227,14 +227,14 @@ export default function AIPracticePage() {
                 variant="ghost"
                 size="icon"
                 onClick={() => router.push('/training')}
-                className="rounded-full w-12 h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
                 disabled={isResearching}
               >
                 <ArrowLeft className="w-6 h-6" />
               </Button>
 
               <div>
-                <h1 className="text-3xl font-bold text-[#8B5CF6] tracking-wide">
+                <h1 className="text-3xl font-bold text-primary tracking-wide">
                   AI PRACTICE
                 </h1>
                 <p className="text-sm text-gray-600 mt-1">
@@ -254,13 +254,13 @@ export default function AIPracticePage() {
                 
                 {/* Left Column */}
                 <div className="col-span-2 space-y-6">
-                  <div className="bg-white rounded-[24px] p-8 border border-[#8B5CF6]">
+                  <div className="bg-white rounded-[24px] p-8 border border-primary">
                     <h2 className="text-lg font-bold text-gray-900 mb-6 uppercase">
                       Scenario Configuration
                     </h2>
 
                     <div className="space-y-4 mb-6">
-                        <p className="text-[#8B5CF6] font-semibold text-sm">Customer Information</p>
+                        <p className="text-primary font-semibold text-sm">Customer Information</p>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <Label htmlFor="customerName" className="text-xs font-semibold text-gray-500 mb-2 block">Customer Name *</Label>
@@ -333,10 +333,10 @@ export default function AIPracticePage() {
                     <button
                       type="button"
                       onClick={() => setShowAdvanced(!showAdvanced)}
-                      className="flex items-center gap-2 text-[#8B5CF6] font-semibold text-sm mb-4"
+                      className="flex items-center gap-2 text-primary font-semibold text-sm mb-4"
                       disabled={isResearching}
                     >
-                      <div className={`w-10 h-6 rounded-full transition-colors relative ${showAdvanced ? 'bg-[#8B5CF6]' : 'bg-gray-300'}`}>
+                      <div className={`w-10 h-6 rounded-full transition-colors relative ${showAdvanced ? 'bg-primary' : 'bg-gray-300'}`}>
                         <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${showAdvanced ? 'left-5' : 'left-1'}`} />
                       </div>
                       Advanced Options
@@ -354,7 +354,7 @@ export default function AIPracticePage() {
                                 type="button"
                                 onClick={() => setSelectedPersonality(persona.id)}
                                 className={`p-4 rounded-xl border-2 text-left transition-all ${
-                                  selectedPersonality === persona.id ? 'border-[#8B5CF6] bg-[#F3E8FF]' : 'border-gray-100 bg-white hover:border-[#8B5CF6]'
+                                  selectedPersonality === persona.id ? 'border-primary bg-primary/10' : 'border-gray-100 bg-white hover:border-primary'
                                 }`}
                               >
                                 <p className="font-semibold text-sm">{persona.name}</p>
@@ -373,7 +373,7 @@ export default function AIPracticePage() {
                                 type="button"
                                 onClick={() => handleObjectionToggle(objection)}
                                 className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${
-                                  selectedObjections.includes(objection) ? 'bg-[#E9D5FF] text-[#7C3AED] border border-[#8B5CF6]' : 'bg-white text-gray-700 border border-gray-200'
+                                  selectedObjections.includes(objection) ? 'bg-primary/20 text-primary border border-primary' : 'bg-white text-gray-700 border border-gray-200'
                                 }`}
                               >
                                 {objection}
@@ -391,7 +391,7 @@ export default function AIPracticePage() {
                                 type="button"
                                 onClick={() => setDifficulty(level)}
                                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                                  difficulty === level ? 'bg-[#8B5CF6] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                  difficulty === level ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                                 }`}
                               >
                                 {level}
@@ -409,7 +409,7 @@ export default function AIPracticePage() {
                         type="submit"
                         disabled={!isFormValid || isResearching}
                         className={`h-16 px-12 rounded-full font-bold text-lg flex items-center justify-center gap-2 transition-all shadow-lg ${
-                            isFormValid ? 'bg-[#8B5CF6] text-white hover:bg-[#7C3AED]' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            isFormValid ? 'bg-primary text-white hover:bg-primary-hover' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                         }`}
                     >
                         START AI PRACTICE
@@ -420,7 +420,7 @@ export default function AIPracticePage() {
 
                 {/* Right Column Summary */}
                 <div className="col-span-1">
-                  <div className="bg-white rounded-[24px] p-6 border border-[#8B5CF6] sticky top-8">
+                  <div className="bg-white rounded-[24px] p-6 border border-primary sticky top-8">
                     <h3 className="text-md font-bold text-gray-900 mb-6 uppercase">Configuration Summary</h3>
                     <div className="space-y-4">
                       <div className="bg-gray-50 p-4 rounded-xl">
@@ -456,10 +456,10 @@ export default function AIPracticePage() {
               
               {/* Circular Gradient Loader */}
               <div className="relative mb-8">
-                <div className="w-24 h-24 rounded-full border-4 border-gray-100 border-t-[#8B5CF6] animate-spin" />
+                <div className="w-24 h-24 rounded-full border-4 border-gray-100 border-t-primary animate-spin" />
               </div>
 
-              <h3 className="text-2xl font-bold text-[#8B5CF6] mb-2 uppercase tracking-wide">
+              <h3 className="text-2xl font-bold text-primary mb-2 uppercase tracking-wide">
                 Generating Scenario
               </h3>
               <p className="text-gray-500 text-sm mb-10">
@@ -474,7 +474,7 @@ export default function AIPracticePage() {
                   { label: 'Preparing objection scenarios', done: researchProgress > 80 },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-4">
-                    <div className={`flex items-center justify-center transition-all duration-500 ${item.done ? 'text-[#8B5CF6]' : 'text-gray-200'}`}>
+                    <div className={`flex items-center justify-center transition-all duration-500 ${item.done ? 'text-primary' : 'text-gray-200'}`}>
                       <Check className={`w-5 h-5 stroke-[3] ${item.done ? 'opacity-100' : 'opacity-0'}`} />
                       {!item.done && <div className="absolute w-4 h-4 rounded-full border-2 border-current" />}
                     </div>

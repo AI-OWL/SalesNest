@@ -69,7 +69,7 @@ export default function TeamSignupPage() {
         }
       }
 
-      router.replace(hatchEnabled ? '/hatch/admin' : '/dashboard');
+      router.replace(hatchEnabled ? '/hatch/admin' : '/');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
       setLoading(false);

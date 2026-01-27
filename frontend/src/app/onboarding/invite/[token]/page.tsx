@@ -67,7 +67,7 @@ export default function InvitePage() {
       }
       const { fetchProfile } = useAuthStore.getState();
       await fetchProfile();
-      router.replace('/dashboard');
+      router.replace('/');
     } catch (err: any) {
       setError(err.message || 'Failed to accept invitation');
     } finally {

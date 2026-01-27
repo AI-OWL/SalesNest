@@ -122,7 +122,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.fullName}
                 onChange={e => setFormData({...formData, fullName: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
                 required
               />
             </div>
@@ -131,7 +131,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.companyName}
                 onChange={e => setFormData({...formData, companyName: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
                 required
               />
             </div>
@@ -140,7 +140,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.jobTitle}
                 onChange={e => setFormData({...formData, jobTitle: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
@@ -148,7 +148,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.email}
                 onChange={e => setFormData({...formData, email: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
@@ -156,7 +156,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.phone}
                 onChange={e => setFormData({...formData, phone: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
@@ -164,7 +164,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
               <Input 
                 value={formData.linkedinUrl}
                 onChange={e => setFormData({...formData, linkedinUrl: e.target.value})}
-                className="h-11 border-gray-200 focus:border-[#8B5CF6] focus:ring-[#8B5CF6]"
+                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
               />
             </div>
           </div>
@@ -180,7 +180,7 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
             <button
               type="submit"
               disabled={isSaving}
-              className="px-8 py-2.5 rounded-full font-bold text-white bg-[#8B5CF6] hover:bg-[#7C3AED] transition-colors shadow-lg shadow-purple-200 flex items-center gap-2"
+              className="px-8 py-2.5 rounded-full font-bold text-white bg-primary hover:bg-primary-hover transition-colors shadow-lg shadow-soft flex items-center gap-2"
             >
               {isSaving ? (
                 <><RefreshCw className="w-4 h-4 animate-spin" /> Saving...</>
@@ -487,7 +487,7 @@ export default function LeadsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-[#F6F0FF] p-6 h-screen overflow-y-auto pb-24">
+        <div className="bg-muted p-6 h-screen overflow-y-auto pb-24">
           <div className="max-w-7xl mx-auto space-y-8">
             
             {/* Header */}
@@ -497,9 +497,9 @@ export default function LeadsPage() {
                   onClick={() => router.back()}
                   className="p-2 rounded-full hover:bg-white/50 transition-colors"
                 >
-                  <ArrowLeft className="w-8 h-8 text-[#8B5CF6]" />
+                  <ArrowLeft className="w-8 h-8 text-primary" />
                 </button>
-                <h1 className="text-3xl font-bold text-[#8B5CF6] uppercase tracking-wide">
+                <h1 className="text-3xl font-bold text-primary uppercase tracking-wide">
                   SELECT LEAD TO TRAIN
                 </h1>
               </div>
@@ -511,9 +511,9 @@ export default function LeadsPage() {
               <div className="bg-purple-50 rounded-xl p-5 border border-purple-200 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-semibold text-gray-600">Total Leads</p>
-                  <p className="text-3xl font-bold text-[#8B5CF6] mt-1">{loading ? '-' : counts.all}</p>
+                  <p className="text-3xl font-bold text-primary mt-1">{loading ? '-' : counts.all}</p>
                 </div>
-                <User className="w-8 h-8 text-[#8B5CF6]" />
+                <User className="w-8 h-8 text-primary" />
               </div>
 
               <div className="bg-green-50 rounded-xl p-5 border border-green-200 flex items-center justify-between">
@@ -558,7 +558,7 @@ export default function LeadsPage() {
                         onClick={() => setActiveTab(tab)}
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                             activeTab === tab
-                            ? 'bg-[#8B5CF6] text-white shadow-sm'
+                            ? 'bg-primary text-white shadow-sm'
                             : 'text-gray-500 hover:text-gray-900'
                         }`}
                     >
@@ -602,12 +602,12 @@ export default function LeadsPage() {
                   return (
                   <div
                     key={lead.id}
-                    className="bg-white rounded-[20px] p-6 border border-[#8B5CF6] shadow-sm hover:shadow-md transition-all flex flex-col h-full relative group"
+                    className="bg-white rounded-[20px] p-6 border border-primary shadow-sm hover:shadow-md transition-all flex flex-col h-full relative group"
                   >
                     {/* Card Header */}
                     <div className="flex justify-between items-start mb-4">
                       {/* Avatar */}
-                      <div className="h-14 w-14 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-xl font-bold shrink-0">
+                      <div className="h-14 w-14 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold shrink-0">
                         {lead.first_name?.[0]}{lead.last_name?.[0]}
                       </div>
                       
@@ -617,7 +617,7 @@ export default function LeadsPage() {
                         <div className="relative">
                             <button 
                                 onClick={() => setOpenMenuId(openMenuId === lead.id ? null : lead.id)}
-                                className="text-gray-400 hover:text-[#8B5CF6]"
+                                className="text-gray-400 hover:text-primary"
                             >
                                 <MoreVertical className="w-5 h-5" />
                             </button>
@@ -628,7 +628,7 @@ export default function LeadsPage() {
                                           setEditingLead(lead)
                                           setOpenMenuId(null)
                                         }}
-                                        className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-[#F3E8FF] hover:text-[#8B5CF6] flex items-center gap-2 transition-colors font-medium"
+                                        className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-primary/10 hover:text-primary flex items-center gap-2 transition-colors font-medium"
                                     >
                                         <Edit2 className="w-4 h-4" /> Edit Details
                                     </button>
@@ -656,20 +656,20 @@ export default function LeadsPage() {
                     {/* Details List */}
                     <div className="space-y-3 mb-8 flex-1">
                       <div className="flex items-center gap-3 text-sm text-gray-600">
-                        <Building2 className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <Building2 className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{lead.company_name || 'Unknown Company'}</span>
                       </div>
                       <div className="flex items-center gap-3 text-sm text-gray-600">
-                        <Mail className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <Mail className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{lead.email || 'No email provided'}</span>
                       </div>
                       <div className="flex items-center gap-3 text-sm text-gray-600">
-                        <Phone className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <Phone className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{(lead as any).phone || '(555) 222-3333'}</span> 
                       </div>
                       <div className="flex items-center gap-3 text-sm text-gray-600">
-                        <LinkIcon className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                        <a href={lead.linkedin_url || '#'} target="_blank" className="truncate hover:text-[#8B5CF6] underline decoration-gray-300">
+                        <LinkIcon className="w-4 h-4 text-primary shrink-0" />
+                        <a href={lead.linkedin_url || '#'} target="_blank" className="truncate hover:text-primary underline decoration-gray-300">
                             {lead.linkedin_url ? 'LinkedIn Profile' : 'No LinkedIn URL'}
                         </a>
                       </div>
@@ -682,7 +682,7 @@ export default function LeadsPage() {
                       {(lead.enrichment_status as string) === 'completed' && (
                         <button
                           onClick={() => handleStartTraining(lead.id)}
-                          className="w-full h-full rounded-full border-2 border-[#8B5CF6] text-[#8B5CF6] font-bold text-sm hover:bg-[#8B5CF6] hover:text-white transition-all flex items-center justify-center gap-2 group/btn"
+                          className="w-full h-full rounded-full border-2 border-primary text-primary font-bold text-sm hover:bg-primary hover:text-white transition-all flex items-center justify-center gap-2 group/btn"
                         >
                           START TRAINING
                           <ChevronRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
@@ -711,7 +711,7 @@ export default function LeadsPage() {
                                 handleResearch(lead.id);
                             }}
                             disabled={retryingLeadId === lead.id}
-                            className={`absolute inset-0 w-full h-full flex items-center justify-center gap-2 bg-[#8B5CF6] text-white font-bold text-sm rounded-full transition-all duration-300 shadow-md hover:shadow-lg hover:bg-[#7C3AED]
+                            className={`absolute inset-0 w-full h-full flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm rounded-full transition-all duration-300 shadow-md hover:shadow-lg hover:bg-primary-hover
                             ${isResearching ? 'opacity-100 scale-100' : 'opacity-0 group-hover:opacity-100 scale-95 group-hover:scale-100'}`}
                           >
                              {retryingLeadId === lead.id ? (

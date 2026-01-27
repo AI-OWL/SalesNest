@@ -213,22 +213,18 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-3xl mx-4 bg-white rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-8 py-6 border-b border-gray-200"
-          style={{
-            background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)'
-          }}>
+        <div className="px-8 py-6 border-b border-gray-200 bg-primary/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleClose}
-                className="rounded-full w-10 h-10"
-                style={{ color: '#9358ED' }}
+                className="rounded-full w-10 h-10 text-primary"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
-              <h2 className="text-2xl font-bold" style={{ color: '#9358ED' }}>
+              <h2 className="text-2xl font-bold text-primary">
                 IMPORT LEADS
               </h2>
             </div>
@@ -245,10 +241,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
 
         {/* Tab */}
         <div className="px-8 pt-6">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-white text-sm"
-            style={{
-              background: 'linear-gradient(135deg, #9358ED 0%, #7c3aed 100%)'
-            }}>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-white text-sm bg-gradient-primary">
             <Upload className="w-4 h-4" />
             CSV Upload
           </div>
@@ -285,7 +278,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
                 }}
               />
 
-              <Upload className="w-12 h-12 mx-auto mb-4" style={{ color: '#9358ED' }} />
+              <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
               
               <p className="text-gray-700 font-medium mb-2">
                 Drop your CSV file here or click to browse
@@ -297,10 +290,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={importing}
-                className="px-6 py-2 rounded-lg font-semibold text-white transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{
-                  background: 'linear-gradient(135deg, #9358ED 0%, #7c3aed 100%)'
-                }}
+                className="px-6 py-2 rounded-lg font-semibold text-white transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-primary"
               >
                 {importing ? 'Importing...' : 'Select CSV File'}
               </button>
@@ -330,11 +320,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               ].map((column) => (
                 <div
                   key={column}
-                  className="px-4 py-3 rounded-lg text-center text-sm font-medium"
-                  style={{
-                    background: 'linear-gradient(135deg, #F3E8FF 0%, #EDE9FE 100%)',
-                    color: '#6b7280'
-                  }}
+                  className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-primary/10 text-gray-500"
                 >
                   {column}
                 </div>

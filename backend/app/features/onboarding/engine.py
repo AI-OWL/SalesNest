@@ -135,7 +135,7 @@ class OnboardingEngine:
             }
             db.flush()
 
-            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/dashboard"
+            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/"
 
             return {
                 "success": True,

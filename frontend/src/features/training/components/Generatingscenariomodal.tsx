@@ -13,12 +13,12 @@ export function GeneratingScenarioModal({ isOpen }: GeneratingScenarioModalProps
         {/* Animated Spinner */}
         <div className="mb-6 flex justify-center">
           <div className="w-16 h-16 relative">
-            <div className="absolute inset-0 border-4 border-[#E9D5FF] rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-t-[#8B5CF6] rounded-full animate-spin"></div>
+            <div className="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
+            <div className="absolute inset-0 border-4 border-t-primary rounded-full animate-spin"></div>
           </div>
         </div>
 
-        <h2 className="text-2xl font-bold text-[#8B5CF6] mb-3">
+        <h2 className="text-2xl font-bold text-primary mb-3">
           GENERATING SCENARIO
         </h2>
 

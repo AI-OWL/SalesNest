@@ -117,8 +117,28 @@ class PersonalityAnalyzer:
 
             if professional.get("current_role"):
                 context_parts.append(f"Current Role: {professional['current_role']}")
+
+            # FIX: Handle career_history properly (can be list of dicts or list of strings)
             if professional.get("career_history"):
-                context_parts.append(f"Career: {', '.join(professional['career_history'][:3])}")
+                career_items = professional["career_history"][:3]
+                if career_items:
+                    # Check if items are dicts (structured) or strings
+                    if isinstance(career_items[0], dict):
+                        # Extract job titles from dict objects
+                        job_titles = []
+                        for item in career_items:
+                            title = item.get("title", "")
+                            company = item.get("company", "")
+                            if title:
+                                if company:
+                                    job_titles.append(f"{title} at {company}")
+                                else:
+                                    job_titles.append(title)
+                        if job_titles:
+                            context_parts.append(f"Career: {', '.join(job_titles)}")
+                    elif isinstance(career_items[0], str):
+                        # Already strings, join directly
+                        context_parts.append(f"Career: {', '.join(career_items)}")
 
             if scouting_report.get("executive_summary"):
                 context_parts.append(f"\nSummary: {scouting_report['executive_summary']}")

@@ -179,12 +179,6 @@ export default function AchievementsPage() {
       }
     });
     
-    // Debug: Log streak achievements
-    if (grouped.streak.length > 0) {
-      console.log('Streak achievements found:', grouped.streak.length, grouped.streak.map(a => a.title));
-    } else {
-      console.log('No streak achievements found. Total achievements:', achievements.length, 'Categories:', achievements.map(a => a.category));
-    }
     
     return grouped;
   }, [achievements]);

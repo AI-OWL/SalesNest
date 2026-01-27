@@ -140,12 +140,11 @@ export function ScoutingReportPanel({
   const discLetter = extractDISCLetter(discDescription)
   const discInfo = discLetter ? discStyles[discLetter] : null
 
-  return (
+   return (
     <div
       className={cn(
-        'fixed top-0 right-0 h-full bg-background border-l border-border shadow-elevated z-50',
-        'w-full md:w-[500px] lg:w-[600px]',
-        'transform transition-transform duration-300 ease-out',
+        'h-full bg-white border-l border-neutral-200 shadow-lg',
+        'w-full h-full flex flex-col',
         'flex flex-col'
       )}
     >
@@ -226,23 +225,68 @@ export function ScoutingReportPanel({
           </div>
         )}
 
-        {/* No Report - Research CTA */}
+        
+
+
+
+       {/* No Report - Show Mock Profile with Tabs */}
         {!loading && !error && !report && !researchProgress?.isResearching && (
-          <div className="flex items-center justify-center h-full p-6">
-            <div className="text-center">
-              <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="w-10 h-10 text-primary" />
-              </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Ready for Research</h3>
-              <p className="text-muted-foreground mb-6 max-w-sm">
-                Run AI-powered research to generate a comprehensive scouting report for this lead.
-              </p>
-              <Button variant="gradient" onClick={onStartResearch} className="gap-2">
-                <Search className="w-5 h-5" />
-                Start Research
-              </Button>
+          <Tabs defaultValue="profile" className="w-full h-full flex flex-col">
+            <div className="px-4 pt-4 border-b border-border">
+              <TabsList className="w-full grid grid-cols-2">
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="playbook">Playbook</TabsTrigger>
+              </TabsList>
             </div>
-          </div>
+
+            {/* Profile Tab - Mock Content */}
+            <TabsContent value="profile" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
+              <div className="divide-y divide-border">
+                {/* Summary */}
+                <div className="py-4">
+                  <h3 className="text-sm font-semibold text-foreground mb-2">Summary</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor 
+                    incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud 
+                    exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure 
+                    dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. 
+                    Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt 
+                    mollit anim id est laborum.
+                  </p>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Playbook Tab - Mock Content */}
+            <TabsContent value="playbook" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
+              <div className="divide-y divide-border">
+                <div className="py-4">
+                  <h3 className="text-sm font-semibold text-foreground mb-2">Opening Strategy</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Start with a warm greeting and establish rapport. Reference recent company achievements.
+                  </p>
+                </div>
+                
+                <div className="py-4">
+                  <h3 className="text-sm font-semibold text-foreground mb-2">Key Talking Points</h3>
+                  <ul className="space-y-1.5">
+                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                      <span className="text-primary shrink-0">•</span>
+                      <span>Focus on ROI and cost savings</span>
+                    </li>
+                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                      <span className="text-primary shrink-0">•</span>
+                      <span>Highlight integration capabilities</span>
+                    </li>
+                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                      <span className="text-primary shrink-0">•</span>
+                      <span>Emphasize customer success stories</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
         )}
 
         {/* Full Report - 3 Tab Layout */}
@@ -642,15 +686,16 @@ export function ScoutingReportPanel({
         )}
       </div>
 
-      {/* Footer - Call Button */}
-      {!loading && report && !isCallActive && (
-        <div className="flex-shrink-0 p-4 border-t border-border bg-surface">
-          <Button variant="gradient" size="lg" onClick={onStartCall} className="w-full gap-2">
-            <Phone className="w-5 h-5" />
-            Start Call
-          </Button>
-        </div>
-      )}
+      {/* Footer */}
+  <div className="p-4 border-neutral-200">
+    <Button
+    onClick={onStartCall}
+    className="w-full h-12 text-base font-semibold bg-[#a07b83] hover:bg-[#a07b83]"
+   >
+    Start Call
+  </Button>
+  </div>
+
 
       {/* Practice Detail Modal */}
       <PracticeDetailModal

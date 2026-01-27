@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
+from pydantic import BaseModel
 
 from app.config import settings
 from app.features.auth.routes import get_current_user
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Singleton engine instance to preserve OAuth state between requests
-_engine_instance: CRMEngine
+_engine_instance: CRMEngine = None
 
 
 def get_engine() -> CRMEngine:
@@ -67,6 +68,18 @@ def get_organization_id(user) -> UUID:
     # In production, you'd want proper organization management
     user_id = user.id if hasattr(user, "id") else user.get("id")
     return UUID(user_id) if isinstance(user_id, str) else user_id
+
+
+# ============================================================================
+# REQUEST/RESPONSE MODELS
+# ============================================================================
+
+
+class UpdateConnectionSettingsRequest(BaseModel):
+    """Request model for updating connection settings"""
+
+    auto_sync_enabled: Optional[bool] = None
+    sync_frequency: Optional[str] = None
 
 
 # ============================================================================
@@ -123,6 +136,35 @@ async def get_connection(
         raise HTTPException(status_code=404, detail="Connection not found")
 
     return connection
+
+
+@router.patch("/connections/{provider}/settings", response_model=CRMConnectionResponse)
+async def update_connection_settings(
+    provider: str,
+    settings_update: UpdateConnectionSettingsRequest,
+    user=Depends(get_current_user),
+):
+    """
+    Update connection settings (auto-sync, frequency, etc.)
+    """
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+
+    try:
+        connection = await engine.update_connection_settings(
+            org_id, provider, settings_update.auto_sync_enabled, settings_update.sync_frequency
+        )
+
+        if not connection:
+            raise HTTPException(status_code=404, detail="Connection not found")
+
+        return connection
+    except Exception as e:
+        logger.error(f"Failed to update settings: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.delete("/connections/{provider}", response_model=MessageResponse)
@@ -259,7 +301,7 @@ async def get_sync_status(
     return await engine.get_sync_status(org_id, provider)
 
 
-@router.post("/connections/{provider}/sync")
+@router.get("/connections/{provider}/sync")
 async def sync_leads(
     provider: str,
     limit: Optional[int] = Query(None, description="Maximum leads to sync"),

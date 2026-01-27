@@ -1,11 +1,5 @@
 import { create } from "zustand";
-
-type SellingTo =
-  | "businesses"
-  | "consumers"
-  | "employees"
-  | "mixed"
-  | "";
+import type { SellingToOption } from "../types/onboarding";
 
 interface OnboardingState {
   step: number;
@@ -13,12 +7,12 @@ interface OnboardingState {
   organizationName: string;
   industry: string;
   whatTheySell: string;
-  sellingTo: SellingTo;
+  sellingTo: SellingToOption | ""; // Allow empty string for initial state
 
   setOrganizationName: (v: string) => void;
   setIndustry: (v: string) => void;
   setWhatTheySell: (v: string) => void;
-  setSellingTo: (v: SellingTo) => void;
+  setSellingTo: (v: SellingToOption | "") => void;
 
   next: () => void;
   back: () => void;
@@ -30,7 +24,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   organizationName: "",
   industry: "",
   whatTheySell: "",
-  sellingTo: "",
+  sellingTo: "", // Initial empty state
 
   setOrganizationName: (v) => set({ organizationName: v }),
   setIndustry: (v) => set({ industry: v }),

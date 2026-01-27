@@ -43,7 +43,7 @@ export default function AIPracticePage() {
   const [selectedObjections, setSelectedObjections] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState('Auto');
 
-  // Research state
+  // Research 
   const [isResearching, setIsResearching] = useState(false);
   const [researchProgress, setResearchProgress] = useState(0);
   const [researchMessage, setResearchMessage] = useState('');

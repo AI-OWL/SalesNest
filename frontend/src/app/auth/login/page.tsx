@@ -7,7 +7,8 @@
  */
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,10 +16,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, Trophy, Target, TrendingUp, Sparkles } from 'lucide-react';
+import { Zap, Loader2, Trophy, Target, TrendingUp, Sparkles, ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
+  const message = searchParams.get('message');
   const { signIn, signUp, user, initialize, initialized } = useAuthStore();
 
   const [loading, setLoading] = useState(false);
@@ -54,7 +58,7 @@ export default function LoginPage() {
       setError(error.message || 'Failed to sign in');
       setLoading(false);
     } else {
-      router.push('/');
+      router.push(redirectTo || '/home');
   }
   };
 
@@ -153,6 +157,22 @@ export default function LoginPage() {
             <p className="text-muted-foreground">AI-powered sales training platform</p>
           </div>
 
+          {/* Back to home */}
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to home
+          </Link>
+
+          {/* Success message (e.g. after password reset) */}
+          {message && (
+            <Alert className="mb-4 bg-success/10 border-success/30">
+              <AlertDescription className="text-success">{message}</AlertDescription>
+            </Alert>
+          )}
+
           {/* Auth Card */}
           <Card variant="elevated" className="border-0">
             <CardHeader className="text-center pb-2">
@@ -197,6 +217,15 @@ export default function LoginPage() {
                         required
                         disabled={loading}
                       />
+                    </div>
+
+                    <div className="text-right">
+                      <Link
+                        href="/auth/forgot-password"
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
                     </div>
 
                     {error && (

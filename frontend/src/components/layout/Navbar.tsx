@@ -29,7 +29,7 @@ import { useAuthStore } from "@/store/authStore"
 import { useGamificationStore } from "@/store/gamificationStore"
 
 const navItems = [
-  { href: "/", label: "Home", icon: Home },
+  { href: "/home", label: "Home", icon: Home },
   { href: "/training", label: "Training", icon: GraduationCap },
   { href: "/leads", label: "Leads", icon: Users },
   { href: "/achievements", label: "Achievements", icon: Award },
@@ -74,7 +74,7 @@ export function Navbar() {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/home" className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary">
               <Zap className="h-5 w-5 text-white" />
             </div>

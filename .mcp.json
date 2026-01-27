@@ -1,15 +1,15 @@
-// {
-//   "mcpServers": {
-//     "supabase": {
-//       "command": "npx",
-//       "args": [
-//         "-y",
-//         "@supabase/mcp-server-supabase@latest",
-//         "--project-ref=rbopamhbarwpppsftppe"
-//       ],
-//       "env": {
-//         "SUPABASE_ACCESS_TOKEN": "sbp_33e2eed1b18abeeac3f1d122ac9d7233e3969042"
-//       }
-//     }
-//     }
-// }
+{
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@latest",
+        "--project-ref=rbopamhbarwpppsftppe"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "sbp_33e2eed1b18abeeac3f1d122ac9d7233e3969042"
+      }
+    }
+    }
+}

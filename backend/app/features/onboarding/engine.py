@@ -1,59 +1,307 @@
+"""
+OnboardingEngine - Business logic for onboarding branching system
+"""
+
+import logging
+import secrets
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy.orm import Session
-
-from app.features.onboarding.dto import OnboardingRequest
-from app.models.organization_onboarding import OrganizationOnboarding
+from app.database import get_db_session
 from app.models.organizations import Organization
+from app.models.profiles import Profile
+from app.models.team_invitations import TeamInvitation
+
+from .constants import INVITATION_EXPIRY_DAYS, VALID_ONBOARDING_PATHS
+from .schemas import (
+    CompleteIndividualOnboardingPayload,
+    CompleteOnboardingPayload,
+    CompleteTeamOnboardingPayload,
+    SendInvitationsPayload,
+)
+
+logger = logging.getLogger(__name__)
 
 
-def complete_onboarding(
-    db: Session,
-    user_id: str,
-    payload: OnboardingRequest,
-):
-    # 1️⃣ Create organization
-    organization = Organization(
-        id=uuid.uuid4(),
-        name=payload.organization_name,
-        industry=payload.industry,
-        settings={
-            "what_they_sell": payload.what_they_sell,
-            "selling_to": payload.selling_to,
-        },
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
-    )
+class OnboardingEngine:
+    def get_status(self, user_id: str) -> dict:
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
 
-    db.add(organization)
-    db.flush()  # ensures organization.id is available
+            return {
+                "completed": bool(profile.onboarding_completed),
+                "account_type": profile.account_type,
+                "onboarding_path": profile.onboarding_path,
+                "onboarding_data": profile.onboarding_data,
+            }
 
-    # 2️⃣ Mark onboarding completed
-    onboarding = OrganizationOnboarding(
-        organization_id=organization.id,
-        user_id=user_id,
-        completed=True,
-        completed_at=datetime.utcnow(),
-    )
+    def select_path(self, user_id: str, path: str) -> dict:
+        if path not in VALID_ONBOARDING_PATHS:
+            raise ValueError(f"Invalid onboarding path: {path}")
 
-    db.add(onboarding)
-    db.commit()
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
 
-    return organization
+            if profile.onboarding_completed:
+                raise ValueError("Onboarding already completed")
 
+            # Map path to account type
+            account_type = "individual" if path == "individual" else "team"
+            if path == "organization":
+                account_type = "organization"
 
-def get_onboarding_status(
-    db: Session,
-    organization_id,
-) -> bool:
-    record = (
-        db.query(OrganizationOnboarding)
-        .filter(
-            OrganizationOnboarding.organization_id == organization_id,
-            OrganizationOnboarding.completed,
-        )
-        .first()
-    )
+            profile.onboarding_path = path
+            profile.account_type = account_type
+            db.flush()
 
-    return record is not None
+            return {
+                "success": True,
+                "path": path,
+                "account_type": account_type,
+            }
+
+    def complete_individual(self, user_id: str, payload: CompleteIndividualOnboardingPayload) -> dict:
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                profile = Profile(id=user_id)
+                db.add(profile)
+                db.flush()
+
+            if profile.onboarding_completed:
+                raise ValueError("Onboarding already completed")
+
+            profile.onboarding_path = "individual"
+            profile.account_type = "individual"
+            profile.onboarding_completed = True
+            profile.onboarding_data = {
+                "role_type": payload.role_type,
+                "industries": payload.industries,
+                "outreach_types": payload.outreach_types,
+                "improvement_goals": payload.improvement_goals,
+                "integrations": payload.integrations,
+                "commitment_accepted": payload.commitment_accepted,
+            }
+            db.flush()
+
+            return {
+                "success": True,
+                "onboarding_completed": True,
+                "account_type": "individual",
+                "onboarding_path": "individual",
+                "redirect_to": "/onboarding/individual/first-action",
+            }
+
+    def complete_team(self, user_id: str, payload: CompleteTeamOnboardingPayload) -> dict:
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                profile = Profile(id=user_id)
+                db.add(profile)
+                db.flush()
+
+            if profile.onboarding_completed:
+                raise ValueError("Onboarding already completed")
+
+            # Create organization
+            organization = Organization(
+                id=uuid.uuid4(),
+                name=payload.organization_name,
+                industry=payload.industry,
+                what_selling=payload.what_selling,
+                team_size=payload.team_size,
+                lead_acquisition_methods=payload.lead_acquisition_methods,
+                connection_method=payload.connection_method,
+                team_comparison_enabled=payload.team_comparison_enabled,
+                hatch_enabled=payload.hatch_enabled,
+            )
+            db.add(organization)
+            db.flush()
+
+            # Update profile
+            profile.organization_id = organization.id
+            profile.role = "owner"
+            profile.onboarding_path = "team"
+            profile.account_type = "team"
+            profile.onboarding_completed = True
+            profile.onboarding_data = {
+                "team_size": payload.team_size,
+                "connection_method": payload.connection_method,
+                "hatch_enabled": payload.hatch_enabled,
+            }
+            db.flush()
+
+            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/dashboard"
+
+            return {
+                "success": True,
+                "onboarding_completed": True,
+                "account_type": "team",
+                "onboarding_path": "team",
+                "organization_id": str(organization.id),
+                "redirect_to": redirect_to,
+            }
+
+    def complete_legacy(self, user_id: str, payload: CompleteOnboardingPayload) -> dict:
+        """Backward-compatible legacy onboarding completion."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+
+            organization = Organization(name=payload.organization_name)
+            db.add(organization)
+            db.flush()
+
+            profile.organization_id = organization.id
+            profile.role = "owner"
+            profile.onboarding_completed = True
+            db.flush()
+
+            return {"success": True}
+
+    def reset_onboarding(self, user_id: str) -> dict:
+        """Reset onboarding state for a user (useful for testing)."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+
+            profile.onboarding_completed = False
+            profile.onboarding_data = None
+            profile.onboarding_path = None
+            profile.account_type = None
+            db.flush()
+
+            return {"success": True, "message": "Onboarding state reset"}
+
+    def send_invitations(self, user_id: str, payload: SendInvitationsPayload) -> dict:
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+            if not profile.organization_id:
+                raise ValueError("User does not belong to an organization")
+
+            results = []
+            for invite in payload.invitations:
+                # Check for existing pending invitation
+                existing = (
+                    db.query(TeamInvitation)
+                    .filter(
+                        TeamInvitation.organization_id == profile.organization_id,
+                        TeamInvitation.email == invite.email,
+                        TeamInvitation.status == "pending",
+                    )
+                    .first()
+                )
+                if existing:
+                    results.append(
+                        {
+                            "email": invite.email,
+                            "role": invite.role,
+                            "status": "already_invited",
+                        }
+                    )
+                    continue
+
+                token = secrets.token_urlsafe(32)
+                invitation = TeamInvitation(
+                    organization_id=profile.organization_id,
+                    invited_by_id=profile.id,
+                    email=invite.email,
+                    role=invite.role,
+                    invite_token=token,
+                    expires_at=datetime.utcnow() + timedelta(days=INVITATION_EXPIRY_DAYS),
+                )
+                db.add(invitation)
+                results.append(
+                    {
+                        "email": invite.email,
+                        "role": invite.role,
+                        "status": "sent",
+                        "invite_token": token,
+                    }
+                )
+
+            db.flush()
+
+            sent_count = sum(1 for r in results if r["status"] == "sent")
+            return {
+                "success": True,
+                "sent": sent_count,
+                "invitations": results,
+            }
+
+    def validate_invitation(self, token: str) -> dict:
+        with get_db_session() as db:
+            invitation = (
+                db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+            )
+            if not invitation:
+                return {"valid": False, "expired": False}
+
+            if invitation.status != "pending":
+                return {"valid": False, "expired": invitation.status == "expired"}
+
+            if invitation.expires_at < datetime.utcnow():
+                invitation.status = "expired"
+                db.flush()
+                return {"valid": False, "expired": True}
+
+            organization = (
+                db.query(Organization)
+                .filter(Organization.id == invitation.organization_id)
+                .first()
+            )
+
+            return {
+                "valid": True,
+                "email": invitation.email,
+                "organization_name": organization.name if organization else None,
+                "role": invitation.role,
+                "expired": False,
+            }
+
+    def accept_invitation(self, user_id: str, token: str) -> dict:
+        with get_db_session() as db:
+            invitation = (
+                db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+            )
+            if not invitation:
+                raise ValueError("Invitation not found")
+
+            if invitation.status != "pending":
+                raise ValueError(f"Invitation is {invitation.status}")
+
+            if invitation.expires_at < datetime.utcnow():
+                invitation.status = "expired"
+                db.flush()
+                raise ValueError("Invitation has expired")
+
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+
+            # Accept invitation
+            invitation.status = "accepted"
+            invitation.accepted_at = datetime.utcnow()
+            invitation.accepted_by_id = profile.id
+
+            # Update profile
+            profile.organization_id = invitation.organization_id
+            profile.role = invitation.role
+            profile.account_type = "team"
+            profile.onboarding_path = "team"
+            profile.onboarding_completed = True
+            db.flush()
+
+            return {
+                "success": True,
+                "organization_id": str(invitation.organization_id),
+                "role": invitation.role,
+            }

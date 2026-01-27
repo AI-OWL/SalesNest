@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
+  const type = requestUrl.searchParams.get('type');
   const origin = requestUrl.origin;
 
   if (code) {
@@ -20,6 +21,11 @@ export async function GET(request: Request) {
     }
   }
 
+  // Redirect to reset-password page for recovery flows
+  if (type === 'recovery') {
+    return NextResponse.redirect(`${origin}/auth/reset-password`);
+  }
+
   // URL to redirect to after sign in
-  return NextResponse.redirect(`${origin}/`);
+  return NextResponse.redirect(`${origin}/home`);
 }

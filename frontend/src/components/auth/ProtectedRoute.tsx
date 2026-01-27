@@ -39,7 +39,7 @@ export function ProtectedRoute({
       return;
     }
 
-    if (user && session) {
+    if (user && session && !user.is_anonymous) {
       setAuthState("authenticated");
     } else {
       setAuthState("unauthenticated");
@@ -62,6 +62,22 @@ export function ProtectedRoute({
       // Only redirect if onboarding is NOT completed
       if (!profile || !profile.onboarding_completed) {
         router.replace("/onboarding");
+      }
+    }
+  }, [authState, profile, hasCheckedOnboarding, router]);
+
+  /* Hatch gate: redirect reps with hatch_required to learning flow */
+  useEffect(() => {
+    if (
+      authState === "authenticated" &&
+      profile &&
+      hasCheckedOnboarding &&
+      profile.onboarding_completed &&
+      profile.hatch_required
+    ) {
+      const pathname = window.location.pathname;
+      if (!pathname.startsWith("/hatch/learn")) {
+        router.replace("/hatch/learn");
       }
     }
   }, [authState, profile, hasCheckedOnboarding, router]);

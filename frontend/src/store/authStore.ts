@@ -19,7 +19,7 @@ const forceSupabase = explicitAuthMode === 'supabase';
 
 // Dev-friendly behavior: if Supabase env vars are missing, fall back to local auth
 // unless the user explicitly forces Supabase mode.
-const isLocalMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
+export const isLocalMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
 
 // Mock user for local development
 const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -51,9 +51,14 @@ interface AuthState {
   initialize: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInAnonymously: () => Promise<{ error: any }>;
+  convertAnonToReal: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
+  registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
   fetchProfile: () => Promise<void>;
+  resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
+  updatePassword: (password: string) => Promise<{ error: any }>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -259,7 +264,158 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-signOut: async () => {
+signInAnonymously: async () => {
+    // Local mode: mock anonymous user
+    if (isLocalMode) {
+      const anonUser = {
+        ...mockUser,
+        is_anonymous: true,
+        user_metadata: { ...mockUser.user_metadata, full_name: '' },
+      } as User;
+      set({
+        session: { ...mockSession, user: anonUser } as Session,
+        user: anonUser,
+        loading: false,
+        initialized: true,
+      });
+      return { error: null };
+    }
+
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) return { error };
+
+      if (data.session) {
+        set({
+          session: data.session,
+          user: data.user,
+          loading: false,
+          initialized: true,
+        });
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error('Anonymous sign-in error:', error);
+      return { error };
+    }
+  },
+
+  convertAnonToReal: async (email: string, password: string, fullName: string) => {
+    // Local mode: toggle anonymous flag off
+    if (isLocalMode) {
+      const user = get().user;
+      if (user) {
+        const realUser = {
+          ...user,
+          is_anonymous: false,
+          email,
+          user_metadata: { ...user.user_metadata, full_name: fullName },
+        } as User;
+        set({
+          user: realUser,
+          session: { ...get().session!, user: realUser } as Session,
+        });
+      }
+      return { error: null };
+    }
+
+    try {
+      // Use backend admin API to convert — bypasses email confirmation
+      const token = get().session?.access_token;
+      if (!token) return { error: { message: 'No session token' } };
+
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_URL}/api/auth/convert-anonymous`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password, full_name: fullName }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return { error: { message: body.detail || 'Failed to convert account' } };
+      }
+
+      // Sign in with the new credentials to get a fresh non-anonymous session
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        console.error('[convertAnonToReal] Sign-in after conversion failed:', signInError);
+        return { error: signInError };
+      }
+
+      if (signInData.session) {
+        set({ session: signInData.session, user: signInData.user });
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error('Convert anonymous to real error:', error);
+      return { error };
+    }
+  },
+
+  registerUser: async (email: string, password: string, fullName: string) => {
+    // For when there's no anonymous session (signInAnonymously failed).
+    // Uses the backend /api/auth/register endpoint (no auth required),
+    // then signs in to get a session.
+    if (isLocalMode) {
+      const realUser = {
+        ...mockUser,
+        is_anonymous: false,
+        email,
+        user_metadata: { ...mockUser.user_metadata, full_name: fullName },
+      } as User;
+      set({
+        user: realUser,
+        session: { ...mockSession, user: realUser } as Session,
+      });
+      return { error: null };
+    }
+
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, full_name: fullName }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return { error: { message: body.detail || 'Failed to create account' } };
+      }
+
+      // Sign in to get a session
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        console.error('[registerUser] Sign-in after registration failed:', signInError);
+        return { error: signInError };
+      }
+
+      if (signInData.session) {
+        set({ session: signInData.session, user: signInData.user });
+      }
+
+      return { error: null };
+    } catch (error: any) {
+      console.error('Register user error:', error);
+      return { error };
+    }
+  },
+
+  signOut: async () => {
   console.log('signOut function called');
   
   // Immediately set loading to true to prevent rendering issues
@@ -322,6 +478,32 @@ signOut: async () => {
   }
 },
      
+  resetPasswordForEmail: async (email: string) => {
+    if (isLocalMode) {
+      return { error: { message: 'Password reset is not available in local mode' } };
+    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/auth/reset-password',
+      });
+      return { error };
+    } catch (error: any) {
+      return { error };
+    }
+  },
+
+  updatePassword: async (password: string) => {
+    if (isLocalMode) {
+      return { error: { message: 'Password update is not available in local mode' } };
+    }
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      return { error };
+    } catch (error: any) {
+      return { error };
+    }
+  },
+
   getToken: async () => {
     // Local mode: return dev token
     if (isLocalMode) {

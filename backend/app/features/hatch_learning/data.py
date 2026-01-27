@@ -1,0 +1,169 @@
+"""
+Hatch Learning Data Access Layer
+"""
+
+import logging
+from typing import Optional
+from uuid import UUID
+
+from sqlalchemy.orm import Session, joinedload
+
+from app.models.hatch_call_attempts import HatchCallAttempt
+from app.models.hatch_courses import HatchCourse
+from app.models.hatch_enrollments import HatchEnrollment
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_progress import HatchModuleProgress
+from app.models.hatch_modules import HatchModule
+from app.models.hatch_quiz_attempts import HatchQuizAttempt
+from app.models.profiles import Profile
+
+logger = logging.getLogger(__name__)
+
+
+class HatchLearningData:
+    def __init__(self, db: Session):
+        self.db = db
+
+    # --- Enrollment ---
+
+    def get_active_enrollment(self, user_id: str) -> Optional[HatchEnrollment]:
+        """Get the user's active (non-graduated) enrollment."""
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .first()
+        )
+
+    def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
+        return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
+
+    # --- Course & Modules ---
+
+    def get_course_modules(self, course_id: UUID) -> list[HatchModule]:
+        return (
+            self.db.query(HatchModule)
+            .filter(HatchModule.course_id == course_id)
+            .options(joinedload(HatchModule.content_blocks))
+            .order_by(HatchModule.order_index)
+            .all()
+        )
+
+    def get_module_by_id(self, module_id: UUID) -> Optional[HatchModule]:
+        return (
+            self.db.query(HatchModule)
+            .filter(HatchModule.id == module_id)
+            .options(joinedload(HatchModule.content_blocks))
+            .first()
+        )
+
+    def get_content_block_by_id(self, block_id: UUID) -> Optional[HatchModuleContentBlock]:
+        return (
+            self.db.query(HatchModuleContentBlock)
+            .filter(HatchModuleContentBlock.id == block_id)
+            .first()
+        )
+
+    def get_next_module(self, course_id: UUID, current_order: int) -> Optional[HatchModule]:
+        return (
+            self.db.query(HatchModule)
+            .filter(
+                HatchModule.course_id == course_id,
+                HatchModule.order_index > current_order,
+            )
+            .order_by(HatchModule.order_index)
+            .first()
+        )
+
+    # --- Module Progress ---
+
+    def get_module_progress(
+        self, enrollment_id: UUID, module_id: UUID
+    ) -> Optional[HatchModuleProgress]:
+        return (
+            self.db.query(HatchModuleProgress)
+            .filter(
+                HatchModuleProgress.enrollment_id == enrollment_id,
+                HatchModuleProgress.module_id == module_id,
+            )
+            .first()
+        )
+
+    def get_all_module_progress(self, enrollment_id: UUID) -> list[HatchModuleProgress]:
+        return (
+            self.db.query(HatchModuleProgress)
+            .filter(HatchModuleProgress.enrollment_id == enrollment_id)
+            .all()
+        )
+
+    def create_module_progress(
+        self, enrollment_id: UUID, module_id: UUID
+    ) -> HatchModuleProgress:
+        progress = HatchModuleProgress(
+            enrollment_id=enrollment_id,
+            module_id=module_id,
+            status="not_started",
+            content_blocks_completed=[],
+        )
+        self.db.add(progress)
+        self.db.flush()
+        return progress
+
+    # --- Quiz Attempts ---
+
+    def create_quiz_attempt(
+        self,
+        module_progress_id: UUID,
+        quiz_type: str,
+        block_id: Optional[UUID],
+        answers: list,
+        score: float,
+        passed: bool,
+    ) -> HatchQuizAttempt:
+        attempt = HatchQuizAttempt(
+            module_progress_id=module_progress_id,
+            quiz_type=quiz_type,
+            block_id=block_id,
+            answers=answers,
+            score=score,
+            passed=passed,
+        )
+        self.db.add(attempt)
+        self.db.flush()
+        return attempt
+
+    # --- Call Attempts ---
+
+    def create_call_attempt(
+        self,
+        module_progress_id: UUID,
+        call_type: str,
+        block_id: Optional[UUID],
+        training_session_id: Optional[UUID] = None,
+    ) -> HatchCallAttempt:
+        attempt = HatchCallAttempt(
+            module_progress_id=module_progress_id,
+            call_type=call_type,
+            block_id=block_id,
+            training_session_id=training_session_id,
+        )
+        self.db.add(attempt)
+        self.db.flush()
+        return attempt
+
+    def get_call_attempt(self, attempt_id: UUID) -> Optional[HatchCallAttempt]:
+        return self.db.query(HatchCallAttempt).filter(HatchCallAttempt.id == attempt_id).first()
+
+    # --- Profile ---
+
+    def get_profile(self, user_id: str) -> Optional[Profile]:
+        return self.db.query(Profile).filter(Profile.id == user_id).first()
+
+    def set_hatch_required(self, user_id: str, required: bool) -> None:
+        profile = self.get_profile(user_id)
+        if profile:
+            profile.hatch_required = required
+            self.db.flush()

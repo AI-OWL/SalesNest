@@ -397,7 +397,7 @@ export default function ResultsPage() {
               <Button
                 variant="secondary"
                 size="lg"
-                onClick={() => router.push('/')}
+                onClick={() => router.push('/home')}
                 className="gap-2"
               >
                 <Home className="w-5 h-5" />

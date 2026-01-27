@@ -8,10 +8,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.config import settings
-from app.database import get_db_session, get_supabase
-from app.models import Lead
+from app.database import get_db_session, get_supabase, get_supabase_admin
+from app.models import Lead, Profile
 
-from .dto import AuthResponse, SignInRequest, SignUpRequest
+from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -282,3 +282,102 @@ async def get_me(user=Depends(get_current_user)):
         }
     except Exception as e:
         return {"id": user.id, "email": user.email, "profile": None}
+
+
+@router.post("/convert-anonymous")
+async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_current_user)):
+    """
+    Convert an anonymous user to a permanent user.
+    Uses the admin API to set email, password, and confirm email in one step
+    (bypassing the email confirmation flow).
+    """
+    user_id = str(user.id)
+
+    # Local mode: return mock response
+    if settings.DB_MODE == "local":
+        return {"success": True, "user_id": user_id}
+
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+
+    try:
+        # Use admin API to update user — bypasses email confirmation
+        supabase_admin.auth.admin.update_user_by_id(
+            user_id,
+            {
+                "email": request.email,
+                "password": request.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": request.full_name},
+            },
+        )
+        logger.info(f"[Auth] Converted anonymous user {user_id} to permanent user {request.email}")
+    except Exception as e:
+        logger.error(f"[Auth] Failed to convert anonymous user {user_id}: {e}")
+        raise HTTPException(status_code=400, detail=f"Failed to convert user: {str(e)}")
+
+    # Create profile if it doesn't exist
+    try:
+        with get_db_session() as db:
+            existing = db.query(Profile).filter(Profile.id == user_id).first()
+            if not existing:
+                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
+                db.add(profile)
+                db.flush()
+                logger.info(f"[Auth] Created profile for converted user {user_id}")
+    except Exception as e:
+        logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
+        # Don't fail the conversion if profile creation fails
+
+    return {"success": True, "user_id": user_id}
+
+
+@router.post("/register")
+async def register_user(request: ConvertAnonRequest):
+    """
+    Create a new user account with email auto-confirmed.
+    Uses the admin API so no email confirmation is needed.
+    No auth required — used by the onboarding signup step.
+    """
+    # Local mode: return mock response
+    if settings.DB_MODE == "local":
+        return {"success": True, "user_id": DEV_USER_ID}
+
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+
+    try:
+        result = supabase_admin.auth.admin.create_user(
+            {
+                "email": request.email,
+                "password": request.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": request.full_name},
+            }
+        )
+        user_id = str(result.user.id)
+        logger.info(f"[Auth] Created user {user_id} via register endpoint")
+    except Exception as e:
+        error_msg = str(e)
+        logger.error(f"[Auth] Failed to create user: {error_msg}")
+        if "already been registered" in error_msg or "duplicate" in error_msg.lower():
+            raise HTTPException(
+                status_code=409, detail="An account with this email already exists"
+            )
+        raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
+
+    # Create profile
+    try:
+        with get_db_session() as db:
+            existing = db.query(Profile).filter(Profile.id == user_id).first()
+            if not existing:
+                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
+                db.add(profile)
+                db.flush()
+                logger.info(f"[Auth] Created profile for user {user_id}")
+    except Exception as e:
+        logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
+
+    return {"success": True, "user_id": user_id}

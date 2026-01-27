@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from . import Base
@@ -22,6 +22,10 @@ class Profile(Base):
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     role = Column(String, nullable=False, default="rep")  # rep, manager, admin
     onboarding_completed = Column(Boolean, default=False)
+    account_type = Column(String(20), nullable=True)
+    onboarding_path = Column(String(20), nullable=True)
+    onboarding_data = Column(JSONB, nullable=True)
+    hatch_required = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
@@ -48,3 +52,18 @@ class Profile(Base):
         back_populates="manager",
         cascade="all, delete-orphan",
     )
+    sent_invitations = relationship(
+        "TeamInvitation",
+        foreign_keys="TeamInvitation.invited_by_id",
+        back_populates="invited_by",
+    )
+    accepted_invitations = relationship(
+        "TeamInvitation",
+        foreign_keys="TeamInvitation.accepted_by_id",
+        back_populates="accepted_by",
+    )
+    created_invite_links = relationship("TeamInviteLink", back_populates="created_by")
+    personal_setup = relationship("RepPersonalSetup", back_populates="profile", uselist=False)
+    created_hatch_courses = relationship("HatchCourse", back_populates="creator")
+    hatch_enrollments = relationship("HatchEnrollment", back_populates="user")
+    hatch_placement_attempts = relationship("HatchPlacementAttempt", back_populates="user")

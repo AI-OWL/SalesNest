@@ -151,7 +151,7 @@ export default function DashboardPage() {
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => router.push('/')}
+                onClick={() => router.push('/home')}
                 className="gap-2"
               >
                 <Target className="w-5 h-5" />

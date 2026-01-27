@@ -3,59 +3,102 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
-import { Step1Organization } from './components/Step1Organization';
+import { useOnboardingStore } from '@/lib/onboardingStore';
+import { selectOnboardingPath } from '@/lib/onboardingComplete';
+import { OnboardingContainer } from './components/OnboardingContainer';
+import { PathSelector } from './components/PathSelector';
+import { HatchDecisionModal } from './components/HatchDecisionModal';
+import type { OnboardingPath } from '@/types/onboarding';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, profile, initialized, initialize } = useAuthStore();
+  const { user, profile, initialized, initialize, signInAnonymously } = useAuthStore();
+  const { setPath, setHatchEnabled } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
+  const [showHatchModal, setShowHatchModal] = useState(false);
+  const [pendingPath, setPendingPath] = useState<OnboardingPath | null>(null);
 
-  // Initialize auth if needed
   useEffect(() => {
     if (!initialized) {
       initialize();
     }
   }, [initialized, initialize]);
 
-  // Check authentication and onboarding status
   useEffect(() => {
     if (!initialized) return;
 
-    // If not logged in, redirect to login
+    // Real user with completed onboarding → go to dashboard
+    if (user && !user.is_anonymous && profile?.onboarding_completed) {
+      router.replace('/dashboard');
+      return;
+    }
+
+    // No user at all → sign in anonymously (invisible)
     if (!user) {
-      router.replace('/auth/login');
+      signInAnonymously().then(() => {
+        setIsChecking(false);
+      });
       return;
     }
 
-    // Wait for profile to load
-    if (profile === undefined) return;
-
-    // If profile loaded and onboarding is completed, redirect to homepage
-    if (profile?.onboarding_completed) {
-      router.replace('/');
-      return;
-    }
-
-    // Profile loaded, user is authenticated, onboarding not completed - show form
+    // User exists (anonymous or real-incomplete) → show path selector
     setIsChecking(false);
-  }, [initialized, user, profile, router]);
+  }, [initialized, user, profile, router, signInAnonymously]);
 
-  // Show loading while checking
-  if (!initialized || isChecking || profile === undefined || !user) {
+  async function handlePathSelect(path: OnboardingPath) {
+    setPath(path);
+
+    // Only call backend for non-anonymous users
+    if (user && !user.is_anonymous) {
+      try {
+        await selectOnboardingPath(path);
+      } catch {
+        // Non-blocking — path is stored locally regardless
+      }
+    }
+
+    if (path === 'individual') {
+      router.push('/onboarding/individual/step-0');
+    } else {
+      // Team or Organization: show Hatch decision modal
+      setPendingPath(path);
+      setShowHatchModal(true);
+    }
+  }
+
+  function handleHatchEnable() {
+    setHatchEnabled(true);
+    setShowHatchModal(false);
+    router.push('/onboarding/team/step-1');
+  }
+
+  function handleHatchSkip() {
+    setHatchEnabled(false);
+    setShowHatchModal(false);
+    router.push('/onboarding/team/step-1');
+  }
+
+  if (!initialized || isChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
           <p className="text-muted-foreground">Loading...</p>
         </div>
       </div>
     );
   }
 
-  // Only show onboarding form if user is authenticated and onboarding is NOT completed
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <Step1Organization />
+      <OnboardingContainer>
+        <PathSelector onSelect={handlePathSelect} />
+      </OnboardingContainer>
+      <HatchDecisionModal
+        open={showHatchModal}
+        onEnable={handleHatchEnable}
+        onSkip={handleHatchSkip}
+      />
     </div>
   );
 }

@@ -94,6 +94,29 @@ class CRMEngine:
         # data.get_connection already returns CRMConnectionResponse DTO
         return await self.data.get_connection(organization_id, provider)
 
+    async def update_connection_settings(
+        self,
+        organization_id: UUID,
+        provider: str,
+        auto_sync_enabled: Optional[bool],
+        sync_frequency: Optional[str],
+    ) -> Optional[CRMConnectionResponse]:
+        """
+        Update connection settings (auto-sync, frequency, etc.)
+
+        Args:
+            organization_id: Organization UUID
+            provider: Provider ID
+            auto_sync_enabled: Enable/disable automatic sync
+            sync_frequency: Sync frequency string (e.g., "Every 1 hour")
+
+        Returns:
+            Updated CRMConnectionResponse or None if not found
+        """
+        return await self.data.update_connection_settings(
+            organization_id, provider, auto_sync_enabled, sync_frequency
+        )
+
     async def disconnect(
         self,
         organization_id: UUID,

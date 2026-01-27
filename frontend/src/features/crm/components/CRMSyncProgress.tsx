@@ -1,89 +1,62 @@
 'use client'
 
 /**
- * CRM Sync Progress
+ * CRM Sync Progress Component
  *
- * Displays real-time sync progress.
+ * Displays real-time sync progress for CRM data imports
  */
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { Loader2, CheckCircle, XCircle, Users } from 'lucide-react'
-import type { CRMSyncProgress as SyncProgress } from '@/types'
+import { Loader2, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface CRMSyncProgressProps {
-  progress: SyncProgress | null
-  providerName: string
+  provider: string
+  progress: any // Use any to avoid type issues since the exact structure varies
 }
 
-export function CRMSyncProgress({
-  progress,
-  providerName,
-}: CRMSyncProgressProps) {
-  if (!progress) return null
-
-  const isComplete = progress.type === 'complete'
-  const isError = progress.type === 'error'
-  const progressPercent = progress.contacts_total
-    ? Math.round((progress.contacts_fetched / progress.contacts_total) * 100)
-    : 0
+export function CRMSyncProgress({ provider, progress }: CRMSyncProgressProps) {
+  const isComplete = progress?.type === 'complete'
+  const isError = progress?.type === 'error'
+  
+  // Try to get percentage from various possible property names
+  const percentage = progress?.percentage || progress?.percent || 0
 
   return (
-    <Card className="border-primary/20 bg-primary/5">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium flex items-center gap-2">
+    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
           {isComplete ? (
-            <CheckCircle className="w-4 h-4 text-green-500" />
+            <CheckCircle className="w-5 h-5 text-green-600" />
           ) : isError ? (
-            <XCircle className="w-4 h-4 text-destructive" />
+            <AlertCircle className="w-5 h-5 text-red-600" />
           ) : (
-            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+            <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
           )}
-          {isComplete
-            ? `${providerName} Sync Complete`
-            : isError
-            ? `${providerName} Sync Error`
-            : `Syncing ${providerName}...`}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {/* Progress message */}
-        {progress.message && (
-          <p className="text-sm text-muted-foreground">{progress.message}</p>
-        )}
-
-        {/* Progress bar (if we know total) */}
-        {progress.contacts_total && !isError && (
-          <div className="space-y-1">
-            <Progress value={progressPercent} className="h-2" />
-            <p className="text-xs text-muted-foreground text-right">
-              {progress.contacts_fetched} / {progress.contacts_total}
-            </p>
-          </div>
-        )}
-
-        {/* Stats */}
-        <div className="flex gap-4 text-sm">
-          <div className="flex items-center gap-1">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <span>{progress.contacts_fetched} fetched</span>
-          </div>
-          {progress.contacts_created > 0 && (
-            <div className="text-green-600">
-              +{progress.contacts_created} created
-            </div>
-          )}
-          {progress.contacts_updated > 0 && (
-            <div className="text-blue-600">
-              {progress.contacts_updated} updated
-            </div>
-          )}
-          {progress.contacts_skipped > 0 && (
-            <div className="text-muted-foreground">
-              {progress.contacts_skipped} skipped
-            </div>
-          )}
+          <span className="font-medium text-sm">
+            {isComplete 
+              ? `${provider} sync complete` 
+              : isError
+              ? `${provider} sync failed`
+              : `Syncing ${provider}...`}
+          </span>
         </div>
-      </CardContent>
-    </Card>
+        {!isError && percentage > 0 && (
+          <span className="text-sm text-gray-600">
+            {percentage}%
+          </span>
+        )}
+      </div>
+
+      {!isComplete && !isError && (
+        <div className="w-full bg-blue-100 rounded-full h-2">
+          <div
+            className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+      )}
+
+      {progress?.message && (
+        <p className="text-xs text-gray-600 mt-2">{progress.message}</p>
+      )}
+    </div>
   )
 }

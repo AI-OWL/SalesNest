@@ -10,7 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
+from app.models.session_transcripts import SessionTranscript
 
+from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
 
@@ -271,3 +273,87 @@ async def voice_training_websocket(
             await websocket.close()
         except:
             pass
+
+
+@router.get("/sessions/{session_id}/transcript")
+async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
+    """Get the conversation transcript for a training session"""
+    print("🎯 TRANSCRIPT ENDPOINT CALLED!")
+    print(f"Session ID: {session_id}")
+
+    try:
+        from uuid import UUID
+
+        from app.database import get_db_session
+        from app.models.session_transcripts import SessionTranscript
+
+        session_uuid = UUID(session_id)
+        user_uuid = UUID(str(user.id))
+
+        # Get session to verify ownership using TrainingData
+        data = TrainingData()
+        session = await data.get_session_by_id(session_id)
+
+        if not session:
+            print(f" Session not found")
+            raise HTTPException(status_code=404, detail="Session not found")
+
+        if str(session.user_id) != str(user_uuid):
+            print(f" Not authorized")
+            raise HTTPException(status_code=403, detail="Not authorized")
+
+        print(f" Session verified, fetching transcripts...")
+
+        # Fetch transcript messages
+        with get_db_session() as db:
+            transcript_records = (
+                db.query(SessionTranscript)
+                .filter(SessionTranscript.session_id == session_uuid)
+                .order_by(SessionTranscript.timestamp.asc())
+                .all()
+            )
+
+            print(f" Found {len(transcript_records)} messages")
+
+            # Convert to list of dicts
+            messages = []
+            for record in transcript_records:
+                messages.append(
+                    {
+                        "id": str(record.id),
+                        "speaker": record.speaker,
+                        "text": record.message,
+                        "timestamp": record.timestamp.isoformat(),
+                        "audio_url": record.audio_url,
+                        "metadata": record.transcript_metadata or {},
+                    }
+                )
+
+            # Calculate duration
+            duration_seconds = 0
+            if len(messages) >= 2:
+                from datetime import datetime
+
+                first_time = datetime.fromisoformat(messages[0]["timestamp"])
+                last_time = datetime.fromisoformat(messages[-1]["timestamp"])
+                duration_seconds = int((last_time - first_time).total_seconds())
+
+            response_data = {
+                "session_id": session_id,
+                "transcript": messages,
+                "duration_seconds": duration_seconds,
+                "created_at": session.created_at if hasattr(session, "created_at") else None,
+            }
+
+            print(f"Returning transcript with {len(messages)} messages")
+            return response_data
+
+    except ValueError as e:
+        print(f" Invalid UUID: {e}")
+        raise HTTPException(status_code=400, detail="Invalid session ID")
+    except Exception as e:
+        print(f" Error: {e}")
+        import traceback
+
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))

@@ -69,11 +69,17 @@ async def list_leads(
 @router.get("/leads/{lead_id}", response_model=LeadResponse)
 async def get_lead(lead_id: UUID, user=Depends(get_current_user)):
     """Get a specific lead"""
+    print(f"🔍 [ROUTE] Getting lead: {lead_id}")
+    print(f"🔍 [ROUTE] User: {get_user_id(user)}")
     engine = IntelligenceEngine()
+    print(f"🔍 [ROUTE] Engine created")
     lead = await engine.get_lead(lead_id)
+    print(f"🔍 [ROUTE] Engine returned: {lead}")
 
     if not lead:
+        print(f" [ROUTE] Lead is None, returning 404")
         raise HTTPException(status_code=404, detail="Lead not found")
+    print(f"🔍 [ROUTE] Checking ownership: {lead.user_id} vs {get_user_id(user)}")
 
     # Check ownership
     if str(lead.user_id) != get_user_id(user):

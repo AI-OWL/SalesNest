@@ -190,6 +190,14 @@ async def voice_training_websocket(
                                 "metadata": response.get("metadata", {}),
                             }
                         )
+                    elif response_type == "barge_in":
+                        # User started talking while AI was speaking; client should stop playback immediately.
+                        await websocket.send_json(
+                            {
+                                "type": "barge_in",
+                                "metadata": response.get("metadata", {}),
+                            }
+                        )
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
                         await websocket.send_json({"type": "error", "message": response["data"]})

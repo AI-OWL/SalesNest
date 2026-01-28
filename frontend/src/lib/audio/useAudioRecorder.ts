@@ -12,7 +12,13 @@ export interface AudioRecorderOptions {
   sampleRate?: number; // Target sample rate (default: 24000)
   onAudioData?: (base64Audio: string) => void; // Callback for each audio chunk
   onError?: (error: Error) => void;
-  chunkDuration?: number; // Duration of each chunk in ms (default: 250ms)
+  chunkDuration?: number; // Duration of each chunk in ms (default: 100ms)
+  /**
+   * Optional lightweight client-side VAD (for barge-in responsiveness).
+   * Called when audio amplitude crosses the threshold (speech start).
+   */
+  onSpeechStart?: (maxAmplitude: number) => void;
+  speechStartThreshold?: number; // Float32 amplitude threshold (default: 0.02)
 }
 
 export interface AudioRecorderState {
@@ -26,7 +32,9 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     sampleRate = 24000,
     onAudioData,
     onError,
-    chunkDuration = 250, // 250ms chunks for low latency
+    chunkDuration = 100, // 100ms chunks for better barge-in + lower perceived latency
+    onSpeechStart,
+    speechStartThreshold = 0.02,
   } = options;
 
   const [state, setState] = useState<AudioRecorderState>({
@@ -40,6 +48,8 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioBufferRef = useRef<Float32Array[]>([]);
+  const isSpeechRef = useRef(false);
+  const lastSpeechAtRef = useRef(0);
 
   /**
    * Start recording from microphone
@@ -97,12 +107,26 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
             }
             audioBufferRef.current = [];
 
-            // Check if audio has any non-zero samples (debug)
+            // Lightweight amplitude check (used for client-side barge-in)
             let maxAmplitude = 0;
-            for (let i = 0; i < Math.min(combined.length, 100); i++) {
+            for (let i = 0; i < combined.length; i += 16) {
               maxAmplitude = Math.max(maxAmplitude, Math.abs(combined[i]));
             }
-            console.log('[AudioRecorder] Captured chunk, samples:', combined.length, 'max amplitude:', maxAmplitude.toFixed(4));
+
+            // Speech start detection
+            const now = Date.now();
+            if (maxAmplitude >= speechStartThreshold) {
+              lastSpeechAtRef.current = now;
+              if (!isSpeechRef.current) {
+                isSpeechRef.current = true;
+                onSpeechStart?.(maxAmplitude);
+              }
+            } else {
+              // Consider speech ended if we've been under threshold for ~250ms
+              if (isSpeechRef.current && now - lastSpeechAtRef.current > 250) {
+                isSpeechRef.current = false;
+              }
+            }
 
             // Resample to target rate (24kHz)
             const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);

@@ -159,9 +159,7 @@ class PersonalityClassification(BaseModel):
     category: str  # e.g., "Analyst"
     short_description: str
     sales_strategy: str
-    confidence: float = Field(
-        ge=0.0, le=1.0, description="Confidence in classification"
-    )
+    confidence: float = Field(ge=0.0, le=1.0, description="Confidence in classification")
 
 
 # ============================================================================

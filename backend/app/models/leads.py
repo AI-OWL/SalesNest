@@ -16,9 +16,7 @@ class Lead(Base):
     __tablename__ = "leads"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True
-    )
+    organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
 
     # Basic info (from CRM or manual entry)
@@ -42,9 +40,7 @@ class Lead(Base):
     )  # 'pending', 'in_progress', 'completed', 'failed'
 
     # Timestamps
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

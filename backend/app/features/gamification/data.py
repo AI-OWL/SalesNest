@@ -24,11 +24,7 @@ from app.models import (
 class GamificationData:
     def get_or_create_user_gamification(self, user_id: str) -> UserGamification:
         with get_db_session() as db:
-            row = (
-                db.query(UserGamification)
-                .filter(UserGamification.user_id == user_id)
-                .first()
-            )
+            row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             if row:
                 return row
             row = UserGamification(user_id=user_id)
@@ -93,12 +89,8 @@ class GamificationData:
             q = (
                 db.query(
                     func.count(TrainingSession.id).label("total_sessions"),
-                    func.coalesce(func.avg(SessionScore.overall_score), 0).label(
-                        "avg_score"
-                    ),
-                    func.coalesce(func.max(SessionScore.overall_score), 0).label(
-                        "best_score"
-                    ),
+                    func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
+                    func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
                 )
                 .join(
                     SessionScore,
@@ -122,11 +114,7 @@ class GamificationData:
         Rank is 1 + number of users with strictly greater xp_total.
         """
         with get_db_session() as db:
-            me = (
-                db.query(UserGamification)
-                .filter(UserGamification.user_id == user_id)
-                .first()
-            )
+            me = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             my_xp = int(me.xp_total or 0) if me else 0
 
             higher = (
@@ -265,9 +253,7 @@ class GamificationData:
                                 "id": str(uach.id) if uach else None,
                                 "unlocked_at": uach.unlocked_at if uach else None,
                                 "progress": int(uach.progress or 0) if uach else 0,
-                                "max_progress": (
-                                    int(uach.max_progress or 0) if uach else 0
-                                ),
+                                "max_progress": (int(uach.max_progress or 0) if uach else 0),
                             }
                             if uach
                             else None
@@ -322,12 +308,8 @@ class GamificationData:
                 db.query(
                     TrainingSession.user_id.label("user_id"),
                     func.count(TrainingSession.id).label("total_sessions"),
-                    func.coalesce(func.avg(SessionScore.overall_score), 0).label(
-                        "avg_score"
-                    ),
-                    func.coalesce(func.max(SessionScore.overall_score), 0).label(
-                        "best_score"
-                    ),
+                    func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
+                    func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
                 )
                 .join(
                     SessionScore,
@@ -344,12 +326,8 @@ class GamificationData:
                     Profile.id.label("user_id"),
                     Profile.full_name.label("full_name"),
                     func.coalesce(UserGamification.xp_total, 0).label("xp_total"),
-                    func.coalesce(UserGamification.streak_current, 0).label(
-                        "streak_current"
-                    ),
-                    func.coalesce(stats_subq.c.total_sessions, 0).label(
-                        "total_sessions"
-                    ),
+                    func.coalesce(UserGamification.streak_current, 0).label("streak_current"),
+                    func.coalesce(stats_subq.c.total_sessions, 0).label("total_sessions"),
                     func.coalesce(stats_subq.c.avg_score, 0).label("avg_score"),
                     func.coalesce(stats_subq.c.best_score, 0).label("best_score"),
                 )
@@ -413,9 +391,7 @@ class GamificationData:
                     UserGamification.user_id == Profile.id,
                     isouter=True,
                 )
-                .join(
-                    xp_recent_subq, xp_recent_subq.c.user_id == Profile.id, isouter=True
-                )
+                .join(xp_recent_subq, xp_recent_subq.c.user_id == Profile.id, isouter=True)
                 .order_by(
                     (
                         func.coalesce(UserGamification.xp_total, 0)

@@ -5,9 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.organization_onboarding import OrganizationOnboarding
 
 
-def get_onboarding_by_org_id(
-    db: Session, organization_id: str
-) -> Optional[OrganizationOnboarding]:
+def get_onboarding_by_org_id(db: Session, organization_id: str) -> Optional[OrganizationOnboarding]:
     return (
         db.query(OrganizationOnboarding)
         .filter(OrganizationOnboarding.organization_id == organization_id)

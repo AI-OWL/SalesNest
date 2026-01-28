@@ -26,7 +26,9 @@ class OpenAIRealtimeProvider(AIProvider):
 
     REALTIME_API_URL = "wss://api.openai.com/v1/realtime"
     DEFAULT_MODEL = "gpt-4o-mini-realtime-preview-2024-12-17"
-    DEFAULT_VOICE = "shimmer"  # Options: alloy, echo, shimmer (shimmer tends to sound more conversational)
+    DEFAULT_VOICE = (
+        "shimmer"  # Options: alloy, echo, shimmer (shimmer tends to sound more conversational)
+    )
 
     def __init__(self, api_key: str):
         """
@@ -434,9 +436,7 @@ class OpenAIRealtimeProvider(AIProvider):
 
         # Conversation events
         elif event_type == "conversation.item.created":
-            print(
-                f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}"
-            )
+            print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
 
         # Response events
         elif event_type == "response.created":

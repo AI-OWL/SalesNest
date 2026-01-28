@@ -64,9 +64,7 @@ class PersonalityEngine:
 
         try:
             # Update status to in_progress
-            await self.data.update_lead_enrichment_status(
-                lead_id, EnrichmentStatus.IN_PROGRESS
-            )
+            await self.data.update_lead_enrichment_status(lead_id, EnrichmentStatus.IN_PROGRESS)
 
             # Get lead data first
             with get_db_session() as db:
@@ -137,9 +135,7 @@ class PersonalityEngine:
                 raise  # Re-raise to be caught by outer exception handler
 
             await self.data.update_profile(lead_id, update_data)
-            await self.data.update_lead_enrichment_status(
-                lead_id, EnrichmentStatus.COMPLETED
-            )
+            await self.data.update_lead_enrichment_status(lead_id, EnrichmentStatus.COMPLETED)
 
             logger.info(f"Successfully enriched lead {lead_id}")
             return True
@@ -180,9 +176,7 @@ class PersonalityEnrichmentWorker:
 
         self._running = True
         self._task = asyncio.create_task(self._worker_loop(check_interval))
-        logger.info(
-            f"Personality enrichment worker started (check_interval={check_interval}s)"
-        )
+        logger.info(f"Personality enrichment worker started (check_interval={check_interval}s)")
 
     async def stop(self):
         """Stop the background worker."""
@@ -200,9 +194,7 @@ class PersonalityEnrichmentWorker:
         while self._running:
             try:
                 # Get pending leads
-                pending_leads = await self.data.get_pending_leads_for_enrichment(
-                    limit=10
-                )
+                pending_leads = await self.data.get_pending_leads_for_enrichment(limit=10)
 
                 if pending_leads:
                     logger.info(f"Found {len(pending_leads)} leads pending enrichment")
@@ -227,9 +219,7 @@ class PersonalityEnrichmentWorker:
                         def cleanup(task_ref, lead_id_ref):
                             _background_enrichment.pop(lead_id_ref, None)
 
-                        task.add_done_callback(
-                            lambda t, lid=lead_id_str: cleanup(t, lid)
-                        )
+                        task.add_done_callback(lambda t, lid=lead_id_str: cleanup(t, lid))
 
                         # Small delay between starting tasks
                         await asyncio.sleep(1)

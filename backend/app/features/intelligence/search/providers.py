@@ -193,9 +193,7 @@ class ZenSerpProvider(SearchProvider):
                 for idx, item in enumerate(organic[:max_results]):
                     results.append(
                         SearchResult(
-                            position=item.get("position")
-                            or item.get("rank")
-                            or (idx + 1),
+                            position=item.get("position") or item.get("rank") or (idx + 1),
                             title=item.get("title") or "",
                             url=item.get("url") or "",
                             snippet=item.get("description") or "",
@@ -311,9 +309,7 @@ class SearchService:
     ):
         self.primary = primary or SerperProvider()
         self.fallbacks = (
-            fallbacks
-            if fallbacks is not None
-            else [BraveSearchProvider(), ZenSerpProvider()]
+            fallbacks if fallbacks is not None else [BraveSearchProvider(), ZenSerpProvider()]
         )
 
         # Build provider chain
@@ -346,9 +342,7 @@ class SearchService:
                 last_error = e
                 continue
 
-        raise SearchProviderError(
-            "SearchService", f"All providers failed: {last_error}"
-        )
+        raise SearchProviderError("SearchService", f"All providers failed: {last_error}")
 
 
 # ============================================================================

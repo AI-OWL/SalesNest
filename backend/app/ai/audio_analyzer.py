@@ -169,9 +169,19 @@ Respond in JSON format only:
                 "pause_quality": 70,
                 "overall_vocal": 70,
             },
-            "metrics": {"estimated_wpm": 0, "filler_word_count": 0, "notable_fillers": []},
-            "vocal_strengths": ["Audio analysis unavailable", "Scores based on defaults"],
-            "vocal_improvements": ["Re-run analysis when available", "Check audio file format"],
+            "metrics": {
+                "estimated_wpm": 0,
+                "filler_word_count": 0,
+                "notable_fillers": [],
+            },
+            "vocal_strengths": [
+                "Audio analysis unavailable",
+                "Scores based on defaults",
+            ],
+            "vocal_improvements": [
+                "Re-run analysis when available",
+                "Check audio file format",
+            ],
             "analysis_error": True,
         }
 

@@ -100,7 +100,10 @@ class PersonaData:
             with get_db_session() as db:
                 personas = (
                     db.query(Persona)
-                    .filter(Persona.industry.ilike(f"%{industry}%"), Persona.is_active == True)
+                    .filter(
+                        Persona.industry.ilike(f"%{industry}%"),
+                        Persona.is_active == True,
+                    )
                     .all()
                 )
 
@@ -122,7 +125,8 @@ class PersonaData:
                     big5_traits=getattr(persona, "big5_traits", None),
                     source_lead_id=(
                         UUID(getattr(persona, "source_lead_id", None))
-                        if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id")
+                        if hasattr(persona, "source_lead_id")
+                        and getattr(persona, "source_lead_id")
                         else None
                     ),
                     gender=persona.gender,

@@ -26,7 +26,9 @@ logger = logging.getLogger(__name__)
 class PersonalityData:
     """Data access layer for personality profiles."""
 
-    def profile_to_response(self, profile: PersonalityProfile) -> PersonalityProfileResponse:
+    def profile_to_response(
+        self, profile: PersonalityProfile
+    ) -> PersonalityProfileResponse:
         """Convert PersonalityProfile model to response DTO."""
         from .dto import BigFiveScores
 
@@ -65,11 +67,15 @@ class PersonalityData:
             updated_at=profile.updated_at,
         )
 
-    async def get_profile_by_lead_id(self, lead_id: UUID) -> Optional[PersonalityProfileResponse]:
+    async def get_profile_by_lead_id(
+        self, lead_id: UUID
+    ) -> Optional[PersonalityProfileResponse]:
         """Get personality profile by lead ID."""
         with get_db_session() as db:
             profile = (
-                db.query(PersonalityProfile).filter(PersonalityProfile.lead_id == lead_id).first()
+                db.query(PersonalityProfile)
+                .filter(PersonalityProfile.lead_id == lead_id)
+                .first()
             )
             if profile:
                 return self.profile_to_response(profile)
@@ -97,7 +103,9 @@ class PersonalityData:
                         Lead.enrichment_status == "pending",
                         or_(
                             and_(Lead.job_title.isnot(None), Lead.job_title != ""),
-                            and_(Lead.linkedin_url.isnot(None), Lead.linkedin_url != ""),
+                            and_(
+                                Lead.linkedin_url.isnot(None), Lead.linkedin_url != ""
+                            ),
                         ),
                     )
                 )
@@ -106,13 +114,17 @@ class PersonalityData:
             )
             return leads
 
-    async def create_profile(self, data: PersonalityProfileCreate) -> PersonalityProfileResponse:
+    async def create_profile(
+        self, data: PersonalityProfileCreate
+    ) -> PersonalityProfileResponse:
         """Create a new personality profile."""
         with get_db_session() as db:
             profile = PersonalityProfile(
                 lead_id=data.lead_id,
                 openness=data.big_five.openness if data.big_five else None,
-                conscientiousness=data.big_five.conscientiousness if data.big_five else None,
+                conscientiousness=(
+                    data.big_five.conscientiousness if data.big_five else None
+                ),
                 extraversion=data.big_five.extraversion if data.big_five else None,
                 agreeableness=data.big_five.agreeableness if data.big_five else None,
                 neuroticism=data.big_five.neuroticism if data.big_five else None,
@@ -135,7 +147,9 @@ class PersonalityData:
         """Update an existing personality profile."""
         with get_db_session() as db:
             profile = (
-                db.query(PersonalityProfile).filter(PersonalityProfile.lead_id == lead_id).first()
+                db.query(PersonalityProfile)
+                .filter(PersonalityProfile.lead_id == lead_id)
+                .first()
             )
             if not profile:
                 return None
@@ -201,7 +215,9 @@ class PersonalityData:
         """
         with get_db_session() as db:
             profile = (
-                db.query(PersonalityProfile).filter(PersonalityProfile.lead_id == lead_id).first()
+                db.query(PersonalityProfile)
+                .filter(PersonalityProfile.lead_id == lead_id)
+                .first()
             )
             if not profile:
                 profile = PersonalityProfile(

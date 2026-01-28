@@ -75,14 +75,19 @@ class PersonaResearchRequest(BaseModel):
     """Schema for persona research request"""
 
     name: str = Field(
-        ..., min_length=1, max_length=200, description="Full name of the person to research"
+        ...,
+        min_length=1,
+        max_length=200,
+        description="Full name of the person to research",
     )
 
 
 class PublicProfile(BaseModel):
     """Schema for public profile information"""
 
-    type: str = Field(..., description="Type of profile (e.g., LinkedIn, GitHub, Twitter)")
+    type: str = Field(
+        ..., description="Type of profile (e.g., LinkedIn, GitHub, Twitter)"
+    )
     url: str = Field(..., description="URL of the profile")
 
 
@@ -90,11 +95,15 @@ class PersonaResearchResponse(BaseModel):
     """Schema for persona research response from web scraping"""
 
     full_name: str = Field(default="", description="Full name of the person")
-    headline_or_title: str = Field(default="", description="Current headline or job title")
+    headline_or_title: str = Field(
+        default="", description="Current headline or job title"
+    )
     current_roles: List[str] = Field(
         default_factory=list, description="List of current roles/positions"
     )
-    past_roles: List[str] = Field(default_factory=list, description="List of past roles/positions")
+    past_roles: List[str] = Field(
+        default_factory=list, description="List of past roles/positions"
+    )
     education: List[str] = Field(
         default_factory=list, description="List of educational institutions/degrees"
     )

@@ -100,7 +100,10 @@ Respond in JSON format only:
         self.client = OpenAI(api_key=api_key)
 
     def analyze_transcript(
-        self, transcript: List[Dict[str, Any]], persona_name: str, persona_disc_type: str
+        self,
+        transcript: List[Dict[str, Any]],
+        persona_name: str,
+        persona_disc_type: str,
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.
@@ -179,7 +182,9 @@ Analyze this sales conversation and provide scores."""
 
         return "\n\n".join(lines)
 
-    def _calculate_basic_metrics(self, transcript: List[Dict[str, Any]]) -> Dict[str, int]:
+    def _calculate_basic_metrics(
+        self, transcript: List[Dict[str, Any]]
+    ) -> Dict[str, int]:
         """
         Calculate basic conversation metrics.
 
@@ -210,7 +215,9 @@ Analyze this sales conversation and provide scores."""
             "total_words": user_words + ai_words,
         }
 
-    def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
+    def _generate_fallback_scores(
+        self, basic_metrics: Dict[str, int]
+    ) -> Dict[str, Any]:
         """
         Generate fallback scores if OpenAI analysis fails.
 
@@ -240,7 +247,13 @@ Analyze this sales conversation and provide scores."""
                 "objection_handling": 70,  # Default neutral score
                 "talk_listen_ratio": int(ratio_score),
                 "overall": int(
-                    (engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4
+                    (
+                        engagement_score * 0.9
+                        + engagement_score * 0.85
+                        + 70
+                        + ratio_score
+                    )
+                    / 4
                 ),
             },
             "strengths": [

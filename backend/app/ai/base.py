@@ -37,7 +37,11 @@ class AIProvider(ABC):
 
     @abstractmethod
     async def connect(
-        self, system_prompt: str, voice: Optional[str] = None, model: Optional[str] = None, **kwargs
+        self,
+        system_prompt: str,
+        voice: Optional[str] = None,
+        model: Optional[str] = None,
+        **kwargs
     ) -> None:
         """
         Establish connection to the AI service.

@@ -96,7 +96,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The URL to fetch content from"}
+                "url": {
+                    "type": "string",
+                    "description": "The URL to fetch content from",
+                }
             },
             "required": ["url"],
         },
@@ -126,7 +129,10 @@ TOOL_DEFINITIONS = [
                     "type": "string",
                     "description": "A short key/label for this fact (e.g., 'current_role', 'linkedin_url', 'disc_type')",
                 },
-                "value": {"type": "string", "description": "The actual fact/value to store"},
+                "value": {
+                    "type": "string",
+                    "description": "The actual fact/value to store",
+                },
                 "confidence": {
                     "type": "number",
                     "description": "Confidence score 0.0-1.0 (0.9+ for official sources, 0.7-0.9 for reliable secondary, 0.5-0.7 for inferred)",
@@ -154,9 +160,7 @@ class ResearchOrchestrator:
         report = orchestrator.get_report()  # Get final structured report
     """
 
-    GEMINI_URL = (
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-    )
+    GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or getattr(settings, "GEMINI_API_KEY", None)
@@ -217,7 +221,9 @@ class ResearchOrchestrator:
 
         # Step 3: Complete
         yield ResearchEvent(
-            "complete", message="Research complete", data={"entries": len(self.knowledge_base)}
+            "complete",
+            message="Research complete",
+            data={"entries": len(self.knowledge_base)},
         )
 
     def _build_context(
@@ -282,14 +288,18 @@ class ResearchOrchestrator:
 
             # Log parallel execution
             if len(ready) > 1:
-                logger.info(f"Running {len(ready)} agents in parallel: {[a.name for a in ready]}")
+                logger.info(
+                    f"Running {len(ready)} agents in parallel: {[a.name for a in ready]}"
+                )
                 yield ResearchEvent(
                     "parallel_start",
                     message=f"Running {len(ready)} agents in parallel",
                     data={"agents": [a.name for a in ready]},
                 )
             else:
-                logger.info(f"Running single agent: {ready[0].name if ready else 'none'}")
+                logger.info(
+                    f"Running single agent: {ready[0].name if ready else 'none'}"
+                )
 
             # Run ready agents in parallel
             if len(ready) == 1:
@@ -312,14 +322,18 @@ class ResearchOrchestrator:
                     except Exception as e:
                         logger.error(f"Agent {agent.name} error: {e}")
                         await event_queue.put(
-                            ResearchEvent("error", agent_name=agent.name, message=str(e))
+                            ResearchEvent(
+                                "error", agent_name=agent.name, message=str(e)
+                            )
                         )
                     finally:
                         # Signal this agent is done
                         await event_queue.put(("DONE", agent.name))
 
                 # Start all agents as tasks
-                tasks = [asyncio.create_task(run_agent_to_queue(agent)) for agent in ready]
+                tasks = [
+                    asyncio.create_task(run_agent_to_queue(agent)) for agent in ready
+                ]
 
                 # Collect events until all agents done
                 agents_done = 0
@@ -368,7 +382,9 @@ class ResearchOrchestrator:
                 agent=agent.name,
             )
 
-            yield ResearchEvent("agent_complete", agent_name=agent.name, message="Completed")
+            yield ResearchEvent(
+                "agent_complete", agent_name=agent.name, message="Completed"
+            )
 
         except Exception as e:
             logger.error(f"Agent {agent.name} failed: {e}", exc_info=True)
@@ -406,7 +422,9 @@ class ResearchOrchestrator:
             for i, a in enumerate(data.get("agents", []))
         ]
 
-        return ResearchPlan(summary=data.get("summary", "Research plan created"), agents=agents)
+        return ResearchPlan(
+            summary=data.get("summary", "Research plan created"), agents=agents
+        )
 
     async def _run_agent(
         self, agent: AgentTask, name: str, context: str
@@ -422,7 +440,10 @@ class ResearchOrchestrator:
         """
         # Build the full agent prompt
         system_prompt = ResearchPrompts.get_agent_prompt(
-            agent.name, name, knowledge_summary=self.knowledge_base.to_summary(), context=context
+            agent.name,
+            name,
+            knowledge_summary=self.knowledge_base.to_summary(),
+            context=context,
         )
 
         # Initialize conversation history
@@ -545,7 +566,12 @@ class ResearchOrchestrator:
 
                     # Prepare function response for Gemini
                     function_responses.append(
-                        {"functionResponse": {"name": func_name, "response": {"result": result}}}
+                        {
+                            "functionResponse": {
+                                "name": func_name,
+                                "response": {"result": result},
+                            }
+                        }
                     )
 
             # If there were function calls, add the model response and function results to history
@@ -577,7 +603,9 @@ class ResearchOrchestrator:
         if step >= MAX_STEPS:
             logger.warning(f"Agent {agent.name} reached max steps ({MAX_STEPS})")
 
-    async def _execute_tool(self, tool_name: str, args: Dict[str, Any], agent_name: str) -> str:
+    async def _execute_tool(
+        self, tool_name: str, args: Dict[str, Any], agent_name: str
+    ) -> str:
         """Execute a tool and return the result"""
         try:
             if tool_name == "search":
@@ -599,7 +627,9 @@ class ResearchOrchestrator:
 
                 formatted = []
                 for r in results[:10]:  # Limit to top 10
-                    formatted.append(f"- {r.title}\n  URL: {r.url}\n  {r.snippet or ''}")
+                    formatted.append(
+                        f"- {r.title}\n  URL: {r.url}\n  {r.snippet or ''}"
+                    )
 
                 result = "\n\n".join(formatted)
 
@@ -640,7 +670,9 @@ class ResearchOrchestrator:
                 confidence = float(args.get("confidence", 0.5))
                 source_url = args.get("source_url")
 
-                logger.info(f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}...")
+                logger.info(
+                    f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}..."
+                )
 
                 # Add to knowledge base
                 self.knowledge_base.add_simple(
@@ -661,7 +693,9 @@ class ResearchOrchestrator:
             logger.error(f"Tool execution error ({tool_name}): {e}", exc_info=True)
             return f"Error executing {tool_name}: {str(e)}"
 
-    async def _call_gemini_with_tools(self, messages: List[Dict], max_retries: int = 3) -> Dict:
+    async def _call_gemini_with_tools(
+        self, messages: List[Dict], max_retries: int = 3
+    ) -> Dict:
         """Call Gemini API with function calling enabled and retry logic"""
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY not configured")
@@ -706,7 +740,9 @@ class ResearchOrchestrator:
 
         raise Exception("Max retries exceeded for Gemini API call")
 
-    async def _call_gemini_simple(self, system: str, user: str, json_mode: bool = False) -> str:
+    async def _call_gemini_simple(
+        self, system: str, user: str, json_mode: bool = False
+    ) -> str:
         """Call Gemini API without function calling (for orchestrator)"""
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY not configured")

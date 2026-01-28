@@ -64,10 +64,14 @@ class ScoringEngine:
         # Get transcript with retry logic (transcript may still be saving)
         transcript_data = None
         for attempt in range(3):
-            transcript_data = await self.training_data.get_session_transcript(session_id)
+            transcript_data = await self.training_data.get_session_transcript(
+                session_id
+            )
             if transcript_data and transcript_data.get("transcript"):
                 break
-            print(f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3")
+            print(
+                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3"
+            )
             await asyncio.sleep(1)
 
         if not transcript_data or not transcript_data.get("transcript"):
@@ -84,11 +88,15 @@ class ScoringEngine:
 
         # 1. Analyze transcript (content-based scoring)
         transcript_analysis = self.transcript_analyzer.analyze_transcript(
-            transcript=transcript, persona_name=persona.name, persona_disc_type=persona.disc_type
+            transcript=transcript,
+            persona_name=persona.name,
+            persona_disc_type=persona.disc_type,
         )
 
         # 2. Analyze audio if available (vocal-based scoring)
-        audio_analysis = await self._analyze_session_audio(session_id, session.duration_seconds)
+        audio_analysis = await self._analyze_session_audio(
+            session_id, session.duration_seconds
+        )
 
         # 3. Combine scores from both analyses
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)
@@ -136,7 +144,9 @@ class ScoringEngine:
                 score_response.level = award.get("level")
                 score_response.xp_in_level = award.get("xp_in_level")
                 score_response.xp_to_next = award.get("xp_to_next")
-                score_response.achievements_unlocked = award.get("achievements_unlocked")
+                score_response.achievements_unlocked = award.get(
+                    "achievements_unlocked"
+                )
         except Exception as e:
             # Never fail scoring just because gamification failed
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
@@ -175,7 +185,9 @@ class ScoringEngine:
         )
 
     def _combine_scores(
-        self, transcript_analysis: Dict[str, Any], audio_analysis: Optional[Dict[str, Any]]
+        self,
+        transcript_analysis: Dict[str, Any],
+        audio_analysis: Optional[Dict[str, Any]],
     ) -> Dict[str, int]:
         """
         Combine transcript and audio scores into final scores.
@@ -212,7 +224,8 @@ class ScoringEngine:
 
         # Combine pacing: prioritize audio (actual pace) over transcript inference
         pacing = int(
-            audio_scores.get("speaking_pace", 70) * 0.7 + transcript_scores.get("pacing", 70) * 0.3
+            audio_scores.get("speaking_pace", 70) * 0.7
+            + transcript_scores.get("pacing", 70) * 0.3
         )
 
         # Objection handling: purely content-based from transcript
@@ -245,7 +258,9 @@ class ScoringEngine:
             "overall": overall,
         }
 
-    async def get_session_scores(self, session_id: str) -> Optional[SessionScoreResponse]:
+    async def get_session_scores(
+        self, session_id: str
+    ) -> Optional[SessionScoreResponse]:
         """
         Get existing scores for a session.
 

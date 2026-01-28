@@ -24,7 +24,9 @@ class CRMConnection(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
     )
 
     # Provider: 'hubspot', 'salesforce', 'followupboss'
@@ -41,7 +43,9 @@ class CRMConnection(Base):
 
     # Sync metadata
     last_sync_at = Column(DateTime(timezone=True), nullable=True)
-    last_sync_status = Column(String(20), nullable=True)  # 'success', 'partial', 'failed'
+    last_sync_status = Column(
+        String(20), nullable=True
+    )  # 'success', 'partial', 'failed'
     last_sync_leads_count = Column(Integer, default=0)
     last_sync_error = Column(Text, nullable=True)
 
@@ -50,9 +54,14 @@ class CRMConnection(Base):
     field_mapping = Column(JSONB, nullable=True, default=dict)
 
     # Timestamps
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships

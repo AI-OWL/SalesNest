@@ -51,7 +51,11 @@ class OpenAIRealtimeProvider(AIProvider):
         self._response_created_at: Optional[datetime] = None
 
     async def connect(
-        self, system_prompt: str, voice: Optional[str] = None, model: Optional[str] = None, **kwargs
+        self,
+        system_prompt: str,
+        voice: Optional[str] = None,
+        model: Optional[str] = None,
+        **kwargs,
     ) -> None:
         """
         Establish WebSocket connection to OpenAI Realtime API.
@@ -69,7 +73,10 @@ class OpenAIRealtimeProvider(AIProvider):
         self.voice = voice or self.DEFAULT_VOICE
 
         # Connect to WebSocket with API key
-        headers = {"Authorization": f"Bearer {self.api_key}", "OpenAI-Beta": "realtime=v1"}
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "OpenAI-Beta": "realtime=v1",
+        }
 
         url = f"{self.REALTIME_API_URL}?model={self.model}"
 
@@ -427,7 +434,9 @@ class OpenAIRealtimeProvider(AIProvider):
 
         # Conversation events
         elif event_type == "conversation.item.created":
-            print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
+            print(
+                f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}"
+            )
 
         # Response events
         elif event_type == "response.created":

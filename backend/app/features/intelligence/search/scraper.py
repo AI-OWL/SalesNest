@@ -60,7 +60,9 @@ class WebScraper:
             if self._needs_jina(url):
                 return await self._fetch_via_jina(url)
 
-            async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
+            async with httpx.AsyncClient(
+                timeout=self.timeout, follow_redirects=True
+            ) as client:
                 response = await client.get(url, headers=self.headers)
                 response.raise_for_status()
 
@@ -97,7 +99,13 @@ class WebScraper:
 
     def _is_social_site(self, url: str) -> bool:
         """Check if URL is a social media site"""
-        social = ["linkedin.com", "twitter.com", "x.com", "facebook.com", "instagram.com"]
+        social = [
+            "linkedin.com",
+            "twitter.com",
+            "x.com",
+            "facebook.com",
+            "instagram.com",
+        ]
         return any(domain in url.lower() for domain in social)
 
     async def _fetch_via_jina(self, url: str) -> str:
@@ -107,7 +115,9 @@ class WebScraper:
 
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.get(jina_url, headers={"User-Agent": USER_AGENT})
+                response = await client.get(
+                    jina_url, headers={"User-Agent": USER_AGENT}
+                )
 
                 if response.status_code == 200:
                     return response.text[:MAX_CONTENT_CHARS]
@@ -152,7 +162,9 @@ class WebScraper:
             soup = BeautifulSoup(html, "html.parser")
 
             # Remove unwanted elements
-            for tag in soup(["script", "style", "nav", "footer", "header", "aside", "noscript"]):
+            for tag in soup(
+                ["script", "style", "nav", "footer", "header", "aside", "noscript"]
+            ):
                 tag.decompose()
 
             # Remove hidden elements

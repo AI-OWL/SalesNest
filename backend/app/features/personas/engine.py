@@ -160,11 +160,15 @@ class PersonaEngine:
 
             if not persona_data:
                 return PersonaResearchErrorResponse(
-                    error="PARSE_ERROR", message="Failed to parse response from Perplexity API"
+                    error="PARSE_ERROR",
+                    message="Failed to parse response from Perplexity API",
                 )
 
             # Check if response indicates insufficient data
-            if "error" in persona_data and persona_data["error"] == "INSUFFICIENT_PUBLIC_DATA":
+            if (
+                "error" in persona_data
+                and persona_data["error"] == "INSUFFICIENT_PUBLIC_DATA"
+            ):
                 return PersonaResearchErrorResponse(
                     error="INSUFFICIENT_PUBLIC_DATA",
                     message=persona_data.get(
@@ -188,7 +192,9 @@ class PersonaEngine:
                 message=f"Perplexity API error: {e.response.status_code} - {e.response.text}",
             )
         except ValueError as e:
-            return PersonaResearchErrorResponse(error="CONFIGURATION_ERROR", message=str(e))
+            return PersonaResearchErrorResponse(
+                error="CONFIGURATION_ERROR", message=str(e)
+            )
         except Exception as e:
             return PersonaResearchErrorResponse(
                 error="UNKNOWN_ERROR", message=f"An unexpected error occurred: {str(e)}"

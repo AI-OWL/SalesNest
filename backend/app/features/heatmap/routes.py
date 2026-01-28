@@ -15,7 +15,12 @@ from app.features.auth.routes import get_current_user
 from app.models import Profile, Skill, SkillScore
 
 from .data import HeatmapData
-from .dto import CellDetailResponse, RecomputeRequest, RepHeatmapResponse, TeamHeatmapResponse
+from .dto import (
+    CellDetailResponse,
+    RecomputeRequest,
+    RepHeatmapResponse,
+    TeamHeatmapResponse,
+)
 from .engine import HeatmapEngine
 
 router = APIRouter()
@@ -24,7 +29,9 @@ router = APIRouter()
 @router.get("/team", response_model=TeamHeatmapResponse)
 async def get_team_heatmap(
     team_id: Optional[str] = Query(None, description="Organization/team ID"),
-    role_id: Optional[str] = Query(None, description="Role filter (rep, manager, admin)"),
+    role_id: Optional[str] = Query(
+        None, description="Role filter (rep, manager, admin)"
+    ),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
     current_user=Depends(get_current_user),
@@ -39,7 +46,9 @@ async def get_team_heatmap(
         user_profile = (
             db.query(Profile)
             .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
+                load_only(
+                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
+                )
             )
             .filter(Profile.id == current_user.id)
             .first()
@@ -72,7 +81,11 @@ async def get_team_heatmap(
 
         data_layer = HeatmapData()
         cells = data_layer.get_team_heatmap(
-            db=db, team_id=team_id, role_id=role_id, start_date=start_date, end_date=end_date
+            db=db,
+            team_id=team_id,
+            role_id=role_id,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         # Extract unique skills and reps
@@ -90,7 +103,9 @@ async def get_team_heatmap(
 
 @router.get("/rep", response_model=RepHeatmapResponse)
 async def get_rep_heatmap(
-    rep_id: Optional[str] = Query(None, description="Rep ID (defaults to current user)"),
+    rep_id: Optional[str] = Query(
+        None, description="Rep ID (defaults to current user)"
+    ),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
     current_user=Depends(get_current_user),
@@ -108,7 +123,9 @@ async def get_rep_heatmap(
         user_profile = (
             db.query(Profile)
             .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
+                load_only(
+                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
+                )
             )
             .filter(Profile.id == current_user.id)
             .first()
@@ -118,7 +135,9 @@ async def get_rep_heatmap(
 
         # Reps can only see their own data, managers can see team data
         if user_profile.role == "rep" and rep_id != str(current_user.id):
-            raise HTTPException(status_code=403, detail="Not authorized to view this rep's data")
+            raise HTTPException(
+                status_code=403, detail="Not authorized to view this rep's data"
+            )
 
         data_layer = HeatmapData()
         result = data_layer.get_rep_heatmap(
@@ -156,7 +175,9 @@ async def get_cell_detail(
         user_profile = (
             db.query(Profile)
             .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
+                load_only(
+                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
+                )
             )
             .filter(Profile.id == current_user.id)
             .first()
@@ -169,7 +190,11 @@ async def get_cell_detail(
 
         data_layer = HeatmapData()
         result = data_layer.get_cell_detail(
-            db=db, rep_id=rep_id, skill_id=skill_id, start_date=start_date, end_date=end_date
+            db=db,
+            rep_id=rep_id,
+            skill_id=skill_id,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         if not result:
@@ -179,7 +204,9 @@ async def get_cell_detail(
 
 
 @router.post("/recompute")
-async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_current_user)):
+async def recompute_scores(
+    request: RecomputeRequest, current_user=Depends(get_current_user)
+):
     """
     Trigger batch recomputation of skill scores.
 
@@ -189,7 +216,9 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
         user_profile = (
             db.query(Profile)
             .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
+                load_only(
+                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
+                )
             )
             .filter(Profile.id == current_user.id)
             .first()
@@ -201,7 +230,9 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
         data_layer = HeatmapData()
         # Get reps to recompute
         query = db.query(Profile).options(
-            load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
+            load_only(
+                Profile.id, Profile.full_name, Profile.organization_id, Profile.role
+            )
         )
         if request.rep_id:
             query = query.filter(Profile.id == request.rep_id)
@@ -216,7 +247,9 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
 
         while current_date <= request.end_date:
             # Weekly periods
-            period_start = current_date.replace(hour=0, minute=0, second=0, microsecond=0)
+            period_start = current_date.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
             days_since_monday = period_start.weekday()
             period_start = period_start - timedelta(days=days_since_monday)
 
@@ -247,13 +280,19 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
                     )
 
                     if existing:
-                        existing.score_normalized = Decimal(str(result["score_normalized"]))
+                        existing.score_normalized = Decimal(
+                            str(result["score_normalized"])
+                        )
                         existing.contributors = result["contributors"]
                         existing.sample_size = result["sample_size"]
                         existing.trend_slope = (
-                            Decimal(str(result["trend_slope"])) if result["trend_slope"] else None
+                            Decimal(str(result["trend_slope"]))
+                            if result["trend_slope"]
+                            else None
                         )
-                        existing.delta = Decimal(str(result["delta"])) if result["delta"] else None
+                        existing.delta = (
+                            Decimal(str(result["delta"])) if result["delta"] else None
+                        )
                     else:
                         new_score = SkillScore(
                             rep_id=rep.id,
@@ -268,7 +307,11 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
                                 if result["trend_slope"]
                                 else None
                             ),
-                            delta=Decimal(str(result["delta"])) if result["delta"] else None,
+                            delta=(
+                                Decimal(str(result["delta"]))
+                                if result["delta"]
+                                else None
+                            ),
                         )
                         db.add(new_score)
 
@@ -278,4 +321,7 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
 
         db.commit()
 
-        return {"message": f"Recomputed {recomputed} skill scores", "recomputed": recomputed}
+        return {
+            "message": f"Recomputed {recomputed} skill scores",
+            "recomputed": recomputed,
+        }

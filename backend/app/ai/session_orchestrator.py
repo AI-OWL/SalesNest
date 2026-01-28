@@ -35,7 +35,11 @@ class TranscriptEntry:
         self.saved = saved  # Track if this entry has been saved to DB
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"role": self.role, "content": self.content, "timestamp": self.timestamp.isoformat()}
+        return {
+            "role": self.role,
+            "content": self.content,
+            "timestamp": self.timestamp.isoformat(),
+        }
 
 
 class SessionOrchestrator:
@@ -51,7 +55,11 @@ class SessionOrchestrator:
     """
 
     def __init__(
-        self, session_id: UUID, user_id: UUID, persona: PersonaResponse, openai_api_key: str
+        self,
+        session_id: UUID,
+        user_id: UUID,
+        persona: PersonaResponse,
+        openai_api_key: str,
     ):
         """
         Initialize session orchestrator.
@@ -92,7 +100,9 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
-    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
+    async def start(
+        self, scenario: Optional[str] = None, voice: Optional[str] = None
+    ) -> None:
         """
         Start the training session and connect to AI.
 
@@ -107,7 +117,9 @@ class SessionOrchestrator:
         self.start_time = datetime.now()
 
         # Generate system prompt from persona
-        system_prompt = PersonaPromptGenerator.generate_prompt(self.persona, scenario=scenario)
+        system_prompt = PersonaPromptGenerator.generate_prompt(
+            self.persona, scenario=scenario
+        )
 
         # Connect to AI provider
         await self.ai_provider.connect(
@@ -191,7 +203,9 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            entry = TranscriptEntry(
+                role="assistant", content=self.current_assistant_text.strip()
+            )
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -203,7 +217,9 @@ class SessionOrchestrator:
 
         # Update session status and metrics
         duration_seconds = (self.end_time - self.start_time).total_seconds()
-        await self._update_session_status("completed", duration_seconds=duration_seconds)
+        await self._update_session_status(
+            "completed", duration_seconds=duration_seconds
+        )
 
         # Return summary
         return {
@@ -237,7 +253,9 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            entry = TranscriptEntry(
+                role="assistant", content=self.current_assistant_text.strip()
+            )
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -249,9 +267,13 @@ class SessionOrchestrator:
         # Otherwise mark as abandoned (user left before any conversation happened)
         if len(self.transcript) > 0:
             duration_seconds = (
-                (self.end_time - self.start_time).total_seconds() if self.start_time else 0
+                (self.end_time - self.start_time).total_seconds()
+                if self.start_time
+                else 0
             )
-            await self._update_session_status("completed", duration_seconds=duration_seconds)
+            await self._update_session_status(
+                "completed", duration_seconds=duration_seconds
+            )
         else:
             await self._update_session_status("abandoned")
 
@@ -318,11 +340,15 @@ class SessionOrchestrator:
 
             # User transcripts are always final/complete
             if is_final and self.current_user_text:
-                entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+                entry = TranscriptEntry(
+                    role="user", content=self.current_user_text.strip()
+                )
                 self.transcript.append(entry)
                 self.user_word_count += len(self.current_user_text.split())
                 self.turn_count += 1
-                print(f"[Session {self.session_id}] User said: {self.current_user_text[:50]}...")
+                print(
+                    f"[Session {self.session_id}] User said: {self.current_user_text[:50]}..."
+                )
                 self.current_user_text = ""
         else:
             # Assistant - accumulate streaming deltas
@@ -382,7 +408,9 @@ class SessionOrchestrator:
                     db.add(new_row)
                     entry.saved = True
 
-            print(f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries")
+            print(
+                f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries"
+            )
 
         except Exception as e:
             print(f"Error saving transcript: {e}")
@@ -402,7 +430,9 @@ class SessionOrchestrator:
 
             with get_db_session() as db:
                 session = (
-                    db.query(TrainingSession).filter(TrainingSession.id == self.session_id).first()
+                    db.query(TrainingSession)
+                    .filter(TrainingSession.id == self.session_id)
+                    .first()
                 )
 
                 if session:

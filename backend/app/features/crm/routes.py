@@ -155,7 +155,10 @@ async def update_connection_settings(
 
     try:
         connection = await engine.update_connection_settings(
-            org_id, provider, settings_update.auto_sync_enabled, settings_update.sync_frequency
+            org_id,
+            provider,
+            settings_update.auto_sync_enabled,
+            settings_update.sync_frequency,
         )
 
         if not connection:
@@ -220,7 +223,9 @@ async def get_oauth_url(
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/connections/{provider}/oauth/callback", response_model=CRMConnectionResponse)
+@router.post(
+    "/connections/{provider}/oauth/callback", response_model=CRMConnectionResponse
+)
 async def oauth_callback(
     provider: str,
     callback: OAuthCallbackRequest,
@@ -274,7 +279,9 @@ async def connect_with_api_key(
     org_id = get_organization_id(user)
 
     try:
-        connection = await engine.connect_with_api_key(org_id, provider, request_body.api_key)
+        connection = await engine.connect_with_api_key(
+            org_id, provider, request_body.api_key
+        )
         return connection
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

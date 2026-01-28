@@ -112,7 +112,9 @@ class SerperProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"Serper API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()
@@ -179,7 +181,9 @@ class ZenSerpProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"ZenSERP API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()
@@ -189,7 +193,9 @@ class ZenSerpProvider(SearchProvider):
                 for idx, item in enumerate(organic[:max_results]):
                     results.append(
                         SearchResult(
-                            position=item.get("position") or item.get("rank") or (idx + 1),
+                            position=item.get("position")
+                            or item.get("rank")
+                            or (idx + 1),
                             title=item.get("title") or "",
                             url=item.get("url") or "",
                             snippet=item.get("description") or "",
@@ -253,7 +259,9 @@ class BraveSearchProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"Brave API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()
@@ -303,7 +311,9 @@ class SearchService:
     ):
         self.primary = primary or SerperProvider()
         self.fallbacks = (
-            fallbacks if fallbacks is not None else [BraveSearchProvider(), ZenSerpProvider()]
+            fallbacks
+            if fallbacks is not None
+            else [BraveSearchProvider(), ZenSerpProvider()]
         )
 
         # Build provider chain
@@ -336,7 +346,9 @@ class SearchService:
                 last_error = e
                 continue
 
-        raise SearchProviderError("SearchService", f"All providers failed: {last_error}")
+        raise SearchProviderError(
+            "SearchService", f"All providers failed: {last_error}"
+        )
 
 
 # ============================================================================

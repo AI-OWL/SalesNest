@@ -18,18 +18,27 @@ class TrainingSession(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
     persona_id = Column(UUID(as_uuid=True), ForeignKey("personas.id"), nullable=False)
-    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True)
+    lead_id = Column(
+        UUID(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
+    )
     session_type = Column(String, nullable=False, default="voice")  # voice, text
     status = Column(
         String, nullable=False, default="in_progress"
     )  # in_progress, completed, abandoned
-    started_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    started_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     completed_at = Column(DateTime(timezone=True), nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     session_metadata = Column("metadata", JSONB, nullable=True, default=dict)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
@@ -40,9 +49,14 @@ class TrainingSession(Base):
         "SessionTranscript", back_populates="session", cascade="all, delete-orphan"
     )
     scores = relationship(
-        "SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan"
+        "SessionScore",
+        back_populates="session",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
-    ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
+    ai_analyses = relationship(
+        "AIAnalysis", back_populates="session", cascade="all, delete-orphan"
+    )
     manager_feedbacks = relationship(
         "ManagerFeedback", back_populates="session", cascade="all, delete-orphan"
     )

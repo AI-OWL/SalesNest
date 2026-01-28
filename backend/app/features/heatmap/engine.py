@@ -58,7 +58,10 @@ class HeatmapEngine:
 
     @staticmethod
     def normalize_ai_analysis(
-        sentiment: float, pacing_score: float, clarity_score: float, empathy_score: float
+        sentiment: float,
+        pacing_score: float,
+        clarity_score: float,
+        empathy_score: float,
     ) -> float:
         """
         Normalize AI analysis to 0-100 scale.
@@ -248,17 +251,28 @@ class HeatmapEngine:
             weight = self.calculate_decay_weight(days_ago)
 
             # Training score from session_scores
-            score = db.query(SessionScore).filter(SessionScore.session_id == session.id).first()
+            score = (
+                db.query(SessionScore)
+                .filter(SessionScore.session_id == session.id)
+                .first()
+            )
 
             if score and score.overall_score is not None:
-                training_norm = self.normalize_training_score(float(score.overall_score) / 100)
+                training_norm = self.normalize_training_score(
+                    float(score.overall_score) / 100
+                )
                 training_scores.append(training_norm)
                 training_weights.append(weight)
 
             # AI analysis
             ai_analysis = (
                 db.query(AIAnalysis)
-                .filter(and_(AIAnalysis.session_id == session.id, AIAnalysis.skill_id == skill_id))
+                .filter(
+                    and_(
+                        AIAnalysis.session_id == session.id,
+                        AIAnalysis.skill_id == skill_id,
+                    )
+                )
                 .first()
             )
 
@@ -295,7 +309,9 @@ class HeatmapEngine:
             if training_scores
             else 0.0
         )
-        ai_avg = self.calculate_weighted_average(ai_scores, ai_weights) if ai_scores else 0.0
+        ai_avg = (
+            self.calculate_weighted_average(ai_scores, ai_weights) if ai_scores else 0.0
+        )
         feedback_avg = (
             self.calculate_weighted_average(feedback_scores, feedback_weights)
             if feedback_scores
@@ -303,13 +319,17 @@ class HeatmapEngine:
         )
 
         # Final score
-        final_score = self.calculate_final_skill_score(training_avg, ai_avg, feedback_avg)
+        final_score = self.calculate_final_skill_score(
+            training_avg, ai_avg, feedback_avg
+        )
 
         # Sample size
         sample_size = len(sessions)
 
         # Get previous period for delta
-        prev_period_start = period_start - timedelta(days=7 if period_type == "weekly" else 1)
+        prev_period_start = period_start - timedelta(
+            days=7 if period_type == "weekly" else 1
+        )
         prev_score_obj = (
             db.query(SkillScore)
             .filter(
@@ -344,7 +364,9 @@ class HeatmapEngine:
 
         trend_slope = None
         if len(historical_scores) >= 2:
-            trend_data = [(s.period_start, float(s.score_normalized)) for s in historical_scores]
+            trend_data = [
+                (s.period_start, float(s.score_normalized)) for s in historical_scores
+            ]
             trend_slope = self.calculate_trend_slope(trend_data)
 
         return {

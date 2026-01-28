@@ -17,7 +17,10 @@ class SessionScore(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     session_id = Column(
-        UUID(as_uuid=True), ForeignKey("training_sessions.id"), nullable=False, unique=True
+        UUID(as_uuid=True),
+        ForeignKey("training_sessions.id"),
+        nullable=False,
+        unique=True,
     )
     tonality_score = Column(Numeric(5, 2), nullable=True)
     pacing_score = Column(Numeric(5, 2), nullable=True)
@@ -27,9 +30,14 @@ class SessionScore(Base):
     feedback = Column(JSONB, nullable=True, default=dict)
     strengths = Column(ARRAY(String), nullable=True)
     improvements = Column(ARRAY(String), nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships

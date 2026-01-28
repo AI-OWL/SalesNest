@@ -43,7 +43,10 @@ async def login_info():
         "endpoint": "/api/gamification/login",
         "method": "POST",
         "description": "Register a login (awards daily login XP + updates streak). Idempotent per day.",
-        "headers": {"Authorization": "Bearer <your_jwt_token>", "Content-Type": "application/json"},
+        "headers": {
+            "Authorization": "Bearer <your_jwt_token>",
+            "Content-Type": "application/json",
+        },
     }
 
 
@@ -183,7 +186,9 @@ async def get_leaderboard(
     # If current user is not in results, fetch their data separately
     if not current_user_in_results:
         current_user_data = data.get_training_stats(current_user_id)
-        current_user_gamification = data.get_or_create_user_gamification(current_user_id)
+        current_user_gamification = data.get_or_create_user_gamification(
+            current_user_id
+        )
         current_user_name = data.get_profile_name(current_user_id)
 
         rows.append(
@@ -387,7 +392,9 @@ async def get_user_activity(
                     "total_hours": 0.0,
                 }
 
-            activity_map[activity_date]["training_sessions"] = int(session.session_count or 0)
+            activity_map[activity_date]["training_sessions"] = int(
+                session.session_count or 0
+            )
             activity_map[activity_date]["total_duration_seconds"] = duration_seconds
             activity_map[activity_date]["total_hours"] = round(duration_hours, 2)
 

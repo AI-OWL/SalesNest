@@ -90,7 +90,9 @@ class ResearchCache:
         logger.debug(f"Cache hit ({cache_type}): {query[:40]}...")
         return entry.value
 
-    def set(self, query: str, cache_type: str, value: Any, ttl_hours: Optional[int] = None) -> None:
+    def set(
+        self, query: str, cache_type: str, value: Any, ttl_hours: Optional[int] = None
+    ) -> None:
         """Store value in cache"""
         key = self._make_key(query, cache_type)
         self._cache[key] = CacheEntry(

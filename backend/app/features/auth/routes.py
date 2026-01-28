@@ -60,7 +60,9 @@ class MockUser:
         self.user_metadata = {"full_name": "Dev User"}
 
 
-async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
+async def get_token(
+    authorization: Optional[str] = Header(None, alias="Authorization")
+) -> str:
     """
     Dependency to extract JWT token from Authorization header.
     In local mode, accepts any token or no token.
@@ -85,10 +87,14 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
         logger.warning(
             f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}"
         )
-        raise HTTPException(status_code=401, detail="Invalid authorization header format")
+        raise HTTPException(
+            status_code=401, detail="Invalid authorization header format"
+        )
 
 
-async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
+async def get_current_user(
+    authorization: Optional[str] = Header(None, alias="Authorization")
+):
     """
     Dependency to get current authenticated user from JWT token.
     In local mode, returns a mock dev user (bypasses auth).
@@ -111,7 +117,9 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
     # Use admin client (service role key) to validate user tokens
     supabase_admin: Client = get_supabase_admin()
     if not supabase_admin:
-        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+        raise HTTPException(
+            status_code=500, detail="Supabase admin client not configured"
+        )
 
     try:
         user_response = supabase_admin.auth.get_user(token)
@@ -137,11 +145,17 @@ async def sign_up(request: SignUpRequest):
             engine = GamificationEngine()
             engine.register_login(user_id)  # This will create user_gamification record
         except Exception as e:
-            logger.warning(f"Failed to initialize gamification for new user (local mode): {e}")
+            logger.warning(
+                f"Failed to initialize gamification for new user (local mode): {e}"
+            )
 
         return AuthResponse(
             access_token="dev-token",
-            user={"id": user_id, "email": request.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": request.email,
+                "full_name": request.full_name,
+            },
         )
 
     # Supabase mode: real signup
@@ -174,11 +188,17 @@ async def sign_up(request: SignUpRequest):
             logger.info(f"Gamification initialized for new user {user_id}")
         except Exception as e:
             # Don't fail signup if gamification fails, just log it
-            logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
+            logger.warning(
+                f"Failed to initialize gamification for new user {user_id}: {e}"
+            )
 
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
-            user={"id": user_id, "email": response.user.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": response.user.email,
+                "full_name": request.full_name,
+            },
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -199,7 +219,9 @@ async def sign_in(request: SignInRequest):
         except Exception as e:
             logger.warning(f"Failed to register gamification login (local mode): {e}")
 
-        return AuthResponse(access_token="dev-token", user={"id": user_id, "email": request.email})
+        return AuthResponse(
+            access_token="dev-token", user={"id": user_id, "email": request.email}
+        )
 
     # Supabase mode: real signin
     from supabase import Client
@@ -225,7 +247,9 @@ async def sign_in(request: SignInRequest):
             logger.info(f"Gamification login registered for user {user_id}")
         except Exception as e:
             # Don't fail auth if gamification fails, just log it
-            logger.warning(f"Failed to register gamification login for user {user_id}: {e}")
+            logger.warning(
+                f"Failed to register gamification login for user {user_id}: {e}"
+            )
 
         return AuthResponse(
             access_token=response.session.access_token,
@@ -274,7 +298,9 @@ async def get_me(user=Depends(get_current_user)):
     supabase: Client = get_supabase()
 
     try:
-        profile = supabase.table("profiles").select("*").eq("id", user.id).single().execute()
+        profile = (
+            supabase.table("profiles").select("*").eq("id", user.id).single().execute()
+        )
         return {
             "id": user.id,
             "email": user.email,

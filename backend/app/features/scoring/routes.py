@@ -42,7 +42,9 @@ async def score_session(session_id: str, current_user=Depends(get_current_user))
     scores = await engine.score_session(session_id)
 
     if not scores:
-        raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")
+        raise HTTPException(
+            status_code=404, detail="Session not found or transcript unavailable"
+        )
 
     return scores
 
@@ -64,8 +66,12 @@ async def get_session_scores(session_id: str, current_user=Depends(get_current_u
     return scores
 
 
-@router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
-async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_current_user)):
+@router.get(
+    "/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse]
+)
+async def get_lead_practice_grades(
+    lead_id: str, current_user=Depends(get_current_user)
+):
     """
     Get all practice grades for a specific lead.
 
@@ -78,8 +84,14 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
             # Get completed sessions for this lead that have scores
             sessions = (
                 db.query(TrainingSession)
-                .options(joinedload(TrainingSession.persona), joinedload(TrainingSession.scores))
-                .filter(TrainingSession.lead_id == lead_id, TrainingSession.status == "completed")
+                .options(
+                    joinedload(TrainingSession.persona),
+                    joinedload(TrainingSession.scores),
+                )
+                .filter(
+                    TrainingSession.lead_id == lead_id,
+                    TrainingSession.status == "completed",
+                )
                 .order_by(TrainingSession.completed_at.desc())
                 .all()
             )
@@ -90,18 +102,24 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
                     grades.append(
                         PracticeGradeResponse(
                             session_id=str(session.id),
-                            persona_name=session.persona.name if session.persona else "Unknown",
+                            persona_name=(
+                                session.persona.name if session.persona else "Unknown"
+                            ),
                             scores={
                                 "tonality": int(session.scores.tonality_score or 0),
                                 "pacing": int(session.scores.pacing_score or 0),
                                 "objection_handling": int(
                                     session.scores.objection_handling_score or 0
                                 ),
-                                "talk_listen_ratio": int(session.scores.talk_listen_ratio or 0),
+                                "talk_listen_ratio": int(
+                                    session.scores.talk_listen_ratio or 0
+                                ),
                                 "overall": int(session.scores.overall_score or 0),
                             },
                             completed_at=(
-                                session.completed_at.isoformat() if session.completed_at else ""
+                                session.completed_at.isoformat()
+                                if session.completed_at
+                                else ""
                             ),
                             duration_seconds=session.duration_seconds or 0,
                         )
@@ -114,8 +132,12 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
         raise HTTPException(status_code=500, detail="Failed to fetch practice grades")
 
 
-@router.get("/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse)
-async def get_practice_session_detail(session_id: str, current_user=Depends(get_current_user)):
+@router.get(
+    "/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse
+)
+async def get_practice_session_detail(
+    session_id: str, current_user=Depends(get_current_user)
+):
     """
     Get full details of a practice session including transcript, scores, and feedback.
     """
@@ -166,7 +188,9 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
                     message=t.message,
                     timestamp=t.timestamp.isoformat() if t.timestamp else None,
                 )
-                for t in sorted(session.transcripts, key=lambda x: x.timestamp or x.created_at)
+                for t in sorted(
+                    session.transcripts, key=lambda x: x.timestamp or x.created_at
+                )
             ]
 
             return PracticeSessionDetailResponse(
@@ -178,7 +202,9 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
                 scores=ScoreBreakdown(
                     tonality=int(session.scores.tonality_score or 0),
                     pacing=int(session.scores.pacing_score or 0),
-                    objection_handling=int(session.scores.objection_handling_score or 0),
+                    objection_handling=int(
+                        session.scores.objection_handling_score or 0
+                    ),
                     talk_listen_ratio=int(session.scores.talk_listen_ratio or 0),
                     overall=int(session.scores.overall_score or 0),
                 ),
@@ -192,7 +218,9 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
                 next_steps=feedback.get("next_steps", []),
                 transcript=transcript_entries,
                 duration_seconds=session.duration_seconds or 0,
-                completed_at=session.completed_at.isoformat() if session.completed_at else None,
+                completed_at=(
+                    session.completed_at.isoformat() if session.completed_at else None
+                ),
                 metrics=feedback.get("metrics", {}),
             )
 

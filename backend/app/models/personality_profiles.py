@@ -24,7 +24,10 @@ class PersonalityProfile(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     lead_id = Column(
-        UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, unique=True
+        UUID(as_uuid=True),
+        ForeignKey("leads.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
     )
 
     # Big Five Personality Traits (0-100 scale)
@@ -44,8 +47,12 @@ class PersonalityProfile(Base):
     personality_type_confidence = Column(Float, nullable=True)
 
     # Raw analysis data (stored as JSONB for flexibility)
-    raw_analysis = Column(JSONB, nullable=True, default=dict)  # Original AI analysis output
-    evidence = Column(JSONB, nullable=True, default=dict)  # Supporting evidence for classification
+    raw_analysis = Column(
+        JSONB, nullable=True, default=dict
+    )  # Original AI analysis output
+    evidence = Column(
+        JSONB, nullable=True, default=dict
+    )  # Supporting evidence for classification
 
     # Processing metadata
     enrichment_status = Column(
@@ -54,9 +61,14 @@ class PersonalityProfile(Base):
     enrichment_error = Column(Text, nullable=True)  # Error message if enrichment failed
 
     # Timestamps
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships

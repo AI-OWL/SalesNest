@@ -20,19 +20,29 @@ class Big5Scores(BaseModel):
     """Big 5 personality trait scores (0-100)"""
 
     openness: float = Field(..., ge=0, le=100, description="Openness to experience")
-    conscientiousness: float = Field(..., ge=0, le=100, description="Organization and discipline")
-    extraversion: float = Field(..., ge=0, le=100, description="Sociability and assertiveness")
+    conscientiousness: float = Field(
+        ..., ge=0, le=100, description="Organization and discipline"
+    )
+    extraversion: float = Field(
+        ..., ge=0, le=100, description="Sociability and assertiveness"
+    )
     agreeableness: float = Field(..., ge=0, le=100, description="Trust and kindness")
-    neuroticism: float = Field(..., ge=0, le=100, description="Emotional stability (inverse)")
+    neuroticism: float = Field(
+        ..., ge=0, le=100, description="Emotional stability (inverse)"
+    )
 
 
 class PersonalityAnalysisResult(BaseModel):
     """Result of personality analysis"""
 
     big5: Big5Scores
-    confidence: float = Field(..., ge=0, le=1, description="Confidence in analysis (0-1)")
+    confidence: float = Field(
+        ..., ge=0, le=1, description="Confidence in analysis (0-1)"
+    )
     reasoning: Optional[str] = Field(None, description="Explanation of the analysis")
-    evidence: Optional[list[str]] = Field(default_factory=list, description="Supporting evidence")
+    evidence: Optional[list[str]] = Field(
+        default_factory=list, description="Supporting evidence"
+    )
 
 
 class PersonalityAnalyzer:
@@ -85,7 +95,9 @@ class PersonalityAnalyzer:
         else:  # gemini
             return await self._analyze_with_gemini(context)
 
-    def _build_context(self, lead_data: Dict, scouting_report: Optional[Dict] = None) -> str:
+    def _build_context(
+        self, lead_data: Dict, scouting_report: Optional[Dict] = None
+    ) -> str:
         """Build context string from lead data and scouting report"""
         context_parts = []
 
@@ -107,13 +119,19 @@ class PersonalityAnalyzer:
             professional = scouting_report.get("professional", {})
 
             if personality.get("communication_style"):
-                context_parts.append(f"Communication Style: {personality['communication_style']}")
+                context_parts.append(
+                    f"Communication Style: {personality['communication_style']}"
+                )
             if personality.get("decision_making_style"):
-                context_parts.append(f"Decision Making: {personality['decision_making_style']}")
+                context_parts.append(
+                    f"Decision Making: {personality['decision_making_style']}"
+                )
             if personality.get("values"):
                 context_parts.append(f"Values: {', '.join(personality['values'][:5])}")
             if personality.get("interests"):
-                context_parts.append(f"Interests: {', '.join(personality['interests'][:5])}")
+                context_parts.append(
+                    f"Interests: {', '.join(personality['interests'][:5])}"
+                )
 
             if professional.get("current_role"):
                 context_parts.append(f"Current Role: {professional['current_role']}")
@@ -141,7 +159,9 @@ class PersonalityAnalyzer:
                         context_parts.append(f"Career: {', '.join(career_items)}")
 
             if scouting_report.get("executive_summary"):
-                context_parts.append(f"\nSummary: {scouting_report['executive_summary']}")
+                context_parts.append(
+                    f"\nSummary: {scouting_report['executive_summary']}"
+                )
 
         return "\n".join(context_parts)
 
@@ -247,7 +267,9 @@ Provide your analysis in JSON format."""
                 response = await client.post(
                     url,
                     json={
-                        "contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
+                        "contents": [
+                            {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
+                        ],
                         "generationConfig": {
                             "temperature": 0.3,
                             "maxOutputTokens": 2048,

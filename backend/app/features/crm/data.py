@@ -134,7 +134,11 @@ class CRMData:
             Updated CRMConnection or None
         """
         with get_db_session() as db:
-            connection = db.query(CRMConnection).filter(CRMConnection.id == connection_id).first()
+            connection = (
+                db.query(CRMConnection)
+                .filter(CRMConnection.id == connection_id)
+                .first()
+            )
 
             if not connection:
                 return None
@@ -438,7 +442,9 @@ class CRMData:
             status=ConnectionStatus(connection.status),
             last_sync_at=connection.last_sync_at,
             last_sync_status=(
-                SyncStatus(connection.last_sync_status) if connection.last_sync_status else None
+                SyncStatus(connection.last_sync_status)
+                if connection.last_sync_status
+                else None
             ),
             last_sync_leads_count=connection.last_sync_leads_count or 0,
             last_sync_error=connection.last_sync_error,

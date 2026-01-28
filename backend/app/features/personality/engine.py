@@ -14,7 +14,12 @@ from app.config import settings
 from app.services.personality_analysis import enrich_lead_personality
 
 from .data import PersonalityData
-from .dto import BigFiveScores, EnrichmentStatus, PersonalityProfileCreate, PersonalityProfileUpdate
+from .dto import (
+    BigFiveScores,
+    EnrichmentStatus,
+    PersonalityProfileCreate,
+    PersonalityProfileUpdate,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +82,9 @@ class PersonalityEngine:
                     f"Lead {lead_id} has no job_title or linkedin_url, skipping enrichment"
                 )
                 await self.data.update_lead_enrichment_status(
-                    lead_id, EnrichmentStatus.FAILED, error="No job_title or linkedin_url available"
+                    lead_id,
+                    EnrichmentStatus.FAILED,
+                    error="No job_title or linkedin_url available",
                 )
                 return False
 

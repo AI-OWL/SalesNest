@@ -23,7 +23,13 @@ from .dto import (
     SyncStatusResponse,
 )
 from .providers import get_provider, get_provider_ids, list_providers
-from .providers.base import AuthType, CRMAuthError, CRMCredentials, CRMProvider, CRMProviderError
+from .providers.base import (
+    AuthType,
+    CRMAuthError,
+    CRMCredentials,
+    CRMProvider,
+    CRMProviderError,
+)
 
 logger = logging.getLogger(__name__)
 

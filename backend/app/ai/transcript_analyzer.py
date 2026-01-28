@@ -100,7 +100,10 @@ Respond in JSON format only:
         self.client = OpenAI(api_key=api_key)
 
     def analyze_transcript(
-        self, transcript: List[Dict[str, Any]], persona_name: str, persona_disc_type: str
+        self,
+        transcript: List[Dict[str, Any]],
+        persona_name: str,
+        persona_disc_type: str,
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.

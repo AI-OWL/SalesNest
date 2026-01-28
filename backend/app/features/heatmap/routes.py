@@ -15,7 +15,12 @@ from app.features.auth.routes import get_current_user
 from app.models import Profile, Skill, SkillScore
 
 from .data import HeatmapData
-from .dto import CellDetailResponse, RecomputeRequest, RepHeatmapResponse, TeamHeatmapResponse
+from .dto import (
+    CellDetailResponse,
+    RecomputeRequest,
+    RepHeatmapResponse,
+    TeamHeatmapResponse,
+)
 from .engine import HeatmapEngine
 
 router = APIRouter()
@@ -72,7 +77,11 @@ async def get_team_heatmap(
 
         data_layer = HeatmapData()
         cells = data_layer.get_team_heatmap(
-            db=db, team_id=team_id, role_id=role_id, start_date=start_date, end_date=end_date
+            db=db,
+            team_id=team_id,
+            role_id=role_id,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         # Extract unique skills and reps
@@ -169,7 +178,11 @@ async def get_cell_detail(
 
         data_layer = HeatmapData()
         result = data_layer.get_cell_detail(
-            db=db, rep_id=rep_id, skill_id=skill_id, start_date=start_date, end_date=end_date
+            db=db,
+            rep_id=rep_id,
+            skill_id=skill_id,
+            start_date=start_date,
+            end_date=end_date,
         )
 
         if not result:
@@ -268,7 +281,7 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
                                 if result["trend_slope"]
                                 else None
                             ),
-                            delta=Decimal(str(result["delta"])) if result["delta"] else None,
+                            delta=(Decimal(str(result["delta"])) if result["delta"] else None),
                         )
                         db.add(new_score)
 
@@ -278,4 +291,7 @@ async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_c
 
         db.commit()
 
-        return {"message": f"Recomputed {recomputed} skill scores", "recomputed": recomputed}
+        return {
+            "message": f"Recomputed {recomputed} skill scores",
+            "recomputed": recomputed,
+        }

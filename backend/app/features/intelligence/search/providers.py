@@ -112,7 +112,9 @@ class SerperProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"Serper API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()
@@ -179,7 +181,9 @@ class ZenSerpProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"ZenSERP API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()
@@ -253,7 +257,9 @@ class BraveSearchProvider(SearchProvider):
                 if response.status_code != 200:
                     logger.error(f"Brave API error: {response.status_code}")
                     raise SearchProviderError(
-                        self.name, f"API returned {response.status_code}", response.status_code
+                        self.name,
+                        f"API returned {response.status_code}",
+                        response.status_code,
                     )
 
                 data = response.json()

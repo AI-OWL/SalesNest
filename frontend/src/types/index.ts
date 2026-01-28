@@ -3,16 +3,30 @@
  */
 
 // Persona Types
+export interface Big5Traits {
+  openness: number
+  conscientiousness: number
+  extraversion: number
+  agreeableness: number
+  neuroticism: number
+}
+
 export interface Persona {
   id: string
   name: string
   industry: string
   disc_type: 'D' | 'I' | 'S' | 'C'
+  personality_type_16?: string // e.g., "ENTJ-A", "INFP-T"
+  persona_cluster?: string // Persona cluster (e.g., Strategist, Explorer, Supporter, Doer, or any custom cluster)
+  big5_traits?: Big5Traits
+  source_lead_id?: string
   gender?: 'male' | 'female' | 'non-binary'
   age_range?: string
   tone?: string
   objection_patterns: string[]
   background?: string
+  system_prompt?: string
+  is_active?: boolean
   created_at: string
   updated_at: string
 }
@@ -268,6 +282,8 @@ export interface CRMConnection {
   last_sync_error?: string
   created_at: string
   updated_at: string
+  auto_sync_enabled?: boolean
+  sync_frequency?: string
 }
 
 export interface CRMConnectionListResponse {

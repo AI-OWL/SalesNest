@@ -1,38 +1,39 @@
 /**
- * CRM API Client
+ * CRM API Service
  *
- * All functions require authentication token.
+ * Handles all CRM-related API calls.
  */
 import type {
   CRMProvider,
-  CRMConnection,
-  CRMConnectionListResponse,
   CRMProvidersResponse,
+  CRMConnectionListResponse,
   CRMOAuthURLResponse,
+  CRMConnection,
   CRMSyncProgress,
 } from '@/types'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const CRM_API_BASE = `${API_BASE_URL}/api/crm`
 
-/**
- * Required options for all API calls
- */
-interface FetchOptions {
-  /** Authentication token - required for all calls */
+interface RequestOptions {
   token: string
 }
 
-/**
- * List all available CRM providers.
- */
-export async function getProviders(
-  options: FetchOptions
-): Promise<CRMProvidersResponse> {
-  const { token } = options
+interface SyncOptions extends RequestOptions {
+  limit?: number
+  onProgress?: (progress: CRMSyncProgress) => void
+  onError?: (error: string) => void
+  onComplete?: () => void
+}
 
-  const response = await fetch(`${API_URL}/api/crm/providers`, {
+/**
+ * Get list of available CRM providers
+ */
+export async function getProviders(options: RequestOptions): Promise<CRMProvidersResponse> {
+  const response = await fetch(`${CRM_API_BASE}/providers`, {
     headers: {
-      Authorization: `Bearer ${token}`,
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
     },
   })
 
@@ -44,16 +45,13 @@ export async function getProviders(
 }
 
 /**
- * List all CRM connections for the organization.
+ * Get list of existing CRM connections
  */
-export async function getConnections(
-  options: FetchOptions
-): Promise<CRMConnectionListResponse> {
-  const { token } = options
-
-  const response = await fetch(`${API_URL}/api/crm/connections`, {
+export async function getConnections(options: RequestOptions): Promise<CRMConnectionListResponse> {
+  const response = await fetch(`${CRM_API_BASE}/connections`, {
     headers: {
-      Authorization: `Bearer ${token}`,
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
     },
   })
 
@@ -65,75 +63,68 @@ export async function getConnections(
 }
 
 /**
- * Get a specific CRM connection.
+ * Get OAuth URL for CRM provider
+ *  FIXED: Using correct endpoint /connections/{provider}/oauth/url
  */
-export async function getConnection(
+export async function getOAuthURL(
   provider: CRMProvider,
-  options: FetchOptions
-): Promise<CRMConnection> {
-  const { token } = options
+  options: { token: string; redirectUri?: string }
+): Promise<{ url: string; state: string }> {
+  // FIXED: Use /connections/ instead of /providers/
+  const url = new URL(`${CRM_API_BASE}/connections/${provider}/oauth/url`)
+  
+  // Add redirect_uri as query parameter if provided
+  if (options.redirectUri) {
+    url.searchParams.append('redirect_uri', options.redirectUri)
+    console.log(' [CRM API] Adding redirect_uri:', options.redirectUri)
+  }
 
-  const response = await fetch(`${API_URL}/api/crm/connections/${provider}`, {
+  console.log(' [CRM API] Requesting OAuth URL:', url.toString())
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`,
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
     },
   })
 
   if (!response.ok) {
-    throw new Error('Connection not found')
+    const error = await response.text()
+    console.error('[CRM API] OAuth URL request failed:', error)
+    throw new Error(`Failed to get OAuth URL: ${error}`)
   }
 
-  return response.json()
+  const data = await response.json()
+  
+  console.log(' [CRM API] OAuth URL received:', {
+    url: data.authorization_url || data.url,
+    state: data.state
+  })
+
+  return {
+    url: data.authorization_url || data.url,
+    state: data.state,
+  }
 }
 
 /**
- * Get OAuth authorization URL for a provider.
- */
-export async function getOAuthURL(
-  provider: CRMProvider,
-  options: FetchOptions
-): Promise<CRMOAuthURLResponse> {
-  const { token } = options
-
-  const response = await fetch(
-    `${API_URL}/api/crm/connections/${provider}/oauth/url`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  )
-
-  if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.detail || 'Failed to get OAuth URL')
-  }
-
-  return response.json()
-}
-
-/**
- * Complete OAuth callback with code and state.
+ * Complete OAuth callback
  */
 export async function completeOAuthCallback(
   provider: CRMProvider,
   code: string,
   state: string,
-  options: FetchOptions
+  options: RequestOptions
 ): Promise<CRMConnection> {
-  const { token } = options
-
-  const response = await fetch(
-    `${API_URL}/api/crm/connections/${provider}/oauth/callback`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ code, state }),
-    }
-  )
+  const response = await fetch(`${CRM_API_BASE}/connections/${provider}/oauth/callback`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code, state }),
+  })
 
   if (!response.ok) {
     const error = await response.json()
@@ -144,119 +135,111 @@ export async function completeOAuthCallback(
 }
 
 /**
- * Connect with API key (for Follow Up Boss).
+ * Connect with API key
  */
 export async function connectWithAPIKey(
   provider: CRMProvider,
   apiKey: string,
-  options: FetchOptions
+  options: RequestOptions
 ): Promise<CRMConnection> {
-  const { token } = options
-
-  const response = await fetch(
-    `${API_URL}/api/crm/connections/${provider}/connect`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ api_key: apiKey }),
-    }
-  )
+  const response = await fetch(`${CRM_API_BASE}/connections/${provider}/connect`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ api_key: apiKey }),
+  })
 
   if (!response.ok) {
     const error = await response.json()
-    throw new Error(error.detail || 'Connection failed')
+    throw new Error(error.detail || 'Failed to connect')
   }
 
   return response.json()
 }
 
 /**
- * Disconnect a CRM integration.
+ * Disconnect CRM
  */
 export async function disconnectCRM(
   provider: CRMProvider,
-  options: FetchOptions
+  options: RequestOptions
 ): Promise<void> {
-  const { token } = options
-
-  const response = await fetch(`${API_URL}/api/crm/connections/${provider}`, {
+  const response = await fetch(`${CRM_API_BASE}/connections/${provider}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${token}`,
+      'Authorization': `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
     },
   })
 
   if (!response.ok) {
     const error = await response.json()
-    throw new Error(error.detail || 'Disconnect failed')
+    throw new Error(error.detail || 'Failed to disconnect')
   }
 }
 
 /**
- * Sync leads from a CRM provider.
- * Returns an EventSource for SSE progress events.
+ * Sync leads from CRM with Server-Sent Events for progress
  */
 export function syncLeads(
   provider: CRMProvider,
-  options: FetchOptions & { limit?: number; onProgress: (event: CRMSyncProgress) => void; onError: (error: string) => void; onComplete: () => void }
+  options: SyncOptions
 ): () => void {
-  const { token, limit, onProgress, onError, onComplete } = options
-
-  const url = new URL(`${API_URL}/api/crm/connections/${provider}/sync`)
-  if (limit) {
-    url.searchParams.set('limit', limit.toString())
+  const url = new URL(`${CRM_API_BASE}/connections/${provider}/sync`)
+  if (options.limit) {
+    url.searchParams.append('limit', options.limit.toString())
   }
 
-  // Use fetch with streaming for SSE
+  // For SSE with auth, we need to pass token as header
+  // Since EventSource doesn't support custom headers, we'll use fetch with streaming
   const controller = new AbortController()
-
+  
   fetch(url.toString(), {
-    method: 'POST',
     headers: {
-      Authorization: `Bearer ${token}`,
+      'Authorization': `Bearer ${options.token}`,
+      'Accept': 'text/event-stream',
     },
     signal: controller.signal,
   })
     .then(async (response) => {
       if (!response.ok) {
-        const error = await response.json()
-        onError(error.detail || 'Sync failed')
-        return
+        throw new Error('Sync request failed')
       }
 
       const reader = response.body?.getReader()
-      if (!reader) {
-        onError('No response body')
-        return
-      }
-
       const decoder = new TextDecoder()
-      let buffer = ''
+
+      if (!reader) {
+        throw new Error('No response body')
+      }
 
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
 
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() || ''
+        const chunk = decoder.decode(value)
+        const lines = chunk.split('\n')
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
+            const data = line.slice(6)
             try {
-              const data = JSON.parse(line.slice(6)) as CRMSyncProgress
-              onProgress(data)
-
-              if (data.type === 'complete') {
-                onComplete()
-              } else if (data.type === 'error') {
-                onError(data.message || 'Sync error')
+              const progress: CRMSyncProgress = JSON.parse(data)
+              
+              if (progress.type === 'error') {
+                options.onError?.(progress.message || 'Sync failed')
+                break
+              } else if (progress.type === 'complete') {
+                options.onProgress?.(progress)
+                options.onComplete?.()
+                break
+              } else {
+                options.onProgress?.(progress)
               }
-            } catch (e) {
-              console.error('Failed to parse SSE data:', e)
+            } catch (error) {
+              console.error('Failed to parse sync progress:', error)
             }
           }
         }
@@ -264,42 +247,12 @@ export function syncLeads(
     })
     .catch((error) => {
       if (error.name !== 'AbortError') {
-        onError(error.message || 'Sync failed')
+        options.onError?.('Connection error during sync')
       }
     })
 
   // Return cancel function
-  return () => controller.abort()
-}
-
-/**
- * Get sync status for a connection.
- */
-export async function getSyncStatus(
-  provider: CRMProvider,
-  options: FetchOptions
-): Promise<{
-  status: string
-  last_sync_at?: string
-  last_sync_status?: string
-  last_sync_leads_count: number
-  last_sync_error?: string
-  is_syncing: boolean
-}> {
-  const { token } = options
-
-  const response = await fetch(
-    `${API_URL}/api/crm/connections/${provider}/sync/status`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  )
-
-  if (!response.ok) {
-    throw new Error('Failed to get sync status')
+  return () => {
+    controller.abort()
   }
-
-  return response.json()
 }

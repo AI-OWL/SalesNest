@@ -34,6 +34,7 @@ class LeadSource(str, Enum):
     PIPEDRIVE = "pipedrive"
     ZOHO = "zoho"
     CSV_IMPORT = "csv_import"
+    AI_PRACTICE = "ai_practice"
 
 
 class DISCType(str, Enum):

@@ -2,55 +2,27 @@
 
 /**
  * LeadRow Component
- *
- * Individual row in the leads table with gamified styling
+ * 
+ * Single row in the leads table with status badges and action icons
  */
 
-import { Lead, DISCType } from '@/types'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Lead } from '@/types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Search,
-  Phone,
-  Trash2,
-  MoreHorizontal,
-  Loader2,
-} from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Loader2, Pencil, Trash2, RefreshCw, X, Eye, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface LeadRowProps {
   lead: Lead
   isSelected: boolean
-  onSelect: () => void
+  onSelect: (checked: boolean) => void
   onClick: () => void
-  onResearch: () => void
-  onCall: () => void
-  onDelete: () => void
-}
-
-// DISC type colors
-const discColors: Record<DISCType, { bg: string; text: string; label: string }> = {
-  D: { bg: 'bg-red-500', text: 'text-white', label: 'Dominant' },
-  I: { bg: 'bg-amber-500', text: 'text-white', label: 'Influential' },
-  S: { bg: 'bg-green-500', text: 'text-white', label: 'Steady' },
-  C: { bg: 'bg-blue-500', text: 'text-white', label: 'Conscientious' },
-}
-
-// Status badge variants
-const statusVariants = {
-  pending: 'outline',
-  in_progress: 'accent',
-  completed: 'success',
-  failed: 'destructive',
-} as const
-
-const statusLabels = {
-  pending: 'Pending',
-  in_progress: 'Researching',
-  completed: 'Ready',
-  failed: 'Failed',
+  onEdit?: () => void
+  onDelete?: () => void
+  onRetry?: () => void
+  onCancel?: () => void
+  onViewReport?: (lead: Lead) => void
+  onResearch?: (lead: Lead) => void  // NEW: For starting research
 }
 
 export function LeadRow({
@@ -58,147 +30,214 @@ export function LeadRow({
   isSelected,
   onSelect,
   onClick,
-  onResearch,
-  onCall,
+  onEdit,
   onDelete,
+  onRetry,
+  onCancel,
+  onViewReport,
+  onResearch,  // NEW
 }: LeadRowProps) {
-  // Get initials for avatar
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
+  const initials = lead.full_name
+    .split(' ')
+    .map(n => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  const getStatusBadge = () => {
+    switch (lead.enrichment_status) {
+      case 'in_progress':
+        return (
+          <Badge variant="outline" className="gap-1.5 text-neutral-700 border-neutral-300 bg-white">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            Researching
+          </Badge>
+        )
+      case 'completed':
+        return (
+          <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border border-green-300">
+            Ready
+          </Badge>
+        )
+      case 'failed':
+        return (
+          <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border border-red-300">
+            Failed
+          </Badge>
+        )
+      default:
+        return (
+          <Badge variant="outline" className="text-neutral-500 border-neutral-300 bg-white">
+            Pending
+          </Badge>
+        )
+    }
   }
 
-  // Get avatar background based on DISC type or default
-  const getAvatarBg = () => {
-    if (lead.has_scouting_report) {
-      // We don't have DISC type in the lead model, would need to fetch report
-      // For now, use a gradient
-      return 'bg-gradient-primary'
+  const getActionIcons = () => {
+    switch (lead.enrichment_status) {
+      case 'in_progress':
+        return (
+          <>
+            {onCancel && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onCancel()
+                }}
+                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                title="Cancel research"
+              >
+                <X className="w-4 h-4 text-neutral-600" />
+              </button>
+            )}
+          </>
+        )
+      case 'completed':
+        return (
+          <>
+            {/* NEW: View Report Button */}
+            {onViewReport && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onViewReport(lead)
+                }}
+                className="p-1.5 hover:bg-green-50 rounded transition-colors"
+                title="View scouting report"
+              >
+                <Eye className="w-4 h-4 text-green-700" />
+              </button>
+            )}
+            {onEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onEdit()
+                }}
+                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                title="Edit lead"
+              >
+                <Pencil className="w-4 h-4 text-neutral-600" />
+              </button>
+            )}
+          </>
+        )
+      case 'failed':
+        return (
+          <>
+            {onRetry && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRetry()
+                }}
+                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                title="Retry research"
+              >
+                <RefreshCw className="w-4 h-4 text-neutral-600" />
+              </button>
+            )}
+          </>
+        )
+      default:
+        return (
+          <>
+            {/* NEW: Research Button for Pending Status */}
+            {onResearch && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onResearch(lead)
+                }}
+                className="p-1.5 hover:bg-blue-50 rounded transition-colors"
+                title="Start research"
+              >
+                <Play className="w-4 h-4 text-blue-600" />
+              </button>
+            )}
+            {onEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onEdit()
+                }}
+                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                title="Edit lead"
+              >
+                <Pencil className="w-4 h-4 text-neutral-600" />
+              </button>
+            )}
+          </>
+        )
     }
-    return 'bg-surface'
   }
 
   return (
     <div
       className={cn(
-        'group flex items-center gap-4 p-4 border-b border-border',
-        'hover:bg-surface/50 cursor-pointer transition-all duration-200',
-        'hover:shadow-sm',
-        isSelected && 'bg-primary/5 border-primary/20'
+        'grid grid-cols-[40px_1fr_1fr_200px_80px] gap-4 items-center px-4 py-3 border-b hover:bg-neutral-50 cursor-pointer transition-colors',
+        isSelected && 'bg-neutral-50'
       )}
+      onClick={onClick}
     >
-      {/* Checkbox */}
-      <div className="flex-shrink-0" onClick={e => e.stopPropagation()}>
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={onSelect}
-          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-        />
-      </div>
+      {/* CHECKBOX */}
+      <input
+        type="checkbox"
+        checked={isSelected}
+        onChange={(e) => {
+          e.stopPropagation()
+          onSelect(e.target.checked)
+        }}
+        className="w-4 h-4 rounded border-neutral-300"
+      />
 
-      {/* Avatar + Name/Email */}
-      <div
-        className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-        onClick={onClick}
-      >
-        <Avatar className={cn('w-10 h-10 border-2 border-border', getAvatarBg())}>
-          <AvatarFallback className={cn('text-sm font-bold', getAvatarBg(), 'text-white')}>
-            {getInitials(lead.full_name)}
+      {/* NAME */}
+      <div className="flex items-center gap-3">
+        <Avatar className="w-10 h-10 bg-[#a07b83]">
+          <AvatarFallback className="bg-[#a07b83] text-white font-semibold text-sm">
+            {initials}
           </AvatarFallback>
         </Avatar>
-
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-foreground truncate">
-            {lead.full_name}
-          </p>
+        <div className="min-w-0">
+          <div className="font-medium text-neutral-900 truncate">{lead.full_name}</div>
           {lead.email && (
-            <p className="text-sm text-muted-foreground truncate">
-              {lead.email}
-            </p>
+            <div className="text-sm text-neutral-500 truncate">{lead.email}</div>
           )}
         </div>
       </div>
 
-      {/* Company + Job Title */}
-      <div
-        className="hidden md:block flex-1 min-w-0 cursor-pointer"
-        onClick={onClick}
-      >
+      {/* COMPANY */}
+      <div className="min-w-0">
         {lead.company_name && (
-          <p className="font-medium text-foreground truncate">
-            {lead.company_name}
-          </p>
+          <div className="font-medium text-neutral-900 truncate">{lead.company_name}</div>
         )}
         {lead.job_title && (
-          <p className="text-sm text-muted-foreground truncate">
-            {lead.job_title}
-          </p>
+          <div className="text-sm text-neutral-500 truncate">{lead.job_title}</div>
+        )}
+        {!lead.company_name && !lead.job_title && (
+          <div className="text-sm text-neutral-400">-</div>
         )}
       </div>
 
-      {/* Status Badge */}
-      <div className="flex-shrink-0">
-        <Badge
-          variant={statusVariants[lead.enrichment_status]}
-          size="sm"
-          className={cn(
-            lead.enrichment_status === 'in_progress' && 'animate-pulse'
-          )}
-        >
-          {lead.enrichment_status === 'in_progress' && (
-            <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-          )}
-          {statusLabels[lead.enrichment_status]}
-        </Badge>
-      </div>
+      {/* STATUS */}
+      <div>{getStatusBadge()}</div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-2 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-        {!lead.has_scouting_report && lead.enrichment_status !== 'in_progress' && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={e => {
+      {/* ACTIONS */}
+      <div className="flex items-center gap-1 justify-end">
+        {getActionIcons()}
+        {onDelete && (
+          <button
+            onClick={(e) => {
               e.stopPropagation()
-              onResearch()
+              onDelete()
             }}
-            className="gap-1"
+            className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+            title="Delete lead"
           >
-            <Search className="w-3 h-3" />
-            <span className="hidden lg:inline">Research</span>
-          </Button>
+            <Trash2 className="w-4 h-4 text-neutral-600" />
+          </button>
         )}
-
-        {lead.has_scouting_report && (
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={e => {
-              e.stopPropagation()
-              onCall()
-            }}
-            className="gap-1"
-          >
-            <Phone className="w-3 h-3" />
-            <span className="hidden lg:inline">Call</span>
-          </Button>
-        )}
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={e => {
-            e.stopPropagation()
-            onDelete()
-          }}
-          className="text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
       </div>
     </div>
   )

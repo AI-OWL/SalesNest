@@ -41,12 +41,7 @@ export default function LoginPage() {
     }
   }, [initialized, initialize]);
 
-  // Redirect if already logged in
-  useEffect(() => {
-    if (initialized && user) {
-      router.push('/');
-    }
-  }, [initialized, user, router]);
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,7 +55,7 @@ export default function LoginPage() {
       setLoading(false);
     } else {
       router.push('/');
-    }
+  }
   };
 
   const handleSignup = async (e: React.FormEvent) => {

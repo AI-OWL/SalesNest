@@ -266,6 +266,7 @@ Required tables (run migrations in SQL Editor):
 - `scouting_reports` - Lead research reports
 - `research_cache` - Research caching
 - `crm_connections` - CRM integration credentials
+- `personality_profiles` - Personality analysis results (see `backend/sql/create_personality_profiles.sql`)
 
 ## Features
 

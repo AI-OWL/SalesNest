@@ -395,3 +395,86 @@ export async function deleteScoutingReport(
     throw new Error('Failed to delete scouting report')
   }
 }
+
+/**
+ * Get practice grades for a lead
+ */
+export async function getLeadPracticeGrades(
+  leadId: string,
+  options: FetchOptions
+): Promise<any[]> {
+  const { token } = options
+
+  const response = await fetch(`${API_URL}/api/scoring/leads/${leadId}/practice-grades`, {
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  })
+
+  if (!response.ok) {
+    if (response.status === 404) {
+      return [] // No practice sessions yet
+    }
+    throw new Error('Failed to fetch practice grades')
+  }
+
+  return response.json()
+}
+
+/**
+ * Generate persona from lead using scouting report and Big 5 personality analysis
+ * 
+ * @param leadId - The lead ID to generate persona from
+ * @param options - Options including token, whether to use scouting report, and LLM provider
+ * @returns Generated persona with 16 personality type
+ */
+export async function generatePersonaFromLead(
+  leadId: string,
+  options: FetchOptions & {
+    useScoutingReport?: boolean
+    llmProvider?: 'openai' | 'gemini'
+  }
+): Promise<{
+  id: string
+  name: string
+  personality_type_16: string
+  persona_cluster: string
+  big5_traits: {
+    openness: number
+    conscientiousness: number
+    extraversion: number
+    agreeableness: number
+    neuroticism: number
+  }
+  system_prompt: string
+  background: string
+  tone: string
+  objections: string[]
+  source_lead_id: string
+}> {
+  const { token, useScoutingReport = true, llmProvider = 'openai' } = options
+
+  const params = new URLSearchParams({
+    use_scouting_report: String(useScoutingReport),
+    llm_provider: llmProvider,
+  })
+
+  const response = await fetch(
+    `${API_URL}/api/personas/from-lead/${leadId}?${params}`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    }
+  )
+
+  if (!response.ok) {
+    const errorText = await response.text()
+    throw new Error(`Failed to generate persona: ${errorText}`)
+  }
+
+  return response.json()
+}

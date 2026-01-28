@@ -13,3 +13,9 @@ export {
   type AuthFetchOptions,
   type AuthFetchResult,
 } from './authFetch'
+
+export {
+  scoreSession,
+  getSessionScores,
+  type ScoringResult,
+} from './scoring'

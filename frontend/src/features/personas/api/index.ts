@@ -1,5 +1,5 @@
 /**
- * Personas API Client
+ * Personas API Client - WITH DETAILED ERROR LOGGING
  */
 import { Persona, CreatePersonaInput } from '@/types'
 
@@ -9,10 +9,25 @@ interface ApiOptions {
   token: string
 }
 
-export async function getPersonas(options: ApiOptions): Promise<Persona[]> {
-  const { token } = options
+export async function getPersonas(
+  options: ApiOptions & {
+    persona_cluster?: string
+    personality_type_16?: string
+    disc_type?: 'D' | 'I' | 'S' | 'C'
+    industry?: string
+  }
+): Promise<Persona[]> {
+  const { token, persona_cluster, personality_type_16, disc_type, industry } = options
 
-  const response = await fetch(`${API_URL}/api/personas`, {
+  const params = new URLSearchParams()
+  if (persona_cluster) params.append('persona_cluster', persona_cluster)
+  if (personality_type_16) params.append('personality_type_16', personality_type_16)
+  if (disc_type) params.append('disc_type', disc_type)
+  if (industry) params.append('industry', industry)
+
+  const url = `${API_URL}/api/personas${params.toString() ? `?${params.toString()}` : ''}`
+
+  const response = await fetch(url, {
     headers: {
       'Authorization': `Bearer ${token}`,
     },
@@ -66,4 +81,45 @@ export async function deletePersona(id: string, options: ApiOptions): Promise<vo
   if (!response.ok) {
     throw new Error('Failed to delete persona')
   }
+}
+
+export async function generatePersonaFromLead(
+  leadId: string,
+  options: ApiOptions & { useScoutingReport?: boolean; llmProvider?: 'openai' | 'gemini' }
+): Promise<Persona> {
+  const { token, useScoutingReport = true, llmProvider = 'openai' } = options
+
+  const url = `${API_URL}/api/personas/from-lead/${leadId}?use_scouting_report=${useScoutingReport}&llm_provider=${llmProvider}`
+  
+  console.log(' Calling persona generation API:', url)
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  
+  console.log(' Response status:', response.status, response.statusText)
+  
+  if (!response.ok) {
+    // Try to get detailed error
+    let errorDetail = 'Failed to generate persona'
+    try {
+      const errorData = await response.json()
+      console.error(' Backend error response:', errorData)
+      errorDetail = errorData.detail || JSON.stringify(errorData)
+    } catch (parseError) {
+      console.error(' Could not parse error response')
+      const text = await response.text()
+      console.error(' Raw error text:', text)
+      errorDetail = text || 'Unknown error'
+    }
+    
+    throw new Error(`Failed to generate persona: ${errorDetail}`)
+  }
+  
+  const data = await response.json()
+  console.log(' Persona generated successfully:', data.id)
+  return data
 }

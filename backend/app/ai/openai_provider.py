@@ -16,6 +16,29 @@ import websockets
 from .base import AIProvider
 
 
+def _extract_user_transcript_from_item(item: Dict[str, Any]) -> Optional[str]:
+    """
+    Extract user transcript from a conversation item (e.g. from conversation.item.done).
+    Handles input_text and input_audio (with transcript after ASR).
+    """
+    content = item.get("content") or []
+    if not isinstance(content, list):
+        return None
+    for part in content:
+        if not isinstance(part, dict):
+            continue
+        kind = part.get("type")
+        if kind == "input_text":
+            text = part.get("text", "").strip()
+            if text:
+                return text
+        if kind == "input_audio" and "transcript" in part:
+            text = (part.get("transcript") or "").strip()
+            if text:
+                return text
+    return None
+
+
 class OpenAIRealtimeProvider(AIProvider):
     """
     OpenAI Realtime API implementation for low-latency voice conversations.
@@ -51,6 +74,8 @@ class OpenAIRealtimeProvider(AIProvider):
         self._barge_in_sent_for_response: bool = False
         # Best-effort TTFB measurement (response.created -> first audio delta)
         self._response_created_at: Optional[datetime] = None
+        # Avoid duplicate user transcript when both .completed and .done are sent
+        self._user_transcript_item_ids: set = set()
 
     async def connect(
         self,
@@ -394,8 +419,11 @@ class OpenAIRealtimeProvider(AIProvider):
 
         # User input transcript (complete transcription from Whisper)
         elif event_type == "conversation.item.input_audio_transcription.completed":
+            item_id = event.get("item_id")
             transcript = event.get("transcript", "")
-            if transcript:
+            print(f"[OpenAI] User transcript received (final): {transcript[:80]!r}...")
+            if transcript and item_id not in self._user_transcript_item_ids:
+                self._user_transcript_item_ids.add(item_id)
                 await self._audio_queue.put(
                     {
                         "type": "transcript",
@@ -404,7 +432,7 @@ class OpenAIRealtimeProvider(AIProvider):
                         "is_final": True,  # User transcription is always complete
                         "metadata": {
                             "timestamp": datetime.now().isoformat(),
-                            "item_id": event.get("item_id"),
+                            "item_id": item_id,
                         },
                     }
                 )
@@ -455,6 +483,29 @@ class OpenAIRealtimeProvider(AIProvider):
             print(f"[OpenAI] Audio buffer committed")
 
         # Conversation events
+        elif event_type == "conversation.item.done":
+            # Fallback: user transcript may be in item content when .completed isn't sent
+            item = event.get("item", {})
+            if item.get("role") == "user":
+                item_id = item.get("id")
+                transcript = _extract_user_transcript_from_item(item)
+                if transcript and item_id and item_id not in self._user_transcript_item_ids:
+                    self._user_transcript_item_ids.add(item_id)
+                    print(
+                        f"[OpenAI] User transcript from conversation.item.done (fallback): {transcript[:80]!r}..."
+                    )
+                    await self._audio_queue.put(
+                        {
+                            "type": "transcript",
+                            "data": transcript,
+                            "role": "user",
+                            "is_final": True,
+                            "metadata": {
+                                "timestamp": datetime.now().isoformat(),
+                                "item_id": item_id,
+                            },
+                        }
+                    )
         elif event_type == "conversation.item.created":
             print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
 
@@ -480,7 +531,11 @@ class OpenAIRealtimeProvider(AIProvider):
             print(f"[OpenAI] Session created: {event.get('session', {}).get('id')}")
 
         elif event_type == "session.updated":
-            print(f"[OpenAI] Session updated")
+            sess = event.get("session", {})
+            input_trans = sess.get("input_audio_transcription")
+            print(
+                f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}"
+            )
 
         # Errors
         elif event_type == "error":

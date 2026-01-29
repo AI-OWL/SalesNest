@@ -12,6 +12,7 @@ from app.features.auth.routes import get_current_user
 from app.models import Lead, Persona, SessionScore, SessionTranscript, TrainingSession
 
 from .dto import (
+    GetScoresResponse,
     ObjectionAnalysis,
     ObjectionDetail,
     PracticeGradeResponse,
@@ -47,21 +48,22 @@ async def score_session(session_id: str, current_user=Depends(get_current_user))
     return scores
 
 
-@router.get("/sessions/{session_id}/scores", response_model=SessionScoreResponse)
+@router.get("/sessions/{session_id}/scores", response_model=GetScoresResponse)
 async def get_session_scores(session_id: str, current_user=Depends(get_current_user)):
     """
     Get existing scores for a session.
 
-    If scores don't exist yet, returns 404.
+    Returns 200 with status "ready" and scores when available.
+    Returns 200 with status "pending" when scores are not generated yet (no 404).
     """
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
     scores = await engine.get_session_scores(session_id)
 
     if not scores:
-        raise HTTPException(status_code=404, detail="Scores not found for this session")
+        return GetScoresResponse(status="pending", scores=None)
 
-    return scores
+    return GetScoresResponse(status="ready", scores=scores)
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])

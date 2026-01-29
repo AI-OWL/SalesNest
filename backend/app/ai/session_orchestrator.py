@@ -132,6 +132,10 @@ class SessionOrchestrator:
             session_start_time=self.start_time,
             custom_rules=scenario_rules if scenario_rules else None,
         )
+        print(
+            f"[Session {self.session_id}] [Emotion] Controller active DISC={self.persona.disc_type} "
+            "(emotion will update on each user message; look for [Emotion] and User said: in logs)"
+        )
         initial_emotion = get_emotion_instructions("neutral")
         system_prompt = f"{self._base_system_prompt}\n\n{initial_emotion}"
 
@@ -352,8 +356,13 @@ class SessionOrchestrator:
                 # Emotion triggers: check user input and update bot tone for next response
                 if self._emotion_controller and self._base_system_prompt:
                     progress = min(100, (self.turn_count + 1) * 5)
+                    current_before = self._emotion_controller.current_emotion
                     new_emotion = self._emotion_controller.check_emotion_change(
                         user_text, conversation_progress=progress
+                    )
+                    print(
+                        f"[Session {self.session_id}] [Emotion] turn={self.turn_count + 1} progress={progress}% "
+                        f"current={current_before} check_result={new_emotion!r} user_text={user_text[:40]!r}..."
                     )
                     if new_emotion:
                         self._emotion_controller.update_emotion(new_emotion, "trigger")
@@ -362,6 +371,13 @@ class SessionOrchestrator:
                         update_fn = getattr(self.ai_provider, "update_instructions", None)
                         if callable(update_fn):
                             await update_fn(updated_prompt)
+                            print(
+                                f"[Session {self.session_id}] [Emotion] Updated bot instructions to emotion={new_emotion!r}"
+                            )
+                        else:
+                            print(
+                                f"[Session {self.session_id}] [Emotion] Would switch to {new_emotion!r} but provider has no update_instructions"
+                            )
 
                 entry = TranscriptEntry(role="user", content=user_text)
                 self.transcript.append(entry)

@@ -240,12 +240,18 @@ class EmotionalVoiceController:
                 # Check if any keywords match
                 keywords = rule.condition.get("keywords", [])
                 if any(kw.lower() in user_text_lower for kw in keywords):
+                    print(
+                        f"[Emotion] KEYWORD trigger: matched {keywords} -> {rule.target_emotion}"
+                    )
                     return rule.target_emotion
 
             elif rule.trigger_type == EmotionTrigger.SENTIMENT:
                 # Sentiment triggers: user tone -> bot emotion
                 required_sentiment = rule.condition.get("sentiment")
                 if required_sentiment and user_sentiment == required_sentiment:
+                    print(
+                        f"[Emotion] SENTIMENT trigger: user_sentiment={user_sentiment} -> {rule.target_emotion}"
+                    )
                     return rule.target_emotion
 
             elif rule.trigger_type == EmotionTrigger.TIME_BASED:
@@ -254,13 +260,23 @@ class EmotionalVoiceController:
                 max_seconds = rule.condition.get("max_seconds", float('inf'))
                 max_progress = rule.condition.get("max_progress", 100)
 
+                # Defer "opening" rules (min_seconds=0) for 30s so keyword/sentiment can drive emotion first
+                if min_seconds == 0 and session_duration < 30:
+                    continue
+
                 if (min_seconds <= session_duration <= max_seconds and
                     conversation_progress <= max_progress):
+                    print(
+                        f"[Emotion] TIME_BASED trigger: duration={session_duration:.0f}s progress={conversation_progress}% -> {rule.target_emotion}"
+                    )
                     return rule.target_emotion
 
         # Fallback: sentiment-only mapping (lower priority than explicit rules)
         sentiment_emotion = self.SENTIMENT_EMOTION_MAP.get(user_sentiment)
         if sentiment_emotion and sentiment_emotion != self.current_emotion:
+            print(
+                f"[Emotion] SENTIMENT fallback: user_sentiment={user_sentiment} -> {sentiment_emotion}"
+            )
             return sentiment_emotion
 
         return None

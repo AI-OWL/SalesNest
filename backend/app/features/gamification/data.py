@@ -92,7 +92,11 @@ class GamificationData:
                     func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
                     func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
                 )
-                .join(SessionScore, SessionScore.session_id == TrainingSession.id, isouter=True)
+                .join(
+                    SessionScore,
+                    SessionScore.session_id == TrainingSession.id,
+                    isouter=True,
+                )
                 .filter(TrainingSession.user_id == user_id)
             )
             row = q.first()
@@ -222,7 +226,9 @@ class GamificationData:
                     isouter=True,
                 )
                 .order_by(
-                    Achievement.category.asc(), Achievement.rarity.asc(), Achievement.title.asc()
+                    Achievement.category.asc(),
+                    Achievement.rarity.asc(),
+                    Achievement.title.asc(),
                 )
                 .all()
             )
@@ -247,7 +253,7 @@ class GamificationData:
                                 "id": str(uach.id) if uach else None,
                                 "unlocked_at": uach.unlocked_at if uach else None,
                                 "progress": int(uach.progress or 0) if uach else 0,
-                                "max_progress": int(uach.max_progress or 0) if uach else 0,
+                                "max_progress": (int(uach.max_progress or 0) if uach else 0),
                             }
                             if uach
                             else None
@@ -305,7 +311,11 @@ class GamificationData:
                     func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
                     func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
                 )
-                .join(SessionScore, SessionScore.session_id == TrainingSession.id, isouter=True)
+                .join(
+                    SessionScore,
+                    SessionScore.session_id == TrainingSession.id,
+                    isouter=True,
+                )
                 .group_by(TrainingSession.user_id)
                 .subquery()
             )
@@ -376,7 +386,11 @@ class GamificationData:
                         - func.coalesce(xp_recent_subq.c.xp_recent, 0)
                     ).label("xp_prev"),
                 )
-                .join(UserGamification, UserGamification.user_id == Profile.id, isouter=True)
+                .join(
+                    UserGamification,
+                    UserGamification.user_id == Profile.id,
+                    isouter=True,
+                )
                 .join(xp_recent_subq, xp_recent_subq.c.user_id == Profile.id, isouter=True)
                 .order_by(
                     (

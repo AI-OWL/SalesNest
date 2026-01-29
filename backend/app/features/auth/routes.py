@@ -141,7 +141,11 @@ async def sign_up(request: SignUpRequest):
 
         return AuthResponse(
             access_token="dev-token",
-            user={"id": user_id, "email": request.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": request.email,
+                "full_name": request.full_name,
+            },
         )
 
     # Supabase mode: real signup
@@ -178,7 +182,11 @@ async def sign_up(request: SignUpRequest):
 
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
-            user={"id": user_id, "email": response.user.email, "full_name": request.full_name},
+            user={
+                "id": user_id,
+                "email": response.user.email,
+                "full_name": request.full_name,
+            },
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

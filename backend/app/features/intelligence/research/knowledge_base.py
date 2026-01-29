@@ -234,11 +234,19 @@ class KnowledgeBase:
                     career_history.append(entry.value)
                 elif isinstance(entry.value, str):
                     career_history.append(
-                        {"title": entry.value, "company": None, "source_url": entry.source_url}
+                        {
+                            "title": entry.value,
+                            "company": None,
+                            "source_url": entry.source_url,
+                        }
                     )
             elif entry.key.startswith("role_") or entry.key.startswith("position_"):
                 career_history.append(
-                    {"title": entry.value, "company": None, "source_url": entry.source_url}
+                    {
+                        "title": entry.value,
+                        "company": None,
+                        "source_url": entry.source_url,
+                    }
                 )
 
         # Build education from education category
@@ -255,7 +263,7 @@ class KnowledgeBase:
                             or "college" in entry.value.lower()
                             else None
                         ),
-                        "degree": entry.value if "degree" in entry.key.lower() else None,
+                        "degree": (entry.value if "degree" in entry.key.lower() else None),
                         "field": (
                             entry.value
                             if "field" in entry.key.lower() or "major" in entry.key.lower()

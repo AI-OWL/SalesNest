@@ -267,12 +267,20 @@ class TrainingEngine:
                 "objections": (
                     scouting_report.common_objections
                     if scouting_report
-                    else ["Budget constraints", "Timeline concerns", "ROI justification needed"]
+                    else [
+                        "Budget constraints",
+                        "Timeline concerns",
+                        "ROI justification needed",
+                    ]
                 ),
                 "talking_points": (
                     scouting_report.talking_points
                     if scouting_report
-                    else ["Value proposition", "Key differentiators", "Customer success stories"]
+                    else [
+                        "Value proposition",
+                        "Key differentiators",
+                        "Customer success stories",
+                    ]
                 ),
             }
 

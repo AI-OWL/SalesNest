@@ -49,18 +49,27 @@ export interface VoiceSessionState {
 
 const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
-export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
-  // Initial state
-  isConnected: false,
-  isConnecting: false,
-  connectionError: null,
-  ws: null,
-  sessionId: null,
-  personaName: null,
-  isAIThinking: false,
-  isAISpeaking: false,
-  transcript: [],
-  sessionSummary: null,
+export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
+  // Internal (non-reactive) audio suppression window used to drop any trailing AI audio
+  // after an interrupt/barge-in so playback halts immediately.
+  let suppressAudioUntil = 0;
+  const setSuppressWindow = (ms: number) => {
+    suppressAudioUntil = Math.max(suppressAudioUntil, Date.now() + ms);
+  };
+  const shouldSuppressAudio = () => Date.now() < suppressAudioUntil;
+
+  return ({
+    // Initial state
+    isConnected: false,
+    isConnecting: false,
+    connectionError: null,
+    ws: null,
+    sessionId: null,
+    personaName: null,
+    isAIThinking: false,
+    isAISpeaking: false,
+    transcript: [],
+    sessionSummary: null,
 
   /**
    * Connect to voice session WebSocket
@@ -146,6 +155,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
               break;
 
             case 'audio':
+              // Drop any trailing audio during the suppression window (after interrupt/barge-in)
+              // so playback halts instantly and we don't enqueue stale chunks.
+              if (shouldSuppressAudio()) {
+                break;
+              }
               // Emit audio event for playback
               set({ isAISpeaking: true, isAIThinking: false });
 
@@ -177,6 +191,13 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
             case 'response_complete':
               // AI finished speaking
               set({ isAISpeaking: false, isAIThinking: false });
+              break;
+
+            case 'barge_in':
+              // User started speaking while AI was speaking. Stop playback immediately.
+              setSuppressWindow(600);
+              set({ isAISpeaking: false, isAIThinking: true });
+              window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
 
             case 'session_ended':
@@ -294,6 +315,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     }));
 
     set({ isAISpeaking: false, isAIThinking: false });
+    setSuppressWindow(600);
+    window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'manual' } }));
   },
 
   /**
@@ -362,4 +385,5 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   setPersonaName: (name: string) => {
     set({ personaName: name });
   },
-}));
+  });
+});

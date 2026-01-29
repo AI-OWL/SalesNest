@@ -35,7 +35,11 @@ class TranscriptEntry:
         self.saved = saved  # Track if this entry has been saved to DB
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"role": self.role, "content": self.content, "timestamp": self.timestamp.isoformat()}
+        return {
+            "role": self.role,
+            "content": self.content,
+            "timestamp": self.timestamp.isoformat(),
+        }
 
 
 class SessionOrchestrator:
@@ -51,7 +55,11 @@ class SessionOrchestrator:
     """
 
     def __init__(
-        self, session_id: UUID, user_id: UUID, persona: PersonaResponse, openai_api_key: str
+        self,
+        session_id: UUID,
+        user_id: UUID,
+        persona: PersonaResponse,
+        openai_api_key: str,
     ):
         """
         Initialize session orchestrator.
@@ -114,11 +122,21 @@ class SessionOrchestrator:
 
         # Connect to AI provider
         await self.ai_provider.connect(
-            system_prompt=system_prompt, voice=voice or "alloy", temperature=0.8
+            system_prompt=system_prompt, voice=voice or "shimmer", temperature=0.8
         )
 
         # Update session status in database
         await self._update_session_status("in_progress")
+
+        # Proactively start the conversation (bot speaks first) so the user doesn't have to say "hi"
+        # Not all providers support an explicit create_response, so we duck-type.
+        try:
+            create_response = getattr(self.ai_provider, "create_response", None)
+            if callable(create_response):
+                await create_response()
+        except Exception:
+            # If this fails, the call will still proceed normally after user speaks.
+            pass
 
     async def process_user_audio(self, audio_chunk: bytes) -> None:
         """

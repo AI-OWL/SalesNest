@@ -42,18 +42,27 @@ class Lead(Base):
     # Timestamps
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
     organization = relationship("Organization", back_populates="leads")
     user = relationship("Profile", back_populates="leads")
     scouting_report = relationship(
-        "ScoutingReport", back_populates="lead", uselist=False, cascade="all, delete-orphan"
+        "ScoutingReport",
+        back_populates="lead",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
     training_sessions = relationship("TrainingSession", back_populates="lead")
     personality_profile = relationship(
-        "PersonalityProfile", back_populates="lead", uselist=False, cascade="all, delete-orphan"
+        "PersonalityProfile",
+        back_populates="lead",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
     @property

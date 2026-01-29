@@ -43,6 +43,7 @@ export function CallLoadingModal({
     connect,
     disconnect,
     sendAudio,
+    sendInterrupt,
   } = useVoiceSessionStore()
 
   const initials = leadName
@@ -117,11 +118,17 @@ export function CallLoadingModal({
   // Audio hooks
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
-    chunkDuration: 250,
+    chunkDuration: 100,
     onAudioData: handleAudioData,
+    onSpeechStart: () => {
+      if (isMuted) return
+      if (!isAISpeaking) return
+      sendInterrupt()
+      clearQueue()
+    },
   })
 
-  const { queueAudio } = useAudioPlayback({
+  const { queueAudio, clearQueue } = useAudioPlayback({
     sampleRate: 24000,
   })
 
@@ -135,6 +142,15 @@ export function CallLoadingModal({
     window.addEventListener('ai-audio', handleAIAudio as EventListener)
     return () => window.removeEventListener('ai-audio', handleAIAudio as EventListener)
   }, [queueAudio])
+
+  // Barge-in: stop AI playback immediately when backend signals interruption
+  useEffect(() => {
+    const handleInterrupt = () => {
+      clearQueue()
+    }
+    window.addEventListener('ai-interrupt', handleInterrupt as EventListener)
+    return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener)
+  }, [clearQueue])
 
   // 3. Start recording when connected
   useEffect(() => {
@@ -182,6 +198,8 @@ export function CallLoadingModal({
     // 3. Disconnect WebSocket
 
     disconnect()
+    // Stop any queued AI audio immediately
+    clearQueue()
     
     // 4. Wait for WebSocket cleanup
     await new Promise(resolve => setTimeout(resolve, 100))

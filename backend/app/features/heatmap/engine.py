@@ -58,7 +58,10 @@ class HeatmapEngine:
 
     @staticmethod
     def normalize_ai_analysis(
-        sentiment: float, pacing_score: float, clarity_score: float, empathy_score: float
+        sentiment: float,
+        pacing_score: float,
+        clarity_score: float,
+        empathy_score: float,
     ) -> float:
         """
         Normalize AI analysis to 0-100 scale.
@@ -258,7 +261,12 @@ class HeatmapEngine:
             # AI analysis
             ai_analysis = (
                 db.query(AIAnalysis)
-                .filter(and_(AIAnalysis.session_id == session.id, AIAnalysis.skill_id == skill_id))
+                .filter(
+                    and_(
+                        AIAnalysis.session_id == session.id,
+                        AIAnalysis.skill_id == skill_id,
+                    )
+                )
                 .first()
             )
 

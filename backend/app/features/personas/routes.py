@@ -192,7 +192,8 @@ Response → Parsed and returned to frontend
 
 @router.post("/research")
 async def research_persona(
-    request: PersonaResearchRequest, user=Depends(get_current_user)  # Requires authentication
+    request: PersonaResearchRequest,
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """
     Research a person using Perplexity AI web scraping

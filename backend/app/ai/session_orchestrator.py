@@ -92,6 +92,9 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
+        self.current_emotion = "neutral"
+        self.emotion_changes = 0
+
     async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
         Start the training session and connect to AI.
@@ -204,6 +207,8 @@ class SessionOrchestrator:
             "assistant_word_count": self.assistant_word_count,
             "transcript_length": len(self.transcript),
             "audio_url": self.audio_url,
+            "emotion_changes": self.emotion_changes,
+            "final_emotion": self.current_emotion,
         }
 
     async def abandon(self) -> None:
@@ -312,7 +317,12 @@ class SessionOrchestrator:
                 self.transcript.append(entry)
                 self.user_word_count += len(self.current_user_text.split())
                 self.turn_count += 1
+
+                user_message = self.current_user_text.strip()
                 print(f"[Session {self.session_id}] User said: {self.current_user_text[:50]}...")
+
+                await self._check_emotion_change(user_message)
+                
                 self.current_user_text = ""
         else:
             # Assistant - accumulate streaming deltas
@@ -336,6 +346,30 @@ class SessionOrchestrator:
         unsaved_count = len([e for e in self.transcript if not e.saved])
         if unsaved_count >= 4:
             await self._save_transcript()
+
+    async def _check_emotion_change(self, user_text: str) -> None:
+        """
+        Check if user's message should trigger an emotion change.
+        Args:
+            user_text: What the user just said
+        """
+        from .emotion_keyword import check_keywords
+        print(f"[Session {self.session_id}]  Checking emotion for text: '{user_text}'")
+        print(f"[Session {self.session_id}]  Text length: {len(user_text)} characters")
+
+        new_emotion = check_keywords(user_text)
+
+        print(f"[Session {self.session_id}]  Emotion check result: {new_emotion}")
+        if new_emotion and new_emotion != self.current_emotion:
+            print(f"[Session {self.session_id}]  Emotion changing: {self.current_emotion} → {new_emotion}")
+            print(f"[Session {self.session_id}]    Triggered by: '{user_text[:50]}...'")
+
+        await self.ai_provider.update_emotion(new_emotion)
+
+        self.current_emotion = new_emotion
+        self.emotion_changes += 1
+    
+
 
     async def _save_transcript(self) -> None:
         """

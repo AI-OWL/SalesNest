@@ -190,6 +190,26 @@ class OpenAIRealtimeProvider(AIProvider):
         print(f"[OpenAI] Manually triggering response")
         await self.websocket.send(json.dumps(event))
 
+    async def update_instructions(self, instructions: str) -> None:
+        """
+        Update session instructions mid-call (e.g. for emotion-triggered tone changes).
+
+        Sends session.update with new instructions so the model responds with
+        the new speaking style on subsequent turns.
+
+        Args:
+            instructions: Full system prompt including any emotion modifiers
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        session_config = {
+            "type": "session.update",
+            "session": {"instructions": instructions},
+        }
+        await self.websocket.send(json.dumps(session_config))
+        print("[OpenAI] Session instructions updated (emotion/context change)")
+
     async def send_text(self, text: str) -> None:
         """
         Send text input to the AI (for commands or text-based interaction).

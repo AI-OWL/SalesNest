@@ -15,6 +15,8 @@ from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
 
 from .base import AIProvider
+from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
+from .emotion_keyword import get_emotion_instructions
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
 
@@ -100,8 +102,9 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
-        self.current_emotion = "neutral"
-        self.emotion_changes = 0
+        # Emotion triggers for conversational flow (set in start())
+        self._base_system_prompt: Optional[str] = None
+        self._emotion_controller: Optional[EmotionalVoiceController] = None
 
     async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
@@ -117,8 +120,20 @@ class SessionOrchestrator:
         self.is_active = True
         self.start_time = datetime.now()
 
-        # Generate system prompt from persona
-        system_prompt = PersonaPromptGenerator.generate_prompt(self.persona, scenario=scenario)
+        # Base system prompt (emotion instructions appended dynamically)
+        self._base_system_prompt = PersonaPromptGenerator.generate_prompt(
+            self.persona, scenario=scenario
+        )
+
+        # Emotion controller: keyword, time-based, and sentiment triggers
+        scenario_rules = get_scenario_rules(scenario) if scenario else []
+        self._emotion_controller = EmotionalVoiceController(
+            disc_type=self.persona.disc_type,
+            session_start_time=self.start_time,
+            custom_rules=scenario_rules if scenario_rules else None,
+        )
+        initial_emotion = get_emotion_instructions("neutral")
+        system_prompt = f"{self._base_system_prompt}\n\n{initial_emotion}"
 
         # Connect to AI provider
         await self.ai_provider.connect(
@@ -216,8 +231,8 @@ class SessionOrchestrator:
         duration_seconds = (self.end_time - self.start_time).total_seconds()
         await self._update_session_status("completed", duration_seconds=duration_seconds)
 
-        # Return summary
-        return {
+        # Return summary (include emotion trigger history if available)
+        summary = {
             "session_id": str(self.session_id),
             "duration_seconds": duration_seconds,
             "turn_count": self.turn_count,
@@ -225,9 +240,10 @@ class SessionOrchestrator:
             "assistant_word_count": self.assistant_word_count,
             "transcript_length": len(self.transcript),
             "audio_url": self.audio_url,
-            "emotion_changes": self.emotion_changes,
-            "final_emotion": self.current_emotion,
         }
+        if self._emotion_controller:
+            summary["emotion_summary"] = self._emotion_controller.get_emotion_summary()
+        return summary
 
     async def abandon(self) -> None:
         """
@@ -331,16 +347,27 @@ class SessionOrchestrator:
 
             # User transcripts are always final/complete
             if is_final and self.current_user_text:
-                entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+                user_text = self.current_user_text.strip()
+
+                # Emotion triggers: check user input and update bot tone for next response
+                if self._emotion_controller and self._base_system_prompt:
+                    progress = min(100, (self.turn_count + 1) * 5)
+                    new_emotion = self._emotion_controller.check_emotion_change(
+                        user_text, conversation_progress=progress
+                    )
+                    if new_emotion:
+                        self._emotion_controller.update_emotion(new_emotion, "trigger")
+                        emotion_instructions = get_emotion_instructions(new_emotion)
+                        updated_prompt = f"{self._base_system_prompt}\n\n{emotion_instructions}"
+                        update_fn = getattr(self.ai_provider, "update_instructions", None)
+                        if callable(update_fn):
+                            await update_fn(updated_prompt)
+
+                entry = TranscriptEntry(role="user", content=user_text)
                 self.transcript.append(entry)
-                self.user_word_count += len(self.current_user_text.split())
+                self.user_word_count += len(user_text.split())
                 self.turn_count += 1
-
-                user_message = self.current_user_text.strip()
-                print(f"[Session {self.session_id}] User said: {self.current_user_text[:50]}...")
-
-                await self._check_emotion_change(user_message)
-                
+                print(f"[Session {self.session_id}] User said: {user_text[:50]}...")
                 self.current_user_text = ""
         else:
             # Assistant - accumulate streaming deltas
@@ -364,30 +391,6 @@ class SessionOrchestrator:
         unsaved_count = len([e for e in self.transcript if not e.saved])
         if unsaved_count >= 4:
             await self._save_transcript()
-
-    async def _check_emotion_change(self, user_text: str) -> None:
-        """
-        Check if user's message should trigger an emotion change.
-        Args:
-            user_text: What the user just said
-        """
-        from .emotion_keyword import check_keywords
-        print(f"[Session {self.session_id}]  Checking emotion for text: '{user_text}'")
-        print(f"[Session {self.session_id}]  Text length: {len(user_text)} characters")
-
-        new_emotion = check_keywords(user_text)
-
-        print(f"[Session {self.session_id}]  Emotion check result: {new_emotion}")
-        if new_emotion and new_emotion != self.current_emotion:
-            print(f"[Session {self.session_id}]  Emotion changing: {self.current_emotion} → {new_emotion}")
-            print(f"[Session {self.session_id}]    Triggered by: '{user_text[:50]}...'")
-
-        await self.ai_provider.update_emotion(new_emotion)
-
-        self.current_emotion = new_emotion
-        self.emotion_changes += 1
-    
-
 
     async def _save_transcript(self) -> None:
         """

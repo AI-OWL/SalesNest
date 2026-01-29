@@ -32,6 +32,28 @@ SPEAKING STYLE: You're pressed for time or patience is wearing thin.
 Speak more quickly, get to the point. Use shorter sentences.
 Occasionally sigh or say "Look..." Stay professional but show impatience.
 """,
+
+    "businesslike": """
+SPEAKING STYLE: Direct and professional. Get to the point.
+Use clear, concise language. Avoid small talk. Focus on outcomes and next steps.
+""",
+
+    "friendly": """
+SPEAKING STYLE: Warm and approachable. Use a relaxed, personable tone.
+Acknowledge the other person's points. Use phrases like "I appreciate that..."
+or "That makes sense." Build rapport naturally.
+""",
+
+    "confused": """
+SPEAKING STYLE: You need clarification. Sound slightly uncertain.
+Ask for specifics: "Can you explain that?" or "What do you mean by...?"
+Pause before responding as if processing.
+""",
+
+    "tired": """
+SPEAKING STYLE: Your patience is wearing thin. Speak more slowly, with less energy.
+Use shorter responses. Hint that you need to wrap up without being rude.
+""",
 }
 
 # Keywords that trigger emotion changes

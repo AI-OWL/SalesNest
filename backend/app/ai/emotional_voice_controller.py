@@ -32,6 +32,36 @@ class EmotionRule:
     priority: int = 5  # Higher = more important
     
 
+def _simple_sentiment(text: str) -> Literal["positive", "negative", "neutral"]:
+    """
+    Lightweight keyword-based sentiment for real-time use.
+    Maps user text to positive / negative / neutral for emotion triggers.
+    """
+    if not text or not text.strip():
+        return "neutral"
+    lower = text.lower()
+    # Negative indicators (objections, hesitation, pushback)
+    negative = [
+        "no", "not", "don't", "won't", "can't", "expensive", "too much",
+        "not sure", "maybe later", "think about it", "busy", "complicated",
+        "confused", "don't understand", "worried", "concern", "problem",
+        "issue", "disappointed", "frustrated", "annoyed", "hesitant",
+    ]
+    # Positive indicators (interest, agreement, openness)
+    positive = [
+        "yes", "great", "love", "perfect", "interested", "sounds good",
+        "tell me more", "that makes sense", "exactly", "sure", "absolutely",
+        "excited", "curious", "helpful", "good point", "agree",
+    ]
+    neg_count = sum(1 for w in negative if w in lower)
+    pos_count = sum(1 for w in positive if w in lower)
+    if neg_count > pos_count:
+        return "negative"
+    if pos_count > neg_count:
+        return "positive"
+    return "neutral"
+
+
 class EmotionalVoiceController:
     """
     Controls emotional state of voice bot during conversation.
@@ -124,6 +154,13 @@ class EmotionalVoiceController:
             ),
         ]
     }
+
+    # Sentiment-based triggers (user tone -> bot emotion)
+    SENTIMENT_EMOTION_MAP = {
+        "negative": "skeptical",   # User sounds negative -> bot more cautious
+        "positive": "curious",     # User engaged -> bot more interested
+        "neutral": None,          # No change from sentiment alone
+    }
     
     # Keyword-based triggers (universal)
     UNIVERSAL_KEYWORD_RULES = [
@@ -194,6 +231,9 @@ class EmotionalVoiceController:
         session_duration = (datetime.now() - self.session_start_time).total_seconds()
         user_text_lower = user_transcript.lower()
         
+        # Sentiment-based: check once per call
+        user_sentiment = _simple_sentiment(user_transcript)
+
         # Check each rule in priority order
         for rule in self.rules:
             if rule.trigger_type == EmotionTrigger.KEYWORD:
@@ -201,17 +241,28 @@ class EmotionalVoiceController:
                 keywords = rule.condition.get("keywords", [])
                 if any(kw.lower() in user_text_lower for kw in keywords):
                     return rule.target_emotion
-                    
+
+            elif rule.trigger_type == EmotionTrigger.SENTIMENT:
+                # Sentiment triggers: user tone -> bot emotion
+                required_sentiment = rule.condition.get("sentiment")
+                if required_sentiment and user_sentiment == required_sentiment:
+                    return rule.target_emotion
+
             elif rule.trigger_type == EmotionTrigger.TIME_BASED:
                 # Check time-based conditions
                 min_seconds = rule.condition.get("min_seconds", 0)
                 max_seconds = rule.condition.get("max_seconds", float('inf'))
                 max_progress = rule.condition.get("max_progress", 100)
-                
-                if (min_seconds <= session_duration <= max_seconds and 
+
+                if (min_seconds <= session_duration <= max_seconds and
                     conversation_progress <= max_progress):
                     return rule.target_emotion
-        
+
+        # Fallback: sentiment-only mapping (lower priority than explicit rules)
+        sentiment_emotion = self.SENTIMENT_EMOTION_MAP.get(user_sentiment)
+        if sentiment_emotion and sentiment_emotion != self.current_emotion:
+            return sentiment_emotion
+
         return None
 
     def update_emotion(self, new_emotion: str, trigger: str = "manual") -> None:

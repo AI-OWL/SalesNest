@@ -533,9 +533,7 @@ class OpenAIRealtimeProvider(AIProvider):
         elif event_type == "session.updated":
             sess = event.get("session", {})
             input_trans = sess.get("input_audio_transcription")
-            print(
-                f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}"
-            )
+            print(f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}")
 
         # Errors
         elif event_type == "error":

@@ -155,9 +155,7 @@ Analyze this sales conversation and provide scores."""
             return result
 
         except Exception as e:
-            print(
-                f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}"
-            )
+            print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
             # Return fallback scores so the session still gets a result
             fallback = self._generate_fallback_scores(basic_metrics)
             fallback["_from_api"] = False

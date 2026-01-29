@@ -14,12 +14,7 @@ from app.config import settings
 from app.services.personality_analysis import enrich_lead_personality
 
 from .data import PersonalityData
-from .dto import (
-    BigFiveScores,
-    EnrichmentStatus,
-    PersonalityProfileCreate,
-    PersonalityProfileUpdate,
-)
+from .dto import BigFiveScores, EnrichmentStatus, PersonalityProfileCreate, PersonalityProfileUpdate
 
 logger = logging.getLogger(__name__)
 

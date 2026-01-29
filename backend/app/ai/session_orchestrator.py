@@ -15,8 +15,8 @@ from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
 
 from .base import AIProvider
-from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
 from .emotion_keyword import get_emotion_instructions
+from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
 

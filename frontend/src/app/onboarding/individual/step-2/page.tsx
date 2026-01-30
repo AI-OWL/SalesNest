@@ -1,0 +1,47 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useOnboardingStore } from '@/lib/onboardingStore';
+import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { BubbleMultiSelect } from '../../components/BubbleMultiSelect';
+import { Button } from '@/components/ui/button';
+
+const OUTREACH_TYPES = [
+  'Cold Calls',
+  'Cold Emails',
+  'LinkedIn Outreach',
+  'In-Person',
+  'Referrals',
+  'Warm Intros',
+  'Inbound Leads',
+  'Events / Trade Shows',
+];
+
+export default function IndividualStep2Page() {
+  const router = useRouter();
+  const { outreachTypes, setOutreachTypes } = useOnboardingStore();
+
+  return (
+    <>
+      <OnboardingProgress step={3} totalSteps={6} pathLabel="Nest Setup" />
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">How do you reach prospects?</h2>
+        <p className="text-sm text-muted-foreground">Select your outreach methods.</p>
+        <BubbleMultiSelect
+          options={OUTREACH_TYPES}
+          selected={outreachTypes}
+          onChange={setOutreachTypes}
+          allowOther
+          otherPlaceholder="Add another method..."
+        />
+        <Button
+          onClick={() => router.push('/onboarding/individual/step-3')}
+          disabled={outreachTypes.length === 0}
+          className="w-full"
+        >
+          Continue
+        </Button>
+      </div>
+    </>
+  );
+}

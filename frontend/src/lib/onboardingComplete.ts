@@ -1,8 +1,83 @@
-'use client';
-
-import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import type {
+  OnboardingPath,
+  IndividualRoleType,
+  ConnectionMethodOption,
+  OnboardingStatus,
+} from '@/types/onboarding';
 
+export async function selectOnboardingPath(path: OnboardingPath) {
+  const { data, error } = await api.post<{ success: boolean; path: string }>(
+    '/api/onboarding/select-path',
+    { path }
+  );
+  if (error) throw new Error(error);
+  return data;
+}
+
+export interface CompleteIndividualPayload {
+  role_type: IndividualRoleType;
+  industries: string[];
+  outreach_types: string[];
+  improvement_goals: string[];
+  integrations: string[];
+  commitment_accepted: boolean;
+}
+
+export async function completeIndividualOnboarding(
+  payload: CompleteIndividualPayload
+) {
+  const { data, error } = await api.post<{
+    success: boolean;
+    onboarding_completed: boolean;
+    redirect_to: string;
+  }>('/api/onboarding/complete-individual', payload);
+
+  if (error) throw new Error(error);
+
+  const { fetchProfile } = useAuthStore.getState();
+  await fetchProfile();
+
+  return data;
+}
+
+export interface CompleteTeamPayload {
+  organization_name: string;
+  industry: string;
+  what_selling: string;
+  team_size: number;
+  lead_acquisition_methods: string[];
+  connection_method: ConnectionMethodOption;
+  team_comparison_enabled: boolean;
+  hatch_enabled: boolean;
+}
+
+export async function completeTeamOnboarding(payload: CompleteTeamPayload) {
+  const { data, error } = await api.post<{
+    success: boolean;
+    onboarding_completed: boolean;
+    organization_id: string;
+    redirect_to: string;
+  }>('/api/onboarding/complete-team', payload);
+
+  if (error) throw new Error(error);
+
+  const { fetchProfile } = useAuthStore.getState();
+  await fetchProfile();
+
+  return data;
+}
+
+export async function getOnboardingStatus() {
+  const { data, error } = await api.get<OnboardingStatus>(
+    '/api/onboarding/status'
+  );
+  if (error) throw new Error(error);
+  return data;
+}
+
+// Legacy function kept for backward compatibility
 export type CompleteOnboardingPayload = {
   organization_name: string;
   industry: string;
@@ -10,47 +85,16 @@ export type CompleteOnboardingPayload = {
   selling_to: 'businesses' | 'consumers' | 'employees' | 'mixed';
 };
 
-export async function completeOnboarding(
-  payload: CompleteOnboardingPayload
-) {
-  // Always fetch session at call time (never top-level)
-  const { data: sessionData, error } = await supabase.auth.getSession();
-
-  if (error) {
-    throw new Error('Failed to read auth session');
-  }
-
-  const token = sessionData.session?.access_token;
-  const userId = sessionData.session?.user?.id;
-
-  if (!token || !userId) {
-    throw new Error('Not authenticated');
-  }
-
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/onboarding/complete`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    }
+export async function completeOnboarding(payload: CompleteOnboardingPayload) {
+  const { data, error } = await api.post<{ success: boolean }>(
+    '/api/onboarding/complete',
+    payload
   );
 
-  if (!res.ok) {
-    let message = 'Failed to complete onboarding';
-    try {
-      const err = await res.json();
-      message = err.detail || err.message || message;
-    } catch {}
-    throw new Error(message);
-  }
-
+  if (error) throw new Error(error);
 
   const { fetchProfile } = useAuthStore.getState();
   await fetchProfile();
 
-  return res.json();
+  return data;
 }

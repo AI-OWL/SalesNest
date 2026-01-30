@@ -5,7 +5,7 @@ Organization Model - Maps to organizations table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -19,6 +19,12 @@ class Organization(Base):
     name = Column(String, nullable=False)
     industry = Column(String, nullable=True)
     settings = Column(JSONB, nullable=True, default=dict)
+    what_selling = Column(Text, nullable=True)
+    team_size = Column(Integer, nullable=True)
+    lead_acquisition_methods = Column(JSONB, nullable=True, default=list)
+    team_comparison_enabled = Column(Boolean, nullable=True, default=True)
+    hatch_enabled = Column(Boolean, nullable=True, default=False)
+    connection_method = Column(String(20), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
@@ -33,3 +39,15 @@ class Organization(Base):
     crm_connections = relationship(
         "CRMConnection", back_populates="organization", cascade="all, delete-orphan"
     )
+    company_dna = relationship("CompanyDna", back_populates="organization", uselist=False)
+    hatch_config = relationship("HatchConfig", back_populates="organization", uselist=False)
+    team_invitations = relationship(
+        "TeamInvitation", back_populates="organization", cascade="all, delete-orphan"
+    )
+    team_invite_links = relationship(
+        "TeamInviteLink", back_populates="organization", cascade="all, delete-orphan"
+    )
+    rep_personal_setups = relationship("RepPersonalSetup", back_populates="organization")
+    hatch_courses = relationship("HatchCourse", back_populates="organization")
+    hatch_enrollments = relationship("HatchEnrollment", back_populates="organization")
+    hatch_placement_configs = relationship("HatchPlacementConfig", back_populates="organization")

@@ -184,9 +184,9 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B5CF6]"></div>
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
               <p className="mt-4 text-gray-700 font-medium">Loading results...</p>
             </div>
           </div>
@@ -199,14 +199,14 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Results</h2>
               <p className="text-gray-600 mb-6">{error || 'Session not found'}</p>
               <Button
                 onClick={() => router.push('/training')}
-                className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 Back to Training
               </Button>
@@ -252,7 +252,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     }>
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-[#F6F0FF] pb-12">{/* Added padding bottom */}
+        <div className="bg-muted pb-12">{/* Added padding bottom */}
           {/* Header */}
           <div className="bg-white border-b border-gray-200 py-6 px-8">
             <div className="max-w-7xl mx-auto">
@@ -262,12 +262,12 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                     variant="ghost"
                     size="icon"
                     onClick={() => router.push('/training')}
-                    className="rounded-full w-12 h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                    className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
                   >
                     <ArrowLeft className="w-6 h-6" />
                   </Button>
                   <div>
-                    <h1 className="text-3xl font-bold text-[#8B5CF6]">PRACTICE RESULTS</h1>
+                    <h1 className="text-3xl font-bold text-primary">PRACTICE RESULTS</h1>
                     <p className="text-sm text-gray-600 mt-1">
                       Training session with {customerName} at {companyName}
                     </p>
@@ -276,7 +276,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
 
                 <Button
                   onClick={handleViewTranscript}
-                  className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white flex items-center gap-2"
+                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
                 >
                   <Eye className="w-4 h-4" />
                   View Transcript
@@ -286,24 +286,24 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
               {/* Progress Steps */}
               <div className="flex items-center gap-4 mt-6">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
                   <span className="text-sm font-medium text-gray-700">Prep</span>
                 </div>
-                <div className="h-[2px] w-16 bg-[#8B5CF6]"></div>
+                <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
                   <span className="text-sm font-medium text-gray-700">Call</span>
                 </div>
-                <div className="h-[2px] w-16 bg-[#8B5CF6]"></div>
+                <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white text-sm font-bold">
+                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     3
                   </div>
-                  <span className="text-sm font-medium text-[#8B5CF6]">Results</span>
+                  <span className="text-sm font-medium text-primary">Results</span>
                 </div>
               </div>
             </div>
@@ -332,7 +332,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         cx="96"
                         cy="96"
                         r="88"
-                        stroke="#E5E7EB"
+                        stroke="hsl(var(--border))"
                         strokeWidth="16"
                         fill="none"
                       />
@@ -341,7 +341,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                           cx="96"
                           cy="96"
                           r="88"
-                          stroke="#8B5CF6"
+                          stroke="hsl(var(--primary))"
                           strokeWidth="16"
                           fill="none"
                           strokeDasharray={`${(overallScore / 100) * 552.64} 552.64`}
@@ -486,12 +486,12 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
 
                 <div className="space-y-4">
                   <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
-                    <h3 className="font-bold text-[#7C3AED] mb-2">Strength Point 1</h3>
+                    <h3 className="font-bold text-primary mb-2">Strength Point 1</h3>
                     <p className="text-sm text-gray-700">Completed the training session</p>
                   </div>
 
                   <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
-                    <h3 className="font-bold text-[#7C3AED] mb-2">Strength Point 2</h3>
+                    <h3 className="font-bold text-primary mb-2">Strength Point 2</h3>
                     <p className="text-sm text-gray-700">Engaged with the AI persona effectively</p>
                   </div>
                 </div>

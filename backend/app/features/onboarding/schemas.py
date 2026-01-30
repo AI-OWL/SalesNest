@@ -1,10 +1,125 @@
-from typing import Literal
+"""
+Onboarding Schemas - Pydantic request/response DTOs
+"""
 
-from pydantic import BaseModel
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+# --- Legacy schema (backward compat) ---
 
 
 class CompleteOnboardingPayload(BaseModel):
+    """Legacy onboarding payload. Kept for backward compatibility."""
+
     organization_name: str
     industry: str
     what_they_sell: str
     selling_to: Literal["businesses", "consumers", "employees", "mixed"]
+
+
+# --- Path selection ---
+
+
+class OnboardingPathSelection(BaseModel):
+    path: Literal["individual", "team", "organization"] = Field(
+        ..., description="The onboarding path chosen by the user"
+    )
+
+
+# --- Individual path ---
+
+
+class CompleteIndividualOnboardingPayload(BaseModel):
+    role_type: Literal["individual_rep", "manager"] = Field(
+        ..., description="Whether user is an individual rep or a manager"
+    )
+    industries: list[str] = Field(..., min_length=1, description="Selected industries")
+    outreach_types: list[str] = Field(..., min_length=1, description="Selected outreach types")
+    improvement_goals: list[str] = Field(
+        ..., min_length=1, description="Selected improvement goals"
+    )
+    integrations: list[str] = Field(default_factory=list, description="Selected integrations")
+    commitment_accepted: bool = Field(..., description="Whether user accepted the commitment")
+
+
+class IndividualOnboardingResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool
+    account_type: str
+    onboarding_path: str
+    redirect_to: str
+
+
+# --- Team path ---
+
+
+class CompleteTeamOnboardingPayload(BaseModel):
+    organization_name: str = Field(..., min_length=2, max_length=255)
+    industry: str = Field(..., min_length=1)
+    what_selling: str = Field(..., min_length=3)
+    team_size: int = Field(..., ge=1)
+    lead_acquisition_methods: list[str] = Field(default_factory=list)
+    connection_method: Literal["email", "crm", "manual"] = Field(
+        ..., description="How the team connects leads"
+    )
+    team_comparison_enabled: bool = Field(default=True)
+    hatch_enabled: bool = Field(default=False)
+
+
+class TeamOnboardingResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool
+    account_type: str
+    onboarding_path: str
+    organization_id: str
+    redirect_to: str
+
+
+# --- Invitations ---
+
+
+class TeamInvitationPayload(BaseModel):
+    email: str = Field(..., description="Invitee email address")
+    role: Literal["rep", "manager"] = Field(default="rep")
+
+
+class SendInvitationsPayload(BaseModel):
+    invitations: list[TeamInvitationPayload] = Field(..., min_length=1, max_length=50)
+
+
+class InvitationResponse(BaseModel):
+    email: str
+    role: str
+    status: str
+    invite_token: Optional[str] = None
+
+
+class SendInvitationsResponse(BaseModel):
+    success: bool
+    sent: int
+    invitations: list[InvitationResponse]
+
+
+class ValidateInvitationResponse(BaseModel):
+    valid: bool
+    email: Optional[str] = None
+    organization_name: Optional[str] = None
+    role: Optional[str] = None
+    expired: bool = False
+
+
+class AcceptInvitationResponse(BaseModel):
+    success: bool
+    organization_id: str
+    role: str
+
+
+# --- Status ---
+
+
+class OnboardingStatusResponse(BaseModel):
+    completed: bool
+    account_type: Optional[str] = None
+    onboarding_path: Optional[str] = None
+    onboarding_data: Optional[dict] = None

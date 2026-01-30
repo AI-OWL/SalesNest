@@ -143,7 +143,7 @@ export function SelectCallOptionsModal({
                 className={cn(
                   'px-4 py-3 rounded-lg border-2 font-medium transition-all',
                   selectedDifficulty === difficulty
-                    ? 'border-[#a07b83] bg-[#a07b83] text-white'
+                    ? 'border-crm-accent bg-crm-accent text-white'
                     : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
                 )}
               >
@@ -238,7 +238,7 @@ export function SelectCallOptionsModal({
           <Button
             onClick={handleSubmit}
             disabled={!selectedDifficulty || !selectedPersonality}
-            className="flex-1 bg-[#a07b83] hover:bg-[#8f6d75] text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 bg-crm-accent hover:bg-crm-accent/85 text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Start Call
           </Button>

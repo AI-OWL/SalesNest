@@ -109,7 +109,7 @@ class OpenAIRealtimeProvider(AIProvider):
 
         try:
             print(f"[OpenAI] Connecting to: {url}")
-            self.websocket = await websockets.connect(url, additional_headers=headers)
+            self.websocket = await websockets.connect(url, extra_headers=headers)
             self.is_connected = True
             print(f"[OpenAI] WebSocket connected successfully")
 

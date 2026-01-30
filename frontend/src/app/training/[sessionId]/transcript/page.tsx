@@ -106,9 +106,9 @@ export default function TranscriptPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B5CF6]"></div>
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
               <p className="mt-4 text-gray-700 font-medium">Loading transcript...</p>
             </div>
           </div>
@@ -121,14 +121,14 @@ export default function TranscriptPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-[#F6F0FF]">
+          <div className="flex items-center justify-center h-screen bg-muted">
             <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">Transcript Not Available</h2>
               <p className="text-gray-600 mb-6">{error || 'Transcript not found'}</p>
               <Button
                 onClick={() => router.back()}
-                className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 Go Back
               </Button>
@@ -142,7 +142,7 @@ export default function TranscriptPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-[#F6F0FF] pb-8">{/* Added min-h-screen */}
+        <div className="min-h-screen bg-muted pb-8">{/* Added min-h-screen */}
           {/* Header */}
           <div className="bg-white border-b border-gray-200 py-6 px-8 sticky top-0 z-10">
             <div className="max-w-5xl mx-auto">
@@ -152,12 +152,12 @@ export default function TranscriptPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => router.back()}
-                    className="rounded-full w-12 h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white"
+                    className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
                   >
                     <ArrowLeft className="w-6 h-6" />
                   </Button>
                   <div>
-                    <h1 className="text-3xl font-bold text-[#8B5CF6]">CONVERSATION TRANSCRIPT</h1>
+                    <h1 className="text-3xl font-bold text-primary">CONVERSATION TRANSCRIPT</h1>
                     <p className="text-sm text-gray-600 mt-1">
                       Session Duration: {formatTime(transcript.duration_seconds)}
                     </p>
@@ -166,7 +166,7 @@ export default function TranscriptPage() {
 
                 <Button
                   onClick={handleDownload}
-                  className="bg-[#8B5CF6] hover:bg-[#7C3AED] text-white flex items-center gap-2"
+                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" />
                   Download
@@ -193,7 +193,7 @@ export default function TranscriptPage() {
                     }`}
                   >
                     {message.speaker === 'ai' && (
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center flex-shrink-0">
                         <Bot className="w-5 h-5 text-white" />
                       </div>
                     )}
@@ -201,7 +201,7 @@ export default function TranscriptPage() {
                     <div
                       className={`max-w-[70%] ${
                         message.speaker === 'user'
-                          ? 'bg-[#8B5CF6] text-white'
+                          ? 'bg-primary text-white'
                           : 'bg-white border border-gray-200'
                       } rounded-2xl p-4 shadow-sm`}
                     >

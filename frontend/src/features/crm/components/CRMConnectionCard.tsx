@@ -238,7 +238,7 @@ export function CRMConnectionCard({
               type="button"
               onClick={handleConnect}
               disabled={isConnecting}
-              className="w-full bg-[#a07b83] hover:bg-[#a07b83]"
+              className="w-full bg-crm-accent hover:bg-crm-accent"
             >
               {isConnecting ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

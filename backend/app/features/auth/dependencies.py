@@ -1,23 +1,8 @@
 # app/features/auth/dependencies.py
-from fastapi import Depends, Header, HTTPException
-from jose import JWTError, jwt
+#
+# Re-export the working get_current_user from routes.py.
+# This module previously decoded JWTs manually with python-jose,
+# which broke when token format/audience changed. The routes.py
+# version uses Supabase admin client and supports local dev mode.
 
-from app.config import settings
-
-
-def get_current_user(authorization: str = Header(...)):
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid auth header")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        payload = jwt.decode(
-            token,
-            settings.SUPABASE_JWT_SECRET,
-            algorithms=["HS256"],
-            audience="authenticated",
-        )
-        return payload  # THIS IS A DICT
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+from app.features.auth.routes import get_current_user  # noqa: F401

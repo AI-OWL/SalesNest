@@ -1,0 +1,3 @@
+"""
+Team Invitations Feature Module
+"""

@@ -15,6 +15,8 @@ from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
 
 from .base import AIProvider
+from .emotion_keyword import get_emotion_instructions
+from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
 
@@ -100,6 +102,10 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
+        # Emotion triggers for conversational flow (set in start())
+        self._base_system_prompt: Optional[str] = None
+        self._emotion_controller: Optional[EmotionalVoiceController] = None
+
     async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
         Start the training session and connect to AI.
@@ -114,8 +120,24 @@ class SessionOrchestrator:
         self.is_active = True
         self.start_time = datetime.now()
 
-        # Generate system prompt from persona
-        system_prompt = PersonaPromptGenerator.generate_prompt(self.persona, scenario=scenario)
+        # Base system prompt (emotion instructions appended dynamically)
+        self._base_system_prompt = PersonaPromptGenerator.generate_prompt(
+            self.persona, scenario=scenario
+        )
+
+        # Emotion controller: keyword, time-based, and sentiment triggers
+        scenario_rules = get_scenario_rules(scenario) if scenario else []
+        self._emotion_controller = EmotionalVoiceController(
+            disc_type=self.persona.disc_type,
+            session_start_time=self.start_time,
+            custom_rules=scenario_rules if scenario_rules else None,
+        )
+        print(
+            f"[Session {self.session_id}] [Emotion] Controller active DISC={self.persona.disc_type} "
+            "(emotion will update on each user message; look for [Emotion] and User said: in logs)"
+        )
+        initial_emotion = get_emotion_instructions("neutral")
+        system_prompt = f"{self._base_system_prompt}\n\n{initial_emotion}"
 
         # Connect to AI provider
         await self.ai_provider.connect(
@@ -213,8 +235,8 @@ class SessionOrchestrator:
         duration_seconds = (self.end_time - self.start_time).total_seconds()
         await self._update_session_status("completed", duration_seconds=duration_seconds)
 
-        # Return summary
-        return {
+        # Return summary (include emotion trigger history if available)
+        summary = {
             "session_id": str(self.session_id),
             "duration_seconds": duration_seconds,
             "turn_count": self.turn_count,
@@ -223,6 +245,9 @@ class SessionOrchestrator:
             "transcript_length": len(self.transcript),
             "audio_url": self.audio_url,
         }
+        if self._emotion_controller:
+            summary["emotion_summary"] = self._emotion_controller.get_emotion_summary()
+        return summary
 
     async def abandon(self) -> None:
         """
@@ -326,11 +351,39 @@ class SessionOrchestrator:
 
             # User transcripts are always final/complete
             if is_final and self.current_user_text:
-                entry = TranscriptEntry(role="user", content=self.current_user_text.strip())
+                user_text = self.current_user_text.strip()
+
+                # Emotion triggers: check user input and update bot tone for next response
+                if self._emotion_controller and self._base_system_prompt:
+                    progress = min(100, (self.turn_count + 1) * 5)
+                    current_before = self._emotion_controller.current_emotion
+                    new_emotion = self._emotion_controller.check_emotion_change(
+                        user_text, conversation_progress=progress
+                    )
+                    print(
+                        f"[Session {self.session_id}] [Emotion] turn={self.turn_count + 1} progress={progress}% "
+                        f"current={current_before} check_result={new_emotion!r} user_text={user_text[:40]!r}..."
+                    )
+                    if new_emotion:
+                        self._emotion_controller.update_emotion(new_emotion, "trigger")
+                        emotion_instructions = get_emotion_instructions(new_emotion)
+                        updated_prompt = f"{self._base_system_prompt}\n\n{emotion_instructions}"
+                        update_fn = getattr(self.ai_provider, "update_instructions", None)
+                        if callable(update_fn):
+                            await update_fn(updated_prompt)
+                            print(
+                                f"[Session {self.session_id}] [Emotion] Updated bot instructions to emotion={new_emotion!r}"
+                            )
+                        else:
+                            print(
+                                f"[Session {self.session_id}] [Emotion] Would switch to {new_emotion!r} but provider has no update_instructions"
+                            )
+
+                entry = TranscriptEntry(role="user", content=user_text)
                 self.transcript.append(entry)
-                self.user_word_count += len(self.current_user_text.split())
+                self.user_word_count += len(user_text.split())
                 self.turn_count += 1
-                print(f"[Session {self.session_id}] User said: {self.current_user_text[:50]}...")
+                print(f"[Session {self.session_id}] User said: {user_text[:50]}...")
                 self.current_user_text = ""
         else:
             # Assistant - accumulate streaming deltas

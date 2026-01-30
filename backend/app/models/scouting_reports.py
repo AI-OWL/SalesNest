@@ -5,16 +5,7 @@ Scouting Report Model - Maps to scouting_reports table for AI-generated lead int
 import uuid
 from datetime import datetime
 
-from sqlalchemy import (
-    ARRAY,
-    DECIMAL,
-    Column,
-    DateTime,
-    ForeignKey,
-    Integer,
-    String,
-    Text,
-)
+from sqlalchemy import ARRAY, DECIMAL, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 

@@ -72,8 +72,10 @@ export default function SessionDetailPage() {
       );
 
       if (scoresResponse.ok) {
-        const scoresData = await scoresResponse.json();
-        setScores(scoresData);
+        const data = await scoresResponse.json();
+        if (data?.status === 'ready' && data?.scores) {
+          setScores(data.scores);
+        }
       }
     } catch (error) {
       console.error('Error fetching session details:', error);

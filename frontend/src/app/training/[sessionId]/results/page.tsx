@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState,Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -48,8 +48,10 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
   const [lead, setLead] = useState<LeadData | null>(null);
   const [scores, setScores] = useState<ScoreData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isGeneratingScores, setIsGeneratingScores] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
+  const scoreTriggeredRef = useRef(false);
 
   useEffect(() => {
     const fetchResultsData = async () => {
@@ -98,68 +100,64 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
           console.warn(' No lead_id in session data');
         }
 
-        // Fetch scores
+        // Fetch scores (backend returns 200 with status "ready" or "pending" - no 404)
         try {
           console.log(' Fetching scores...');
           const scoresResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
-          if (scoresResponse.ok) {
-            const scoresData = await scoresResponse.json();
-            console.log(' Scores data from DB:', scoresData);
-            
-            // Map backend response to frontend structure (same as new scores)
-            const mappedScores = {
-              overall_score: scoresData.scores?.overall || 0,
-              tonality_confidence: scoresData.scores?.tonality || 0,
-              pacing_energy: scoresData.scores?.pacing || 0,
-              objection_handling: scoresData.scores?.objection_handling || 0,
-              talk_listen_balance: scoresData.scores?.talk_listen_ratio || 0,
-            };
-            
-            console.log(' Mapped scores from DB:', mappedScores);
-            setScores(mappedScores);
-          } else if (scoresResponse.status === 404) {
-            // Scores don't exist yet - trigger scoring
-            console.error('NO SCORES FOUND - TRIGGERING SCORING NOW');
-            console.error(`Calling: ${apiUrl}/api/scoring/sessions/${sessionId}/score`);
-            
-            try {
-              const scoreResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
-                method: 'POST',
-                headers: { 
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json'
-                },
-              });
-              
-              console.error(' SCORING RESPONSE STATUS:', scoreResponse.status);
-              
-              if (scoreResponse.ok) {
-                const newScores = await scoreResponse.json();
-                console.log(' Scores generated:', newScores);
-                
-                // Map backend response to frontend structure
-                const mappedScores = {
-                  overall_score: newScores.scores?.overall || 0,
-                  tonality_confidence: newScores.scores?.tonality || 0,
-                  pacing_energy: newScores.scores?.pacing || 0,
-                  objection_handling: newScores.scores?.objection_handling || 0,
-                  talk_listen_balance: newScores.scores?.talk_listen_ratio || 0,
-                };
-                
-                console.log(' Mapped scores:', mappedScores);
-                setScores(mappedScores);
-              } else {
-                const errorText = await scoreResponse.text();
-                console.error(' SCORING FAILED:', scoreResponse.status, errorText);
-              }
-            } catch (err) {
-              console.error(' SCORING ERROR:', err);
-            }
+          if (!scoresResponse.ok) {
+            console.warn(' Scores request failed:', scoresResponse.status);
           } else {
-            console.warn(' Scores not available, status:', scoresResponse.status);
+            const data = await scoresResponse.json();
+            const status = data?.status;
+            const scoresData = data?.scores;
+
+            if (status === 'ready' && scoresData) {
+              const mappedScores = {
+                overall_score: scoresData.scores?.overall || 0,
+                tonality_confidence: scoresData.scores?.tonality || 0,
+                pacing_energy: scoresData.scores?.pacing || 0,
+                objection_handling: scoresData.scores?.objection_handling || 0,
+                talk_listen_balance: scoresData.scores?.talk_listen_ratio || 0,
+              };
+              setScores(mappedScores);
+            } else if (status === 'pending' && !scoreTriggeredRef.current) {
+              // Scores not ready yet - trigger scoring once (avoid double POST)
+              scoreTriggeredRef.current = true;
+              setIsGeneratingScores(true);
+              console.log(' Scores pending, triggering scoring...');
+
+              try {
+                const scoreResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                });
+
+                if (scoreResponse.ok) {
+                  const newScores = await scoreResponse.json();
+                  const mappedScores = {
+                    overall_score: newScores.scores?.overall || 0,
+                    tonality_confidence: newScores.scores?.tonality || 0,
+                    pacing_energy: newScores.scores?.pacing || 0,
+                    objection_handling: newScores.scores?.objection_handling || 0,
+                    talk_listen_balance: newScores.scores?.talk_listen_ratio || 0,
+                  };
+                  setScores(mappedScores);
+                } else {
+                  const errorText = await scoreResponse.text();
+                  console.error(' Scoring failed:', scoreResponse.status, errorText);
+                }
+              } catch (err) {
+                console.error(' Scoring error:', err);
+              } finally {
+                setIsGeneratingScores(false);
+              }
+            }
           }
         } catch (err) {
           console.warn(' Scores error:', err);
@@ -225,7 +223,8 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
   
   const companyName = lead?.company_name || 'Company';
 
-  const overallScore = scores?.overall_score || 42;
+  const hasScores = scores !== null;
+  const overallScore = hasScores ? (scores?.overall_score ?? 0) : 0;
   const getScoreLabel = (score: number) => {
     if (score >= 80) return 'Excellent';
     if (score >= 60) return 'Good Effort';
@@ -312,6 +311,12 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
 
           {/* Main Content */}
           <div className="max-w-7xl mx-auto px-8 py-8">
+            {isGeneratingScores && (
+              <div className="mb-6 flex items-center gap-3 rounded-lg bg-[#EDE9FE] border border-[#8B5CF6]/30 px-4 py-3 text-[#5B21B6]">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#8B5CF6] border-t-transparent" />
+                <span className="font-medium">Generating your scores…</span>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-6">
               {/* Left: Overall Performance */}
               <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
@@ -331,30 +336,49 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         strokeWidth="16"
                         fill="none"
                       />
-                      <circle
-                        cx="96"
-                        cy="96"
-                        r="88"
-                        stroke="#8B5CF6"
-                        strokeWidth="16"
-                        fill="none"
-                        strokeDasharray={`${(overallScore / 100) * 552.64} 552.64`}
-                        strokeLinecap="round"
-                      />
+                      {hasScores && (
+                        <circle
+                          cx="96"
+                          cy="96"
+                          r="88"
+                          stroke="#8B5CF6"
+                          strokeWidth="16"
+                          fill="none"
+                          strokeDasharray={`${(overallScore / 100) * 552.64} 552.64`}
+                          strokeLinecap="round"
+                        />
+                      )}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className={`text-5xl font-bold ${getScoreColor(overallScore)}`}>
-                        {overallScore}%
-                      </span>
-                      <span className="text-sm text-gray-500 uppercase tracking-wide mt-1">
-                        SCORE
-                      </span>
+                      {hasScores ? (
+                        <>
+                          <span className={`text-5xl font-bold ${getScoreColor(overallScore)}`}>
+                            {overallScore}%
+                          </span>
+                          <span className="text-sm text-gray-500 uppercase tracking-wide mt-1">
+                            SCORE
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-4xl font-bold text-gray-400">—</span>
+                          <span className="text-sm text-gray-400 uppercase tracking-wide mt-1">
+                            {isGeneratingScores ? 'Generating…' : 'Score'}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
-                    {getScoreLabel(overallScore)}
-                  </span>
+                  {hasScores ? (
+                    <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
+                      {getScoreLabel(overallScore)}
+                    </span>
+                  ) : (
+                    <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-400">
+                      —
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -372,13 +396,13 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         🎤 Tonality & Confidence
                       </span>
                       <span className="text-lg font-bold text-gray-900">
-                        {scores?.tonality_confidence || 15}
+                        {hasScores ? (scores?.tonality_confidence ?? 0) : '—'}
                       </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${getBarColor(scores?.tonality_confidence || 15)}`}
-                        style={{ width: `${scores?.tonality_confidence || 15}%` }}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.tonality_confidence ?? 0) : 'bg-gray-300'}`}
+                        style={{ width: hasScores ? `${scores?.tonality_confidence ?? 0}%` : '0%' }}
                       />
                     </div>
                   </div>
@@ -390,13 +414,13 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         ⏱️ Pacing & Energy
                       </span>
                       <span className="text-lg font-bold text-gray-900">
-                        {scores?.pacing_energy || 22}
+                        {hasScores ? (scores?.pacing_energy ?? 0) : '—'}
                       </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${getBarColor(scores?.pacing_energy || 22)}`}
-                        style={{ width: `${scores?.pacing_energy || 22}%` }}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.pacing_energy ?? 0) : 'bg-gray-300'}`}
+                        style={{ width: hasScores ? `${scores?.pacing_energy ?? 0}%` : '0%' }}
                       />
                     </div>
                   </div>
@@ -408,13 +432,13 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         🎯 Objection Handling
                       </span>
                       <span className="text-lg font-bold text-gray-900">
-                        {scores?.objection_handling || 70}
+                        {hasScores ? (scores?.objection_handling ?? 0) : '—'}
                       </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${getBarColor(scores?.objection_handling || 70)}`}
-                        style={{ width: `${scores?.objection_handling || 70}%` }}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.objection_handling ?? 0) : 'bg-gray-300'}`}
+                        style={{ width: hasScores ? `${scores?.objection_handling ?? 0}%` : '0%' }}
                       />
                     </div>
                   </div>
@@ -426,13 +450,13 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                         📊 Talk/Listen Balance
                       </span>
                       <span className="text-lg font-bold text-gray-900">
-                        {scores?.talk_listen_balance || 29}
+                        {hasScores ? (scores?.talk_listen_balance ?? 0) : '—'}
                       </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${getBarColor(scores?.talk_listen_balance || 29)}`}
-                        style={{ width: `${scores?.talk_listen_balance || 29}%` }}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.talk_listen_balance ?? 0) : 'bg-gray-300'}`}
+                        style={{ width: hasScores ? `${scores?.talk_listen_balance ?? 0}%` : '0%' }}
                       />
                     </div>
                   </div>

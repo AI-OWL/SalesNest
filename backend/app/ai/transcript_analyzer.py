@@ -142,7 +142,6 @@ Analyze this sales conversation and provide scores."""
                     {"role": "system", "content": self.SCORING_PROMPT},
                     {"role": "user", "content": analysis_prompt},
                 ],
-                temperature=0.3,  # Lower temperature for consistent scoring
                 response_format={"type": "json_object"},
             )
 
@@ -151,13 +150,16 @@ Analyze this sales conversation and provide scores."""
 
             # Add basic metrics
             result["metrics"] = basic_metrics
+            result["_from_api"] = True  # Mark as real score (not fallback)
 
             return result
 
         except Exception as e:
-            print(f"Error analyzing transcript: {e}")
-            # Return fallback scores
-            return self._generate_fallback_scores(basic_metrics)
+            print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
+            # Return fallback scores so the session still gets a result
+            fallback = self._generate_fallback_scores(basic_metrics)
+            fallback["_from_api"] = False
+            return fallback
 
     def _format_transcript(self, transcript: List[Dict[str, Any]]) -> str:
         """
@@ -216,6 +218,7 @@ Analyze this sales conversation and provide scores."""
     def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
         """
         Generate fallback scores if OpenAI analysis fails.
+        Caller can check result.get("_from_api") to know if scores are real or fallback.
 
         Args:
             basic_metrics: Basic conversation metrics
@@ -223,6 +226,10 @@ Analyze this sales conversation and provide scores."""
         Returns:
             Dict with estimated scores
         """
+        print(
+            "[TranscriptAnalyzer] Returning FALLBACK (mocked) scores - transcript analysis API failed. "
+            "Check model name and API key if you expect real scores."
+        )
         # Simple heuristic-based scoring
         total_words = basic_metrics["total_words"]
         user_words = basic_metrics["user_word_count"]

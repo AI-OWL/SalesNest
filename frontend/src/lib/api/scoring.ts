@@ -131,19 +131,20 @@ export async function getSessionScores(sessionId: string): Promise<ScoringResult
   try {
     const result = await api.get<any>(`/api/scoring/sessions/${sessionId}/scores`);
     
-    if (result.data && !result.error) {
+    if (result.data?.status === 'ready' && result.data?.scores) {
+      const d = result.data.scores;
       return {
         success: true,
-        scores: result.data.scores,
-        strengths: result.data.strengths,
-        improvements: result.data.improvements,
-        next_steps: result.data.next_steps,
+        scores: d.scores,
+        strengths: d.strengths,
+        improvements: d.improvements,
+        next_steps: d.next_steps,
       };
     }
     
     return {
       success: false,
-      error: result.error || 'Scores not found',
+      error: result.error || (result.data?.status === 'pending' ? 'Scores not ready yet' : 'Scores not found'),
     };
   } catch (error) {
     return {

@@ -2,7 +2,7 @@
 Scoring Data Transfer Objects (DTOs)
 """
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -35,6 +35,20 @@ class ObjectionAnalysis(BaseModel):
     total_overcome: int = Field(0, description="Number of objections overcome")
     details: List[ObjectionDetail] = Field(
         default_factory=list, description="Details for each objection"
+    )
+
+
+class GetScoresResponse(BaseModel):
+    """
+    Response for GET /sessions/{id}/scores.
+    Returns 200 with status 'pending' when scores are not ready yet (no 404).
+    """
+
+    status: Literal["ready", "pending"] = Field(
+        ..., description="ready = scores available, pending = not generated yet"
+    )
+    scores: Optional["SessionScoreResponse"] = Field(
+        None, description="Present when status is ready"
     )
 
 
@@ -103,3 +117,7 @@ class PracticeSessionDetailResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# Resolve forward reference for GetScoresResponse.scores
+GetScoresResponse.model_rebuild()

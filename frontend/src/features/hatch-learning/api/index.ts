@@ -87,6 +87,7 @@ export interface CallStartResult {
   call_attempt_id: string;
   training_session_id: string | null;
   ws_url: string | null;
+  persona_name: string | null;
   objectives: string[];
 }
 
@@ -121,6 +122,11 @@ export interface GraduateResult {
   success: boolean;
   message: string;
   graduated_at: string | null;
+}
+
+export interface DevResetResult {
+  success: boolean;
+  message: string;
 }
 
 export interface BlockCompleteResult {
@@ -205,4 +211,8 @@ export async function getProgress() {
 
 export async function graduate() {
   return api.post<GraduateResult>('/api/hatch/learn/graduate');
+}
+
+export async function devResetProgress() {
+  return api.post<DevResetResult>('/api/hatch/learn/dev/reset');
 }

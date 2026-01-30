@@ -2,112 +2,72 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Copy, Check } from 'lucide-react';
 import { useOnboardingStore } from '@/lib/onboardingStore';
+import { OnboardingContainer } from '../../components/OnboardingContainer';
 import { OnboardingProgress } from '../../components/OnboardingProgress';
-import { InviteMemberRow } from '../../components/InviteMemberRow';
+import { CrmPlatformSelector } from '../../components/CrmPlatformSelector';
 import { Button } from '@/components/ui/button';
-import { Alert } from '@/components/ui/alert';
-import type { TeamInvite } from '@/types/onboarding';
 
 export default function TeamStep4Page() {
   const router = useRouter();
-  const { invitations, setInvitations, teamSize } = useOnboardingStore();
-  const [copied, setCopied] = useState(false);
+  const { setConnectionMethod } = useOnboardingStore();
+  const [selectedCrm, setSelectedCrm] = useState<string | null>(null);
 
-  // Initialize with one empty row if empty
-  const rows: TeamInvite[] =
-    invitations.length > 0
-      ? invitations
-      : [{ email: '', role: 'rep' }];
-
-  function updateRow(index: number, field: 'email' | 'role', value: string) {
-    const updated = [...rows];
-    updated[index] = { ...updated[index], [field]: value };
-    setInvitations(updated);
+  function handleContinue() {
+    // If a CRM is selected, set connection method to 'crm'
+    if (selectedCrm) {
+      setConnectionMethod('crm');
+    }
+    // Go to Hatch decision page before final step
+    router.push('/onboarding/team/hatch-decision');
   }
 
-  function addRow() {
-    setInvitations([...rows, { email: '', role: 'rep' }]);
+  function handleSkip() {
+    setConnectionMethod('manual');
+    // Go to Hatch decision page before final step
+    router.push('/onboarding/team/hatch-decision');
   }
-
-  function removeRow(index: number) {
-    const updated = rows.filter((_, i) => i !== index);
-    setInvitations(updated.length > 0 ? updated : [{ email: '', role: 'rep' }]);
-  }
-
-  function handleCopyLink() {
-    const link = `${window.location.origin}/onboarding/invite/PLACEHOLDER`;
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  const filledInvites = rows.filter((r) => r.email.trim() !== '');
-  const freeSlots = 3;
-  const isPaid = (teamSize ?? 0) > freeSlots;
 
   return (
-    <>
-      <OnboardingProgress step={4} totalSteps={5} pathLabel="Team Setup" />
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Invite your team
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Add team members now or invite them later from settings.
-        </p>
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <OnboardingContainer>
+        <OnboardingProgress step={4} totalSteps={5} pathLabel="Team Setup" />
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Do you want to connect your leads now?
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Connect your CRM to import leads and track activity automatically.
+            </p>
+          </div>
 
-        {isPaid && (
-          <Alert className="text-sm">
-            Free plan includes {freeSlots} team members. Upgrade for unlimited
-            seats.
-          </Alert>
-        )}
+          <CrmPlatformSelector
+            selected={selectedCrm}
+            onSelect={setSelectedCrm}
+          />
 
-        <div className="space-y-2">
-          {rows.map((invite, idx) => (
-            <InviteMemberRow
-              key={idx}
-              email={invite.email}
-              role={invite.role}
-              onEmailChange={(email) => updateRow(idx, 'email', email)}
-              onRoleChange={(role) => updateRow(idx, 'role', role)}
-              onRemove={() => removeRow(idx)}
-              canRemove={rows.length > 1}
-            />
-          ))}
+          <div className="space-y-3">
+            <Button
+              onClick={handleContinue}
+              disabled={!selectedCrm}
+              className="w-full"
+            >
+              Continue
+            </Button>
+
+            <p className="text-center">
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Skip for now
+              </button>
+            </p>
+          </div>
         </div>
-
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={addRow}>
-            <Plus className="h-3 w-3 mr-1" />
-            Add Another
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleCopyLink}>
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 mr-1" />
-                Copied!
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3 mr-1" />
-                Copy Invite Link
-              </>
-            )}
-          </Button>
-        </div>
-
-        <Button
-          onClick={() => router.push('/onboarding/team/step-5')}
-          className="w-full"
-        >
-          {filledInvites.length > 0
-            ? `Continue with ${filledInvites.length} invite${filledInvites.length > 1 ? 's' : ''}`
-            : 'Skip for Now'}
-        </Button>
-      </div>
-    </>
+      </OnboardingContainer>
+    </div>
   );
 }

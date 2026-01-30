@@ -34,7 +34,7 @@ export default function TrainingHubPage() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => router.push('/')}
+              onClick={() => router.push('/home')}
               className="rounded-full w-10 h-10 bg-white hover:bg-gray-100 text-primary"
             >
               <ArrowLeft className="w-6 h-6" />

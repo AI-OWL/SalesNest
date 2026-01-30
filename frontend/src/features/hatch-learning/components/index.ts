@@ -5,6 +5,7 @@ export { LessonView } from './LessonView';
 export { ReadingBlock } from './ReadingBlock';
 export { InlineQuizBlock } from './InlineQuizBlock';
 export { InlineCallBlock } from './InlineCallBlock';
+export { CallModal } from './CallModal';
 export { MilestoneCallSection } from './MilestoneCallSection';
 export { AssessmentQuizSection } from './AssessmentQuizSection';
 export { ModuleCompletionBanner } from './ModuleCompletionBanner';

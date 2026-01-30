@@ -13,15 +13,19 @@ export default function TeamCompletePage() {
   useEffect(() => {
     // Auto-redirect after 5 seconds
     const timer = setTimeout(() => {
+      // Reset store BEFORE navigation to avoid stale state
+      const destination = hatchEnabled ? '/hatch/admin' : '/home';
       reset();
-      router.replace(hatchEnabled ? '/hatch/admin' : '/');
+      router.replace(destination);
     }, 5000);
     return () => clearTimeout(timer);
   }, [hatchEnabled, router, reset]);
 
   function handleGo() {
+    // Reset store BEFORE navigation to avoid stale state
+    const destination = hatchEnabled ? '/hatch/admin' : '/home';
     reset();
-    router.replace(hatchEnabled ? '/hatch/admin' : '/');
+    router.replace(destination);
   }
 
   return (

@@ -19,13 +19,42 @@ interface InlineQuizBlockProps {
   onSubmit: (answers: Array<{ question_id: string; selected_answer: string }>) => void;
 }
 
+function normalizeQuestions(content: Record<string, unknown> | null, blockId: string): QuizQuestion[] {
+  if (!content) return [];
+
+  // Handle multi-question format: { questions: [...] }
+  if (content.questions && Array.isArray(content.questions)) {
+    return (content.questions as Array<Record<string, unknown>>).map((q, idx) => ({
+      id: (q.id as string) || `${blockId}-q${idx}`,
+      question: q.question as string,
+      options: q.options as string[],
+      correct_answer: q.correct_answer as string ||
+        (q.options as string[])[q.correct_index as number] || '',
+    }));
+  }
+
+  // Handle single-question format: { question, options, correct_index }
+  if (content.question && content.options) {
+    const options = content.options as string[];
+    const correctIndex = content.correct_index as number;
+    return [{
+      id: `${blockId}-q0`,
+      question: content.question as string,
+      options: options,
+      correct_answer: options[correctIndex] || '',
+    }];
+  }
+
+  return [];
+}
+
 export function InlineQuizBlock({
   block,
   isCompleted,
   onSubmit,
 }: InlineQuizBlockProps) {
   const content = block.content as Record<string, unknown> | null;
-  const questions = (content?.questions ?? []) as QuizQuestion[];
+  const questions = normalizeQuestions(content, block.id);
 
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -73,6 +102,13 @@ export function InlineQuizBlock({
         <h3 className="text-lg font-semibold text-foreground mb-4">
           {block.title}
         </h3>
+      )}
+
+      {/* No questions fallback */}
+      {questions.length === 0 && (
+        <div className="text-sm text-muted-foreground italic">
+          No quiz questions configured.
+        </div>
       )}
 
       {/* Questions */}

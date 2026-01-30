@@ -191,7 +191,7 @@ export default function TrainingSessionPage() {
             </div>
             <h1 className="text-2xl font-bold text-foreground mb-2">Connection Failed</h1>
             <p className="text-muted-foreground mb-6">{connectionError}</p>
-            <Button onClick={() => router.push('/')} variant="gradient">
+            <Button onClick={() => router.push('/home')} variant="gradient">
               Return to Dashboard
             </Button>
           </CardContent>

@@ -15,6 +15,7 @@ from .schemas import (
     CallCompleteRequest,
     CallCompleteResponse,
     CallStartResponse,
+    DevResetResponse,
     EnrollmentResponse,
     GraduateResponse,
     InlineQuizSubmitRequest,
@@ -252,3 +253,16 @@ async def graduate(user=Depends(get_current_user)):
     if not result.success:
         raise HTTPException(status_code=400, detail=result.message)
     return result
+
+
+# --- Dev Reset ---
+
+
+@router.post("/dev/reset", response_model=DevResetResponse)
+async def reset_hatch_progress(user=Depends(get_current_user)):
+    """DEV ONLY: Reset all Hatch progress for testing."""
+    service = HatchLearningService()
+    success = service.reset_hatch_progress(str(user.id))
+    if not success:
+        raise HTTPException(status_code=404, detail="No active enrollment found")
+    return DevResetResponse(success=True, message="Hatch progress reset successfully")

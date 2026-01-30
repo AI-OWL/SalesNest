@@ -10,6 +10,25 @@ import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { useGamificationStore } from './gamificationStore';
 
+// RBAC Roles - Canonical: owner, admin, manager, salesrep
+export type UserRole = 'owner' | 'admin' | 'manager' | 'salesrep';
+
+const ADMIN_ROLES: UserRole[] = ['owner', 'admin'];
+
+/** Normalize legacy role strings to the canonical set. */
+function normalizeRole(role: string | null | undefined): UserRole {
+  if (!role) return 'salesrep';
+  const map: Record<string, UserRole> = {
+    superadmin: 'owner',  // Legacy mapping
+    owner: 'owner',
+    admin: 'admin',
+    manager: 'manager',
+    salesrep: 'salesrep',
+    rep: 'salesrep',      // Legacy mapping
+  };
+  return map[role.toLowerCase()] ?? 'salesrep';
+}
+
 // Check if we're in local auth mode
 const hasSupabaseEnv =
   Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
@@ -44,8 +63,14 @@ interface AuthState {
   user: User | null;
   session: Session | null;
   profile: any | null;
+  role: UserRole;
+  permissions: string[];
   loading: boolean;
   initialized: boolean;
+
+  // Role helpers
+  isAdmin: () => boolean;
+  hasRole: (required: UserRole) => boolean;
 
   // Actions
   initialize: () => Promise<void>;
@@ -57,6 +82,7 @@ interface AuthState {
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
   fetchProfile: () => Promise<void>;
+  fetchPermissions: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
 }
@@ -65,8 +91,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
   profile: null,
+  role: 'salesrep' as UserRole,
+  permissions: [],
   loading: true,
   initialized: false,
+
+  isAdmin: () => ADMIN_ROLES.includes(get().role),
+  hasRole: (required: UserRole) => {
+    const hierarchy: UserRole[] = ['owner', 'admin', 'manager', 'salesrep'];
+    return hierarchy.indexOf(get().role) <= hierarchy.indexOf(required);
+  },
 
   fetchProfile: async () => {
     const user = get().user;
@@ -83,11 +117,50 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         console.error('Error fetching profile:', error);
         return;
       }
-      console.log('Profile fetched:', data);  
+      console.log('Profile fetched:', data);
 
-      set({ profile: data });
+      set({ profile: data, role: normalizeRole(data?.role) });
+
+      // Fetch permissions after profile is loaded
+      await get().fetchPermissions();
     } catch (error) {
       console.error('Error fetching profile:', error);
+    }
+  },
+
+  fetchPermissions: async () => {
+    const token = await get().getToken();
+    if (!token || isLocalMode) {
+      // In local mode, use role-based default permissions
+      const role = get().role;
+      const defaultPermissions: Record<UserRole, string[]> = {
+        owner: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
+        admin: ['admin_panel', 'manage_users', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
+        manager: ['view_team_dashboard', 'manage_team_members', 'view_team_members'],
+        salesrep: ['view_own_data'],
+      };
+      set({ permissions: defaultPermissions[role] || [] });
+      return;
+    }
+
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_URL}/api/auth/my-permissions`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!res.ok) {
+        console.error('Failed to fetch permissions:', res.status);
+        return;
+      }
+
+      const data = await res.json();
+      set({ permissions: data.permissions || [] });
+    } catch (error) {
+      console.error('Error fetching permissions:', error);
     }
   },
 

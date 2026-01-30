@@ -172,3 +172,79 @@ class DashboardResponse(BaseModel):
     has_hatch_config: bool
     invited_count: int
     setup_completed: bool
+
+
+# --- Course Preview ---
+
+
+class ContentBlockPreview(BaseModel):
+    id: UUID
+    block_type: str
+    order_index: int
+    title: Optional[str] = None
+    content: Optional[dict] = None
+
+    class Config:
+        from_attributes = True
+
+
+class ModulePreview(BaseModel):
+    id: UUID
+    title: str
+    description: Optional[str] = None
+    order_index: int
+    is_required: bool
+    has_milestone_call: bool
+    has_assessment_quiz: bool
+    milestone_call_config: Optional[dict] = None
+    assessment_quiz_config: Optional[dict] = None
+    content_blocks: List[ContentBlockPreview] = []
+
+    class Config:
+        from_attributes = True
+
+
+class CoursePreviewResponse(BaseModel):
+    id: UUID
+    title: str
+    description: Optional[str] = None
+    status: str
+    version: str
+    is_active: bool
+    module_count: int
+    modules: List[ModulePreview] = []
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# --- Enhanced Dashboard ---
+
+
+class TeamStats(BaseModel):
+    total_enrolled: int = 0
+    in_progress: int = 0
+    completed: int = 0
+    graduated: int = 0
+    avg_progress_percent: float = 0.0
+
+
+class CourseSummary(BaseModel):
+    id: Optional[UUID] = None
+    title: Optional[str] = None
+    status: Optional[str] = None
+    module_count: int = 0
+    has_content: bool = False
+
+
+class EnhancedDashboardResponse(BaseModel):
+    checklist: ChecklistResponse
+    organization_name: str
+    has_company_dna: bool
+    has_hatch_config: bool
+    invited_count: int
+    setup_completed: bool
+    team_stats: TeamStats
+    course_summary: CourseSummary

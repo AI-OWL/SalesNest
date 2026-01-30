@@ -13,6 +13,8 @@ import {
   type HatchConfigInput,
   type ChecklistData,
   type DashboardData,
+  type EnhancedDashboardData,
+  type CoursePreview,
   type GenerateInsightsResult,
   getCompanyDna,
   saveCompanyDna,
@@ -22,6 +24,8 @@ import {
   getChecklist,
   triggerCurriculumGeneration,
   getDashboard,
+  getEnhancedDashboard,
+  getCoursePreview,
 } from '@/features/hatch-admin/api';
 
 interface HatchAdminState {
@@ -30,6 +34,8 @@ interface HatchAdminState {
   hatchConfig: HatchConfig | null;
   checklist: ChecklistData | null;
   dashboard: DashboardData | null;
+  enhancedDashboard: EnhancedDashboardData | null;
+  coursePreview: CoursePreview | null;
 
   // Loading states
   loading: boolean;
@@ -37,15 +43,18 @@ interface HatchAdminState {
   generatingInsights: boolean;
   generatingCurriculum: boolean;
   initialized: boolean;
+  loadingCoursePreview: boolean;
 
   // Error state
   error: string | null;
 
   // Actions
   fetchDashboard: () => Promise<void>;
+  fetchEnhancedDashboard: () => Promise<void>;
   fetchChecklist: () => Promise<void>;
   fetchCompanyDna: () => Promise<void>;
   fetchHatchConfig: () => Promise<void>;
+  fetchCoursePreview: () => Promise<void>;
 
   saveCompanyDna: (data: CompanyDnaInput) => Promise<boolean>;
   saveHatchConfig: (data: HatchConfigInput) => Promise<boolean>;
@@ -62,11 +71,14 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   hatchConfig: null,
   checklist: null,
   dashboard: null,
+  enhancedDashboard: null,
+  coursePreview: null,
   loading: false,
   saving: false,
   generatingInsights: false,
   generatingCurriculum: false,
   initialized: false,
+  loadingCoursePreview: false,
   error: null,
 
   // --- Fetch Actions ---
@@ -87,6 +99,44 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
       });
     } catch {
       set({ error: 'Failed to load dashboard', loading: false, initialized: true });
+    }
+  },
+
+  fetchEnhancedDashboard: async () => {
+    set({ loading: true, error: null });
+    try {
+      const result = await getEnhancedDashboard();
+      if (result.error) {
+        set({ error: result.error, loading: false, initialized: true });
+        return;
+      }
+      set({
+        enhancedDashboard: result.data,
+        dashboard: result.data,
+        checklist: result.data?.checklist ?? null,
+        loading: false,
+        initialized: true,
+      });
+    } catch {
+      set({ error: 'Failed to load dashboard', loading: false, initialized: true });
+    }
+  },
+
+  fetchCoursePreview: async () => {
+    set({ loadingCoursePreview: true });
+    try {
+      const result = await getCoursePreview();
+      if (result.status === 404) {
+        set({ coursePreview: null, loadingCoursePreview: false });
+        return;
+      }
+      if (result.error) {
+        set({ loadingCoursePreview: false });
+        return;
+      }
+      set({ coursePreview: result.data, loadingCoursePreview: false });
+    } catch {
+      set({ loadingCoursePreview: false });
     }
   },
 

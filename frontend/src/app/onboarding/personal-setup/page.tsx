@@ -142,7 +142,7 @@ function PersonalSetupContent() {
         return;
       }
 
-      router.push('/');
+      router.push('/home');
     } else {
       setStep(step + 1);
     }

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ReadingBlock } from './ReadingBlock';
 import { InlineQuizBlock } from './InlineQuizBlock';
 import { InlineCallBlock } from './InlineCallBlock';
+import type { CallStartResult } from '@/features/hatch-learning/api';
 
 interface ContentBlock {
   id: string;
@@ -21,8 +22,8 @@ interface LessonViewProps {
     blockId: string,
     answers: Array<{ question_id: string; selected_answer: string }>,
   ) => void;
-  onCallStart: (blockId: string) => void;
-  onCallComplete: (blockId: string) => void;
+  onCallStart: (blockId: string) => Promise<CallStartResult | null>;
+  onCallComplete: (blockId: string, data: { score?: number; objectives_met?: Record<string, unknown>; duration_seconds?: number }) => void;
 }
 
 export function LessonView({
@@ -77,7 +78,7 @@ export function LessonView({
               block={block}
               isCompleted={block.is_completed}
               onStart={() => onCallStart(block.id)}
-              onComplete={() => onCallComplete(block.id)}
+              onComplete={(data) => onCallComplete(block.id, data)}
             />
           )}
         </motion.div>

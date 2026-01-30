@@ -41,7 +41,7 @@ export default function NotificationsPage() {
               {/* Navigation Button */}
               <div className="w-full space-y-4">
                 <Button 
-                  onClick={() => router.push('/')}
+                  onClick={() => router.push('/home')}
                   className="w-full h-14 bg-primary hover:bg-primary-hover text-white rounded-full font-bold uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-soft transition-all hover:scale-[1.02]"
                 >
                   <ArrowLeft className="w-4 h-4" />

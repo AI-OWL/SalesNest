@@ -1,6 +1,6 @@
 """
 Content Generator - Generates module content (reading, quizzes, call scenarios)
-using GPT-4o-mini for cost-effective bulk generation.
+using GPT-5-mini with reasoning_effort: "minimal" for cost-effective bulk generation.
 
 Uses Company DNA for realistic, org-specific content.
 Follows stateless pattern with get_db_session() per method.
@@ -149,7 +149,7 @@ DESCRIPTION: {module.description or 'No description'}
 Generate content as JSON with this schema:
 {{
     "reading_blocks": [
-        {{"markdown": "## Section Title\\n\\nContent in markdown..."}}
+        {{"markdown": "## Section Title\\n\\nParagraph text here.\\n\\n### Subsection\\n\\n- Bullet point 1\\n- Bullet point 2\\n\\n**Bold text** for emphasis."}}
     ],
     "inline_quizzes": [
         {{
@@ -185,7 +185,16 @@ Guidelines:
 - Quiz questions should have 4 options with clear correct answers
 - Call scenarios should be realistic and achievable in 2 minutes
 - Use the company's actual product, ICP, and objections in the content
-- Make content specific and practical, not generic"""
+- Make content specific and practical, not generic
+
+IMPORTANT - Reading block markdown formatting:
+- Use ## for main section headers
+- Use ### for subsection headers
+- Use **bold** for key terms and emphasis
+- Use bullet lists with - for lists of items
+- Use numbered lists with 1. 2. 3. for sequential steps
+- Include proper line breaks between sections (\\n\\n)
+- Structure content with clear visual hierarchy"""
 
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
@@ -196,7 +205,7 @@ Guidelines:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {
@@ -205,7 +214,7 @@ Guidelines:
                             },
                         ],
                         "response_format": {"type": "json_object"},
-                        "temperature": 0.7,
+                        "reasoning_effort": "minimal",
                     },
                 )
                 response.raise_for_status()
@@ -319,7 +328,7 @@ Return JSON:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {
                                 "role": "system",
@@ -328,7 +337,7 @@ Return JSON:
                             {"role": "user", "content": prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "temperature": 0.7,
+                        "reasoning_effort": "minimal",
                     },
                 )
                 response.raise_for_status()
@@ -386,7 +395,7 @@ Generate 5-8 questions that test real understanding, not trivia."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {
                                 "role": "system",
@@ -395,7 +404,7 @@ Generate 5-8 questions that test real understanding, not trivia."""
                             {"role": "user", "content": prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "temperature": 0.7,
+                        "reasoning_effort": "minimal",
                     },
                 )
                 response.raise_for_status()

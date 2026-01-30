@@ -75,7 +75,7 @@ export default function InviteLandingPage() {
         } else if (result.data?.requires_hatch) {
           router.push('/hatch/learn');
         } else {
-          router.push('/');
+          router.push('/home');
         }
       }, 1500);
     } else {

@@ -43,6 +43,8 @@ from app.features.hatch_courses import routes as hatch_courses_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
+from app.features.admin import routes as admin_routes
+from app.features.audit import routes as audit_routes
 from app.features.invitations import routes as invitation_routes
 from app.features.training import routes as training_routes
 
@@ -170,3 +172,5 @@ app.include_router(
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
 )
+app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
+app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])

@@ -1,5 +1,6 @@
 export { CourseWizard } from './CourseWizard';
 export { CourseScaffoldingPreview } from './CourseScaffoldingPreview';
+export { CourseSelector } from './CourseSelector';
 export { ModuleCard } from './ModuleCard';
 export { ModuleList } from './ModuleList';
 export { ReadingBlockEditor } from './ReadingBlockEditor';
@@ -9,3 +10,6 @@ export { ContentBlockEditor } from './ContentBlockEditor';
 export { ModuleEditor } from './ModuleEditor';
 export { AiEditPanel } from './AiEditPanel';
 export { CoursePublishModal } from './CoursePublishModal';
+export { ConversationalWizard } from './ConversationalWizard';
+export * from './conversation';
+export * from './inline-modules';

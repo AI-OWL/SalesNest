@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { completeTeamOnboarding } from '@/lib/onboardingComplete';
-import { sendInvitations } from '@/features/invitations/api';
-import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { OnboardingContainer } from '../../components/OnboardingContainer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,7 +25,6 @@ export default function TeamSignupPage() {
     connectionMethod,
     teamComparisonEnabled,
     hatchEnabled,
-    invitations,
   } = useOnboardingStore();
 
   const [fullName, setFullName] = useState('');
@@ -47,29 +45,18 @@ export default function TeamSignupPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await completeTeamOnboarding({
+      await completeTeamOnboarding({
         organization_name: organizationName,
         industry,
         what_selling: whatSelling,
         team_size: teamSize!,
         lead_acquisition_methods: leadAcquisitionMethods,
-        connection_method: connectionMethod!,
+        connection_method: connectionMethod || 'manual',
         team_comparison_enabled: teamComparisonEnabled,
         hatch_enabled: hatchEnabled,
       });
 
-      // Send invitations if any were filled
-      const filledInvites = invitations.filter((i) => i.email.trim() !== '');
-      if (filledInvites.length > 0) {
-        try {
-          const emails = filledInvites.map((i) => i.email);
-          await sendInvitations(emails, 'rep', hatchEnabled);
-        } catch {
-          // Non-blocking
-        }
-      }
-
-      router.replace(hatchEnabled ? '/hatch/admin' : '/');
+      router.replace(hatchEnabled ? '/hatch/admin' : '/home');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
       setLoading(false);
@@ -117,111 +104,114 @@ export default function TeamSignupPage() {
   // If user is already real, show loading while auto-submitting
   if (user && !user.is_anonymous) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
       </div>
     );
   }
 
   return (
-    <>
-      <OnboardingProgress step={6} totalSteps={6} pathLabel="Team Setup" />
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Create Your Account
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Save your progress and set up your team.
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <OnboardingContainer>
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Create Your Account
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Save your progress and set up your team.
+            </p>
+          </div>
+
+          <form onSubmit={handleSignup} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Full Name</Label>
+              <Input
+                id="fullName"
+                type="text"
+                placeholder="John Doe"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="Min. 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                disabled={loading}
+                minLength={6}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                disabled={loading}
+                minLength={6}
+              />
+            </div>
+
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button
+              type="submit"
+              variant="gradient"
+              className="w-full"
+              size="lg"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating account...
+                </>
+              ) : (
+                'Create Account & Continue'
+              )}
+            </Button>
+          </form>
+
+          <p className="text-center text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link href="/auth/login" className="text-primary hover:underline">
+              Log in
+            </Link>
           </p>
         </div>
-
-        <form onSubmit={handleSignup} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="fullName">Full Name</Label>
-            <Input
-              id="fullName"
-              type="text"
-              placeholder="John Doe"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              disabled={loading}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={loading}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="Min. 6 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={loading}
-              minLength={6}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              placeholder="Re-enter password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              disabled={loading}
-              minLength={6}
-            />
-          </div>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          <Button
-            type="submit"
-            variant="gradient"
-            className="w-full"
-            size="lg"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Creating account...
-              </>
-            ) : (
-              'Create Account & Continue'
-            )}
-          </Button>
-        </form>
-
-        <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link href="/auth/login" className="text-primary hover:underline">
-            Log in
-          </Link>
-        </p>
-      </div>
-    </>
+      </OnboardingContainer>
+    </div>
   );
 }

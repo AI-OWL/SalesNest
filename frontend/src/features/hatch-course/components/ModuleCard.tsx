@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -8,8 +9,11 @@ import {
   GripVertical,
   Trash2,
   Pencil,
+  Eye,
   Star,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,17 +34,20 @@ const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'success' | 'default'> 
 };
 
 export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProps) {
-  const readingCount = module.content_blocks.filter(
+  const [expanded, setExpanded] = useState(false);
+
+  const readings = module.content_blocks.filter(
     (b) => b.block_type === 'reading',
-  ).length;
-  const quizCount = module.content_blocks.filter(
+  );
+  const quizzes = module.content_blocks.filter(
     (b) => b.block_type === 'inline_quiz',
-  ).length;
-  const callCount = module.content_blocks.filter(
+  );
+  const calls = module.content_blocks.filter(
     (b) => b.block_type === 'inline_call',
-  ).length;
+  );
 
   const statusVariant = STATUS_BADGE_VARIANT[module.status] ?? 'secondary';
+  const hasContent = module.content_blocks.length > 0;
 
   function handleDelete() {
     if (!onDelete) return;
@@ -53,7 +60,8 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
   }
 
   return (
-    <Card className="flex items-start gap-3 p-4">
+    <Card className="flex flex-col gap-0 p-0 overflow-hidden">
+      <div className="flex items-start gap-3 p-4">
       {/* Drag handle */}
       <div className="flex-shrink-0 mt-1 cursor-grab text-muted-foreground hover:text-foreground transition-colors">
         <GripVertical className="w-5 h-5" />
@@ -92,22 +100,22 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
 
         {/* Content type badges + indicators */}
         <div className="mt-2 flex items-center gap-2 flex-wrap">
-          {readingCount > 0 && (
+          {readings.length > 0 && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <BookOpen className="w-3.5 h-3.5" />
-              {readingCount} reading{readingCount !== 1 && 's'}
+              {readings.length} reading{readings.length !== 1 && 's'}
             </span>
           )}
-          {quizCount > 0 && (
+          {quizzes.length > 0 && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <HelpCircle className="w-3.5 h-3.5" />
-              {quizCount} quiz{quizCount !== 1 && 'zes'}
+              {quizzes.length} quiz{quizzes.length !== 1 && 'zes'}
             </span>
           )}
-          {callCount > 0 && (
+          {calls.length > 0 && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Phone className="w-3.5 h-3.5" />
-              {callCount} call{callCount !== 1 && 's'}
+              {calls.length} call{calls.length !== 1 && 's'}
             </span>
           )}
           {module.has_milestone_call && (
@@ -127,7 +135,26 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
 
       {/* Actions */}
       <div className="flex-shrink-0 flex items-center gap-1">
-        <Button variant="ghost" size="icon-sm" asChild>
+        {hasContent && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setExpanded(!expanded)}
+            title={expanded ? 'Collapse preview' : 'Expand preview'}
+          >
+            {expanded ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </Button>
+        )}
+        <Button variant="ghost" size="icon-sm" asChild title="Preview as learner">
+          <Link href={`/hatch/admin/preview/${module.id}`}>
+            <Eye className="w-4 h-4" />
+          </Link>
+        </Button>
+        <Button variant="ghost" size="icon-sm" asChild title="Edit module">
           <Link href={`/hatch/admin/course/modules/${module.id}`}>
             <Pencil className="w-4 h-4" />
           </Link>
@@ -143,6 +170,87 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
           </Button>
         )}
       </div>
+      </div>
+
+      {/* Expandable Content Preview */}
+      {expanded && hasContent && (
+        <div className="border-t border-border bg-muted/30 p-4 space-y-4">
+          {/* Readings */}
+          {readings.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" />
+                Reading Content
+              </h4>
+              <div className="space-y-2">
+                {readings.map((block, i) => (
+                  <div
+                    key={block.id}
+                    className="bg-background rounded-lg p-3 border border-border"
+                  >
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Reading {i + 1}
+                    </p>
+                    <p className="text-sm text-foreground line-clamp-3">
+                      {(block.content as any)?.markdown?.substring(0, 200) || 'No content'}...
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quizzes */}
+          {quizzes.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <HelpCircle className="w-3.5 h-3.5" />
+                Quiz Questions
+              </h4>
+              <div className="space-y-2">
+                {quizzes.map((block, i) => (
+                  <div
+                    key={block.id}
+                    className="bg-background rounded-lg p-3 border border-border"
+                  >
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Question {i + 1}
+                    </p>
+                    <p className="text-sm text-foreground">
+                      {(block.content as any)?.question || 'No question'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Calls */}
+          {calls.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5" />
+                Practice Calls
+              </h4>
+              <div className="space-y-2">
+                {calls.map((block, i) => (
+                  <div
+                    key={block.id}
+                    className="bg-background rounded-lg p-3 border border-border"
+                  >
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Call {i + 1}: {(block.content as any)?.persona_config?.name || 'Prospect'}
+                    </p>
+                    <p className="text-sm text-foreground">
+                      {(block.content as any)?.scenario || 'No scenario'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

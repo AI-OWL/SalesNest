@@ -13,6 +13,15 @@ import { api } from '@/lib/api/authFetch';
 // Types
 // ============================================================
 
+export interface CourseSummary {
+  id: string;
+  title: string;
+  status: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ContentBlock {
   id: string;
   module_id: string;
@@ -81,6 +90,32 @@ export interface AiEditChange {
   details: string;
 }
 
+// Conversational wizard types
+export type ConversationPhase = 'questioning' | 'scaffolding' | 'creating' | 'complete';
+
+// Valid phase transitions
+const VALID_PHASE_TRANSITIONS: Record<ConversationPhase, ConversationPhase[]> = {
+  questioning: ['scaffolding', 'questioning'], // Can stay in questioning or move to scaffolding
+  scaffolding: ['creating', 'questioning'], // Can move to creating or go back to questioning
+  creating: ['complete'], // Can only move to complete
+  complete: ['questioning'], // Can reset to questioning (start over)
+};
+
+export type ConversationMessageType = 'question' | 'answer' | 'thinking' | 'scaffolding' | 'progress' | 'complete';
+
+export interface ConversationMessage {
+  id: string;
+  type: ConversationMessageType;
+  question?: WizardQuestion;
+  answer?: string;
+  timestamp: number;
+}
+
+export interface CreationStep {
+  label: string;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
 // ============================================================
 // Store
 // ============================================================
@@ -88,6 +123,7 @@ export interface AiEditChange {
 interface HatchCourseState {
   // Data
   course: Course | null;
+  courses: CourseSummary[];
   currentModule: Module | null;
 
   // Wizard state
@@ -96,11 +132,18 @@ interface HatchCourseState {
   wizardAnswers: string[];
   scaffolding: CourseScaffolding | null;
 
+  // Conversational wizard state
+  conversationThread: ConversationMessage[];
+  conversationPhase: ConversationPhase;
+  expandedModuleIndex: number | null;
+  creationSteps: CreationStep[];
+
   // AI edit state
   editChanges: AiEditChange[] | null;
 
   // Loading states
   loading: boolean;
+  coursesLoading: boolean;
   saving: boolean;
   generatingContent: boolean;
   wizardLoading: boolean;
@@ -112,6 +155,7 @@ interface HatchCourseState {
 
   // --- Course actions ---
   fetchCourse: (courseId: string) => Promise<void>;
+  fetchAllCourses: () => Promise<void>;
   fetchDraftCourse: () => Promise<void>;
   fetchActiveCourse: () => Promise<void>;
   createCourse: (title?: string, description?: string) => Promise<string | null>;
@@ -141,6 +185,18 @@ interface HatchCourseState {
   generateContent: (courseId: string, moduleId?: string) => Promise<boolean>;
   editWithAi: (courseId: string, instruction: string) => Promise<boolean>;
 
+  // --- Conversational wizard actions ---
+  addThreadMessage: (message: Omit<ConversationMessage, 'id' | 'timestamp'>) => void;
+  setConversationPhase: (phase: ConversationPhase) => void;
+  setExpandedModuleIndex: (index: number | null) => void;
+  updateScaffoldingModule: (
+    moduleIndex: number,
+    updates: Partial<CourseScaffolding['modules'][number]>
+  ) => void;
+  setCreationSteps: (steps: CreationStep[]) => void;
+  updateCreationStep: (index: number, status: CreationStep['status']) => void;
+  approveAndCreate: (overrides?: { title?: string; description?: string }) => Promise<boolean>;
+
   // --- Utility ---
   clearError: () => void;
   reset: () => void;
@@ -149,13 +205,19 @@ interface HatchCourseState {
 export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   // Initial state
   course: null,
+  courses: [],
   currentModule: null,
   wizardCourseId: null,
   wizardQuestion: null,
   wizardAnswers: [],
   scaffolding: null,
+  conversationThread: [],
+  conversationPhase: 'questioning',
+  expandedModuleIndex: null,
+  creationSteps: [],
   editChanges: null,
   loading: false,
+  coursesLoading: false,
   saving: false,
   generatingContent: false,
   wizardLoading: false,
@@ -176,6 +238,20 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       set({ course: result.data, loading: false });
     } catch {
       set({ error: 'Failed to load course', loading: false });
+    }
+  },
+
+  fetchAllCourses: async () => {
+    set({ coursesLoading: true });
+    try {
+      const result = await api.get<CourseSummary[]>('/api/hatch/courses/list');
+      if (result.error) {
+        set({ error: result.error, coursesLoading: false });
+        return;
+      }
+      set({ courses: result.data || [], coursesLoading: false });
+    } catch {
+      set({ error: 'Failed to load courses', coursesLoading: false });
     }
   },
 
@@ -579,18 +655,136 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
   },
 
+  // --- Conversational wizard actions ---
+
+  addThreadMessage: (message) => {
+    const newMessage: ConversationMessage = {
+      ...message,
+      id: crypto.randomUUID(),
+      timestamp: Date.now(),
+    };
+    set((state) => ({
+      conversationThread: [...state.conversationThread, newMessage],
+    }));
+  },
+
+  setConversationPhase: (phase) => {
+    const currentPhase = get().conversationPhase;
+    const validTransitions = VALID_PHASE_TRANSITIONS[currentPhase];
+
+    if (!validTransitions.includes(phase)) {
+      console.warn(
+        `Invalid phase transition: ${currentPhase} -> ${phase}. ` +
+          `Valid transitions from ${currentPhase}: ${validTransitions.join(', ')}`
+      );
+      return;
+    }
+
+    set({ conversationPhase: phase });
+  },
+
+  setExpandedModuleIndex: (index) => set({ expandedModuleIndex: index }),
+
+  updateScaffoldingModule: (moduleIndex, updates) => {
+    const { scaffolding } = get();
+    if (!scaffolding) return;
+
+    const updatedModules = scaffolding.modules.map((mod, idx) =>
+      idx === moduleIndex ? { ...mod, ...updates } : mod
+    );
+    set({
+      scaffolding: { ...scaffolding, modules: updatedModules },
+    });
+  },
+
+  setCreationSteps: (steps) => set({ creationSteps: steps }),
+
+  updateCreationStep: (index, status) => {
+    set((state) => ({
+      creationSteps: state.creationSteps.map((step, idx) =>
+        idx === index ? { ...step, status } : step
+      ),
+    }));
+  },
+
+  approveAndCreate: async (overrides) => {
+    const { wizardCourseId, scaffolding } = get();
+    if (!wizardCourseId || !scaffolding) return false;
+
+    // Initialize creation steps
+    const steps: CreationStep[] = [
+      { label: 'Course structure created', status: 'pending' },
+      ...scaffolding.modules.map((mod) => ({
+        label: mod.title,
+        status: 'pending' as const,
+      })),
+    ];
+    set({ creationSteps: steps, conversationPhase: 'creating', generatingContent: true });
+
+    // Step 1: Approve scaffolding (single call)
+    get().updateCreationStep(0, 'in_progress');
+    const approveSuccess = await get().approveScaffolding(overrides);
+    if (!approveSuccess) {
+      set({ generatingContent: false });
+      return false;
+    }
+    get().updateCreationStep(0, 'completed');
+
+    // Step 2-N: Generate content for all modules in parallel
+    const { course } = get();
+    if (!course) {
+      set({ generatingContent: false });
+      return false;
+    }
+
+    // Mark all modules as in_progress
+    course.modules.forEach((_, i) => {
+      get().updateCreationStep(i + 1, 'in_progress');
+    });
+
+    // Generate content for all modules in parallel
+    const contentPromises = course.modules.map(async (module, i) => {
+      try {
+        const result = await api.post<any>(
+          `/api/hatch/courses/${course.id}/generate-content`,
+          { module_id: module.id }
+        );
+        get().updateCreationStep(i + 1, 'completed');
+        if (result.error) {
+          set({ error: result.error });
+        }
+      } catch {
+        // Mark as completed even on error to show progress
+        get().updateCreationStep(i + 1, 'completed');
+      }
+    });
+
+    await Promise.all(contentPromises);
+
+    // Refresh course data
+    await get().fetchCourse(course.id);
+    set({ conversationPhase: 'complete', generatingContent: false });
+    return true;
+  },
+
   // --- Utility ---
   clearError: () => set({ error: null }),
   reset: () =>
     set({
       course: null,
+      courses: [],
       currentModule: null,
       wizardCourseId: null,
       wizardQuestion: null,
       wizardAnswers: [],
       scaffolding: null,
+      conversationThread: [],
+      conversationPhase: 'questioning',
+      expandedModuleIndex: null,
+      creationSteps: [],
       editChanges: null,
       loading: false,
+      coursesLoading: false,
       saving: false,
       generatingContent: false,
       wizardLoading: false,

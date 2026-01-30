@@ -3,7 +3,6 @@ import type {
   OnboardingPath,
   IndividualRoleType,
   ConnectionMethodOption,
-  TeamInvite,
 } from '@/types/onboarding';
 
 interface OnboardingState {
@@ -27,7 +26,6 @@ interface OnboardingState {
   connectionMethod: ConnectionMethodOption | null;
   teamComparisonEnabled: boolean;
   hatchEnabled: boolean;
-  invitations: TeamInvite[];
 
   // Actions
   setPath: (path: OnboardingPath) => void;
@@ -45,7 +43,6 @@ interface OnboardingState {
   setConnectionMethod: (method: ConnectionMethodOption) => void;
   setTeamComparisonEnabled: (enabled: boolean) => void;
   setHatchEnabled: (enabled: boolean) => void;
-  setInvitations: (invitations: TeamInvite[]) => void;
   reset: () => void;
 }
 
@@ -65,7 +62,6 @@ const initialState = {
   connectionMethod: null as ConnectionMethodOption | null,
   teamComparisonEnabled: true,
   hatchEnabled: false,
-  invitations: [] as TeamInvite[],
 };
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({
@@ -88,6 +84,5 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setTeamComparisonEnabled: (teamComparisonEnabled) =>
     set({ teamComparisonEnabled }),
   setHatchEnabled: (hatchEnabled) => set({ hatchEnabled }),
-  setInvitations: (invitations) => set({ invitations }),
   reset: () => set(initialState),
 }));

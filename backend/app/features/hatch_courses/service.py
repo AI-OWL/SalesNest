@@ -12,9 +12,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
+from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
+from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
@@ -23,25 +25,6 @@ logger = logging.getLogger(__name__)
 
 
 class HatchCourseService:
-    # ------------------------------------------------------------------
-    # Auth helpers
-    # ------------------------------------------------------------------
-
-    def require_owner_or_admin(self, user_id: str) -> Profile:
-        with get_db_session() as db:
-            profile = db.query(Profile).filter(Profile.id == user_id).first()
-            if not profile:
-                raise ValueError("Profile not found")
-            if profile.role not in ("owner", "admin"):
-                raise PermissionError("Only owners and admins can manage courses")
-            if not profile.organization_id:
-                raise ValueError("User has no organization")
-            return profile
-
-    def get_org_id(self, user_id: str) -> UUID:
-        profile = self.require_owner_or_admin(user_id)
-        return profile.organization_id
-
     # ------------------------------------------------------------------
     # Course CRUD
     # ------------------------------------------------------------------
@@ -73,6 +56,15 @@ class HatchCourseService:
             )
             db.add(convo)
             db.flush()
+
+            # Audit log
+            self._log_audit(
+                db,
+                actor_id=created_by,
+                action="course_created",
+                target_id=course.id,
+                details={"title": title, "organization_id": str(organization_id)},
+            )
 
             return self._serialize_course(course)
 
@@ -151,6 +143,29 @@ class HatchCourseService:
             if not course:
                 return None
             return self._serialize_course(course)
+
+    def list_courses_for_org(self, organization_id: UUID) -> list[dict]:
+        """List all courses (draft, published, archived) for org."""
+        with get_db_session() as db:
+            courses = (
+                db.query(HatchCourse)
+                .filter(HatchCourse.organization_id == organization_id)
+                .order_by(HatchCourse.created_at.desc())
+                .all()
+            )
+            return [self._serialize_course_summary(c) for c in courses]
+
+    @staticmethod
+    def _serialize_course_summary(course: HatchCourse) -> dict:
+        """Lightweight serialization without nested modules."""
+        return {
+            "id": str(course.id),
+            "title": course.title,
+            "status": course.status,
+            "version": course.version,
+            "created_at": course.created_at.isoformat() if course.created_at else "",
+            "updated_at": course.updated_at.isoformat() if course.updated_at else "",
+        }
 
     def update_course(self, course_id: UUID, organization_id: UUID, data: dict) -> dict:
         with get_db_session() as db:
@@ -231,14 +246,63 @@ class HatchCourseService:
                     progress["generate_curriculum"] = True
                     config.setup_checklist_progress = progress
 
+            # Auto-enroll users who need Hatch training
+            users_needing_hatch = (
+                db.query(Profile)
+                .filter(
+                    Profile.organization_id == course.organization_id,
+                    Profile.hatch_required == True,
+                )
+                .all()
+            )
+
+            enrolled_count = 0
+            for user in users_needing_hatch:
+                existing = (
+                    db.query(HatchEnrollment)
+                    .filter(
+                        HatchEnrollment.user_id == user.id,
+                        HatchEnrollment.course_id == course.id,
+                    )
+                    .first()
+                )
+                if not existing:
+                    enrollment = HatchEnrollment(
+                        user_id=user.id,
+                        organization_id=course.organization_id,
+                        course_id=course.id,
+                        course_version=str(course.version),
+                        status="enrolled",
+                    )
+                    db.add(enrollment)
+                    enrolled_count += 1
+
+            # Audit log (note: we don't have the user in the service, use course.created_by)
+            self._log_audit(
+                db,
+                actor_id=course.created_by,
+                action="course_published",
+                target_id=course.id,
+                details={
+                    "title": course.title,
+                    "version": course.version,
+                    "enrolled_users": enrolled_count,
+                },
+            )
+
             db.flush()
+
+            logger.info(
+                f"Course {course.id} published. Auto-enrolled {enrolled_count} users."
+            )
 
             return {
                 "course_id": str(course.id),
                 "version": course.version,
                 "published_at": course.published_at.isoformat(),
                 "curriculum_generated": True,
-                "message": "Course published successfully. New hires will see this curriculum.",
+                "enrolled_users": enrolled_count,
+                "message": f"Course published successfully. {enrolled_count} user(s) enrolled.",
             }
 
     # ------------------------------------------------------------------
@@ -479,41 +543,96 @@ class HatchCourseService:
     def create_modules_from_scaffolding(
         self, course_id: UUID, organization_id: UUID, scaffolding: dict
     ) -> dict:
-        """Create module records from AI-generated scaffolding."""
+        """Create module records from AI-generated scaffolding.
+
+        This method is idempotent: it deletes any existing modules before creating
+        new ones. Wrapped in try/except to ensure transactional behavior.
+        """
         with get_db_session() as db:
-            course = (
-                db.query(HatchCourse)
-                .options(
-                    joinedload(HatchCourse.modules).joinedload(
-                        HatchModule.content_blocks
+            try:
+                course = (
+                    db.query(HatchCourse)
+                    .options(
+                        joinedload(HatchCourse.modules).joinedload(
+                            HatchModule.content_blocks
+                        )
                     )
+                    .filter(HatchCourse.id == course_id)
+                    .first()
                 )
-                .filter(HatchCourse.id == course_id)
-                .first()
+                if not course:
+                    raise ValueError("Course not found")
+                if course.organization_id != organization_id:
+                    raise PermissionError("Course does not belong to this organization")
+
+                # Delete existing modules (idempotent - allows re-running scaffolding)
+                for existing_module in list(course.modules):
+                    db.delete(existing_module)
+                db.flush()
+
+                course.title = scaffolding["title"]
+                course.description = scaffolding.get("description", "")
+
+                for idx, mod_data in enumerate(scaffolding.get("modules", [])):
+                    module = HatchModule(
+                        course_id=course.id,
+                        title=mod_data["title"],
+                        description=mod_data.get("description", ""),
+                        order_index=idx + 1,
+                        is_required=True,
+                        has_milestone_call=mod_data.get("has_milestone_call", False),
+                        has_assessment_quiz=mod_data.get("has_assessment_quiz", False),
+                        status="draft",
+                    )
+                    db.add(module)
+
+                # Audit log
+                self._log_audit(
+                    db,
+                    actor_id=course.created_by,
+                    action="scaffolding_approved",
+                    target_id=course.id,
+                    details={
+                        "title": scaffolding["title"],
+                        "module_count": len(scaffolding.get("modules", [])),
+                    },
+                )
+
+                db.flush()
+                return self._serialize_course(course)
+
+            except (ValueError, PermissionError):
+                # Re-raise expected exceptions
+                raise
+            except Exception as e:
+                logger.error(f"Failed to create modules from scaffolding: {e}")
+                db.rollback()
+                raise ValueError(f"Failed to create course structure: {str(e)}")
+
+    # ------------------------------------------------------------------
+    # Audit logging helper
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _log_audit(
+        db,
+        actor_id: UUID,
+        action: str,
+        target_id: UUID = None,
+        details: dict = None,
+    ) -> None:
+        """Log an action to the audit_logs table."""
+        try:
+            log = AuditLog(
+                actor_id=actor_id,
+                action=action,
+                target_id=target_id,
+                details=details or {},
             )
-            if not course:
-                raise ValueError("Course not found")
-            if course.organization_id != organization_id:
-                raise PermissionError("Course does not belong to this organization")
-
-            course.title = scaffolding["title"]
-            course.description = scaffolding.get("description", "")
-
-            for idx, mod_data in enumerate(scaffolding.get("modules", [])):
-                module = HatchModule(
-                    course_id=course.id,
-                    title=mod_data["title"],
-                    description=mod_data.get("description", ""),
-                    order_index=idx + 1,
-                    is_required=True,
-                    has_milestone_call=mod_data.get("has_milestone_call", False),
-                    has_assessment_quiz=mod_data.get("has_assessment_quiz", False),
-                    status="draft",
-                )
-                db.add(module)
-
-            db.flush()
-            return self._serialize_course(course)
+            db.add(log)
+        except Exception as e:
+            # Don't fail the main operation if audit logging fails
+            logger.warning(f"Failed to create audit log: {e}")
 
     # ------------------------------------------------------------------
     # Serialization helpers

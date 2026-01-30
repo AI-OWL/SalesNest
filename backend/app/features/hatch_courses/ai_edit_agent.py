@@ -4,7 +4,7 @@ Edit Agent - AI-assisted course editing using tool calls.
 Receives plain English instructions and applies structured changes
 to the course using function-call-like tool definitions.
 
-Uses GPT-4o for understanding complex edit requests.
+Uses GPT-5-mini with reasoning_effort: "minimal" for understanding edit requests.
 Has full conversation history from the creation phase for context.
 Follows stateless pattern with get_db_session() per method.
 """
@@ -234,13 +234,14 @@ After making changes, provide a brief summary of what you changed."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": instruction},
                         ],
                         "tools": EDIT_TOOLS,
                         "tool_choice": "auto",
+                        "reasoning_effort": "minimal",
                         "temperature": 0.3,
                     },
                 )

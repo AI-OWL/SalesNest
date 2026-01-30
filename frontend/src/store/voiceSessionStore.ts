@@ -101,15 +101,19 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
+      // Store ws reference immediately to handle React Strict Mode double-renders
+      // This prevents race conditions where multiple WS instances compete
+      set({ ws });
+
       // Store reference to heartbeat interval
       let heartbeatInterval: NodeJS.Timeout | null = null;
 
       ws.onopen = () => {
         console.log('WebSocket connected, sending authentication...');
 
-        // Check if we're still trying to connect (not disconnected in the meantime)
-        if (!get().isConnecting) {
-          console.warn('Connection was cancelled, closing WebSocket');
+        // Check if THIS ws is still the current one (handles Strict Mode double-effects)
+        if (get().ws !== ws) {
+          console.warn('Connection was superseded by a newer one, closing');
           ws.close();
           return;
         }
@@ -123,7 +127,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         set({
           isConnected: true,
           isConnecting: false,
-          ws,
         });
 
         // Start heartbeat
@@ -213,6 +216,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       ws.onclose = (event) => {
         console.log('WebSocket closed:', event.code, event.reason);
 
+        // Clear heartbeat on close
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          heartbeatInterval = null;
+        }
+
         // Only update state if this is still the active websocket
         if (get().ws === ws) {
           set({
@@ -222,11 +231,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
             isAIThinking: false,
             isAISpeaking: false,
           });
-        }
-
-        // Clear heartbeat on close
-        if (heartbeatInterval) {
-          clearInterval(heartbeatInterval);
         }
       };
     } catch (err) {

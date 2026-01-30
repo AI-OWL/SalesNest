@@ -123,6 +123,7 @@ class CallStartResponse(BaseModel):
     call_attempt_id: UUID
     training_session_id: Optional[UUID] = None
     ws_url: Optional[str] = None
+    persona_name: Optional[str] = None
     objectives: list[str] = []
 
 
@@ -180,3 +181,11 @@ class GraduateResponse(BaseModel):
 class BlockCompleteResponse(BaseModel):
     block_id: UUID
     is_completed: bool = True
+
+
+# --- Dev Reset ---
+
+
+class DevResetResponse(BaseModel):
+    success: bool
+    message: str

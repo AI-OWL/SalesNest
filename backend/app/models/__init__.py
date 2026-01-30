@@ -4,6 +4,8 @@ Database Models - SQLAlchemy models mapping to Supabase tables
 
 from app.database import Base
 
+from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
+from .audit_logs import AuditLog
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
@@ -30,6 +32,7 @@ from .team_invitations import TeamInvitation
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .profiles import Profile
+from .rbac_role_permissions import RbacRolePermission
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
 from .session_scores import SessionScore
@@ -38,7 +41,11 @@ from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
 from .training_sessions import TrainingSession
 
 __all__ = [
+    "AuditLog",
     "Base",
+    "BlockEngagement",
+    "LearningEvent",
+    "LearningSession",
     "Organization",
     "OrganizationOnboarding",
     "Profile",
@@ -71,8 +78,10 @@ __all__ = [
     "HatchCallAttempt",
     "HatchPlacementConfig",
     "HatchPlacementAttempt",
+    "QuizAnswerAnalysis",
     "TeamInvitation",
     "TeamInviteLink",
+    "RbacRolePermission",
     "RepPersonalSetup",
     "Subscription",
 ]

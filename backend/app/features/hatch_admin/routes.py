@@ -6,14 +6,16 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.features.auth.dependencies import get_current_user
+from app.features.auth import AuthContext, require_admin
 
 from .ai_insights import HatchInsightsGenerator
 from .schemas import (
     ChecklistResponse,
     CompanyDnaCreate,
     CompanyDnaResponse,
+    CoursePreviewResponse,
     DashboardResponse,
+    EnhancedDashboardResponse,
     GenerateInsightsResponse,
     HatchConfigResponse,
     HatchConfigUpdate,
@@ -25,83 +27,55 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _get_org_id(user) -> str:
-    """Extract org_id from authenticated user. Raises if not owner/admin."""
-    service = HatchAdminService()
-    profile = service.require_owner_or_admin(str(user.id))
-    return profile.organization_id
-
-
 # --- Company DNA ---
 
 
 @router.post("/company-dna", response_model=CompanyDnaResponse)
 async def upsert_company_dna(
     payload: CompanyDnaCreate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Create or update Company DNA for the organization."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        dna = service.upsert_company_dna(org_id, payload.model_dump(exclude_none=True))
-        service.compute_checklist_progress(org_id)
-        return dna
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
+    service.compute_checklist_progress(auth.org_id)
+    return dna
 
 
 @router.get("/company-dna", response_model=CompanyDnaResponse)
 async def get_company_dna(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get Company DNA for the organization."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        dna = service.get_company_dna(org_id)
-        if not dna:
-            raise HTTPException(status_code=404, detail="Company DNA not found")
-        return dna
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    dna = service.get_company_dna(auth.org_id)
+    if not dna:
+        raise HTTPException(status_code=404, detail="Company DNA not found")
+    return dna
 
 
 @router.post(
     "/company-dna/generate-insights", response_model=GenerateInsightsResponse
 )
 async def generate_insights(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Generate AI objections and insights from Company DNA."""
+    service = HatchAdminService()
+
+    dna_data = service.get_dna_data_for_ai(auth.org_id)
+    if not dna_data:
+        raise HTTPException(status_code=400, detail="Create Company DNA first")
+
     try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-
-        dna_data = service.get_dna_data_for_ai(org_id)
-        if not dna_data:
-            raise HTTPException(
-                status_code=400, detail="Create Company DNA first"
-            )
-
         generator = HatchInsightsGenerator()
         objections, insights = await generator.generate_insights(dna_data)
-
-        service.update_dna_ai_fields(org_id, objections, insights)
+        service.update_dna_ai_fields(auth.org_id, objections, insights)
 
         return GenerateInsightsResponse(
             ai_generated_objections=objections,
             ai_insights=insights,
         )
-
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"AI insights generation failed: {e}")
         raise HTTPException(
@@ -115,35 +89,23 @@ async def generate_insights(
 @router.post("/config", response_model=HatchConfigResponse)
 async def update_hatch_config(
     payload: HatchConfigUpdate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Create or update Hatch configuration. Send only the fields you want to update."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        config = service.update_config(org_id, payload.model_dump(exclude_none=True))
-        service.compute_checklist_progress(org_id)
-        return config
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    config = service.update_config(auth.org_id, payload.model_dump(exclude_none=True))
+    service.compute_checklist_progress(auth.org_id)
+    return config
 
 
 @router.get("/config", response_model=HatchConfigResponse)
 async def get_hatch_config(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get Hatch configuration for the organization."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        config = service.get_or_create_config(org_id)
-        return config
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    config = service.get_or_create_config(auth.org_id)
+    return config
 
 
 # --- Checklist ---
@@ -151,17 +113,11 @@ async def get_hatch_config(
 
 @router.get("/checklist", response_model=ChecklistResponse)
 async def get_checklist(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get setup checklist progress."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        return service.get_checklist(org_id)
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    return service.get_checklist(auth.org_id)
 
 
 # --- Curriculum Generation (Stub for Plan 4) ---
@@ -169,30 +125,23 @@ async def get_checklist(
 
 @router.post("/generate-curriculum")
 async def generate_curriculum(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Trigger AI curriculum generation. Stub for Plan 4."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
+    service = HatchAdminService()
 
-        error = service.check_curriculum_prerequisites(org_id)
-        if error:
-            raise HTTPException(status_code=400, detail=error)
+    error = service.check_curriculum_prerequisites(auth.org_id)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
 
-        service.mark_curriculum_generated(org_id)
-        service.compute_checklist_progress(org_id)
+    service.mark_curriculum_generated(auth.org_id)
+    service.compute_checklist_progress(auth.org_id)
 
-        return {
-            "success": True,
-            "message": "Curriculum generation triggered. Plan 4 will provide full implementation.",
-            "curriculum_generated": True,
-        }
-
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return {
+        "success": True,
+        "message": "Curriculum generation triggered. Plan 4 will provide full implementation.",
+        "curriculum_generated": True,
+    }
 
 
 # --- Dashboard ---
@@ -200,14 +149,71 @@ async def generate_curriculum(
 
 @router.get("/dashboard", response_model=DashboardResponse)
 async def get_dashboard(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get aggregated dashboard data: checklist status, org info, invited count."""
-    try:
-        org_id = _get_org_id(user)
-        service = HatchAdminService()
-        return service.get_dashboard(org_id)
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchAdminService()
+    return service.get_dashboard(auth.org_id)
+
+
+@router.get("/dashboard/enhanced", response_model=EnhancedDashboardResponse)
+async def get_enhanced_dashboard(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Get enhanced dashboard data with team stats and course summary."""
+    service = HatchAdminService()
+    return service.get_enhanced_dashboard(auth.org_id)
+
+
+# --- Course Preview ---
+
+
+@router.get("/course-preview", response_model=CoursePreviewResponse)
+async def get_course_preview(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Get active course with all modules and content for admin preview."""
+    service = HatchAdminService()
+    preview = service.get_course_preview(auth.org_id)
+    if not preview:
+        raise HTTPException(status_code=404, detail="No active course found")
+    return preview
+
+
+# --- Dev Tools ---
+
+
+@router.post("/dev/reset-full")
+async def dev_reset_full(
+    include_company_dna: bool = False,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """DEV ONLY: Reset all Hatch admin setup to test the full flow again."""
+    service = HatchAdminService()
+    result = service.dev_reset_full(auth.org_id, include_company_dna)
+    service.compute_checklist_progress(auth.org_id)
+    return result
+
+
+@router.post("/dev/reset-curriculum")
+async def dev_reset_curriculum(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """DEV ONLY: Archive course and reset curriculum step to create a new course."""
+    service = HatchAdminService()
+    result = service.dev_reset_curriculum(auth.org_id)
+    service.compute_checklist_progress(auth.org_id)
+    return result
+
+
+@router.post("/dev/self-enroll")
+async def dev_self_enroll(
+    course_id: str = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """DEV ONLY: Enroll current admin user in a course to test learning experience."""
+    service = HatchAdminService()
+    result = service.dev_self_enroll(auth.user_id, auth.org_id, course_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="No active course found")
+    return result

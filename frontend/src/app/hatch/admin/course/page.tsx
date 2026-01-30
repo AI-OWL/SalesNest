@@ -3,21 +3,27 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, Sparkles, Send, BookOpen, Loader2 } from 'lucide-react';
+import { Plus, Sparkles, Send, BookOpen, Loader2, Eye, Play } from 'lucide-react';
+import { api } from '@/lib/api/authFetch';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { useHatchLearningStore } from '@/store/hatchLearningStore';
 import { ModuleList } from '@/features/hatch-course/components/ModuleList';
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
+import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
 
 export default function CourseOverviewPage() {
   const router = useRouter();
   const {
     course,
+    courses,
     loading,
     saving,
     generatingContent,
     publishing,
     error,
+    fetchCourse,
+    fetchAllCourses,
     fetchDraftCourse,
     fetchActiveCourse,
     addModule,
@@ -29,14 +35,17 @@ export default function CourseOverviewPage() {
   } = useHatchCourseStore();
 
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
 
   useEffect(() => {
+    // Fetch all courses for selector
+    fetchAllCourses();
     // Try draft first, fall back to active
     fetchDraftCourse().then(() => {
       const { course: c } = useHatchCourseStore.getState();
       if (!c) fetchActiveCourse();
     });
-  }, [fetchDraftCourse, fetchActiveCourse]);
+  }, [fetchAllCourses, fetchDraftCourse, fetchActiveCourse]);
 
   const handleAddModule = async () => {
     if (!course) return;
@@ -66,6 +75,25 @@ export default function CourseOverviewPage() {
     const success = await publishCourse(course.id);
     if (success) {
       setShowPublishModal(false);
+    }
+  };
+
+  const handleTryAsLearner = async () => {
+    if (!course) return;
+    setEnrolling(true);
+    try {
+      const result = await api.post<{ success: boolean; message: string }>(
+        `/api/hatch/admin/dev/self-enroll?course_id=${course.id}`
+      );
+      if (result.data?.success) {
+        // Reset the learning store so it fetches fresh enrollment data
+        useHatchLearningStore.getState().reset();
+        router.push('/hatch/learn');
+      }
+    } catch {
+      // Ignore errors, just don't redirect
+    } finally {
+      setEnrolling(false);
     }
   };
 
@@ -119,6 +147,15 @@ export default function CourseOverviewPage() {
       {/* Course Header */}
       <div className="flex items-start justify-between">
         <div>
+          {courses.length > 1 && (
+            <div className="mb-3">
+              <CourseSelector
+                courses={courses}
+                selectedId={course?.id || null}
+                onSelect={(id) => fetchCourse(id)}
+              />
+            </div>
+          )}
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl font-bold">{course.title}</h1>
             <span
@@ -152,6 +189,28 @@ export default function CourseOverviewPage() {
                 <Sparkles className="h-4 w-4 mr-2" />
               )}
               Generate Content
+            </Button>
+          )}
+          {course.modules.length > 0 && (
+            <Link href={`/hatch/admin/preview/${course.modules.sort((a, b) => a.order_index - b.order_index)[0].id}`}>
+              <Button variant="outline">
+                <Eye className="h-4 w-4 mr-2" />
+                Preview Course
+              </Button>
+            </Link>
+          )}
+          {course.status === 'published' && (
+            <Button
+              variant="outline"
+              onClick={handleTryAsLearner}
+              disabled={enrolling}
+            >
+              {enrolling ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4 mr-2" />
+              )}
+              Try as Learner
             </Button>
           )}
           <Link href={`/hatch/admin/course/edit`}>

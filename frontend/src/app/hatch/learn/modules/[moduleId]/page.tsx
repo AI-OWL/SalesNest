@@ -27,6 +27,8 @@ export default function ModuleLearningPage() {
     submitAssessmentQuiz,
     startMilestoneCall,
     completeMilestoneCall,
+    startInlineCall,
+    completeInlineCall,
     completeModule,
   } = useHatchLearningStore();
 
@@ -58,22 +60,23 @@ export default function ModuleLearningPage() {
   );
 
   const handleCallStart = useCallback(
-    async (_blockId: string) => {
-      // Inline call start is handled by the component via store
+    async (blockId: string) => {
+      return await startInlineCall(moduleId, blockId);
     },
-    []
+    [moduleId, startInlineCall]
   );
 
   const handleCallComplete = useCallback(
-    async (_blockId: string) => {
+    async (blockId: string, data: { score?: number; objectives_met?: Record<string, unknown>; duration_seconds?: number }) => {
+      await completeInlineCall(moduleId, blockId, data);
       // Refresh module to get updated progress
       fetchModule(moduleId);
     },
-    [moduleId, fetchModule]
+    [moduleId, completeInlineCall, fetchModule]
   );
 
   const handleMilestoneCallStart = useCallback(async () => {
-    await startMilestoneCall(moduleId);
+    return await startMilestoneCall(moduleId);
   }, [moduleId, startMilestoneCall]);
 
   const handleMilestoneCallComplete = useCallback(

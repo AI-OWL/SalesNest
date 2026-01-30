@@ -106,6 +106,61 @@ export interface DashboardData {
   setup_completed: boolean;
 }
 
+export interface TeamStats {
+  total_enrolled: number;
+  in_progress: number;
+  completed: number;
+  graduated: number;
+  avg_progress_percent: number;
+}
+
+export interface CourseSummary {
+  id: string | null;
+  title: string | null;
+  status: string | null;
+  module_count: number;
+  has_content: boolean;
+}
+
+export interface EnhancedDashboardData extends DashboardData {
+  team_stats: TeamStats;
+  course_summary: CourseSummary;
+}
+
+export interface ContentBlockPreview {
+  id: string;
+  block_type: 'reading' | 'inline_quiz' | 'inline_call';
+  order_index: number;
+  title: string | null;
+  content: Record<string, unknown> | null;
+}
+
+export interface ModulePreview {
+  id: string;
+  title: string;
+  description: string | null;
+  order_index: number;
+  is_required: boolean;
+  has_milestone_call: boolean;
+  has_assessment_quiz: boolean;
+  milestone_call_config: Record<string, unknown> | null;
+  assessment_quiz_config: Record<string, unknown> | null;
+  content_blocks: ContentBlockPreview[];
+}
+
+export interface CoursePreview {
+  id: string;
+  title: string;
+  description: string | null;
+  status: string;
+  version: string;
+  is_active: boolean;
+  module_count: number;
+  modules: ModulePreview[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface GenerateInsightsResult {
   ai_generated_objections: Array<{
     objection: string;
@@ -152,4 +207,26 @@ export async function triggerCurriculumGeneration() {
 
 export async function getDashboard() {
   return api.get<DashboardData>('/api/hatch/admin/dashboard');
+}
+
+export async function getEnhancedDashboard() {
+  return api.get<EnhancedDashboardData>('/api/hatch/admin/dashboard/enhanced');
+}
+
+export async function getCoursePreview() {
+  return api.get<CoursePreview>('/api/hatch/admin/course-preview');
+}
+
+// --- Dev Tools ---
+
+export async function devResetFull(includeCompanyDna: boolean = false) {
+  return api.post<{ success: boolean; message: string }>(
+    `/api/hatch/admin/dev/reset-full?include_company_dna=${includeCompanyDna}`
+  );
+}
+
+export async function devResetCurriculum() {
+  return api.post<{ success: boolean; message: string }>(
+    '/api/hatch/admin/dev/reset-curriculum'
+  );
 }

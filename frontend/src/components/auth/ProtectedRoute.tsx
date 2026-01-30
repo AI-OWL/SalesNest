@@ -73,7 +73,8 @@ export function ProtectedRoute({
       profile &&
       hasCheckedOnboarding &&
       profile.onboarding_completed &&
-      profile.hatch_required
+      profile.hatch_required &&
+      !["owner", "admin"].includes(profile.role)
     ) {
       const pathname = window.location.pathname;
       if (!pathname.startsWith("/hatch/learn")) {

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.features.auth.dependencies import get_current_user
+from app.features.auth import AuthContext, require_admin
 
 from .schemas import (
     AiEditRequest,
@@ -38,13 +38,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _get_org_id(user):
-    """Extract org_id and user_id from authenticated user. Raises if not owner/admin."""
-    service = HatchCourseService()
-    profile = service.require_owner_or_admin(str(user.id))
-    return profile.organization_id, UUID(str(user.id))
-
-
 # ============================================================
 # Course endpoints
 # ============================================================
@@ -53,116 +46,90 @@ def _get_org_id(user):
 @router.post("/create", response_model=CourseResponse)
 async def create_course(
     payload: CourseCreate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Create a new draft course and initialize the creation conversation."""
-    try:
-        org_id, user_id = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.create_course(
-            organization_id=org_id,
-            created_by=user_id,
-            title=payload.title or "Untitled Course",
-            description=payload.description,
-        )
-        return course
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    course = service.create_course(
+        organization_id=auth.org_id,
+        created_by=auth.user_id,
+        title=payload.title or "Untitled Course",
+        description=payload.description,
+    )
+    return course
 
 
 # IMPORTANT: /active must be defined BEFORE /{course_id} to avoid path conflicts
 @router.get("/active", response_model=CourseResponse)
 async def get_active_course(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get the active published course for the organization."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_active_course(org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="No active course found")
-        return course
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    course = service.get_active_course(auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="No active course found")
+    return course
 
 
 @router.get("/draft", response_model=CourseResponse)
 async def get_draft_course(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get the latest draft course for the organization."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_draft_course(org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="No draft course found")
-        return course
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    course = service.get_draft_course(auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="No draft course found")
+    return course
+
+
+@router.get("/list")
+async def list_courses(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """List all courses for the organization."""
+    service = HatchCourseService()
+    courses = service.list_courses_for_org(auth.org_id)
+    return courses
 
 
 @router.get("/{course_id}", response_model=CourseResponse)
 async def get_course(
     course_id: str,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get full course with modules and content blocks."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
-        return course
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course
 
 
 @router.put("/{course_id}", response_model=CourseResponse)
 async def update_course(
     course_id: str,
     payload: CourseUpdate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Update course metadata (title, description)."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.update_course(
-            UUID(course_id), org_id, payload.model_dump(exclude_none=True)
-        )
-        return course
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    course = service.update_course(
+        UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
+    )
+    return course
 
 
 @router.post("/{course_id}/publish", response_model=PublishResponse)
 async def publish_course(
     course_id: str,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Publish the course. Archives any previously published version."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        result = service.publish_course(UUID(course_id), org_id)
-        return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    result = service.publish_course(UUID(course_id), auth.org_id)
+    return result
 
 
 # ============================================================
@@ -174,26 +141,20 @@ async def publish_course(
 async def wizard_next(
     course_id: str,
     payload: WizardAnswerRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Submit answer to current wizard question, get next question or scaffolding."""
-    try:
-        org_id, _ = _get_org_id(user)
-        # Verify course belongs to org
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
+    try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
-        agent = CourseScaffoldingAgent(UUID(course_id), org_id)
+        agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
         result = await agent.process_answer(payload.answer)
         return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Wizard next failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
@@ -202,25 +163,20 @@ async def wizard_next(
 @router.post("/{course_id}/wizard/generate-scaffolding", response_model=ScaffoldingResponse)
 async def generate_scaffolding(
     course_id: str,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Force generate scaffolding from the current wizard conversation."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
+    try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
-        agent = CourseScaffoldingAgent(UUID(course_id), org_id)
+        agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
         result = await agent.generate_scaffolding()
         return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Generate scaffolding failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
@@ -230,40 +186,34 @@ async def generate_scaffolding(
 async def approve_scaffolding(
     course_id: str,
     payload: ApproveScaffoldingRequest = None,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Approve scaffolding and create module records from it."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
-        from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
+    from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
-        agent = CourseScaffoldingAgent(UUID(course_id), org_id)
-        scaffolding = agent.get_latest_scaffolding()
-        if not scaffolding:
-            raise HTTPException(
-                status_code=400,
-                detail="No scaffolding found. Complete the wizard first.",
-            )
-
-        # Apply optional overrides
-        if payload and payload.title:
-            scaffolding["title"] = payload.title
-        if payload and payload.description:
-            scaffolding["description"] = payload.description
-
-        result = service.create_modules_from_scaffolding(
-            UUID(course_id), org_id, scaffolding
+    agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
+    scaffolding = agent.get_latest_scaffolding()
+    if not scaffolding:
+        raise HTTPException(
+            status_code=400,
+            detail="No scaffolding found. Complete the wizard first.",
         )
-        return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+
+    # Apply optional overrides
+    if payload and payload.title:
+        scaffolding["title"] = payload.title
+    if payload and payload.description:
+        scaffolding["description"] = payload.description
+
+    result = service.create_modules_from_scaffolding(
+        UUID(course_id), auth.org_id, scaffolding
+    )
+    return result
 
 
 # ============================================================
@@ -275,19 +225,18 @@ async def approve_scaffolding(
 async def generate_content(
     course_id: str,
     payload: GenerateContentRequest = None,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Generate AI content for modules (all or specific module)."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
+    try:
         from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
-        generator = ContentGenerator(UUID(course_id), org_id)
+        generator = ContentGenerator(UUID(course_id), auth.org_id)
 
         module_id = None
         if payload and payload.module_id:
@@ -295,10 +244,6 @@ async def generate_content(
 
         result = await generator.generate_content(module_id=module_id)
         return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Content generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
@@ -313,20 +258,14 @@ async def generate_content(
 async def add_module(
     course_id: str,
     payload: ModuleCreate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Add a new module to the course."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        module = service.add_module(
-            UUID(course_id), org_id, payload.model_dump(exclude_none=True)
-        )
-        return module
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    module = service.add_module(
+        UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
+    )
+    return module
 
 
 @router.put("/{course_id}/modules/{module_id}", response_model=ModuleResponse)
@@ -334,63 +273,45 @@ async def update_module(
     course_id: str,
     module_id: str,
     payload: ModuleUpdate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Update a module's metadata and config."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        module = service.update_module(
-            UUID(course_id),
-            UUID(module_id),
-            org_id,
-            payload.model_dump(exclude_none=True),
-        )
-        return module
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    module = service.update_module(
+        UUID(course_id),
+        UUID(module_id),
+        auth.org_id,
+        payload.model_dump(exclude_none=True),
+    )
+    return module
 
 
 @router.delete("/{course_id}/modules/{module_id}")
 async def delete_module(
     course_id: str,
     module_id: str,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Delete a module from the course."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        service.delete_module(UUID(course_id), UUID(module_id), org_id)
-        return {"message": "Module deleted successfully"}
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    service.delete_module(UUID(course_id), UUID(module_id), auth.org_id)
+    return {"message": "Module deleted successfully"}
 
 
 @router.put("/{course_id}/modules/reorder")
 async def reorder_modules(
     course_id: str,
     payload: ModuleReorderRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Reorder modules within a course."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        count = service.reorder_modules(
-            UUID(course_id),
-            org_id,
-            [item.model_dump() for item in payload.modules],
-        )
-        return {"message": "Modules reordered", "count": count}
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    count = service.reorder_modules(
+        UUID(course_id),
+        auth.org_id,
+        [item.model_dump() for item in payload.modules],
+    )
+    return {"message": "Modules reordered", "count": count}
 
 
 # ============================================================
@@ -402,20 +323,14 @@ async def reorder_modules(
 async def add_content_block(
     module_id: str,
     payload: ContentBlockCreate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Add a content block to a module."""
-    try:
-        _get_org_id(user)  # Auth check
-        service = HatchCourseService()
-        block = service.add_content_block(
-            UUID(module_id), payload.model_dump(exclude_none=True)
-        )
-        return block
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    block = service.add_content_block(
+        UUID(module_id), payload.model_dump(exclude_none=True)
+    )
+    return block
 
 
 @router.put("/modules/{module_id}/blocks/{block_id}", response_model=ContentBlockResponse)
@@ -423,61 +338,43 @@ async def update_content_block(
     module_id: str,
     block_id: str,
     payload: ContentBlockUpdate,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Update a content block."""
-    try:
-        _get_org_id(user)
-        service = HatchCourseService()
-        block = service.update_content_block(
-            UUID(module_id),
-            UUID(block_id),
-            payload.model_dump(exclude_none=True),
-        )
-        return block
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    block = service.update_content_block(
+        UUID(module_id),
+        UUID(block_id),
+        payload.model_dump(exclude_none=True),
+    )
+    return block
 
 
 @router.delete("/modules/{module_id}/blocks/{block_id}")
 async def delete_content_block(
     module_id: str,
     block_id: str,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Delete a content block."""
-    try:
-        _get_org_id(user)
-        service = HatchCourseService()
-        service.delete_content_block(UUID(module_id), UUID(block_id))
-        return {"message": "Block deleted successfully"}
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    service.delete_content_block(UUID(module_id), UUID(block_id))
+    return {"message": "Block deleted successfully"}
 
 
 @router.put("/modules/{module_id}/blocks/reorder")
 async def reorder_blocks(
     module_id: str,
     payload: BlockReorderRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Reorder content blocks within a module."""
-    try:
-        _get_org_id(user)
-        service = HatchCourseService()
-        count = service.reorder_blocks(
-            UUID(module_id),
-            [item.model_dump() for item in payload.blocks],
-        )
-        return {"message": "Blocks reordered", "count": count}
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    service = HatchCourseService()
+    count = service.reorder_blocks(
+        UUID(module_id),
+        [item.model_dump() for item in payload.blocks],
+    )
+    return {"message": "Blocks reordered", "count": count}
 
 
 # ============================================================
@@ -489,25 +386,20 @@ async def reorder_blocks(
 async def edit_with_ai(
     course_id: str,
     payload: AiEditRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Send a plain English edit instruction. AI applies changes to the course."""
-    try:
-        org_id, _ = _get_org_id(user)
-        service = HatchCourseService()
-        course = service.get_course_for_org(UUID(course_id), org_id)
-        if not course:
-            raise HTTPException(status_code=404, detail="Course not found")
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
 
+    try:
         from app.features.hatch_courses.ai_edit_agent import EditAgent
 
-        agent = EditAgent(UUID(course_id), org_id)
+        agent = EditAgent(UUID(course_id), auth.org_id)
         result = await agent.process_instruction(payload.instruction)
         return result
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"AI edit failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI editing failed: {str(e)}")

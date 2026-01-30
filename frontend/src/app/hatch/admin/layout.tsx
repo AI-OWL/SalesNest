@@ -1,44 +1,106 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { LayoutDashboard, Users, BookOpen, Settings } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { HatchChecklistSidebar } from '@/features/hatch-admin/components/HatchChecklistSidebar';
-import { useAuthStore } from '@/store/authStore';
+import { cn } from '@/lib/utils';
 
 interface HatchAdminLayoutProps {
   children: ReactNode;
 }
 
-export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
-  const router = useRouter();
-  const { profile } = useAuthStore();
+const navItems = [
+  {
+    label: 'Dashboard',
+    href: '/hatch/admin',
+    icon: LayoutDashboard,
+    exact: true,
+  },
+  {
+    label: 'Team',
+    href: '/hatch/admin/team',
+    icon: Users,
+    exact: false,
+  },
+  {
+    label: 'Course',
+    href: '/hatch/admin/course',
+    icon: BookOpen,
+    exact: false,
+  },
+  {
+    label: 'Settings',
+    href: '/hatch/admin/settings',
+    icon: Settings,
+    exact: false,
+  },
+];
 
-  // Role guard: only owner/admin can access
-  useEffect(() => {
-    if (profile && profile.role && !['owner', 'admin'].includes(profile.role)) {
-      router.replace('/');
-    }
-  }, [profile, router]);
+export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
+  const pathname = usePathname();
+
+  // Check if we're on a preview page (special case)
+  const isPreviewPage = pathname.includes('/preview/');
 
   return (
     <ProtectedRoute>
-      <AppShell>
+      <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
+        <AppShell>
         <div className="min-h-screen bg-gradient-surface">
-          <div className="flex">
-            {/* Persistent Checklist Sidebar */}
-            <aside className="w-80 min-h-screen border-r border-border bg-card/50 p-6 sticky top-0">
-              <HatchChecklistSidebar />
-            </aside>
+          {/* Top Navigation Bar */}
+          <div className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
+            <div className="max-w-6xl mx-auto px-6">
+              <div className="flex items-center justify-between h-14">
+                {/* Title */}
+                <div className="flex items-center gap-6">
+                  <h1 className="text-lg font-bold text-foreground">Hatch Admin</h1>
 
-            {/* Main Content Area */}
-            <main className="flex-1 p-8 max-w-4xl">
-              {children}
-            </main>
+                  {/* Nav tabs */}
+                  <nav className="flex items-center gap-1">
+                    {navItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = item.exact
+                        ? pathname === item.href
+                        : pathname.startsWith(item.href);
+
+                      // For dashboard, also consider preview pages as active
+                      const isDashboardActive =
+                        item.href === '/hatch/admin' &&
+                        (pathname === '/hatch/admin' || isPreviewPage);
+
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={cn(
+                            'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                            isDashboardActive || (isActive && !isPreviewPage)
+                              ? 'bg-primary/10 text-primary'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                </div>
+              </div>
+            </div>
           </div>
+
+          {/* Main Content Area */}
+          <main className="max-w-6xl mx-auto px-6 py-8">
+            {children}
+          </main>
         </div>
-      </AppShell>
+        </AppShell>
+      </RoleProtectedRoute>
     </ProtectedRoute>
   );
 }

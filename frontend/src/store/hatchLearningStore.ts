@@ -59,6 +59,7 @@ interface HatchLearningState {
   fetchProgress: () => Promise<void>;
   graduate: () => Promise<GraduateResult | null>;
   clearError: () => void;
+  reset: () => void;
 }
 
 export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
@@ -357,4 +358,16 @@ export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () =>
+    set({
+      enrollment: null,
+      currentModule: null,
+      progress: null,
+      loading: false,
+      moduleLoading: false,
+      submitting: false,
+      error: null,
+      initialized: false,
+    }),
 }));

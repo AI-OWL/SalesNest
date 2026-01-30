@@ -2,8 +2,9 @@
 Course Scaffolding Agent - Guided wizard that asks structured questions
 and generates course scaffolding from Company DNA + admin answers.
 
-Uses GPT-4o for the conversational wizard (needs contextual question generation).
-Uses GPT-4o-mini for the final scaffolding generation (structured JSON output).
+Uses GPT-5-mini with reasoning_effort: "minimal" for both:
+- The conversational wizard (contextual question generation)
+- The final scaffolding generation (structured JSON output)
 """
 
 import json
@@ -172,6 +173,18 @@ Otherwise, respond with EXACTLY:
 For select/multiselect questions use:
 {{"ready": false, "question": "Your question", "input_type": "select" or "multiselect", "options": ["Option A", "Option B", ...]}}
 
+IMPORTANT QUESTION FORMATTING RULES:
+1. DO NOT list the options in the question text itself - they will be displayed separately as buttons
+2. Use "multiselect" (not "select") when multiple answers make sense, such as:
+   - "Which objections..." (reps can struggle with multiple)
+   - "Which challenges..." (there can be multiple challenges)
+   - "What skills..." (multiple skills may need focus)
+3. Use "select" only for true single-choice questions like preferences or priorities
+4. Keep questions concise and conversational
+
+BAD example: "Which objections do new hires struggle with (select one) - 'Price', 'Competition', 'Timing'?"
+GOOD example: "Which objections do new hires struggle with most?"
+
 Return ONLY valid JSON. No extra text."""
 
         # Build message history for the API call
@@ -191,10 +204,10 @@ Return ONLY valid JSON. No extra text."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": api_messages,
                         "response_format": {"type": "json_object"},
-                        "temperature": 0.7,
+                        "reasoning_effort": "minimal",
                     },
                 )
                 response.raise_for_status()
@@ -292,13 +305,13 @@ Generate the course scaffolding now."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "temperature": 0.7,
+                        "reasoning_effort": "minimal",
                     },
                 )
                 response.raise_for_status()

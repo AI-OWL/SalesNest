@@ -124,7 +124,7 @@ class OnboardingEngine:
 
             # Update profile
             profile.organization_id = organization.id
-            profile.role = "owner"
+            profile.role = "admin"
             profile.onboarding_path = "team"
             profile.account_type = "team"
             profile.onboarding_completed = True
@@ -135,7 +135,7 @@ class OnboardingEngine:
             }
             db.flush()
 
-            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/"
+            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/home"
 
             return {
                 "success": True,
@@ -158,7 +158,7 @@ class OnboardingEngine:
             db.flush()
 
             profile.organization_id = organization.id
-            profile.role = "owner"
+            profile.role = "admin"
             profile.onboarding_completed = True
             db.flush()
 

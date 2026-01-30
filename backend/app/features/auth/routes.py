@@ -7,7 +7,6 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
-from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
 
@@ -15,9 +14,6 @@ from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-# Mock user for local development (bypasses Supabase auth)
-DEV_USER_ID = "00000000-0000-0000-0000-000000000001"
 
 
 def ensure_default_lead_exists(user_id: str) -> None:
@@ -51,23 +47,10 @@ def ensure_default_lead_exists(user_id: str) -> None:
         logger.error(f"Error creating default lead for user {user_id}: {e}")
 
 
-class MockUser:
-    """Mock user object for local development"""
-
-    def __init__(self):
-        self.id = DEV_USER_ID
-        self.email = "dev@localhost"
-        self.user_metadata = {"full_name": "Dev User"}
-
-
 async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
     """
     Dependency to extract JWT token from Authorization header.
-    In local mode, accepts any token or no token.
     """
-    if settings.DB_MODE == "local":
-        return "dev-token"
-
     if not authorization:
         logger.warning("[Auth] Missing authorization header")
         raise HTTPException(status_code=401, detail="Missing authorization header")
@@ -91,13 +74,7 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
 async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
     """
     Dependency to get current authenticated user from JWT token.
-    In local mode, returns a mock dev user (bypasses auth).
     """
-    # Local mode: bypass auth, return mock user
-    if settings.DB_MODE == "local":
-        return MockUser()
-
-    # Supabase mode: validate JWT token
     token = await get_token(authorization)
 
     from supabase import Client
@@ -126,25 +103,7 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
 
 @router.post("/signup", response_model=AuthResponse)
 async def sign_up(request: SignUpRequest):
-    """Register a new user. In local mode, returns mock auth response."""
-    # Local mode: return mock response
-    if settings.DB_MODE == "local":
-        user_id = DEV_USER_ID
-        # Initialize gamification for new user (local mode)
-        try:
-            from app.features.gamification.engine import GamificationEngine
-
-            engine = GamificationEngine()
-            engine.register_login(user_id)  # This will create user_gamification record
-        except Exception as e:
-            logger.warning(f"Failed to initialize gamification for new user (local mode): {e}")
-
-        return AuthResponse(
-            access_token="dev-token",
-            user={"id": user_id, "email": request.email, "full_name": request.full_name},
-        )
-
-    # Supabase mode: real signup
+    """Register a new user."""
     from supabase import Client
 
     supabase: Client = get_supabase()
@@ -186,22 +145,7 @@ async def sign_up(request: SignUpRequest):
 
 @router.post("/signin", response_model=AuthResponse)
 async def sign_in(request: SignInRequest):
-    """Sign in existing user. In local mode, returns mock auth response."""
-    # Local mode: return mock response
-    if settings.DB_MODE == "local":
-        user_id = DEV_USER_ID
-        # Award gamification XP on login (local mode)
-        try:
-            from app.features.gamification.engine import GamificationEngine
-
-            engine = GamificationEngine()
-            engine.register_login(user_id)
-        except Exception as e:
-            logger.warning(f"Failed to register gamification login (local mode): {e}")
-
-        return AuthResponse(access_token="dev-token", user={"id": user_id, "email": request.email})
-
-    # Supabase mode: real signin
+    """Sign in existing user."""
     from supabase import Client
 
     supabase: Client = get_supabase()
@@ -238,11 +182,6 @@ async def sign_in(request: SignInRequest):
 @router.post("/signout")
 async def sign_out(user=Depends(get_current_user)):
     """Sign out current user"""
-    # Local mode: just return success
-    if settings.DB_MODE == "local":
-        return {"message": "Signed out successfully"}
-
-    # Supabase mode: real signout
     from supabase import Client
 
     supabase: Client = get_supabase()
@@ -260,15 +199,6 @@ async def get_me(user=Depends(get_current_user)):
     # Ensure user has a default lead (creates John Doe if no leads exist)
     ensure_default_lead_exists(str(user.id))
 
-    # Local mode: return mock profile
-    if settings.DB_MODE == "local":
-        return {
-            "id": user.id,
-            "email": user.email,
-            "profile": {"id": user.id, "full_name": "Dev User", "role": "admin"},
-        }
-
-    # Supabase mode: fetch real profile
     from supabase import Client
 
     supabase: Client = get_supabase()
@@ -292,10 +222,6 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
     (bypassing the email confirmation flow).
     """
     user_id = str(user.id)
-
-    # Local mode: return mock response
-    if settings.DB_MODE == "local":
-        return {"success": True, "user_id": user_id}
 
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
@@ -333,6 +259,39 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
     return {"success": True, "user_id": user_id}
 
 
+@router.get("/my-permissions")
+async def get_my_permissions(user=Depends(get_current_user)):
+    """
+    Get the current user's permissions from the RBAC database table.
+    Returns a list of permission keys that the user's role has been granted.
+    """
+    from app.models.rbac_role_permissions import RbacRolePermission
+
+    user_id = str(user.id)
+
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == user_id).first()
+        if not profile:
+            raise HTTPException(status_code=404, detail="Profile not found")
+
+        # Normalize role (handle legacy 'superadmin' -> 'owner')
+        role = profile.role.lower() if profile.role else "salesrep"
+        if role == "superadmin":
+            role = "owner"
+
+        # Query permissions for this role
+        permissions = (
+            db.query(RbacRolePermission.permission_key)
+            .filter(RbacRolePermission.role == role)
+            .all()
+        )
+
+        return {
+            "role": role,
+            "permissions": [p[0] for p in permissions],
+        }
+
+
 @router.post("/register")
 async def register_user(request: ConvertAnonRequest):
     """
@@ -340,10 +299,6 @@ async def register_user(request: ConvertAnonRequest):
     Uses the admin API so no email confirmation is needed.
     No auth required — used by the onboarding signup step.
     """
-    # Local mode: return mock response
-    if settings.DB_MODE == "local":
-        return {"success": True, "user_id": DEV_USER_ID}
-
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
         raise HTTPException(status_code=500, detail="Supabase admin client not configured")

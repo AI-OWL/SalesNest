@@ -51,7 +51,7 @@ export default function IndividualSignupPage() {
         integrations,
         commitment_accepted: commitmentAccepted,
       });
-      router.replace('/');
+      router.replace('/home');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
       setLoading(false);

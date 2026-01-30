@@ -8,11 +8,14 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
+from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
+from app.models.hatch_quiz_attempts import HatchQuizAttempt
 
+from .call_integration import HatchCallIntegration
 from .data import HatchLearningData
 from .schemas import (
     BlockCompleteResponse,
@@ -315,20 +318,40 @@ class HatchLearningService:
             if not progress:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
-            # Create call attempt
+            # Get user's organization for persona enrichment
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            # Extract call config
+            call_config = module.milestone_call_config or {}
+            objectives = call_config.get("objectives", []) if isinstance(call_config, dict) else []
+
+            # Create training session with enriched persona
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="milestone",
+                    module_id=module_id,
+                    block_id=None,
+                )
+
+            # Create call attempt with training session reference
             attempt = data.create_call_attempt(
                 module_progress_id=progress.id,
                 call_type="milestone",
                 block_id=None,
+                training_session_id=UUID(session_data["session_id"]) if session_data else None,
             )
-
-            # Extract objectives from config
-            objectives = []
-            if module.milestone_call_config and isinstance(module.milestone_call_config, dict):
-                objectives = module.milestone_call_config.get("objectives", [])
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
+                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
             )
 
@@ -351,28 +374,44 @@ class HatchLearningService:
             if not progress:
                 return None
 
+            # Get the latest call attempt to check for training session
+            final_score = score
+            final_objectives_met = objectives_met
+            final_duration = duration_seconds
+
+            if progress.call_attempts:
+                latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
+
+                # If we have a training session, fetch the result from it
+                if latest.training_session_id and final_score is None:
+                    call_integration = HatchCallIntegration()
+                    session_result = call_integration.get_session_result(latest.training_session_id)
+                    final_score = session_result.score
+                    final_objectives_met = session_result.objectives_met
+                    final_duration = session_result.duration_seconds
+
             threshold_decimal = (
                 (module.milestone_call_config or {}).get("pass_threshold", 0.7) if module else 0.7
             )
-            passed = (score or 0) >= (threshold_decimal * 100)
+            passed = (final_score or 0) >= (threshold_decimal * 100)
             progress.milestone_call_attempts += 1
-            progress.milestone_call_score = score
+            progress.milestone_call_score = final_score
             progress.milestone_call_passed = passed
 
             # Update the latest call attempt
             if progress.call_attempts:
                 latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
-                latest.score = score
+                latest.score = final_score
                 latest.passed = passed
-                latest.objectives_met = objectives_met
-                latest.duration_seconds = duration_seconds
+                latest.objectives_met = final_objectives_met
+                latest.duration_seconds = final_duration
 
             db.flush()
 
             return CallCompleteResponse(
                 passed=passed,
-                score=score or 0,
-                objectives_met=objectives_met,
+                score=final_score or 0,
+                objectives_met=final_objectives_met,
                 attempts=progress.milestone_call_attempts,
             )
 
@@ -395,18 +434,40 @@ class HatchLearningService:
             if not progress:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
+            # Get user's organization for persona enrichment
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            # Extract call config from block content
+            call_config = block.content if isinstance(block.content, dict) else {}
+            objectives = call_config.get("objectives", [])
+
+            # Create training session with enriched persona
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="inline",
+                    module_id=module_id,
+                    block_id=block_id,
+                )
+
+            # Create call attempt with training session reference
             attempt = data.create_call_attempt(
                 module_progress_id=progress.id,
                 call_type="inline",
                 block_id=block_id,
+                training_session_id=UUID(session_data["session_id"]) if session_data else None,
             )
-
-            objectives = []
-            if block.content and isinstance(block.content, dict):
-                objectives = block.content.get("objectives", [])
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
+                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
             )
 
@@ -429,20 +490,37 @@ class HatchLearningService:
             if not progress:
                 return None
 
-            passed = (score or 0) >= 70.0
+            # Get the latest inline call attempt for this block
+            final_score = score
+            final_objectives_met = objectives_met
+            final_duration = duration_seconds
 
-            # Update latest inline call attempt for this block
             matching_attempts = [
                 a
                 for a in progress.call_attempts
                 if a.call_type == "inline" and str(a.block_id) == str(block_id)
             ]
+
             if matching_attempts:
                 latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
-                latest.score = score
+
+                # If we have a training session, fetch the result from it
+                if latest.training_session_id and final_score is None:
+                    call_integration = HatchCallIntegration()
+                    session_result = call_integration.get_session_result(latest.training_session_id)
+                    final_score = session_result.score
+                    final_objectives_met = session_result.objectives_met
+                    final_duration = session_result.duration_seconds
+
+            passed = (final_score or 0) >= 70.0
+
+            # Update latest inline call attempt for this block
+            if matching_attempts:
+                latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
+                latest.score = final_score
                 latest.passed = passed
-                latest.objectives_met = objectives_met
-                latest.duration_seconds = duration_seconds
+                latest.objectives_met = final_objectives_met
+                latest.duration_seconds = final_duration
 
             # Mark block as completed if passed
             if passed:
@@ -457,8 +535,8 @@ class HatchLearningService:
             attempts_count = len(matching_attempts)
             return CallCompleteResponse(
                 passed=passed,
-                score=score or 0,
-                objectives_met=objectives_met,
+                score=final_score or 0,
+                objectives_met=final_objectives_met,
                 attempts=attempts_count,
             )
 
@@ -600,7 +678,52 @@ class HatchLearningService:
                 graduated_at=now,
             )
 
-    # --- Quiz Grading Helper ---
+    # --- Dev Reset ---
+
+    def reset_hatch_progress(self, user_id: str) -> bool:
+        """DEV ONLY: Reset all Hatch progress for testing."""
+        with get_db_session() as db:
+            # Find ANY enrollment (including graduated) for reset purposes
+            enrollment = (
+                db.query(HatchEnrollment)
+                .filter(HatchEnrollment.user_id == user_id)
+                .first()
+            )
+            if not enrollment:
+                return False
+
+            data = HatchLearningData(db)
+
+            # Delete all call attempts for this enrollment's progress records
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_ids = [p.id for p in all_progress]
+
+            if progress_ids:
+                db.query(HatchCallAttempt).filter(
+                    HatchCallAttempt.module_progress_id.in_(progress_ids)
+                ).delete(synchronize_session=False)
+
+                db.query(HatchQuizAttempt).filter(
+                    HatchQuizAttempt.module_progress_id.in_(progress_ids)
+                ).delete(synchronize_session=False)
+
+            # Delete all module progress records
+            db.query(HatchModuleProgress).filter(
+                HatchModuleProgress.enrollment_id == enrollment.id
+            ).delete(synchronize_session=False)
+
+            # Reset enrollment status
+            enrollment.status = "enrolled"
+            enrollment.started_at = None
+            enrollment.completed_at = None
+            enrollment.graduated_at = None
+
+            # Reset hatch_required on profile
+            data.set_hatch_required(user_id, True)
+
+            db.flush()
+            logger.info(f"Reset Hatch progress for user {user_id}")
+            return True
 
     @staticmethod
     def _grade_quiz(quiz_config: Optional[dict], answers: list) -> tuple[float, int, int]:

@@ -16,8 +16,8 @@ interface Rep {
 }
 
 interface RepProgressTableProps {
-  reps: Rep[];
-  onRepClick: (userId: string) => void;
+  reps?: Rep[];
+  onRepClick?: (userId: string) => void;
 }
 
 type SortField = 'name' | 'progress';
@@ -45,7 +45,7 @@ function formatDate(dateString: string): string {
   });
 }
 
-export function RepProgressTable({ reps, onRepClick }: RepProgressTableProps) {
+export function RepProgressTable({ reps = [], onRepClick = () => {} }: RepProgressTableProps) {
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 

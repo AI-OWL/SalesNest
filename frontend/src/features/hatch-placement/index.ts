@@ -1,2 +1,44 @@
-export * from './api';
-export * from './components';
+// API types - rename conflicting type
+export {
+  type CallScenarioPersonaConfig,
+  type CallScenario,
+  type QuizQuestion,
+  type PlacementConfig,
+  type PlacementConfigInput,
+  type NeverSkipModulesInput,
+  type PlacementAttempt,
+  type StartPlacementInput,
+  type QuizSubmitInput,
+  type QuizSubmitResult,
+  type CallStartResult,
+  type CallCompleteInput,
+  type CallCompleteResult,
+  type PlacementCompleteResult,
+  type PlacementResultsModuleEntry,
+  type PlacementResults as PlacementResultsData,
+  type AdminPlacementResultRow,
+  type AdminPlacementResults,
+  getPlacementConfig,
+  savePlacementConfig,
+  generatePlacementContent,
+  setNeverSkipModules,
+  getPlacementAttempt,
+  startPlacement,
+  submitQuiz,
+  startPlacementCall,
+  completePlacementCall,
+  completePlacement,
+  getPlacementResults,
+  getAdminPlacementResults,
+} from './api';
+
+// Components
+export {
+  PlacementProgress,
+  ModuleSkipBadge,
+  PlacementLanding,
+  PlacementQuiz,
+  PlacementCallSetup,
+  PlacementCallUI,
+  PlacementResults,
+} from './components';

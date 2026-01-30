@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementLanding } from '@/features/hatch-placement/components/PlacementLanding';
 
-export default function PlacementPage() {
+function PlacementPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const enrollmentId = searchParams.get('enrollment');
@@ -80,5 +80,13 @@ export default function PlacementPage() {
       <PlacementProgress currentStep={currentStep} />
       <PlacementLanding enrollmentId={enrollmentId} />
     </div>
+  );
+}
+
+export default function PlacementPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>}>
+      <PlacementPageContent />
+    </Suspense>
   );
 }

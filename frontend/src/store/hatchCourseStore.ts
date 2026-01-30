@@ -517,9 +517,9 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   fetchModule: async (moduleId: string) => {
     const { course } = get();
     if (course) {
-      const module = course.modules.find((m) => m.id === moduleId);
-      if (module) {
-        set({ currentModule: module });
+      const foundModule = course.modules.find((m) => m.id === moduleId);
+      if (foundModule) {
+        set({ currentModule: foundModule });
         return;
       }
     }

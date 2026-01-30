@@ -82,7 +82,7 @@ export interface HatchConfigInput {
   can_retry_failed?: boolean;
 }
 
-export interface ChecklistItem {
+export interface ChecklistItemData {
   key: string;
   label: string;
   completed: boolean;
@@ -91,7 +91,7 @@ export interface ChecklistItem {
 }
 
 export interface ChecklistData {
-  items: ChecklistItem[];
+  items: ChecklistItemData[];
   completed_count: number;
   total_count: number;
   all_completed: boolean;

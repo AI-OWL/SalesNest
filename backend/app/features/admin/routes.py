@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
-from app.features.auth.rbac import require_admin_panel, UserRole
+from app.features.auth.rbac import UserRole, require_admin_panel
 from app.models.audit_logs import AuditLog
 from app.models.profiles import Profile
 from app.models.rbac_role_permissions import RbacRolePermission

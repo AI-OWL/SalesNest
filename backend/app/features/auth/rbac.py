@@ -58,6 +58,7 @@ def has_minimum_role(user_role: str, required_role: UserRole) -> bool:
 # Permission Matrix Functions
 # ---------------------------------------------------------------------------
 
+
 def has_permission(user_role: str, permission: str) -> bool:
     """
     Check if role has specific permission from the database matrix.
@@ -69,16 +70,21 @@ def has_permission(user_role: str, permission: str) -> bool:
         normalized_role = "owner"
 
     with get_db_session() as db:
-        row = db.query(RbacRolePermission).filter(
-            RbacRolePermission.role == normalized_role,
-            RbacRolePermission.permission_key == permission,
-        ).first()
+        row = (
+            db.query(RbacRolePermission)
+            .filter(
+                RbacRolePermission.role == normalized_role,
+                RbacRolePermission.permission_key == permission,
+            )
+            .first()
+        )
         return row is not None
 
 
 # ---------------------------------------------------------------------------
 # FastAPI Dependencies
 # ---------------------------------------------------------------------------
+
 
 def _get_profile(user_id: str) -> Optional[Profile]:
     with get_db_session() as db:

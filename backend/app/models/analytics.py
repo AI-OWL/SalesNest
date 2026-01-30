@@ -113,9 +113,7 @@ class LearningEvent(Base):
     event_type = Column(
         String(50), nullable=False
     )  # session, navigation, module, block, quiz, call, progress
-    event_name = Column(
-        String(100), nullable=False
-    )  # e.g., session.started, block.completed
+    event_name = Column(String(100), nullable=False)  # e.g., session.started, block.completed
     module_id = Column(
         UUID(as_uuid=True),
         ForeignKey("hatch_modules.id", ondelete="SET NULL"),

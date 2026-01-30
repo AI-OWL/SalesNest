@@ -685,9 +685,7 @@ class HatchLearningService:
         with get_db_session() as db:
             # Find ANY enrollment (including graduated) for reset purposes
             enrollment = (
-                db.query(HatchEnrollment)
-                .filter(HatchEnrollment.user_id == user_id)
-                .first()
+                db.query(HatchEnrollment).filter(HatchEnrollment.user_id == user_id).first()
             )
             if not enrollment:
                 return False

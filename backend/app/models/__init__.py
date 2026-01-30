@@ -25,19 +25,19 @@ from .organization_onboarding import OrganizationOnboarding
 
 # Import ALL models so SQLAlchemy registers tables
 from .organizations import Organization
-from .rep_personal_setup import RepPersonalSetup
-from .subscriptions import Subscription
-from .team_invite_links import TeamInviteLink
-from .team_invitations import TeamInvitation
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .profiles import Profile
 from .rbac_role_permissions import RbacRolePermission
+from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
 from .session_scores import SessionScore
 from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
+from .subscriptions import Subscription
+from .team_invitations import TeamInvitation
+from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
 
 __all__ = [

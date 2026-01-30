@@ -138,16 +138,10 @@ class HatchCallIntegration:
         persona_config = call_config.get("persona_config", {})
 
         # Fetch Company DNA for enrichment
-        dna = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id == organization_id)
-            .first()
-        )
+        dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
 
         config = (
-            db.query(HatchConfig)
-            .filter(HatchConfig.organization_id == organization_id)
-            .first()
+            db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
         )
 
         # Extract objections - prefer from DNA, fall back to config, then call_config
@@ -164,8 +158,7 @@ class HatchCallIntegration:
             # persona_config may have objection_patterns as strings already
             raw = persona_config.get("objection_patterns", [])[:5]
             objections = [
-                obj.get("objection", "") if isinstance(obj, dict) else str(obj)
-                for obj in raw
+                obj.get("objection", "") if isinstance(obj, dict) else str(obj) for obj in raw
             ]
         else:
             objections = [
@@ -198,14 +191,20 @@ class HatchCallIntegration:
             objection_patterns=objections,
         )
 
-    def _build_persona_system_prompt(
-        self, persona: EnrichedPersona, call_config: dict
-    ) -> str:
+    def _build_persona_system_prompt(self, persona: EnrichedPersona, call_config: dict) -> str:
         """Build system prompt for the AI persona."""
         objectives = call_config.get("objectives", [])
-        objectives_str = "\n".join(f"- {obj}" for obj in objectives) if objectives else "- Practice your sales skills"
+        objectives_str = (
+            "\n".join(f"- {obj}" for obj in objectives)
+            if objectives
+            else "- Practice your sales skills"
+        )
 
-        objections_str = "\n".join(f"- {obj}" for obj in persona.objection_patterns) if persona.objection_patterns else ""
+        objections_str = (
+            "\n".join(f"- {obj}" for obj in persona.objection_patterns)
+            if persona.objection_patterns
+            else ""
+        )
 
         return f"""You are {persona.name}, a {persona.role} in the {persona.industry} industry.
 
@@ -249,11 +248,7 @@ INSTRUCTIONS:
             HatchSessionResult with score, passed status, and objectives met
         """
         with get_db_session() as db:
-            session = (
-                db.query(TrainingSession)
-                .filter(TrainingSession.id == session_id)
-                .first()
-            )
+            session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
 
             if not session:
                 logger.warning(f"Session {session_id} not found")
@@ -315,9 +310,7 @@ INSTRUCTIONS:
     ) -> None:
         """Mark a training session as completed."""
         with get_db_session() as db:
-            session = (
-                db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
-            )
+            session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
             if session:
                 session.status = "completed"
                 if duration_seconds:

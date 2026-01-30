@@ -64,7 +64,9 @@ class OnboardingEngine:
                 "account_type": account_type,
             }
 
-    def complete_individual(self, user_id: str, payload: CompleteIndividualOnboardingPayload) -> dict:
+    def complete_individual(
+        self, user_id: str, payload: CompleteIndividualOnboardingPayload
+    ) -> dict:
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             if not profile:
@@ -254,9 +256,7 @@ class OnboardingEngine:
                 return {"valid": False, "expired": True}
 
             organization = (
-                db.query(Organization)
-                .filter(Organization.id == invitation.organization_id)
-                .first()
+                db.query(Organization).filter(Organization.id == invitation.organization_id).first()
             )
 
             return {

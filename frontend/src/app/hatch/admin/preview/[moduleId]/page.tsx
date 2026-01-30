@@ -29,7 +29,7 @@ export default function ModulePreviewPage() {
     return sortedModules.findIndex((m) => m.id === moduleId);
   }, [sortedModules, moduleId]);
 
-  const module = sortedModules[moduleIndex] || null;
+  const currentModule = sortedModules[moduleIndex] || null;
 
   const prevModule = moduleIndex > 0 ? sortedModules[moduleIndex - 1] : null;
   const nextModule = moduleIndex < sortedModules.length - 1 ? sortedModules[moduleIndex + 1] : null;
@@ -69,7 +69,7 @@ export default function ModulePreviewPage() {
     );
   }
 
-  if (!module) {
+  if (!currentModule) {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground mb-4">Module not found.</p>
@@ -82,7 +82,7 @@ export default function ModulePreviewPage() {
 
   return (
     <ModulePreviewView
-      module={module}
+      module={currentModule}
       moduleIndex={moduleIndex}
       totalModules={sortedModules.length}
       onBack={handleBack}

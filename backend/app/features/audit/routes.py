@@ -30,11 +30,11 @@ async def get_audit_logs(
 
         logs = (
             db.query(AuditLog)
-            .filter(AuditLog.actor_id.in_(
-                db.query(Profile.id).filter(
-                    Profile.organization_id == admin.organization_id
+            .filter(
+                AuditLog.actor_id.in_(
+                    db.query(Profile.id).filter(Profile.organization_id == admin.organization_id)
                 )
-            ))
+            )
             .order_by(AuditLog.created_at.desc())
             .offset((page - 1) * per_page)
             .limit(per_page)

@@ -28,24 +28,24 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app.features.admin import routes as admin_routes
+from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
+from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
+from app.features.hatch_admin import routes as hatch_admin_routes
+from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.hatch_learning import routes as hatch_learning_routes
+from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
+from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
 from app.features.personas import routes as persona_routes
 from app.features.scoring import routes as scoring_routes
-from app.features.hatch_admin import routes as hatch_admin_routes
-from app.features.hatch_courses import routes as hatch_courses_routes
-from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
-from app.features.hatch_learning import routes as hatch_learning_routes
-from app.features.hatch_placement import routes as hatch_placement_routes
-from app.features.admin import routes as admin_routes
-from app.features.audit import routes as audit_routes
-from app.features.invitations import routes as invitation_routes
 from app.features.training import routes as training_routes
 
 app = FastAPI(
@@ -152,21 +152,15 @@ app.include_router(
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
-app.include_router(
-    hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"]
-)
-app.include_router(
-    hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"]
-)
+app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
     hatch_monitoring_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin Monitoring"]
 )
 app.include_router(
     hatch_placement_routes.router, prefix="/api/hatch/placement", tags=["Hatch Placement"]
 )
-app.include_router(
-    invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"]
-)
+app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
 app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",

@@ -99,9 +99,7 @@ class HatchLearningData:
             .all()
         )
 
-    def create_module_progress(
-        self, enrollment_id: UUID, module_id: UUID
-    ) -> HatchModuleProgress:
+    def create_module_progress(self, enrollment_id: UUID, module_id: UUID) -> HatchModuleProgress:
         progress = HatchModuleProgress(
             enrollment_id=enrollment_id,
             module_id=module_id,

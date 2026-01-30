@@ -112,9 +112,7 @@ def create_invite_link(
 def validate_invite_token(db: Session, token: str) -> dict:
     """Validate a token from either email invitation or invite link."""
     # Check email invitations first
-    invitation = (
-        db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
-    )
+    invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
     if invitation:
         if invitation.status == "accepted":
             return {"valid": False, "error": "already_accepted"}
@@ -179,9 +177,7 @@ def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dic
     role = validation.get("role", "rep")
 
     if validation["type"] == "email":
-        invitation = (
-            db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
-        )
+        invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
         org_id = invitation.organization_id
         invitation.status = "accepted"
         invitation.accepted_at = datetime.utcnow()
@@ -214,9 +210,7 @@ def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dic
 def check_paywall(db: Session, organization_id: UUID) -> dict:
     """Check subscription limits for team invitations."""
     # Count current team members
-    member_count = (
-        db.query(Profile).filter(Profile.organization_id == organization_id).count()
-    )
+    member_count = db.query(Profile).filter(Profile.organization_id == organization_id).count()
 
     # Find org owner's subscription
     owner = (
@@ -232,9 +226,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
     status = "active"
 
     if owner:
-        subscription = (
-            db.query(Subscription).filter(Subscription.user_id == owner.id).first()
-        )
+        subscription = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
         if subscription:
             plan_type = subscription.plan_type or "free"
             status = subscription.status or "active"

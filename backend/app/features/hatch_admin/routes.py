@@ -54,9 +54,7 @@ async def get_company_dna(
     return dna
 
 
-@router.post(
-    "/company-dna/generate-insights", response_model=GenerateInsightsResponse
-)
+@router.post("/company-dna/generate-insights", response_model=GenerateInsightsResponse)
 async def generate_insights(
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -78,9 +76,7 @@ async def generate_insights(
         )
     except Exception as e:
         logger.error(f"AI insights generation failed: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to generate insights: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to generate insights: {str(e)}")
 
 
 # --- Hatch Config ---

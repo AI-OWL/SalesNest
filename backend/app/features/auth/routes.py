@@ -322,9 +322,7 @@ async def register_user(request: ConvertAnonRequest):
         error_msg = str(e)
         logger.error(f"[Auth] Failed to create user: {error_msg}")
         if "already been registered" in error_msg or "duplicate" in error_msg.lower():
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists"
-            )
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
         raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
 
     # Create profile

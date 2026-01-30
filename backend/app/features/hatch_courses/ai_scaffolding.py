@@ -73,17 +73,12 @@ class CourseScaffoldingAgent:
                 if dna.sales_methodology:
                     parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
                 if dna.ai_generated_objections:
-                    objs = [
-                        o.get("objection", "")
-                        for o in dna.ai_generated_objections[:5]
-                    ]
+                    objs = [o.get("objection", "") for o in dna.ai_generated_objections[:5]]
                     parts.append(f"TOP OBJECTIONS: {'; '.join(objs)}")
 
             if config:
                 if config.sales_outcomes:
-                    parts.append(
-                        f"SALES OUTCOMES: {', '.join(config.sales_outcomes)}"
-                    )
+                    parts.append(f"SALES OUTCOMES: {', '.join(config.sales_outcomes)}")
                 if config.product_description:
                     parts.append(f"PRODUCT: {config.product_description}")
                 if config.core_value_proposition:
@@ -191,9 +186,7 @@ Return ONLY valid JSON. No extra text."""
         api_messages = [{"role": "system", "content": system_prompt}]
         for msg in messages:
             if msg["role"] in ("user", "assistant"):
-                api_messages.append(
-                    {"role": msg["role"], "content": msg["content"]}
-                )
+                api_messages.append({"role": msg["role"], "content": msg["content"]})
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
@@ -222,9 +215,7 @@ Return ONLY valid JSON. No extra text."""
                     )
                     return await self.generate_scaffolding()
                 else:
-                    question_text = result.get(
-                        "question", "Tell me more about your sales process."
-                    )
+                    question_text = result.get("question", "Tell me more about your sales process.")
                     self._append_message("assistant", question_text)
 
                     return {

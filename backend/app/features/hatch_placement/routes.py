@@ -107,9 +107,7 @@ async def generate_placement_content(
         # Get config (must exist)
         config = service.get_config(org_id)
         if not config:
-            raise HTTPException(
-                status_code=400, detail="Create placement config first"
-            )
+            raise HTTPException(status_code=400, detail="Create placement config first")
 
         # Get modules and company context for AI generation
         from app.database import get_db_session
@@ -132,11 +130,7 @@ async def generate_placement_content(
                 for m in modules
             ]
 
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == org_id)
-                .first()
-            )
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
             company_context = {}
             if dna:
                 company_context = {
@@ -146,14 +140,10 @@ async def generate_placement_content(
                 }
 
         if not module_data:
-            raise HTTPException(
-                status_code=400, detail="No modules found for the course"
-            )
+            raise HTTPException(status_code=400, detail="No modules found for the course")
 
         generator = PlacementAIGenerator()
-        questions, scenarios = await generator.generate_all(
-            module_data, company_context
-        )
+        questions, scenarios = await generator.generate_all(module_data, company_context)
 
         updated_config = service.set_generated_content(org_id, questions, scenarios)
         return updated_config
@@ -276,9 +266,7 @@ async def start_placement_call(
             )
 
             if not config or not config.call_scenarios:
-                raise HTTPException(
-                    status_code=400, detail="No call scenarios configured"
-                )
+                raise HTTPException(status_code=400, detail="No call scenarios configured")
 
             if scenario_index < 0 or scenario_index >= len(config.call_scenarios):
                 raise HTTPException(
@@ -359,9 +347,7 @@ async def start_placement_call(
         raise
     except Exception as e:
         logger.error(f"Failed to start placement call: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to start placement call: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to start placement call: {str(e)}")
 
 
 @router.post("/call/{scenario_index}/complete", response_model=CallCompleteResponse)
@@ -424,14 +410,12 @@ async def complete_placement_call(
                 .order_by(HatchModule.order_index)
                 .all()
             )
-            module_data = [
-                {"id": str(m.id), "title": m.title} for m in modules
-            ]
+            module_data = [{"id": str(m.id), "title": m.title} for m in modules]
 
         # Score the call
         scorer = PlacementCallScorer()
-        overall_score, objectives_met, module_scores = (
-            await scorer.score_placement_call(transcript_text, scenario, module_data)
+        overall_score, objectives_met, module_scores = await scorer.score_placement_call(
+            transcript_text, scenario, module_data
         )
 
         # Mark the training session as completed
@@ -495,9 +479,7 @@ async def get_placement_results(
         service = PlacementService()
         results = service.get_results(str(user.id))
         if not results:
-            raise HTTPException(
-                status_code=404, detail="No placement results found"
-            )
+            raise HTTPException(status_code=404, detail="No placement results found")
         return results
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

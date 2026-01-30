@@ -23,9 +23,7 @@ class HatchCourseConversation(Base):
         nullable=False,
         index=True,
     )
-    conversation_type = Column(
-        String(20), nullable=False
-    )  # creation, editing
+    conversation_type = Column(String(20), nullable=False)  # creation, editing
     messages = Column(JSONB, nullable=False, default=list)
     # Schema: [
     #   {

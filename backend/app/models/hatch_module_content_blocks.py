@@ -22,9 +22,7 @@ class HatchModuleContentBlock(Base):
         nullable=False,
         index=True,
     )
-    block_type = Column(
-        String(20), nullable=False
-    )  # reading, inline_quiz, inline_call
+    block_type = Column(String(20), nullable=False)  # reading, inline_quiz, inline_call
     order_index = Column(Integer, nullable=False, default=0)
     title = Column(String(255), nullable=True)
     content = Column(JSONB, nullable=True)

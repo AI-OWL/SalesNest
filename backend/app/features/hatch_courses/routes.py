@@ -210,9 +210,7 @@ async def approve_scaffolding(
     if payload and payload.description:
         scaffolding["description"] = payload.description
 
-    result = service.create_modules_from_scaffolding(
-        UUID(course_id), auth.org_id, scaffolding
-    )
+    result = service.create_modules_from_scaffolding(UUID(course_id), auth.org_id, scaffolding)
     return result
 
 
@@ -262,9 +260,7 @@ async def add_module(
 ):
     """Add a new module to the course."""
     service = HatchCourseService()
-    module = service.add_module(
-        UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
-    )
+    module = service.add_module(UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True))
     return module
 
 
@@ -327,9 +323,7 @@ async def add_content_block(
 ):
     """Add a content block to a module."""
     service = HatchCourseService()
-    block = service.add_content_block(
-        UUID(module_id), payload.model_dump(exclude_none=True)
-    )
+    block = service.add_content_block(UUID(module_id), payload.model_dump(exclude_none=True))
     return block
 
 

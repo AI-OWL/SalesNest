@@ -160,7 +160,8 @@ class PersonaEngine:
 
             if not persona_data:
                 return PersonaResearchErrorResponse(
-                    error="PARSE_ERROR", message="Failed to parse response from Perplexity API"
+                    error="PARSE_ERROR",
+                    message="Failed to parse response from Perplexity API",
                 )
 
             # Check if response indicates insufficient data

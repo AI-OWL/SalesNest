@@ -77,7 +77,7 @@ class IntelligenceData:
                     company_name=lead.company_name,
                     job_title=lead.job_title,
                     linkedin_url=lead.linkedin_url,
-                    source=lead.source.value if hasattr(lead.source, "value") else lead.source,
+                    source=(lead.source.value if hasattr(lead.source, "value") else lead.source),
                     source_id=lead.source_id,
                     enrichment_status="pending",
                 )
@@ -114,7 +114,11 @@ class IntelligenceData:
             return None
 
     async def list_leads(
-        self, user_id: UUID, page: int = 1, per_page: int = 20, status: Optional[str] = None
+        self,
+        user_id: UUID,
+        page: int = 1,
+        per_page: int = 20,
+        status: Optional[str] = None,
     ) -> Dict[str, Any]:
         """List leads for a user with pagination"""
         try:
@@ -248,7 +252,11 @@ class IntelligenceData:
             return None
 
     async def save_scouting_report(
-        self, lead_id: UUID, report_data: Dict[str, Any], duration_ms: int = 0, cost_cents: int = 0
+        self,
+        lead_id: UUID,
+        report_data: Dict[str, Any],
+        duration_ms: int = 0,
+        cost_cents: int = 0,
     ) -> Optional[ScoutingReportResponse]:
         """Save or update scouting report"""
         try:

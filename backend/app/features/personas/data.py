@@ -100,7 +100,10 @@ class PersonaData:
             with get_db_session() as db:
                 personas = (
                     db.query(Persona)
-                    .filter(Persona.industry.ilike(f"%{industry}%"), Persona.is_active == True)
+                    .filter(
+                        Persona.industry.ilike(f"%{industry}%"),
+                        Persona.is_active == True,
+                    )
                     .all()
                 )
 

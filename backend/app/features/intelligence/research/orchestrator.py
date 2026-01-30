@@ -96,7 +96,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "description": "The URL to fetch content from"}
+                "url": {
+                    "type": "string",
+                    "description": "The URL to fetch content from",
+                }
             },
             "required": ["url"],
         },
@@ -126,7 +129,10 @@ TOOL_DEFINITIONS = [
                     "type": "string",
                     "description": "A short key/label for this fact (e.g., 'current_role', 'linkedin_url', 'disc_type')",
                 },
-                "value": {"type": "string", "description": "The actual fact/value to store"},
+                "value": {
+                    "type": "string",
+                    "description": "The actual fact/value to store",
+                },
                 "confidence": {
                     "type": "number",
                     "description": "Confidence score 0.0-1.0 (0.9+ for official sources, 0.7-0.9 for reliable secondary, 0.5-0.7 for inferred)",
@@ -217,7 +223,9 @@ class ResearchOrchestrator:
 
         # Step 3: Complete
         yield ResearchEvent(
-            "complete", message="Research complete", data={"entries": len(self.knowledge_base)}
+            "complete",
+            message="Research complete",
+            data={"entries": len(self.knowledge_base)},
         )
 
     def _build_context(
@@ -422,7 +430,10 @@ class ResearchOrchestrator:
         """
         # Build the full agent prompt
         system_prompt = ResearchPrompts.get_agent_prompt(
-            agent.name, name, knowledge_summary=self.knowledge_base.to_summary(), context=context
+            agent.name,
+            name,
+            knowledge_summary=self.knowledge_base.to_summary(),
+            context=context,
         )
 
         # Initialize conversation history
@@ -545,7 +556,12 @@ class ResearchOrchestrator:
 
                     # Prepare function response for Gemini
                     function_responses.append(
-                        {"functionResponse": {"name": func_name, "response": {"result": result}}}
+                        {
+                            "functionResponse": {
+                                "name": func_name,
+                                "response": {"result": result},
+                            }
+                        }
                     )
 
             # If there were function calls, add the model response and function results to history

@@ -28,7 +28,10 @@ class Profile(Base):
     hatch_required = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
@@ -36,7 +39,10 @@ class Profile(Base):
     training_sessions = relationship("TrainingSession", back_populates="user")
     leads = relationship("Lead", back_populates="user")
     gamification = relationship(
-        "UserGamification", back_populates="user", uselist=False, cascade="all, delete-orphan"
+        "UserGamification",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
     skill_scores = relationship("SkillScore", back_populates="rep", cascade="all, delete-orphan")
     ai_analyses = relationship("AIAnalysis", back_populates="rep", cascade="all, delete-orphan")

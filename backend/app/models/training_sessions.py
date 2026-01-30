@@ -29,7 +29,10 @@ class TrainingSession(Base):
     session_metadata = Column("metadata", JSONB, nullable=True, default=dict)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
@@ -40,7 +43,10 @@ class TrainingSession(Base):
         "SessionTranscript", back_populates="session", cascade="all, delete-orphan"
     )
     scores = relationship(
-        "SessionScore", back_populates="session", uselist=False, cascade="all, delete-orphan"
+        "SessionScore",
+        back_populates="session",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
     ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
     manager_feedbacks = relationship(

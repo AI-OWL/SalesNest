@@ -12,6 +12,7 @@ from app.features.auth.routes import get_current_user
 from app.models import Lead, Persona, SessionScore, SessionTranscript, TrainingSession
 
 from .dto import (
+    GetScoresResponse,
     ObjectionAnalysis,
     ObjectionDetail,
     PracticeGradeResponse,
@@ -47,21 +48,22 @@ async def score_session(session_id: str, current_user=Depends(get_current_user))
     return scores
 
 
-@router.get("/sessions/{session_id}/scores", response_model=SessionScoreResponse)
+@router.get("/sessions/{session_id}/scores", response_model=GetScoresResponse)
 async def get_session_scores(session_id: str, current_user=Depends(get_current_user)):
     """
     Get existing scores for a session.
 
-    If scores don't exist yet, returns 404.
+    Returns 200 with status "ready" and scores when available.
+    Returns 200 with status "pending" when scores are not generated yet (no 404).
     """
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
     scores = await engine.get_session_scores(session_id)
 
     if not scores:
-        raise HTTPException(status_code=404, detail="Scores not found for this session")
+        return GetScoresResponse(status="pending", scores=None)
 
-    return scores
+    return GetScoresResponse(status="ready", scores=scores)
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
@@ -78,8 +80,14 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
             # Get completed sessions for this lead that have scores
             sessions = (
                 db.query(TrainingSession)
-                .options(joinedload(TrainingSession.persona), joinedload(TrainingSession.scores))
-                .filter(TrainingSession.lead_id == lead_id, TrainingSession.status == "completed")
+                .options(
+                    joinedload(TrainingSession.persona),
+                    joinedload(TrainingSession.scores),
+                )
+                .filter(
+                    TrainingSession.lead_id == lead_id,
+                    TrainingSession.status == "completed",
+                )
                 .order_by(TrainingSession.completed_at.desc())
                 .all()
             )
@@ -90,7 +98,7 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
                     grades.append(
                         PracticeGradeResponse(
                             session_id=str(session.id),
-                            persona_name=session.persona.name if session.persona else "Unknown",
+                            persona_name=(session.persona.name if session.persona else "Unknown"),
                             scores={
                                 "tonality": int(session.scores.tonality_score or 0),
                                 "pacing": int(session.scores.pacing_score or 0),
@@ -192,7 +200,7 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
                 next_steps=feedback.get("next_steps", []),
                 transcript=transcript_entries,
                 duration_seconds=session.duration_seconds or 0,
-                completed_at=session.completed_at.isoformat() if session.completed_at else None,
+                completed_at=(session.completed_at.isoformat() if session.completed_at else None),
                 metrics=feedback.get("metrics", {}),
             )
 

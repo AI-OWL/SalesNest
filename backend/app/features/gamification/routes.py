@@ -43,7 +43,10 @@ async def login_info():
         "endpoint": "/api/gamification/login",
         "method": "POST",
         "description": "Register a login (awards daily login XP + updates streak). Idempotent per day.",
-        "headers": {"Authorization": "Bearer <your_jwt_token>", "Content-Type": "application/json"},
+        "headers": {
+            "Authorization": "Bearer <your_jwt_token>",
+            "Content-Type": "application/json",
+        },
     }
 
 

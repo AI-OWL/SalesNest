@@ -6,7 +6,7 @@
  * Immersive voice conversation UI with gamified design
  */
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
@@ -35,6 +35,7 @@ export default function TrainingSessionPage() {
     connect,
     disconnect,
     sendAudio,
+    sendInterrupt,
     endSession,
   } = useVoiceSessionStore();
 
@@ -47,6 +48,7 @@ export default function TrainingSessionPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const bargeInCooldownRef = useRef(0);
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -81,6 +83,15 @@ export default function TrainingSessionPage() {
       if (!isMuted && isConnected) {
         sendAudio(base64Audio);
       }
+    },
+    onSpeechStart: () => {
+      if (isMuted) return;
+      if (!isAISpeaking) return;
+      const now = Date.now();
+      if (now < bargeInCooldownRef.current) return;
+      bargeInCooldownRef.current = now + 600;
+      sendInterrupt();
+      clearQueue();
     },
     onError: (error) => {
       console.error('Recording error:', error);
@@ -131,6 +142,15 @@ export default function TrainingSessionPage() {
       window.removeEventListener('ai-audio', handleAIAudio as EventListener);
     };
   }, [queueAudio]);
+
+  // Barge-in: stop AI playback immediately when backend signals interruption
+  useEffect(() => {
+    const handleInterrupt = () => {
+      clearQueue();
+    };
+    window.addEventListener('ai-interrupt', handleInterrupt as EventListener);
+    return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
+  }, [clearQueue]);
 
   // Handle session end
   useEffect(() => {

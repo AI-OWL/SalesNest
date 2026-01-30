@@ -176,7 +176,7 @@ class ScoringData:
         return SessionScoreResponse(
             session_id=str(score.session_id),
             scores=ScoreBreakdown(
-                tonality=int(float(score.tonality_score)) if score.tonality_score else 0,
+                tonality=(int(float(score.tonality_score)) if score.tonality_score else 0),
                 pacing=int(float(score.pacing_score)) if score.pacing_score else 0,
                 objection_handling=(
                     int(float(score.objection_handling_score))

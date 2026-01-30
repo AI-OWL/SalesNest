@@ -155,7 +155,10 @@ async def update_connection_settings(
 
     try:
         connection = await engine.update_connection_settings(
-            org_id, provider, settings_update.auto_sync_enabled, settings_update.sync_frequency
+            org_id,
+            provider,
+            settings_update.auto_sync_enabled,
+            settings_update.sync_frequency,
         )
 
         if not connection:

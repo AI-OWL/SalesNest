@@ -68,7 +68,11 @@ class IntelligenceEngine:
         return await self.data.get_lead(lead_id)
 
     async def list_leads(
-        self, user_id: UUID, page: int = 1, per_page: int = 20, status: Optional[str] = None
+        self,
+        user_id: UUID,
+        page: int = 1,
+        per_page: int = 20,
+        status: Optional[str] = None,
     ) -> Dict[str, Any]:
         """List leads for a user with pagination"""
         return await self.data.list_leads(user_id, page, per_page, status)
@@ -112,7 +116,8 @@ class IntelligenceEngine:
                 queue = _research_queues.get(lead_id_str)
                 if queue:
                     yield ResearchProgressEvent(
-                        event_type="reconnect", message="Reconnected to ongoing research"
+                        event_type="reconnect",
+                        message="Reconnected to ongoing research",
                     )
                     # Stream events from existing queue
                     async for event in self._stream_from_queue(queue):
@@ -157,7 +162,11 @@ class IntelligenceEngine:
                 break
 
     async def _run_research_background(
-        self, lead_id: UUID, lead: LeadResponse, request: ResearchRequest, queue: asyncio.Queue
+        self,
+        lead_id: UUID,
+        lead: LeadResponse,
+        request: ResearchRequest,
+        queue: asyncio.Queue,
     ):
         """
         Run research in the background, pushing events to the queue.
@@ -265,7 +274,8 @@ class IntelligenceEngine:
             completed = sum(1 for a in orchestrator.plan.agents if a.status == "completed")
             total = len(orchestrator.plan.agents)
             running = next(
-                (a.name for a in orchestrator.plan.agents if a.status == "running"), None
+                (a.name for a in orchestrator.plan.agents if a.status == "running"),
+                None,
             )
 
             return ResearchStatusResponse(

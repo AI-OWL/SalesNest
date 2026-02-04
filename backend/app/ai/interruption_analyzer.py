@@ -11,7 +11,6 @@ the AI's response.
 import re
 from typing import Literal, Optional
 
-
 # Comprehensive list of acknowledgment patterns
 # These are words/phrases that indicate the user is listening, not interrupting
 ACKNOWLEDGMENT_PATTERNS = [

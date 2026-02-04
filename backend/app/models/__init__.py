@@ -4,7 +4,12 @@ Database Models - SQLAlchemy models mapping to Supabase tables
 
 from app.database import Base
 
-from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
+from .analytics import (
+    BlockEngagement,
+    LearningEvent,
+    LearningSession,
+    QuizAnswerAnalysis,
+)
 from .audit_logs import AuditLog
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection

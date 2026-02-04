@@ -86,7 +86,9 @@ class PersonaGeneratorService:
 
             with get_db_session() as db:
                 report_model = (
-                    db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                    db.query(ScoutingReport)
+                    .filter(ScoutingReport.lead_id == lead_id)
+                    .first()
                 )
                 if report_model:
                     # Get executive summary from report data if available
@@ -108,7 +110,8 @@ class PersonaGeneratorService:
         # Step 3: Analyze personality (Big 5)
         logger.info(f"Analyzing personality for lead {lead_id}")
         lead_dict = {
-            "full_name": lead.full_name or f"{lead.first_name} {lead.last_name}".strip(),
+            "full_name": lead.full_name
+            or f"{lead.first_name} {lead.last_name}".strip(),
             "job_title": lead.job_title,
             "company_name": lead.company_name,
             "linkedin_url": lead.linkedin_url,
@@ -154,9 +157,7 @@ class PersonaGeneratorService:
 
         # Step 7: Build persona name
         personality_name = get_personality_type_name(personality_type_16)
-        persona_name = (
-            f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
-        )
+        persona_name = f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
 
         # Step 8: Create persona
         persona_create = PersonaCreate(

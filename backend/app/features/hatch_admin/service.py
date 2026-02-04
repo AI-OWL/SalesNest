@@ -86,15 +86,23 @@ class HatchAdminService:
 
     def get_company_dna(self, organization_id: UUID) -> Optional[CompanyDnaResponse]:
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
             if not dna:
                 return None
             return CompanyDnaResponse.model_validate(dna)
 
-    def upsert_company_dna(self, organization_id: UUID, data: dict) -> CompanyDnaResponse:
+    def upsert_company_dna(
+        self, organization_id: UUID, data: dict
+    ) -> CompanyDnaResponse:
         with get_db_session() as db:
             existing = (
-                db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
             )
 
             if existing:
@@ -104,7 +112,11 @@ class HatchAdminService:
                 db.flush()
                 return CompanyDnaResponse.model_validate(existing)
             else:
-                org = db.query(Organization).filter(Organization.id == organization_id).first()
+                org = (
+                    db.query(Organization)
+                    .filter(Organization.id == organization_id)
+                    .first()
+                )
                 dna = CompanyDna(
                     organization_id=organization_id,
                     company_name=data.get("company_name") or (org.name if org else ""),
@@ -123,7 +135,11 @@ class HatchAdminService:
         self, organization_id: UUID, objections: list, insights: dict
     ) -> CompanyDnaResponse:
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
             if not dna:
                 raise ValueError("Company DNA not found. Create it first.")
             dna.ai_generated_objections = objections
@@ -134,7 +150,11 @@ class HatchAdminService:
     def get_dna_data_for_ai(self, organization_id: UUID) -> Optional[dict]:
         """Return raw DNA fields as dict for the AI generator."""
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
             if not dna:
                 return None
             return {
@@ -155,7 +175,9 @@ class HatchAdminService:
     def get_or_create_config(self, organization_id: UUID) -> HatchConfigResponse:
         with get_db_session() as db:
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if not config:
                 config = HatchConfig(organization_id=organization_id)
@@ -166,7 +188,9 @@ class HatchAdminService:
     def update_config(self, organization_id: UUID, data: dict) -> HatchConfigResponse:
         with get_db_session() as db:
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if not config:
                 config = HatchConfig(organization_id=organization_id)
@@ -185,7 +209,9 @@ class HatchAdminService:
         """Mark curriculum as generated. Called after prerequisite checks pass."""
         with get_db_session() as db:
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if not config:
                 raise ValueError("Hatch config not found")
@@ -195,12 +221,18 @@ class HatchAdminService:
     def check_curriculum_prerequisites(self, organization_id: UUID) -> Optional[str]:
         """Return error message if prerequisites not met, None if OK."""
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
             if not dna:
                 return "Complete Company DNA first"
 
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if not config:
                 return "Define sales outcomes first"
@@ -215,9 +247,15 @@ class HatchAdminService:
     def compute_checklist_progress(self, organization_id: UUID) -> dict:
         """Recompute checklist progress from actual data."""
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if not config:
                 config = HatchConfig(organization_id=organization_id)
@@ -285,11 +323,21 @@ class HatchAdminService:
         checklist = self.get_checklist(organization_id)
 
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
-            config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
             )
-            org = db.query(Organization).filter(Organization.id == organization_id).first()
+            config = (
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
+            )
+            org = (
+                db.query(Organization)
+                .filter(Organization.id == organization_id)
+                .first()
+            )
 
             # Invited count placeholder until Plan 2 integration
             invited_count = 0
@@ -303,16 +351,28 @@ class HatchAdminService:
                 setup_completed=config.setup_completed if config else False,
             )
 
-    def get_enhanced_dashboard(self, organization_id: UUID) -> EnhancedDashboardResponse:
+    def get_enhanced_dashboard(
+        self, organization_id: UUID
+    ) -> EnhancedDashboardResponse:
         """Get dashboard data with team stats and course summary."""
         checklist = self.get_checklist(organization_id)
 
         with get_db_session() as db:
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
-            config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
             )
-            org = db.query(Organization).filter(Organization.id == organization_id).first()
+            config = (
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
+            )
+            org = (
+                db.query(Organization)
+                .filter(Organization.id == organization_id)
+                .first()
+            )
 
             # Get active course summary
             course = (
@@ -338,7 +398,9 @@ class HatchAdminService:
             team_stats = TeamStats()
             if course:
                 enrollments = (
-                    db.query(HatchEnrollment).filter(HatchEnrollment.course_id == course.id).all()
+                    db.query(HatchEnrollment)
+                    .filter(HatchEnrollment.course_id == course.id)
+                    .all()
                 )
 
                 total_enrolled = len(enrollments)
@@ -389,7 +451,9 @@ class HatchAdminService:
 
     # --- Course Preview ---
 
-    def get_course_preview(self, organization_id: UUID) -> Optional[CoursePreviewResponse]:
+    def get_course_preview(
+        self, organization_id: UUID
+    ) -> Optional[CoursePreviewResponse]:
         """Get active course with all modules and content blocks for admin preview."""
         with get_db_session() as db:
             course = (
@@ -413,7 +477,9 @@ class HatchAdminService:
                         title=block.title,
                         content=block.content,
                     )
-                    for block in sorted(module.content_blocks, key=lambda b: b.order_index)
+                    for block in sorted(
+                        module.content_blocks, key=lambda b: b.order_index
+                    )
                 ]
 
                 modules.append(
@@ -485,7 +551,9 @@ class HatchAdminService:
 
     # --- Dev Tools ---
 
-    def dev_reset_full(self, organization_id: UUID, include_company_dna: bool = False) -> dict:
+    def dev_reset_full(
+        self, organization_id: UUID, include_company_dna: bool = False
+    ) -> dict:
         """
         DEV ONLY: Reset all Hatch admin setup.
         - Delete active course (cascades to modules, enrollments, progress)
@@ -506,7 +574,9 @@ class HatchAdminService:
 
             # Reset hatch_config
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if config:
                 config.sales_outcomes = None
@@ -566,7 +636,9 @@ class HatchAdminService:
 
             # Reset curriculum_generated flag
             config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
             )
             if config:
                 config.curriculum_generated = False
@@ -602,7 +674,10 @@ class HatchAdminService:
                 course = (
                     db.query(HatchCourse)
                     .filter(HatchCourse.organization_id == organization_id)
-                    .filter((HatchCourse.is_active == True) | (HatchCourse.status == "published"))
+                    .filter(
+                        (HatchCourse.is_active == True)
+                        | (HatchCourse.status == "published")
+                    )
                     .order_by(HatchCourse.created_at.desc())
                     .first()
                 )

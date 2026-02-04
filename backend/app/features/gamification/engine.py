@@ -62,7 +62,11 @@ class GamificationEngine:
             with get_db_session() as session:
                 return self._recompute_and_persist_level(user_id, db=session)
 
-        row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+        row = (
+            db.query(UserGamification)
+            .filter(UserGamification.user_id == user_id)
+            .first()
+        )
         if not row:
             row = UserGamification(user_id=user_id)
             db.add(row)
@@ -97,7 +101,11 @@ class GamificationEngine:
 
         with get_db_session() as db:
             # Query or create stats within this session to avoid DetachedInstanceError
-            stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            stats = (
+                db.query(UserGamification)
+                .filter(UserGamification.user_id == user_id)
+                .first()
+            )
             if not stats:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
@@ -145,7 +153,9 @@ class GamificationEngine:
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
             final_stats = (
-                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+                db.query(UserGamification)
+                .filter(UserGamification.user_id == user_id)
+                .first()
             )
             if not final_stats:
                 # Fallback if somehow stats don't exist
@@ -180,12 +190,20 @@ class GamificationEngine:
         Idempotent per session_id.
         """
         with get_db_session() as db:
-            session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
+            session = (
+                db.query(TrainingSession)
+                .filter(TrainingSession.id == session_id)
+                .first()
+            )
             if not session:
                 return {"xp_awarded": 0, "reason": "session_not_found"}
             user_id = str(session.user_id)
 
-            score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+            score = (
+                db.query(SessionScore)
+                .filter(SessionScore.session_id == session_id)
+                .first()
+            )
             overall = int(float(score.overall_score or 0)) if score else 0
 
         # Mirror frontend display logic: round(overall * 0.75)
@@ -234,7 +252,11 @@ class GamificationEngine:
             from app.models import UserGamification, XpEvent
 
             # Get stats within this session
-            stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            stats = (
+                db.query(UserGamification)
+                .filter(UserGamification.user_id == user_id)
+                .first()
+            )
             if not stats:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
@@ -281,11 +303,19 @@ class GamificationEngine:
                 progress = min(login_count, threshold) if threshold else login_count
                 unlock = login_count >= threshold if threshold else login_count > 0
             elif crit_type == "streak_days":
-                progress = min(current_streak, threshold) if threshold else current_streak
-                unlock = current_streak >= threshold if threshold else current_streak > 0
+                progress = (
+                    min(current_streak, threshold) if threshold else current_streak
+                )
+                unlock = (
+                    current_streak >= threshold if threshold else current_streak > 0
+                )
             elif crit_type == "training_sessions":
-                progress = min(total_sessions, threshold) if threshold else total_sessions
-                unlock = total_sessions >= threshold if threshold else total_sessions > 0
+                progress = (
+                    min(total_sessions, threshold) if threshold else total_sessions
+                )
+                unlock = (
+                    total_sessions >= threshold if threshold else total_sessions > 0
+                )
             elif crit_type == "best_score_at_least":
                 progress = min(best_score, threshold) if threshold else best_score
                 max_progress = threshold if threshold else 100

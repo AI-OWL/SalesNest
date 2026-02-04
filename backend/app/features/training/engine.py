@@ -26,7 +26,9 @@ class TrainingEngine:
         self.token = token  # ← ADDED: Store token for persona generation
         self.active_sessions: Dict[str, SessionOrchestrator] = {}
 
-    async def list_sessions(self, user_id: Optional[str] = None) -> List[TrainingSessionResponse]:
+    async def list_sessions(
+        self, user_id: Optional[str] = None
+    ) -> List[TrainingSessionResponse]:
         """Retrieve training sessions with optional user filter"""
         if user_id:
             return await self.data.get_sessions_by_user(user_id)
@@ -50,7 +52,9 @@ class TrainingEngine:
         if not session.persona_id:
             if session.lead_id:
                 # Case 1: "Train on Leads" mode - try to generate persona from lead
-                print(f" No persona_id provided for session with lead {session.lead_id}")
+                print(
+                    f" No persona_id provided for session with lead {session.lead_id}"
+                )
                 print(f" Attempting to generate persona from lead...")
 
                 try:

@@ -79,7 +79,9 @@ class PlacementService:
                 return None
             return PlacementConfigResponse.model_validate(config)
 
-    def upsert_config(self, organization_id: UUID, data: dict) -> PlacementConfigResponse:
+    def upsert_config(
+        self, organization_id: UUID, data: dict
+    ) -> PlacementConfigResponse:
         """Create or update placement config for the organization's course."""
         with get_db_session() as db:
             # Find the org's published course if no course_id provided
@@ -192,11 +194,15 @@ class PlacementService:
                 return None
             return PlacementAttemptResponse.model_validate(attempt)
 
-    def start_attempt(self, enrollment_id: str, user_id: str) -> PlacementAttemptResponse:
+    def start_attempt(
+        self, enrollment_id: str, user_id: str
+    ) -> PlacementAttemptResponse:
         """Start a new placement attempt for an enrollment."""
         with get_db_session() as db:
             enrollment = (
-                db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
+                db.query(HatchEnrollment)
+                .filter(HatchEnrollment.id == enrollment_id)
+                .first()
             )
             if not enrollment:
                 raise ValueError("Enrollment not found")
@@ -209,7 +215,9 @@ class PlacementService:
                 .first()
             )
             if existing:
-                raise ValueError("Placement attempt already exists for this enrollment.")
+                raise ValueError(
+                    "Placement attempt already exists for this enrollment."
+                )
 
             attempt = HatchPlacementAttempt(
                 enrollment_id=enrollment.id,
@@ -221,7 +229,9 @@ class PlacementService:
             db.flush()
             return PlacementAttemptResponse.model_validate(attempt)
 
-    def submit_quiz(self, attempt_id: str, answers: List[dict], user_id: str) -> QuizSubmitResponse:
+    def submit_quiz(
+        self, attempt_id: str, answers: List[dict], user_id: str
+    ) -> QuizSubmitResponse:
         """Score quiz answers and update the attempt."""
         with get_db_session() as db:
             attempt = (
@@ -336,7 +346,9 @@ class PlacementService:
 
             call_results = list(attempt.call_results or [])
             # Replace if scenario_index already exists (retry)
-            call_results = [r for r in call_results if r["scenario_index"] != scenario_index]
+            call_results = [
+                r for r in call_results if r["scenario_index"] != scenario_index
+            ]
             call_results.append(result_entry)
             call_results.sort(key=lambda r: r["scenario_index"])
 
@@ -357,7 +369,9 @@ class PlacementService:
                 )
                 .first()
             )
-            total_calls = len(config.call_scenarios) if config and config.call_scenarios else 3
+            total_calls = (
+                len(config.call_scenarios) if config and config.call_scenarios else 3
+            )
 
             return {
                 "scenario_index": scenario_index,
@@ -368,7 +382,9 @@ class PlacementService:
                 "total_calls": total_calls,
             }
 
-    def complete_placement(self, attempt_id: str, user_id: str) -> PlacementCompleteResponse:
+    def complete_placement(
+        self, attempt_id: str, user_id: str
+    ) -> PlacementCompleteResponse:
         """Finalize placement: combine scores, determine skips, create progress records."""
         with get_db_session() as db:
             attempt = (
@@ -563,17 +579,23 @@ class PlacementService:
 
             # Get total modules for the org's course
             course = (
-                db.query(HatchCourse).filter(HatchCourse.organization_id == organization_id).first()
+                db.query(HatchCourse)
+                .filter(HatchCourse.organization_id == organization_id)
+                .first()
             )
             total_modules = 0
             if course:
                 total_modules = (
-                    db.query(HatchModule).filter(HatchModule.course_id == course.id).count()
+                    db.query(HatchModule)
+                    .filter(HatchModule.course_id == course.id)
+                    .count()
                 )
 
             rows = []
             for attempt in attempts:
-                profile = db.query(Profile).filter(Profile.id == attempt.user_id).first()
+                profile = (
+                    db.query(Profile).filter(Profile.id == attempt.user_id).first()
+                )
                 rows.append(
                     AdminPlacementResultRow(
                         user_id=str(attempt.user_id),

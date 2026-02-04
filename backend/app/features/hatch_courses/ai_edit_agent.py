@@ -151,7 +151,11 @@ class EditAgent:
 
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(HatchCourse.id == self.course_id)
                 .first()
             )
@@ -199,7 +203,9 @@ class EditAgent:
             for msg in convo.messages:
                 if msg["role"] == "user":
                     lines.append(f"  Admin: {msg['content'][:200]}")
-                elif msg["role"] == "assistant" and not msg["content"].startswith("[SCAFFOLDING]"):
+                elif msg["role"] == "assistant" and not msg["content"].startswith(
+                    "[SCAFFOLDING]"
+                ):
                     lines.append(f"  Agent: {msg['content'][:200]}")
             return "\n".join(lines)
 
@@ -271,7 +277,8 @@ After making changes, provide a brief summary of what you changed."""
 
                 return {
                     "changes": changes,
-                    "message": summary_text or f"Applied {len(changes)} change(s) to the course.",
+                    "message": summary_text
+                    or f"Applied {len(changes)} change(s) to the course.",
                     "updated_course": updated_course or {},
                 }
 
@@ -355,7 +362,9 @@ After making changes, provide a brief summary of what you changed."""
                         updates["has_milestone_call"] = func_args["has_milestone_call"]
                     if "has_assessment_quiz" in func_args:
                         module.has_assessment_quiz = func_args["has_assessment_quiz"]
-                        updates["has_assessment_quiz"] = func_args["has_assessment_quiz"]
+                        updates["has_assessment_quiz"] = func_args[
+                            "has_assessment_quiz"
+                        ]
                     if "is_required" in func_args:
                         module.is_required = func_args["is_required"]
                         updates["is_required"] = func_args["is_required"]
@@ -402,7 +411,9 @@ After making changes, provide a brief summary of what you changed."""
 
                     generator = ContentGenerator(self.course_id, self.organization_id)
                     company_context = generator._get_company_context()
-                    await generator._generate_module_content(db, module, company_context)
+                    await generator._generate_module_content(
+                        db, module, company_context
+                    )
                     return {
                         "action": "regenerate_content",
                         "target": func_args["module_title"],

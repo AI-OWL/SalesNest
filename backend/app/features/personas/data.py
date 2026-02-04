@@ -125,7 +125,8 @@ class PersonaData:
                     big5_traits=getattr(persona, "big5_traits", None),
                     source_lead_id=(
                         UUID(getattr(persona, "source_lead_id", None))
-                        if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id")
+                        if hasattr(persona, "source_lead_id")
+                        and getattr(persona, "source_lead_id")
                         else None
                     ),
                     gender=persona.gender,

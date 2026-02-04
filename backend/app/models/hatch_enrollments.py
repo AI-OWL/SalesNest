@@ -38,7 +38,9 @@ class HatchEnrollment(Base):
     status = Column(
         String(20), nullable=False, default="enrolled"
     )  # enrolled, in_progress, completed, graduated
-    enrolled_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    enrolled_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     graduated_at = Column(DateTime(timezone=True), nullable=True)
@@ -51,7 +53,9 @@ class HatchEnrollment(Base):
         nullable=True,
     )
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

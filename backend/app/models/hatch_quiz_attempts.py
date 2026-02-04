@@ -27,7 +27,9 @@ class HatchQuizAttempt(Base):
     answers = Column(JSONB, nullable=False, default=list)
     score = Column(Float, nullable=True)
     passed = Column(Boolean, nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -36,4 +38,6 @@ class HatchQuizAttempt(Base):
     )
 
     # Relationships
-    module_progress = relationship("HatchModuleProgress", back_populates="quiz_attempts")
+    module_progress = relationship(
+        "HatchModuleProgress", back_populates="quiz_attempts"
+    )

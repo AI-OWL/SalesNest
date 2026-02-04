@@ -26,7 +26,9 @@ class HatchModuleContentBlock(Base):
     order_index = Column(Integer, nullable=False, default=0)
     title = Column(String(255), nullable=True)
     content = Column(JSONB, nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

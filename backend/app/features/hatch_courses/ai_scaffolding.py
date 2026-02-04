@@ -73,7 +73,9 @@ class CourseScaffoldingAgent:
                 if dna.sales_methodology:
                     parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
                 if dna.ai_generated_objections:
-                    objs = [o.get("objection", "") for o in dna.ai_generated_objections[:5]]
+                    objs = [
+                        o.get("objection", "") for o in dna.ai_generated_objections[:5]
+                    ]
                     parts.append(f"TOP OBJECTIONS: {'; '.join(objs)}")
 
             if config:
@@ -215,7 +217,9 @@ Return ONLY valid JSON. No extra text."""
                     )
                     return await self.generate_scaffolding()
                 else:
-                    question_text = result.get("question", "Tell me more about your sales process.")
+                    question_text = result.get(
+                        "question", "Tell me more about your sales process."
+                    )
                     self._append_message("assistant", question_text)
 
                     return {

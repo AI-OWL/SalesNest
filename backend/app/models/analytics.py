@@ -8,7 +8,16 @@ page duration, module time, progress tracking, and quiz answer analysis.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -45,9 +54,13 @@ class LearningSession(Base):
         nullable=False,
         index=True,
     )
-    started_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    started_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     ended_at = Column(DateTime(timezone=True), nullable=True)
-    last_activity_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    last_activity_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     status = Column(
         String(20), nullable=False, default="active"
     )  # active, completed, abandoned, expired
@@ -56,7 +69,9 @@ class LearningSession(Base):
     modules_visited = Column(Integer, nullable=False, default=0)
     blocks_completed = Column(Integer, nullable=False, default=0)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -113,7 +128,9 @@ class LearningEvent(Base):
     event_type = Column(
         String(50), nullable=False
     )  # session, navigation, module, block, quiz, call, progress
-    event_name = Column(String(100), nullable=False)  # e.g., session.started, block.completed
+    event_name = Column(
+        String(100), nullable=False
+    )  # e.g., session.started, block.completed
     module_id = Column(
         UUID(as_uuid=True),
         ForeignKey("hatch_modules.id", ondelete="SET NULL"),
@@ -128,7 +145,9 @@ class LearningEvent(Base):
     )
     event_data = Column(JSONB, nullable=True, default=dict)
     sequence_number = Column(Integer, nullable=False)
-    server_timestamp = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    server_timestamp = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
 
     # Relationships
     session = relationship("LearningSession", back_populates="events")
@@ -162,12 +181,16 @@ class BlockEngagement(Base):
         index=True,
     )
     block_type = Column(String(20), nullable=False)  # reading, inline_quiz, inline_call
-    first_viewed_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    first_viewed_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     total_view_time_seconds = Column(Integer, nullable=False, default=0)
     max_scroll_depth_percent = Column(Float, nullable=False, default=0.0)  # 0.0 to 1.0
     is_completed = Column(Boolean, nullable=False, default=False)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -212,7 +235,9 @@ class QuizAnswerAnalysis(Base):
     is_correct = Column(Boolean, nullable=False)
     time_to_answer_seconds = Column(Integer, nullable=True)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
 
     # Relationships
     session = relationship("LearningSession", back_populates="quiz_answers")

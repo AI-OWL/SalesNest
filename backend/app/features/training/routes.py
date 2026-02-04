@@ -6,7 +6,14 @@ import base64
 import json
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+)
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
@@ -118,7 +125,9 @@ async def voice_training_websocket(
                     return
             except Exception as e:
                 print(f"[WS] Error receiving auth message: {e}")
-                await websocket.send_json({"type": "error", "message": "Authentication failed"})
+                await websocket.send_json(
+                    {"type": "error", "message": "Authentication failed"}
+                )
                 await websocket.close(code=1008)
                 return
 
@@ -155,13 +164,17 @@ async def voice_training_websocket(
 
         if not orchestrator:
             print(f"[WS] Failed to start voice session")
-            await websocket.send_json({"type": "error", "message": "Failed to start voice session"})
+            await websocket.send_json(
+                {"type": "error", "message": "Failed to start voice session"}
+            )
             await websocket.close(code=1011)
             return
 
         # Send ready signal
         print(f"[WS] Sending ready signal...")
-        await websocket.send_json({"type": "ready", "message": "Voice session connected"})
+        await websocket.send_json(
+            {"type": "ready", "message": "Voice session connected"}
+        )
         print(f"[WS] Ready signal sent")
 
         # Start background task to send AI responses to client
@@ -174,8 +187,12 @@ async def voice_training_websocket(
 
                     if response_type == "audio":
                         # Send audio as base64
-                        audio_base64 = base64.b64encode(response["data"]).decode("utf-8")
-                        print(f"[WS] Sending audio chunk to client: {len(response['data'])} bytes")
+                        audio_base64 = base64.b64encode(response["data"]).decode(
+                            "utf-8"
+                        )
+                        print(
+                            f"[WS] Sending audio chunk to client: {len(response['data'])} bytes"
+                        )
                         await websocket.send_json(
                             {
                                 "type": "audio",
@@ -185,7 +202,9 @@ async def voice_training_websocket(
                         )
                     elif response_type == "transcript":
                         # Send transcript text
-                        print(f"[WS] Sending transcript to client: role={response.get('role')}")
+                        print(
+                            f"[WS] Sending transcript to client: role={response.get('role')}"
+                        )
                         await websocket.send_json(
                             {
                                 "type": "transcript",
@@ -204,7 +223,9 @@ async def voice_training_websocket(
                         )
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
-                        await websocket.send_json({"type": "error", "message": response["data"]})
+                        await websocket.send_json(
+                            {"type": "error", "message": response["data"]}
+                        )
                     else:
                         print(f"[WS] Unknown response type: {response_type}")
             except Exception as e:
@@ -242,7 +263,9 @@ async def voice_training_websocket(
                 elif message_type == "end":
                     # End session
                     summary = await orchestrator.end()
-                    await websocket.send_json({"type": "session_ended", "data": summary})
+                    await websocket.send_json(
+                        {"type": "session_ended", "data": summary}
+                    )
                     break
 
                 elif message_type == "ping":
@@ -354,7 +377,9 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "session_id": session_id,
                 "transcript": messages,
                 "duration_seconds": duration_seconds,
-                "created_at": (session.created_at if hasattr(session, "created_at") else None),
+                "created_at": (
+                    session.created_at if hasattr(session, "created_at") else None
+                ),
             }
 
             print(f"Returning transcript with {len(messages)} messages")

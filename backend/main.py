@@ -143,24 +143,42 @@ app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
-app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(
+    intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"]
+)
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
-app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
-app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
+app.include_router(
+    gamification_routes.router, prefix="/api/gamification", tags=["Gamification"]
+)
+app.include_router(
+    heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"]
+)
 app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
-app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
-app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
-app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
-    hatch_monitoring_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin Monitoring"]
+    onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"]
 )
 app.include_router(
-    hatch_placement_routes.router, prefix="/api/hatch/placement", tags=["Hatch Placement"]
+    hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"]
 )
-app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(
+    hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"]
+)
+app.include_router(
+    hatch_monitoring_routes.router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Admin Monitoring"],
+)
+app.include_router(
+    hatch_placement_routes.router,
+    prefix="/api/hatch/placement",
+    tags=["Hatch Placement"],
+)
+app.include_router(
+    invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"]
+)
 app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",

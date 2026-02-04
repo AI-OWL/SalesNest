@@ -98,7 +98,9 @@ class OnboardingEngine:
                 "redirect_to": "/onboarding/individual/first-action",
             }
 
-    def complete_team(self, user_id: str, payload: CompleteTeamOnboardingPayload) -> dict:
+    def complete_team(
+        self, user_id: str, payload: CompleteTeamOnboardingPayload
+    ) -> dict:
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             if not profile:
@@ -218,7 +220,8 @@ class OnboardingEngine:
                     email=invite.email,
                     role=invite.role,
                     invite_token=token,
-                    expires_at=datetime.utcnow() + timedelta(days=INVITATION_EXPIRY_DAYS),
+                    expires_at=datetime.utcnow()
+                    + timedelta(days=INVITATION_EXPIRY_DAYS),
                 )
                 db.add(invitation)
                 results.append(
@@ -242,7 +245,9 @@ class OnboardingEngine:
     def validate_invitation(self, token: str) -> dict:
         with get_db_session() as db:
             invitation = (
-                db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+                db.query(TeamInvitation)
+                .filter(TeamInvitation.invite_token == token)
+                .first()
             )
             if not invitation:
                 return {"valid": False, "expired": False}
@@ -256,7 +261,9 @@ class OnboardingEngine:
                 return {"valid": False, "expired": True}
 
             organization = (
-                db.query(Organization).filter(Organization.id == invitation.organization_id).first()
+                db.query(Organization)
+                .filter(Organization.id == invitation.organization_id)
+                .first()
             )
 
             return {
@@ -270,7 +277,9 @@ class OnboardingEngine:
     def accept_invitation(self, user_id: str, token: str) -> dict:
         with get_db_session() as db:
             invitation = (
-                db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+                db.query(TeamInvitation)
+                .filter(TeamInvitation.invite_token == token)
+                .first()
             )
             if not invitation:
                 raise ValueError("Invitation not found")

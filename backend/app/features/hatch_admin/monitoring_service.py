@@ -36,7 +36,9 @@ class HatchMonitoringService:
             total_graduated = 0
 
             for enrollment in enrollments:
-                profile = db.query(Profile).filter(Profile.id == enrollment.user_id).first()
+                profile = (
+                    db.query(Profile).filter(Profile.id == enrollment.user_id).first()
+                )
 
                 # Count modules
                 modules = (
@@ -49,9 +51,13 @@ class HatchMonitoringService:
                     .filter(HatchModuleProgress.enrollment_id == enrollment.id)
                     .all()
                 )
-                completed_count = sum(1 for p in all_progress if p.status == "completed")
+                completed_count = sum(
+                    1 for p in all_progress if p.status == "completed"
+                )
                 total_modules = len(modules)
-                progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
+                progress_pct = (
+                    (completed_count / total_modules * 100) if total_modules > 0 else 0
+                )
 
                 if enrollment.status == "completed":
                     total_completed += 1
@@ -135,7 +141,9 @@ class HatchMonitoringService:
                 )
 
             total_modules = len(modules)
-            progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            progress_pct = (
+                (completed_count / total_modules * 100) if total_modules > 0 else 0
+            )
 
             return RepDetailedProgress(
                 user_id=enrollment.user_id,

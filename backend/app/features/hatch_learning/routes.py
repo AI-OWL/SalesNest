@@ -95,9 +95,13 @@ async def submit_inline_quiz(
 ):
     """Submit answers for an inline quiz block."""
     service = HatchLearningService()
-    result = service.submit_inline_quiz(str(user.id), module_id, block_id, payload.answers)
+    result = service.submit_inline_quiz(
+        str(user.id), module_id, block_id, payload.answers
+    )
     if not result:
-        raise HTTPException(status_code=404, detail="Quiz block not found or no enrollment")
+        raise HTTPException(
+            status_code=404, detail="Quiz block not found or no enrollment"
+        )
     return result
 
 
@@ -117,7 +121,9 @@ async def submit_assessment_quiz(
     service = HatchLearningService()
     result = service.submit_assessment_quiz(str(user.id), module_id, payload.answers)
     if not result:
-        raise HTTPException(status_code=404, detail="Assessment not found or no enrollment")
+        raise HTTPException(
+            status_code=404, detail="Assessment not found or no enrollment"
+        )
     return result
 
 
@@ -136,7 +142,9 @@ async def start_milestone_call(
     service = HatchLearningService()
     result = service.start_milestone_call(str(user.id), module_id)
     if not result:
-        raise HTTPException(status_code=404, detail="Module not found or no milestone call")
+        raise HTTPException(
+            status_code=404, detail="Module not found or no milestone call"
+        )
     return result
 
 
@@ -179,7 +187,9 @@ async def start_inline_call(
     service = HatchLearningService()
     result = service.start_inline_call(str(user.id), module_id, block_id)
     if not result:
-        raise HTTPException(status_code=404, detail="Call block not found or no enrollment")
+        raise HTTPException(
+            status_code=404, detail="Call block not found or no enrollment"
+        )
     return result
 
 

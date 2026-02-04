@@ -135,7 +135,9 @@ and ICP ({dna_data.get('icp_description', 'not specified')})."""
         if dna_data.get("icp_description"):
             parts.append(f"ICP: {dna_data['icp_description']}")
         if dna_data.get("prospect_company_size_range"):
-            parts.append(f"TARGET COMPANY SIZE: {dna_data['prospect_company_size_range']}")
+            parts.append(
+                f"TARGET COMPANY SIZE: {dna_data['prospect_company_size_range']}"
+            )
         if dna_data.get("sales_methodology"):
             parts.append(f"SALES METHODOLOGY: {dna_data['sales_methodology']}")
 

@@ -67,8 +67,12 @@ INTERRUPTION_PATTERNS = [
 ]
 
 # Compile regex patterns for performance
-ACKNOWLEDGMENT_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in ACKNOWLEDGMENT_PATTERNS]
-INTERRUPTION_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in INTERRUPTION_PATTERNS]
+ACKNOWLEDGMENT_REGEXES = [
+    re.compile(pattern, re.IGNORECASE) for pattern in ACKNOWLEDGMENT_PATTERNS
+]
+INTERRUPTION_REGEXES = [
+    re.compile(pattern, re.IGNORECASE) for pattern in INTERRUPTION_PATTERNS
+]
 
 
 def is_acknowledgment(text: str) -> bool:
@@ -103,7 +107,10 @@ def is_acknowledgment(text: str) -> bool:
     # treat as acknowledgment
     if word_count <= 3:
         # Double-check: if it contains question words or is clearly a statement, it's an interruption
-        if any(word in text for word in ["what", "when", "where", "who", "why", "how", "but", "wait"]):
+        if any(
+            word in text
+            for word in ["what", "when", "where", "who", "why", "how", "but", "wait"]
+        ):
             return False
         # Otherwise, likely acknowledgment
         return True
@@ -152,7 +159,21 @@ def analyze_interruption_intent(
         return ("interruption", 0.8)
     elif word_count == 3:
         # 3 words: check for question words or statement structure
-        if any(word in text_lower for word in ["what", "when", "where", "who", "why", "how", "but", "wait", "i", "we"]):
+        if any(
+            word in text_lower
+            for word in [
+                "what",
+                "when",
+                "where",
+                "who",
+                "why",
+                "how",
+                "but",
+                "wait",
+                "i",
+                "we",
+            ]
+        ):
             return ("interruption", 0.75)
         else:
             return ("acknowledgment", 0.65)
@@ -212,7 +233,10 @@ if __name__ == "__main__":
         ("i don't understand", True),
         ("that's expensive", True),
         ("can you explain", True),
-        ("hmm, but what about", True),  # Starts with acknowledgment but becomes question
+        (
+            "hmm, but what about",
+            True,
+        ),  # Starts with acknowledgment but becomes question
         ("yeah yeah", False),  # Repetitive acknowledgment
         ("okay okay", False),
     ]
@@ -221,4 +245,6 @@ if __name__ == "__main__":
     for text, expected_interrupt in test_cases:
         result = should_interrupt_ai(text)
         status = "✓" if result == expected_interrupt else "✗"
-        print(f"{status} '{text}' -> interrupt={result} (expected {expected_interrupt})")
+        print(
+            f"{status} '{text}' -> interrupt={result} (expected {expected_interrupt})"
+        )

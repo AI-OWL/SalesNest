@@ -51,9 +51,7 @@ class Persona(Base):
     background = Column(Text, nullable=True)
     system_prompt = Column(Text, nullable=False)
     is_active = Column(Boolean, nullable=True, default=True)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

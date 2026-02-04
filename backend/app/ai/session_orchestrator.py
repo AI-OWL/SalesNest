@@ -106,9 +106,7 @@ class SessionOrchestrator:
         self._base_system_prompt: Optional[str] = None
         self._emotion_controller: Optional[EmotionalVoiceController] = None
 
-    async def start(
-        self, scenario: Optional[str] = None, voice: Optional[str] = None
-    ) -> None:
+    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
         Start the training session and connect to AI.
 
@@ -223,9 +221,7 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(
-                role="assistant", content=self.current_assistant_text.strip()
-            )
+            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -237,9 +233,7 @@ class SessionOrchestrator:
 
         # Update session status and metrics
         duration_seconds = (self.end_time - self.start_time).total_seconds()
-        await self._update_session_status(
-            "completed", duration_seconds=duration_seconds
-        )
+        await self._update_session_status("completed", duration_seconds=duration_seconds)
 
         # Return summary (include emotion trigger history if available)
         summary = {
@@ -276,9 +270,7 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(
-                role="assistant", content=self.current_assistant_text.strip()
-            )
+            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -290,13 +282,9 @@ class SessionOrchestrator:
         # Otherwise mark as abandoned (user left before any conversation happened)
         if len(self.transcript) > 0:
             duration_seconds = (
-                (self.end_time - self.start_time).total_seconds()
-                if self.start_time
-                else 0
+                (self.end_time - self.start_time).total_seconds() if self.start_time else 0
             )
-            await self._update_session_status(
-                "completed", duration_seconds=duration_seconds
-            )
+            await self._update_session_status("completed", duration_seconds=duration_seconds)
         else:
             await self._update_session_status("abandoned")
 
@@ -379,12 +367,8 @@ class SessionOrchestrator:
                     if new_emotion:
                         self._emotion_controller.update_emotion(new_emotion, "trigger")
                         emotion_instructions = get_emotion_instructions(new_emotion)
-                        updated_prompt = (
-                            f"{self._base_system_prompt}\n\n{emotion_instructions}"
-                        )
-                        update_fn = getattr(
-                            self.ai_provider, "update_instructions", None
-                        )
+                        updated_prompt = f"{self._base_system_prompt}\n\n{emotion_instructions}"
+                        update_fn = getattr(self.ai_provider, "update_instructions", None)
                         if callable(update_fn):
                             await update_fn(updated_prompt)
                             print(
@@ -459,9 +443,7 @@ class SessionOrchestrator:
                     db.add(new_row)
                     entry.saved = True
 
-            print(
-                f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries"
-            )
+            print(f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries")
 
         except Exception as e:
             print(f"Error saving transcript: {e}")
@@ -481,9 +463,7 @@ class SessionOrchestrator:
 
             with get_db_session() as db:
                 session = (
-                    db.query(TrainingSession)
-                    .filter(TrainingSession.id == self.session_id)
-                    .first()
+                    db.query(TrainingSession).filter(TrainingSession.id == self.session_id).first()
                 )
 
                 if session:

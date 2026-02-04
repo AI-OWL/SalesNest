@@ -8,12 +8,8 @@ from app.database import Base
 class OrganizationOnboarding(Base):
     __tablename__ = "organization_onboarding"
 
-    id = Column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
-    organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False
-    )
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False)
     user_id = Column(UUID(as_uuid=True), nullable=False)
 
     completed = Column(Boolean, default=False, nullable=False)

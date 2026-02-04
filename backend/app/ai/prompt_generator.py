@@ -124,9 +124,7 @@ PERSONALITY TYPE: CONSCIENTIOUS (C)
     }
 
     @classmethod
-    def generate_prompt(
-        cls, persona: PersonaResponse, scenario: Optional[str] = None
-    ) -> str:
+    def generate_prompt(cls, persona: PersonaResponse, scenario: Optional[str] = None) -> str:
         """
         Generate a complete system prompt for a persona.
 
@@ -145,9 +143,7 @@ PERSONALITY TYPE: CONSCIENTIOUS (C)
         # Build objections section
         objections_text = ""
         if persona.objection_patterns:
-            objections_list = "\n".join(
-                f"- {obj}" for obj in persona.objection_patterns
-            )
+            objections_list = "\n".join(f"- {obj}" for obj in persona.objection_patterns)
             objections_text = f"""
 YOUR COMMON OBJECTIONS:
 {objections_list}
@@ -183,9 +179,7 @@ BACKGROUND:
 """
 
         # Generate personality-based voice modulation instructions
-        voice_instructions = get_voice_modulation_instructions(
-            persona.personality_type_16
-        )
+        voice_instructions = get_voice_modulation_instructions(persona.personality_type_16)
 
         # Combine all sections
         full_prompt = f"""{cls.BASE_INSTRUCTIONS}

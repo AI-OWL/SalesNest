@@ -178,9 +178,7 @@ class PersonalityProfile(BaseModel):
     decision_making_style: Optional[str] = None
     values: List[str] = Field(default_factory=list)
     interests: List[str] = Field(default_factory=list)
-    evidence: List[str] = Field(
-        default_factory=list
-    )  # Evidence supporting the assessment
+    evidence: List[str] = Field(default_factory=list)  # Evidence supporting the assessment
 
 
 class ConversationStarters(BaseModel):

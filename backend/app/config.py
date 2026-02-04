@@ -26,12 +26,8 @@ class Settings(BaseSettings):
     SUPABASE_URL: Optional[str] = None
     SUPABASE_ANON_KEY: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
-    SUPABASE_DB_PASSWORD: Optional[str] = (
-        None  # Database password for direct PostgreSQL connection
-    )
-    DIRECT_URL: Optional[str] = (
-        None  # Direct connection URL from Supabase (connection pooler)
-    )
+    SUPABASE_DB_PASSWORD: Optional[str] = None  # Database password for direct PostgreSQL connection
+    DIRECT_URL: Optional[str] = None  # Direct connection URL from Supabase (connection pooler)
     SUPABASE_JWT_SECRET: Optional[str] = None
 
     # AI/LLM APIs

@@ -81,20 +81,14 @@ class KnowledgeBase:
     def add(self, entry: KnowledgeEntry) -> bool:
         """Add a knowledge entry, handling deduplication and confidence boosting"""
         cat = (
-            KnowledgeCategory(entry.category)
-            if isinstance(entry.category, str)
-            else entry.category
+            KnowledgeCategory(entry.category) if isinstance(entry.category, str) else entry.category
         )
         existing = self._find_existing(cat, entry.key, entry.value)
 
         if existing:
             old_conf = existing.confidence
-            existing.confidence = min(
-                0.99, existing.confidence + entry.confidence * 0.3
-            )
-            logger.debug(
-                f"Boosted {entry.key}: {old_conf:.0%} -> {existing.confidence:.0%}"
-            )
+            existing.confidence = min(0.99, existing.confidence + entry.confidence * 0.3)
+            logger.debug(f"Boosted {entry.key}: {old_conf:.0%} -> {existing.confidence:.0%}")
             return True
 
         self._entries[cat].append(entry)
@@ -177,9 +171,7 @@ class KnowledgeBase:
             if entries:
                 lines.append(f"\n## {cat.value.title()}")
                 for entry in sorted(entries, key=lambda e: -e.confidence):
-                    lines.append(
-                        f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]"
-                    )
+                    lines.append(f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]")
         return "\n".join(lines)
 
     def to_structured_report(self) -> Dict[str, Any]:
@@ -195,11 +187,7 @@ class KnowledgeBase:
 
         def get_values_by_prefix(cat: str, prefix: str) -> List[Any]:
             """Get values for keys starting with prefix (e.g., 'ice_breaker_1', 'ice_breaker_2')"""
-            entries = [
-                e
-                for e in self._entries[KnowledgeCategory(cat)]
-                if e.key.startswith(prefix)
-            ]
+            entries = [e for e in self._entries[KnowledgeCategory(cat)] if e.key.startswith(prefix)]
             return [e.value for e in sorted(entries, key=lambda e: -e.confidence)]
 
         def get_all_from_category(cat: str) -> List[Dict[str, Any]]:
@@ -221,9 +209,7 @@ class KnowledgeBase:
             if entries:
                 logger.info(f"  {cat.value}:")
                 for e in entries:
-                    val_preview = (
-                        e.value[:100] if isinstance(e.value, str) else str(e.value)
-                    )
+                    val_preview = e.value[:100] if isinstance(e.value, str) else str(e.value)
                     logger.info(f"    - {e.key}: {val_preview}")
 
         # Gather skills from multiple possible keys
@@ -277,13 +263,10 @@ class KnowledgeBase:
                             or "college" in entry.value.lower()
                             else None
                         ),
-                        "degree": (
-                            entry.value if "degree" in entry.key.lower() else None
-                        ),
+                        "degree": (entry.value if "degree" in entry.key.lower() else None),
                         "field": (
                             entry.value
-                            if "field" in entry.key.lower()
-                            or "major" in entry.key.lower()
+                            if "field" in entry.key.lower() or "major" in entry.key.lower()
                             else None
                         ),
                         "description": entry.value,
@@ -317,9 +300,9 @@ class KnowledgeBase:
         disc_confidence = disc_entry.confidence if disc_entry else 0.0
 
         # Gather communication tips
-        comm_tips = get_values_by_prefix(
-            "personality", "communication_tip"
-        ) + get_all_values("personality", "communication_tips")
+        comm_tips = get_values_by_prefix("personality", "communication_tip") + get_all_values(
+            "personality", "communication_tips"
+        )
 
         # Gather ice breakers
         ice_breakers = (
@@ -336,9 +319,7 @@ class KnowledgeBase:
         )
 
         # Gather values
-        values = get_all_values("personality", "value") + get_all_values(
-            "personality", "values"
-        )
+        values = get_all_values("personality", "value") + get_all_values("personality", "values")
 
         # Gather evidence for personality assessment
         evidence = (
@@ -361,9 +342,7 @@ class KnowledgeBase:
         # Gather news mentions
         news_mentions = []
         for entry in self._entries[KnowledgeCategory.NEWS]:
-            news_mentions.append(
-                entry.value if isinstance(entry.value, str) else str(entry.value)
-            )
+            news_mentions.append(entry.value if isinstance(entry.value, str) else str(entry.value))
 
         # Gather pain points - check all entries with pain-related keys
         pain_points = []
@@ -413,9 +392,7 @@ class KnowledgeBase:
         # Calculate confidence
         all_entries = self.all_entries()
         avg_confidence = (
-            sum(e.confidence for e in all_entries) / len(all_entries)
-            if all_entries
-            else 0
+            sum(e.confidence for e in all_entries) / len(all_entries) if all_entries else 0
         )
 
         # Also check for explicit report confidence

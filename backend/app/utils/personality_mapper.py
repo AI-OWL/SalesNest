@@ -324,9 +324,7 @@ def get_voice_modulation_instructions(personality_type_16: Optional[str]) -> str
 
     # Parse personality type
     base_code = (
-        personality_type_16.split("-")[0]
-        if "-" in personality_type_16
-        else personality_type_16[:4]
+        personality_type_16.split("-")[0] if "-" in personality_type_16 else personality_type_16[:4]
     )
     modifier = personality_type_16.split("-")[1] if "-" in personality_type_16 else "A"
 

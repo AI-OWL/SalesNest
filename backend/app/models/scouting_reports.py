@@ -52,9 +52,7 @@ class ScoutingReport(Base):
     research_duration_ms = Column(Integer, nullable=True)
 
     # Timestamps
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

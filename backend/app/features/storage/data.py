@@ -139,9 +139,7 @@ class StorageData:
         else:
             if not self.supabase:
                 return None
-            return self.supabase.storage.from_(self.AUDIO_BUCKET).get_public_url(
-                filename
-            )
+            return self.supabase.storage.from_(self.AUDIO_BUCKET).get_public_url(filename)
 
     def delete_audio(self, session_id: str) -> bool:
         """

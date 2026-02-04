@@ -28,9 +28,7 @@ class StorageEngine:
         """Initialize storage engine."""
         self.data = StorageData()
 
-    def save_session_audio(
-        self, session_id: str, audio_chunks: List[bytes]
-    ) -> Optional[str]:
+    def save_session_audio(self, session_id: str, audio_chunks: List[bytes]) -> Optional[str]:
         """
         Combine audio chunks and save as WAV file.
 

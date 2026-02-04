@@ -67,13 +67,9 @@ class HatchPlacementAttempt(Base):
     skipped_module_ids = Column(JSONB, nullable=False, default=list)
 
     # Timestamps
-    started_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    started_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     completed_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

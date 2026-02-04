@@ -19,20 +19,14 @@ class Profile(Base):
     # Note: Supabase `profiles` commonly stores email; frontend inserts it on signup.
     email = Column(String(255), nullable=True, unique=False)
     full_name = Column(String, nullable=True)
-    organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True
-    )
-    role = Column(
-        String, nullable=False, default="salesrep"
-    )  # salesrep, manager, admin, owner
+    organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
+    role = Column(String, nullable=False, default="salesrep")  # salesrep, manager, admin, owner
     onboarding_completed = Column(Boolean, default=False)
     account_type = Column(String(20), nullable=True)
     onboarding_path = Column(String(20), nullable=True)
     onboarding_data = Column(JSONB, nullable=True)
     hatch_required = Column(Boolean, nullable=False, default=False)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -50,12 +44,8 @@ class Profile(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
-    skill_scores = relationship(
-        "SkillScore", back_populates="rep", cascade="all, delete-orphan"
-    )
-    ai_analyses = relationship(
-        "AIAnalysis", back_populates="rep", cascade="all, delete-orphan"
-    )
+    skill_scores = relationship("SkillScore", back_populates="rep", cascade="all, delete-orphan")
+    ai_analyses = relationship("AIAnalysis", back_populates="rep", cascade="all, delete-orphan")
     manager_feedbacks_received = relationship(
         "ManagerFeedback",
         foreign_keys="ManagerFeedback.rep_id",
@@ -79,11 +69,7 @@ class Profile(Base):
         back_populates="accepted_by",
     )
     created_invite_links = relationship("TeamInviteLink", back_populates="created_by")
-    personal_setup = relationship(
-        "RepPersonalSetup", back_populates="profile", uselist=False
-    )
+    personal_setup = relationship("RepPersonalSetup", back_populates="profile", uselist=False)
     created_hatch_courses = relationship("HatchCourse", back_populates="creator")
     hatch_enrollments = relationship("HatchEnrollment", back_populates="user")
-    hatch_placement_attempts = relationship(
-        "HatchPlacementAttempt", back_populates="user"
-    )
+    hatch_placement_attempts = relationship("HatchPlacementAttempt", back_populates="user")

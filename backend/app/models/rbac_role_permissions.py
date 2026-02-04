@@ -17,6 +17,4 @@ class RbacRolePermission(Base):
 
     role = Column(String(30), primary_key=True, nullable=False)
     permission_key = Column(String(100), primary_key=True, nullable=False)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)

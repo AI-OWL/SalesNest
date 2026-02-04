@@ -118,9 +118,7 @@ def create_invite_link(
 def validate_invite_token(db: Session, token: str) -> dict:
     """Validate a token from either email invitation or invite link."""
     # Check email invitations first
-    invitation = (
-        db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
-    )
+    invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
     if invitation:
         if invitation.status == "accepted":
             return {"valid": False, "error": "already_accepted"}
@@ -131,14 +129,8 @@ def validate_invite_token(db: Session, token: str) -> dict:
         if invitation.status != "pending":
             return {"valid": False, "error": "invalid_status"}
 
-        org = (
-            db.query(Organization)
-            .filter(Organization.id == invitation.organization_id)
-            .first()
-        )
-        inviter = (
-            db.query(Profile).filter(Profile.id == invitation.invited_by_id).first()
-        )
+        org = db.query(Organization).filter(Organization.id == invitation.organization_id).first()
+        inviter = db.query(Profile).filter(Profile.id == invitation.invited_by_id).first()
         return {
             "valid": True,
             "type": "email",
@@ -159,11 +151,7 @@ def validate_invite_token(db: Session, token: str) -> dict:
         if link.max_uses and link.use_count >= link.max_uses:
             return {"valid": False, "error": "max_uses_reached"}
 
-        org = (
-            db.query(Organization)
-            .filter(Organization.id == link.organization_id)
-            .first()
-        )
+        org = db.query(Organization).filter(Organization.id == link.organization_id).first()
         creator = db.query(Profile).filter(Profile.id == link.created_by_id).first()
         return {
             "valid": True,
@@ -195,11 +183,7 @@ def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dic
     role = validation.get("role", "rep")
 
     if validation["type"] == "email":
-        invitation = (
-            db.query(TeamInvitation)
-            .filter(TeamInvitation.invite_token == token)
-            .first()
-        )
+        invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
         org_id = invitation.organization_id
         invitation.status = "accepted"
         invitation.accepted_at = datetime.utcnow()
@@ -232,9 +216,7 @@ def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dic
 def check_paywall(db: Session, organization_id: UUID) -> dict:
     """Check subscription limits for team invitations."""
     # Count current team members
-    member_count = (
-        db.query(Profile).filter(Profile.organization_id == organization_id).count()
-    )
+    member_count = db.query(Profile).filter(Profile.organization_id == organization_id).count()
 
     # Find org owner's subscription
     owner = (
@@ -250,9 +232,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
     status = "active"
 
     if owner:
-        subscription = (
-            db.query(Subscription).filter(Subscription.user_id == owner.id).first()
-        )
+        subscription = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
         if subscription:
             plan_type = subscription.plan_type or "free"
             status = subscription.status or "active"
@@ -262,9 +242,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
 
     message = ""
     if requires_payment:
-        message = (
-            f"Your {plan_type} plan allows {limit} team member(s). Upgrade to add more."
-        )
+        message = f"Your {plan_type} plan allows {limit} team member(s). Upgrade to add more."
 
     return {
         "requires_payment": requires_payment,
@@ -288,11 +266,7 @@ def save_personal_setup(
     if not profile:
         return {"success": False, "message": "Profile not found"}
 
-    setup = (
-        db.query(RepPersonalSetup)
-        .filter(RepPersonalSetup.profile_id == profile_id)
-        .first()
-    )
+    setup = db.query(RepPersonalSetup).filter(RepPersonalSetup.profile_id == profile_id).first()
 
     if setup:
         setup.personal_goals = personal_goals

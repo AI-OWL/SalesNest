@@ -237,9 +237,7 @@ class CRMEngine:
 
             sig = inspect.signature(provider.exchange_code)
             if "code_verifier" in sig.parameters:
-                credentials = await provider.exchange_code(
-                    code, redirect_uri, code_verifier
-                )
+                credentials = await provider.exchange_code(code, redirect_uri, code_verifier)
             else:
                 credentials = await provider.exchange_code(code, redirect_uri)
         else:
@@ -249,14 +247,10 @@ class CRMEngine:
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
             # Update existing connection - returns CRMConnectionResponse directly
-            return await self.data.update_credentials(
-                organization_id, provider_id, credentials
-            )
+            return await self.data.update_credentials(organization_id, provider_id, credentials)
         else:
             # Create new connection - returns CRMConnectionResponse directly
-            return await self.data.create_connection(
-                organization_id, provider_id, credentials
-            )
+            return await self.data.create_connection(organization_id, provider_id, credentials)
 
     # =========================================================================
     # API Key Connection
@@ -301,14 +295,10 @@ class CRMEngine:
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
             # Update existing connection - returns CRMConnectionResponse directly
-            return await self.data.update_credentials(
-                organization_id, provider_id, credentials
-            )
+            return await self.data.update_credentials(organization_id, provider_id, credentials)
         else:
             # Create new connection - returns CRMConnectionResponse directly
-            return await self.data.create_connection(
-                organization_id, provider_id, credentials
-            )
+            return await self.data.create_connection(organization_id, provider_id, credentials)
 
     # =========================================================================
     # Sync Operations
@@ -340,9 +330,7 @@ class CRMEngine:
             status=ConnectionStatus(connection.status),
             last_sync_at=connection.last_sync_at,
             last_sync_status=(
-                SyncStatus(connection.last_sync_status)
-                if connection.last_sync_status
-                else None
+                SyncStatus(connection.last_sync_status) if connection.last_sync_status else None
             ),
             last_sync_leads_count=connection.last_sync_leads_count or 0,
             last_sync_error=connection.last_sync_error,
@@ -389,9 +377,7 @@ class CRMEngine:
             return
 
         # Update status to syncing
-        await self.data.update_sync_status(
-            organization_id, provider_id, status="syncing"
-        )
+        await self.data.update_sync_status(organization_id, provider_id, status="syncing")
 
         try:
             # Track stats
@@ -541,9 +527,7 @@ class CRMEngine:
 
         try:
             new_credentials = await provider.refresh_tokens(credentials)
-            await self.data.update_credentials(
-                organization_id, provider_id, new_credentials
-            )
+            await self.data.update_credentials(organization_id, provider_id, new_credentials)
             return True
         except CRMAuthError:
             # Mark connection as error

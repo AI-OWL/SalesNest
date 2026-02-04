@@ -34,9 +34,7 @@ router = APIRouter()
 FRONTEND_URL = "http://localhost:3000"
 
 
-def _get_profile_with_role(
-    db: Session, user_id: str, required_roles: list[str]
-) -> Profile:
+def _get_profile_with_role(db: Session, user_id: str, required_roles: list[str]) -> Profile:
     """Get profile and verify role. Raises HTTPException on failure."""
     profile = db.query(Profile).filter(Profile.id == user_id).first()
     if not profile:
@@ -226,9 +224,7 @@ async def revoke_invitation(
     )
     if invitation:
         if invitation.status != "pending":
-            raise HTTPException(
-                status_code=400, detail="Can only revoke pending invitations"
-            )
+            raise HTTPException(status_code=400, detail="Can only revoke pending invitations")
         invitation.status = "revoked"
         db.commit()
         return {"success": True, "message": "Invitation revoked"}

@@ -54,9 +54,7 @@ class HeatmapData:
 
         # Query reps (only load needed columns to avoid email column issue)
         query = db.query(Profile).options(
-            load_only(
-                Profile.id, Profile.full_name, Profile.organization_id, Profile.role
-            )
+            load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
         )
         if team_id:
             query = query.filter(Profile.organization_id == team_id)
@@ -102,9 +100,7 @@ class HeatmapData:
 
                     delta = None
                     if prev_score:
-                        delta = float(
-                            score_obj.score_normalized - prev_score.score_normalized
-                        )
+                        delta = float(score_obj.score_normalized - prev_score.score_normalized)
 
                     cells.append(
                         {
@@ -148,9 +144,7 @@ class HeatmapData:
         rep = (
             db.query(Profile)
             .options(
-                load_only(
-                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
-                )
+                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
             )
             .filter(Profile.id == rep_uuid)
             .first()
@@ -188,9 +182,7 @@ class HeatmapData:
                         "score": float(score_obj.score_normalized),
                         "delta": float(score_obj.delta) if score_obj.delta else None,
                         "trend_slope": (
-                            float(score_obj.trend_slope)
-                            if score_obj.trend_slope
-                            else None
+                            float(score_obj.trend_slope) if score_obj.trend_slope else None
                         ),
                         "contributors": {
                             "training": contributors.get("training", 0.0),
@@ -237,9 +229,7 @@ class HeatmapData:
         rep = (
             db.query(Profile)
             .options(
-                load_only(
-                    Profile.id, Profile.full_name, Profile.organization_id, Profile.role
-                )
+                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
             )
             .filter(Profile.id == rep_uuid)
             .first()
@@ -266,8 +256,7 @@ class HeatmapData:
         )
 
         timeseries = [
-            {"date": s.period_start, "score": float(s.score_normalized)}
-            for s in daily_scores
+            {"date": s.period_start, "score": float(s.score_normalized)} for s in daily_scores
         ]
 
         # Distribution stats
@@ -323,11 +312,7 @@ class HeatmapData:
         top_sessions = []
         for session in sessions:
             # Get scores
-            score = (
-                db.query(SessionScore)
-                .filter(SessionScore.session_id == session.id)
-                .first()
-            )
+            score = db.query(SessionScore).filter(SessionScore.session_id == session.id).first()
 
             training_norm = 0.0
             if score and score.overall_score:
@@ -391,13 +376,9 @@ class HeatmapData:
             "skill_id": str(skill.id),
             "skill_name": skill.name,
             "current_score": float(current_score_obj.score_normalized),
-            "delta": (
-                float(current_score_obj.delta) if current_score_obj.delta else None
-            ),
+            "delta": (float(current_score_obj.delta) if current_score_obj.delta else None),
             "trend_slope": (
-                float(current_score_obj.trend_slope)
-                if current_score_obj.trend_slope
-                else None
+                float(current_score_obj.trend_slope) if current_score_obj.trend_slope else None
             ),
             "sample_size": current_score_obj.sample_size,
             "timeseries": timeseries,

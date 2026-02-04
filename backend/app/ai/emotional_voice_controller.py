@@ -179,9 +179,7 @@ class EmotionalVoiceController:
             EmotionRule(
                 trigger_type=EmotionTrigger.KEYWORD,
                 target_emotion="curious",
-                condition={
-                    "keywords": ["data", "study", "research", "proven", "statistics"]
-                },
+                condition={"keywords": ["data", "study", "research", "proven", "statistics"]},
                 priority=7,
             ),
             EmotionRule(
@@ -217,9 +215,7 @@ class EmotionalVoiceController:
         EmotionRule(
             trigger_type=EmotionTrigger.KEYWORD,
             target_emotion="confused",
-            condition={
-                "keywords": ["confused", "don't understand", "what do you mean"]
-            },
+            condition={"keywords": ["confused", "don't understand", "what do you mean"]},
             priority=7,
         ),
     ]
@@ -280,9 +276,7 @@ class EmotionalVoiceController:
                 # Check if any keywords match
                 keywords = rule.condition.get("keywords", [])
                 if any(kw.lower() in user_text_lower for kw in keywords):
-                    print(
-                        f"[Emotion] KEYWORD trigger: matched {keywords} -> {rule.target_emotion}"
-                    )
+                    print(f"[Emotion] KEYWORD trigger: matched {keywords} -> {rule.target_emotion}")
                     return rule.target_emotion
 
             elif rule.trigger_type == EmotionTrigger.SENTIMENT:
@@ -366,9 +360,7 @@ class EmotionalVoiceController:
                 }
                 for e in self.emotion_history
             ],
-            "session_duration_seconds": (
-                datetime.now() - self.session_start_time
-            ).total_seconds(),
+            "session_duration_seconds": (datetime.now() - self.session_start_time).total_seconds(),
         }
 
 

@@ -15,9 +15,7 @@ from . import Base
 class TeamInvitation(Base):
     __tablename__ = "team_invitations"
 
-    id = Column(
-        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
-    )
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
     organization_id = Column(
         UUID(as_uuid=True),
         ForeignKey("organizations.id", ondelete="CASCADE"),
@@ -39,9 +37,7 @@ class TeamInvitation(Base):
     invite_token = Column(String(64), nullable=False, unique=True)
     invite_type = Column(String(20), nullable=False, default="email")
     hatch_required = Column(Boolean, nullable=False, default=False)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     accepted_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
 

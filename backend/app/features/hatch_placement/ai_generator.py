@@ -221,8 +221,6 @@ REQUIREMENTS:
         num_questions: int = 15,
     ) -> Tuple[List[dict], List[dict]]:
         """Generate both quiz questions and call scenarios."""
-        questions = await self.generate_quiz_questions(
-            modules, company_context, num_questions
-        )
+        questions = await self.generate_quiz_questions(modules, company_context, num_questions)
         scenarios = await self.generate_call_scenarios(modules, company_context)
         return questions, scenarios

@@ -31,9 +31,7 @@ class HatchModule(Base):
     milestone_call_config = Column(JSONB, nullable=True)
     assessment_quiz_config = Column(JSONB, nullable=True)
     status = Column(String(20), nullable=False, default="draft")  # draft, published
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

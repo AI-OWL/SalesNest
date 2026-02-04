@@ -75,17 +75,13 @@ class HatchLearningService:
                 )
 
             total_modules = len(modules)
-            progress_percent = (
-                (completed_count / total_modules * 100) if total_modules > 0 else 0
-            )
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
             return EnrollmentResponse(
                 id=enrollment.id,
                 course_id=enrollment.course_id,
                 course_title=enrollment.course.title if enrollment.course else "",
-                course_description=(
-                    enrollment.course.description if enrollment.course else None
-                ),
+                course_description=(enrollment.course.description if enrollment.course else None),
                 course_version=enrollment.course_version,
                 status=enrollment.status,
                 enrolled_at=enrollment.enrolled_at,
@@ -100,9 +96,7 @@ class HatchLearningService:
 
     # --- Module Detail ---
 
-    def get_module_detail(
-        self, user_id: str, module_id: UUID
-    ) -> Optional[ModuleDetailResponse]:
+    def get_module_detail(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             enrollment = data.get_active_enrollment(user_id)
@@ -115,9 +109,7 @@ class HatchLearningService:
 
             progress = data.get_module_progress(enrollment.id, module_id)
             completed_block_ids = (
-                [str(bid) for bid in progress.content_blocks_completed]
-                if progress
-                else []
+                [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
 
             blocks = []
@@ -146,32 +138,18 @@ class HatchLearningService:
                 content_blocks=blocks,
                 progress_status=progress.status if progress else "not_started",
                 blocks_completed=completed_block_ids,
-                milestone_call_passed=(
-                    progress.milestone_call_passed if progress else None
-                ),
-                milestone_call_score=(
-                    progress.milestone_call_score if progress else None
-                ),
-                milestone_call_attempts=(
-                    progress.milestone_call_attempts if progress else 0
-                ),
-                assessment_quiz_passed=(
-                    progress.assessment_quiz_passed if progress else None
-                ),
-                assessment_quiz_score=(
-                    progress.assessment_quiz_score if progress else None
-                ),
-                assessment_quiz_attempts=(
-                    progress.assessment_quiz_attempts if progress else 0
-                ),
+                milestone_call_passed=(progress.milestone_call_passed if progress else None),
+                milestone_call_score=(progress.milestone_call_score if progress else None),
+                milestone_call_attempts=(progress.milestone_call_attempts if progress else 0),
+                assessment_quiz_passed=(progress.assessment_quiz_passed if progress else None),
+                assessment_quiz_score=(progress.assessment_quiz_score if progress else None),
+                assessment_quiz_attempts=(progress.assessment_quiz_attempts if progress else 0),
                 time_spent_seconds=progress.time_spent_seconds if progress else 0,
             )
 
     # --- Start Module ---
 
-    def start_module(
-        self, user_id: str, module_id: UUID
-    ) -> Optional[ModuleDetailResponse]:
+    def start_module(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             enrollment = data.get_active_enrollment(user_id)
@@ -203,9 +181,7 @@ class HatchLearningService:
 
     # --- Block Completion ---
 
-    def complete_block(
-        self, user_id: str, block_id: UUID
-    ) -> Optional[BlockCompleteResponse]:
+    def complete_block(self, user_id: str, block_id: UUID) -> Optional[BlockCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             enrollment = data.get_active_enrollment(user_id)
@@ -257,9 +233,7 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 quiz_type="inline",
                 block_id=block_id,
-                answers=[
-                    a.model_dump() if hasattr(a, "model_dump") else a for a in answers
-                ],
+                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
                 score=score,
                 passed=passed,
             )
@@ -301,12 +275,8 @@ class HatchLearningService:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
             # Grade using assessment_quiz_config
-            score, correct, total = self._grade_quiz(
-                module.assessment_quiz_config, answers
-            )
-            threshold_decimal = (module.assessment_quiz_config or {}).get(
-                "pass_threshold", 0.7
-            )
+            score, correct, total = self._grade_quiz(module.assessment_quiz_config, answers)
+            threshold_decimal = (module.assessment_quiz_config or {}).get("pass_threshold", 0.7)
             passed = score >= (threshold_decimal * 100)
 
             progress.assessment_quiz_attempts += 1
@@ -317,9 +287,7 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 quiz_type="assessment",
                 block_id=None,
-                answers=[
-                    a.model_dump() if hasattr(a, "model_dump") else a for a in answers
-                ],
+                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
                 score=score,
                 passed=passed,
             )
@@ -335,9 +303,7 @@ class HatchLearningService:
 
     # --- Milestone Call ---
 
-    def start_milestone_call(
-        self, user_id: str, module_id: UUID
-    ) -> Optional[CallStartResponse]:
+    def start_milestone_call(self, user_id: str, module_id: UUID) -> Optional[CallStartResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             enrollment = data.get_active_enrollment(user_id)
@@ -358,11 +324,7 @@ class HatchLearningService:
 
             # Extract call config
             call_config = module.milestone_call_config or {}
-            objectives = (
-                call_config.get("objectives", [])
-                if isinstance(call_config, dict)
-                else []
-            )
+            objectives = call_config.get("objectives", []) if isinstance(call_config, dict) else []
 
             # Create training session with enriched persona
             session_data = None
@@ -382,16 +344,12 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 call_type="milestone",
                 block_id=None,
-                training_session_id=(
-                    UUID(session_data["session_id"]) if session_data else None
-                ),
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
             )
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
-                training_session_id=(
-                    UUID(session_data["session_id"]) if session_data else None
-                ),
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
                 ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
@@ -427,17 +385,13 @@ class HatchLearningService:
                 # If we have a training session, fetch the result from it
                 if latest.training_session_id and final_score is None:
                     call_integration = HatchCallIntegration()
-                    session_result = call_integration.get_session_result(
-                        latest.training_session_id
-                    )
+                    session_result = call_integration.get_session_result(latest.training_session_id)
                     final_score = session_result.score
                     final_objectives_met = session_result.objectives_met
                     final_duration = session_result.duration_seconds
 
             threshold_decimal = (
-                (module.milestone_call_config or {}).get("pass_threshold", 0.7)
-                if module
-                else 0.7
+                (module.milestone_call_config or {}).get("pass_threshold", 0.7) if module else 0.7
             )
             passed = (final_score or 0) >= (threshold_decimal * 100)
             progress.milestone_call_attempts += 1
@@ -506,16 +460,12 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 call_type="inline",
                 block_id=block_id,
-                training_session_id=(
-                    UUID(session_data["session_id"]) if session_data else None
-                ),
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
             )
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
-                training_session_id=(
-                    UUID(session_data["session_id"]) if session_data else None
-                ),
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
                 ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
@@ -557,9 +507,7 @@ class HatchLearningService:
                 # If we have a training session, fetch the result from it
                 if latest.training_session_id and final_score is None:
                     call_integration = HatchCallIntegration()
-                    session_result = call_integration.get_session_result(
-                        latest.training_session_id
-                    )
+                    session_result = call_integration.get_session_result(latest.training_session_id)
                     final_score = session_result.score
                     final_objectives_met = session_result.objectives_met
                     final_duration = session_result.duration_seconds
@@ -594,9 +542,7 @@ class HatchLearningService:
 
     # --- Module Completion ---
 
-    def complete_module(
-        self, user_id: str, module_id: UUID
-    ) -> Optional[ModuleCompleteResponse]:
+    def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             enrollment = data.get_active_enrollment(user_id)
@@ -689,9 +635,7 @@ class HatchLearningService:
                 )
 
             total_modules = len(modules)
-            progress_percent = (
-                (completed_count / total_modules * 100) if total_modules > 0 else 0
-            )
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
             return ProgressOverviewResponse(
                 enrollment_id=enrollment.id,
@@ -741,9 +685,7 @@ class HatchLearningService:
         with get_db_session() as db:
             # Find ANY enrollment (including graduated) for reset purposes
             enrollment = (
-                db.query(HatchEnrollment)
-                .filter(HatchEnrollment.user_id == user_id)
-                .first()
+                db.query(HatchEnrollment).filter(HatchEnrollment.user_id == user_id).first()
             )
             if not enrollment:
                 return False
@@ -782,9 +724,7 @@ class HatchLearningService:
             return True
 
     @staticmethod
-    def _grade_quiz(
-        quiz_config: Optional[dict], answers: list
-    ) -> tuple[float, int, int]:
+    def _grade_quiz(quiz_config: Optional[dict], answers: list) -> tuple[float, int, int]:
         """Grade a quiz from config and answers. Returns (score_percent, correct, total)."""
         if not quiz_config or not isinstance(quiz_config, dict):
             return (100.0, 0, 0)
@@ -807,9 +747,7 @@ class HatchLearningService:
             if hasattr(a, "question_id"):
                 answer_map[str(a.question_id)] = str(a.selected_answer)
             elif isinstance(a, dict):
-                answer_map[str(a.get("question_id", ""))] = str(
-                    a.get("selected_answer", "")
-                )
+                answer_map[str(a.get("question_id", ""))] = str(a.get("selected_answer", ""))
 
         for i, q in enumerate(questions):
             correct_index = q.get("correct_index")

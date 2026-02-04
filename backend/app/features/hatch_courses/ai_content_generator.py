@@ -77,13 +77,9 @@ class ContentGenerator:
                 if config.core_value_proposition:
                     parts.append(f"VALUE PROP: {config.core_value_proposition}")
                 if config.common_objections:
-                    parts.append(
-                        f"COMMON OBJECTIONS: {', '.join(config.common_objections)}"
-                    )
+                    parts.append(f"COMMON OBJECTIONS: {', '.join(config.common_objections)}")
                 if config.common_buying_scenarios:
-                    parts.append(
-                        f"BUYING SCENARIOS: {', '.join(config.common_buying_scenarios)}"
-                    )
+                    parts.append(f"BUYING SCENARIOS: {', '.join(config.common_buying_scenarios)}")
 
             return "\n".join(parts) if parts else "No company context available."
 
@@ -97,9 +93,7 @@ class ContentGenerator:
 
         with get_db_session() as db:
             if module_id:
-                modules = [
-                    db.query(HatchModule).filter(HatchModule.id == module_id).first()
-                ]
+                modules = [db.query(HatchModule).filter(HatchModule.id == module_id).first()]
                 if not modules[0]:
                     raise ValueError("Module not found")
             else:
@@ -127,9 +121,7 @@ class ContentGenerator:
             "modules": generated_modules,
         }
 
-    async def _generate_module_content(
-        self, db, module: HatchModule, company_context: str
-    ) -> None:
+    async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
         """Generate all content blocks for a single module."""
         system_prompt = f"""You are a sales training content creator. Generate training content
 for a module in a new hire onboarding course.
@@ -263,14 +255,14 @@ IMPORTANT - Reading block markdown formatting:
 
                 # Generate milestone call config if flagged
                 if module.has_milestone_call:
-                    module.milestone_call_config = (
-                        await self._generate_milestone_config(module, company_context)
+                    module.milestone_call_config = await self._generate_milestone_config(
+                        module, company_context
                     )
 
                 # Generate assessment quiz config if flagged
                 if module.has_assessment_quiz:
-                    module.assessment_quiz_config = (
-                        await self._generate_assessment_config(module, company_context)
+                    module.assessment_quiz_config = await self._generate_assessment_config(
+                        module, company_context
                     )
 
                 db.flush()
@@ -279,9 +271,7 @@ IMPORTANT - Reading block markdown formatting:
             logger.error(f"Content generation failed for module {module.title}: {e}")
             raise
 
-    async def _generate_milestone_config(
-        self, module: HatchModule, company_context: str
-    ) -> dict:
+    async def _generate_milestone_config(self, module: HatchModule, company_context: str) -> dict:
         """Generate milestone call configuration for a module."""
         prompt = f"""Generate a milestone call scenario for a sales training module.
 
@@ -348,9 +338,7 @@ Return JSON:
                 "max_attempts": 3,
             }
 
-    async def _generate_assessment_config(
-        self, module: HatchModule, company_context: str
-    ) -> dict:
+    async def _generate_assessment_config(self, module: HatchModule, company_context: str) -> dict:
         """Generate assessment quiz configuration for a module."""
         prompt = f"""Generate an assessment quiz for a sales training module.
 

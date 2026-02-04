@@ -57,9 +57,7 @@ async def trigger_enrichment(
         else:
             raise HTTPException(status_code=500, detail="Enrichment failed")
     except Exception as e:
-        logger.error(
-            f"Error triggering enrichment for lead {lead_id}: {e}", exc_info=True
-        )
+        logger.error(f"Error triggering enrichment for lead {lead_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Enrichment error: {str(e)}")
 
 

@@ -57,13 +57,17 @@ class HatchCourseService:
             db.add(convo)
             db.flush()
 
-            # Audit log
+            # Audit log (target_profile_id is for profile targets; course id goes in metadata)
             self._log_audit(
                 db,
-                actor_id=created_by,
+                actor_profile_id=created_by,
                 action="course_created",
-                target_id=course.id,
-                details={"title": title, "organization_id": str(organization_id)},
+                target_profile_id=None,
+                metadata_={
+                    "title": title,
+                    "organization_id": str(organization_id),
+                    "course_id": str(course.id),
+                },
             )
 
             return self._serialize_course(course)
@@ -251,16 +255,17 @@ class HatchCourseService:
                     db.add(enrollment)
                     enrolled_count += 1
 
-            # Audit log (note: we don't have the user in the service, use course.created_by)
+            # Audit log (target_profile_id is for profile targets; course id in metadata)
             self._log_audit(
                 db,
-                actor_id=course.created_by,
+                actor_profile_id=course.created_by,
                 action="course_published",
-                target_id=course.id,
-                details={
+                target_profile_id=None,
+                metadata_={
                     "title": course.title,
                     "version": course.version,
                     "enrolled_users": enrolled_count,
+                    "course_id": str(course.id),
                 },
             )
 
@@ -542,15 +547,16 @@ class HatchCourseService:
                     )
                     db.add(module)
 
-                # Audit log
+                # Audit log (target_profile_id is for profile targets; course id in metadata)
                 self._log_audit(
                     db,
-                    actor_id=course.created_by,
+                    actor_profile_id=course.created_by,
                     action="scaffolding_approved",
-                    target_id=course.id,
-                    details={
+                    target_profile_id=None,
+                    metadata_={
                         "title": scaffolding["title"],
                         "module_count": len(scaffolding.get("modules", [])),
+                        "course_id": str(course.id),
                     },
                 )
 
@@ -572,18 +578,18 @@ class HatchCourseService:
     @staticmethod
     def _log_audit(
         db,
-        actor_id: UUID,
+        actor_profile_id: UUID,
         action: str,
-        target_id: UUID = None,
-        details: dict = None,
+        target_profile_id: UUID = None,
+        metadata_: dict = None,
     ) -> None:
         """Log an action to the audit_logs table."""
         try:
             log = AuditLog(
-                actor_id=actor_id,
+                actor_profile_id=actor_profile_id,
                 action=action,
-                target_id=target_id,
-                details=details or {},
+                target_profile_id=target_profile_id,
+                metadata_=metadata_ or {},
             )
             db.add(log)
         except Exception as e:

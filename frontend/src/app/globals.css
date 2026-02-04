@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,6 +8,68 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* ============================================
+   COSMIC PURPLE BACKGROUND (Hatch / Training)
+   ============================================ */
+
+/* 🌌 MAIN COSMIC BACKGROUND */
+.bg-cosmic {
+  background: linear-gradient(
+    180deg,
+    #1E1236 0%,
+    #2A1B4D 55%,
+    #241642 100%
+  );
+}
+
+/* ✨ STAR / DUST EFFECT */
+.cosmic-stars {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 120px 120px, 180px 180px, 250px 250px;
+  background-position: 0 0, 60px 40px, 130px 90px;
+  opacity: 0.5;
+}
+
+/* 💜 SOFT PURPLE GLOW SPOT */
+.cosmic-glow {
+  background: radial-gradient(
+    circle at center,
+    rgba(124, 92, 255, 0.35) 0%,
+    rgba(124, 92, 255, 0.18) 30%,
+    transparent 70%
+  );
+  filter: blur(80px);
+}
+
+/* ============================================
+   SALES TRAINING DASHBOARD (RPG Skill Tree)
+   ============================================ */
+
+/* Soft radial gradient: white center → light purple edges */
+.bg-dashboard {
+  background: radial-gradient(
+    ellipse 120% 100% at 50% 50%,
+    #FFFFFF 0%,
+    #F5F3FF 100%
+  );
+}
+
+/* Grid pattern: #7C3AED at 5% opacity */
+.dashboard-grid {
+  background-image:
+    linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Soft purple shadow for frosted cards (purple-200/50) */
+.shadow-purple-soft {
+  box-shadow: 0 25px 50px -12px rgba(124, 58, 237, 0.25);
 }
 
 /* ============================================

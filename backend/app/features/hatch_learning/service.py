@@ -81,7 +81,7 @@ class HatchLearningService:
                 id=enrollment.id,
                 course_id=enrollment.course_id,
                 course_title=enrollment.course.title if enrollment.course else "",
-                course_description=enrollment.course.description if enrollment.course else None,
+                course_description=(enrollment.course.description if enrollment.course else None),
                 course_version=enrollment.course_version,
                 status=enrollment.status,
                 enrolled_at=enrollment.enrolled_at,
@@ -138,12 +138,12 @@ class HatchLearningService:
                 content_blocks=blocks,
                 progress_status=progress.status if progress else "not_started",
                 blocks_completed=completed_block_ids,
-                milestone_call_passed=progress.milestone_call_passed if progress else None,
-                milestone_call_score=progress.milestone_call_score if progress else None,
-                milestone_call_attempts=progress.milestone_call_attempts if progress else 0,
-                assessment_quiz_passed=progress.assessment_quiz_passed if progress else None,
-                assessment_quiz_score=progress.assessment_quiz_score if progress else None,
-                assessment_quiz_attempts=progress.assessment_quiz_attempts if progress else 0,
+                milestone_call_passed=(progress.milestone_call_passed if progress else None),
+                milestone_call_score=(progress.milestone_call_score if progress else None),
+                milestone_call_attempts=(progress.milestone_call_attempts if progress else 0),
+                assessment_quiz_passed=(progress.assessment_quiz_passed if progress else None),
+                assessment_quiz_score=(progress.assessment_quiz_score if progress else None),
+                assessment_quiz_attempts=(progress.assessment_quiz_attempts if progress else 0),
                 time_spent_seconds=progress.time_spent_seconds if progress else 0,
             )
 
@@ -344,12 +344,12 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 call_type="milestone",
                 block_id=None,
-                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
             )
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
-                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
                 ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
@@ -460,12 +460,12 @@ class HatchLearningService:
                 module_progress_id=progress.id,
                 call_type="inline",
                 block_id=block_id,
-                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
             )
 
             return CallStartResponse(
                 call_attempt_id=attempt.id,
-                training_session_id=UUID(session_data["session_id"]) if session_data else None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
                 ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,

@@ -23,7 +23,9 @@ class RepPersonalSetup(Base):
         unique=True,
     )
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
     )
     personal_goals = Column(JSONB, nullable=False, default=list)
     focus_areas = Column(JSONB, nullable=False, default=list)

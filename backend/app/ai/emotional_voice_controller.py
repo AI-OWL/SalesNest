@@ -119,7 +119,10 @@ class EmotionalVoiceController:
             EmotionRule(
                 trigger_type=EmotionTrigger.TIME_BASED,
                 target_emotion="frustrated",
-                condition={"min_seconds": 300, "max_progress": 30},  # 5min with <30% progress
+                condition={
+                    "min_seconds": 300,
+                    "max_progress": 30,
+                },  # 5min with <30% progress
                 priority=8,
             ),
             EmotionRule(
@@ -340,7 +343,11 @@ class EmotionalVoiceController:
     def get_emotion_summary(self) -> Dict:
         """Get summary of emotional states during session"""
         if not self.emotion_history:
-            return {"current_emotion": self.current_emotion, "changes": 0, "history": []}
+            return {
+                "current_emotion": self.current_emotion,
+                "changes": 0,
+                "history": [],
+            }
 
         return {
             "current_emotion": self.current_emotion,
@@ -362,7 +369,10 @@ SCENARIO_EMOTION_MAPS = {
     "budget_constrained": [
         # Buyer has tight budget - be more understanding
         EmotionRule(
-            trigger_type=EmotionTrigger.MANUAL, target_emotion="friendly", condition={}, priority=10
+            trigger_type=EmotionTrigger.MANUAL,
+            target_emotion="friendly",
+            condition={},
+            priority=10,
         ),
         EmotionRule(
             trigger_type=EmotionTrigger.KEYWORD,

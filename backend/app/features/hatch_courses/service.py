@@ -604,7 +604,7 @@ class HatchCourseService:
             "status": course.status,
             "version": course.version,
             "created_by": str(course.created_by) if course.created_by else "",
-            "published_at": course.published_at.isoformat() if course.published_at else None,
+            "published_at": (course.published_at.isoformat() if course.published_at else None),
             "modules": [
                 HatchCourseService._serialize_module(m)
                 for m in sorted(course.modules, key=lambda m: m.order_index)

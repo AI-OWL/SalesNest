@@ -155,10 +155,14 @@ app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["On
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
-    hatch_monitoring_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin Monitoring"]
+    hatch_monitoring_routes.router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Admin Monitoring"],
 )
 app.include_router(
-    hatch_placement_routes.router, prefix="/api/hatch/placement", tags=["Hatch Placement"]
+    hatch_placement_routes.router,
+    prefix="/api/hatch/placement",
+    tags=["Hatch Placement"],
 )
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
 app.include_router(

@@ -123,15 +123,15 @@ export async function getSessionScores(
     },
   })
 
-  if (response.status === 404) {
-    return null
-  }
-
   if (!response.ok) {
     throw new Error('Failed to fetch session scores')
   }
 
-  return response.json()
+  const data = await response.json()
+  if (data?.status === 'ready' && data?.scores) {
+    return data.scores
+  }
+  return null
 }
 
 export interface PracticeGrade {

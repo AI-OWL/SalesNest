@@ -520,7 +520,7 @@ Focus on actionable insights that help sales reps prepare for calls.
         specific = template.format(
             name=name,
             context=f"Context: {context}" if context else "",
-            knowledge_summary=knowledge_summary if "synthesis" in agent_type.lower() else "",
+            knowledge_summary=(knowledge_summary if "synthesis" in agent_type.lower() else ""),
             company=company or "[company]",
             industry="[industry]",  # Placeholder - agent will infer from context
         )

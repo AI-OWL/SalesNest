@@ -75,7 +75,10 @@ class PersonaResearchRequest(BaseModel):
     """Schema for persona research request"""
 
     name: str = Field(
-        ..., min_length=1, max_length=200, description="Full name of the person to research"
+        ...,
+        min_length=1,
+        max_length=200,
+        description="Full name of the person to research",
     )
 
 

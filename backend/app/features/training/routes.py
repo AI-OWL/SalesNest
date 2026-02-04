@@ -48,7 +48,9 @@ async def create_training_session(
 
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)
 async def get_training_session(
-    session_id: str, current_user=Depends(get_current_user), token: str = Depends(get_token)
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
 ):
     """Get a specific training session by ID"""
     engine = TrainingEngine(token=token)
@@ -60,7 +62,9 @@ async def get_training_session(
 
 @router.post("/sessions/{session_id}/complete")
 async def complete_training_session(
-    session_id: str, current_user=Depends(get_current_user), token: str = Depends(get_token)
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
 ):
     """Mark a training session as completed and calculate scores"""
     engine = TrainingEngine(token=token)
@@ -187,6 +191,14 @@ async def voice_training_websocket(
                                 "type": "transcript",
                                 "role": response.get("role", "assistant"),
                                 "data": response["data"],
+                                "metadata": response.get("metadata", {}),
+                            }
+                        )
+                    elif response_type == "barge_in":
+                        # User started talking while AI was speaking; client should stop playback immediately.
+                        await websocket.send_json(
+                            {
+                                "type": "barge_in",
                                 "metadata": response.get("metadata", {}),
                             }
                         )
@@ -342,7 +354,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "session_id": session_id,
                 "transcript": messages,
                 "duration_seconds": duration_seconds,
-                "created_at": session.created_at if hasattr(session, "created_at") else None,
+                "created_at": (session.created_at if hasattr(session, "created_at") else None),
             }
 
             print(f"Returning transcript with {len(messages)} messages")

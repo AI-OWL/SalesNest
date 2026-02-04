@@ -42,25 +42,25 @@ export function SessionDetailModal({
     { 
       label: "Tonality & Confidence", 
       value: metrics.confidence, 
-      color: "bg-[#F59E0B]", // Yellow/Orange
+      color: "bg-warning", // Yellow/Orange
       icon: Mic 
     },
     { 
       label: "Pacing & Energy", 
       value: metrics.pace, 
-      color: "bg-[#22C55E]", // Green
+      color: "bg-success", // Green
       icon: Clock 
     },
     { 
       label: "Objection Handling", 
       value: metrics.clarity,
-      color: "bg-[#22C55E]", 
+      color: "bg-success", 
       icon: MessageSquare 
     },
     { 
       label: "Talk/Listen Balance", 
       value: metrics.engagement, 
-      color: "bg-[#22C55E]", 
+      color: "bg-success", 
       icon: BarChart2 
     }
   ];
@@ -84,7 +84,7 @@ export function SessionDetailModal({
         <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 bg-white">
           
           {/* 1. Hero Score Section (FIXED: Removed duplicate background Trophy) */}
-          <div className="relative bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] rounded-2xl p-6 text-white overflow-hidden shadow-lg flex items-center justify-between">
+          <div className="relative bg-gradient-primary rounded-2xl p-6 text-white overflow-hidden shadow-lg flex items-center justify-between">
             {/* Left: Score */}
             <div className="relative z-10">
                 <div className="flex items-start gap-3 mb-1">
@@ -95,8 +95,8 @@ export function SessionDetailModal({
                     <span className="text-xl opacity-60 font-medium">/100</span>
                 </div>
                 <div className="mt-3 inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
-                    <Zap className="w-3.5 h-3.5 text-[#FDBA74] fill-[#FDBA74]" />
-                    <span className="text-xs font-bold text-[#FDBA74]">+450 XP EARNED</span>
+                    <Zap className="w-3.5 h-3.5 text-warning/70 fill-warning/70" />
+                    <span className="text-xs font-bold text-warning/70">+450 XP EARNED</span>
                 </div>
             </div>
 
@@ -169,18 +169,18 @@ export function SessionDetailModal({
           <div>
             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">STRENGTHS</h3>
             <div className="space-y-3">
-                <div className="bg-[#F5F3FF] border border-[#E9D5FF] p-4 rounded-xl flex gap-3">
+                <div className="bg-muted border border-primary/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
-                       <MessageSquare className="w-5 h-5 text-[#8B5CF6]" />
+                       <MessageSquare className="w-5 h-5 text-primary" />
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 mb-1">Excellent Objection Handling</h4>
                         <p className="text-xs text-gray-600 leading-relaxed">Successfully addressed pricing concerns with ROI data and case studies.</p>
                     </div>
                 </div>
-                <div className="bg-[#F5F3FF] border border-[#E9D5FF] p-4 rounded-xl flex gap-3">
+                <div className="bg-muted border border-primary/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
-                       <Sparkles className="w-5 h-5 text-[#8B5CF6]" />
+                       <Sparkles className="w-5 h-5 text-primary" />
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 mb-1">Strong Rapport Building</h4>
@@ -194,18 +194,18 @@ export function SessionDetailModal({
           <div>
             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">AREAS FOR IMPROVEMENT</h3>
             <div className="space-y-3">
-                <div className="bg-[#FFFBEB] border border-[#FEF3C7] p-4 rounded-xl flex gap-3">
+                <div className="bg-warning/10 border border-warning/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
-                       <MessageSquare className="w-5 h-5 text-[#D97706]" />
+                       <MessageSquare className="w-5 h-5 text-warning" />
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 mb-1">Closing Techniques</h4>
                         <p className="text-xs text-gray-600 leading-relaxed">Consider using more direct closing questions when dealing with expressive buyers.</p>
                     </div>
                 </div>
-                 <div className="bg-[#FFFBEB] border border-[#FEF3C7] p-4 rounded-xl flex gap-3">
+                 <div className="bg-warning/10 border border-warning/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
-                       <BarChart2 className="w-5 h-5 text-[#D97706]" />
+                       <BarChart2 className="w-5 h-5 text-warning" />
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 mb-1">Product Knowledge</h4>
@@ -216,13 +216,13 @@ export function SessionDetailModal({
           </div>
 
           {/* 5. AI Feedback Blue Box */}
-          <div className="bg-[#EFF6FF] border border-[#BFDBFE] p-5 rounded-xl flex gap-4">
+          <div className="bg-blue-50 border border-blue-200 p-5 rounded-xl flex gap-4">
              <div className="bg-blue-100 p-2 rounded-lg h-fit">
-                 <Sparkles className="w-5 h-5 text-[#2563EB]" />
+                 <Sparkles className="w-5 h-5 text-blue-600" />
              </div>
              <div>
-                 <h4 className="text-sm font-bold text-[#1E40AF] mb-1">AI FEEDBACK</h4>
-                 <p className="text-xs text-[#1E3A8A] leading-relaxed">
+                 <h4 className="text-sm font-bold text-blue-800 mb-1">AI FEEDBACK</h4>
+                 <p className="text-xs text-blue-900 leading-relaxed">
                     {session.feedback || "Excellent Objection Handling: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam."}
                  </p>
              </div>
@@ -244,7 +244,7 @@ export function SessionDetailModal({
               onPracticeAgain?.();
               onClose();
             }}
-            className="px-6 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold h-11 flex items-center gap-2 shadow-lg shadow-purple-200"
+            className="px-6 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold h-11 flex items-center gap-2 shadow-lg shadow-soft"
           >
             PRACTICE AGAIN
             <ChevronRight className="w-4 h-4" />

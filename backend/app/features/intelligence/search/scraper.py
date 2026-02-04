@@ -97,7 +97,13 @@ class WebScraper:
 
     def _is_social_site(self, url: str) -> bool:
         """Check if URL is a social media site"""
-        social = ["linkedin.com", "twitter.com", "x.com", "facebook.com", "instagram.com"]
+        social = [
+            "linkedin.com",
+            "twitter.com",
+            "x.com",
+            "facebook.com",
+            "instagram.com",
+        ]
         return any(domain in url.lower() for domain in social)
 
     async def _fetch_via_jina(self, url: str) -> str:

@@ -14,6 +14,30 @@ from typing import Any, AsyncIterator, Dict, Optional
 import websockets
 
 from .base import AIProvider
+from .interruption_analyzer import should_interrupt_ai
+
+
+def _extract_user_transcript_from_item(item: Dict[str, Any]) -> Optional[str]:
+    """
+    Extract user transcript from a conversation item (e.g. from conversation.item.done).
+    Handles input_text and input_audio (with transcript after ASR).
+    """
+    content = item.get("content") or []
+    if not isinstance(content, list):
+        return None
+    for part in content:
+        if not isinstance(part, dict):
+            continue
+        kind = part.get("type")
+        if kind == "input_text":
+            text = part.get("text", "").strip()
+            if text:
+                return text
+        if kind == "input_audio" and "transcript" in part:
+            text = (part.get("transcript") or "").strip()
+            if text:
+                return text
+    return None
 
 
 class OpenAIRealtimeProvider(AIProvider):
@@ -26,7 +50,9 @@ class OpenAIRealtimeProvider(AIProvider):
 
     REALTIME_API_URL = "wss://api.openai.com/v1/realtime"
     DEFAULT_MODEL = "gpt-4o-mini-realtime-preview-2024-12-17"
-    DEFAULT_VOICE = "alloy"  # Options: alloy, echo, shimmer
+    DEFAULT_VOICE = (
+        "shimmer"  # Options: alloy, echo, shimmer (shimmer tends to sound more conversational)
+    )
 
     def __init__(self, api_key: str):
         """
@@ -42,10 +68,26 @@ class OpenAIRealtimeProvider(AIProvider):
         self._receive_task: Optional[asyncio.Task] = None
         self._audio_queue: asyncio.Queue = asyncio.Queue()
         self._last_response_time: Optional[datetime] = None
-        self._latency: Optional[int] = None
+        # TTFB (response.created -> first audio delta)
+        self._ttfb_ms: Optional[int] = None
+        # Barge-in / full-duplex state
+        self._is_speaking: bool = False
+        self._barge_in_sent_for_response: bool = False
+        # Best-effort TTFB measurement (response.created -> first audio delta)
+        self._response_created_at: Optional[datetime] = None
+        # Avoid duplicate user transcript when both .completed and .done are sent
+        self._user_transcript_item_ids: set = set()
+        # Interruption detection: track pending speech to analyze before interrupting
+        self._pending_speech_started: bool = False
+        self._pending_speech_started_at: Optional[datetime] = None
+        self._pending_interruption_task: Optional[asyncio.Task] = None
 
     async def connect(
-        self, system_prompt: str, voice: Optional[str] = None, model: Optional[str] = None, **kwargs
+        self,
+        system_prompt: str,
+        voice: Optional[str] = None,
+        model: Optional[str] = None,
+        **kwargs,
     ) -> None:
         """
         Establish WebSocket connection to OpenAI Realtime API.
@@ -63,13 +105,16 @@ class OpenAIRealtimeProvider(AIProvider):
         self.voice = voice or self.DEFAULT_VOICE
 
         # Connect to WebSocket with API key
-        headers = {"Authorization": f"Bearer {self.api_key}", "OpenAI-Beta": "realtime=v1"}
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "OpenAI-Beta": "realtime=v1",
+        }
 
         url = f"{self.REALTIME_API_URL}?model={self.model}"
 
         try:
             print(f"[OpenAI] Connecting to: {url}")
-            self.websocket = await websockets.connect(url, additional_headers=headers)
+            self.websocket = await websockets.connect(url, extra_headers=headers)
             self.is_connected = True
             print(f"[OpenAI] WebSocket connected successfully")
 
@@ -86,8 +131,10 @@ class OpenAIRealtimeProvider(AIProvider):
                     "turn_detection": {
                         "type": "server_vad",  # Server-side voice activity detection
                         "threshold": 0.5,
-                        "prefix_padding_ms": 300,
-                        "silence_duration_ms": 500,
+                        # Tighten turn detection to reduce perceived latency / TTFB.
+                        # (We still keep enough padding to avoid clipping first syllables.)
+                        "prefix_padding_ms": 200,
+                        "silence_duration_ms": 250,
                         "create_response": True,  # Automatically create response when speech stops
                     },
                     "temperature": kwargs.get("temperature", 0.8),
@@ -173,6 +220,26 @@ class OpenAIRealtimeProvider(AIProvider):
         print(f"[OpenAI] Manually triggering response")
         await self.websocket.send(json.dumps(event))
 
+    async def update_instructions(self, instructions: str) -> None:
+        """
+        Update session instructions mid-call (e.g. for emotion-triggered tone changes).
+
+        Sends session.update with new instructions so the model responds with
+        the new speaking style on subsequent turns.
+
+        Args:
+            instructions: Full system prompt including any emotion modifiers
+        """
+        if not self.is_connected or not self.websocket:
+            raise RuntimeError("Not connected to OpenAI Realtime API")
+
+        session_config = {
+            "type": "session.update",
+            "session": {"instructions": instructions},
+        }
+        await self.websocket.send(json.dumps(session_config))
+        print("[OpenAI] Session instructions updated (emotion/context change)")
+
     async def send_text(self, text: str) -> None:
         """
         Send text input to the AI (for commands or text-based interaction).
@@ -233,6 +300,16 @@ class OpenAIRealtimeProvider(AIProvider):
         event = {"type": "response.cancel"}
 
         await self.websocket.send(json.dumps(event))
+        # Reset local state; client will clear local playback too.
+        self._is_speaking = False
+        self._barge_in_sent_for_response = False
+        self._pending_speech_started = False
+        self._response_created_at = None
+        self._ttfb_ms = None
+        # Cancel any pending interruption analysis
+        if self._pending_interruption_task:
+            self._pending_interruption_task.cancel()
+            self._pending_interruption_task = None
 
     async def disconnect(self) -> None:
         """
@@ -259,7 +336,95 @@ class OpenAIRealtimeProvider(AIProvider):
         Returns:
             Current latency or None if not available
         """
-        return self._latency
+        return self._ttfb_ms
+
+    async def _check_and_handle_interruption(self, transcript: str) -> None:
+        """
+        Check if user transcript is a real interruption or just acknowledgment.
+        If it's a real interruption, cancel AI response.
+
+        Args:
+            transcript: User's transcribed text
+        """
+        if not self._pending_speech_started or self._barge_in_sent_for_response:
+            return  # No pending speech or already handled
+
+        # Analyze transcript to determine if it's an interruption
+        is_real_interruption = should_interrupt_ai(transcript)
+
+        if is_real_interruption:
+            print(f"[OpenAI] Interruption detected: '{transcript[:50]}...' - canceling AI response")
+            self._barge_in_sent_for_response = True
+            self._pending_speech_started = False
+            if self._pending_interruption_task:
+                self._pending_interruption_task.cancel()
+                self._pending_interruption_task = None
+
+            # Cancel AI response
+            try:
+                if self.websocket:
+                    await self.websocket.send(json.dumps({"type": "response.cancel"}))
+            except Exception as e:
+                print(f"[OpenAI] Error canceling response: {e}")
+
+            # Notify frontend to stop audio playback
+            await self._audio_queue.put(
+                {
+                    "type": "barge_in",
+                    "data": None,
+                    "metadata": {
+                        "timestamp": datetime.now().isoformat(),
+                        "transcript": transcript,
+                        "reason": "interruption",
+                    },
+                }
+            )
+        else:
+            print(
+                f"[OpenAI] Acknowledgment detected: '{transcript[:50]}...' - continuing AI response"
+            )
+            # Clear pending flag - this was just an acknowledgment
+            self._pending_speech_started = False
+            if self._pending_interruption_task:
+                self._pending_interruption_task.cancel()
+                self._pending_interruption_task = None
+
+    async def _analyze_and_handle_interruption(self) -> None:
+        """
+        Delayed task that waits for transcript or times out.
+        If we don't get a transcript within 800ms, assume it's an interruption (to be safe).
+        """
+        try:
+            # Wait up to 800ms for transcript to arrive
+            await asyncio.sleep(0.8)
+
+            # If we still have pending speech and no transcript arrived, assume interruption
+            if self._pending_speech_started and not self._barge_in_sent_for_response:
+                print("[OpenAI] No transcript received within timeout - assuming real interruption")
+                self._barge_in_sent_for_response = True
+                self._pending_speech_started = False
+
+                # Cancel AI response (better safe than sorry - if we can't analyze, interrupt)
+                try:
+                    if self.websocket:
+                        await self.websocket.send(json.dumps({"type": "response.cancel"}))
+                except Exception as e:
+                    print(f"[OpenAI] Error canceling response: {e}")
+
+                # Notify frontend
+                await self._audio_queue.put(
+                    {
+                        "type": "barge_in",
+                        "data": None,
+                        "metadata": {
+                            "timestamp": datetime.now().isoformat(),
+                            "reason": "timeout_no_transcript",
+                        },
+                    }
+                )
+        except asyncio.CancelledError:
+            # Task was cancelled because we got transcript - that's fine
+            pass
 
     async def _receive_loop(self) -> None:
         """
@@ -297,6 +462,13 @@ class OpenAIRealtimeProvider(AIProvider):
         if event_type == "response.audio.delta":
             audio_base64 = event.get("delta", "")
             if audio_base64:
+                # Mark speaking once audio starts flowing
+                self._is_speaking = True
+                # Record TTFB (best-effort) the first time we see audio for a response
+                if self._response_created_at:
+                    delta = datetime.now() - self._response_created_at
+                    # Keep the smallest (first-byte) value for this response
+                    self._ttfb_ms = self._ttfb_ms or int(delta.total_seconds() * 1000)
                 audio_bytes = base64.b64decode(audio_base64)
                 await self._audio_queue.put(
                     {
@@ -345,8 +517,14 @@ class OpenAIRealtimeProvider(AIProvider):
 
         # User input transcript (complete transcription from Whisper)
         elif event_type == "conversation.item.input_audio_transcription.completed":
+            item_id = event.get("item_id")
             transcript = event.get("transcript", "")
-            if transcript:
+            print(f"[OpenAI] User transcript received (final): {transcript[:80]!r}...")
+            if transcript and item_id not in self._user_transcript_item_ids:
+                self._user_transcript_item_ids.add(item_id)
+                # If we have pending speech analysis, trigger it immediately with transcript
+                if self._pending_speech_started:
+                    await self._check_and_handle_interruption(transcript)
                 await self._audio_queue.put(
                     {
                         "type": "transcript",
@@ -355,19 +533,23 @@ class OpenAIRealtimeProvider(AIProvider):
                         "is_final": True,  # User transcription is always complete
                         "metadata": {
                             "timestamp": datetime.now().isoformat(),
-                            "item_id": event.get("item_id"),
+                            "item_id": item_id,
                         },
                     }
                 )
 
         # Response done
         elif event_type == "response.done":
-            # Calculate latency
-            if self._last_response_time:
-                delta = datetime.now() - self._last_response_time
-                self._latency = int(delta.total_seconds() * 1000)
-
+            # Mark end of response; keep last TTFB for metrics
             self._last_response_time = datetime.now()
+            self._is_speaking = False
+            self._barge_in_sent_for_response = False
+            self._pending_speech_started = False
+            self._response_created_at = None
+            # Cancel any pending interruption analysis
+            if self._pending_interruption_task:
+                self._pending_interruption_task.cancel()
+                self._pending_interruption_task = None
 
             await self._audio_queue.put(
                 {
@@ -383,20 +565,74 @@ class OpenAIRealtimeProvider(AIProvider):
         # Input audio buffer events
         elif event_type == "input_audio_buffer.speech_started":
             print(f"[OpenAI] Speech started detected by VAD")
+            # Smart barge-in: analyze if this is a real interruption or just acknowledgment
+            if self._is_speaking and not self._barge_in_sent_for_response:
+                self._pending_speech_started = True
+                self._pending_speech_started_at = datetime.now()
+                # Start a delayed task to analyze the interruption
+                # This will wait for transcript or timeout, then decide
+                if self._pending_interruption_task:
+                    self._pending_interruption_task.cancel()
+                self._pending_interruption_task = asyncio.create_task(
+                    self._analyze_and_handle_interruption()
+                )
 
         elif event_type == "input_audio_buffer.speech_stopped":
             print(f"[OpenAI] Speech stopped detected by VAD")
+            # If speech stopped and we haven't analyzed yet, clear pending flag
+            # (user might have just made a sound without speaking)
+            if self._pending_speech_started and not self._barge_in_sent_for_response:
+                # Wait a bit more in case transcript arrives late
+                await asyncio.sleep(0.2)
+                # If still no transcript and no interruption sent, clear pending
+                if self._pending_speech_started and not self._barge_in_sent_for_response:
+                    print(
+                        "[OpenAI] Speech stopped without transcript - clearing pending interruption"
+                    )
+                    self._pending_speech_started = False
+                    if self._pending_interruption_task:
+                        self._pending_interruption_task.cancel()
+                        self._pending_interruption_task = None
 
         elif event_type == "input_audio_buffer.committed":
             print(f"[OpenAI] Audio buffer committed")
 
         # Conversation events
+        elif event_type == "conversation.item.done":
+            # Fallback: user transcript may be in item content when .completed isn't sent
+            item = event.get("item", {})
+            if item.get("role") == "user":
+                item_id = item.get("id")
+                transcript = _extract_user_transcript_from_item(item)
+                if transcript and item_id and item_id not in self._user_transcript_item_ids:
+                    self._user_transcript_item_ids.add(item_id)
+                    print(
+                        f"[OpenAI] User transcript from conversation.item.done (fallback): {transcript[:80]!r}..."
+                    )
+                    # If we have pending speech analysis, trigger it immediately with transcript
+                    if self._pending_speech_started:
+                        await self._check_and_handle_interruption(transcript)
+                    await self._audio_queue.put(
+                        {
+                            "type": "transcript",
+                            "data": transcript,
+                            "role": "user",
+                            "is_final": True,
+                            "metadata": {
+                                "timestamp": datetime.now().isoformat(),
+                                "item_id": item_id,
+                            },
+                        }
+                    )
         elif event_type == "conversation.item.created":
             print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
 
         # Response events
         elif event_type == "response.created":
             print(f"[OpenAI] Response created: {event.get('response', {}).get('id')}")
+            self._response_created_at = datetime.now()
+            self._barge_in_sent_for_response = False
+            self._ttfb_ms = None
 
         elif event_type == "response.output_item.added":
             item = event.get("item", {})
@@ -413,7 +649,9 @@ class OpenAIRealtimeProvider(AIProvider):
             print(f"[OpenAI] Session created: {event.get('session', {}).get('id')}")
 
         elif event_type == "session.updated":
-            print(f"[OpenAI] Session updated")
+            sess = event.get("session", {})
+            input_trans = sess.get("input_audio_transcription")
+            print(f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}")
 
         # Errors
         elif event_type == "error":

@@ -77,7 +77,9 @@ class PersonalityEngine:
                     f"Lead {lead_id} has no job_title or linkedin_url, skipping enrichment"
                 )
                 await self.data.update_lead_enrichment_status(
-                    lead_id, EnrichmentStatus.FAILED, error="No job_title or linkedin_url available"
+                    lead_id,
+                    EnrichmentStatus.FAILED,
+                    error="No job_title or linkedin_url available",
                 )
                 return False
 

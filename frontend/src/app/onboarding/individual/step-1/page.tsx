@@ -1,0 +1,47 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useOnboardingStore } from '@/lib/onboardingStore';
+import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { BubbleMultiSelect } from '../../components/BubbleMultiSelect';
+import { Button } from '@/components/ui/button';
+
+const INDUSTRIES = [
+  'SaaS',
+  'Real Estate',
+  'Healthcare',
+  'Finance',
+  'Staffing',
+  'Ecommerce',
+  'Insurance',
+  'Consulting',
+];
+
+export default function IndividualStep1Page() {
+  const router = useRouter();
+  const { industries, setIndustries } = useOnboardingStore();
+
+  return (
+    <>
+      <OnboardingProgress step={2} totalSteps={6} pathLabel="Nest Setup" />
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">What industries do you sell in?</h2>
+        <p className="text-sm text-muted-foreground">Select all that apply.</p>
+        <BubbleMultiSelect
+          options={INDUSTRIES}
+          selected={industries}
+          onChange={setIndustries}
+          allowOther
+          otherPlaceholder="Add another industry..."
+        />
+        <Button
+          onClick={() => router.push('/onboarding/individual/step-2')}
+          disabled={industries.length === 0}
+          className="w-full"
+        >
+          Continue
+        </Button>
+      </div>
+    </>
+  );
+}

@@ -112,7 +112,7 @@ class PersonalityData:
             profile = PersonalityProfile(
                 lead_id=data.lead_id,
                 openness=data.big_five.openness if data.big_five else None,
-                conscientiousness=data.big_five.conscientiousness if data.big_five else None,
+                conscientiousness=(data.big_five.conscientiousness if data.big_five else None),
                 extraversion=data.big_five.extraversion if data.big_five else None,
                 agreeableness=data.big_five.agreeableness if data.big_five else None,
                 neuroticism=data.big_five.neuroticism if data.big_five else None,

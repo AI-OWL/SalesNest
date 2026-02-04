@@ -28,6 +28,14 @@ class AuthResponse(BaseModel):
     user: dict
 
 
+class ConvertAnonRequest(BaseModel):
+    """Schema for converting an anonymous user to a permanent user"""
+
+    email: EmailStr
+    password: str
+    full_name: str
+
+
 class UserDTO(BaseModel):
     id: str
     email: str

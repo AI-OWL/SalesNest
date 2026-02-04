@@ -1,0 +1,156 @@
+/**
+ * Invitations Store
+ *
+ * Manages state for team invitations and invite links.
+ * Follows the same Zustand pattern as hatchAdminStore.ts.
+ */
+
+import { create } from 'zustand';
+import {
+  type InvitationResponse,
+  type InviteLinkResponse,
+  type PaywallCheckResponse,
+  type SendInvitationsResponse,
+  listInvitations,
+  sendInvitations as sendInvitationsApi,
+  createInviteLink as createInviteLinkApi,
+  revokeInvitation as revokeInvitationApi,
+  checkPaywall as checkPaywallApi,
+} from '@/features/invitations/api';
+
+interface InvitationsState {
+  // Data
+  invitations: InvitationResponse[];
+  inviteLinks: InviteLinkResponse[];
+  paywallStatus: PaywallCheckResponse | null;
+  totalInvitations: number;
+  totalPending: number;
+  totalAccepted: number;
+
+  // UI state
+  loading: boolean;
+  sending: boolean;
+  error: string | null;
+  initialized: boolean;
+
+  // Actions
+  fetchInvitations: () => Promise<void>;
+  sendInvitations: (
+    emails: string[],
+    role: string,
+    hatchRequired: boolean
+  ) => Promise<SendInvitationsResponse | null>;
+  createInviteLink: (config: {
+    role: string;
+    max_uses?: number | null;
+    expires_in_days?: number | null;
+    hatch_required: boolean;
+  }) => Promise<InviteLinkResponse | null>;
+  revokeInvitation: (id: string) => Promise<boolean>;
+  checkPaywall: () => Promise<void>;
+  clearError: () => void;
+}
+
+export const useInvitationsStore = create<InvitationsState>((set, get) => ({
+  // Initial state
+  invitations: [],
+  inviteLinks: [],
+  paywallStatus: null,
+  totalInvitations: 0,
+  totalPending: 0,
+  totalAccepted: 0,
+  loading: false,
+  sending: false,
+  error: null,
+  initialized: false,
+
+  fetchInvitations: async () => {
+    const { initialized, loading } = get();
+    if (initialized || loading) return;
+    set({ loading: true, error: null });
+    try {
+      const result = await listInvitations();
+      if (result.error) {
+        set({ error: result.error, loading: false, initialized: true });
+        return;
+      }
+      if (result.data) {
+        set({
+          invitations: result.data.invitations,
+          inviteLinks: result.data.invite_links,
+          totalInvitations: result.data.total_invitations,
+          totalPending: result.data.total_pending,
+          totalAccepted: result.data.total_accepted,
+          loading: false,
+          initialized: true,
+        });
+      }
+    } catch {
+      set({ error: 'Failed to load invitations', loading: false, initialized: true });
+    }
+  },
+
+  sendInvitations: async (emails, role, hatchRequired) => {
+    set({ sending: true, error: null });
+    try {
+      const result = await sendInvitationsApi(emails, role, hatchRequired);
+      if (result.error) {
+        set({ error: result.error, sending: false });
+        return null;
+      }
+      set({ sending: false, initialized: false });
+      get().fetchInvitations();
+      return result.data;
+    } catch {
+      set({ error: 'Failed to send invitations', sending: false });
+      return null;
+    }
+  },
+
+  createInviteLink: async (config) => {
+    set({ sending: true, error: null });
+    try {
+      const result = await createInviteLinkApi(config);
+      if (result.error) {
+        set({ error: result.error, sending: false });
+        return null;
+      }
+      set({ sending: false, initialized: false });
+      get().fetchInvitations();
+      return result.data;
+    } catch {
+      set({ error: 'Failed to create invite link', sending: false });
+      return null;
+    }
+  },
+
+  revokeInvitation: async (id) => {
+    set({ error: null });
+    try {
+      const result = await revokeInvitationApi(id);
+      if (result.error) {
+        set({ error: result.error });
+        return false;
+      }
+      set({ initialized: false });
+      get().fetchInvitations();
+      return true;
+    } catch {
+      set({ error: 'Failed to revoke invitation' });
+      return false;
+    }
+  },
+
+  checkPaywall: async () => {
+    try {
+      const result = await checkPaywallApi();
+      if (result.data) {
+        set({ paywallStatus: result.data });
+      }
+    } catch {
+      console.error('Failed to check paywall');
+    }
+  },
+
+  clearError: () => set({ error: null }),
+}));

@@ -322,7 +322,10 @@ class HeatmapData:
             ai = (
                 db.query(AIAnalysis)
                 .filter(
-                    and_(AIAnalysis.session_id == session.id, AIAnalysis.skill_id == skill_uuid)
+                    and_(
+                        AIAnalysis.session_id == session.id,
+                        AIAnalysis.skill_id == skill_uuid,
+                    )
                 )
                 .first()
             )
@@ -373,7 +376,7 @@ class HeatmapData:
             "skill_id": str(skill.id),
             "skill_name": skill.name,
             "current_score": float(current_score_obj.score_normalized),
-            "delta": float(current_score_obj.delta) if current_score_obj.delta else None,
+            "delta": (float(current_score_obj.delta) if current_score_obj.delta else None),
             "trend_slope": (
                 float(current_score_obj.trend_slope) if current_score_obj.trend_slope else None
             ),

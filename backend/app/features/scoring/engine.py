@@ -84,7 +84,9 @@ class ScoringEngine:
 
         # 1. Analyze transcript (content-based scoring)
         transcript_analysis = self.transcript_analyzer.analyze_transcript(
-            transcript=transcript, persona_name=persona.name, persona_disc_type=persona.disc_type
+            transcript=transcript,
+            persona_name=persona.name,
+            persona_disc_type=persona.disc_type,
         )
 
         # 2. Analyze audio if available (vocal-based scoring)
@@ -175,7 +177,9 @@ class ScoringEngine:
         )
 
     def _combine_scores(
-        self, transcript_analysis: Dict[str, Any], audio_analysis: Optional[Dict[str, Any]]
+        self,
+        transcript_analysis: Dict[str, Any],
+        audio_analysis: Optional[Dict[str, Any]],
     ) -> Dict[str, int]:
         """
         Combine transcript and audio scores into final scores.

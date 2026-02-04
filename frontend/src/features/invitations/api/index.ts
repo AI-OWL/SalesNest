@@ -1,0 +1,149 @@
+/**
+ * Team Invitations API Client
+ *
+ * Uses the authFetch pattern from frontend/src/lib/api/authFetch.ts
+ */
+
+import { api } from '@/lib/api/authFetch';
+
+// --- Types ---
+
+export interface InvitationResponse {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  invite_type: string;
+  hatch_required: boolean;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  inviter_name: string | null;
+}
+
+export interface InviteLinkResponse {
+  id: string;
+  token: string;
+  url: string;
+  role: string;
+  max_uses: number | null;
+  use_count: number;
+  hatch_required: boolean;
+  active: boolean;
+  created_at: string;
+  expires_at: string | null;
+}
+
+export interface InvitationListResponse {
+  invitations: InvitationResponse[];
+  invite_links: InviteLinkResponse[];
+  total_invitations: number;
+  total_pending: number;
+  total_accepted: number;
+}
+
+export interface ValidateTokenResponse {
+  valid: boolean;
+  type?: string | null;
+  organization_name?: string | null;
+  role?: string | null;
+  email?: string | null;
+  hatch_required?: boolean | null;
+  inviter_name?: string | null;
+  error?: string | null;
+}
+
+export interface AcceptInvitationResponse {
+  success: boolean;
+  profile_id?: string | null;
+  organization_id?: string | null;
+  role?: string | null;
+  requires_personal_setup: boolean;
+  requires_hatch: boolean;
+  message: string;
+}
+
+export interface PaywallCheckResponse {
+  requires_payment: boolean;
+  current_plan: string;
+  subscription_status: string;
+  team_member_count: number;
+  team_member_limit: number;
+  message: string;
+}
+
+export interface SendInvitationsResponse {
+  sent: string[];
+  failed: Array<{ email: string; error: string }>;
+  total_sent: number;
+  requires_payment: boolean;
+}
+
+export interface PersonalSetupResponse {
+  success: boolean;
+  profile_id?: string | null;
+  setup_completed: boolean;
+}
+
+// --- API Functions ---
+
+export async function sendInvitations(
+  emails: string[],
+  role: string,
+  hatchRequired: boolean
+) {
+  return api.post<SendInvitationsResponse>('/api/invitations/send', {
+    emails,
+    role,
+    hatch_required: hatchRequired,
+  });
+}
+
+export async function createInviteLink(config: {
+  role: string;
+  max_uses?: number | null;
+  expires_in_days?: number | null;
+  hatch_required: boolean;
+}) {
+  return api.post<InviteLinkResponse>('/api/invitations/create-link', {
+    role: config.role,
+    max_uses: config.max_uses,
+    expires_in_days: config.expires_in_days,
+    hatch_required: config.hatch_required,
+  });
+}
+
+export async function listInvitations() {
+  return api.get<InvitationListResponse>('/api/invitations/list');
+}
+
+export async function revokeInvitation(id: string) {
+  return api.post<{ success: boolean; message: string }>(
+    `/api/invitations/revoke/${id}`
+  );
+}
+
+export async function acceptInvitation(token: string) {
+  return api.post<AcceptInvitationResponse>(
+    `/api/invitations/accept/${token}`
+  );
+}
+
+export async function validateToken(token: string) {
+  return api.get<ValidateTokenResponse>(
+    `/api/invitations/validate/${token}`,
+    { skipAuth: true }
+  );
+}
+
+export async function checkPaywall() {
+  return api.post<PaywallCheckResponse>('/api/invitations/check-paywall');
+}
+
+export async function savePersonalSetup(data: {
+  personal_goals: string[];
+  focus_areas: string[];
+  desired_outcomes: string[];
+}) {
+  return api.put<PersonalSetupResponse>('/api/invitations/personal-setup', data);
+}

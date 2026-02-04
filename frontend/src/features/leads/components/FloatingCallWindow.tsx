@@ -65,6 +65,7 @@ export function FloatingCallWindow({
   // Call state
   const [isMuted, setIsMuted] = useState(false)
   const [callDuration, setCallDuration] = useState(0)
+  const bargeInCooldownRef = useRef(0)
 
   // Memoize audio callback to prevent recreating hooks
   const handleAudioData = useCallback((base64Audio: string) => {
@@ -76,8 +77,18 @@ export function FloatingCallWindow({
   // Audio hooks with stable callbacks
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
-    chunkDuration: 250,
+    chunkDuration: 100,
     onAudioData: handleAudioData,
+    onSpeechStart: () => {
+      // Client-side barge-in: stop immediately, don't wait for server VAD.
+      if (isMuted) return
+      if (!isAISpeaking) return
+      const now = Date.now()
+      if (now < bargeInCooldownRef.current) return
+      bargeInCooldownRef.current = now + 600
+      sendInterrupt()
+      clearQueue()
+    },
   })
 
   const { queueAudio, clearQueue } = useAudioPlayback({
@@ -95,6 +106,15 @@ export function FloatingCallWindow({
       window.removeEventListener('ai-audio', handleAIAudio as EventListener)
     }
   }, [queueAudio])
+
+  // Barge-in: stop AI playback immediately when backend signals interruption
+  useEffect(() => {
+    const handleInterrupt = () => {
+      clearQueue()
+    }
+    window.addEventListener('ai-interrupt', handleInterrupt as EventListener)
+    return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener)
+  }, [clearQueue])
 
   // Start recording when connected (only once)
   useEffect(() => {

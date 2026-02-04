@@ -296,7 +296,7 @@ export default function SelectLeadsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="flex-1 overflow-hidden bg-[#F6F0FF] p-6 flex flex-col h-screen relative">
+        <div className="flex-1 overflow-hidden bg-muted p-6 flex flex-col h-screen relative">
           
           {/* --- RESEARCH MODAL --- */}
           {showResearchModal && (
@@ -328,7 +328,7 @@ export default function SelectLeadsPage() {
                       </button>
                       <button
                         onClick={handleRetry}
-                        className="flex-1 px-6 py-3 rounded-lg font-bold text-white bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] transition-all"
+                        className="flex-1 px-6 py-3 rounded-lg font-bold text-white bg-gradient-primary hover:opacity-90 transition-all"
                       >
                         RETRY
                       </button>
@@ -338,11 +338,11 @@ export default function SelectLeadsPage() {
                   // Uploading State
                   <>
                     <div className="mb-6 relative">
-                      <div className="w-16 h-16 border-[5px] border-[#F3E8FF] rounded-full"></div>
-                      <div className="w-16 h-16 border-[5px] border-[#8B5CF6] border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
+                      <div className="w-16 h-16 border-[5px] border-primary/10 rounded-full"></div>
+                      <div className="w-16 h-16 border-[5px] border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
                     </div>
 
-                    <h2 className="text-xl font-bold text-[#8B5CF6] uppercase mb-2 tracking-wide">
+                    <h2 className="text-xl font-bold text-primary uppercase mb-2 tracking-wide">
                       UPLOADING LEADS
                     </h2>
                     <p className="text-sm text-gray-500 mb-4 text-center">
@@ -353,11 +353,11 @@ export default function SelectLeadsPage() {
                   // Research in Progress State
                   <>
                     <div className="mb-6 relative">
-                      <div className="w-16 h-16 border-[5px] border-[#F3E8FF] rounded-full"></div>
-                      <div className="w-16 h-16 border-[5px] border-[#8B5CF6] border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
+                      <div className="w-16 h-16 border-[5px] border-primary/10 rounded-full"></div>
+                      <div className="w-16 h-16 border-[5px] border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
                     </div>
 
-                    <h2 className="text-xl font-bold text-[#8B5CF6] uppercase mb-2 tracking-wide">
+                    <h2 className="text-xl font-bold text-primary uppercase mb-2 tracking-wide">
                       AI RESEARCH IN PROGRESS
                     </h2>
                     <p className="text-sm text-gray-500 mb-6 text-center max-w-[85%]">
@@ -395,13 +395,13 @@ export default function SelectLeadsPage() {
                     <div className="w-full mb-4">
                       <div className="flex justify-between text-xs font-bold mb-2">
                         <span className="text-gray-600">Progress</span>
-                        <span className="text-[#8B5CF6]">
+                        <span className="text-primary">
                           {statusCounts.completed + statusCounts.failed}/{statusCounts.total}
                         </span>
                       </div>
                       <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div 
-                          className="h-full bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] transition-all duration-500"
+                          className="h-full bg-gradient-primary transition-all duration-500"
                           style={{ 
                             width: `${statusCounts.total > 0 
                               ? ((statusCounts.completed + statusCounts.failed) / statusCounts.total) * 100 
@@ -433,12 +433,12 @@ export default function SelectLeadsPage() {
                   variant="ghost"
                   size="icon"
                   onClick={() => router.push('/leads/import')}
-                  className="rounded-full w-10 h-10 bg-[#8B5CF6] text-white hover:bg-[#7C3AED]"
+                  className="rounded-full w-10 h-10 bg-primary text-white hover:bg-primary-hover"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
                 <div className="flex flex-col">
-                  <h1 className="text-2xl font-bold text-[#8B5CF6] uppercase leading-none">
+                  <h1 className="text-2xl font-bold text-primary uppercase leading-none">
                     SELECT LEADS
                   </h1>
                   <p className="text-gray-500 text-sm font-medium mt-1">
@@ -449,7 +449,7 @@ export default function SelectLeadsPage() {
             </div>
 
             {/* Main Card */}
-            <div className="bg-white rounded-xl border border-[#8B5CF6] p-6 shadow-sm flex-1 flex flex-col min-h-0 relative z-10">
+            <div className="bg-white rounded-xl border border-primary p-6 shadow-sm flex-1 flex flex-col min-h-0 relative z-10">
               
               {/* Toolbar */}
               <div className="flex items-center justify-between gap-4 mb-4 flex-shrink-0">
@@ -457,7 +457,7 @@ export default function SelectLeadsPage() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input 
                     placeholder="Search..." 
-                    className="pl-10 bg-gray-50 border-gray-200 h-10 rounded-lg focus-visible:ring-[#8B5CF6]"
+                    className="pl-10 bg-gray-50 border-gray-200 h-10 rounded-lg focus-visible:ring-primary"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -479,8 +479,8 @@ export default function SelectLeadsPage() {
                     className={`
                       rounded-xl p-4 flex items-start gap-4 transition-all group border-2 relative
                       ${lead.selected 
-                        ? 'bg-[#F3E8FF]/40 border-[#8B5CF6]' 
-                        : 'bg-[#F8F9FA] border-transparent'
+                        ? 'bg-primary/10 border-primary' 
+                        : 'bg-gray-50 border-transparent'
                       }
                     `}
                   >
@@ -488,11 +488,11 @@ export default function SelectLeadsPage() {
                       <Checkbox 
                         checked={lead.selected}
                         onCheckedChange={() => handleToggleLead(lead.id)}
-                        className="w-5 h-5 border-gray-400 data-[state=checked]:bg-[#8B5CF6] data-[state=checked]:border-[#8B5CF6]"
+                        className="w-5 h-5 border-gray-400 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       />
                     </div>
 
-                    <div className="w-10 h-10 rounded-full bg-[#8B5CF6] flex items-center justify-center text-white flex-shrink-0 mt-0.5">
+                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white flex-shrink-0 mt-0.5">
                       <User className="w-5 h-5" />
                     </div>
 
@@ -504,7 +504,7 @@ export default function SelectLeadsPage() {
                         </div>
                         
                         <div className="flex items-center gap-2">
-                          <button className="text-gray-400 hover:text-[#8B5CF6] transition-colors">
+                          <button className="text-gray-400 hover:text-primary transition-colors">
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button 
@@ -519,25 +519,25 @@ export default function SelectLeadsPage() {
                       <div className="flex items-center gap-6 text-[11px] text-gray-600 flex-wrap mt-1">
                         {lead.company && (
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Building2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <Building2 className="w-3.5 h-3.5 text-primary" />
                             <span className="truncate max-w-[150px]">{lead.company}</span>
                           </div>
                         )}
                         {lead.email && (
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <Mail className="w-3.5 h-3.5 text-primary" />
                             <span className="truncate max-w-[180px]">{lead.email}</span>
                           </div>
                         )}
                         {lead.phone && (
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Phone className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <Phone className="w-3.5 h-3.5 text-primary" />
                             <span>{lead.phone}</span>
                           </div>
                         )}
                         {lead.linkedin && (
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <Linkedin className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <Linkedin className="w-3.5 h-3.5 text-primary" />
                             <span className="truncate max-w-[200px] hover:underline cursor-pointer">{lead.linkedin}</span>
                           </div>
                         )}
@@ -561,7 +561,7 @@ export default function SelectLeadsPage() {
                   className={`
                     border-[3px] text-xl font-bold py-3 px-24 rounded-full flex items-center gap-3 shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all transform
                     ${selectedCount > 0 && !isProcessing && !pollingActive
-                      ? 'bg-white border-[#8B5CF6] text-gray-900 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]' 
+                      ? 'bg-white border-primary text-gray-900 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]' 
                       : 'bg-white border-gray-200 text-gray-300 cursor-not-allowed'
                     }
                   `}

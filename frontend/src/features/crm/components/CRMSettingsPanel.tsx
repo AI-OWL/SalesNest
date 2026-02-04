@@ -128,15 +128,15 @@ export function CRMSettingsPanel() {
 
         {/* Stats Cards */}
         <div className="flex gap-3">
-          <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px]">
+          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
             <div className="text-xs text-gray-500 mb-1">Total Practice Sessions</div>
             <div className="text-2xl font-bold">34</div>
           </div>
-          <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px]">
+          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
             <div className="text-xs text-gray-500 mb-1">Avg Score</div>
             <div className="text-2xl font-bold">85<span className="text-sm text-gray-500">/100</span></div>
           </div>
-          <div className="bg-white rounded-lg border border-[#a07b83] px-5 py-3 min-w-[140px]">
+          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
             <div className="text-xs text-gray-500 mb-1">Rank</div>
             <div className="text-2xl font-bold">#5</div>
           </div>
@@ -151,33 +151,33 @@ export function CRMSettingsPanel() {
       </div>
 
       {/* Main Card Container */}
-      <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+      <div className="bg-white rounded-xl border border-crm-accent p-6">
         {/* Connected/Available Summary Cards */}
         <div className="grid grid-cols-2 gap-4 max-w-2xl mb-6">
-          <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+          <div className="bg-white rounded-xl border border-crm-accent p-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#a07b83] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-crm-accent flex items-center justify-center">
                 <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
               </div>
               <div>
                 <div className="text-4xl font-bold">{connectedProviders.length}</div>
-                <div className="text-sm text-[#a07b83] font-medium">Connected</div>
+                <div className="text-sm text-crm-accent font-medium">Connected</div>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-xl border border-[#a07b83] p-6">
+          <div className="bg-white rounded-xl border border-crm-accent p-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#a07b83] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-crm-accent flex items-center justify-center">
                 <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
                 </svg>
               </div>
               <div>
                 <div className="text-4xl font-bold">{availableProviders.length}</div>
-                <div className="text-sm text-[#a07b83] font-medium">Available</div>
+                <div className="text-sm text-crm-accent font-medium">Available</div>
               </div>
             </div>
           </div>
@@ -266,7 +266,7 @@ export function CRMSettingsPanel() {
       </div>
 
       {/* Request Integration Section */}
-      <div className="bg-white rounded-xl border-2 border-dashed border-[#a07b83] p-8 text-center">
+      <div className="bg-white rounded-xl border-2 border-dashed border-crm-accent p-8 text-center">
         <h3 className="text-lg font-bold mb-2">Don't see your tool?</h3>
         <p className="text-gray-500 mb-4">
           Let us know which integrations you'd like to see next.
@@ -274,7 +274,7 @@ export function CRMSettingsPanel() {
         <Button 
           variant="outline"
           onClick={() => setShowRequestModal(true)}
-          className="text-[#a07b83] border-[#a07b83] hover:bg-[#a07b83] hover:text-white"
+          className="text-crm-accent border-crm-accent hover:bg-crm-accent hover:text-white"
         >
           Request an Integration →
         </Button>

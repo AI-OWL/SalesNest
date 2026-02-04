@@ -41,10 +41,11 @@ export async function POST(req: NextRequest) {
     const supabase = getSupabase();
 
     const body = await req.json();
-    const { planType, interval = 'month', userId } = body as {
+    const { planType, interval = 'month', userId, returnUrl } = body as {
       planType: PlanType;
       interval: 'month' | 'year';
       userId: string;
+      returnUrl?: string;
     };
 
     if (!userId) {
@@ -115,7 +116,9 @@ export async function POST(req: NextRequest) {
       customer: stripeCustomerId,
       mode: 'subscription',
       line_items: [{ price: plan.priceId, quantity: 1 }],
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: returnUrl
+        ? `${process.env.NEXT_PUBLIC_APP_URL}${returnUrl}?session_id={CHECKOUT_SESSION_ID}`
+        : `${process.env.NEXT_PUBLIC_APP_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing`,
       metadata: {
         user_id: userId,

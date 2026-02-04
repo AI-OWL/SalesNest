@@ -49,18 +49,27 @@ export interface VoiceSessionState {
 
 const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
-export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
-  // Initial state
-  isConnected: false,
-  isConnecting: false,
-  connectionError: null,
-  ws: null,
-  sessionId: null,
-  personaName: null,
-  isAIThinking: false,
-  isAISpeaking: false,
-  transcript: [],
-  sessionSummary: null,
+export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
+  // Internal (non-reactive) audio suppression window used to drop any trailing AI audio
+  // after an interrupt/barge-in so playback halts immediately.
+  let suppressAudioUntil = 0;
+  const setSuppressWindow = (ms: number) => {
+    suppressAudioUntil = Math.max(suppressAudioUntil, Date.now() + ms);
+  };
+  const shouldSuppressAudio = () => Date.now() < suppressAudioUntil;
+
+  return ({
+    // Initial state
+    isConnected: false,
+    isConnecting: false,
+    connectionError: null,
+    ws: null,
+    sessionId: null,
+    personaName: null,
+    isAIThinking: false,
+    isAISpeaking: false,
+    transcript: [],
+    sessionSummary: null,
 
   /**
    * Connect to voice session WebSocket
@@ -101,15 +110,19 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
+      // Store ws reference immediately to handle React Strict Mode double-renders
+      // This prevents race conditions where multiple WS instances compete
+      set({ ws });
+
       // Store reference to heartbeat interval
       let heartbeatInterval: NodeJS.Timeout | null = null;
 
       ws.onopen = () => {
         console.log('WebSocket connected, sending authentication...');
 
-        // Check if we're still trying to connect (not disconnected in the meantime)
-        if (!get().isConnecting) {
-          console.warn('Connection was cancelled, closing WebSocket');
+        // Check if THIS ws is still the current one (handles Strict Mode double-effects)
+        if (get().ws !== ws) {
+          console.warn('Connection was superseded by a newer one, closing');
           ws.close();
           return;
         }
@@ -123,7 +136,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         set({
           isConnected: true,
           isConnecting: false,
-          ws,
         });
 
         // Start heartbeat
@@ -146,6 +158,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
               break;
 
             case 'audio':
+              // Drop any trailing audio during the suppression window (after interrupt/barge-in)
+              // so playback halts instantly and we don't enqueue stale chunks.
+              if (shouldSuppressAudio()) {
+                break;
+              }
               // Emit audio event for playback
               set({ isAISpeaking: true, isAIThinking: false });
 
@@ -177,6 +194,13 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
             case 'response_complete':
               // AI finished speaking
               set({ isAISpeaking: false, isAIThinking: false });
+              break;
+
+            case 'barge_in':
+              // User started speaking while AI was speaking. Stop playback immediately.
+              setSuppressWindow(600);
+              set({ isAISpeaking: false, isAIThinking: true });
+              window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
 
             case 'session_ended':
@@ -213,6 +237,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       ws.onclose = (event) => {
         console.log('WebSocket closed:', event.code, event.reason);
 
+        // Clear heartbeat on close
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          heartbeatInterval = null;
+        }
+
         // Only update state if this is still the active websocket
         if (get().ws === ws) {
           set({
@@ -222,11 +252,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
             isAIThinking: false,
             isAISpeaking: false,
           });
-        }
-
-        // Clear heartbeat on close
-        if (heartbeatInterval) {
-          clearInterval(heartbeatInterval);
         }
       };
     } catch (err) {
@@ -294,6 +319,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     }));
 
     set({ isAISpeaking: false, isAIThinking: false });
+    setSuppressWindow(600);
+    window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'manual' } }));
   },
 
   /**
@@ -362,4 +389,5 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   setPersonaName: (name: string) => {
     set({ personaName: name });
   },
-}));
+  });
+});

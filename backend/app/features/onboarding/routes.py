@@ -1,52 +1,90 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+"""
+Onboarding Routes - Thin HTTP handlers
+"""
 
-from app.database import get_db
+from fastapi import APIRouter, Depends, HTTPException
+
 from app.features.auth.dependencies import get_current_user
-from app.features.onboarding.schemas import CompleteOnboardingPayload
-from app.models.organizations import Organization
-from app.models.profiles import Profile
+
+from .engine import OnboardingEngine
+from .schemas import (
+    CompleteIndividualOnboardingPayload,
+    CompleteOnboardingPayload,
+    CompleteTeamOnboardingPayload,
+    IndividualOnboardingResponse,
+    OnboardingPathSelection,
+    OnboardingStatusResponse,
+    TeamOnboardingResponse,
+)
 
 router = APIRouter()
+engine = OnboardingEngine()
 
 
-@router.get("/status")
-def onboarding_status(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user),
+@router.get("/status", response_model=OnboardingStatusResponse)
+def onboarding_status(user=Depends(get_current_user)):
+    user_id = str(user.id)
+
+    try:
+        return engine.get_status(user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post("/select-path")
+def select_path(
+    payload: OnboardingPathSelection,
+    user=Depends(get_current_user),
 ):
-    # Supabase user id is always in `sub`
-    user_id = user.get("sub")
+    user_id = str(user.id)
+    try:
+        return engine.select_path(user_id, payload.path)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Invalid user payload")
 
-    profile = db.query(Profile).filter(Profile.id == user_id).first()
+@router.post("/complete-individual", response_model=IndividualOnboardingResponse)
+def complete_individual(
+    payload: CompleteIndividualOnboardingPayload,
+    user=Depends(get_current_user),
+):
+    user_id = str(user.id)
+    try:
+        return engine.complete_individual(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    return {"completed": bool(profile and profile.onboarding_completed)}
+
+@router.post("/complete-team", response_model=TeamOnboardingResponse)
+def complete_team(
+    payload: CompleteTeamOnboardingPayload,
+    user=Depends(get_current_user),
+):
+    user_id = str(user.id)
+    try:
+        return engine.complete_team(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/complete")
-def complete_onboarding(
+def complete_legacy(
     payload: CompleteOnboardingPayload,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user),
+    user=Depends(get_current_user),
 ):
-    user_id = user["sub"]
+    """Legacy onboarding completion endpoint. Kept for backward compatibility."""
+    user_id = str(user.id)
+    try:
+        return engine.complete_legacy(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    profile = db.query(Profile).filter(Profile.id == user_id).first()
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
 
-    organization = Organization(name=payload.organization_name)
-
-    db.add(organization)
-    db.flush()
-
-    profile.organization_id = organization.id
-    profile.role = "owner"
-    profile.onboarding_completed = True
-
-    db.commit()
-
-    return {"success": True}
+@router.post("/reset")
+def reset_onboarding(user=Depends(get_current_user)):
+    """Reset onboarding state for the current user (useful for testing)."""
+    user_id = str(user.id)
+    try:
+        return engine.reset_onboarding(user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

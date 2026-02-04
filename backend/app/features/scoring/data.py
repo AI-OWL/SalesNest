@@ -8,12 +8,7 @@ from typing import Any, Dict, List, Optional
 from app.database import get_db_session
 from app.models import SessionScore
 
-from .dto import (
-    ObjectionAnalysis,
-    ObjectionDetail,
-    ScoreBreakdown,
-    SessionScoreResponse,
-)
+from .dto import ObjectionAnalysis, ObjectionDetail, ScoreBreakdown, SessionScoreResponse
 
 
 class ScoringData:

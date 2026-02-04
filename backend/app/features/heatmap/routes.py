@@ -15,12 +15,7 @@ from app.features.auth.routes import get_current_user
 from app.models import Profile, Skill, SkillScore
 
 from .data import HeatmapData
-from .dto import (
-    CellDetailResponse,
-    RecomputeRequest,
-    RepHeatmapResponse,
-    TeamHeatmapResponse,
-)
+from .dto import CellDetailResponse, RecomputeRequest, RepHeatmapResponse, TeamHeatmapResponse
 from .engine import HeatmapEngine
 
 router = APIRouter()

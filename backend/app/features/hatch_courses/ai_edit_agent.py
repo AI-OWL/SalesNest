@@ -396,9 +396,7 @@ After making changes, provide a brief summary of what you changed."""
                     db.flush()
 
                     # Regenerate using ContentGenerator
-                    from app.features.hatch_courses.ai_content_generator import (
-                        ContentGenerator,
-                    )
+                    from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
                     generator = ContentGenerator(self.course_id, self.organization_id)
                     company_context = generator._get_company_context()

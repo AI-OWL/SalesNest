@@ -67,12 +67,8 @@ INTERRUPTION_PATTERNS = [
 ]
 
 # Compile regex patterns for performance
-ACKNOWLEDGMENT_REGEXES = [
-    re.compile(pattern, re.IGNORECASE) for pattern in ACKNOWLEDGMENT_PATTERNS
-]
-INTERRUPTION_REGEXES = [
-    re.compile(pattern, re.IGNORECASE) for pattern in INTERRUPTION_PATTERNS
-]
+ACKNOWLEDGMENT_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in ACKNOWLEDGMENT_PATTERNS]
+INTERRUPTION_REGEXES = [re.compile(pattern, re.IGNORECASE) for pattern in INTERRUPTION_PATTERNS]
 
 
 def is_acknowledgment(text: str) -> bool:

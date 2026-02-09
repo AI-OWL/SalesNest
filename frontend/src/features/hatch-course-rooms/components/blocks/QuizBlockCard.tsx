@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { QuizBlock as QuizBlockType } from '../../types';
 
@@ -13,12 +12,12 @@ interface QuizBlockCardProps {
   block: QuizBlockType;
   isCompleted: boolean;
   onMarkComplete: () => void;
+  darkMode?: boolean;
 }
 
-export function QuizBlockCard({ block, isCompleted, onMarkComplete }: QuizBlockCardProps) {
+export function QuizBlockCard({ block, isCompleted, onMarkComplete, darkMode = false }: QuizBlockCardProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [feedbackShown, setFeedbackShown] = useState(false);
-  const [confidence, setConfidence] = useState(50);
 
   const { scenario, options, correctIndex, feedbackRight, feedbackWrong } = block.content;
   const isCorrect = selectedIndex === correctIndex;
@@ -39,14 +38,16 @@ export function QuizBlockCard({ block, isCompleted, onMarkComplete }: QuizBlockC
     <Card
       className={cn(
         'rounded-2xl border shadow-soft overflow-hidden transition-all duration-200',
-        isCompleted && 'border-success/30 bg-success/5'
+        isCompleted && !darkMode && 'border-violet-200 bg-card',
+        isCompleted && darkMode && 'border-violet-200',
+        darkMode && 'bg-white border-slate-200 text-slate-900'
       )}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold text-foreground">{block.title}</h3>
+          <h3 className={cn('text-lg font-semibold', darkMode ? 'text-slate-900' : 'text-foreground')}>{block.title}</h3>
           {isCompleted && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-success">
+            <span className="flex items-center gap-1.5 text-sm font-medium text-violet-600">
               <CheckCircle2 className="h-4 w-4" />
               Done
             </span>
@@ -54,11 +55,11 @@ export function QuizBlockCard({ block, isCompleted, onMarkComplete }: QuizBlockC
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-0">
-        <p className="text-sm font-medium text-foreground">
+        <p className={cn('text-sm font-medium', darkMode ? 'text-slate-900' : 'text-foreground')}>
           Choose the best reply
         </p>
-        <div className="rounded-xl border border-border bg-muted/20 p-4">
-          <p className="text-sm text-muted-foreground italic">&ldquo;{scenario}&rdquo;</p>
+        <div className={cn('rounded-xl border p-4', darkMode ? 'border-slate-200 bg-slate-50' : 'border-border bg-muted/20')}>
+          <p className={cn('text-sm italic', darkMode ? 'text-slate-600' : 'text-muted-foreground')}>&ldquo;{scenario}&rdquo;</p>
         </div>
 
         <div className="space-y-2" role="group" aria-label="Response options">
@@ -121,20 +122,6 @@ export function QuizBlockCard({ block, isCompleted, onMarkComplete }: QuizBlockC
             )}
           </motion.div>
         )}
-
-        {/* Confidence slider (UI only) */}
-        <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Confidence (0–100)</Label>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={confidence}
-            onChange={(e) => setConfidence(Number(e.target.value))}
-            className="w-full h-2 rounded-full appearance-none bg-muted accent-primary"
-          />
-          <span className="text-xs text-muted-foreground">{confidence}%</span>
-        </div>
 
         {!isCompleted && feedbackShown && (
           <Button className="w-full rounded-xl" onClick={onMarkComplete}>

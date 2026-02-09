@@ -128,3 +128,19 @@ export function setCallStatus(courseId: string, moduleId: string, status: CallSt
     // ignore
   }
 }
+
+/**
+ * Clear all progress for a course (completion + call status) so every module shows as not completed.
+ * Useful for testing unlock flow. Pass the course's module ids.
+ */
+export function clearCourseProgress(courseId: string, moduleIds: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    moduleIds.forEach((moduleId) => {
+      localStorage.removeItem(storageKey(courseId, moduleId));
+      localStorage.removeItem(callStatusKey(courseId, moduleId));
+    });
+  } catch {
+    // ignore
+  }
+}

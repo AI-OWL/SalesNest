@@ -18,10 +18,10 @@ export default function PipelinePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-2" style={{ color: '#2E1065' }}>
+      <h1 className="text-2xl font-bold mb-2" style={{ color: 'hsl(var(--hatch-node-text-dark))' }}>
         Sales Pipeline
       </h1>
-      <p className="text-sm opacity-80 mb-8" style={{ color: '#2E1065' }}>
+      <p className="text-sm opacity-80 mb-8" style={{ color: 'hsl(var(--hatch-node-text-dark))' }}>
         Click a building to open its blocks. The path links to the next skill to unlock.
       </p>
       <PipelineDashboard skills={skills} />

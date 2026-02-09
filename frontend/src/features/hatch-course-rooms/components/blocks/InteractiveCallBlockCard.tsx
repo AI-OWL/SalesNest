@@ -16,13 +16,14 @@ const emotionLabel: Record<EmotionPill, string> = {
   neutral: 'Neutral',
 };
 
-interface InteractiveCallBlockCardProps {
+export interface InteractiveCallBlockCardProps {
   block: InteractiveCallBlockType;
   isCompleted: boolean;
   onMarkComplete: () => void;
+  darkMode?: boolean;
 }
 
-export function InteractiveCallBlockCard({ block, isCompleted, onMarkComplete }: InteractiveCallBlockCardProps) {
+export function InteractiveCallBlockCard({ block, isCompleted, onMarkComplete, darkMode = false }: InteractiveCallBlockCardProps) {
   const [phaseIndex, setPhaseIndex] = useState(0);
   const phases = block.content.phases ?? PHASES;
   const emotion = block.content.emotion ?? 'neutral';
@@ -31,14 +32,16 @@ export function InteractiveCallBlockCard({ block, isCompleted, onMarkComplete }:
     <Card
       className={cn(
         'rounded-2xl border shadow-soft overflow-hidden transition-all duration-200',
-        isCompleted && 'border-success/30 bg-success/5'
+        isCompleted && !darkMode && 'border-violet-200 bg-card',
+        isCompleted && darkMode && 'border-violet-200',
+        darkMode && 'bg-white border-slate-200 text-slate-900'
       )}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold text-foreground">{block.title}</h3>
+          <h3 className={cn('text-lg font-semibold', darkMode ? 'text-slate-900' : 'text-foreground')}>{block.title}</h3>
           {isCompleted && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-success">
+            <span className="flex items-center gap-1.5 text-sm font-medium text-violet-600">
               <CheckCircle2 className="h-4 w-4" />
               Done
             </span>
@@ -47,7 +50,7 @@ export function InteractiveCallBlockCard({ block, isCompleted, onMarkComplete }:
       </CardHeader>
       <CardContent className="space-y-5 pt-0">
         {block.content.scenario && (
-          <p className="text-sm text-muted-foreground">{block.content.scenario}</p>
+          <p className={cn('text-sm', darkMode ? 'text-slate-600' : 'text-muted-foreground')}>{block.content.scenario}</p>
         )}
 
         {/* Emotion pill (from block metadata or mocked) */}

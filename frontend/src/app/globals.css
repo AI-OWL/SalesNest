@@ -73,6 +73,448 @@
 }
 
 /* ============================================
+   SALES WORLD — immersive learn / course map
+   ============================================ */
+
+/* Single light purple background — one consistent color */
+.bg-sales-world {
+  background: #EDE9FE;
+}
+
+/* Optional: very subtle vignette only (no second color) */
+.sales-world-horizon-light {
+  display: none;
+}
+
+.sales-world-land-band-light {
+  display: none;
+}
+
+/* Real sales training world: evening sky → warm horizon → city */
+.bg-sales-world-dark {
+  background:
+    linear-gradient(
+      180deg,
+      #0a0612 0%,
+      #0f0b1c 12%,
+      #151030 28%,
+      #1a1440 48%,
+      #2d1f4e 65%,
+      #3d2840 78%,
+      #2a1c38 88%,
+      #1c1228 100%
+    );
+}
+
+/* Map-style grid (kept for light world variant) */
+.sales-world-grid {
+  background-image:
+    linear-gradient(rgba(124, 58, 237, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Horizon: warm band where sky meets city (real world feel) */
+.sales-world-grid-on-dark {
+  background-image:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 35%,
+      rgba(251, 191, 36, 0.03) 52%,
+      rgba(251, 191, 36, 0.06) 58%,
+      rgba(167, 139, 250, 0.08) 68%,
+      rgba(167, 139, 250, 0.05) 82%,
+      transparent 100%
+    );
+  background-size: 100% 100%;
+}
+
+/* Distant skyline (back layer) — depth, receding buildings */
+.sales-world-skyline-distant {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 100px;
+  height: 11vw;
+  max-height: 160px;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' fill='%231e163d'%3E%3Crect x='0' y='35' width='70' height='65'/%3E%3Crect x='80' y='15' width='60' height='85'/%3E%3Crect x='150' y='45' width='55' height='55'/%3E%3Crect x='215' y='5' width='90' height='95'/%3E%3Crect x='315' y='30' width='75' height='70'/%3E%3Crect x='400' y='50' width='58' height='50'/%3E%3Crect x='468' y='10' width='88' height='90'/%3E%3Crect x='566' y='40' width='68' height='60'/%3E%3Crect x='644' y='20' width='80' height='80'/%3E%3Crect x='734' y='45' width='65' height='55'/%3E%3Crect x='809' y='0' width='100' height='100'/%3E%3Crect x='919' y='35' width='75' height='65'/%3E%3Crect x='1004' y='55' width='65' height='45'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* City silhouette at bottom — main skyline with subtle “office” lights */
+.sales-world-silhouette {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 140px;
+  height: 14vw;
+  max-height: 200px;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cg fill='%231a1335'%3E%3Crect x='0' y='40' width='80' height='80'/%3E%3Crect x='90' y='20' width='70' height='100'/%3E%3Crect x='170' y='50' width='60' height='70'/%3E%3Crect x='240' y='10' width='100' height='110'/%3E%3Crect x='350' y='35' width='85' height='85'/%3E%3Crect x='445' y='55' width='65' height='65'/%3E%3Crect x='520' y='15' width='95' height='105'/%3E%3Crect x='625' y='45' width='75' height='75'/%3E%3Crect x='710' y='25' width='88' height='95'/%3E%3Crect x='808' y='50' width='70' height='70'/%3E%3Crect x='888' y='5' width='110' height='115'/%3E%3Crect x='1008' y='40' width='80' height='80'/%3E%3Crect x='1098' y='60' width='70' height='60'/%3E%3C/g%3E%3Cg fill='%23FCD34D' fill-opacity='0.25'%3E%3Crect x='18' y='55' width='6' height='8'/%3E%3Crect x='38' y='68' width='6' height='8'/%3E%3Crect x='105' y='38' width='6' height='8'/%3E%3Crect x='125' y='52' width='6' height='8'/%3E%3Crect x='258' y='28' width='8' height='10'/%3E%3Crect x='285' y='42' width='6' height='8'/%3E%3Crect x='368' y='52' width='6' height='8'/%3E%3Crect x='538' y='32' width='8' height='10'/%3E%3Crect x='648' y='62' width='6' height='8'/%3E%3Crect x='728' y='42' width='6' height='8'/%3E%3Crect x='908' y='22' width='8' height='10'/%3E%3Crect x='1025' y='55' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* Street-level dark strip under the city */
+.sales-world-street {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 6, 18, 0.6) 100%);
+}
+
+/* ========== Sales World LIGHT THEME ========== */
+
+/* Overlay on light background — subtle purple grid (map-like) */
+.sales-world-grid-on-light {
+  background-image:
+    linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Optional: very subtle “map paper” dots — adds texture without noise */
+.sales-world-dots-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image: radial-gradient(rgba(124, 58, 237, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* No extra glow — keep single background color */
+.sales-world-soft-glow-light {
+  display: none;
+}
+
+/* Vignette for light — very subtle edge darkening */
+.sales-world-vignette-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 85% at 50% 50%,
+    transparent 50%,
+    rgba(124, 58, 237, 0.04) 100%
+  );
+}
+
+/* Distant skyline — light theme (darker so visible on light bg) */
+.sales-world-skyline-distant-light {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 100px;
+  height: 11vw;
+  max-height: 160px;
+  pointer-events: none;
+  opacity: 0.6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' fill='%236B5B95' fill-opacity='0.35'%3E%3Crect x='0' y='35' width='70' height='65'/%3E%3Crect x='80' y='15' width='60' height='85'/%3E%3Crect x='150' y='45' width='55' height='55'/%3E%3Crect x='215' y='5' width='90' height='95'/%3E%3Crect x='315' y='30' width='75' height='70'/%3E%3Crect x='400' y='50' width='58' height='50'/%3E%3Crect x='468' y='10' width='88' height='90'/%3E%3Crect x='566' y='40' width='68' height='60'/%3E%3Crect x='644' y='20' width='80' height='80'/%3E%3Crect x='734' y='45' width='65' height='55'/%3E%3Crect x='809' y='0' width='100' height='100'/%3E%3Crect x='919' y='35' width='75' height='65'/%3E%3Crect x='1004' y='55' width='65' height='45'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* City silhouette — light theme (darker buildings + soft window lights) */
+.sales-world-silhouette-light {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 140px;
+  height: 14vw;
+  max-height: 200px;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120'%3E%3Cg fill='%235B4B8A' fill-opacity='0.4'%3E%3Crect x='0' y='40' width='80' height='80'/%3E%3Crect x='90' y='20' width='70' height='100'/%3E%3Crect x='170' y='50' width='60' height='70'/%3E%3Crect x='240' y='10' width='100' height='110'/%3E%3Crect x='350' y='35' width='85' height='85'/%3E%3Crect x='445' y='55' width='65' height='65'/%3E%3Crect x='520' y='15' width='95' height='105'/%3E%3Crect x='625' y='45' width='75' height='75'/%3E%3Crect x='710' y='25' width='88' height='95'/%3E%3Crect x='808' y='50' width='70' height='70'/%3E%3Crect x='888' y='5' width='110' height='115'/%3E%3Crect x='1008' y='40' width='80' height='80'/%3E%3Crect x='1098' y='60' width='70' height='60'/%3E%3C/g%3E%3Cg fill='%23F59E0B' fill-opacity='0.5'%3E%3Crect x='18' y='55' width='6' height='8'/%3E%3Crect x='38' y='68' width='6' height='8'/%3E%3Crect x='105' y='38' width='6' height='8'/%3E%3Crect x='125' y='52' width='6' height='8'/%3E%3Crect x='258' y='28' width='8' height='10'/%3E%3Crect x='285' y='42' width='6' height='8'/%3E%3Crect x='368' y='52' width='6' height='8'/%3E%3Crect x='538' y='32' width='8' height='10'/%3E%3Crect x='648' y='62' width='6' height='8'/%3E%3Crect x='728' y='42' width='6' height='8'/%3E%3Crect x='908' y='22' width='8' height='10'/%3E%3Crect x='1025' y='55' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* Street strip — light theme */
+.sales-world-street-light {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(228, 224, 242, 0.5) 100%);
+}
+
+/* Soft vignette + center glow — frame the journey, slight “stage” focus */
+.sales-world-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 50%,
+      rgba(124, 58, 237, 0.06) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 95% 90% at 50% 50%,
+      transparent 45%,
+      rgba(0, 0, 0, 0.2) 100%
+    );
+}
+
+/* ============================================
+   HATCH LEARN / COURSE ROOMS
+   Gradients + colors (no hex in components; use var(--hatch-*) or classes)
+   ============================================ */
+
+:root {
+  --hatch-bg-light: 263 100% 96%;
+  --hatch-bg-dark: 262 30% 10%;
+  --hatch-bg-dark-header: 262 30% 10%;
+  --hatch-card-dark: 262 22% 14%;
+  /* Discovery card — clearly raised, violet tint, visible border */
+  --hatch-overview-card-dark: 264 28% 26%;
+  --hatch-overview-card-dark-border: 270 55% 55% / 0.6;
+  --hatch-overview-card-dark-shadow: 0 12px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px hsl(270 50% 45% / 0.5);
+  /* Skill web card — slate-teal so clearly different from Discovery */
+  --hatch-skill-web-card-dark: 215 30% 22%;
+  --hatch-skill-web-card-dark-border: 200 40% 45% / 0.55;
+  --hatch-skill-web-card-dark-shadow: 0 10px 36px rgba(0, 0, 0, 0.35), 0 0 0 1px hsl(200 35% 40% / 0.5);
+  --hatch-step-capsule-dark: 264 26% 20%;
+  --hatch-step-capsule-locked: 260 22% 16%;
+  --hatch-focus-ring-offset-dark: 262 30% 10%;
+  --hatch-primary: 263 83% 58%;
+  --hatch-primary-light: 263 91% 67%;
+  --hatch-you-are-here-pink: 330 81% 60%;
+  --hatch-cyan-mastered: 174 72% 42%;
+  --hatch-cyan-completed: 187 85% 45%;
+  /* Skill web achieved (on teal card): violet so it doesn’t blend with teal */
+  --hatch-skill-web-mastered: 270 75% 55%;
+  --hatch-text-on-dark: 40 25% 97%;
+  --hatch-text-muted-dark: 255 15% 72%;
+  --hatch-text-heading-dark: 40 20% 98%;
+  --hatch-node-available-bg: 262 22% 14%;
+  --hatch-node-stroke-available: 263 91% 67%;
+  --hatch-node-text-dark: 263 67% 18%;
+  --hatch-node-muted-locked: 263 67% 18% / 0.4;
+  --hatch-node-stroke-mastered: 263 67% 40%;
+  --hatch-node-stroke-available-light: 262 30% 68%;
+  --hatch-node-fill-locked: 263 100% 98% / 0.9;
+  --hatch-node-fill-available: 0 0% 100% / 0.95;
+  --hatch-node-label-muted: 215 20% 65%;
+  --hatch-node-icon-available-dark: 215 25% 94%;
+  --hatch-road-edge: 262 28% 28%;
+  --hatch-road-shoulder: 262 22% 38%;
+  --hatch-road-surface: 262 28% 52%;
+  --hatch-road-center-line: 48 96% 53%;
+  --hatch-road-completed-edge: 174 76% 26%;
+  --hatch-road-completed-shoulder: 174 84% 32%;
+  --hatch-road-completed-surface: 174 72% 40%;
+  --hatch-road-completed-center: 0 0% 100%;
+  --hatch-road-dark-center: 0 0% 100%;
+  --hatch-road-locked-edge: 215 20% 65%;
+  --hatch-road-locked-shoulder: 215 25% 72%;
+  --hatch-road-locked-surface: 215 25% 76%;
+  --hatch-road-locked-center: 215 10% 42%;
+  --hatch-road-dark-edge: 0 0% 18%;
+  --hatch-road-dark-shoulder: 0 0% 20%;
+  --hatch-road-dark-surface: 0 0% 23%;
+  --hatch-road-dark-active-edge: 263 70% 40%;
+  --hatch-road-dark-active-shoulder: 263 67% 45%;
+  --hatch-road-dark-active-surface: 270 100% 50%;
+  --hatch-road-dark-active-center: 43 96% 56%;
+  --hatch-road-dark-cyan-edge: 187 80% 40%;
+  --hatch-road-dark-cyan-shoulder: 187 78% 38%;
+  --hatch-road-dark-cyan-surface: 187 100% 48%;
+  /* Building (isometric) — use in SVG via hsl(var(--hatch-building-*)) */
+  --hatch-building-stroke-unlocked: 263 67% 40%;
+  --hatch-building-stroke-locked: 262 25% 42%;
+  --hatch-building-window-unlocked: 263 83% 58%;
+  --hatch-building-window-locked: 262 25% 42%;
+  --hatch-building-door-unlocked: 263 67% 35%;
+  --hatch-building-door-locked: 262 25% 38%;
+  --hatch-building-left-1: 262 30% 68%;
+  --hatch-building-left-2: 263 91% 67%;
+  --hatch-building-left-3: 263 90% 82%;
+  --hatch-building-left-locked-1: 262 25% 55%;
+  --hatch-building-left-locked-2: 262 25% 62%;
+  --hatch-building-left-locked-3: 262 30% 72%;
+  --hatch-building-right-1: 263 91% 67%;
+  --hatch-building-right-2: 263 95% 92%;
+  --hatch-building-right-locked-1: 262 25% 62%;
+  --hatch-building-right-locked-2: 262 35% 78%;
+  --hatch-building-roof-1: 263 83% 58%;
+  --hatch-building-roof-2: 263 91% 67%;
+  --hatch-building-roof-3: 263 95% 93%;
+  --hatch-building-roof-locked-1: 262 25% 48%;
+  --hatch-building-roof-locked-2: 262 25% 62%;
+  --hatch-building-roof-locked-3: 262 35% 82%;
+  --hatch-you-here-light: 263 83% 58%;
+  --hatch-you-here-light-end: 263 91% 65%;
+  --hatch-step-locked-dark: 262 18% 12%;
+  --hatch-focus-ring: 263 83% 58%;
+  --hatch-building-shadow: rgba(0, 0, 0, 0.14);
+  --hatch-building-shadow-deep: rgba(0, 0, 0, 0.22);
+  /* For use in rgba(var(--*), opacity) in radial gradients / shadows */
+  --hatch-glow-primary-rgb: 124, 58, 237;
+  --hatch-glow-lavender-rgb: 167, 139, 250;
+  --hatch-skill-card-shadow: 0 8px 32px rgba(var(--hatch-glow-primary-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+}
+
+.bg-hatch-learn-light {
+  background: linear-gradient(
+    165deg,
+    hsl(var(--hatch-bg-light)) 0%,
+    hsl(263 80% 94%) 40%,
+    hsl(263 60% 92%) 100%
+  );
+}
+
+.bg-hatch-learn-dark {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--hatch-bg-dark)) 0%,
+    hsl(262 35% 14%) 35%,
+    hsl(262 25% 12%) 100%
+  );
+}
+
+.bg-hatch-learn-dark-header {
+  background: hsl(var(--hatch-bg-dark-header) / 0.9);
+}
+
+.bg-hatch-card-dark {
+  background-color: hsl(var(--hatch-card-dark));
+}
+
+/* Discovery Call Mastery / learning path card — solid, no glass */
+.bg-hatch-overview-card-dark {
+  background-color: hsl(var(--hatch-overview-card-dark));
+  box-shadow: var(--hatch-overview-card-dark-shadow);
+  border: 1px solid hsl(var(--hatch-overview-card-dark-border));
+  backdrop-filter: none;
+}
+
+/* Core skills / skill web card — solid, no glass */
+.bg-hatch-skill-web-card-dark {
+  background-color: hsl(var(--hatch-skill-web-card-dark));
+  box-shadow: var(--hatch-skill-web-card-dark-shadow);
+  border: 1px solid hsl(var(--hatch-skill-web-card-dark-border));
+  backdrop-filter: none;
+}
+
+/* Step capsules and card surfaces in dark — solid */
+.bg-hatch-card-dark,
+.bg-hatch-step-capsule-dark,
+.bg-hatch-step-capsule-locked {
+  backdrop-filter: none;
+}
+
+.bg-hatch-step-capsule-dark {
+  background-color: hsl(var(--hatch-step-capsule-dark));
+}
+
+.bg-hatch-step-capsule-locked {
+  background-color: hsl(var(--hatch-step-capsule-locked));
+}
+
+.hatch-skill-card-shadow-light {
+  box-shadow: var(--hatch-skill-card-shadow);
+}
+
+/* ============================================
+   SALES TRAINING UI — Dark mode background
+   Use on training/dashboard layouts when dark mode is on.
+   ============================================ */
+
+:root {
+  /* Gradient stops: darker top/bottom, lighter mid for visible depth */
+  /* Bold variety: purple top/bottom, visible teal-blue band in middle */
+  --sales-training-dark-1: 262 45% 7%;
+  --sales-training-dark-2: 262 38% 10%;
+  --sales-training-dark-3: 210 35% 16%;
+  --sales-training-dark-4: 200 32% 18%;
+  --sales-training-dark-5: 262 32% 12%;
+  --sales-training-dark-6: 262 40% 8%;
+  --sales-training-dark-glow: 263 60% 55% / 0.28;
+  --sales-training-dark-glow-teal: 187 55% 40% / 0.15;
+  --sales-training-dark-glow-warm: 30 65% 50% / 0.1;
+}
+
+/* Main background: visible gradient — darker top, lighter band in middle, dark again at bottom */
+.bg-sales-training-dark {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--sales-training-dark-1)) 0%,
+    hsl(var(--sales-training-dark-2)) 14%,
+    hsl(var(--sales-training-dark-3)) 32%,
+    hsl(var(--sales-training-dark-4)) 50%,
+    hsl(var(--sales-training-dark-5)) 72%,
+    hsl(var(--sales-training-dark-6)) 90%,
+    hsl(var(--sales-training-dark-1)) 100%
+  );
+}
+
+/* Soft purple glow from top-center (clear “stage” focus, breaks up flat look) */
+.sales-training-dark-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 100% 70% at 50% 0%,
+      hsl(var(--sales-training-dark-glow)) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse 90% 60% at 20% 70%,
+      hsl(var(--sales-training-dark-glow-teal)) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 85% 85%,
+      hsl(var(--sales-training-dark-glow-warm)) 0%,
+      transparent 50%
+    );
+}
+
+/* Optional: very subtle grid (training / map feel) */
+.sales-training-dark-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(hsl(262 25% 18% / 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(262 25% 18% / 0.4) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Light vignette on edges only (keeps center bright, doesn’t flatten) */
+.sales-training-dark-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 88% 82% at 50% 48%,
+    transparent 50%,
+    hsl(262 45% 4% / 0.28) 100%
+  );
+}
+
+/* ============================================
    SALESNEST BRAND KIT v2.2
    Theme: Royal Purple Harmonization
    ============================================ */

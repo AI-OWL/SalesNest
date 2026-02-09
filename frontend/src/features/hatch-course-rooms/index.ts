@@ -5,6 +5,7 @@ export {
   setBlockCompleted,
   getModuleProgress,
   getCourseProgress,
+  clearCourseProgress,
 } from './progressStorage';
 export { mockCourse } from './mockData';
 export {

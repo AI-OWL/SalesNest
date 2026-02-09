@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, Circle, RotateCcw, ChevronDown, ChevronUp, GraduationCap, TreePine } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, ChevronDown, ChevronUp, GraduationCap, TreePine } from 'lucide-react';
+import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +16,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { BlockRenderer } from './blocks';
-import { getCompletedBlocks, getModuleProgress, setBlockCompleted } from '../progressStorage';
+import { getCompletedBlocks, getModuleProgress, setBlockCompleted, setCallStatus } from '../progressStorage';
 import {
   getSkillsForModule,
   getImprovementLine,
@@ -71,6 +72,7 @@ export function ModuleRoom({
   onCompleteModule,
   onViewSkillTree,
 }: ModuleRoomProps) {
+  const { darkMode } = useHatchLearnTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(new Set());
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
@@ -86,6 +88,12 @@ export function ModuleRoom({
     () => getStepProgress(module.blocks, completedBlockIds),
     [module.blocks, completedBlockIds]
   );
+
+  /** Index of the block to show in the room (one block at a time). First incomplete, or last if all complete. */
+  const currentBlockIndex = useMemo(() => {
+    const idx = module.blocks.findIndex((b) => !completedBlockIds.has(getBlockId(b)));
+    return idx >= 0 ? idx : module.blocks.length - 1;
+  }, [module.blocks, completedBlockIds]);
 
   const skillsEarnedInMission = useMemo(
     () => getSkillsForModule(module.id, module.title),
@@ -111,22 +119,22 @@ export function ModuleRoom({
     <div className="flex flex-col lg:flex-row gap-8">
       {/* Main content */}
       <div className="flex-1 min-w-0">
-        {/* Room header */}
+        {/* Room header — light text in dark mode */}
         <header className="mb-8">
           <Button
             variant="ghost"
             size="sm"
-            className="mb-4 gap-2 text-muted-foreground hover:text-foreground"
+            className={`mb-4 gap-2 ${darkMode ? 'text-[hsl(var(--hatch-text-muted-dark))] hover:text-[hsl(var(--hatch-text-heading-dark))]' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={onBack}
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </Button>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className={`text-2xl font-bold tracking-tight ${darkMode ? 'text-[hsl(var(--hatch-text-heading-dark))]' : 'text-foreground'}`}>
             {module.title}
           </h1>
           {module.description && (
-            <p className="mt-2 text-muted-foreground">{module.description}</p>
+            <p className={`mt-2 ${darkMode ? 'text-[hsl(var(--hatch-text-muted-dark))]' : 'text-muted-foreground'}`}>{module.description}</p>
           )}
 
           {/* Stepper: Prep → Checkpoint → Call → Reflect */}
@@ -135,11 +143,15 @@ export function ModuleRoom({
               {steps.map((step, i) => (
                 <span
                   key={step.type}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                    darkMode
+                      ? 'bg-violet-900 text-violet-200'
+                      : 'bg-muted/60 text-muted-foreground'
+                  }`}
                 >
                   {step.label}
                   {i < steps.length - 1 && (
-                    <span className="text-muted-foreground/50">→</span>
+                    <span className={darkMode ? 'text-violet-300/70' : 'text-muted-foreground/50'}>→</span>
                   )}
                 </span>
               ))}
@@ -148,11 +160,14 @@ export function ModuleRoom({
 
           {/* Module progress bar */}
           <div className="mt-4">
-            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+            <div className={`flex justify-between text-xs mb-1 ${darkMode ? 'text-[hsl(var(--hatch-text-muted-dark))]' : 'text-muted-foreground'}`}>
               <span>Module progress</span>
               <span>{progress}%</span>
             </div>
-            <Progress value={progress} className="h-2 rounded-full" />
+            <Progress
+              value={progress}
+              className={`h-2 rounded-full ${darkMode ? '[&>div]:bg-violet-500' : ''}`}
+            />
           </div>
 
           {allComplete && (
@@ -201,6 +216,7 @@ export function ModuleRoom({
                   className="w-full sm:w-auto gap-2 rounded-xl"
                   onClick={() => {
                     setShowCompleteDialog(false);
+                    setCallStatus(courseId, module.id, 'success');
                     onViewSkillTree();
                   }}
                 >
@@ -212,6 +228,7 @@ export function ModuleRoom({
                 className="w-full sm:w-auto rounded-xl"
                 onClick={() => {
                   setShowCompleteDialog(false);
+                  setCallStatus(courseId, module.id, 'success');
                   if (onCompleteModule) {
                     onCompleteModule();
                   } else {
@@ -227,10 +244,12 @@ export function ModuleRoom({
 
         <BlockRenderer
           blocks={module.blocks}
+          currentBlockIndex={currentBlockIndex}
           completedBlockIds={completedBlockIds}
           onBlockComplete={handleBlockComplete}
           courseId={courseId}
           moduleId={module.id}
+          darkMode={darkMode}
         />
       </div>
 
@@ -240,12 +259,14 @@ export function ModuleRoom({
           <button
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-left text-sm font-medium"
+            className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium ${
+              darkMode ? 'border-violet-500/30 bg-hatch-card-dark text-white' : 'border-border bg-card'
+            }`}
           >
             Mission checklist
             {sidebarOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
-          {sidebarOpen && (
+            {sidebarOpen && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -255,6 +276,7 @@ export function ModuleRoom({
               <SidebarContent
                 module={module}
                 completedBlockIds={completedBlockIds}
+                darkMode={darkMode}
               />
             </motion.div>
           )}
@@ -263,6 +285,7 @@ export function ModuleRoom({
           <SidebarContent
             module={module}
             completedBlockIds={completedBlockIds}
+            darkMode={darkMode}
           />
         </div>
       </aside>
@@ -273,16 +296,24 @@ export function ModuleRoom({
 function SidebarContent({
   module,
   completedBlockIds,
+  darkMode = false,
 }: {
   module: Module;
   completedBlockIds: Set<string>;
+  darkMode?: boolean;
 }) {
   const skillsEarned = getSkillsForModule(module.id, module.title);
 
   return (
-    <Card className="rounded-2xl border border-border shadow-soft">
+    <Card
+      className={`rounded-2xl border ${
+        darkMode ? 'border-violet-900 bg-hatch-card-dark' : 'border-border shadow-soft'
+      }`}
+    >
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-semibold">Mission checklist</CardTitle>
+        <CardTitle className={`text-base font-semibold ${darkMode ? 'text-[hsl(var(--hatch-text-heading-dark))]' : ''}`}>
+          Mission checklist
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 pt-0">
         <ul className="space-y-2">
@@ -295,11 +326,21 @@ function SidebarContent({
                 className="flex items-center gap-2 text-sm"
               >
                 {done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+                  <CheckCircle2 className={`h-4 w-4 shrink-0 ${darkMode ? 'text-violet-400' : 'text-violet-600'}`} />
                 ) : (
-                  <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <Circle className={`h-4 w-4 shrink-0 ${darkMode ? 'text-slate-500' : 'text-muted-foreground'}`} />
                 )}
-                <span className={done ? 'text-muted-foreground line-through' : 'text-foreground'}>
+                <span
+                  className={
+                    darkMode
+                      ? done
+                        ? 'text-slate-400 line-through'
+                        : 'text-slate-200'
+                      : done
+                        ? 'text-muted-foreground line-through'
+                        : 'text-foreground'
+                  }
+                >
                   {block.title}
                 </span>
               </li>
@@ -307,15 +348,21 @@ function SidebarContent({
           })}
         </ul>
 
-        <div className="h-px bg-border" />
+        <div className={`h-px ${darkMode ? 'bg-violet-700' : 'bg-border'}`} />
 
         <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2">Skills earned</p>
+          <p className={`text-xs font-medium mb-2 ${darkMode ? 'text-slate-400' : 'text-muted-foreground'}`}>
+            Skills earned
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {skillsEarned.map((skillId) => (
               <span
                 key={skillId}
-                className="inline-flex items-center rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-foreground"
+                className={`inline-flex items-center rounded-lg border px-2 py-1 text-xs font-medium ${
+                  darkMode
+                    ? 'border-violet-500/40 bg-violet-900 text-violet-200'
+                    : 'border-primary/20 bg-primary/5 text-foreground'
+                }`}
               >
                 {SKILL_CONFIG[skillId].label}
               </span>
@@ -323,15 +370,6 @@ function SidebarContent({
           </div>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full rounded-xl gap-2"
-          disabled
-        >
-          <RotateCcw className="h-4 w-4" />
-          Replay last block
-        </Button>
       </CardContent>
     </Card>
   );

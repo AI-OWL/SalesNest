@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   isReadBlock,
   isQuizBlock,
@@ -16,84 +17,114 @@ import { ReflectionBlockCard } from './ReflectionBlockCard';
 
 export interface BlockRendererProps {
   blocks: Block[];
+  /** Which block to show (one block at a time, room-style). */
+  currentBlockIndex: number;
   completedBlockIds: Set<string>;
   onBlockComplete: (blockId: string) => void;
   courseId: string;
   moduleId: string;
+  /** When true, block cards use light background and dark text for readability. */
+  darkMode?: boolean;
 }
 
 export function BlockRenderer({
   blocks,
+  currentBlockIndex,
   completedBlockIds,
   onBlockComplete,
+  darkMode = false,
 }: BlockRendererProps) {
-  const blockRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-
-  const setRef = useCallback((blockId: string) => (el: HTMLDivElement | null) => {
-    if (el) blockRefs.current.set(blockId, el);
-  }, []);
-
-  const scrollToNextBlock = useCallback(
-    (justCompletedBlockId: string) => {
-      const idx = blocks.findIndex((b) => getBlockId(b) === justCompletedBlockId);
-      if (idx < 0 || idx >= blocks.length - 1) return;
-      const nextBlock = blocks[idx + 1];
-      const id = getBlockId(nextBlock);
-      const el = blockRefs.current.get(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    },
-    [blocks]
-  );
-
   const handleMarkComplete = useCallback(
     (blockId: string) => {
       onBlockComplete(blockId);
-      scrollToNextBlock(blockId);
     },
-    [onBlockComplete, scrollToNextBlock]
+    [onBlockComplete]
   );
 
-  return (
-    <div className="space-y-6">
-      {blocks.map((block) => {
-        const blockId = getBlockId(block);
-        const isCompleted = completedBlockIds.has(blockId);
+  if (blocks.length === 0) return null;
 
-        return (
-          <div key={blockId} ref={setRef(blockId)}>
-            {isReadBlock(block) && (
+  const safeIndex = Math.min(Math.max(0, currentBlockIndex), blocks.length - 1);
+  const currentBlock = blocks[safeIndex];
+  const blockId = getBlockId(currentBlock);
+  const isCompleted = completedBlockIds.has(blockId);
+  const stepLabel = `Step ${safeIndex + 1} of ${blocks.length}`;
+
+  return (
+    <div
+      className={`rounded-2xl overflow-hidden ${
+        darkMode
+          ? 'border-0'
+          : 'bg-card border border-border shadow-soft'
+      }`}
+      style={darkMode ? { backgroundColor: 'hsl(264, 28%, 26%)', backdropFilter: 'none' } : undefined}
+    >
+      {/* Room header: step indicator — solid in dark */}
+      <div
+        className={`flex items-center justify-between px-4 py-3 border-b ${
+          darkMode ? 'border-violet-900' : 'border-border'
+        }`}
+        style={darkMode ? { backgroundColor: 'hsl(262, 24%, 20%)' } : undefined}
+      >
+        <span
+          className={`text-sm font-semibold ${
+            darkMode ? 'text-white' : 'text-muted-foreground'
+          }`}
+        >
+          {stepLabel}
+        </span>
+        <span
+          className={`text-xs ${darkMode ? 'text-violet-200/90' : 'text-muted-foreground'}`}
+          aria-hidden
+        >
+          In this room
+        </span>
+      </div>
+
+      {/* Single block — animate when changing */}
+      <div className="p-4 md:p-6">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={blockId}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+          >
+            {isReadBlock(currentBlock) && (
               <ReadBlockCard
-                block={block}
+                block={currentBlock}
                 isCompleted={isCompleted}
                 onMarkComplete={() => handleMarkComplete(blockId)}
+                darkMode={darkMode}
               />
             )}
-            {isQuizBlock(block) && (
+            {isQuizBlock(currentBlock) && (
               <QuizBlockCard
-                block={block}
+                block={currentBlock}
                 isCompleted={isCompleted}
                 onMarkComplete={() => handleMarkComplete(blockId)}
+                darkMode={darkMode}
               />
             )}
-            {isInteractiveCallBlock(block) && (
+            {isInteractiveCallBlock(currentBlock) && (
               <InteractiveCallBlockCard
-                block={block}
+                block={currentBlock}
                 isCompleted={isCompleted}
                 onMarkComplete={() => handleMarkComplete(blockId)}
+                darkMode={darkMode}
               />
             )}
-            {isReflectionBlock(block) && (
+            {isReflectionBlock(currentBlock) && (
               <ReflectionBlockCard
-                block={block}
+                block={currentBlock}
                 isCompleted={isCompleted}
                 onMarkComplete={() => handleMarkComplete(blockId)}
+                darkMode={darkMode}
               />
             )}
-          </div>
-        );
-      })}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

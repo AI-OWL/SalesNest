@@ -160,5 +160,96 @@ export const mockCourse: Course = {
         },
       ],
     },
+    {
+      id: 'mod-4',
+      title: 'Value Framing in 30 Seconds',
+      description: 'Articulate value so the prospect remembers.',
+      difficulty: 'medium',
+      estMinutes: 10,
+      blocks: [
+        {
+          type: 'read',
+          id: 'b10',
+          title: 'The value one-liner',
+          content: {
+            body: 'Keep it short: problem, solution, outcome.',
+            concepts: ['Problem they have', 'What you do', 'Result they get'],
+            keyTakeaway: 'One sentence, then shut up and listen.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'mod-5',
+      title: 'Discovery to Demo Handoff',
+      description: 'Set the next meeting so the demo lands.',
+      difficulty: 'medium',
+      estMinutes: 8,
+      blocks: [
+        {
+          type: 'read',
+          id: 'b11',
+          title: 'Handoff checklist',
+          content: {
+            body: 'Confirm who attends, what they want to see, and one success metric.',
+            keyTakeaway: 'One clear agenda = better demos.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'mod-6',
+      title: 'Running the Demo',
+      description: 'Show, don’t tell; tie each feature to their words.',
+      difficulty: 'hard',
+      estMinutes: 20,
+      blocks: [
+        {
+          type: 'read',
+          id: 'b12',
+          title: 'Demo structure',
+          content: {
+            body: 'Recap discovery, show three things max, end with next step.',
+            keyTakeaway: 'Less is more.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'mod-7',
+      title: 'Objection Handling Basics',
+      description: 'Respond to common objections without sounding defensive.',
+      difficulty: 'medium',
+      estMinutes: 14,
+      blocks: [
+        {
+          type: 'read',
+          id: 'b13',
+          title: 'Objection patterns',
+          content: {
+            body: 'Common objections: price, timing, competition. Acknowledge, clarify, then reframe.',
+            keyTakeaway: 'Listen before you respond.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'mod-8',
+      title: 'Stakeholder Mapping',
+      description: 'Identify champions, blockers, and decision makers.',
+      difficulty: 'medium',
+      estMinutes: 10,
+      blocks: [
+        {
+          type: 'read',
+          id: 'b14',
+          title: "Who's in the room",
+          content: {
+            body: 'Map economic buyer, technical evaluator, champion, and blocker. Tailor your message to each.',
+            keyTakeaway: 'One size does not fit all.',
+          },
+        },
+      ],
+    },
   ],
 };

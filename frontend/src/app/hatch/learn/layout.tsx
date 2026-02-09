@@ -33,16 +33,6 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
           ))}
         </div>
       )}
-      {/* Background overlays — light only */}
-      {!darkMode && (
-        <>
-          <div className="pointer-events-none absolute inset-0 z-0 sales-world-horizon-light" aria-hidden />
-          <div className="pointer-events-none absolute inset-0 z-0 sales-world-land-band-light" aria-hidden />
-          <div className="pointer-events-none absolute inset-0 z-0 sales-world-soft-glow-light" aria-hidden />
-          <div className="pointer-events-none absolute inset-0 z-0 sales-world-vignette-light" aria-hidden />
-        </>
-      )}
-
       {/* Header — light or dark theme */}
       <header
         className={`sticky top-0 z-40 shrink-0 border-b transition-colors ${
@@ -81,21 +71,6 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
       <main className="relative z-20 flex-1 min-h-0 mx-auto w-full max-w-7xl px-3 md:px-4 pt-4 md:pt-6 pb-8 flex flex-col">
         {children}
       </main>
-
-      {/* Sales world decorative layers — bottom buildings/skyline */}
-      {darkMode ? (
-        <>
-          <div className="sales-world-skyline-distant absolute z-0" aria-hidden />
-          <div className="sales-world-silhouette absolute z-0" aria-hidden />
-          <div className="sales-world-street absolute z-0" aria-hidden />
-        </>
-      ) : (
-        <>
-          <div className="sales-world-skyline-distant-light z-0" aria-hidden />
-          <div className="sales-world-silhouette-light z-0" aria-hidden />
-          <div className="sales-world-street-light z-0" aria-hidden />
-        </>
-      )}
     </div>
   );
 }

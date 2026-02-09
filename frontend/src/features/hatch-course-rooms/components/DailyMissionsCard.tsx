@@ -1,8 +1,8 @@
 'use client';
 
-import { Target, Rocket, MessageSquare, Award, type LucideIcon } from 'lucide-react';
+import { Target, Rocket, MessageSquare, Award, ChevronRight, type LucideIcon } from 'lucide-react';
 import { getCallStatus } from '../progressStorage';
-import type { Course, Module } from '../types';
+import type { Course } from '../types';
 
 const MISSION_ICONS: LucideIcon[] = [Target, Rocket, MessageSquare];
 
@@ -22,33 +22,32 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
     total: 1,
     icon: MISSION_ICONS[index % MISSION_ICONS.length],
   }));
+
   const bonusXP = 200;
 
-  const cardClass = darkMode
-    ? 'bg-gradient-to-br from-indigo-950/50 to-purple-950/50 border-purple-500/30'
-    : 'bg-white/90 border-slate-200/80';
-  const titleClass = darkMode ? 'text-white' : 'text-slate-900';
-  const linkClass = darkMode ? 'text-purple-300 hover:text-purple-200' : 'text-slate-600 hover:text-slate-800';
-  const missionCardClass = darkMode
-    ? 'bg-black/30 border-purple-500/20 hover:border-purple-500/40'
-    : 'bg-slate-50 border-slate-200 hover:border-slate-300';
-  const missionTitleClass = darkMode ? 'text-white' : 'text-slate-900';
-  const progressBgClass = darkMode ? 'bg-purple-950/50' : 'bg-slate-200';
-  const countClass = darkMode ? 'text-purple-300' : 'text-slate-600';
-  const iconClass = darkMode ? 'text-purple-300' : 'text-purple-600';
-  const bonusClass = darkMode ? 'text-yellow-300' : 'text-yellow-700';
-  const bonusSubClass = darkMode ? 'text-yellow-200/70' : 'text-yellow-800/80';
+  /* Theme tokens */
+  const cardGlass = darkMode
+    ? 'bg-white/[0.04] border-white/[0.08] backdrop-blur-md'
+    : 'bg-white/80 border-slate-200/60 backdrop-blur-sm shadow-sm';
+  const textPrimary = darkMode ? 'text-white' : 'text-slate-900';
+  const textSecondary = darkMode ? 'text-slate-400' : 'text-slate-500';
+  const textMuted = darkMode ? 'text-slate-500' : 'text-slate-400';
+
+  const missionBg = (completed: boolean) =>
+    completed
+      ? darkMode ? 'bg-purple-500/[0.08] border-purple-500/20 hover:border-purple-500/30' : 'bg-purple-50/80 border-purple-200/60 hover:border-purple-300'
+      : darkMode ? 'bg-white/[0.03] border-white/[0.06] hover:border-white/[0.12]' : 'bg-slate-50/80 border-slate-200/60 hover:border-slate-300';
 
   return (
-    <div className={`${cardClass} rounded-2xl border p-6 backdrop-blur-sm`}>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className={`text-xl font-bold ${titleClass}`}>Today&apos;s Missions</h3>
-        <button type="button" className={`${linkClass} text-sm font-medium`}>
+    <div className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}>
+      <div className="flex items-center justify-between mb-3 sm:mb-5">
+        <h3 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Today&apos;s Missions</h3>
+        <button type="button" className={`text-xs font-semibold ${darkMode ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'} transition-colors`}>
           View All
         </button>
       </div>
 
-      <div className="space-y-3 mb-6">
+      <div className="flex flex-col gap-2 sm:gap-2.5">
         {missions.map((mission) => {
           const Icon = mission.icon;
           return (
@@ -56,48 +55,67 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
               key={mission.id}
               type="button"
               onClick={() => onEnterModule?.(mission.id)}
-              className={`w-full rounded-xl p-4 border flex items-center gap-3 text-left transition-colors ${missionCardClass}`}
+              className={`group w-full rounded-lg sm:rounded-xl px-3 sm:px-3.5 py-2.5 sm:py-3 border flex items-center gap-2.5 sm:gap-3 text-left transition-all duration-200 ${missionBg(mission.completed)}`}
             >
+              {/* Icon */}
               <div
-                className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                  mission.completed ? 'bg-green-500/20 border border-green-500/50' : 'bg-purple-500/20 border border-purple-500/50'
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                  mission.completed
+                    ? 'bg-purple-500'
+                    : darkMode ? 'bg-purple-500/15' : 'bg-purple-100'
                 }`}
               >
                 {mission.completed ? (
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
+                  <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
                 ) : (
-                  <Icon className={`w-5 h-5 ${iconClass}`} />
+                  <Icon className={`w-4 h-4 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
                 )}
               </div>
 
+              {/* Content */}
               <div className="flex-1 min-w-0">
-                <div className={`font-medium mb-1 truncate ${missionTitleClass}`}>{mission.title}</div>
-                <div className={`w-full h-2 ${progressBgClass} rounded-full overflow-hidden`}>
+                <p className={`text-xs sm:text-sm font-semibold truncate ${mission.completed ? (darkMode ? 'text-purple-300' : 'text-slate-700') : textPrimary}`}>
+                  {mission.title}
+                </p>
+                <div className={`mt-1.5 w-full h-1.5 rounded-full overflow-hidden ${darkMode ? 'bg-white/[0.06]' : 'bg-slate-200/80'}`}>
                   <div
-                    className={`h-full transition-all duration-500 ${mission.completed ? 'bg-green-500' : 'bg-purple-500'}`}
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      mission.completed ? 'bg-purple-500' : 'bg-purple-500'
+                    }`}
                     style={{ width: `${(mission.progress / mission.total) * 100}%` }}
                   />
                 </div>
               </div>
 
-              <div className={`${countClass} text-sm font-medium shrink-0`}>
-                {mission.progress}/{mission.total}
+              {/* Count + arrow */}
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <span className={`text-xs font-bold ${mission.completed ? (darkMode ? 'text-purple-400' : 'text-purple-600') : textMuted}`}>
+                  {mission.progress}/{mission.total}
+                </span>
+                <ChevronRight className={`w-3.5 h-3.5 ${textMuted} group-hover:translate-x-0.5 transition-transform`} />
               </div>
             </button>
           );
         })}
       </div>
 
-      <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 rounded-xl p-4 border border-yellow-500/30 flex items-center justify-between">
+      {/* Bonus XP */}
+      <div className={`mt-3 sm:mt-4 rounded-lg sm:rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 border flex items-center justify-between ${
+        darkMode
+          ? 'bg-amber-500/[0.08] border-amber-500/20'
+          : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200/50'
+      }`}>
         <div>
-          <div className={`${bonusClass} font-bold text-lg`}>Bonus: {bonusXP} XP</div>
-          <div className={`${bonusSubClass} text-sm`}>Complete all missions</div>
+          <p className={`text-sm font-bold ${darkMode ? 'text-amber-300' : 'text-amber-700'}`}>
+            Bonus: {bonusXP} XP
+          </p>
+          <p className={`text-[11px] ${darkMode ? 'text-amber-400/60' : 'text-amber-600/70'}`}>
+            Complete all missions
+          </p>
         </div>
-        <Award className={`w-8 h-8 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'} shrink-0`} />
+        <Award className={`w-6 h-6 ${darkMode ? 'text-amber-400' : 'text-amber-500'} flex-shrink-0`} />
       </div>
     </div>
   );

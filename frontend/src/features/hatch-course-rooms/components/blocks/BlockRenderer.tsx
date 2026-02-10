@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, X } from 'lucide-react';
 import {
   isIntroBlock,
   isReadBlock,
@@ -36,18 +37,136 @@ export interface BlockRendererProps {
   currentBlockIndex: number;
   completedBlockIds: Set<string>;
   onBlockComplete: (blockId: string) => void;
+  onBack?: () => void;
   courseId: string;
   moduleId: string;
   darkMode?: boolean;
 }
 
+/* ═══════════════════════════════════════════
+   Renders a single block's card by type
+   ═══════════════════════════════════════════ */
+function RenderBlockCard({
+  block,
+  isCompleted,
+  onMarkComplete,
+  darkMode,
+}: {
+  block: Block;
+  isCompleted: boolean;
+  onMarkComplete: () => void;
+  darkMode: boolean;
+}) {
+  if (isIntroBlock(block)) return <IntroBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isReadBlock(block)) return <ReadBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isGamePlanBlock(block)) return <GamePlanBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuizBlock(block)) return <QuizBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isInteractiveCallBlock(block)) return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isReflectionBlock(block)) return <ReflectionBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isDebriefBlock(block)) return <DebriefBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  return null;
+}
+
+/* ═══════════════════════════════════════════
+   FULL-SCREEN BLOCK VIEW
+   Opens when user clicks "Enter Room"
+   ═══════════════════════════════════════════ */
+function BlockFocusView({
+  block,
+  blockIndex,
+  totalBlocks,
+  isCompleted,
+  onMarkComplete,
+  onClose,
+}: {
+  block: Block;
+  blockIndex: number;
+  totalBlocks: number;
+  isCompleted: boolean;
+  onMarkComplete: () => void;
+  onClose: () => void;
+}) {
+  const meta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄', color: '#8b5cf6' };
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[200] flex flex-col"
+      style={{ background: 'linear-gradient(160deg, #0f0b2e 0%, #1a1650 40%, #231e5c 100%)' }}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 20 }}
+      transition={{ duration: 0.3 }}
+    >
+      {/* Top bar */}
+      <div
+        className="flex items-center justify-between px-6 py-4 shrink-0"
+        style={{ borderBottom: '1px solid rgba(139,92,246,0.15)' }}
+      >
+        <button
+          onClick={onClose}
+          className="flex items-center gap-2 text-sm font-semibold transition-colors hover:text-white"
+          style={{ color: 'rgba(167,139,250,0.8)' }}
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Floors
+        </button>
+
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
+            style={{ background: `${meta.color}20`, border: `1px solid ${meta.color}30` }}
+          >
+            {meta.icon}
+          </div>
+          <span className="text-sm font-bold text-white">{meta.label}</span>
+          <span className="text-xs font-medium" style={{ color: 'rgba(139,92,246,0.6)' }}>
+            Step {blockIndex + 1} of {totalBlocks}
+          </span>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors hover:bg-white/10"
+          style={{ color: 'rgba(167,139,250,0.6)' }}
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-3xl mx-auto px-6 py-10">
+          <RenderBlockCard
+            block={block}
+            isCompleted={isCompleted}
+            onMarkComplete={() => {
+              onMarkComplete();
+              // Auto-close after a brief delay so user sees the completion
+              setTimeout(onClose, 400);
+            }}
+            darkMode={true}
+          />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   MAIN BLOCK RENDERER — Floor Overview
+   ═══════════════════════════════════════════ */
 export function BlockRenderer({
   blocks,
   currentBlockIndex,
   completedBlockIds,
   onBlockComplete,
+  onBack,
+  courseId,
+  moduleId,
   darkMode = false,
 }: BlockRendererProps) {
+  const [focusedBlockIndex, setFocusedBlockIndex] = useState<number | null>(null);
+
   const handleMarkComplete = useCallback(
     (blockId: string) => {
       onBlockComplete(blockId);
@@ -55,417 +174,300 @@ export function BlockRenderer({
     [onBlockComplete],
   );
 
-  const handleFloorClick = useCallback((index: number) => {
-    // Navigate to that floor/block
-    const blockId = getBlockId(blocks[index]);
-    if (!completedBlockIds.has(blockId) && index <= currentBlockIndex) {
-      // Allow clicking on current or previous blocks
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [blocks, completedBlockIds, currentBlockIndex]);
-
   if (blocks.length === 0) return null;
 
   const safeIndex = Math.min(Math.max(0, currentBlockIndex), blocks.length - 1);
-  const currentBlock = blocks[safeIndex];
-  const blockId = getBlockId(currentBlock);
-  const isCompleted = completedBlockIds.has(blockId);
-  const meta = STEP_TYPE_META[currentBlock.type] ?? { label: currentBlock.type, icon: '📄', color: '#8b5cf6' };
 
   return (
-    <div className="min-h-screen" style={{ 
-      background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%)'
-    }}>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8">
-          {/* Main Building Interior */}
-          <div 
-            className="rounded-3xl overflow-hidden border p-8 lg:p-12"
-            style={{
-              background: 'linear-gradient(to bottom, rgba(30, 27, 75, 0.6), rgba(49, 46, 129, 0.8))',
-              borderColor: 'rgba(139, 92, 246, 0.3)',
-              backdropFilter: 'blur(20px)',
-            }}
-          >
-            {/* Building Title */}
-            <div className="text-center mb-12">
-              <h1 className="text-4xl font-bold mb-3 bg-gradient-to-r from-purple-300 to-pink-300 bg-clip-text text-transparent">
-                🏢 Mission in Progress
-              </h1>
-              <p className="text-purple-200/70">Explore each floor to complete your mission</p>
-            </div>
-
-            {/* Building Interior */}
-            <div className="relative min-h-[800px]">
-              {/* Elevator Shaft */}
-              <div 
-                className="absolute left-0 top-0 bottom-0 w-20 rounded-xl overflow-hidden hidden lg:block"
-                style={{
-                  background: 'linear-gradient(to bottom, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.4))',
-                  border: '2px solid rgba(139, 92, 246, 0.5)',
-                }}
-              >
-                {/* Elevator Cable */}
-                <div 
-                  className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0.5 h-full"
-                  style={{
-                    background: 'repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.3) 0px, rgba(255, 255, 255, 0.3) 4px, transparent 4px, transparent 8px)'
-                  }}
-                />
-                
-                {/* Animated Elevator Car */}
-                <motion.div
-                  className="absolute left-1/2 transform -translate-x-1/2 w-14 h-20 rounded-lg flex items-center justify-center text-3xl shadow-2xl"
-                  style={{
-                    background: 'linear-gradient(135deg, #8b5cf6, #a78bfa)',
-                    boxShadow: '0 10px 30px rgba(139, 92, 246, 0.5)',
-                  }}
-                  animate={{
-                    top: `${(safeIndex / Math.max(blocks.length - 1, 1)) * 85}%`
-                  }}
-                  transition={{
-                    duration: 1,
-                    ease: 'easeInOut'
-                  }}
-                >
-                  🛗
-                </motion.div>
-              </div>
-
-              {/* Floors Container */}
-              <div className="lg:ml-32 space-y-16">
-                {blocks.map((block, index) => {
-                  const bid = getBlockId(block);
-                  const isDone = completedBlockIds.has(bid);
-                  const isCurrent = index === safeIndex;
-                  const isLocked = index > safeIndex;
-                  const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄', color: '#8b5cf6' };
-
-                  return (
-                    <motion.div
-                      key={bid}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 }}
-                      className="relative"
-                    >
-                      {/* Connector Line to Elevator */}
-                      <div 
-                        className="absolute -left-32 top-1/2 transform -translate-y-1/2 w-28 h-0.5 hidden lg:block"
-                        style={{
-                          background: `linear-gradient(to right, transparent, ${blockMeta.color}80)`
-                        }}
-                      />
-
-                      {/* Floor Number Badge */}
-                      <div 
-                        className="absolute -left-32 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold text-white border-3 shadow-lg hidden lg:flex"
-                        style={{
-                          background: isDone 
-                            ? 'linear-gradient(135deg, #10b981, #059669)'
-                            : isCurrent
-                            ? 'linear-gradient(135deg, #06b6d4, #0891b2)'
-                            : 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
-                          borderColor: 'rgba(139, 92, 246, 0.3)',
-                          boxShadow: '0 0 20px rgba(139, 92, 246, 0.4)',
-                        }}
-                      >
-                        {index + 1}
-                      </div>
-
-                      {/* Floor/Room Card */}
-                      <motion.div
-                        className={`rounded-2xl p-8 transition-all duration-300 ${
-                          isLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                        }`}
-                        style={{
-                          background: isDone
-                            ? 'rgba(16, 185, 129, 0.1)'
-                            : isCurrent
-                            ? 'rgba(6, 182, 212, 0.15)'
-                            : 'rgba(255, 255, 255, 0.05)',
-                          border: `2px solid ${
-                            isDone
-                              ? 'rgba(16, 185, 129, 0.6)'
-                              : isCurrent
-                              ? 'rgba(6, 182, 212, 0.8)'
-                              : 'rgba(139, 92, 246, 0.3)'
-                          }`,
-                          backdropFilter: 'blur(10px)',
-                          boxShadow: isCurrent ? '0 0 40px rgba(6, 182, 212, 0.3)' : 'none',
-                        }}
-                        whileHover={!isLocked ? { 
-                          x: 10, 
-                          scale: 1.02,
-                          boxShadow: `0 10px 40px ${blockMeta.color}40`
-                        } : {}}
-                        onClick={() => !isLocked && handleFloorClick(index)}
-                      >
-                        {/* Floor Header */}
-                        <div className="flex items-center gap-4 mb-6">
-                          {/* Current Badge */}
-                          {isCurrent && (
-                            <motion.div
-                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold text-white"
-                              style={{
-                                background: 'rgba(6, 182, 212, 0.3)',
-                              }}
-                              animate={{ opacity: [0.7, 1, 0.7] }}
-                              transition={{ duration: 2, repeat: Infinity }}
-                            >
-                              👋 You are here
-                            </motion.div>
-                          )}
-
-                          {/* Completed Badge */}
-                          {isDone && (
-                            <div 
-                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold text-white"
-                              style={{ background: 'rgba(16, 185, 129, 0.3)' }}
-                            >
-                              ✓ Completed
-                            </div>
-                          )}
-
-                          {/* Locked Badge */}
-                          {isLocked && (
-                            <div 
-                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold"
-                              style={{ 
-                                background: 'rgba(107, 114, 128, 0.2)',
-                                color: 'rgba(255, 255, 255, 0.5)'
-                              }}
-                            >
-                              🔒 Locked
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex items-start gap-4 mb-4">
-                          {/* Icon */}
-                          <div 
-                            className="w-14 h-14 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                            style={{
-                              background: `${blockMeta.color}30`,
-                              border: `2px solid ${blockMeta.color}50`,
-                            }}
-                          >
-                            {blockMeta.icon}
-                          </div>
-
-                          {/* Info */}
-                          <div className="flex-1">
-                            <h3 className="text-xl font-bold text-white mb-1">
-                              {blockMeta.label}
-                            </h3>
-                            <p className="text-purple-300 text-sm font-medium">
-                              Step {index + 1} of {blocks.length}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Current Block Content - Only show for current floor */}
-                        {isCurrent && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="mt-6"
-                          >
-                            <div 
-                              className="rounded-xl p-6"
-                              style={{
-                                background: 'rgba(0, 0, 0, 0.2)',
-                                border: '1px solid rgba(139, 92, 246, 0.3)',
-                              }}
-                            >
-                              <AnimatePresence mode="wait">
-                                <motion.div
-                                  key={blockId}
-                                  initial={{ opacity: 0, y: 12 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: -8 }}
-                                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                                >
-                                  {isIntroBlock(currentBlock) && (
-                                    <IntroBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isReadBlock(currentBlock) && (
-                                    <ReadBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isGamePlanBlock(currentBlock) && (
-                                    <GamePlanBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isQuizBlock(currentBlock) && (
-                                    <QuizBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isInteractiveCallBlock(currentBlock) && (
-                                    <InteractiveCallBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isReflectionBlock(currentBlock) && (
-                                    <ReflectionBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                  {isDebriefBlock(currentBlock) && (
-                                    <DebriefBlockCard
-                                      block={currentBlock}
-                                      isCompleted={isCompleted}
-                                      onMarkComplete={() => handleMarkComplete(blockId)}
-                                      darkMode={true}
-                                    />
-                                  )}
-                                </motion.div>
-                              </AnimatePresence>
-                            </div>
-                          </motion.div>
-                        )}
-
-                        {/* Enter Button for non-current, unlocked floors */}
-                        {!isCurrent && !isLocked && (
-                          <button
-                            className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-white transition-all"
-                            style={{
-                              background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
-                            }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleFloorClick(index);
-                            }}
-                          >
-                            {isDone ? 'Review' : 'Enter Room'}
-                            <span>→</span>
-                          </button>
-                        )}
-                      </motion.div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Progress Card */}
-            <div 
-              className="rounded-2xl p-6"
+    <>
+      {/* ── Floor Overview (the building interior) ── */}
+      <div
+        className="min-h-screen"
+        style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%)' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 pt-6 pb-12">
+          {/* Back button */}
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 text-sm font-semibold mb-6 px-4 py-2.5 rounded-xl transition-all hover:bg-white/10"
               style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(139, 92, 246, 0.3)',
+                color: 'rgba(196,181,253,0.9)',
+                border: '1px solid rgba(139,92,246,0.25)',
+                background: 'rgba(139,92,246,0.08)',
               }}
             >
-              <h3 className="text-lg font-bold text-white mb-4">Mission Progress</h3>
-              
-              {/* Progress Bar */}
-              <div className="mb-4">
-                <div 
-                  className="w-full h-2 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(255, 255, 255, 0.1)' }}
-                >
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ background: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(completedBlockIds.size / blocks.length) * 100}%` }}
-                    transition={{ duration: 0.5 }}
-                  />
-                </div>
-                <p className="text-sm text-purple-300 mt-2 text-right font-medium">
-                  {completedBlockIds.size} / {blocks.length} completed
+              <ArrowLeft className="w-4 h-4" />
+              Back to Map
+            </button>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
+            {/* ── Main: Building Interior ── */}
+            <div
+              className="rounded-3xl overflow-hidden border p-8 lg:p-10"
+              style={{
+                background: 'linear-gradient(to bottom, rgba(30,27,75,0.6), rgba(49,46,129,0.8))',
+                borderColor: 'rgba(139,92,246,0.25)',
+                backdropFilter: 'blur(20px)',
+              }}
+            >
+              {/* Title */}
+              <div className="text-center mb-10">
+                <h1 className="text-3xl font-extrabold mb-2 bg-gradient-to-r from-purple-300 to-pink-300 bg-clip-text text-transparent">
+                  🏢 Mission in Progress
+                </h1>
+                <p className="text-sm" style={{ color: 'rgba(196,181,253,0.6)' }}>
+                  Explore each floor to complete your mission
                 </p>
               </div>
 
-              {/* Checklist */}
-              <div className="space-y-2">
-                {blocks.map((block, index) => {
-                  const bid = getBlockId(block);
-                  const isDone = completedBlockIds.has(bid);
-                  const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type };
+              {/* Floors */}
+              <div className="relative">
+                {/* Elevator shaft */}
+                <div
+                  className="absolute left-0 top-0 bottom-0 w-16 rounded-xl overflow-hidden hidden lg:block"
+                  style={{
+                    background: 'linear-gradient(to bottom, rgba(139,92,246,0.15), rgba(139,92,246,0.3))',
+                    border: '1.5px solid rgba(139,92,246,0.4)',
+                  }}
+                >
+                  {/* Cable */}
+                  <div
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-full"
+                    style={{ background: 'repeating-linear-gradient(to bottom, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 4px, transparent 4px, transparent 8px)' }}
+                  />
+                  {/* Elevator car */}
+                  <motion.div
+                    className="absolute left-1/2 -translate-x-1/2 w-11 h-16 rounded-lg flex items-center justify-center text-xl"
+                    style={{
+                      background: 'linear-gradient(135deg, #8b5cf6, #a78bfa)',
+                      boxShadow: '0 8px 24px rgba(139,92,246,0.5)',
+                    }}
+                    animate={{ top: `${(safeIndex / Math.max(blocks.length - 1, 1)) * 85}%` }}
+                    transition={{ duration: 0.8, ease: 'easeInOut' }}
+                  >
+                    🛗
+                  </motion.div>
+                </div>
 
-                  return (
-                    <div 
-                      key={bid}
-                      className="flex items-center gap-3 p-2 rounded-lg"
-                      style={{
-                        background: isDone ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
-                        borderBottom: '1px solid rgba(139, 92, 246, 0.2)',
-                      }}
-                    >
-                      <div 
-                        className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
-                        style={{
-                          background: isDone ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
-                          border: `2px solid ${isDone ? '#10b981' : 'rgba(139, 92, 246, 0.5)'}`,
-                        }}
+                {/* Floor cards */}
+                <div className="lg:ml-28 space-y-6">
+                  {blocks.map((block, index) => {
+                    const bid = getBlockId(block);
+                    const isDone = completedBlockIds.has(bid);
+                    const isCurrent = index === safeIndex;
+                    const isLocked = index > safeIndex;
+                    const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄', color: '#8b5cf6' };
+
+                    return (
+                      <motion.div
+                        key={bid}
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.06 }}
+                        className="relative"
                       >
-                        {isDone && <span className="text-white text-xs font-bold">✓</span>}
-                      </div>
-                      <span className="text-sm text-white/80">{blockMeta.label}</span>
-                    </div>
-                  );
-                })}
+                        {/* Connector line to elevator */}
+                        <div
+                          className="absolute -left-28 top-1/2 -translate-y-1/2 w-24 h-px hidden lg:block"
+                          style={{ background: `linear-gradient(to right, transparent, ${blockMeta.color}60)` }}
+                        />
+
+                        {/* Floor number */}
+                        <div
+                          className="absolute -left-28 top-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-lg hidden lg:flex"
+                          style={{
+                            background: isDone
+                              ? 'linear-gradient(135deg, #10b981, #059669)'
+                              : isCurrent
+                                ? 'linear-gradient(135deg, #06b6d4, #0891b2)'
+                                : 'linear-gradient(135deg, #6d28d9, #7c3aed)',
+                            boxShadow: isCurrent ? '0 0 20px rgba(6,182,212,0.4)' : isDone ? '0 0 16px rgba(16,185,129,0.3)' : 'none',
+                          }}
+                        >
+                          {isDone ? '✓' : index + 1}
+                        </div>
+
+                        {/* Floor card */}
+                        <div
+                          className={`rounded-2xl p-5 transition-all duration-300 ${isLocked ? 'opacity-40' : ''}`}
+                          style={{
+                            background: isDone
+                              ? 'rgba(16,185,129,0.08)'
+                              : isCurrent
+                                ? 'rgba(6,182,212,0.1)'
+                                : 'rgba(255,255,255,0.03)',
+                            border: `1.5px solid ${isDone ? 'rgba(16,185,129,0.4)' : isCurrent ? 'rgba(6,182,212,0.5)' : 'rgba(139,92,246,0.2)'}`,
+                            boxShadow: isCurrent ? '0 0 32px rgba(6,182,212,0.15)' : 'none',
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              {/* Icon */}
+                              <div
+                                className="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0"
+                                style={{ background: `${blockMeta.color}20`, border: `1.5px solid ${blockMeta.color}35` }}
+                              >
+                                {blockMeta.icon}
+                              </div>
+                              {/* Info */}
+                              <div>
+                                <h3 className="text-base font-bold text-white">{blockMeta.label}</h3>
+                                <p className="text-xs font-medium" style={{ color: 'rgba(196,181,253,0.5)' }}>
+                                  Step {index + 1} of {blocks.length}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Status + Action */}
+                            <div className="flex items-center gap-3">
+                              {isDone && (
+                                <span
+                                  className="text-[11px] font-bold px-3 py-1.5 rounded-full"
+                                  style={{ background: 'rgba(16,185,129,0.15)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.25)' }}
+                                >
+                                  ✓ Done
+                                </span>
+                              )}
+                              {isCurrent && !isDone && (
+                                <motion.span
+                                  className="text-[11px] font-bold px-3 py-1.5 rounded-full"
+                                  style={{ background: 'rgba(6,182,212,0.15)', color: '#67e8f9', border: '1px solid rgba(6,182,212,0.3)' }}
+                                  animate={{ opacity: [0.7, 1, 0.7] }}
+                                  transition={{ duration: 2, repeat: Infinity }}
+                                >
+                                  👋 You are here
+                                </motion.span>
+                              )}
+                              {isLocked && (
+                                <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                                  🔒 Locked
+                                </span>
+                              )}
+
+                              {!isLocked && (
+                                <button
+                                  onClick={() => setFocusedBlockIndex(index)}
+                                  className="text-sm font-bold px-5 py-2.5 rounded-xl text-white transition-all hover:translate-y-[-1px] active:translate-y-[1px]"
+                                  style={{
+                                    background: isCurrent && !isDone
+                                      ? `linear-gradient(135deg, ${blockMeta.color}, ${blockMeta.color}cc)`
+                                      : 'rgba(139,92,246,0.2)',
+                                    border: `1px solid ${isCurrent && !isDone ? `${blockMeta.color}80` : 'rgba(139,92,246,0.3)'}`,
+                                    boxShadow: isCurrent && !isDone ? `0 4px 16px ${blockMeta.color}30` : 'none',
+                                  }}
+                                >
+                                  {isDone ? 'Review' : 'Enter Room'} →
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Tips Card */}
-            <div 
-              className="rounded-2xl p-6"
-              style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(139, 92, 246, 0.3)',
-              }}
-            >
-              <h3 className="text-lg font-bold text-white mb-3">💡 Quick Tips</h3>
-              <ul className="space-y-2 text-sm text-purple-200">
-                <li className="flex items-start gap-2">
-                  <span className="text-purple-400 mt-0.5">•</span>
-                  <span>Click on any unlocked floor to explore</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-purple-400 mt-0.5">•</span>
-                  <span>Complete each step to unlock the next</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-purple-400 mt-0.5">•</span>
-                  <span>Watch the elevator move as you progress!</span>
-                </li>
-              </ul>
+            {/* ── Sidebar ── */}
+            <div className="space-y-6 lg:sticky lg:top-6 self-start">
+              {/* Progress */}
+              <div
+                className="rounded-2xl p-5"
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  backdropFilter: 'blur(20px)',
+                  border: '1px solid rgba(139,92,246,0.2)',
+                }}
+              >
+                <h3 className="text-base font-bold text-white mb-4">Mission Progress</h3>
+                <div className="mb-3">
+                  <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(completedBlockIds.size / blocks.length) * 100}%` }}
+                      transition={{ duration: 0.5 }}
+                    />
+                  </div>
+                  <p className="text-xs font-semibold mt-2 text-right" style={{ color: 'rgba(196,181,253,0.6)' }}>
+                    {completedBlockIds.size} / {blocks.length} completed
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  {blocks.map((block, index) => {
+                    const bid = getBlockId(block);
+                    const isDone = completedBlockIds.has(bid);
+                    const isCurrent = index === safeIndex;
+                    const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, color: '#8b5cf6' };
+
+                    return (
+                      <div
+                        key={bid}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
+                        style={{
+                          background: isCurrent ? 'rgba(6,182,212,0.08)' : isDone ? 'rgba(16,185,129,0.06)' : 'transparent',
+                        }}
+                      >
+                        <div
+                          className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                          style={{
+                            background: isDone ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
+                            border: `1.5px solid ${isDone ? '#10b981' : isCurrent ? '#06b6d4' : 'rgba(139,92,246,0.3)'}`,
+                          }}
+                        >
+                          {isDone && <span className="text-white text-[10px] font-bold">✓</span>}
+                        </div>
+                        <span
+                          className="text-sm font-medium"
+                          style={{ color: isDone ? 'rgba(110,231,183,0.9)' : isCurrent ? 'rgba(103,232,249,0.9)' : 'rgba(255,255,255,0.5)' }}
+                        >
+                          {blockMeta.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Tips */}
+              <div
+                className="rounded-2xl p-5"
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  backdropFilter: 'blur(20px)',
+                  border: '1px solid rgba(139,92,246,0.2)',
+                }}
+              >
+                <h3 className="text-base font-bold text-white mb-3">💡 Quick Tips</h3>
+                <div className="space-y-2 text-sm" style={{ color: 'rgba(196,181,253,0.6)' }}>
+                  <p>• Enter each room to complete the step</p>
+                  <p>• Rooms unlock in order as you progress</p>
+                  <p>• Review completed rooms anytime</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* ── Full-screen block focus view ── */}
+      <AnimatePresence>
+        {focusedBlockIndex !== null && (
+          <BlockFocusView
+            block={blocks[focusedBlockIndex]}
+            blockIndex={focusedBlockIndex}
+            totalBlocks={blocks.length}
+            isCompleted={completedBlockIds.has(getBlockId(blocks[focusedBlockIndex]))}
+            onMarkComplete={() => handleMarkComplete(getBlockId(blocks[focusedBlockIndex]))}
+            onClose={() => setFocusedBlockIndex(null)}
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }

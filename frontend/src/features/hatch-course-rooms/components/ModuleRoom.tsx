@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, GraduationCap, TreePine } from 'lucide-react';
+import { GraduationCap, TreePine } from 'lucide-react';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,7 +45,6 @@ export function ModuleRoom({
   }, [courseId, module.id]);
 
   const progress = getModuleProgress(courseId, module.id, module.blocks.length);
-  const allComplete = module.blocks.length > 0 && progress >= 100;
 
   const currentBlockIndex = useMemo(() => {
     const idx = module.blocks.findIndex((b) => !completedBlockIds.has(getBlockId(b)));
@@ -70,23 +68,22 @@ export function ModuleRoom({
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Floating Back Button - Always visible */}
-      <div className="fixed top-4 left-4 z-50">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all"
-          onClick={onBack}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Map
-        </Button>
-      </div>
+    <>
+      {/* BlockRenderer handles all layout — floor overview + full-screen block focus */}
+      <BlockRenderer
+        blocks={module.blocks}
+        currentBlockIndex={currentBlockIndex}
+        completedBlockIds={completedBlockIds}
+        onBlockComplete={handleBlockComplete}
+        onBack={onBack}
+        courseId={courseId}
+        moduleId={module.id}
+        darkMode={true}
+      />
 
       {/* Module Complete Dialog */}
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
-        <DialogContent className="rounded-2xl max-w-md">
+        <DialogContent className="rounded-2xl max-w-md z-[300]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-primary" />
@@ -144,17 +141,6 @@ export function ModuleRoom({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Full Page Building Interior - No Container, No Sidebar */}
-      <BlockRenderer
-        blocks={module.blocks}
-        currentBlockIndex={currentBlockIndex}
-        completedBlockIds={completedBlockIds}
-        onBlockComplete={handleBlockComplete}
-        courseId={courseId}
-        moduleId={module.id}
-        darkMode={true}
-      />
-    </div>
+    </>
   );
 }

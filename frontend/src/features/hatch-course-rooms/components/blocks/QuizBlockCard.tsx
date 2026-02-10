@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import type { QuizBlock as QuizBlockType } from '../../types';
+import { CheckCircle2, XCircle, RotateCcw, Brain, ChevronRight, AlertCircle, Sparkles } from 'lucide-react';
+import type { QuizBlock as QuizBlockType, QuizQuestion } from '../../types';
+import { BlockCardHeader } from './BlockCardHeader';
 
 interface QuizBlockCardProps {
   block: QuizBlockType;
@@ -15,120 +13,278 @@ interface QuizBlockCardProps {
   darkMode?: boolean;
 }
 
-export function QuizBlockCard({ block, isCompleted, onMarkComplete, darkMode = false }: QuizBlockCardProps) {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [feedbackShown, setFeedbackShown] = useState(false);
-
+function normalizeQuestions(block: QuizBlockType): QuizQuestion[] {
+  if (block.content.questions && block.content.questions.length > 0) return block.content.questions;
   const { scenario, options, correctIndex, feedbackRight, feedbackWrong } = block.content;
-  const isCorrect = selectedIndex === correctIndex;
-  const hasAnswered = selectedIndex !== null;
+  if (scenario && options && correctIndex !== undefined) 
+    return [{ scenario, options, correctIndex, feedbackRight, feedbackWrong }];
+  return [];
+}
 
-  const handleSelect = (index: number) => {
-    if (feedbackShown) return;
-    setSelectedIndex(index);
-    setFeedbackShown(true);
+export function QuizBlockCard({ block, isCompleted, onMarkComplete, darkMode = false }: QuizBlockCardProps) {
+  const questions = useMemo(() => normalizeQuestions(block), [block]);
+  const [qIdx, setQIdx] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+
+  const q = questions[qIdx];
+  const isMulti = questions.length > 1;
+  const isCorrect = q && selected === q.correctIndex;
+  const isLast = qIdx === questions.length - 1;
+
+  const textPri = darkMode ? '#e2d6ff' : '#1e1b3a';
+  const textSec = darkMode ? '#a89dd4' : '#584d80';
+  const textMuted = darkMode ? '#6b5fad' : '#9b8ec4';
+  const border = darkMode ? '#2a2555' : '#e6e0f5';
+  const surfaceBg = darkMode ? '#0d0b22' : '#f3f1fa';
+
+  const handleSelect = (i: number) => { 
+    if (showFeedback || !q) return; 
+    setSelected(i); 
+    setShowFeedback(true); 
+  };
+  
+  const handleRetry = () => { 
+    setSelected(null); 
+    setShowFeedback(false); 
+  };
+  
+  const handleNext = () => { 
+    if (isLast) { 
+      onMarkComplete(); 
+    } else { 
+      setQIdx((i) => i + 1); 
+      setSelected(null); 
+      setShowFeedback(false); 
+    } 
   };
 
-  const handleTryAgain = () => {
-    setSelectedIndex(null);
-    setFeedbackShown(false);
-  };
+  if (questions.length === 0) return null;
 
   return (
-    <Card
-      className={cn(
-        'rounded-2xl border shadow-soft overflow-hidden transition-all duration-200',
-        isCompleted && !darkMode && 'border-violet-200 bg-card',
-        isCompleted && darkMode && 'border-violet-200',
-        darkMode && 'bg-white border-slate-200 text-slate-900'
+    <div className="space-y-7">
+      <BlockCardHeader
+        icon={<Brain className="w-5 h-5" style={{ color: '#f59e0b' }} />}
+        iconBg={darkMode ? 'rgba(245,158,11,0.12)' : '#fffbeb'}
+        iconBorder={darkMode ? 'rgba(245,158,11,0.25)' : '#fde68a'}
+        title={block.title}
+        subtitle={isMulti ? `Question ${qIdx + 1} of ${questions.length}` : undefined}
+        isCompleted={isCompleted}
+        darkMode={darkMode}
+        accentColor="#f59e0b"
+      />
+
+      {/* Progress bar for multi-question */}
+      {isMulti && (
+        <div className="flex gap-2">
+          {questions.map((_, i) => (
+            <div 
+              key={i} 
+              className="flex-1 h-2 rounded-full transition-all duration-500" 
+              style={{ 
+                background: i < qIdx 
+                  ? '#10b981' 
+                  : i === qIdx 
+                  ? 'linear-gradient(90deg, #f59e0b, #fbbf24)' 
+                  : (darkMode ? '#1e1b3a' : '#e8e4f0'),
+                boxShadow: i === qIdx ? '0 0 12px rgba(245,158,11,0.4)' : 'none',
+              }} 
+            />
+          ))}
+        </div>
       )}
-    >
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className={cn('text-lg font-semibold', darkMode ? 'text-slate-900' : 'text-foreground')}>{block.title}</h3>
-          {isCompleted && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-violet-600">
-              <CheckCircle2 className="h-4 w-4" />
-              Done
-            </span>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-5 pt-0">
-        <p className={cn('text-sm font-medium', darkMode ? 'text-slate-900' : 'text-foreground')}>
-          Choose the best reply
-        </p>
-        <div className={cn('rounded-xl border p-4', darkMode ? 'border-slate-200 bg-slate-50' : 'border-border bg-muted/20')}>
-          <p className={cn('text-sm italic', darkMode ? 'text-slate-600' : 'text-muted-foreground')}>&ldquo;{scenario}&rdquo;</p>
-        </div>
 
-        <div className="space-y-2" role="group" aria-label="Response options">
-          {options.map((option, index) => {
-            const selected = selectedIndex === index;
-            const showCorrect = feedbackShown && index === correctIndex;
-            const showWrong = feedbackShown && selected && !isCorrect;
-            const disabled = feedbackShown;
+      {/* Instructions */}
+      <div 
+        className="rounded-xl p-4 flex items-center gap-3"
+        style={{
+          background: darkMode ? 'rgba(245,158,11,0.05)' : '#fffbeb',
+          border: `1px solid ${darkMode ? 'rgba(245,158,11,0.15)' : '#fef3c7'}`,
+        }}
+      >
+        <AlertCircle className="w-5 h-5 flex-shrink-0" style={{ color: '#f59e0b' }} />
+        <p className="text-sm font-semibold" style={{ color: textPri }}>Choose the best reply</p>
+      </div>
 
-            return (
-              <button
-                key={index}
-                type="button"
-                onClick={() => handleSelect(index)}
-                disabled={disabled}
-                className={cn(
-                  'w-full rounded-xl border-2 px-4 py-3 text-left text-sm transition-all duration-200',
-                  'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                  !feedbackShown && 'hover:border-primary/50 hover:bg-primary/5 cursor-pointer',
-                  selected && !feedbackShown && 'border-primary bg-primary/10',
-                  showCorrect && 'border-success bg-success/10',
-                  showWrong && 'border-destructive bg-destructive/10',
-                  feedbackShown && !selected && !showCorrect && 'opacity-60 border-border',
-                  disabled && 'cursor-default'
-                )}
-              >
-                <span className="flex items-center gap-2">
-                  {showCorrect && <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />}
-                  {showWrong && selected && <XCircle className="h-4 w-4 shrink-0 text-destructive" />}
-                  {option}
+      {/* Scenario quote - Enhanced */}
+      <div 
+        className="rounded-2xl p-6 relative overflow-hidden shadow-sm"
+        style={{ 
+          background: darkMode 
+            ? 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(245,158,11,0.03) 100%)'
+            : 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+          border: `1.5px solid ${darkMode ? 'rgba(245,158,11,0.2)' : '#fde68a'}`,
+        }}
+      >
+        {/* Quote mark decoration */}
+        <div 
+          className="absolute top-4 left-4 text-7xl font-serif leading-none select-none opacity-20"
+          style={{ color: '#f59e0b' }}
+        >
+          "
+        </div>
+        
+        <div className="relative pl-8">
+          <p className="text-sm italic leading-relaxed" style={{ color: textSec }}>
+            {q.scenario}
+          </p>
+        </div>
+        
+        {/* Decorative element */}
+        <div className="absolute bottom-0 right-0 w-24 h-24 bg-gradient-to-tl from-orange-200/20 to-transparent rounded-tl-full" />
+      </div>
+
+      {/* Options - Enhanced */}
+      <div className="space-y-3">
+        {q.options.map((opt, i) => {
+          const isSel = selected === i;
+          const isCorr = showFeedback && i === q.correctIndex;
+          const isWrong = showFeedback && isSel && !isCorrect;
+          const dimmed = showFeedback && !isSel && !isCorr;
+
+          let bdr = border, bg = 'transparent', shadow = 'none';
+          if (isCorr) { 
+            bdr = '#10b981'; 
+            bg = darkMode ? 'rgba(16,185,129,0.12)' : 'linear-gradient(135deg, #f0fdf8, #d1fae5)';
+            shadow = '0 0 0 3px rgba(16,185,129,0.15)';
+          }
+          else if (isWrong) { 
+            bdr = '#ef4444'; 
+            bg = darkMode ? 'rgba(239,68,68,0.12)' : 'linear-gradient(135deg, #fef2f2, #fee2e2)';
+            shadow = '0 0 0 3px rgba(239,68,68,0.15)';
+          }
+          else if (isSel && !showFeedback) { 
+            bdr = '#f59e0b'; 
+            bg = darkMode ? 'rgba(245,158,11,0.12)' : 'linear-gradient(135deg, #fffbeb, #fef3c7)';
+            shadow = '0 0 0 3px rgba(245,158,11,0.15)';
+          }
+
+          return (
+            <motion.button
+              key={i}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: dimmed ? 0.4 : 1, x: 0 }}
+              transition={{ delay: i * 0.05 }}
+              type="button" 
+              onClick={() => handleSelect(i)} 
+              disabled={showFeedback}
+              className="w-full text-left rounded-xl px-5 py-4 transition-all duration-300 hover:scale-[1.01]"
+              style={{ 
+                border: `2px solid ${bdr}`, 
+                background: bg,
+                boxShadow: shadow,
+                cursor: showFeedback ? 'default' : 'pointer',
+              }}
+            >
+              <span className="flex items-center gap-4">
+                <span 
+                  className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 transition-all"
+                  style={{ 
+                    background: isCorr 
+                      ? 'linear-gradient(135deg, #10b981, #059669)' 
+                      : isWrong 
+                      ? 'linear-gradient(135deg, #ef4444, #dc2626)'
+                      : (darkMode ? '#1e1b3a' : '#f0edf8'), 
+                    color: isCorr || isWrong ? 'white' : (isSel ? '#f59e0b' : textMuted),
+                    boxShadow: (isCorr || isWrong) ? '0 2px 8px rgba(0,0,0,0.2)' : 'none',
+                  }}
+                >
+                  {isCorr ? (
+                    <CheckCircle2 className="w-5 h-5" strokeWidth={3} />
+                  ) : isWrong ? (
+                    <XCircle className="w-5 h-5" strokeWidth={3} />
+                  ) : (
+                    String.fromCharCode(65 + i)
+                  )}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+                <span className="font-medium flex-1" style={{ color: textPri }}>{opt}</span>
+                {isCorr && <Sparkles className="w-4 h-4" style={{ color: '#10b981' }} />}
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
 
-        {/* Immediate feedback */}
-        {feedbackShown && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={cn(
-              'rounded-xl border p-4 text-sm',
-              isCorrect ? 'border-success/30 bg-success/5' : 'border-destructive/20 bg-destructive/5'
-            )}
-          >
-            <p className={cn('font-medium', isCorrect ? 'text-success' : 'text-destructive')}>
-              {isCorrect ? feedbackRight ?? 'Correct!' : feedbackWrong ?? 'Not quite.'}
-            </p>
-            {!isCorrect && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3 gap-2 rounded-lg"
-                onClick={handleTryAgain}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Try again
-              </Button>
-            )}
-          </motion.div>
-        )}
+      {/* Feedback - Enhanced */}
+      {showFeedback && (
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.4, type: 'spring' }}
+          className="rounded-2xl p-6 shadow-xl"
+          style={{
+            background: isCorrect 
+              ? (darkMode ? 'rgba(16,185,129,0.12)' : 'linear-gradient(135deg, #f0fdf8, #d1fae5)')
+              : (darkMode ? 'rgba(239,68,68,0.12)' : 'linear-gradient(135deg, #fef2f2, #fee2e2)'),
+            border: `2px solid ${isCorrect 
+              ? (darkMode ? 'rgba(16,185,129,0.3)' : '#a7f3d0')
+              : (darkMode ? 'rgba(239,68,68,0.3)' : '#fecaca')}`,
+          }}
+        >
+          <div className="flex items-start gap-4">
+            <div 
+              className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg"
+              style={{
+                background: isCorrect 
+                  ? 'linear-gradient(135deg, #10b981, #059669)'
+                  : 'linear-gradient(135deg, #ef4444, #dc2626)',
+              }}
+            >
+              {isCorrect ? (
+                <CheckCircle2 className="w-6 h-6 text-white" strokeWidth={3} />
+              ) : (
+                <XCircle className="w-6 h-6 text-white" strokeWidth={3} />
+              )}
+            </div>
+            
+            <div className="flex-1">
+              <p className="text-lg font-bold mb-2" style={{ color: isCorrect ? '#059669' : '#dc2626' }}>
+                {isCorrect ? '✓ Correct!' : '✗ Not quite'}
+              </p>
+              <p className="text-sm leading-relaxed" style={{ color: textSec }}>
+                {isCorrect ? (q.feedbackRight ?? 'Well done!') : (q.feedbackWrong ?? 'Try a different approach.')}
+              </p>
+              
+              {!isCorrect && (
+                <button
+                  onClick={handleRetry}
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 shadow-sm"
+                  style={{ 
+                    background: darkMode ? 'rgba(245,158,11,0.15)' : '#fffbeb',
+                    color: '#d97706',
+                    border: `1.5px solid ${darkMode ? 'rgba(245,158,11,0.25)' : '#fde68a'}`,
+                  }}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span className="text-sm">Try again</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
 
-        {!isCompleted && feedbackShown && (
-          <Button className="w-full rounded-xl" onClick={onMarkComplete}>
-            Mark complete
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+      {/* Continue Button */}
+      {!isCompleted && showFeedback && isCorrect && (
+        <button
+          type="button"
+          onClick={handleNext}
+          className="w-full py-5 px-8 rounded-xl font-bold text-lg text-white transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98] flex items-center justify-center gap-3 group relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(135deg, #10b981, #059669)',
+            boxShadow: '0 4px 24px rgba(16,185,129,0.35), inset 0 1px 0 rgba(255,255,255,0.2)',
+          }}
+        >
+          <div 
+            className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"
+            style={{
+              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
+            }}
+          />
+          <span className="relative">{isLast ? '✓ Continue' : 'Next question'}</span>
+          {!isLast && <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform relative" />}
+        </button>
+      )}
+    </div>
   );
 }

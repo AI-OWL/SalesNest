@@ -1,5 +1,10 @@
 export { BlockRenderer } from './BlockRenderer';
-export { ReadBlockCard } from './ReadBlockCard';
-export { QuizBlockCard } from './QuizBlockCard';
-export { InteractiveCallBlockCard } from './InteractiveCallBlockCard';
-export { ReflectionBlockCard } from './ReflectionBlockCard';
+export {
+  IntroBlockCard,
+  ReadBlockCard,
+  GamePlanBlockCard,
+  QuizBlockCard,
+  InteractiveCallBlockCard,
+  ReflectionBlockCard,
+  DebriefBlockCard,
+} from './blockCards';

@@ -1,4 +1,13 @@
-export type { Lesson, LessonBlock, LessonBlockType } from './types';
+export type {
+  Lesson,
+  LessonBlock,
+  LessonBlockType,
+  SectionKey,
+  ReadBlock,
+  QuizBlock,
+  CallPracticeBlock,
+  ReflectionBlock,
+} from './types';
 export {
   isReadBlock,
   isQuizBlock,
@@ -6,11 +15,4 @@ export {
   isReflectionBlock,
   getBlockId,
 } from './types';
-export {
-  ReadBlock,
-  QuizBlock,
-  CallPracticeBlock,
-  ReflectionBlock,
-  UnknownBlockFallback,
-  LessonRenderer,
-} from './components';
+export { LessonRenderer, SectionSeparator } from './components';

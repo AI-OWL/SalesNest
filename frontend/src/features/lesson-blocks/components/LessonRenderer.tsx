@@ -9,14 +9,17 @@ import {
   isCallPracticeBlock,
   isReflectionBlock,
   type LessonBlock,
+  type SectionKey,
 } from '../types';
-import type { SectionKey } from './SectionHeader';
-import { SectionHeader } from './SectionHeader';
-import { ReadBlock } from './ReadBlock';
-import { QuizBlock } from './QuizBlock';
-import { CallPracticeBlock } from './CallPracticeBlock';
-import { ReflectionBlock } from './ReflectionBlock';
-import { UnknownBlockFallback } from './UnknownBlockFallback';
+import { SectionSeparator } from './SectionSeparator';
+
+const SECTION_LABELS: Record<SectionKey, string> = {
+  learn: 'Learn',
+  coach: 'Coach',
+  quick_check: 'Quick check',
+  practice_time: 'Practice time',
+  reflect: 'Reflect',
+};
 
 interface LessonRendererProps {
   blocks: LessonBlock[];
@@ -128,7 +131,7 @@ export function LessonRenderer({
             key={`${group.section}-${group.blocks[0].index}`}
             className="mb-14 last:mb-0"
           >
-            <SectionHeader section={group.section} className="mb-6" />
+            <SectionSeparator label={SECTION_LABELS[group.section]} className="mb-6" />
 
             <div className="space-y-6">
               {group.blocks.map(({ block, index }) => {
@@ -140,30 +143,67 @@ export function LessonRenderer({
                     ref={setBlockRef(index)}
                     data-block-index={index}
                     variants={item}
+                    className="rounded-xl border border-border bg-card p-6 text-foreground"
                   >
-                    {isReadBlock(block) && <ReadBlock block={block} />}
-                    {isQuizBlock(block) && <QuizBlock block={block} />}
+                    {isReadBlock(block) && (
+                      <div className="prose prose-sm max-w-none">
+                        {block.title && <h3 className="text-lg font-semibold">{block.title}</h3>}
+                        {block.coachNote && <p className="text-muted-foreground text-sm italic">{block.coachNote}</p>}
+                        <div className="mt-2 whitespace-pre-wrap">{block.body}</div>
+                        {block.key_takeaways?.length ? (
+                          <ul className="mt-4 list-disc pl-5 text-sm">
+                            {block.key_takeaways.map((t, i) => <li key={i}>{t}</li>)}
+                          </ul>
+                        ) : null}
+                      </div>
+                    )}
+                    {isQuizBlock(block) && (
+                      <div>
+                        {block.coachNote && <p className="text-muted-foreground text-sm italic mb-2">{block.coachNote}</p>}
+                        <p className="font-medium">{block.question}</p>
+                        <ul className="mt-2 space-y-1">
+                          {block.choices.map((c, i) => <li key={i} className="text-sm">{c}</li>)}
+                        </ul>
+                        {block.explanation && <p className="mt-3 text-sm text-muted-foreground">{block.explanation}</p>}
+                      </div>
+                    )}
                     {isCallPracticeBlock(block) && (
-                      <CallPracticeBlock
-                        block={block}
-                        onStartCallPractice={onStartCallPractice}
-                      />
+                      <div>
+                        {block.coachNote && <p className="text-muted-foreground text-sm italic mb-2">{block.coachNote}</p>}
+                        {block.title && <h3 className="text-lg font-semibold">{block.title}</h3>}
+                        <p className="mt-2 text-sm">{block.scenario}</p>
+                        <p className="mt-2 text-sm font-medium">Objective: {block.objective}</p>
+                        {onStartCallPractice && (
+                          <button
+                            type="button"
+                            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+                            onClick={() => onStartCallPractice(getBlockId(block, index))}
+                          >
+                            Start call practice
+                          </button>
+                        )}
+                      </div>
                     )}
                     {isReflectionBlock(block) && (
-                      <ReflectionBlock block={block} />
+                      <div>
+                        {block.coachNote && <p className="text-muted-foreground text-sm italic mb-2">{block.coachNote}</p>}
+                        {block.title && <h3 className="text-lg font-semibold">{block.title}</h3>}
+                        <p className="mt-2 text-sm">{block.prompt}</p>
+                        <textarea
+                          className="mt-3 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                          placeholder={block.placeholder ?? 'Your reflection...'}
+                          rows={4}
+                          readOnly
+                        />
+                      </div>
                     )}
                     {!isReadBlock(block) &&
                       !isQuizBlock(block) &&
                       !isCallPracticeBlock(block) &&
                       !isReflectionBlock(block) && (
-                        <UnknownBlockFallback
-                          blockType={
-                            typeof (block as { type?: string }).type === 'string'
-                              ? (block as { type: string }).type
-                              : 'unknown'
-                          }
-                          index={index}
-                        />
+                        <p className="text-sm text-muted-foreground">
+                          Unknown block type: {(block as { type?: string }).type ?? 'unknown'}
+                        </p>
                       )}
                   </motion.div>
                 );

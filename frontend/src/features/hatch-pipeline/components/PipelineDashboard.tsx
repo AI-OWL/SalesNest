@@ -92,6 +92,14 @@ export function PipelineDashboard({
     consumeCallSuccess,
   } = useHatchProgress(course);
 
+  const nextBuildingIdAfter = useCallback(
+    (buildingId: string) => {
+      const idx = buildings.findIndex((b) => b.id === buildingId);
+      return buildings[idx + 1]?.id ?? null;
+    },
+    [buildings]
+  );
+
   const unlockedBuildingIds = useMemo(() => {
     const nextIdWhileAnimating =
       lastCallSuccessModuleId != null
@@ -105,14 +113,6 @@ export function PipelineDashboard({
       )
       .map((b) => b.id);
   }, [buildings, isModuleUnlocked, lastCallSuccessModuleId, nextBuildingIdAfter]);
-
-  const nextBuildingIdAfter = useCallback(
-    (buildingId: string) => {
-      const idx = buildings.findIndex((b) => b.id === buildingId);
-      return buildings[idx + 1]?.id ?? null;
-    },
-    [buildings]
-  );
 
   const firstLockedId = getFirstLockedSkillId(skills);
   const activeBuilding = activeBuildingId ? buildings.find((b) => b.id === activeBuildingId) : null;

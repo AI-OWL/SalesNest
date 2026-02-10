@@ -10,6 +10,8 @@
 
 export type LessonBlockType = 'read' | 'quiz' | 'call_practice' | 'reflection';
 
+export type SectionKey = 'learn' | 'coach' | 'quick_check' | 'practice_time' | 'reflect';
+
 // ---------------------------------------------------------------------------
 // ReadBlock — title + body (markdown) + optional key takeaways
 // ---------------------------------------------------------------------------

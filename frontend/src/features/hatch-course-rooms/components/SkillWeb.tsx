@@ -54,9 +54,16 @@ export interface SkillWebProps {
   className?: string;
   useRelativeLayout?: boolean;
   darkMode?: boolean;
+  svgRef?: React.Ref<SVGSVGElement>;
 }
 
-export function SkillWeb({ skills, className, useRelativeLayout, darkMode = false }: SkillWebProps) {
+export function SkillWeb({
+  skills,
+  className,
+  useRelativeLayout,
+  darkMode = false,
+  svgRef,
+}: SkillWebProps) {
   const skillMap = new Map(skills.map((s) => [s.id, s]));
   const viewBox = `0 0 ${SKILL_WEB_VIEWBOX.width} ${SKILL_WEB_VIEWBOX.height}`;
 
@@ -90,6 +97,7 @@ export function SkillWeb({ skills, className, useRelativeLayout, darkMode = fals
       aria-hidden
     >
       <motion.svg
+        ref={svgRef}
         viewBox={viewBox}
         className="max-h-[70vh] sm:max-h-[85vh] w-full max-w-full aspect-square min-w-0"
         style={{ overflow: 'visible' }}

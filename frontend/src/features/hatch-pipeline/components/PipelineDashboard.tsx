@@ -1,7 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SkillTreeGraph, SKILL_TREE_NODE_POSITIONS, SKILL_TREE_VIEWBOX } from '@/features/hatch-course-rooms';
+import {
+  SkillWeb,
+  SKILL_WEB_NODE_POSITIONS,
+  SKILL_WEB_VIEWBOX,
+} from '@/features/hatch-course-rooms';
 import type { Course } from '@/features/hatch-course-rooms';
 import { useHatchProgress } from '@/features/hatch-course-rooms/useHatchProgress';
 import type { SkillId, SkillProgress } from '@/features/hatch-course-rooms/skills';
@@ -169,9 +173,9 @@ export function PipelineDashboard({
     const fromY = buildingRect.top - containerRect.top + buildingRect.height / 2;
 
     const svgRect = svg.getBoundingClientRect();
-    const nodePos = SKILL_TREE_NODE_POSITIONS[firstLockedId];
-    const vw = SKILL_TREE_VIEWBOX.width;
-    const vh = SKILL_TREE_VIEWBOX.height;
+    const nodePos = SKILL_WEB_NODE_POSITIONS[firstLockedId];
+    const vw = SKILL_WEB_VIEWBOX.width;
+    const vh = SKILL_WEB_VIEWBOX.height;
     const nodePxX = (nodePos.x / vw) * svgRect.width;
     const nodePxY = (nodePos.y / vh) * svgRect.height;
     const toX = svgRect.left - containerRect.left + nodePxX;
@@ -247,7 +251,7 @@ export function PipelineDashboard({
         {/* Right: RPG Skill Tree sidebar */}
         <div className="relative min-h-[400px] flex justify-center lg:justify-start">
           <div className="relative w-full max-w-[260px] h-[450px]" style={{ pointerEvents: 'none' }}>
-            <SkillTreeGraph skills={skills} svgRef={skillTreeSvgRef} useRelativeLayout />
+            <SkillWeb skills={skills} svgRef={skillTreeSvgRef} useRelativeLayout />
           </div>
         </div>
 

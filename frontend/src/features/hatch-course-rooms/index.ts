@@ -1,4 +1,11 @@
-export { CourseRoomsOverview, ModuleRoom, BlockRenderer, SkillTreeGraph, SKILL_TREE_NODE_POSITIONS, SKILL_TREE_VIEWBOX } from './components';
+export {
+  CourseRoomsOverview,
+  ModuleRoom,
+  BlockRenderer,
+  SkillWeb,
+  SKILL_WEB_VIEWBOX,
+  SKILL_WEB_NODE_POSITIONS,
+} from './components';
 export type { Course, Module, Block } from './types';
 export {
   getCompletedBlocks,

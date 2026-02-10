@@ -84,8 +84,8 @@ export default function CourseRoomsDemoPage() {
           </button>
         }
         onEnterModule={(moduleId) => {
-          const module = mockCourse.modules.find((m) => m.id === moduleId);
-          if (module) setSelectedModule(module);
+          const mod = mockCourse.modules.find((m) => m.id === moduleId);
+          if (mod) setSelectedModule(mod);
         }}
       />
     </div>

@@ -78,7 +78,7 @@ export function ModuleRoom({
         onBack={onBack}
         courseId={courseId}
         moduleId={module.id}
-        darkMode={true}
+        darkMode={darkMode}
       />
 
       {/* Module Complete Dialog */}

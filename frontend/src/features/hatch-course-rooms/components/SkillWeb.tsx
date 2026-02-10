@@ -76,15 +76,15 @@ export function SkillWeb({
   });
   const pointsStr = points.map((p) => `${p.x},${p.y}`).join(' ');
 
-  /* Theme-aware colors */
-  const gridStroke = darkMode ? 'rgba(148,130,220,0.12)' : 'rgba(147,51,234,0.12)';
-  const axisStroke = darkMode ? 'rgba(148,130,220,0.2)' : 'rgba(147,51,234,0.15)';
-  const labelFill = darkMode ? '#a5b4c8' : '#64748b';
-  const nodeFill = darkMode ? '#a78bfa' : '#7c3aed';
-  const nodeStroke = darkMode ? '#1e1b2e' : '#ffffff';
-  const polygonStroke = darkMode ? '#a78bfa' : '#7c3aed';
-  const fillGrad1 = darkMode ? 'rgba(139,92,246,0.25)' : 'rgba(139,92,246,0.18)';
-  const fillGrad2 = darkMode ? 'rgba(217,70,219,0.2)' : 'rgba(217,70,219,0.12)';
+  /* Theme-aware colors via CSS variables (no hex) */
+  const gridStroke = 'hsl(var(--primary) / 0.12)';
+  const axisStroke = 'hsl(var(--primary) / 0.2)';
+  const labelFill = 'hsl(var(--muted-foreground))';
+  const nodeFill = 'hsl(var(--primary))';
+  const nodeStroke = 'hsl(var(--background))';
+  const polygonStroke = 'hsl(var(--primary))';
+  const fillGrad1 = 'hsl(var(--primary) / 0.25)';
+  const fillGrad2 = 'hsl(var(--accent) / 0.2)';
 
   return (
     <div

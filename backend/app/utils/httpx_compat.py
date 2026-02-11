@@ -8,8 +8,6 @@ from __future__ import annotations
 import inspect
 from typing import Any
 
-import httpx
-
 
 def ensure_proxy_keyword_support() -> None:
     """
@@ -42,7 +40,9 @@ def ensure_proxy_keyword_support() -> None:
     try:
         import httpx._client as httpx_client_module
 
-        _original_sync_client = getattr(httpx_client_module, "SyncClient", _original_client)
+        _original_sync_client = getattr(
+            httpx_client_module, "SyncClient", _original_client
+        )
     except (ImportError, AttributeError):
         _original_sync_client = _original_client
 

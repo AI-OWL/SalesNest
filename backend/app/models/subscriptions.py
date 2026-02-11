@@ -12,7 +12,9 @@ from . import Base
 class Subscription(Base):
     __tablename__ = "subscriptions"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    id = Column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
     user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
     stripe_customer_id = Column(String, nullable=True)
     stripe_subscription_id = Column(String, nullable=True)
@@ -22,5 +24,9 @@ class Subscription(Base):
     current_period_end = Column(DateTime(timezone=True), nullable=True)
     cancel_at_period_end = Column(Boolean, nullable=True, default=False)
     canceled_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
+    created_at = Column(
+        DateTime(timezone=True), nullable=True, server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True), nullable=True, server_default=func.now()
+    )

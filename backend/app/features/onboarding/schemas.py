@@ -35,12 +35,18 @@ class CompleteIndividualOnboardingPayload(BaseModel):
         ..., description="Whether user is an individual rep or a manager"
     )
     industries: list[str] = Field(..., min_length=1, description="Selected industries")
-    outreach_types: list[str] = Field(..., min_length=1, description="Selected outreach types")
+    outreach_types: list[str] = Field(
+        ..., min_length=1, description="Selected outreach types"
+    )
     improvement_goals: list[str] = Field(
         ..., min_length=1, description="Selected improvement goals"
     )
-    integrations: list[str] = Field(default_factory=list, description="Selected integrations")
-    commitment_accepted: bool = Field(..., description="Whether user accepted the commitment")
+    integrations: list[str] = Field(
+        default_factory=list, description="Selected integrations"
+    )
+    commitment_accepted: bool = Field(
+        ..., description="Whether user accepted the commitment"
+    )
 
 
 class IndividualOnboardingResponse(BaseModel):

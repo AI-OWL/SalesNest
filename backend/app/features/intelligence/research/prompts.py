@@ -506,7 +506,9 @@ Focus on actionable insights that help sales reps prepare for calls.
 
         template = templates.get(agent_type.lower(), cls.LINKEDIN_AGENT)
 
-        kb_section = f"\n\nEXISTING KNOWLEDGE:\n{knowledge_summary}" if knowledge_summary else ""
+        kb_section = (
+            f"\n\nEXISTING KNOWLEDGE:\n{knowledge_summary}" if knowledge_summary else ""
+        )
         base = cls.SUB_AGENT_BASE.format(knowledge_summary=kb_section)
 
         # Use company from context if not provided directly
@@ -520,7 +522,9 @@ Focus on actionable insights that help sales reps prepare for calls.
         specific = template.format(
             name=name,
             context=f"Context: {context}" if context else "",
-            knowledge_summary=(knowledge_summary if "synthesis" in agent_type.lower() else ""),
+            knowledge_summary=(
+                knowledge_summary if "synthesis" in agent_type.lower() else ""
+            ),
             company=company or "[company]",
             industry="[industry]",  # Placeholder - agent will infer from context
         )

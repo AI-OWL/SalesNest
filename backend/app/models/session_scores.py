@@ -30,7 +30,9 @@ class SessionScore(Base):
     feedback = Column(JSONB, nullable=True, default=dict)
     strengths = Column(ARRAY(String), nullable=True)
     improvements = Column(ARRAY(String), nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

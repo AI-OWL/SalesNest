@@ -5,10 +5,9 @@ Manages training session state, coordinates between frontend WebSocket,
 AI provider, and database. Handles real-time transcript storage and audio recording.
 """
 
-import asyncio
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
@@ -106,7 +105,12 @@ class SessionOrchestrator:
         self._base_system_prompt: Optional[str] = None
         self._emotion_controller: Optional[EmotionalVoiceController] = None
 
-    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
+        # Idle timeout: after 30s no user speech, trigger goodbye then end
+        self.idle_goodbye_requested: bool = False
+
+    async def start(
+        self, scenario: Optional[str] = None, voice: Optional[str] = None
+    ) -> None:
         """
         Start the training session and connect to AI.
 
@@ -198,6 +202,34 @@ class SessionOrchestrator:
         """
         await self.ai_provider.interrupt()
 
+    async def trigger_silence_nudge(self) -> None:
+        """
+        User has been silent for a few seconds (e.g. listening). Have the bot say a brief
+        check-in so the conversation continues without requiring the user to speak first.
+        """
+        if not self.is_active:
+            return
+        nudge_prompt = (
+            "The user has been silent for a few seconds—they may be listening. "
+            "Say one very short check-in in your personality (e.g. 'Does that make sense?' "
+            "or 'Any questions so far?' or 'Want me to go on?') then stop and wait."
+        )
+        await self.ai_provider.send_text(nudge_prompt)
+
+    async def trigger_idle_goodbye(self) -> None:
+        """
+        User has been silent for 30s. Ask the AI to say a brief goodbye, then the caller
+        should wait for response_complete and call end().
+        """
+        if not self.is_active or self.idle_goodbye_requested:
+            return
+        self.idle_goodbye_requested = True
+        goodbye_prompt = (
+            "The user has not spoken for 30 seconds. Say a brief, friendly goodbye in one short sentence, "
+            "e.g. 'Thanks for your time—talk to you later!' or 'I'll let you go. Goodbye!', then stop."
+        )
+        await self.ai_provider.send_text(goodbye_prompt)
+
     async def end(self) -> Dict[str, Any]:
         """
         End the session and save final state.
@@ -221,7 +253,9 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            entry = TranscriptEntry(
+                role="assistant", content=self.current_assistant_text.strip()
+            )
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -233,7 +267,9 @@ class SessionOrchestrator:
 
         # Update session status and metrics
         duration_seconds = (self.end_time - self.start_time).total_seconds()
-        await self._update_session_status("completed", duration_seconds=duration_seconds)
+        await self._update_session_status(
+            "completed", duration_seconds=duration_seconds
+        )
 
         # Return summary (include emotion trigger history if available)
         summary = {
@@ -270,7 +306,9 @@ class SessionOrchestrator:
             self.current_user_text = ""
 
         if self.current_assistant_text.strip():
-            entry = TranscriptEntry(role="assistant", content=self.current_assistant_text.strip())
+            entry = TranscriptEntry(
+                role="assistant", content=self.current_assistant_text.strip()
+            )
             self.transcript.append(entry)
             self.current_assistant_text = ""
 
@@ -282,9 +320,13 @@ class SessionOrchestrator:
         # Otherwise mark as abandoned (user left before any conversation happened)
         if len(self.transcript) > 0:
             duration_seconds = (
-                (self.end_time - self.start_time).total_seconds() if self.start_time else 0
+                (self.end_time - self.start_time).total_seconds()
+                if self.start_time
+                else 0
             )
-            await self._update_session_status("completed", duration_seconds=duration_seconds)
+            await self._update_session_status(
+                "completed", duration_seconds=duration_seconds
+            )
         else:
             await self._update_session_status("abandoned")
 
@@ -367,8 +409,12 @@ class SessionOrchestrator:
                     if new_emotion:
                         self._emotion_controller.update_emotion(new_emotion, "trigger")
                         emotion_instructions = get_emotion_instructions(new_emotion)
-                        updated_prompt = f"{self._base_system_prompt}\n\n{emotion_instructions}"
-                        update_fn = getattr(self.ai_provider, "update_instructions", None)
+                        updated_prompt = (
+                            f"{self._base_system_prompt}\n\n{emotion_instructions}"
+                        )
+                        update_fn = getattr(
+                            self.ai_provider, "update_instructions", None
+                        )
                         if callable(update_fn):
                             await update_fn(updated_prompt)
                             print(
@@ -443,7 +489,9 @@ class SessionOrchestrator:
                     db.add(new_row)
                     entry.saved = True
 
-            print(f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries")
+            print(
+                f"[Session {self.session_id}] Saved {len(unsaved_entries)} transcript entries"
+            )
 
         except Exception as e:
             print(f"Error saving transcript: {e}")
@@ -463,7 +511,9 @@ class SessionOrchestrator:
 
             with get_db_session() as db:
                 session = (
-                    db.query(TrainingSession).filter(TrainingSession.id == self.session_id).first()
+                    db.query(TrainingSession)
+                    .filter(TrainingSession.id == self.session_id)
+                    .first()
                 )
 
                 if session:

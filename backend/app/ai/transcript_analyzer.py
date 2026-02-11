@@ -123,11 +123,11 @@ Respond in JSON format only:
         basic_metrics = self._calculate_basic_metrics(transcript)
 
         # Build analysis prompt
-        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
+        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {"Dominant" if persona_disc_type == "D" else "Influential" if persona_disc_type == "I" else "Steady" if persona_disc_type == "S" else "Conscientious"})
 
-Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
-Turn Count: {basic_metrics['turn_count']} exchanges
-Duration: {basic_metrics.get('duration_seconds', 0)} seconds
+Talk Time: User {basic_metrics["user_word_count"]} words, AI {basic_metrics["ai_word_count"]} words
+Turn Count: {basic_metrics["turn_count"]} exchanges
+Duration: {basic_metrics.get("duration_seconds", 0)} seconds
 
 Transcript:
 {formatted_transcript}
@@ -155,7 +155,9 @@ Analyze this sales conversation and provide scores."""
             return result
 
         except Exception as e:
-            print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
+            print(
+                f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}"
+            )
             # Return fallback scores so the session still gets a result
             fallback = self._generate_fallback_scores(basic_metrics)
             fallback["_from_api"] = False
@@ -184,7 +186,9 @@ Analyze this sales conversation and provide scores."""
 
         return "\n\n".join(lines)
 
-    def _calculate_basic_metrics(self, transcript: List[Dict[str, Any]]) -> Dict[str, int]:
+    def _calculate_basic_metrics(
+        self, transcript: List[Dict[str, Any]]
+    ) -> Dict[str, int]:
         """
         Calculate basic conversation metrics.
 
@@ -215,7 +219,9 @@ Analyze this sales conversation and provide scores."""
             "total_words": user_words + ai_words,
         }
 
-    def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
+    def _generate_fallback_scores(
+        self, basic_metrics: Dict[str, int]
+    ) -> Dict[str, Any]:
         """
         Generate fallback scores if OpenAI analysis fails.
         Caller can check result.get("_from_api") to know if scores are real or fallback.
@@ -233,7 +239,6 @@ Analyze this sales conversation and provide scores."""
         # Simple heuristic-based scoring
         total_words = basic_metrics["total_words"]
         user_words = basic_metrics["user_word_count"]
-        ai_words = basic_metrics["ai_word_count"]
 
         # Talk/listen ratio score (ideal is 40/60)
         user_ratio = (user_words / total_words * 100) if total_words > 0 else 50
@@ -250,12 +255,18 @@ Analyze this sales conversation and provide scores."""
                 "objection_handling": 70,  # Default neutral score
                 "talk_listen_ratio": int(ratio_score),
                 "overall": int(
-                    (engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4
+                    (
+                        engagement_score * 0.9
+                        + engagement_score * 0.85
+                        + 70
+                        + ratio_score
+                    )
+                    / 4
                 ),
             },
             "strengths": [
                 "Completed the training session",
-                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges',
+                f"Maintained conversation with {basic_metrics['turn_count']} exchanges",
             ],
             "improvements": [
                 "Practice more to improve scores",

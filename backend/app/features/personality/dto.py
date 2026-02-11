@@ -28,7 +28,9 @@ class BigFiveScores(BaseModel):
     conscientiousness: Optional[float] = Field(None, ge=0, le=100)
     extraversion: Optional[float] = Field(None, ge=0, le=100)
     agreeableness: Optional[float] = Field(None, ge=0, le=100)
-    neuroticism: Optional[float] = Field(None, ge=0, le=100)  # Emotional stability (inverted)
+    neuroticism: Optional[float] = Field(
+        None, ge=0, le=100
+    )  # Emotional stability (inverted)
 
 
 class PersonalityProfileResponse(BaseModel):

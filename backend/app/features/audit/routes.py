@@ -7,7 +7,6 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.database import get_db_session
-from app.features.auth.dependencies import get_current_user
 from app.features.auth.rbac import require_admin_panel
 from app.models.audit_logs import AuditLog
 from app.models.profiles import Profile
@@ -32,7 +31,9 @@ async def get_audit_logs(
             db.query(AuditLog)
             .filter(
                 AuditLog.actor_id.in_(
-                    db.query(Profile.id).filter(Profile.organization_id == admin.organization_id)
+                    db.query(Profile.id).filter(
+                        Profile.organization_id == admin.organization_id
+                    )
                 )
             )
             .order_by(AuditLog.created_at.desc())

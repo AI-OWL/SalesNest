@@ -10,7 +10,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.config import settings
@@ -24,12 +24,11 @@ from .dto import (
     MessageResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
-    SyncProgressEvent,
     SyncStatusResponse,
 )
 from .engine import CRMEngine
 from .providers import get_provider_ids
-from .providers.base import AuthType, CRMAuthError, CRMProviderError
+from .providers.base import CRMAuthError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -223,7 +222,9 @@ async def get_oauth_url(
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/connections/{provider}/oauth/callback", response_model=CRMConnectionResponse)
+@router.post(
+    "/connections/{provider}/oauth/callback", response_model=CRMConnectionResponse
+)
 async def oauth_callback(
     provider: str,
     callback: OAuthCallbackRequest,
@@ -277,7 +278,9 @@ async def connect_with_api_key(
     org_id = get_organization_id(user)
 
     try:
-        connection = await engine.connect_with_api_key(org_id, provider, request_body.api_key)
+        connection = await engine.connect_with_api_key(
+            org_id, provider, request_body.api_key
+        )
         return connection
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

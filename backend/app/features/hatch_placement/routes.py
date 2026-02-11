@@ -130,7 +130,11 @@ async def generate_placement_content(
                 for m in modules
             ]
 
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == org_id)
+                .first()
+            )
             company_context = {}
             if dna:
                 company_context = {
@@ -140,10 +144,14 @@ async def generate_placement_content(
                 }
 
         if not module_data:
-            raise HTTPException(status_code=400, detail="No modules found for the course")
+            raise HTTPException(
+                status_code=400, detail="No modules found for the course"
+            )
 
         generator = PlacementAIGenerator()
-        questions, scenarios = await generator.generate_all(module_data, company_context)
+        questions, scenarios = await generator.generate_all(
+            module_data, company_context
+        )
 
         updated_config = service.set_generated_content(org_id, questions, scenarios)
         return updated_config
@@ -266,7 +274,9 @@ async def start_placement_call(
             )
 
             if not config or not config.call_scenarios:
-                raise HTTPException(status_code=400, detail="No call scenarios configured")
+                raise HTTPException(
+                    status_code=400, detail="No call scenarios configured"
+                )
 
             if scenario_index < 0 or scenario_index >= len(config.call_scenarios):
                 raise HTTPException(
@@ -347,7 +357,9 @@ async def start_placement_call(
         raise
     except Exception as e:
         logger.error(f"Failed to start placement call: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to start placement call: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to start placement call: {str(e)}"
+        )
 
 
 @router.post("/call/{scenario_index}/complete", response_model=CallCompleteResponse)
@@ -414,9 +426,11 @@ async def complete_placement_call(
 
         # Score the call
         scorer = PlacementCallScorer()
-        overall_score, objectives_met, module_scores = await scorer.score_placement_call(
-            transcript_text, scenario, module_data
-        )
+        (
+            overall_score,
+            objectives_met,
+            module_scores,
+        ) = await scorer.score_placement_call(transcript_text, scenario, module_data)
 
         # Mark the training session as completed
         call_integration = HatchCallIntegration()

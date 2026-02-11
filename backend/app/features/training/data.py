@@ -4,14 +4,11 @@ Training Session Data Layer (Database Operations using SQLAlchemy)
 
 from datetime import datetime
 from typing import List, Optional
-from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
-from app.models import Persona, SessionScore, TrainingSession
-from app.models.session_transcripts import SessionTranscript
+from app.models import TrainingSession
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 
@@ -140,7 +137,9 @@ class TrainingData:
             traceback.print_exc()
             return None
 
-    async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
+    async def get_session_by_id(
+        self, session_id: str
+    ) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
             with get_db_session() as db:
@@ -171,7 +170,11 @@ class TrainingData:
         """Update training session status"""
         try:
             with get_db_session() as db:
-                session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
+                session = (
+                    db.query(TrainingSession)
+                    .filter(TrainingSession.id == session_id)
+                    .first()
+                )
 
                 if not session:
                     return False
@@ -226,7 +229,9 @@ class TrainingData:
                                 "role": role,
                                 "content": entry.message,
                                 "timestamp": (
-                                    entry.timestamp.isoformat() if entry.timestamp else None
+                                    entry.timestamp.isoformat()
+                                    if entry.timestamp
+                                    else None
                                 ),
                             }
                         )

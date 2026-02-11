@@ -17,36 +17,35 @@ logging.getLogger("app").setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 # IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
-from app.utils.httpx_compat import ensure_proxy_keyword_support
+from app.utils.httpx_compat import ensure_proxy_keyword_support  # noqa: E402
 
 ensure_proxy_keyword_support()
 
-from fastapi import FastAPI, Request, status
-from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402
 
-from app.config import settings
-from app.features.admin import routes as admin_routes
-from app.features.audit import routes as audit_routes
-from app.features.auth import routes as auth_routes
-from app.features.crm import routes as crm_routes
-from app.features.gamification import routes as gamification_routes
-from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
-from app.features.hatch_admin import routes as hatch_admin_routes
-from app.features.hatch_courses import routes as hatch_courses_routes
-from app.features.hatch_learning import routes as hatch_learning_routes
-from app.features.hatch_placement import routes as hatch_placement_routes
-from app.features.health import routes as health_routes
-from app.features.heatmap import routes as heatmap_routes
-from app.features.intelligence import routes as intelligence_routes
-from app.features.invitations import routes as invitation_routes
-from app.features.onboarding import routes as onboarding_routes
-from app.features.personality import routes as personality_routes
-from app.features.personas import routes as persona_routes
-from app.features.scoring import routes as scoring_routes
-from app.features.training import routes as training_routes
+from app.config import settings  # noqa: E402
+from app.features.admin import routes as admin_routes  # noqa: E402
+from app.features.audit import routes as audit_routes  # noqa: E402
+from app.features.auth import routes as auth_routes  # noqa: E402
+from app.features.crm import routes as crm_routes  # noqa: E402
+from app.features.gamification import routes as gamification_routes  # noqa: E402
+from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes  # noqa: E402
+from app.features.hatch_admin import routes as hatch_admin_routes  # noqa: E402
+from app.features.hatch_courses import routes as hatch_courses_routes  # noqa: E402
+from app.features.hatch_learning import routes as hatch_learning_routes  # noqa: E402
+from app.features.hatch_placement import routes as hatch_placement_routes  # noqa: E402
+from app.features.health import routes as health_routes  # noqa: E402
+from app.features.heatmap import routes as heatmap_routes  # noqa: E402
+from app.features.intelligence import routes as intelligence_routes  # noqa: E402
+from app.features.invitations import routes as invitation_routes  # noqa: E402
+from app.features.onboarding import routes as onboarding_routes  # noqa: E402
+from app.features.personality import routes as personality_routes  # noqa: E402
+from app.features.personas import routes as persona_routes  # noqa: E402
+from app.features.scoring import routes as scoring_routes  # noqa: E402
+from app.features.training import routes as training_routes  # noqa: E402
 
 app = FastAPI(
     title="SalesNest API",
@@ -143,17 +142,29 @@ app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
-app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(
+    intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"]
+)
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
-app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
-app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
+app.include_router(
+    gamification_routes.router, prefix="/api/gamification", tags=["Gamification"]
+)
+app.include_router(
+    heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"]
+)
 app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
-app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
-app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
-app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
+app.include_router(
+    onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"]
+)
+app.include_router(
+    hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"]
+)
+app.include_router(
+    hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"]
+)
 app.include_router(
     hatch_monitoring_routes.router,
     prefix="/api/hatch/admin",
@@ -164,7 +175,9 @@ app.include_router(
     prefix="/api/hatch/placement",
     tags=["Hatch Placement"],
 )
-app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(
+    invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"]
+)
 app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",

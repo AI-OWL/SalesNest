@@ -5,7 +5,7 @@ Persona Model - Maps to personas table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ARRAY, Boolean, Column, DateTime, ForeignKey, String, Text
+from sqlalchemy import ARRAY, Boolean, Column, DateTime, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -51,7 +51,9 @@ class Persona(Base):
     background = Column(Text, nullable=True)
     system_prompt = Column(Text, nullable=False)
     is_active = Column(Boolean, nullable=True, default=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

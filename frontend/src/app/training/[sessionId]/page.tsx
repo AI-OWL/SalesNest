@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft } from 'lucide-react';
+import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function TrainingSessionPage() {
@@ -194,7 +194,11 @@ export default function TrainingSessionPage() {
             <Zap className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Connecting...</h2>
-          <p className="text-muted-foreground">Preparing your AI sales coach</p>
+          <p className="text-muted-foreground mb-4">Preparing your AI sales coach</p>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
+            <Headphones className="w-4 h-4 shrink-0" />
+            For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+          </p>
         </div>
       </div>
     );
@@ -337,6 +341,12 @@ export default function TrainingSessionPage() {
             )}
           </div>
         </div>
+
+        {/* Headphones note - reduce echo */}
+        <p className="text-sm text-muted-foreground max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
+          <Headphones className="w-4 h-4 shrink-0" />
+          For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+        </p>
 
         {/* Tip Card */}
         <Card className="max-w-md">

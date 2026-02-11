@@ -58,7 +58,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     try {
       console.log('[AudioRecorder] Starting recording...');
 
-      // Request microphone access
+      // Request microphone access — echo cancellation is critical to avoid mic picking up bot output
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1, // Mono
@@ -89,9 +89,14 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         audioBufferRef.current.push(new Float32Array(inputData));
       };
 
-      // Connect nodes
+      // Connect nodes: source -> processor -> GainNode(0) -> destination
+      // Mic must NOT be audible: route through gain 0 so the graph runs but no mic audio is output.
+      // This removes echo completely (no programmatic path for mic to speakers).
+      const silenceGain = audioContext.createGain();
+      silenceGain.gain.value = 0;
       source.connect(processor);
-      processor.connect(audioContext.destination);
+      processor.connect(silenceGain);
+      silenceGain.connect(audioContext.destination);
 
       // Send audio chunks at regular intervals
       intervalRef.current = setInterval(() => {

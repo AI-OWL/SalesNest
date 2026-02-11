@@ -198,7 +198,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
             case 'barge_in':
               // User started speaking while AI was speaking. Stop playback immediately.
-              setSuppressWindow(600);
+              setSuppressWindow(900);
               set({ isAISpeaking: false, isAIThinking: true });
               window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
@@ -245,12 +245,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
         // Only update state if this is still the active websocket
         if (get().ws === ws) {
+          const hadSessionEnded = !!get().sessionSummary;
           set({
             isConnected: false,
             isConnecting: false,
             ws: null,
             isAIThinking: false,
             isAISpeaking: false,
+            // Graceful end (e.g. idle timeout goodbye): clear error so UI doesn't show "disconnected" as failure
+            connectionError: hadSessionEnded ? null : get().connectionError,
           });
         }
       };
@@ -319,7 +322,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     }));
 
     set({ isAISpeaking: false, isAIThinking: false });
-    setSuppressWindow(600);
+    setSuppressWindow(900);  // Longer window to avoid dual answers / trailing AI audio after interrupt
     window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'manual' } }));
   },
 

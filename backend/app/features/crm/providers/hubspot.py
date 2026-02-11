@@ -22,7 +22,6 @@ from .base import (
     CRMCredentials,
     CRMProvider,
     CRMProviderError,
-    CRMRateLimitError,
     SyncProgressEvent,
 )
 

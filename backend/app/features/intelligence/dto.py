@@ -38,10 +38,10 @@ class LeadSource(str, Enum):
 
 
 class DISCType(str, Enum):
-    """DISC personality types"""
+    """DISC personality types (DISC model standard codes)."""
 
     D = "D"  # Dominant
-    I = "I"  # Influential
+    I = "I"  # Influential  # noqa: E741
     S = "S"  # Steady
     C = "C"  # Conscientious
 
@@ -178,7 +178,9 @@ class PersonalityProfile(BaseModel):
     decision_making_style: Optional[str] = None
     values: List[str] = Field(default_factory=list)
     interests: List[str] = Field(default_factory=list)
-    evidence: List[str] = Field(default_factory=list)  # Evidence supporting the assessment
+    evidence: List[str] = Field(
+        default_factory=list
+    )  # Evidence supporting the assessment
 
 
 class ConversationStarters(BaseModel):

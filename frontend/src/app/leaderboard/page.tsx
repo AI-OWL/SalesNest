@@ -18,9 +18,11 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
+import { Skeleton } from '@/components/ui/skeleton'
 
 // --- Types ---
 interface LeaderboardEntry {
+  user_id: string
   rank: number
   name: string
   avatar: string
@@ -36,7 +38,7 @@ export default function LeaderboardPage() {
   // --------------------------------------------------------------------------
   const [timeFilter, setTimeFilter] = useState<'all' | 'week' | 'month'>('all')
   const { user, getToken } = useAuthStore()
-  const { initialized, initialize } = useGamificationStore()
+  const { initialized, initialize, summary, achievements } = useGamificationStore()
 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -72,28 +74,20 @@ export default function LeaderboardPage() {
         const data = await response.json()
 
         const transformed = data.map((entry: any, index: number) => ({
+          user_id: entry.user_id || '',
           rank: entry.rank || index + 1,
           name: entry.name || entry.user_name || 'Unknown User',
           avatar: '👤',
           score: entry.xp_total || entry.total_points || 0,
           streak: entry.streak_current || entry.streak || 0,
           sessions: entry.total_sessions || entry.sessions || 0,
-          change: entry.rank_change || 0,
+          change: entry.previous_rank != null ? (entry.previous_rank - (entry.rank || index + 1)) : 0,
         }))
 
         setLeaderboardData(transformed)
       } catch (err) {
-        console.error('Error fetching leaderboard:', err)
         setError(err instanceof Error ? err.message : 'Failed to load leaderboard')
-        setLeaderboardData([
-          { rank: 1, name: 'Alex Morgan', avatar: '👤', score: 9850, streak: 14, sessions: 156, change: 2 },
-          { rank: 2, name: 'Maria Garcia', avatar: '👤', score: 9720, streak: 21, sessions: 142, change: -1 },
-          { rank: 3, name: 'Peter Green', avatar: '👤', score: 9580, streak: 8, sessions: 137, change: 1 },
-          { rank: 4, name: 'Sophia Williams', avatar: '👤', score: 9340, streak: 12, sessions: 120, change: 0 },
-          { rank: 5, name: 'Catherine Brown', avatar: '👤', score: 9210, streak: 7, sessions: 110, change: 3 },
-          { rank: 6, name: 'Emma Davis', avatar: '👤', score: 9050, streak: 9, sessions: 105, change: -2 },
-          { rank: 7, name: 'Michael Lee', avatar: '👤', score: 8920, streak: 7, sessions: 98, change: 1 },
-        ])
+        setLeaderboardData([])
       } finally {
         setLoading(false)
       }
@@ -102,8 +96,11 @@ export default function LeaderboardPage() {
     if (user) fetchLeaderboard()
   }, [user, getToken, timeFilter])
 
-  const currentUserName =
-    user?.user_metadata?.full_name || user?.user_metadata?.name || 'You'
+  const currentUserId = user?.id ?? ''
+  const myEntry = useMemo(
+    () => leaderboardData.find((e) => e.user_id === currentUserId),
+    [leaderboardData, currentUserId]
+  )
 
   // --------------------------------------------------------------------------
   // HELPER FUNCTIONS
@@ -129,6 +126,9 @@ export default function LeaderboardPage() {
   const top3 = useMemo(() => {
     return [...leaderboardData].sort((a, b) => a.rank - b.rank).slice(0, 3)
   }, [leaderboardData])
+
+  const earnedBadges = useMemo(() => achievements.filter((a) => a.unlocked), [achievements])
+  const toEarnBadges = useMemo(() => achievements.filter((a) => !a.unlocked), [achievements])
 
   // --- Visual Components ---
 
@@ -204,6 +204,29 @@ export default function LeaderboardPage() {
             </div>
           </div>
 
+          {/* My Rank & XP highlight card */}
+          {currentUserId && (summary || myEntry) && (
+            <div className="mb-6 rounded-xl border-2 border-primary/30 bg-primary/5 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">
+                  {initials((myEntry?.name ?? user?.user_metadata?.full_name) || 'You')}
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Your rank</p>
+                  <p className="text-xl font-bold text-primary">#{myEntry?.rank ?? summary?.rank ?? '—'}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Your XP</p>
+                <p className="text-xl font-bold text-gray-900">{(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Flame className="h-5 w-5 fill-rose-500 text-rose-500" />
+                <span className="text-sm font-semibold text-gray-700">{myEntry?.streak ?? summary?.streak_current ?? 0} day streak</span>
+              </div>
+            </div>
+          )}
+
           {/* Top 3 Cards Grid */}
           <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
             {top3.map((p) => (
@@ -248,6 +271,51 @@ export default function LeaderboardPage() {
             ))}
           </div>
 
+          {/* Badges: Earned vs To Earn (Duolingo-style) */}
+          {initialized && achievements.length > 0 && (
+            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-primary/20 bg-white p-4 shadow-sm">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-3 flex items-center gap-2">
+                  <Award className="h-4 w-4" />
+                  Badges earned ({earnedBadges.length})
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {earnedBadges.length === 0 ? (
+                    <p className="text-sm text-gray-500">Complete training to earn badges.</p>
+                  ) : (
+                    earnedBadges.slice(0, 8).map((a) => (
+                      <div
+                        key={a.code}
+                        className="flex h-10 items-center gap-2 rounded-lg bg-primary/10 px-3 text-sm font-medium text-primary"
+                        title={a.title}
+                      >
+                        <Trophy className="h-4 w-4" />
+                        <span className="truncate max-w-[120px]">{a.title}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+              <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-4 shadow-sm">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500 mb-3 flex items-center gap-2">
+                  <Award className="h-4 w-4 text-gray-400" />
+                  Badges to earn ({toEarnBadges.length})
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {toEarnBadges.slice(0, 8).map((a) => (
+                    <div
+                      key={a.code}
+                      className="flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-500 opacity-80"
+                      title={a.title}
+                    >
+                      <span className="truncate max-w-[140px]">{a.title}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Main List Section */}
           <div className="rounded-2xl border border-primary/20 bg-white shadow-sm">
             {/* Toolbar */}
@@ -286,8 +354,17 @@ export default function LeaderboardPage() {
             {/* Table */}
             <div className="overflow-x-auto">
               {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <div className="p-6 space-y-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <div key={i} className="flex items-center gap-4">
+                      <Skeleton className="h-10 w-12" />
+                      <Skeleton className="h-10 w-32" />
+                      <Skeleton className="h-10 w-16" />
+                      <Skeleton className="h-10 w-20" />
+                      <Skeleton className="h-10 w-16" />
+                      <Skeleton className="h-10 w-12" />
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <table className="w-full text-left">
@@ -304,12 +381,12 @@ export default function LeaderboardPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {filteredRows.map((row) => {
-                      const isMe = row.name === currentUserName
+                      const isMe = row.user_id === currentUserId
                       return (
                         <tr
-                          key={row.rank}
+                          key={row.user_id || row.rank}
                           className={`group transition-colors ${
-                            isMe ? 'bg-muted' : 'hover:bg-gray-50'
+                            isMe ? 'bg-primary/10 ring-1 ring-primary/20' : 'hover:bg-gray-50'
                           }`}
                         >
                           <td className="px-6 py-4">

@@ -5,8 +5,8 @@ Gamification API Routes
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
-from typing import Dict, List
+from datetime import date, datetime, timedelta, timezone
+from typing import List
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func
@@ -79,17 +79,29 @@ async def register_login(current_user=Depends(get_current_user)):
 @router.get("/me", response_model=GamificationSummary)
 async def get_my_gamification(current_user=Depends(get_current_user)):
     engine = GamificationEngine()
-    # Recompute level and get fresh stats within a session
     with get_db_session() as db:
         stats = engine._recompute_and_persist_level(str(current_user.id), db=db)
-        # Access all attributes while still in session to avoid DetachedInstanceError
         xp_total = int(stats.xp_total or 0)
         level = int(stats.level or 1)
         xp_in_level = int(stats.xp_in_level or 0)
         xp_to_next = int(stats.xp_to_next or 100)
-        streak_current = int(stats.streak_current or 0)
+        streak_current_raw = int(stats.streak_current or 0)
         streak_longest = int(stats.streak_longest or 0)
         last_login_date = stats.last_login_date
+        last_activity_at = getattr(stats, "last_activity_at", None)
+
+    now = datetime.now(timezone.utc)
+    cutoff_24h = now - timedelta(hours=24)
+    if last_activity_at and last_activity_at < cutoff_24h:
+        streak_current = 0
+        streak_ends_at = None
+    else:
+        streak_current = streak_current_raw
+        streak_ends_at = (
+            (last_activity_at + timedelta(hours=24)).isoformat()
+            if last_activity_at and streak_current > 0
+            else None
+        )
 
     data = GamificationData()
     training_stats = data.get_training_stats(str(current_user.id))
@@ -103,6 +115,7 @@ async def get_my_gamification(current_user=Depends(get_current_user)):
         streak_current=streak_current,
         streak_longest=streak_longest,
         last_login_date=last_login_date,
+        streak_ends_at=streak_ends_at,
         total_sessions=training_stats["total_sessions"],
         average_score=training_stats["average_score"],
         best_score=training_stats["best_score"],
@@ -186,7 +199,9 @@ async def get_leaderboard(
     # If current user is not in results, fetch their data separately
     if not current_user_in_results:
         current_user_data = data.get_training_stats(current_user_id)
-        current_user_gamification = data.get_or_create_user_gamification(current_user_id)
+        current_user_gamification = data.get_or_create_user_gamification(
+            current_user_id
+        )
         current_user_name = data.get_profile_name(current_user_id)
 
         rows.append(
@@ -390,7 +405,9 @@ async def get_user_activity(
                     "total_hours": 0.0,
                 }
 
-            activity_map[activity_date]["training_sessions"] = int(session.session_count or 0)
+            activity_map[activity_date]["training_sessions"] = int(
+                session.session_count or 0
+            )
             activity_map[activity_date]["total_duration_seconds"] = duration_seconds
             activity_map[activity_date]["total_hours"] = round(duration_hours, 2)
 

@@ -25,7 +25,9 @@ class Organization(Base):
     team_comparison_enabled = Column(Boolean, nullable=True, default=True)
     hatch_enabled = Column(Boolean, nullable=True, default=False)
     connection_method = Column(String(20), nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -39,15 +41,23 @@ class Organization(Base):
     crm_connections = relationship(
         "CRMConnection", back_populates="organization", cascade="all, delete-orphan"
     )
-    company_dna = relationship("CompanyDna", back_populates="organization", uselist=False)
-    hatch_config = relationship("HatchConfig", back_populates="organization", uselist=False)
+    company_dna = relationship(
+        "CompanyDna", back_populates="organization", uselist=False
+    )
+    hatch_config = relationship(
+        "HatchConfig", back_populates="organization", uselist=False
+    )
     team_invitations = relationship(
         "TeamInvitation", back_populates="organization", cascade="all, delete-orphan"
     )
     team_invite_links = relationship(
         "TeamInviteLink", back_populates="organization", cascade="all, delete-orphan"
     )
-    rep_personal_setups = relationship("RepPersonalSetup", back_populates="organization")
+    rep_personal_setups = relationship(
+        "RepPersonalSetup", back_populates="organization"
+    )
     hatch_courses = relationship("HatchCourse", back_populates="organization")
     hatch_enrollments = relationship("HatchEnrollment", back_populates="organization")
-    hatch_placement_configs = relationship("HatchPlacementConfig", back_populates="organization")
+    hatch_placement_configs = relationship(
+        "HatchPlacementConfig", back_populates="organization"
+    )

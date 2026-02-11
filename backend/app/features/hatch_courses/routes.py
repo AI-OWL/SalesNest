@@ -160,7 +160,9 @@ async def wizard_next(
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
 
 
-@router.post("/{course_id}/wizard/generate-scaffolding", response_model=ScaffoldingResponse)
+@router.post(
+    "/{course_id}/wizard/generate-scaffolding", response_model=ScaffoldingResponse
+)
 async def generate_scaffolding(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
@@ -210,7 +212,9 @@ async def approve_scaffolding(
     if payload and payload.description:
         scaffolding["description"] = payload.description
 
-    result = service.create_modules_from_scaffolding(UUID(course_id), auth.org_id, scaffolding)
+    result = service.create_modules_from_scaffolding(
+        UUID(course_id), auth.org_id, scaffolding
+    )
     return result
 
 
@@ -260,7 +264,9 @@ async def add_module(
 ):
     """Add a new module to the course."""
     service = HatchCourseService()
-    module = service.add_module(UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True))
+    module = service.add_module(
+        UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
+    )
     return module
 
 
@@ -323,11 +329,15 @@ async def add_content_block(
 ):
     """Add a content block to a module."""
     service = HatchCourseService()
-    block = service.add_content_block(UUID(module_id), payload.model_dump(exclude_none=True))
+    block = service.add_content_block(
+        UUID(module_id), payload.model_dump(exclude_none=True)
+    )
     return block
 
 
-@router.put("/modules/{module_id}/blocks/{block_id}", response_model=ContentBlockResponse)
+@router.put(
+    "/modules/{module_id}/blocks/{block_id}", response_model=ContentBlockResponse
+)
 async def update_content_block(
     module_id: str,
     block_id: str,

@@ -143,6 +143,8 @@ export default function AchievementsPage() {
   const last14 = useMemo(() => xpSeries.slice(-14), [xpSeries]);
   const maxXp = Math.max(...last14.map((p) => p.xp), 1);
 
+  const showSkeleton = loading && !initialized;
+
   // Convert leaderboard to team members format
   const teamMembers = useMemo(() => {
     return (leaderboard || []).map((m) => ({
@@ -182,6 +184,30 @@ export default function AchievementsPage() {
     
     return grouped;
   }, [achievements]);
+
+  if (showSkeleton) {
+    return (
+      <ProtectedRoute>
+        <AppShell>
+          <div className="min-h-screen bg-gradient-surface">
+            <div className="container mx-auto px-4 py-8 space-y-8">
+              <Skeleton className="h-40 w-full rounded-3xl" />
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="h-12 rounded-lg" />
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <Skeleton key={i} className="h-48 rounded-2xl" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </AppShell>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>

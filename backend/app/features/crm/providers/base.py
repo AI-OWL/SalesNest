@@ -8,7 +8,7 @@ Follows the SearchProvider pattern from intelligence/search/providers.py.
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, Optional
 
 from pydantic import BaseModel, Field
 

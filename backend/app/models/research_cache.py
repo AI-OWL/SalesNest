@@ -5,7 +5,7 @@ Research Cache Model - Maps to research_cache table for caching search/scrape re
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from . import Base
@@ -26,7 +26,9 @@ class ResearchCache(Base):
     result = Column(JSONB, nullable=False)
 
     # Timestamps
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
 
     # Analytics
@@ -35,4 +37,8 @@ class ResearchCache(Base):
     @property
     def is_expired(self) -> bool:
         """Check if the cache entry has expired"""
-        return datetime.utcnow() > self.expires_at.replace(tzinfo=None) if self.expires_at else True
+        return (
+            datetime.utcnow() > self.expires_at.replace(tzinfo=None)
+            if self.expires_at
+            else True
+        )

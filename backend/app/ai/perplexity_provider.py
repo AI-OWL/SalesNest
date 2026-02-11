@@ -66,7 +66,9 @@ class PerplexityProvider:
             resp.raise_for_status()
             return resp.json()
 
-    def extract_persona_json(self, response: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    def extract_persona_json(
+        self, response: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
         """
         Extract and parse JSON from Perplexity response
 
@@ -87,13 +89,17 @@ class PerplexityProvider:
 
             # Try to extract JSON from the content
             # First, try to find JSON in code blocks (most common format)
-            json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", content, re.DOTALL)
+            json_match = re.search(
+                r"```(?:json)?\s*(\{.*?\})\s*```", content, re.DOTALL
+            )
             if json_match:
                 content = json_match.group(1)
             else:
                 # If no code block, try to find JSON object directly
                 # Look for the outermost JSON object
-                json_match = re.search(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", content, re.DOTALL)
+                json_match = re.search(
+                    r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", content, re.DOTALL
+                )
                 if json_match:
                     content = json_match.group(0)
 
@@ -101,6 +107,6 @@ class PerplexityProvider:
             persona_data = json.loads(content)
             return persona_data
 
-        except (json.JSONDecodeError, KeyError, AttributeError, ValueError) as e:
+        except (json.JSONDecodeError, KeyError, AttributeError, ValueError):
             # If parsing fails, return None
             return None

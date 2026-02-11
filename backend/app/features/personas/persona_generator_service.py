@@ -9,18 +9,14 @@ Orchestrates the full pipeline:
 """
 
 import logging
-from typing import Dict, Optional
 from uuid import UUID
 
 from app.ai.persona_generator import PersonaGenerator
 from app.ai.personality_analyzer import PersonalityAnalyzer
-from app.config import settings
 from app.features.intelligence.data import IntelligenceData
-from app.features.intelligence.engine import IntelligenceEngine
 from app.utils.personality_mapper import (
     Big5Scores,
     get_persona_cluster,
-    get_personality_description,
     get_personality_type_name,
     map_big5_to_16_personalities,
 )
@@ -73,6 +69,12 @@ class PersonaGeneratorService:
         Returns:
             Created PersonaResponse
         """
+        # Step 0: Return existing persona for this lead if any (fast path, under 1s)
+        existing = await self.persona_data.get_persona_by_source_lead_id(lead_id)
+        if existing:
+            logger.info(f"Returning cached persona for lead {lead_id}")
+            return existing
+
         # Step 1: Fetch lead data
         lead = await self.intelligence_data.get_lead(lead_id)
         if not lead:
@@ -86,7 +88,9 @@ class PersonaGeneratorService:
 
             with get_db_session() as db:
                 report_model = (
-                    db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                    db.query(ScoutingReport)
+                    .filter(ScoutingReport.lead_id == lead_id)
+                    .first()
                 )
                 if report_model:
                     # Get executive summary from report data if available
@@ -96,7 +100,7 @@ class PersonaGeneratorService:
                         report_data = getattr(report_model, "report_data", {}) or {}
                         if isinstance(report_data, dict):
                             executive_summary = report_data.get("executive_summary")
-                    except:
+                    except Exception:
                         pass
 
                     scouting_report = {
@@ -108,7 +112,8 @@ class PersonaGeneratorService:
         # Step 3: Analyze personality (Big 5)
         logger.info(f"Analyzing personality for lead {lead_id}")
         lead_dict = {
-            "full_name": lead.full_name or f"{lead.first_name} {lead.last_name}".strip(),
+            "full_name": lead.full_name
+            or f"{lead.first_name} {lead.last_name}".strip(),
             "job_title": lead.job_title,
             "company_name": lead.company_name,
             "linkedin_url": lead.linkedin_url,
@@ -127,12 +132,12 @@ class PersonaGeneratorService:
         }
 
         # Step 4: Map Big 5 to 16 personality type
-        logger.info(f"Mapping Big 5 to 16 personality type")
+        logger.info("Mapping Big 5 to 16 personality type")
         big5_scores = Big5Scores(**big5_dict)
         personality_type_16 = map_big5_to_16_personalities(big5_scores)
 
         # Step 4.5: Map 16 personality type to persona cluster
-        logger.info(f"Mapping to persona cluster")
+        logger.info("Mapping to persona cluster")
         persona_cluster = get_persona_cluster(personality_type_16)
 
         # Step 4b: Get persona cluster
@@ -154,9 +159,7 @@ class PersonaGeneratorService:
 
         # Step 7: Build persona name
         personality_name = get_personality_type_name(personality_type_16)
-        persona_name = (
-            f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
-        )
+        persona_name = f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
 
         # Step 8: Create persona
         persona_create = PersonaCreate(

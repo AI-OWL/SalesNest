@@ -102,7 +102,6 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
 
         // Fetch scores (backend returns 200 with status "ready" or "pending" - no 404)
         try {
-          console.log(' Fetching scores...');
           const scoresResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
@@ -127,8 +126,6 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
               // Scores not ready yet - trigger scoring once (avoid double POST)
               scoreTriggeredRef.current = true;
               setIsGeneratingScores(true);
-              console.log(' Scores pending, triggering scoring...');
-
               try {
                 const scoreResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
                   method: 'POST',
@@ -148,23 +145,17 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                     talk_listen_balance: newScores.scores?.talk_listen_ratio || 0,
                   };
                   setScores(mappedScores);
-                } else {
-                  const errorText = await scoreResponse.text();
-                  console.error(' Scoring failed:', scoreResponse.status, errorText);
                 }
-              } catch (err) {
-                console.error(' Scoring error:', err);
+              } catch (_err) {
               } finally {
                 setIsGeneratingScores(false);
               }
             }
           }
-        } catch (err) {
-          console.warn(' Scores error:', err);
+        } catch (_err) {
         }
 
       } catch (err) {
-        console.error(' Error fetching results:', err);
         setError(err instanceof Error ? err.message : 'Failed to load results');
       } finally {
         setIsLoading(false);
@@ -184,10 +175,16 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
-            <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              <p className="mt-4 text-gray-700 font-medium">Loading results...</p>
+          <div className="min-h-screen bg-muted p-6">
+            <div className="max-w-4xl mx-auto space-y-6">
+              <div className="h-8 w-48 bg-muted animate-pulse rounded" />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />
+                ))}
+              </div>
+              <div className="h-64 bg-muted animate-pulse rounded-xl" />
+              <div className="h-32 bg-muted animate-pulse rounded-xl" />
             </div>
           </div>
         </AppShell>

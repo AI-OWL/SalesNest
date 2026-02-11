@@ -2,15 +2,23 @@
 Training Session API Routes
 """
 
+import asyncio
 import base64
 import json
+from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+)
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
-from app.models.session_transcripts import SessionTranscript
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
@@ -100,14 +108,14 @@ async def voice_training_websocket(
 
         # If token not in query params, wait for auth message
         if not token:
-            print(f"[WS] Waiting for auth message...")
+            print("[WS] Waiting for auth message...")
             try:
                 auth_data = await websocket.receive_json()
                 if auth_data.get("type") == "auth" and auth_data.get("token"):
                     token = auth_data.get("token")
-                    print(f"[WS] Received auth token via message")
+                    print("[WS] Received auth token via message")
                 else:
-                    print(f"[WS] Invalid auth message received")
+                    print("[WS] Invalid auth message received")
                     await websocket.send_json(
                         {
                             "type": "error",
@@ -118,7 +126,9 @@ async def voice_training_websocket(
                     return
             except Exception as e:
                 print(f"[WS] Error receiving auth message: {e}")
-                await websocket.send_json({"type": "error", "message": "Authentication failed"})
+                await websocket.send_json(
+                    {"type": "error", "message": "Authentication failed"}
+                )
                 await websocket.close(code=1008)
                 return
 
@@ -132,18 +142,18 @@ async def voice_training_websocket(
 
         # Validate session and get persona
         engine = TrainingEngine(token=token)
-        print(f"[WS] Getting session...")
+        print("[WS] Getting session...")
         session = await engine.get_session(session_id)
         print(f"[WS] Session found: {session is not None}")
 
         if not session:
-            print(f"[WS] Session not found, closing connection")
+            print("[WS] Session not found, closing connection")
             await websocket.send_json({"type": "error", "message": "Session not found"})
             await websocket.close(code=1008)
             return
 
         # Start the voice session
-        print(f"[WS] Starting voice session...")
+        print("[WS] Starting voice session...")
         print(
             f"[WS] OpenAI API key configured: {bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY != 'your_openai_key_here')}"
         )
@@ -154,28 +164,44 @@ async def voice_training_websocket(
         print(f"[WS] Voice session started: {orchestrator is not None}")
 
         if not orchestrator:
-            print(f"[WS] Failed to start voice session")
-            await websocket.send_json({"type": "error", "message": "Failed to start voice session"})
+            print("[WS] Failed to start voice session")
+            await websocket.send_json(
+                {"type": "error", "message": "Failed to start voice session"}
+            )
             await websocket.close(code=1011)
             return
 
         # Send ready signal
-        print(f"[WS] Sending ready signal...")
-        await websocket.send_json({"type": "ready", "message": "Voice session connected"})
-        print(f"[WS] Ready signal sent")
+        print("[WS] Sending ready signal...")
+        await websocket.send_json(
+            {"type": "ready", "message": "Voice session connected"}
+        )
+        print("[WS] Ready signal sent")
+
+        # Track last time user spoke (transcript received) for nudge and 30s idle timeout
+        last_user_speech_at = [datetime.now(timezone.utc)]
+        idle_goodbye_done = asyncio.Event()
+        idle_triggered = [False]  # mutable so closure can set
+        silence_nudge_sent = [
+            False
+        ]  # reset when user speaks so we can nudge again after next bot turn
 
         # Start background task to send AI responses to client
         async def send_ai_responses():
             try:
-                print(f"[WS] Starting AI response handler...")
+                print("[WS] Starting AI response handler...")
                 async for response in orchestrator.get_ai_responses():
                     response_type = response.get("type")
                     print(f"[WS] Sending response to client: type={response_type}")
 
                     if response_type == "audio":
                         # Send audio as base64
-                        audio_base64 = base64.b64encode(response["data"]).decode("utf-8")
-                        print(f"[WS] Sending audio chunk to client: {len(response['data'])} bytes")
+                        audio_base64 = base64.b64encode(response["data"]).decode(
+                            "utf-8"
+                        )
+                        print(
+                            f"[WS] Sending audio chunk to client: {len(response['data'])} bytes"
+                        )
                         await websocket.send_json(
                             {
                                 "type": "audio",
@@ -184,8 +210,14 @@ async def voice_training_websocket(
                             }
                         )
                     elif response_type == "transcript":
+                        # Update last user activity when user transcript is received; allow next silence nudge
+                        if response.get("role") == "user":
+                            last_user_speech_at[0] = datetime.now(timezone.utc)
+                            silence_nudge_sent[0] = False
                         # Send transcript text
-                        print(f"[WS] Sending transcript to client: role={response.get('role')}")
+                        print(
+                            f"[WS] Sending transcript to client: role={response.get('role')}"
+                        )
                         await websocket.send_json(
                             {
                                 "type": "transcript",
@@ -202,9 +234,24 @@ async def voice_training_websocket(
                                 "metadata": response.get("metadata", {}),
                             }
                         )
+                    elif response_type == "response_complete":
+                        # Reset idle timer when bot finishes speaking (give user 30s to respond)
+                        last_user_speech_at[0] = datetime.now(timezone.utc)
+                        # If this was the idle goodbye response, signal so idle checker can end session
+                        if orchestrator.idle_goodbye_requested:
+                            orchestrator.idle_goodbye_requested = False
+                            idle_goodbye_done.set()
+                        await websocket.send_json(
+                            {
+                                "type": "response_complete",
+                                "metadata": response.get("metadata", {}),
+                            }
+                        )
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
-                        await websocket.send_json({"type": "error", "message": response["data"]})
+                        await websocket.send_json(
+                            {"type": "error", "message": response["data"]}
+                        )
                     else:
                         print(f"[WS] Unknown response type: {response_type}")
             except Exception as e:
@@ -213,12 +260,80 @@ async def voice_training_websocket(
 
                 traceback.print_exc()
 
-        # Start AI response task
-        import asyncio
-
+        # Start AI response task and idle checker (so finally can cancel them)
         response_task = asyncio.create_task(send_ai_responses())
+        idle_task = None  # set below
 
-        # Main loop: receive audio from client
+        # After 5s silence (user listening): bot says a short check-in. After 30s: goodbye then end.
+        SILENCE_NUDGE_SEC = 8
+        IDLE_TIMEOUT_SEC = 30
+        IDLE_GOODBYE_WAIT_SEC = 15
+
+        async def idle_checker():
+            while True:
+                await asyncio.sleep(2)  # Check every 2s so we nudge soon after 5s
+                if idle_triggered[0]:
+                    return
+                if not orchestrator.is_active:
+                    return
+                elapsed = (
+                    datetime.now(timezone.utc) - last_user_speech_at[0]
+                ).total_seconds()
+                # 5s silence: bot speaks (check-in) so user doesn't have to acknowledge while listening
+                if (
+                    SILENCE_NUDGE_SEC <= elapsed < IDLE_TIMEOUT_SEC
+                    and not silence_nudge_sent[0]
+                ):
+                    silence_nudge_sent[0] = True
+                    print(
+                        f"[WS] User silent for {SILENCE_NUDGE_SEC}s — triggering bot check-in"
+                    )
+                    try:
+                        await orchestrator.trigger_silence_nudge()
+                    except Exception as e:
+                        print(f"[WS] Silence nudge failed: {e}")
+                        silence_nudge_sent[0] = False
+                elif elapsed >= IDLE_TIMEOUT_SEC:
+                    idle_triggered[0] = True
+                    print(
+                        f"[WS] No user speech for {IDLE_TIMEOUT_SEC}s — triggering goodbye and ending call"
+                    )
+                    try:
+                        await orchestrator.trigger_idle_goodbye()
+                        try:
+                            await asyncio.wait_for(
+                                idle_goodbye_done.wait(), timeout=IDLE_GOODBYE_WAIT_SEC
+                            )
+                        except asyncio.TimeoutError:
+                            print(
+                                f"[WS] Idle goodbye response timeout after {IDLE_GOODBYE_WAIT_SEC}s"
+                            )
+                        summary = await orchestrator.end()
+                        await websocket.send_json(
+                            {"type": "session_ended", "data": summary}
+                        )
+                        # Give client time to process session_ended before closing
+                        await asyncio.sleep(0.8)
+                    except Exception as e:
+                        print(f"[WS] Idle goodbye/end failed: {e}")
+                        try:
+                            await websocket.send_json(
+                                {
+                                    "type": "error",
+                                    "message": "Session ended due to inactivity",
+                                }
+                            )
+                        except Exception:
+                            pass
+                    try:
+                        await websocket.close()
+                    except Exception:
+                        pass
+                    return
+
+        idle_task = asyncio.create_task(idle_checker())
+
+        # Main loop: receive audio from client (runs until disconnect or idle timeout)
         while True:
             try:
                 data = await websocket.receive_json()
@@ -233,16 +348,20 @@ async def voice_training_websocket(
                         print(f"[WS] Received audio chunk: {len(audio_bytes)} bytes")
                         await orchestrator.process_user_audio(audio_bytes)
                     else:
-                        print(f"[WS] Received empty audio chunk")
+                        print("[WS] Received empty audio chunk")
 
                 elif message_type == "interrupt":
-                    # User wants to interrupt AI
-                    await orchestrator.interrupt()
+                    # Client stops playback locally; do NOT call orchestrator.interrupt() here.
+                    # Backend cancels only when transcript shows a real interruption (not hmm/okay/etc.)
+                    # via openai_provider _check_and_handle_interruption(transcript).
+                    pass
 
                 elif message_type == "end":
                     # End session
                     summary = await orchestrator.end()
-                    await websocket.send_json({"type": "session_ended", "data": summary})
+                    await websocket.send_json(
+                        {"type": "session_ended", "data": summary}
+                    )
                     break
 
                 elif message_type == "ping":
@@ -257,7 +376,7 @@ async def voice_training_websocket(
                 print(f"Error processing message: {e}")
                 try:
                     await websocket.send_json({"type": "error", "message": str(e)})
-                except:
+                except Exception:
                     # Client already disconnected, ignore
                     pass
 
@@ -266,24 +385,46 @@ async def voice_training_websocket(
 
         print(f"WebSocket error: {e}")
         print(f"Error type: {type(e).__name__}")
-        print(f"Traceback:")
+        print("Traceback:")
         traceback.print_exc()
         try:
             await websocket.send_json({"type": "error", "message": str(e)})
-        except:
+        except Exception:
             pass
 
     finally:
-        # Cleanup
+        # Cleanup: cancel idle checker and response task, then abandon/close
         try:
-            if "orchestrator" in locals() and orchestrator:
+            if "idle_task" in locals() and idle_task and not idle_task.done():
+                idle_task.cancel()
+                try:
+                    await idle_task
+                except asyncio.CancelledError:
+                    pass
+        except Exception:
+            pass
+        try:
+            if (
+                "response_task" in locals()
+                and response_task
+                and not response_task.done()
+            ):
+                response_task.cancel()
+                try:
+                    await response_task
+                except asyncio.CancelledError:
+                    pass
+        except Exception:
+            pass
+        try:
+            if "orchestrator" in locals() and orchestrator and orchestrator.is_active:
                 await orchestrator.abandon()
-        except:
+        except Exception:
             pass
 
         try:
             await websocket.close()
-        except:
+        except Exception:
             pass
 
 
@@ -307,14 +448,14 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         session = await data.get_session_by_id(session_id)
 
         if not session:
-            print(f" Session not found")
+            print(" Session not found")
             raise HTTPException(status_code=404, detail="Session not found")
 
         if str(session.user_id) != str(user_uuid):
-            print(f" Not authorized")
+            print(" Not authorized")
             raise HTTPException(status_code=403, detail="Not authorized")
 
-        print(f" Session verified, fetching transcripts...")
+        print(" Session verified, fetching transcripts...")
 
         # Fetch transcript messages
         with get_db_session() as db:
@@ -354,7 +495,9 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "session_id": session_id,
                 "transcript": messages,
                 "duration_seconds": duration_seconds,
-                "created_at": (session.created_at if hasattr(session, "created_at") else None),
+                "created_at": (
+                    session.created_at if hasattr(session, "created_at") else None
+                ),
             }
 
             print(f"Returning transcript with {len(messages)} messages")

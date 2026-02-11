@@ -72,7 +72,11 @@ class HatchCourseService:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(HatchCourse.id == course_id)
                 .first()
             )
@@ -80,11 +84,17 @@ class HatchCourseService:
                 return None
             return self._serialize_course(course)
 
-    def get_course_for_org(self, course_id: UUID, organization_id: UUID) -> Optional[dict]:
+    def get_course_for_org(
+        self, course_id: UUID, organization_id: UUID
+    ) -> Optional[dict]:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(HatchCourse.id == course_id)
                 .first()
             )
@@ -98,7 +108,11 @@ class HatchCourseService:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(
                     HatchCourse.organization_id == organization_id,
                     HatchCourse.status == "published",
@@ -114,7 +128,11 @@ class HatchCourseService:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(
                     HatchCourse.organization_id == organization_id,
                     HatchCourse.status == "draft",
@@ -153,7 +171,11 @@ class HatchCourseService:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(HatchCourse.id == course_id)
                 .first()
             )
@@ -172,7 +194,11 @@ class HatchCourseService:
         with get_db_session() as db:
             course = (
                 db.query(HatchCourse)
-                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .options(
+                    joinedload(HatchCourse.modules).joinedload(
+                        HatchModule.content_blocks
+                    )
+                )
                 .filter(HatchCourse.id == course_id)
                 .first()
             )
@@ -225,7 +251,7 @@ class HatchCourseService:
                 db.query(Profile)
                 .filter(
                     Profile.organization_id == course.organization_id,
-                    Profile.hatch_required == True,
+                    Profile.hatch_required,
                 )
                 .all()
             )
@@ -266,7 +292,9 @@ class HatchCourseService:
 
             db.flush()
 
-            logger.info(f"Course {course.id} published. Auto-enrolled {enrolled_count} users.")
+            logger.info(
+                f"Course {course.id} published. Auto-enrolled {enrolled_count} users."
+            )
 
             return {
                 "course_id": str(course.id),
@@ -336,7 +364,9 @@ class HatchCourseService:
             db.flush()
             return self._serialize_module(module)
 
-    def delete_module(self, course_id: UUID, module_id: UUID, organization_id: UUID) -> None:
+    def delete_module(
+        self, course_id: UUID, module_id: UUID, organization_id: UUID
+    ) -> None:
         with get_db_session() as db:
             course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
             if not course:
@@ -361,7 +391,9 @@ class HatchCourseService:
             if course.organization_id != organization_id:
                 raise PermissionError("Course does not belong to this organization")
 
-            modules = db.query(HatchModule).filter(HatchModule.course_id == course_id).all()
+            modules = (
+                db.query(HatchModule).filter(HatchModule.course_id == course_id).all()
+            )
             module_map = {str(m.id): m for m in modules}
             for item in order_items:
                 module = module_map.get(item["id"])
@@ -512,7 +544,11 @@ class HatchCourseService:
             try:
                 course = (
                     db.query(HatchCourse)
-                    .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                    .options(
+                        joinedload(HatchCourse.modules).joinedload(
+                            HatchModule.content_blocks
+                        )
+                    )
                     .filter(HatchCourse.id == course_id)
                     .first()
                 )
@@ -604,7 +640,9 @@ class HatchCourseService:
             "status": course.status,
             "version": course.version,
             "created_by": str(course.created_by) if course.created_by else "",
-            "published_at": (course.published_at.isoformat() if course.published_at else None),
+            "published_at": (
+                course.published_at.isoformat() if course.published_at else None
+            ),
             "modules": [
                 HatchCourseService._serialize_module(m)
                 for m in sorted(course.modules, key=lambda m: m.order_index)

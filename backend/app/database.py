@@ -25,7 +25,9 @@ else:
         # Convert postgresql:// to postgresql+psycopg2:// for SQLAlchemy
         # Password should already be URL-encoded in .env file
         if settings.DIRECT_URL.startswith("postgresql://"):
-            DATABASE_URL = settings.DIRECT_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+            DATABASE_URL = settings.DIRECT_URL.replace(
+                "postgresql://", "postgresql+psycopg2://", 1
+            )
         elif settings.DIRECT_URL.startswith("postgresql+psycopg2://"):
             DATABASE_URL = settings.DIRECT_URL
         else:
@@ -126,7 +128,9 @@ if settings.DB_MODE == "supabase" and settings.SUPABASE_URL:
 
         ensure_proxy_keyword_support()
 
-        supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
+        supabase: Client = create_client(
+            settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY
+        )
 
         supabase_admin: Client = create_client(
             settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY

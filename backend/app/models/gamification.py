@@ -13,7 +13,16 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -33,8 +42,12 @@ class UserGamification(Base):
     streak_current = Column(Integer, nullable=False, default=0)
     streak_longest = Column(Integer, nullable=False, default=0)
     last_login_date = Column(Date, nullable=True)
+    # Snapchat-style: streak breaks if no activity in 24h. Add column if missing: ALTER TABLE user_gamification ADD COLUMN last_activity_at TIMESTAMPTZ;
+    last_activity_at = Column(DateTime(timezone=True), nullable=True)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -53,14 +66,20 @@ class XpEvent(Base):
 
     event_key = Column(String(255), nullable=False)
 
-    event_type = Column(String(50), nullable=False)  # login, training, achievement, admin
-    source_type = Column(String(50), nullable=True)  # auth, training_session, achievement
+    event_type = Column(
+        String(50), nullable=False
+    )  # login, training, achievement, admin
+    source_type = Column(
+        String(50), nullable=True
+    )  # auth, training_session, achievement
     source_id = Column(String(255), nullable=True)
 
     xp_amount = Column(Integer, nullable=False)
     event_metadata = Column("metadata", JSONB, nullable=True, default=dict)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
 
     user = relationship("Profile")
 
@@ -78,14 +97,18 @@ class Achievement(Base):
     code = Column(String(100), nullable=False, unique=True)
     title = Column(String(255), nullable=False)
     description = Column(String(500), nullable=False)
-    rarity = Column(String(20), nullable=False, default="common")  # common, rare, epic, legendary
+    rarity = Column(
+        String(20), nullable=False, default="common"
+    )  # common, rare, epic, legendary
     category = Column(String(50), nullable=False, default="general")
     icon = Column(String(100), nullable=True)  # frontend icon key/name (optional)
 
     criteria = Column(JSONB, nullable=False, default=dict)
     xp_reward = Column(Integer, nullable=False, default=0)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -103,7 +126,9 @@ class UserAchievement(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
-    achievement_id = Column(UUID(as_uuid=True), ForeignKey("achievements.id"), nullable=False)
+    achievement_id = Column(
+        UUID(as_uuid=True), ForeignKey("achievements.id"), nullable=False
+    )
 
     unlocked_at = Column(DateTime(timezone=True), nullable=True)
     progress = Column(Integer, nullable=True, default=0)
@@ -111,7 +136,9 @@ class UserAchievement(Base):
     # Same reserved-name issue as above
     achievement_metadata = Column("metadata", JSONB, nullable=True, default=dict)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, default=datetime.utcnow
+    )
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -123,6 +150,8 @@ class UserAchievement(Base):
     achievement = relationship("Achievement", back_populates="user_links")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "achievement_id", name="uq_user_achievements_user_achievement"),
+        UniqueConstraint(
+            "user_id", "achievement_id", name="uq_user_achievements_user_achievement"
+        ),
         Index("ix_user_achievements_user", "user_id"),
     )

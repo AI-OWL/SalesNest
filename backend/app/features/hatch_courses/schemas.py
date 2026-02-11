@@ -3,9 +3,7 @@ Hatch Courses Schemas - Request/response models for course and module CRUD,
 AI wizard, content generation, and editing
 """
 
-from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 

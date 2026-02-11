@@ -66,19 +66,19 @@ export default function TrainingPreparationPage() {
   const [timeLeft, setTimeLeft] = useState(60);
   const [isCallActive, setIsCallActive] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [scenarioReady, setScenarioReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [authToken, setAuthToken] = useState<string>("");
 
   // 🚀 EAGER LOADING STATE: Store the Persona ID here once background gen finishes
   const [preloadedPersonaId, setPreloadedPersonaId] = useState<string | null>(null);
+  const preloadedPersonaIdRef = useRef<string | null>(null); // for synchronous read in handleStartCall
   const [isPersonaGenerating, setIsPersonaGenerating] = useState(false);
   const hasStartedGeneration = useRef(false);
 
-  // 1. INITIALIZATION & DATA FETCHING
+  // 1. INITIALIZATION & DATA FETCHING (non-blocking: show UI first, load in parallel)
   useEffect(() => {
     const initializePage = async () => {
-      // Get Token (supports both standard and Supabase formats)
       let token = localStorage.getItem("auth_token") ||
                   localStorage.getItem("token") ||
                   localStorage.getItem("accessToken") ||
@@ -103,17 +103,15 @@ export default function TrainingPreparationPage() {
 
       if (!token) {
         setError("Authentication required. Please log in first.");
-        setLoading(false);
         return;
       }
 
       setAuthToken(token);
 
-      // A. Load Visual Scenario Data
+      // A. Load scenario (runs in parallel with persona)
       loadScenarioData(token);
 
-      // B. 🚀 START PERSONA GENERATION IMMEDIATELY (Background)
-      // We do not await this. It runs parallel to the timer.
+      // B. Start persona generation immediately in background
       if (mode === "lead" && leadId && !hasStartedGeneration.current) {
         hasStartedGeneration.current = true;
         preloadPersonaInBackground(leadId, token);
@@ -132,11 +130,11 @@ export default function TrainingPreparationPage() {
       const persona = await generatePersonaFromLead(id, { 
         token,
         useScoutingReport: true, 
-        llmProvider: "openai"
+        llmProvider: "gemini"
       });
-
-     
-      setPreloadedPersonaId(String(persona.id));
+      const idStr = String(persona.id);
+      preloadedPersonaIdRef.current = idStr;
+      setPreloadedPersonaId(idStr);
     } catch (err) {
       console.error(" [Background] Persona generation failed:", err);
       // We don't error out the UI here; we'll handle it if/when they try to start call
@@ -147,7 +145,6 @@ export default function TrainingPreparationPage() {
 
   const loadScenarioData = async (token: string) => {
     try {
-      setLoading(true);
       setError(null);
       setTimeLeft(60);
 
@@ -158,11 +155,10 @@ export default function TrainingPreparationPage() {
       } else {
         setError("Invalid mode or missing leadId");
       }
+      setScenarioReady(true);
     } catch (err: any) {
       console.error("Error loading scenario:", err);
       setError(err.message || "Failed to load scenario data");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -220,7 +216,7 @@ export default function TrainingPreparationPage() {
 
   // Countdown timer
   useEffect(() => {
-    if (loading || isCallActive) return;
+    if (!scenarioReady || isCallActive) return;
 
     if (timeLeft <= 0) {
       handleStartCall();
@@ -232,7 +228,7 @@ export default function TrainingPreparationPage() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft, loading, isCallActive]);
+  }, [timeLeft, scenarioReady, isCallActive]);
 
   const handleAddTime = () => {
     setTimeLeft((prev) => prev + 30);
@@ -243,40 +239,37 @@ export default function TrainingPreparationPage() {
     try {
       if (isCallActive && sessionId) return;
 
-      console.log(" Starting Call Flow...");
-      
       const token = authToken || localStorage.getItem("auth_token") || "";
       if (!token) {
         setError("Authentication lost. Please reload.");
         return;
       }
 
-      // CHECK: Do we have the preloaded Persona?
-      let finalPersonaId = preloadedPersonaId;
+      // CHECK: Do we have the preloaded Persona? If not, wait up to 10s then generate.
+      let finalPersonaId = preloadedPersonaIdRef.current ?? preloadedPersonaId;
 
       if (mode === "lead" && leadId) {
         if (!finalPersonaId) {
-          // Fallback: If 60s wasn't enough (rare) or API failed, we must generate now (Blocking)
-          console.log(" Persona not ready yet. Generating now (Blocking)...");
-          setIsPersonaGenerating(true); 
-          
-          try {
-            const persona = await generatePersonaFromLead(leadId, { 
-              token,
-              useScoutingReport: true,
-              llmProvider: "openai"
-            });
-            finalPersonaId = String(persona.id);
-            setPreloadedPersonaId(finalPersonaId);
-          } catch (e) {
-            console.error("Critical error generating persona:", e);
-            setError("Failed to generate persona for this lead.");
-            return;
-          } finally {
-            setIsPersonaGenerating(false);
+          setIsPersonaGenerating(true);
+          const deadline = Date.now() + 10000;
+          while (!preloadedPersonaIdRef.current && Date.now() < deadline) {
+            await new Promise((r) => setTimeout(r, 300));
           }
-        } else {
-          console.log("INSTANT START: Using Pre-loaded Persona ID:", finalPersonaId);
+          finalPersonaId = preloadedPersonaIdRef.current ?? null;
+          if (!finalPersonaId) {
+            try {
+              const persona = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "gemini" });
+              finalPersonaId = String(persona.id);
+              preloadedPersonaIdRef.current = finalPersonaId;
+              setPreloadedPersonaId(finalPersonaId);
+            } catch (e) {
+              console.error("Critical error generating persona:", e);
+              setError("Failed to generate persona for this lead.");
+              setIsPersonaGenerating(false);
+              return;
+            }
+          }
+          setIsPersonaGenerating(false);
         }
       } else {
          // AI Practice Mode
@@ -302,25 +295,15 @@ export default function TrainingPreparationPage() {
     }
   };
 
-  const handleCloseCall = async () => {
+  const handleCloseCall = async (endedSessionId?: string) => {
+    const sid = endedSessionId ?? sessionId;
     setIsCallActive(false);
-    if (sessionId) {
-        router.push(`/training/${sessionId}/results?mode=${mode}`);
+    if (sid) {
+      router.push(`/training/${sid}/results?mode=${mode}`);
     } else {
-        router.push("/training");
+      router.push("/training");
     }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-muted flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          <p className="mt-4 text-gray-700 font-medium">Loading scenario...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -393,6 +376,13 @@ export default function TrainingPreparationPage() {
 
         {/* Three Column Layout */}
         <div className="grid grid-cols-3 gap-6 mb-6">
+          {!scenarioReady ? (
+            <div className="col-span-3 bg-white rounded-2xl p-8 border border-gray-200 shadow-sm flex items-center justify-center gap-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
+              <p className="text-gray-600 font-medium">Loading scenario...</p>
+            </div>
+          ) : (
+            <>
           {/* Column 1: Customer Overview */}
           <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
             <h2 className="text-sm font-bold mb-4 pb-3 border-b border-gray-200 uppercase tracking-wide text-gray-700">CUSTOMER OVERVIEW</h2>
@@ -462,13 +452,23 @@ export default function TrainingPreparationPage() {
               </div>
             </div>
           </div>
+            </>
+          )}
+        </div>
+
+        {/* Headphones note - before start */}
+        <div className="text-center mb-4 max-w-lg mx-auto">
+          <p className="text-sm text-gray-600 flex items-center justify-center gap-2 flex-wrap">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gray-100 text-gray-600" aria-hidden>🎧</span>
+            For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+          </p>
         </div>
 
         {/* Start Button */}
         <div className="text-center">
           <button
             onClick={handleStartCall}
-            disabled={loading || isPersonaGenerating}
+            disabled={!scenarioReady || isPersonaGenerating}
             className="px-10 py-3.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl text-base transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-soft flex items-center justify-center gap-2 mx-auto"
           >
             {isPersonaGenerating ? (

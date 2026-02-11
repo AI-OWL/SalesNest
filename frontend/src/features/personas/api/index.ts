@@ -87,7 +87,7 @@ export async function generatePersonaFromLead(
   leadId: string,
   options: ApiOptions & { useScoutingReport?: boolean; llmProvider?: 'openai' | 'gemini' }
 ): Promise<Persona> {
-  const { token, useScoutingReport = true, llmProvider = 'openai' } = options
+  const { token, useScoutingReport = true, llmProvider = 'gemini' } = options
 
   const url = `${API_URL}/api/personas/from-lead/${leadId}?use_scouting_report=${useScoutingReport}&llm_provider=${llmProvider}`
   

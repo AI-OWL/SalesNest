@@ -50,12 +50,18 @@ class PersonaGenerator:
         Returns:
             Dict with: background, tone, objection_patterns (list[str]), system_prompt
         """
-        context = self._build_context(lead_data, personality_type_16, big5_traits, scouting_report)
+        context = self._build_context(
+            lead_data, personality_type_16, big5_traits, scouting_report
+        )
 
         if self.provider == "openai":
-            result = await self._generate_with_openai(context, lead_data, personality_type_16)
+            result = await self._generate_with_openai(
+                context, lead_data, personality_type_16
+            )
         else:
-            result = await self._generate_with_gemini(context, lead_data, personality_type_16)
+            result = await self._generate_with_gemini(
+                context, lead_data, personality_type_16
+            )
 
         # CRITICAL: Normalize objections immediately after LLM call
         logger.info("Normalizing objections from LLM response")
@@ -98,7 +104,9 @@ class PersonaGenerator:
                 context_parts.append(f"Summary: {scouting_report['executive_summary']}")
             personality = scouting_report.get("personality_profile", {})
             if personality.get("communication_style"):
-                context_parts.append(f"Communication: {personality['communication_style']}")
+                context_parts.append(
+                    f"Communication: {personality['communication_style']}"
+                )
             if personality.get("values"):
                 context_parts.append(f"Values: {', '.join(personality['values'][:5])}")
 
@@ -175,8 +183,12 @@ Make the system_prompt detailed (300-500 words) with personality traits, communi
                 result = json.loads(content)
 
                 logger.info(f"Parsed result keys: {result.keys()}")
-                logger.info(f"objection_patterns type: {type(result.get('objection_patterns'))}")
-                logger.info(f"objection_patterns value: {result.get('objection_patterns')}")
+                logger.info(
+                    f"objection_patterns type: {type(result.get('objection_patterns'))}"
+                )
+                logger.info(
+                    f"objection_patterns value: {result.get('objection_patterns')}"
+                )
 
                 return result
 
@@ -235,8 +247,12 @@ Example format:
                 result = json.loads(content)
 
                 logger.info(f"Parsed result keys: {result.keys()}")
-                logger.info(f"objection_patterns type: {type(result.get('objection_patterns'))}")
-                logger.info(f"objection_patterns value: {result.get('objection_patterns')}")
+                logger.info(
+                    f"objection_patterns type: {type(result.get('objection_patterns'))}"
+                )
+                logger.info(
+                    f"objection_patterns value: {result.get('objection_patterns')}"
+                )
 
                 return result
 
@@ -278,7 +294,7 @@ Example format:
 
             # Contains dicts - extract text
             if any(isinstance(o, dict) for o in objections):
-                logger.warning(f"⚠️ Objections contain dicts, extracting...")
+                logger.warning("⚠️ Objections contain dicts, extracting...")
                 extracted = []
                 for item in objections:
                     if isinstance(item, dict):
@@ -311,7 +327,7 @@ Example format:
                     return default
 
             # Mixed types - convert all to strings
-            logger.warning(f"⚠️ Mixed types in objections, converting...")
+            logger.warning("⚠️ Mixed types in objections, converting...")
             converted = []
             for item in objections:
                 if isinstance(item, str) and item.strip():
@@ -325,7 +341,7 @@ Example format:
 
         # Handle string
         if isinstance(objections, str):
-            logger.warning(f"⚠️ Objections is a string, splitting...")
+            logger.warning("⚠️ Objections is a string, splitting...")
             import re
 
             parts = re.split(r"[,;\n|]", objections)

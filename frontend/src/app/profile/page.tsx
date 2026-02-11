@@ -101,6 +101,13 @@ export default function ProfilePage() {
     .slice(0, 2)
     .toUpperCase() || 'SN';
 
+  const avatarSrc = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
+  const gender = (user?.user_metadata?.gender as string)?.toLowerCase();
+  const defaultAvatarUrl =
+    !avatarSrc && user?.id
+      ? `https://api.dicebear.com/7.x/avataaars-neutral/svg?seed=${encodeURIComponent(String(user.id) + (gender === 'female' ? '-f' : '-m'))}`
+      : '';
+
   // Calculate rank from leaderboard - use entry rank if available, otherwise calculate from position
   const userRankEntry = leaderboard.find(entry => entry.user_id === user?.id);
   const userRank = userRankEntry?.rank || (leaderboard.length > 0 && userRankEntry 
@@ -162,7 +169,7 @@ export default function ProfilePage() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-6">
                   <Avatar className="h-24 w-24 border-4 border-primary">
-                    <AvatarImage src="" />
+                    <AvatarImage src={avatarSrc || defaultAvatarUrl} alt="" />
                     <AvatarFallback className="bg-gradient-primary text-white text-2xl font-bold">
                       {userInitials}
                     </AvatarFallback>

@@ -2,10 +2,9 @@
 Personas Data Layer (Database Operations using SQLAlchemy)
 """
 
-from typing import Dict, List, Optional
+from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy.orm import Session
 
 from app.database import get_db_session
 from app.models import Persona
@@ -58,7 +57,7 @@ class PersonaData:
                 query = db.query(Persona)
 
                 if active_only:
-                    query = query.filter(Persona.is_active == True)
+                    query = query.filter(Persona.is_active)
 
                 personas = query.order_by(Persona.created_at.desc()).all()
                 return [self._model_to_response(p) for p in personas]
@@ -79,13 +78,35 @@ class PersonaData:
             print(f"Error fetching persona {persona_id}: {e}")
             return None
 
+    async def get_persona_by_source_lead_id(
+        self, lead_id: UUID
+    ) -> Optional[PersonaResponse]:
+        """Fetch an existing persona generated from this lead (for cache / fast path)."""
+        try:
+            with get_db_session() as db:
+                persona = (
+                    db.query(Persona)
+                    .filter(
+                        Persona.source_lead_id == lead_id,
+                        Persona.is_active,
+                    )
+                    .order_by(Persona.updated_at.desc())
+                    .first()
+                )
+                if persona:
+                    return self._model_to_response(persona)
+                return None
+        except Exception as e:
+            print(f"Error fetching persona by source_lead_id: {e}")
+            return None
+
     async def get_personas_by_disc_type(self, disc_type: str) -> List[PersonaResponse]:
         """Fetch personas by DISC type"""
         try:
             with get_db_session() as db:
                 personas = (
                     db.query(Persona)
-                    .filter(Persona.disc_type == disc_type, Persona.is_active == True)
+                    .filter(Persona.disc_type == disc_type, Persona.is_active)
                     .all()
                 )
 
@@ -102,7 +123,7 @@ class PersonaData:
                     db.query(Persona)
                     .filter(
                         Persona.industry.ilike(f"%{industry}%"),
-                        Persona.is_active == True,
+                        Persona.is_active,
                     )
                     .all()
                 )
@@ -125,7 +146,8 @@ class PersonaData:
                     big5_traits=getattr(persona, "big5_traits", None),
                     source_lead_id=(
                         UUID(getattr(persona, "source_lead_id", None))
-                        if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id")
+                        if hasattr(persona, "source_lead_id")
+                        and getattr(persona, "source_lead_id")
                         else None
                     ),
                     gender=persona.gender,

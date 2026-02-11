@@ -7,6 +7,7 @@ import { Flame, Trophy, Target, Zap, Award, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { warmVoice } from '@/features/training/api';
 
 interface Session {
   id: string | number;
@@ -48,6 +49,14 @@ export default function Home() {
   const { user, getToken } = useAuthStore();
 
   const { summary } = useGamificationStore();
+
+  // Pre-open voice connection in background so first call has no delay
+  useEffect(() => {
+    if (!user) return;
+    getToken().then((token) => {
+      if (token) warmVoice({ token }).catch(() => {});
+    });
+  }, [user, getToken]);
 
   const [recentSessions, setRecentSessions] = useState<Session[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);

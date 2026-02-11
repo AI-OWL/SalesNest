@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     PERPLEXITY_API_KEY: str = ""
     GEMINI_API_KEY: str = ""  # For research orchestrator
 
+    # Hybrid Voice (PersonaPlex + Deepgram)
+    PERSONAPLEX_URL: str = "ws://localhost:8998"  # PersonaPlex server (self-hosted or proxy)
+    PERSONAPLEX_API_KEY: str = ""  # Optional; for PersonaPlex cloud
+    DEEPGRAM_API_KEY: str = ""
+    HYBRID_VOICE_ENABLED: bool = False  # Set True to use PersonaPlex+Deepgram instead of OpenAI Realtime
+
     # Search Providers
     SERPER_API_KEY: str = ""  # Primary search provider (serper.dev)
     ZENSERP_API_KEY: str = ""  # Fallback search provider

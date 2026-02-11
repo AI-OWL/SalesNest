@@ -2,9 +2,12 @@
 Personas API Routes
 """
 
+import logging
 from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+
+logger = logging.getLogger(__name__)
 
 from app.features.auth.routes import get_current_user
 
@@ -157,8 +160,12 @@ async def generate_persona_from_lead(
         return persona
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate persona: {str(e)}")
+        logger.exception("Persona generation failed for lead %s", lead_id)
+        detail = str(e) if str(e) else "Persona generation failed (check logs for details)."
+        raise HTTPException(status_code=500, detail=f"Failed to generate persona: {detail}")
 
 
 @router.delete("/{persona_id}")

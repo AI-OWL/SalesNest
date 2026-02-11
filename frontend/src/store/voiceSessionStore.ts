@@ -197,10 +197,16 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               break;
 
             case 'barge_in':
-              // User started speaking while AI was speaking. Stop playback immediately.
               setSuppressWindow(600);
               set({ isAISpeaking: false, isAIThinking: true });
               window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
+              break;
+
+            case 'clear_buffer':
+              // HybridVoiceProvider: clear playback queue immediately (barge-in / interrupt).
+              setSuppressWindow(600);
+              set({ isAISpeaking: false, isAIThinking: true });
+              window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'clear_buffer' } }));
               break;
 
             case 'session_ended':

@@ -46,6 +46,20 @@ async def create_training_session(
     return await engine.create_session(session)
 
 
+@router.post("/warm-voice")
+async def warm_voice(
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """
+    Pre-open a PersonaPlex connection in the background so the next voice session starts with no delay.
+    Call after login or when the user lands on the training UI.
+    """
+    engine = TrainingEngine(token=token)
+    await engine.warm_voice_background()
+    return {"status": "ok"}
+
+
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)
 async def get_training_session(
     session_id: str,
@@ -118,8 +132,11 @@ async def voice_training_websocket(
                     return
             except Exception as e:
                 print(f"[WS] Error receiving auth message: {e}")
-                await websocket.send_json({"type": "error", "message": "Authentication failed"})
-                await websocket.close(code=1008)
+                try:
+                    await websocket.send_json({"type": "error", "message": "Authentication failed"})
+                    await websocket.close(code=1008)
+                except Exception:
+                    pass
                 return
 
         # Validate token
@@ -195,16 +212,26 @@ async def voice_training_websocket(
                             }
                         )
                     elif response_type == "barge_in":
-                        # User started talking while AI was speaking; client should stop playback immediately.
                         await websocket.send_json(
                             {
                                 "type": "barge_in",
                                 "metadata": response.get("metadata", {}),
                             }
                         )
+                    elif response_type == "clear_buffer":
+                        # HybridVoiceProvider: clear playback queue immediately (barge-in / interrupt).
+                        await websocket.send_json(
+                            {
+                                "type": "clear_buffer",
+                                "metadata": response.get("metadata", {}),
+                            }
+                        )
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
                         await websocket.send_json({"type": "error", "message": response["data"]})
+                    elif response_type == "response_complete":
+                        # OpenAI Realtime: end of one response; no payload to send (optional ack)
+                        pass
                     else:
                         print(f"[WS] Unknown response type: {response_type}")
             except Exception as e:

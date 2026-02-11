@@ -1,7 +1,9 @@
 /**
  * Audio Playback Hook
  *
- * Plays PCM16 audio from AI with queuing for smooth playback
+ * Plays PCM16 audio from AI with queuing and gapless scheduling for smooth,
+ * human-like playback. Uses a single AudioContext and GainNode to avoid
+ * gaps, clicks, and "satellite" artifacts over long calls.
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
@@ -35,155 +37,168 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   });
 
   const audioContextRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
   const audioQueueRef = useRef<AudioBuffer[]>([]);
   const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const isPlayingRef = useRef(false);
+  const nextStartTimeRef = useRef(0);
 
-  // Initialize AudioContext
+  // Single AudioContext for all playback (avoids context leak and drift over long calls)
   useEffect(() => {
-    audioContextRef.current = new AudioContext({ sampleRate });
+    const ctx = new AudioContext({ sampleRate });
+    audioContextRef.current = ctx;
+    const gain = ctx.createGain();
+    gain.gain.value = 1;
+    gain.connect(ctx.destination);
+    gainNodeRef.current = gain;
+
+    const resume = () => {
+      if (ctx.state === 'suspended') ctx.resume();
+    };
+    window.addEventListener('click', resume, { once: true });
+    window.addEventListener('keydown', resume, { once: true });
+    window.addEventListener('touchstart', resume, { once: true });
 
     return () => {
-      audioContextRef.current?.close();
+      window.removeEventListener('click', resume);
+      window.removeEventListener('keydown', resume);
+      window.removeEventListener('touchstart', resume);
+      gainNodeRef.current = null;
+      ctx.close();
+      audioContextRef.current = null;
     };
   }, [sampleRate]);
 
   /**
-   * Add audio chunk to playback queue
-   */
-  const queueAudio = useCallback(async (base64Audio: string) => {
-    try {
-      if (!audioContextRef.current) {
-        throw new Error('AudioContext not initialized');
-      }
-
-      // Convert base64 PCM16 to AudioBuffer
-      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
-
-      // Add to queue
-      audioQueueRef.current.push(audioBuffer);
-
-      setState((prev) => ({ ...prev, queueLength: audioQueueRef.current.length }));
-
-      // Start playback if not already playing
-      if (!isPlayingRef.current) {
-        playNextInQueue();
-      }
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to queue audio');
-      console.error('Audio queue error:', error);
-      setState((prev) => ({ ...prev, error: error.message }));
-      onError?.(error);
-    }
-  }, [sampleRate, onError]);
-
-  /**
-   * Play next audio chunk in queue
+   * Play next chunk with gapless scheduling so there are no gaps or clicks between chunks.
    */
   const playNextInQueue = useCallback(() => {
-    const audioContext = audioContextRef.current;
+    const ctx = audioContextRef.current;
+    const gainNode = gainNodeRef.current;
 
-    if (!audioContext || audioQueueRef.current.length === 0) {
-      // Queue empty, stop playback
+    if (!ctx || !gainNode || audioQueueRef.current.length === 0) {
       isPlayingRef.current = false;
+      nextStartTimeRef.current = 0;
       setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
       onPlaybackEnd?.();
       return;
     }
 
-    // Get next chunk from queue
+    const wasIdle = !currentSourceRef.current;
     const audioBuffer = audioQueueRef.current.shift()!;
-
-    // Create source
-    const source = audioContext.createBufferSource();
+    const source = ctx.createBufferSource();
     source.buffer = audioBuffer;
-    source.connect(audioContext.destination);
+    source.connect(gainNode);
+
+    const now = ctx.currentTime;
+    if (nextStartTimeRef.current < now) {
+      nextStartTimeRef.current = now;
+    }
+    const startTime = nextStartTimeRef.current;
+    const duration = audioBuffer.duration;
+    nextStartTimeRef.current = startTime + duration;
 
     currentSourceRef.current = source;
     isPlayingRef.current = true;
-
     setState((prev) => ({
       ...prev,
       isPlaying: true,
       queueLength: audioQueueRef.current.length,
     }));
 
-    // Play next chunk when this one ends
+    if (wasIdle) onPlaybackStart?.();
+
     source.onended = () => {
+      currentSourceRef.current = null;
       playNextInQueue();
     };
 
-    // Start playback
-    source.start(0);
-
-    // Notify listeners
-    if (audioQueueRef.current.length === 0) {
-      onPlaybackStart?.();
-    }
+    source.start(startTime);
+    source.stop(startTime + duration);
   }, [onPlaybackStart, onPlaybackEnd]);
+
+  /**
+   * Add audio chunk to playback queue. Uses playback context for buffer creation.
+   */
+  const queueAudio = useCallback(
+    async (base64Audio: string) => {
+      try {
+        const ctx = audioContextRef.current;
+        if (!ctx) {
+          throw new Error('AudioContext not initialized');
+        }
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+
+        const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate, ctx);
+        audioQueueRef.current.push(audioBuffer);
+        setState((prev) => ({ ...prev, queueLength: audioQueueRef.current.length }));
+
+        if (!isPlayingRef.current) {
+          playNextInQueue();
+        }
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error('Failed to queue audio');
+        setState((prev) => ({ ...prev, error: error.message }));
+        onError?.(error);
+      }
+    },
+    [sampleRate, onError, playNextInQueue]
+  );
 
   /**
    * Clear playback queue and stop current playback
    */
   const clearQueue = useCallback(() => {
-    // Stop current playback
     if (currentSourceRef.current) {
       try {
         currentSourceRef.current.stop();
-      } catch (e) {
-        // Ignore errors from stopping
+      } catch {
+        // ignore
       }
       currentSourceRef.current = null;
     }
-
-    // Clear queue
     audioQueueRef.current = [];
     isPlayingRef.current = false;
-
-    setState({
-      isPlaying: false,
-      queueLength: 0,
-      error: null,
-    });
-
+    nextStartTimeRef.current = 0;
+    setState({ isPlaying: false, queueLength: 0, error: null });
     onPlaybackEnd?.();
   }, [onPlaybackEnd]);
 
   /**
    * Play audio immediately (bypass queue)
    */
-  const playImmediate = useCallback(async (base64Audio: string) => {
-    try {
-      if (!audioContextRef.current) {
-        throw new Error('AudioContext not initialized');
+  const playImmediate = useCallback(
+    async (base64Audio: string) => {
+      try {
+        const ctx = audioContextRef.current;
+        if (!ctx) throw new Error('AudioContext not initialized');
+        if (ctx.state === 'suspended') await ctx.resume();
+
+        const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate, ctx);
+        const gainNode = gainNodeRef.current;
+        if (!gainNode) throw new Error('AudioContext not initialized');
+        const source = ctx.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(gainNode);
+        currentSourceRef.current = source;
+        setState((prev) => ({ ...prev, isPlaying: true }));
+        onPlaybackStart?.();
+        source.onended = () => {
+          currentSourceRef.current = null;
+          setState((prev) => ({ ...prev, isPlaying: false }));
+          onPlaybackEnd?.();
+        };
+        source.start(0);
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error('Failed to play audio');
+        setState((prev) => ({ ...prev, error: error.message }));
+        onError?.(error);
       }
-
-      // Convert base64 PCM16 to AudioBuffer
-      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
-
-      // Create and play source immediately
-      const source = audioContextRef.current.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(audioContextRef.current.destination);
-
-      currentSourceRef.current = source;
-
-      setState((prev) => ({ ...prev, isPlaying: true }));
-      onPlaybackStart?.();
-
-      source.onended = () => {
-        setState((prev) => ({ ...prev, isPlaying: false }));
-        onPlaybackEnd?.();
-      };
-
-      source.start(0);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to play audio');
-      console.error('Audio playback error:', error);
-      setState((prev) => ({ ...prev, error: error.message }));
-      onError?.(error);
-    }
-  }, [sampleRate, onPlaybackStart, onPlaybackEnd, onError]);
+    },
+    [sampleRate, onPlaybackStart, onPlaybackEnd, onError]
+  );
 
   return {
     // State

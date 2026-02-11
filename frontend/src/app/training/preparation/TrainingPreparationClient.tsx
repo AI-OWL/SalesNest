@@ -7,7 +7,7 @@ import { CallLoadingModal } from "@/features/leads/components/CallLoadingModal";
 // Import API functions
 import { getLead, getScoutingReport } from "@/features/leads/api/index";
 import { generatePersonaFromLead } from "@/features/personas/api";
-import { createTrainingSession } from "@/features/training/api";
+import { createTrainingSession, warmVoice } from "@/features/training/api";
 
 // Import types
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
@@ -108,6 +108,9 @@ export default function TrainingPreparationPage() {
       }
 
       setAuthToken(token);
+
+      // Pre-open voice connection so Start Call has no delay
+      warmVoice({ token }).catch(() => {});
 
       // A. Load Visual Scenario Data
       loadScenarioData(token);

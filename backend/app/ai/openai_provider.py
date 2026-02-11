@@ -138,7 +138,7 @@ class OpenAIRealtimeProvider(AIProvider):
                         "create_response": True,  # Automatically create response when speech stops
                     },
                     "temperature": kwargs.get("temperature", 0.8),
-                    "max_response_output_tokens": kwargs.get("max_tokens", 4096),
+                    "max_response_output_tokens": kwargs.get("max_tokens", 1024),
                 },
             }
 

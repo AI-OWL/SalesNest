@@ -5,6 +5,23 @@ import { TrainingSession, CreateTrainingSessionInput, DetailedSessionScore, Prac
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
+/**
+ * Pre-open PersonaPlex connection in the background so the next voice session starts with no delay.
+ * Call after login or when user lands on app (e.g. home).
+ */
+export async function warmVoice(options: ApiOptions): Promise<void> {
+  const { token } = options
+  const response = await fetch(`${API_URL}/api/training/warm-voice`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    return // non-blocking; ignore errors
+  }
+}
+
 interface ApiOptions {
   token: string
 }

@@ -14,10 +14,12 @@ from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
 
+from app.config import settings
+
 from .base import AIProvider
 from .emotion_keyword import get_emotion_instructions
 from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
-from .openai_provider import OpenAIRealtimeProvider
+from .hybrid_voice.personaplex_connector import PersonaPlexConnector
 from .prompt_generator import PersonaPromptGenerator
 
 
@@ -62,6 +64,7 @@ class SessionOrchestrator:
         user_id: UUID,
         persona: PersonaResponse,
         openai_api_key: str,
+        warm_voice_connector: Optional[PersonaPlexConnector] = None,
     ):
         """
         Initialize session orchestrator.
@@ -71,14 +74,24 @@ class SessionOrchestrator:
             user_id: UUID of the user
             persona: Persona to roleplay
             openai_api_key: OpenAI API key for Realtime API
+            warm_voice_connector: Optional pre-connected PersonaPlex connector (no delay on start)
         """
         self.session_id = session_id
         self.user_id = user_id
         self.persona = persona
         self.openai_api_key = openai_api_key
 
-        # AI Provider
-        self.ai_provider: AIProvider = OpenAIRealtimeProvider(openai_api_key)
+        # Voice bot uses only PersonaPlex (no OpenAI Realtime)
+        from .hybrid_voice import HybridVoiceProvider
+
+        self.ai_provider: AIProvider = HybridVoiceProvider(
+            openai_api_key=openai_api_key,
+            connector=warm_voice_connector,
+        )
+        print(
+            f"[SessionOrchestrator] Using PersonaPlex voice (PERSONAPLEX_URL={getattr(settings, 'PERSONAPLEX_URL', '')})"
+            + (" [pre-warmed]" if warm_voice_connector else "")
+        )
 
         # Session state
         self.is_active = False
@@ -139,9 +152,14 @@ class SessionOrchestrator:
         initial_emotion = get_emotion_instructions("neutral")
         system_prompt = f"{self._base_system_prompt}\n\n{initial_emotion}"
 
-        # Connect to AI provider
+        # Connect to AI provider (HybridVoiceProvider uses disc_type for TOR/silence threshold)
+        connect_kwargs = {"temperature": 0.8}
+        if hasattr(self.persona, "disc_type"):
+            connect_kwargs["disc_type"] = getattr(self.persona, "disc_type", "D")
         await self.ai_provider.connect(
-            system_prompt=system_prompt, voice=voice or "shimmer", temperature=0.8
+            system_prompt=system_prompt,
+            voice=voice or "alloy",
+            **connect_kwargs,
         )
 
         # Update session status in database

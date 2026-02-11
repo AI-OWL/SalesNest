@@ -89,9 +89,9 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         audioBufferRef.current.push(new Float32Array(inputData));
       };
 
-      // Connect nodes
+      // Connect nodes: source → processor only. Do NOT connect processor to
+      // destination — that would route mic to speakers and cause echo/satellite sound.
       source.connect(processor);
-      processor.connect(audioContext.destination);
 
       // Send audio chunks at regular intervals
       intervalRef.current = setInterval(() => {

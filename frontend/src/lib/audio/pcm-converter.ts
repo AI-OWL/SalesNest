@@ -190,24 +190,27 @@ export async function audioBlobToPCM16Base64(
  *
  * @param base64 - Base64 encoded PCM16 audio
  * @param sampleRate - Sample rate (default: 24000)
+ * @param context - Optional AudioContext to create the buffer in (avoids creating new contexts per chunk)
  * @returns AudioBuffer ready for playback
  */
 export async function pcm16Base64ToAudioBuffer(
   base64: string,
-  sampleRate: number = 24000
+  sampleRate: number = 24000,
+  context?: BaseAudioContext
 ): Promise<AudioBuffer> {
-  // Decode base64 to ArrayBuffer
+  if (!base64 || base64.length === 0) {
+    throw new Error('Empty base64 audio data');
+  }
+
   const arrayBuffer = base64ToArrayBuffer(base64);
-
-  // Convert to Int16Array
   const pcm16 = new Int16Array(arrayBuffer);
-
-  // Convert to Float32
   const float32 = pcm16ToFloat32(pcm16);
 
-  // Create AudioBuffer
-  const audioContext = new AudioContext();
-  const audioBuffer = audioContext.createBuffer(1, float32.length, sampleRate);
+  const ctx =
+    context && 'createBuffer' in context
+      ? context
+      : new (typeof window !== 'undefined' ? window.AudioContext : (globalThis as any).AudioContext)();
+  const audioBuffer = ctx.createBuffer(1, float32.length, sampleRate);
   audioBuffer.copyToChannel(new Float32Array(float32), 0);
 
   return audioBuffer;

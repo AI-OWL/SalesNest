@@ -2,14 +2,67 @@
 Training Session Business Logic - ENHANCED VERSION
 """
 
+import asyncio
+import time
 from typing import Dict, List, Optional
 from uuid import UUID
 
+from app.ai.hybrid_voice.personaplex_connector import PersonaPlexConnector
 from app.ai.session_orchestrator import SessionOrchestrator
+from app.config import settings
 from app.features.personas.engine import PersonaEngine
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+
+# Pre-warmed PersonaPlex connection so first voice session has no delay (created when user calls warm-voice).
+_warm_voice_connector: Optional[PersonaPlexConnector] = None
+_warm_voice_lock = asyncio.Lock()
+_warm_voice_created_at: Optional[float] = None
+WARM_VOICE_MAX_AGE_SEC = 300  # 5 min
+
+
+async def _ensure_warm_voice_connector() -> None:
+    """Create and store a connected PersonaPlex connector if missing or expired (call with lock held)."""
+    global _warm_voice_connector, _warm_voice_created_at
+    now = time.monotonic()
+    if _warm_voice_connector is not None and _warm_voice_created_at is not None:
+        if now - _warm_voice_created_at < WARM_VOICE_MAX_AGE_SEC and _warm_voice_connector.is_connected:
+            return
+        try:
+            await _warm_voice_connector.disconnect()
+        except Exception:
+            pass
+        _warm_voice_connector = None
+    conn = PersonaPlexConnector(url=settings.PERSONAPLEX_URL, voice_prompt="NATF2.pt")
+    await conn.connect(
+        text_prompt=conn.FAST_START_PROMPT,
+        voice_prompt="NATF2.pt",
+        seed=42424242,
+        fast_start=True,
+    )
+    _warm_voice_connector = conn
+    _warm_voice_created_at = now
+
+
+async def take_warm_voice_connector() -> Optional[PersonaPlexConnector]:
+    """Take the pre-warmed connector if valid; caller owns it. Returns None if none or expired."""
+    global _warm_voice_connector, _warm_voice_created_at
+    async with _warm_voice_lock:
+        if _warm_voice_connector is None or _warm_voice_created_at is None:
+            return None
+        if not _warm_voice_connector.is_connected:
+            _warm_voice_connector = None
+            _warm_voice_created_at = None
+            return None
+        if time.monotonic() - _warm_voice_created_at > WARM_VOICE_MAX_AGE_SEC:
+            _warm_voice_connector = None
+            _warm_voice_created_at = None
+            return None
+        conn = _warm_voice_connector
+        _warm_voice_connector = None
+        _warm_voice_created_at = None
+        return conn
 
 
 class TrainingEngine:
@@ -25,6 +78,16 @@ class TrainingEngine:
         self.data = TrainingData(token=token)
         self.token = token  # ← ADDED: Store token for persona generation
         self.active_sessions: Dict[str, SessionOrchestrator] = {}
+
+    async def warm_voice_background(self) -> None:
+        """
+        Create a PersonaPlex connection in the background so the next voice session starts with no delay.
+        Safe to call after login or when user lands on training UI; returns immediately.
+        """
+        async def _do_warm():
+            async with _warm_voice_lock:
+                await _ensure_warm_voice_connector()
+        asyncio.create_task(_do_warm())
 
     async def list_sessions(self, user_id: Optional[str] = None) -> List[TrainingSessionResponse]:
         """Retrieve training sessions with optional user filter"""
@@ -206,13 +269,15 @@ class TrainingEngine:
             persona = self._build_generic_persona()
 
         # ═══════════════════════════════════════════════════════════
-        # Create orchestrator with available persona
+        # Create orchestrator with available persona (use pre-warmed connector if ready)
         # ═══════════════════════════════════════════════════════════
+        warm_conn = await take_warm_voice_connector()
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),
             persona=persona,
             openai_api_key=openai_api_key,
+            warm_voice_connector=warm_conn,
         )
 
         # Start session

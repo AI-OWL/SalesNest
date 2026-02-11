@@ -33,9 +33,7 @@ class HatchCallAttempt(Base):
     score = Column(Float, nullable=True)
     passed = Column(Boolean, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -44,7 +42,5 @@ class HatchCallAttempt(Base):
     )
 
     # Relationships
-    module_progress = relationship(
-        "HatchModuleProgress", back_populates="call_attempts"
-    )
+    module_progress = relationship("HatchModuleProgress", back_populates="call_attempts")
     training_session = relationship("TrainingSession", backref="hatch_call_attempts")

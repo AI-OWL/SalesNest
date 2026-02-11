@@ -69,9 +69,7 @@ class FollowUpBossProvider(CRMProvider):
         Raises:
             CRMProviderError
         """
-        raise CRMProviderError(
-            self.name, "Follow Up Boss uses API key authentication, not OAuth"
-        )
+        raise CRMProviderError(self.name, "Follow Up Boss uses API key authentication, not OAuth")
 
     async def refresh_tokens(self, credentials: CRMCredentials) -> CRMCredentials:
         """
@@ -131,9 +129,7 @@ class FollowUpBossProvider(CRMProvider):
                     params={"limit": 1},
                     headers=headers,
                 )
-                logger.info(
-                    f"Follow Up Boss validation response: {response.status_code}"
-                )
+                logger.info(f"Follow Up Boss validation response: {response.status_code}")
                 if response.status_code != 200:
                     logger.error(f"Follow Up Boss validation failed: {response.text}")
                 return response.status_code == 200

@@ -50,7 +50,9 @@ class OpenAIRealtimeProvider(AIProvider):
 
     REALTIME_API_URL = "wss://api.openai.com/v1/realtime"
     DEFAULT_MODEL = "gpt-4o-mini-realtime-preview-2024-12-17"
-    DEFAULT_VOICE = "shimmer"  # Options: alloy, echo, shimmer (shimmer tends to sound more conversational)
+    DEFAULT_VOICE = (
+        "shimmer"  # Options: alloy, echo, shimmer (shimmer tends to sound more conversational)
+    )
 
     def __init__(self, api_key: str):
         """
@@ -263,25 +265,19 @@ class OpenAIRealtimeProvider(AIProvider):
 
         async def _fallback_create_response() -> None:
             try:
-                await asyncio.sleep(
-                    2.0
-                )  # Give server_vad time first; avoid dual answers
+                await asyncio.sleep(2.0)  # Give server_vad time first; avoid dual answers
                 if not self.is_connected or not self.websocket:
                     return
                 if self._is_speaking:
                     return  # Server already started a response
-                print(
-                    "[OpenAI] Fallback: triggering response.create after user transcript"
-                )
+                print("[OpenAI] Fallback: triggering response.create after user transcript")
                 await self.websocket.send(json.dumps({"type": "response.create"}))
             except asyncio.CancelledError:
                 pass
             finally:
                 self._response_create_fallback_task = None
 
-        self._response_create_fallback_task = asyncio.create_task(
-            _fallback_create_response()
-        )
+        self._response_create_fallback_task = asyncio.create_task(_fallback_create_response())
 
     async def update_instructions(self, instructions: str) -> None:
         """
@@ -417,9 +413,7 @@ class OpenAIRealtimeProvider(AIProvider):
         is_real_interruption = should_interrupt_ai(transcript)
 
         if is_real_interruption:
-            print(
-                f"[OpenAI] Interruption detected: '{transcript[:50]}...' - canceling AI response"
-            )
+            print(f"[OpenAI] Interruption detected: '{transcript[:50]}...' - canceling AI response")
             self._barge_in_sent_for_response = True
             self._pending_speech_started = False
             if self._pending_interruption_task:
@@ -466,18 +460,14 @@ class OpenAIRealtimeProvider(AIProvider):
 
             # If we still have pending speech and no transcript arrived, assume interruption
             if self._pending_speech_started and not self._barge_in_sent_for_response:
-                print(
-                    "[OpenAI] No transcript received within timeout - assuming real interruption"
-                )
+                print("[OpenAI] No transcript received within timeout - assuming real interruption")
                 self._barge_in_sent_for_response = True
                 self._pending_speech_started = False
 
                 # Cancel AI response (better safe than sorry - if we can't analyze, interrupt)
                 try:
                     if self.websocket:
-                        await self.websocket.send(
-                            json.dumps({"type": "response.cancel"})
-                        )
+                        await self.websocket.send(json.dumps({"type": "response.cancel"}))
                 except Exception as e:
                     print(f"[OpenAI] Error canceling response: {e}")
 
@@ -658,10 +648,7 @@ class OpenAIRealtimeProvider(AIProvider):
                 # Wait a bit more in case transcript arrives late
                 await asyncio.sleep(0.2)
                 # If still no transcript and no interruption sent, clear pending
-                if (
-                    self._pending_speech_started
-                    and not self._barge_in_sent_for_response
-                ):
+                if self._pending_speech_started and not self._barge_in_sent_for_response:
                     print(
                         "[OpenAI] Speech stopped without transcript - clearing pending interruption"
                     )
@@ -680,11 +667,7 @@ class OpenAIRealtimeProvider(AIProvider):
             if item.get("role") == "user":
                 item_id = item.get("id")
                 transcript = _extract_user_transcript_from_item(item)
-                if (
-                    transcript
-                    and item_id
-                    and item_id not in self._user_transcript_item_ids
-                ):
+                if transcript and item_id and item_id not in self._user_transcript_item_ids:
                     self._user_transcript_item_ids.add(item_id)
                     print(
                         f"[OpenAI] User transcript from conversation.item.done (fallback): {transcript[:80]!r}..."
@@ -706,9 +689,7 @@ class OpenAIRealtimeProvider(AIProvider):
                     )
                     self._schedule_response_create_fallback(transcript or "")
         elif event_type == "conversation.item.created":
-            print(
-                f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}"
-            )
+            print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
 
         # Response events
         elif event_type == "response.created":
@@ -735,9 +716,7 @@ class OpenAIRealtimeProvider(AIProvider):
         elif event_type == "session.updated":
             sess = event.get("session", {})
             input_trans = sess.get("input_audio_transcription")
-            print(
-                f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}"
-            )
+            print(f"[OpenAI] Session updated; input_audio_transcription={input_trans!r}")
 
         # Errors
         elif event_type == "error":

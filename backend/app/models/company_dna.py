@@ -44,9 +44,7 @@ class CompanyDna(Base):
     ai_generated_objections = Column(JSONB, nullable=True, default=list)
     ai_insights = Column(JSONB, nullable=True, default=dict)
 
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

@@ -54,9 +54,7 @@ class PlacementCallScorer:
             f"- {module_map.get(mid, mid)} (ID: {mid})" for mid in module_ids
         )
 
-        objectives_text = "\n".join(
-            f"{i + 1}. {obj}" for i, obj in enumerate(objectives)
-        )
+        objectives_text = "\n".join(f"{i + 1}. {obj}" for i, obj in enumerate(objectives))
 
         system_prompt = """You are an expert sales performance evaluator.
 Score the following sales call transcript against the given objectives.
@@ -127,9 +125,7 @@ SCORING RULES:
 
                 overall_score = float(result.get("overall_score", 0.0))
                 objectives_met = result.get("objectives_met", {})
-                module_scores = {
-                    k: float(v) for k, v in result.get("module_scores", {}).items()
-                }
+                module_scores = {k: float(v) for k, v in result.get("module_scores", {}).items()}
 
                 return overall_score, objectives_met, module_scores
 

@@ -137,9 +137,7 @@ class TrainingData:
             traceback.print_exc()
             return None
 
-    async def get_session_by_id(
-        self, session_id: str
-    ) -> Optional[TrainingSessionResponse]:
+    async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
             with get_db_session() as db:
@@ -170,11 +168,7 @@ class TrainingData:
         """Update training session status"""
         try:
             with get_db_session() as db:
-                session = (
-                    db.query(TrainingSession)
-                    .filter(TrainingSession.id == session_id)
-                    .first()
-                )
+                session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
 
                 if not session:
                     return False
@@ -229,9 +223,7 @@ class TrainingData:
                                 "role": role,
                                 "content": entry.message,
                                 "timestamp": (
-                                    entry.timestamp.isoformat()
-                                    if entry.timestamp
-                                    else None
+                                    entry.timestamp.isoformat() if entry.timestamp else None
                                 ),
                             }
                         )

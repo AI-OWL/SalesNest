@@ -24,9 +24,7 @@ class HatchCourse(Base):
     )
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
-    status = Column(
-        String(20), nullable=False, default="draft"
-    )  # draft, published, archived
+    status = Column(String(20), nullable=False, default="draft")  # draft, published, archived
     version = Column(String(20), nullable=False, default="1")
     is_active = Column(Boolean, nullable=False, default=True)
     created_by = Column(
@@ -35,9 +33,7 @@ class HatchCourse(Base):
         nullable=True,
     )
     published_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,

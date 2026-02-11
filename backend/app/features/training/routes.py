@@ -8,14 +8,7 @@ import json
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    Query,
-    WebSocket,
-    WebSocketDisconnect,
-)
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
@@ -126,9 +119,7 @@ async def voice_training_websocket(
                     return
             except Exception as e:
                 print(f"[WS] Error receiving auth message: {e}")
-                await websocket.send_json(
-                    {"type": "error", "message": "Authentication failed"}
-                )
+                await websocket.send_json({"type": "error", "message": "Authentication failed"})
                 await websocket.close(code=1008)
                 return
 
@@ -165,17 +156,13 @@ async def voice_training_websocket(
 
         if not orchestrator:
             print("[WS] Failed to start voice session")
-            await websocket.send_json(
-                {"type": "error", "message": "Failed to start voice session"}
-            )
+            await websocket.send_json({"type": "error", "message": "Failed to start voice session"})
             await websocket.close(code=1011)
             return
 
         # Send ready signal
         print("[WS] Sending ready signal...")
-        await websocket.send_json(
-            {"type": "ready", "message": "Voice session connected"}
-        )
+        await websocket.send_json({"type": "ready", "message": "Voice session connected"})
         print("[WS] Ready signal sent")
 
         # Track last time user spoke (transcript received) for nudge and 30s idle timeout
@@ -196,12 +183,8 @@ async def voice_training_websocket(
 
                     if response_type == "audio":
                         # Send audio as base64
-                        audio_base64 = base64.b64encode(response["data"]).decode(
-                            "utf-8"
-                        )
-                        print(
-                            f"[WS] Sending audio chunk to client: {len(response['data'])} bytes"
-                        )
+                        audio_base64 = base64.b64encode(response["data"]).decode("utf-8")
+                        print(f"[WS] Sending audio chunk to client: {len(response['data'])} bytes")
                         await websocket.send_json(
                             {
                                 "type": "audio",
@@ -215,9 +198,7 @@ async def voice_training_websocket(
                             last_user_speech_at[0] = datetime.now(timezone.utc)
                             silence_nudge_sent[0] = False
                         # Send transcript text
-                        print(
-                            f"[WS] Sending transcript to client: role={response.get('role')}"
-                        )
+                        print(f"[WS] Sending transcript to client: role={response.get('role')}")
                         await websocket.send_json(
                             {
                                 "type": "transcript",
@@ -249,9 +230,7 @@ async def voice_training_websocket(
                         )
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
-                        await websocket.send_json(
-                            {"type": "error", "message": response["data"]}
-                        )
+                        await websocket.send_json({"type": "error", "message": response["data"]})
                     else:
                         print(f"[WS] Unknown response type: {response_type}")
             except Exception as e:
@@ -276,18 +255,11 @@ async def voice_training_websocket(
                     return
                 if not orchestrator.is_active:
                     return
-                elapsed = (
-                    datetime.now(timezone.utc) - last_user_speech_at[0]
-                ).total_seconds()
+                elapsed = (datetime.now(timezone.utc) - last_user_speech_at[0]).total_seconds()
                 # 5s silence: bot speaks (check-in) so user doesn't have to acknowledge while listening
-                if (
-                    SILENCE_NUDGE_SEC <= elapsed < IDLE_TIMEOUT_SEC
-                    and not silence_nudge_sent[0]
-                ):
+                if SILENCE_NUDGE_SEC <= elapsed < IDLE_TIMEOUT_SEC and not silence_nudge_sent[0]:
                     silence_nudge_sent[0] = True
-                    print(
-                        f"[WS] User silent for {SILENCE_NUDGE_SEC}s — triggering bot check-in"
-                    )
+                    print(f"[WS] User silent for {SILENCE_NUDGE_SEC}s — triggering bot check-in")
                     try:
                         await orchestrator.trigger_silence_nudge()
                     except Exception as e:
@@ -309,9 +281,7 @@ async def voice_training_websocket(
                                 f"[WS] Idle goodbye response timeout after {IDLE_GOODBYE_WAIT_SEC}s"
                             )
                         summary = await orchestrator.end()
-                        await websocket.send_json(
-                            {"type": "session_ended", "data": summary}
-                        )
+                        await websocket.send_json({"type": "session_ended", "data": summary})
                         # Give client time to process session_ended before closing
                         await asyncio.sleep(0.8)
                     except Exception as e:
@@ -359,9 +329,7 @@ async def voice_training_websocket(
                 elif message_type == "end":
                     # End session
                     summary = await orchestrator.end()
-                    await websocket.send_json(
-                        {"type": "session_ended", "data": summary}
-                    )
+                    await websocket.send_json({"type": "session_ended", "data": summary})
                     break
 
                 elif message_type == "ping":
@@ -404,11 +372,7 @@ async def voice_training_websocket(
         except Exception:
             pass
         try:
-            if (
-                "response_task" in locals()
-                and response_task
-                and not response_task.done()
-            ):
+            if "response_task" in locals() and response_task and not response_task.done():
                 response_task.cancel()
                 try:
                     await response_task
@@ -495,9 +459,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "session_id": session_id,
                 "transcript": messages,
                 "duration_seconds": duration_seconds,
-                "created_at": (
-                    session.created_at if hasattr(session, "created_at") else None
-                ),
+                "created_at": (session.created_at if hasattr(session, "created_at") else None),
             }
 
             print(f"Returning transcript with {len(messages)} messages")

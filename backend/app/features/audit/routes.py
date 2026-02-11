@@ -31,9 +31,7 @@ async def get_audit_logs(
             db.query(AuditLog)
             .filter(
                 AuditLog.actor_id.in_(
-                    db.query(Profile.id).filter(
-                        Profile.organization_id == admin.organization_id
-                    )
+                    db.query(Profile.id).filter(Profile.organization_id == admin.organization_id)
                 )
             )
             .order_by(AuditLog.created_at.desc())

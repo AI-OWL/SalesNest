@@ -89,9 +89,7 @@ async def get_lead(lead_id: UUID, user=Depends(get_current_user)):
 
 
 @router.patch("/leads/{lead_id}", response_model=LeadResponse)
-async def update_lead(
-    lead_id: UUID, updates: LeadUpdate, user=Depends(get_current_user)
-):
+async def update_lead(lead_id: UUID, updates: LeadUpdate, user=Depends(get_current_user)):
     """Update a lead"""
     engine = IntelligenceEngine()
 
@@ -228,9 +226,7 @@ async def debug_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
     from app.models import ScoutingReport
 
     with get_db_session() as db:
-        report = (
-            db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
-        )
+        report = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
         if not report:
             return {"error": "No report found"}
 
@@ -245,9 +241,7 @@ async def debug_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
             "conversation_starters": report.conversation_starters,
             "social_profiles": report.social_profiles,
             "data_sources": report.data_sources,
-            "confidence_score": (
-                float(report.confidence_score) if report.confidence_score else 0
-            ),
+            "confidence_score": (float(report.confidence_score) if report.confidence_score else 0),
         }
 
 

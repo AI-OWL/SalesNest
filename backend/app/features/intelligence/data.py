@@ -77,11 +77,7 @@ class IntelligenceData:
                     company_name=lead.company_name,
                     job_title=lead.job_title,
                     linkedin_url=lead.linkedin_url,
-                    source=(
-                        lead.source.value
-                        if hasattr(lead.source, "value")
-                        else lead.source
-                    ),
+                    source=(lead.source.value if hasattr(lead.source, "value") else lead.source),
                     source_id=lead.source_id,
                     enrichment_status="pending",
                 )
@@ -137,12 +133,7 @@ class IntelligenceData:
 
                 # Paginate
                 offset = (page - 1) * per_page
-                leads = (
-                    query.order_by(Lead.created_at.desc())
-                    .offset(offset)
-                    .limit(per_page)
-                    .all()
-                )
+                leads = query.order_by(Lead.created_at.desc()).offset(offset).limit(per_page).all()
 
                 return {
                     "leads": [self._lead_to_response(lead) for lead in leads],
@@ -154,9 +145,7 @@ class IntelligenceData:
             logger.error(f"Error listing leads: {e}")
             return {"leads": [], "total": 0, "page": page, "per_page": per_page}
 
-    async def update_lead(
-        self, lead_id: UUID, updates: LeadUpdate
-    ) -> Optional[LeadResponse]:
+    async def update_lead(self, lead_id: UUID, updates: LeadUpdate) -> Optional[LeadResponse]:
         """Update lead fields"""
         try:
             with get_db_session() as db:
@@ -181,9 +170,7 @@ class IntelligenceData:
             with get_db_session() as db:
                 lead = db.query(Lead).filter(Lead.id == lead_id).first()
                 if lead:
-                    lead.enrichment_status = (
-                        status.value if hasattr(status, "value") else status
-                    )
+                    lead.enrichment_status = status.value if hasattr(status, "value") else status
                     lead.updated_at = datetime.utcnow()
                     return True
                 return False
@@ -254,17 +241,11 @@ class IntelligenceData:
             research_duration_ms=report.research_duration_ms,
         )
 
-    async def get_scouting_report(
-        self, lead_id: UUID
-    ) -> Optional[ScoutingReportResponse]:
+    async def get_scouting_report(self, lead_id: UUID) -> Optional[ScoutingReportResponse]:
         """Get scouting report for a lead"""
         try:
             with get_db_session() as db:
-                report = (
-                    db.query(ScoutingReport)
-                    .filter(ScoutingReport.lead_id == lead_id)
-                    .first()
-                )
+                report = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
                 return self._report_to_response(report) if report else None
         except Exception as e:
             logger.error(f"Error getting report for lead {lead_id}: {e}")
@@ -286,9 +267,7 @@ class IntelligenceData:
             with get_db_session() as db:
                 # Check if report exists
                 existing = (
-                    db.query(ScoutingReport)
-                    .filter(ScoutingReport.lead_id == lead_id)
-                    .first()
+                    db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
                 )
 
                 if existing:
@@ -296,20 +275,12 @@ class IntelligenceData:
                     existing.professional_background = report_data.get(
                         "professional_background", {}
                     )
-                    existing.personality_profile = report_data.get(
-                        "personality_profile", {}
-                    )
-                    existing.conversation_starters = report_data.get(
-                        "conversation_starters", {}
-                    )
+                    existing.personality_profile = report_data.get("personality_profile", {})
+                    existing.conversation_starters = report_data.get("conversation_starters", {})
                     existing.social_profiles = report_data.get("social_profiles", {})
                     existing.executive_summary = report_data.get("executive_summary")
-                    existing.recommended_approach = report_data.get(
-                        "recommended_approach"
-                    )
-                    existing.communication_tips = report_data.get(
-                        "communication_tips", []
-                    )
+                    existing.recommended_approach = report_data.get("recommended_approach")
+                    existing.communication_tips = report_data.get("communication_tips", [])
                     existing.confidence_score = report_data.get("confidence_score", 0)
                     existing.data_sources = report_data.get("data_sources", [])
                     existing.research_duration_ms = duration_ms
@@ -322,13 +293,9 @@ class IntelligenceData:
                     # Create new
                     new_report = ScoutingReport(
                         lead_id=lead_id,
-                        professional_background=report_data.get(
-                            "professional_background", {}
-                        ),
+                        professional_background=report_data.get("professional_background", {}),
                         personality_profile=report_data.get("personality_profile", {}),
-                        conversation_starters=report_data.get(
-                            "conversation_starters", {}
-                        ),
+                        conversation_starters=report_data.get("conversation_starters", {}),
                         social_profiles=report_data.get("social_profiles", {}),
                         executive_summary=report_data.get("executive_summary"),
                         recommended_approach=report_data.get("recommended_approach"),
@@ -350,11 +317,7 @@ class IntelligenceData:
         """Delete scouting report for a lead"""
         try:
             with get_db_session() as db:
-                report = (
-                    db.query(ScoutingReport)
-                    .filter(ScoutingReport.lead_id == lead_id)
-                    .first()
-                )
+                report = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
                 if report:
                     db.delete(report)
                     return True

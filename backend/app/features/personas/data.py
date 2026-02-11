@@ -5,7 +5,6 @@ Personas Data Layer (Database Operations using SQLAlchemy)
 from typing import List, Optional
 from uuid import UUID
 
-
 from app.database import get_db_session
 from app.models import Persona
 
@@ -78,9 +77,7 @@ class PersonaData:
             print(f"Error fetching persona {persona_id}: {e}")
             return None
 
-    async def get_persona_by_source_lead_id(
-        self, lead_id: UUID
-    ) -> Optional[PersonaResponse]:
+    async def get_persona_by_source_lead_id(self, lead_id: UUID) -> Optional[PersonaResponse]:
         """Fetch an existing persona generated from this lead (for cache / fast path)."""
         try:
             with get_db_session() as db:
@@ -146,8 +143,7 @@ class PersonaData:
                     big5_traits=getattr(persona, "big5_traits", None),
                     source_lead_id=(
                         UUID(getattr(persona, "source_lead_id", None))
-                        if hasattr(persona, "source_lead_id")
-                        and getattr(persona, "source_lead_id")
+                        if hasattr(persona, "source_lead_id") and getattr(persona, "source_lead_id")
                         else None
                     ),
                     gender=persona.gender,

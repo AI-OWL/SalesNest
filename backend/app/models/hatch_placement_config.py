@@ -69,9 +69,7 @@ class HatchPlacementConfig(Base):
     # Module UUIDs that can never be skipped via placement
     never_skip_module_ids = Column(JSONB, nullable=False, default=list)
 
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -80,7 +78,5 @@ class HatchPlacementConfig(Base):
     )
 
     # Relationships
-    organization = relationship(
-        "Organization", back_populates="hatch_placement_configs"
-    )
+    organization = relationship("Organization", back_populates="hatch_placement_configs")
     course = relationship("HatchCourse", back_populates="hatch_placement_config")

@@ -70,9 +70,7 @@ async def get_token(
         logger.warning(
             f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}"
         )
-        raise HTTPException(
-            status_code=401, detail="Invalid authorization header format"
-        )
+        raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
 
 async def get_current_user(
@@ -94,9 +92,7 @@ async def get_current_user(
     # Use admin client (service role key) to validate user tokens
     supabase_admin: Client = get_supabase_admin()
     if not supabase_admin:
-        raise HTTPException(
-            status_code=500, detail="Supabase admin client not configured"
-        )
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
 
     try:
         user_response = supabase_admin.auth.get_user(token)
@@ -141,9 +137,7 @@ async def sign_up(request: SignUpRequest):
             logger.info(f"Gamification initialized for new user {user_id}")
         except Exception as e:
             # Don't fail signup if gamification fails, just log it
-            logger.warning(
-                f"Failed to initialize gamification for new user {user_id}: {e}"
-            )
+            logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
 
         return AuthResponse(
             access_token=response.session.access_token if response.session else "",
@@ -183,9 +177,7 @@ async def sign_in(request: SignInRequest):
             logger.info(f"Gamification login registered for user {user_id}")
         except Exception as e:
             # Don't fail auth if gamification fails, just log it
-            logger.warning(
-                f"Failed to register gamification login for user {user_id}: {e}"
-            )
+            logger.warning(f"Failed to register gamification login for user {user_id}: {e}")
 
         return AuthResponse(
             access_token=response.session.access_token,
@@ -220,9 +212,7 @@ async def get_me(user=Depends(get_current_user)):
     supabase: Client = get_supabase()
 
     try:
-        profile = (
-            supabase.table("profiles").select("*").eq("id", user.id).single().execute()
-        )
+        profile = supabase.table("profiles").select("*").eq("id", user.id).single().execute()
         return {
             "id": user.id,
             "email": user.email,
@@ -233,9 +223,7 @@ async def get_me(user=Depends(get_current_user)):
 
 
 @router.post("/convert-anonymous")
-async def convert_anonymous(
-    request: ConvertAnonRequest, user=Depends(get_current_user)
-):
+async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_current_user)):
     """
     Convert an anonymous user to a permanent user.
     Uses the admin API to set email, password, and confirm email in one step
@@ -245,9 +233,7 @@ async def convert_anonymous(
 
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
-        raise HTTPException(
-            status_code=500, detail="Supabase admin client not configured"
-        )
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
 
     try:
         # Use admin API to update user — bypasses email confirmation
@@ -260,9 +246,7 @@ async def convert_anonymous(
                 "user_metadata": {"full_name": request.full_name},
             },
         )
-        logger.info(
-            f"[Auth] Converted anonymous user {user_id} to permanent user {request.email}"
-        )
+        logger.info(f"[Auth] Converted anonymous user {user_id} to permanent user {request.email}")
     except Exception as e:
         logger.error(f"[Auth] Failed to convert anonymous user {user_id}: {e}")
         raise HTTPException(status_code=400, detail=f"Failed to convert user: {str(e)}")
@@ -272,9 +256,7 @@ async def convert_anonymous(
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
             if not existing:
-                profile = Profile(
-                    id=user_id, email=request.email, full_name=request.full_name
-                )
+                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
                 db.add(profile)
                 db.flush()
                 logger.info(f"[Auth] Created profile for converted user {user_id}")
@@ -327,9 +309,7 @@ async def register_user(request: ConvertAnonRequest):
     """
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
-        raise HTTPException(
-            status_code=500, detail="Supabase admin client not configured"
-        )
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
 
     try:
         result = supabase_admin.auth.admin.create_user(
@@ -346,21 +326,15 @@ async def register_user(request: ConvertAnonRequest):
         error_msg = str(e)
         logger.error(f"[Auth] Failed to create user: {error_msg}")
         if "already been registered" in error_msg or "duplicate" in error_msg.lower():
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists"
-            )
-        raise HTTPException(
-            status_code=400, detail=f"Failed to create account: {error_msg}"
-        )
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
 
     # Create profile
     try:
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
             if not existing:
-                profile = Profile(
-                    id=user_id, email=request.email, full_name=request.full_name
-                )
+                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
                 db.add(profile)
                 db.flush()
                 logger.info(f"[Auth] Created profile for user {user_id}")

@@ -159,9 +159,7 @@ VOICE MODULATION — CONSCIENTIOUS (C / Blue):
     }
 
     @classmethod
-    def generate_prompt(
-        cls, persona: PersonaResponse, scenario: Optional[str] = None
-    ) -> str:
+    def generate_prompt(cls, persona: PersonaResponse, scenario: Optional[str] = None) -> str:
         """
         Generate a complete system prompt for a persona.
 
@@ -181,9 +179,7 @@ VOICE MODULATION — CONSCIENTIOUS (C / Blue):
         # Build objections section
         objections_text = ""
         if persona.objection_patterns:
-            objections_list = "\n".join(
-                f"- {obj}" for obj in persona.objection_patterns
-            )
+            objections_list = "\n".join(f"- {obj}" for obj in persona.objection_patterns)
             objections_text = f"""
 YOUR COMMON OBJECTIONS:
 {objections_list}
@@ -224,9 +220,7 @@ BACKGROUND:
             cls.DISC_VOICE_MODULATION["D"],
         )
         # Optional: 16-type voice refinement when available (e.g. ENTJ-A, INFP-T)
-        voice_instructions_16 = get_voice_modulation_instructions(
-            persona.personality_type_16
-        )
+        voice_instructions_16 = get_voice_modulation_instructions(persona.personality_type_16)
 
         # Combine all sections: base + DISC traits + identity + objections + scenario + DISC voice + 16-type voice (if any)
         full_prompt = f"""{cls.BASE_INSTRUCTIONS}

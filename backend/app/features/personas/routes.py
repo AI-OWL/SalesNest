@@ -8,12 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.features.auth.routes import get_current_user
 
-from .dto import (
-    PersonaCreate,
-    PersonaResearchRequest,
-    PersonaResponse,
-    PersonaUpdate,
-)
+from .dto import PersonaCreate, PersonaResearchRequest, PersonaResponse, PersonaUpdate
 from .engine import PersonaEngine
 
 router = APIRouter()
@@ -27,9 +22,7 @@ def get_user_id(user) -> str:
 @router.get("/", response_model=List[PersonaResponse])
 async def list_personas(
     active_only: bool = Query(True, description="Only return active personas"),
-    disc_type: Optional[str] = Query(
-        None, description="Filter by DISC type (D, I, S, C)"
-    ),
+    disc_type: Optional[str] = Query(None, description="Filter by DISC type (D, I, S, C)"),
     persona_cluster: Optional[str] = Query(
         None,
         description="Filter by persona cluster (e.g., Strategist, Explorer, Supporter, Doer, or any custom cluster)",
@@ -123,12 +116,8 @@ async def update_persona(
 @router.post("/from-lead/{lead_id}", response_model=PersonaResponse)
 async def generate_persona_from_lead(
     lead_id: str,
-    use_scouting_report: bool = Query(
-        True, description="Use scouting report data if available"
-    ),
-    llm_provider: str = Query(
-        "gemini", description="LLM provider: 'gemini' (faster) or 'openai'"
-    ),
+    use_scouting_report: bool = Query(True, description="Use scouting report data if available"),
+    llm_provider: str = Query("gemini", description="LLM provider: 'gemini' (faster) or 'openai'"),
     user=Depends(get_current_user),  # Requires authentication
 ):
     """Generate a persona from a lead using LLM-based personality analysis"""
@@ -148,9 +137,7 @@ async def generate_persona_from_lead(
         if not lead:
             raise HTTPException(status_code=404, detail="Lead not found")
         if str(lead.user_id) != str(user_uuid):
-            raise HTTPException(
-                status_code=403, detail="Not authorized to access this lead"
-            )
+            raise HTTPException(status_code=403, detail="Not authorized to access this lead")
 
         # Generate persona
         service = PersonaGeneratorService(llm_provider=llm_provider)
@@ -164,9 +151,7 @@ async def generate_persona_from_lead(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to generate persona: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to generate persona: {str(e)}")
 
 
 @router.delete("/{persona_id}")

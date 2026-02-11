@@ -17,14 +17,10 @@ class AuditLog(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     actor_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id"), nullable=False)
-    action = Column(
-        String(100), nullable=False
-    )  # e.g. "role_change", "user_deactivate"
+    action = Column(String(100), nullable=False)  # e.g. "role_change", "user_deactivate"
     target_id = Column(UUID(as_uuid=True), nullable=True)
     details = Column(JSONB, nullable=True, default=dict)
     ip_address = Column(String(45), nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), nullable=False, default=datetime.utcnow
-    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 
     actor = relationship("Profile", foreign_keys=[actor_id])

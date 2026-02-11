@@ -38,11 +38,7 @@ class HatchLearningData:
         )
 
     def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
-        return (
-            self.db.query(HatchEnrollment)
-            .filter(HatchEnrollment.id == enrollment_id)
-            .first()
-        )
+        return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 
     # --- Course & Modules ---
 
@@ -63,18 +59,14 @@ class HatchLearningData:
             .first()
         )
 
-    def get_content_block_by_id(
-        self, block_id: UUID
-    ) -> Optional[HatchModuleContentBlock]:
+    def get_content_block_by_id(self, block_id: UUID) -> Optional[HatchModuleContentBlock]:
         return (
             self.db.query(HatchModuleContentBlock)
             .filter(HatchModuleContentBlock.id == block_id)
             .first()
         )
 
-    def get_next_module(
-        self, course_id: UUID, current_order: int
-    ) -> Optional[HatchModule]:
+    def get_next_module(self, course_id: UUID, current_order: int) -> Optional[HatchModule]:
         return (
             self.db.query(HatchModule)
             .filter(
@@ -106,9 +98,7 @@ class HatchLearningData:
             .all()
         )
 
-    def create_module_progress(
-        self, enrollment_id: UUID, module_id: UUID
-    ) -> HatchModuleProgress:
+    def create_module_progress(self, enrollment_id: UUID, module_id: UUID) -> HatchModuleProgress:
         progress = HatchModuleProgress(
             enrollment_id=enrollment_id,
             module_id=module_id,
@@ -162,11 +152,7 @@ class HatchLearningData:
         return attempt
 
     def get_call_attempt(self, attempt_id: UUID) -> Optional[HatchCallAttempt]:
-        return (
-            self.db.query(HatchCallAttempt)
-            .filter(HatchCallAttempt.id == attempt_id)
-            .first()
-        )
+        return self.db.query(HatchCallAttempt).filter(HatchCallAttempt.id == attempt_id).first()
 
     # --- Profile ---
 

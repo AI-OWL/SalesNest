@@ -1,36 +1,63 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import {
-  isIntroBlock,
-  isReadBlock,
-  isGamePlanBlock,
-  isQuizBlock,
-  isInteractiveCallBlock,
   isReflectionBlock,
-  isDebriefBlock,
+  isModuleIntroBlock,
+  isConceptBlock,
+  isKeyTakeawayBlock,
+  isCheckpointBlock,
+  isQuickAnswerBlock,
+  isGoodBadBlock,
+  isRoleplayBlock,
+  isFlashcardBlock,
+  isRedFlagDetectorBlock,
+  isDragDropFeaturesBlock,
+  isIcpProfileHighlightBlock,
+  isSignalMatchBlock,
+  isPhrasePickerBlock,
   getBlockId,
   type Block,
 } from '../../types';
-import { IntroBlockCard } from './IntroBlockCard';
-import { ReadBlockCard } from './ReadBlockCard';
-import { GamePlanBlockCard } from './GamePlanBlockCard';
-import { QuizBlockCard } from './QuizBlockCard';
-import { InteractiveCallBlockCard } from './InteractiveCallBlockCard';
 import { ReflectionBlockCard } from './ReflectionBlockCard';
-import { DebriefBlockCard } from './DebriefBlockCard';
+import { ModuleIntroCard } from './ModuleIntroCard';
+import { ConceptCard } from './ConceptCard';
+import { KeyTakeawayCard } from './KeyTakeawayCard';
+import { CheckpointCard } from './CheckpointCard';
+import { QuickAnswerCard } from './QuickAnswerCard';
+import { GoodBadCard } from './GoodBadCard';
+import { RoleplayCard } from './RoleplayCard';
+import { FlashcardCard } from './FlashcardCard';
+import { RedFlagDetectorCard } from './RedFlagDetectorCard';
+import { DragDropFeaturesCard } from './DragDropFeaturesCard';
+import { IcpProfileHighlightCard } from './IcpProfileHighlightCard';
+import { SignalMatchCard } from './SignalMatchCard';
+import { PhrasePickerCard } from './PhrasePickerCard';
 
 const STEP_TYPE_META: Record<string, { label: string; icon: string }> = {
-  intro: { label: 'Introduction', icon: '👋' },
-  read: { label: 'Intel', icon: '🔍' },
-  game_plan: { label: 'Game Plan', icon: '⚔️' },
-  quiz: { label: 'Checkpoint', icon: '🎲' },
-  interactive_call: { label: 'The Call', icon: '📞' },
-  reflection: { label: 'What Happened', icon: '💭' },
-  debrief: { label: 'What Happened', icon: '📊' },
+  reflection: { label: 'Reflection', icon: '' },
+  module_intro: { label: 'Module intro', icon: '' },
+  concept: { label: 'Concept', icon: '' },
+  key_takeaway: { label: 'Key takeaway', icon: '' },
+  checkpoint: { label: 'Checkpoint', icon: '' },
+  quick_answer: { label: 'Quick answer', icon: '' },
+  good_bad: { label: 'Good vs bad', icon: '' },
+  roleplay: { label: 'Roleplay', icon: '' },
+  flashcard: { label: 'Flashcards', icon: '' },
+  red_flag_detector: { label: 'Red flag detector', icon: '' },
+  drag_drop_features: { label: 'Key features', icon: '' },
+  icp_profile_highlight: { label: 'Profile highlight', icon: '' },
+  signal_match: { label: 'Pattern recognition', icon: '' },
+  phrase_picker: { label: 'Phrase picker', icon: '' },
 };
+
+/** Blocks that render full-bleed (own background); others get a centered reading column */
+function isImmersiveBlock(block: Block): boolean {
+  return isModuleIntroBlock(block) || isKeyTakeawayBlock(block);
+}
 
 export interface BlockRendererProps {
   blocks: Block[];
@@ -51,101 +78,35 @@ function RenderBlockCard({
   isCompleted,
   onMarkComplete,
   darkMode,
+  stepIndex,
+  totalSteps,
 }: {
   block: Block;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode: boolean;
+  stepIndex?: number;
+  totalSteps?: number;
 }) {
-  if (isIntroBlock(block)) return <IntroBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isReadBlock(block)) return <ReadBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isGamePlanBlock(block)) return <GamePlanBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isQuizBlock(block)) return <QuizBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isInteractiveCallBlock(block)) return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isReflectionBlock(block)) return <ReflectionBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isDebriefBlock(block)) return <DebriefBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isModuleIntroBlock(block)) return <ModuleIntroCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
+  if (isConceptBlock(block)) return <ConceptCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isKeyTakeawayBlock(block)) return <KeyTakeawayCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isCheckpointBlock(block)) return <CheckpointCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuickAnswerBlock(block)) return <QuickAnswerCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isGoodBadBlock(block)) return <GoodBadCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isRoleplayBlock(block)) return <RoleplayCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isFlashcardBlock(block)) return <FlashcardCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isRedFlagDetectorBlock(block)) return <RedFlagDetectorCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isDragDropFeaturesBlock(block)) return <DragDropFeaturesCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isIcpProfileHighlightBlock(block)) return <IcpProfileHighlightCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isSignalMatchBlock(block)) return <SignalMatchCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isPhrasePickerBlock(block)) return <PhrasePickerCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   return null;
 }
 
 /* ═══════════════════════════════════════════
-   FULL-SCREEN BLOCK VIEW
-   Opens when user clicks "Enter Room"
-   ═══════════════════════════════════════════ */
-function BlockFocusView({
-  block,
-  blockIndex,
-  totalBlocks,
-  isCompleted,
-  onMarkComplete,
-  onClose,
-  darkMode,
-}: {
-  block: Block;
-  blockIndex: number;
-  totalBlocks: number;
-  isCompleted: boolean;
-  onMarkComplete: () => void;
-  onClose: () => void;
-  darkMode: boolean;
-}) {
-  const meta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄' };
-
-  return (
-    <motion.div
-      className="fixed inset-0 z-[200] flex flex-col bg-background"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      transition={{ duration: 0.3 }}
-    >
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-border">
-        <button
-          onClick={onClose}
-          className="flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Floors
-        </button>
-
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm bg-primary/10 border border-primary/20">
-            {meta.icon}
-          </div>
-          <span className="text-sm font-bold text-foreground">{meta.label}</span>
-          <span className="text-xs font-medium text-muted-foreground">
-            Step {blockIndex + 1} of {totalBlocks}
-          </span>
-        </div>
-
-        <button
-          onClick={onClose}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-6 py-10">
-          <RenderBlockCard
-            block={block}
-            isCompleted={isCompleted}
-            onMarkComplete={() => {
-              onMarkComplete();
-              setTimeout(onClose, 400);
-            }}
-            darkMode={darkMode}
-          />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-/* ═══════════════════════════════════════════
-   MAIN BLOCK RENDERER — Floor Overview
+   MAIN BLOCK RENDERER — Overview + Continuous learning
    ═══════════════════════════════════════════ */
 export function BlockRenderer({
   blocks,
@@ -157,229 +118,307 @@ export function BlockRenderer({
   moduleId,
   darkMode = false,
 }: BlockRendererProps) {
-  const [focusedBlockIndex, setFocusedBlockIndex] = useState<number | null>(null);
+  const { setHideNav } = useHatchLearnTheme();
+  const [view, setView] = useState<'overview' | 'block'>('overview');
+  const [viewingIndex, setViewingIndex] = useState(currentBlockIndex);
+  const [pageDirection, setPageDirection] = useState(0);
+  const [leftDoorSwing, setLeftDoorSwing] = useState(false);
+  const [rightDoorSwing, setRightDoorSwing] = useState(false);
+  const blockScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setHideNav(view === 'block');
+    return () => setHideNav(false);
+  }, [view, setHideNav]);
+
+  useEffect(() => {
+    if (view === 'block' && blockScrollRef.current) {
+      blockScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [viewingIndex, view]);
+
+  // Sync viewing index with progress only when on overview (e.g. after completing a block elsewhere).
+  // When user clicks "Review" we set view to 'block' and viewingIndex to their choice — don't overwrite.
+  useEffect(() => {
+    if (view === 'overview' && currentBlockIndex > viewingIndex) {
+      setPageDirection(1);
+      setViewingIndex(currentBlockIndex);
+    }
+  }, [view, currentBlockIndex, viewingIndex]);
 
   const handleMarkComplete = useCallback(
     (blockId: string) => {
       onBlockComplete(blockId);
+      const idx = blocks.findIndex((b) => getBlockId(b) === blockId);
+      if (idx >= 0 && idx < blocks.length - 1) {
+        setPageDirection(1);
+        setViewingIndex(idx + 1);
+      }
     },
-    [onBlockComplete],
+    [onBlockComplete, blocks],
   );
+
+  const goToNextBlock = useCallback(() => {
+    setPageDirection(1);
+    setViewingIndex((i) => Math.min(blocks.length - 1, i + 1));
+    setRightDoorSwing(true);
+    setTimeout(() => setRightDoorSwing(false), 520);
+  }, [blocks.length]);
+
+  const goToPrevBlock = useCallback(() => {
+    setPageDirection(-1);
+    setViewingIndex((i) => Math.max(0, i - 1));
+    setLeftDoorSwing(true);
+    setTimeout(() => setLeftDoorSwing(false), 520);
+  }, []);
+
+  const viewingIndexRef = useRef(viewingIndex);
+  viewingIndexRef.current = viewingIndex;
+  const goToBlockPage = useCallback((index: number) => {
+    setPageDirection(index >= viewingIndexRef.current ? 1 : -1);
+    setViewingIndex(index);
+    setView('block');
+  }, []);
+
+  const backToOverview = useCallback(() => setView('overview'), []);
 
   if (blocks.length === 0) return null;
 
   const safeIndex = Math.min(Math.max(0, currentBlockIndex), blocks.length - 1);
 
-  return (
-    <>
-      {/* ── Floor Overview (the building interior) ── */}
-      <div className={darkMode ? 'dark' : ''}>
-        <div className="min-h-screen bg-background">
-          <div className="max-w-7xl mx-auto px-4 pt-6 pb-12">
-            {onBack && (
+  // ── Lesson view: room with left/right doors, content in center ──
+  if (view === 'block') {
+    const block = blocks[viewingIndex];
+    const bid = getBlockId(block);
+    const isDone = completedBlockIds.has(bid);
+    const isLocked = viewingIndex > safeIndex;
+    const immersive = isImmersiveBlock(block);
+    const transition = { type: 'tween' as const, duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] as const };
+    const slideVariants = {
+      enterPrev: { opacity: 0, x: -80 },
+      enterNext: { opacity: 0, x: 80 },
+      center: { opacity: 1, x: 0 },
+      exitPrev: { opacity: 0, x: 80 },
+      exitNext: { opacity: 0, x: -80 },
+    };
+
+    return (
+      <div className={`w-full min-w-0 ${darkMode ? 'dark' : ''}`}>
+        <div className="min-h-screen w-full min-w-0 flex flex-col bg-background">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 px-4 sm:px-6 py-3 bg-background/90 backdrop-blur-md border-b border-border">
+            <button
+              type="button"
+              onClick={backToOverview}
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground rounded-lg px-2 py-1.5 -ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Back to module</span>
+            </button>
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {viewingIndex + 1} / {blocks.length}
+            </span>
+          </header>
+
+          <div className="flex-1 flex min-h-0 w-full relative">
+            {/* Left door */}
+            <motion.div
+              className="absolute left-0 top-0 bottom-0 z-20 w-14 sm:w-20 flex items-center justify-center origin-left"
+              style={{ perspective: '400px' }}
+              initial={false}
+              animate={{ rotateY: leftDoorSwing ? [0, 78, 0] : 0 }}
+              transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+            >
               <button
-                onClick={onBack}
-                className="flex items-center gap-2 text-sm font-semibold mb-6 px-4 py-2.5 rounded-xl border border-primary/25 bg-primary/10 text-foreground transition-all hover:bg-primary/20"
+                type="button"
+                onClick={goToPrevBlock}
+                disabled={viewingIndex === 0}
+                className="w-full h-full flex flex-col items-center justify-center gap-1 border-r-2 border-border bg-card/95 hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-r-lg shadow-sm"
+                aria-label="Previous lesson"
               >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Map
+                <ChevronLeft className="w-6 h-6 text-muted-foreground" />
+                <span className="text-[10px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">Prev</span>
               </button>
-            )}
+            </motion.div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
-              <div className="rounded-3xl overflow-hidden border border-border bg-card p-8 lg:p-10 backdrop-blur-sm">
-                <div className="text-center mb-10">
-                  <h1 className="text-3xl font-extrabold mb-2 text-foreground">
-                    🏢 Mission in Progress
-                  </h1>
-                  <p className="text-sm text-muted-foreground">
-                    Explore each floor to complete your mission
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute left-0 top-0 bottom-0 w-16 rounded-xl overflow-hidden hidden lg:block border border-primary/30 bg-primary/20">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-full bg-primary/30" />
-                    <motion.div
-                      className="absolute left-1/2 -translate-x-1/2 w-11 h-16 rounded-lg flex items-center justify-center text-xl bg-primary text-primary-foreground shadow-lg"
-                      animate={{ top: `${(safeIndex / Math.max(blocks.length - 1, 1)) * 85}%` }}
-                      transition={{ duration: 0.8, ease: 'easeInOut' }}
+            <main
+              ref={blockScrollRef}
+              className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col mx-14 sm:mx-20 border-x border-border bg-gradient-to-b from-background to-muted/20"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={viewingIndex}
+                  className="relative w-full flex flex-col min-h-full flex-1"
+                  initial={pageDirection >= 0 ? slideVariants.enterNext : slideVariants.enterPrev}
+                  animate={slideVariants.center}
+                  exit={pageDirection >= 0 ? slideVariants.exitNext : slideVariants.exitPrev}
+                  transition={transition}
+                >
+                {isLocked ? (
+                  <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
+                    <p className="text-muted-foreground text-sm max-w-xs mb-1">
+                      Complete the previous lesson to unlock this one
+                    </p>
+                    <p className="text-muted-foreground/80 text-xs mb-6">You’re making progress.</p>
+                    <button
+                      type="button"
+                      onClick={goToPrevBlock}
+                      className="text-sm font-medium text-primary hover:text-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg px-4 py-2"
                     >
-                      🛗
-                    </motion.div>
+                      ← Previous lesson
+                    </button>
                   </div>
-
-                  <div className="lg:ml-28 space-y-6">
-                    {blocks.map((block, index) => {
-                      const bid = getBlockId(block);
-                      const isDone = completedBlockIds.has(bid);
-                      const isCurrent = index === safeIndex;
-                      const isLocked = index > safeIndex;
-                      const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄' };
-
-                      return (
-                        <motion.div
-                          key={bid}
-                          initial={{ opacity: 0, x: -12 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.06 }}
-                          className="relative"
-                        >
-                          <div className="absolute -left-28 top-1/2 -translate-y-1/2 w-24 h-px hidden lg:block bg-gradient-to-r from-transparent to-primary/40" />
-
-                          <div
-                            className={`absolute -left-28 top-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-primary-foreground shadow-lg hidden lg:flex ${
-                              isDone ? 'bg-success' : isCurrent ? 'bg-accent' : 'bg-primary'
-                            }`}
-                          >
-                            {isDone ? '✓' : index + 1}
-                          </div>
-
-                          <div
-                            className={`rounded-2xl p-5 transition-all duration-300 border ${
-                              isLocked ? 'opacity-40' : ''
-                            } ${
-                              isDone
-                                ? 'bg-success/10 border-success/40'
-                                : isCurrent
-                                  ? 'bg-accent/10 border-accent/50 shadow-[0_0_32px_hsl(var(--accent)/0.15)]'
-                                  : 'bg-muted/5 border-primary/20'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0 bg-primary/10 border border-primary/20">
-                                  {blockMeta.icon}
-                                </div>
-                                <div>
-                                  <h3 className="text-base font-bold text-foreground">{blockMeta.label}</h3>
-                                  <p className="text-xs font-medium text-muted-foreground">
-                                    Step {index + 1} of {blocks.length}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-3">
-                                {isDone && (
-                                  <span className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-success/15 text-success border border-success/25">
-                                    ✓ Done
-                                  </span>
-                                )}
-                                {isCurrent && !isDone && (
-                                  <motion.span
-                                    className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-accent/15 text-accent border border-accent/30"
-                                    animate={{ opacity: [0.7, 1, 0.7] }}
-                                    transition={{ duration: 2, repeat: Infinity }}
-                                  >
-                                    👋 You are here
-                                  </motion.span>
-                                )}
-                                {isLocked && (
-                                  <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full text-muted-foreground">
-                                    🔒 Locked
-                                  </span>
-                                )}
-
-                                {!isLocked && (
-                                  <button
-                                    onClick={() => setFocusedBlockIndex(index)}
-                                    className={`text-sm font-bold px-5 py-2.5 rounded-xl transition-all hover:translate-y-[-1px] active:translate-y-[1px] ${
-                                      isCurrent && !isDone
-                                        ? 'bg-primary text-primary-foreground border border-primary shadow-md'
-                                        : 'bg-primary/20 text-foreground border border-primary/30 hover:bg-primary/30'
-                                    }`}
-                                  >
-                                    {isDone ? 'Review' : 'Enter Room'} →
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
+                ) : immersive ? (
+                  <div className="pt-4 pb-24 flex-1 min-h-full flex flex-col justify-center items-center">
+                    <RenderBlockCard
+                      block={block}
+                      isCompleted={isDone}
+                      onMarkComplete={() => handleMarkComplete(bid)}
+                      darkMode={darkMode}
+                      stepIndex={viewingIndex}
+                      totalSteps={blocks.length}
+                    />
                   </div>
-                </div>
-              </div>
-
-              <div className="space-y-6 lg:sticky lg:top-6 self-start">
-                <div className="rounded-2xl p-5 border border-border bg-card backdrop-blur-sm">
-                  <h3 className="text-base font-bold text-foreground mb-4">Mission Progress</h3>
-                  <div className="mb-3">
-                    <div className="w-full h-2 rounded-full overflow-hidden bg-muted">
-                      <motion.div
-                        className="h-full rounded-full bg-primary"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${(completedBlockIds.size / blocks.length) * 100}%` }}
-                        transition={{ duration: 0.5 }}
+                ) : (
+                  <div className="pt-8 pb-24 px-4 sm:px-6 flex-1 min-h-full">
+                    <div className="max-w-2xl mx-auto">
+                      <RenderBlockCard
+                        block={block}
+                        isCompleted={isDone}
+                        onMarkComplete={() => handleMarkComplete(bid)}
+                        darkMode={darkMode}
+                        stepIndex={viewingIndex}
+                        totalSteps={blocks.length}
                       />
                     </div>
-                    <p className="text-xs font-semibold mt-2 text-right text-muted-foreground">
-                      {completedBlockIds.size} / {blocks.length} completed
-                    </p>
                   </div>
+                )}
 
-                  <div className="space-y-1">
-                    {blocks.map((block, index) => {
-                      const bid = getBlockId(block);
-                      const isDone = completedBlockIds.has(bid);
-                      const isCurrent = index === safeIndex;
-                      const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type };
-
-                      return (
-                        <div
-                          key={bid}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg ${
-                            isCurrent ? 'bg-accent/10' : isDone ? 'bg-success/5' : ''
-                          }`}
-                        >
-                          <div
-                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                              isDone ? 'bg-success border-success' : isCurrent ? 'border-accent bg-accent/10' : 'border-primary/30'
-                            }`}
-                          >
-                            {isDone && <span className="text-primary-foreground text-[10px] font-bold">✓</span>}
-                          </div>
-                          <span
-                            className={`text-sm font-medium ${
-                              isDone ? 'text-success' : isCurrent ? 'text-accent' : 'text-muted-foreground'
-                            }`}
-                          >
-                            {blockMeta.label}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div className="fixed bottom-4 left-14 right-14 sm:left-20 sm:right-20 flex justify-center z-10 pointer-events-none">
+                    <div className="pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-full bg-background/90 backdrop-blur border border-border shadow-sm" role="tablist" aria-label="Lessons">
+                      {blocks.map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          role="tab"
+                          aria-selected={i === viewingIndex}
+                          aria-label={`Lesson ${i + 1}`}
+                          onClick={() => {
+                            if (i <= safeIndex) {
+                              setPageDirection(i >= viewingIndex ? 1 : -1);
+                              setViewingIndex(i);
+                            }
+                          }}
+                          disabled={i > safeIndex}
+                          className={`rounded-full transition-all duration-200 ${
+                            i === viewingIndex
+                              ? 'h-2 w-8 bg-primary'
+                              : i < viewingIndex
+                                ? 'h-1.5 w-1.5 bg-success'
+                                : 'h-1.5 w-1.5 bg-muted-foreground/40'
+                          } ${i <= safeIndex ? 'hover:opacity-80 cursor-pointer' : 'cursor-not-allowed'}`}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
+                </motion.div>
+              </AnimatePresence>
+            </main>
 
-                <div className="rounded-2xl p-5 border border-border bg-card backdrop-blur-sm">
-                  <h3 className="text-base font-bold text-foreground mb-3">💡 Quick Tips</h3>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p>• Enter each room to complete the step</p>
-                    <p>• Rooms unlock in order as you progress</p>
-                    <p>• Review completed rooms anytime</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <motion.div
+              className="absolute right-0 top-0 bottom-0 z-20 w-14 sm:w-20 flex items-center justify-center origin-right"
+              style={{ perspective: '400px' }}
+              initial={false}
+              animate={{ rotateY: rightDoorSwing ? [0, -78, 0] : 0 }}
+              transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+            >
+              <button
+                type="button"
+                onClick={goToNextBlock}
+                disabled={viewingIndex === blocks.length - 1}
+                className="w-full h-full flex flex-col items-center justify-center gap-1 border-l-2 border-border bg-card/95 hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-l-lg shadow-sm"
+                aria-label="Next lesson"
+              >
+                <ChevronRight className="w-6 h-6 text-muted-foreground" />
+                <span className="text-[10px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">Next</span>
+              </button>
+            </motion.div>
           </div>
         </div>
       </div>
+    );
+  }
 
-      <AnimatePresence>
-        {focusedBlockIndex !== null && (
-          <BlockFocusView
-            block={blocks[focusedBlockIndex]}
-            blockIndex={focusedBlockIndex}
-            totalBlocks={blocks.length}
-            isCompleted={completedBlockIds.has(getBlockId(blocks[focusedBlockIndex]))}
-            onMarkComplete={() => handleMarkComplete(getBlockId(blocks[focusedBlockIndex]))}
-            onClose={() => setFocusedBlockIndex(null)}
-            darkMode={darkMode}
-          />
-        )}
-      </AnimatePresence>
-    </>
+  // ── Overview: simple list of lessons, one column ──
+  return (
+    <div className={darkMode ? 'dark' : ''}>
+      <div className="min-h-screen bg-background">
+        <div className="max-w-xl mx-auto px-4 pt-8 pb-16">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg px-2 py-1 -ml-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Map
+            </button>
+          )}
+
+          <div className="mb-8">
+            <div className="h-1 w-full rounded-full bg-muted mb-2">
+              <motion.div
+                className="h-full rounded-full bg-primary"
+                initial={{ width: 0 }}
+                animate={{ width: `${(completedBlockIds.size / blocks.length) * 100}%` }}
+                transition={{ duration: 0.4 }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {completedBlockIds.size} of {blocks.length} completed
+            </p>
+          </div>
+
+          <ul className="space-y-2">
+            {blocks.map((block, index) => {
+              const bid = getBlockId(block);
+              const isDone = completedBlockIds.has(bid);
+              const isLocked = index > safeIndex;
+              const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '' };
+              const canOpen = !isLocked;
+
+              return (
+                <li key={bid}>
+                  <button
+                    type="button"
+                    onClick={() => canOpen && goToBlockPage(index)}
+                    disabled={isLocked}
+                    className={`w-full flex items-center gap-4 rounded-xl px-4 py-3.5 text-left transition-colors border ${
+                      isLocked
+                        ? 'border-border bg-muted/30 opacity-60 cursor-not-allowed'
+                        : 'border-border bg-card hover:bg-muted/50 hover:border-border'
+                    } focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
+                        isDone ? 'bg-success/15 text-success' : isLocked ? 'bg-muted text-muted-foreground' : 'bg-primary/15 text-primary'
+                      }`}
+                    >
+                      {isDone ? '✓' : index + 1}
+                    </span>
+                    <span className="flex-1 min-w-0 text-sm font-medium text-foreground">
+                      {block.title || blockMeta.label}
+                    </span>
+                    {canOpen && (
+                      <span className="text-xs text-muted-foreground shrink-0">
+                        {isDone ? 'Review' : 'Open'} →
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }

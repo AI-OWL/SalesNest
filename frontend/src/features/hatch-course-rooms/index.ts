@@ -14,7 +14,6 @@ export {
   getCourseProgress,
   clearCourseProgress,
 } from './progressStorage';
-export { mockCourse } from './mockData';
 export {
   getSkillProgress,
   getSkillsForModule,

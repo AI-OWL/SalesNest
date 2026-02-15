@@ -3,16 +3,16 @@
 import { useMemo } from 'react';
 import { PipelineDashboard } from '@/features/hatch-pipeline';
 import { getSkillProgress } from '@/features/hatch-course-rooms';
-import { mockCourse } from '@/features/hatch-course-rooms/mockData';
+import { mockCourseSalesFundamentals } from '@/features/hatch-course-rooms/mockData';
 
 /**
  * 3-column Pipeline view: Active Missions (left), Sales Pipeline map with buildings (center),
  * RPG Skill Tree (right). ConnectionPath links active building to next locked node.
- * Clicking a building opens a glassmorphism modal with Read, Quiz, AI Call blocks.
+ * Clicking a building opens a glassmorphism modal with blocks.
  */
 export default function PipelinePage() {
   const skills = useMemo(
-    () => getSkillProgress(mockCourse, mockCourse.id),
+    () => getSkillProgress(mockCourseSalesFundamentals, mockCourseSalesFundamentals.id),
     []
   );
 

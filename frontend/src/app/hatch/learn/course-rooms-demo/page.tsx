@@ -3,7 +3,7 @@
 import { useState, useCallback, useLayoutEffect } from 'react';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { CourseRoomsOverview, ModuleRoom, clearCourseProgress } from '@/features/hatch-course-rooms';
-import { mockCourse } from '@/features/hatch-course-rooms/mockData';
+import { mockCourseSalesFundamentals } from '@/features/hatch-course-rooms/mockData';
 import type { Module } from '@/features/hatch-course-rooms/types';
 
 const SKILL_TREE_ID = 'skill-tree';
@@ -11,24 +11,24 @@ const DEMO_SESSION_KEY = 'hatch-course-rooms-demo-initialized';
 
 /**
  * Demo page for the Course → Module Rooms → Blocks UI.
- * Uses mock data; no backend. Clears stored progress on first load in this session so no module
- * appears completed until you complete it. "Reset progress" clears again for testing unlock flow.
+ * Uses mock data; single course (Sales Fundamentals). "Reset progress" clears progress.
  */
 export default function CourseRoomsDemoPage() {
   const { darkMode } = useHatchLearnTheme();
   const [selectedModule, setSelectedModule] = useState<Module | null>(null);
   const [resetKey, setResetKey] = useState(0);
-  /** Set when user completes a module and returns to buildings; used to show "Moving to next building". */
   const [justCompletedModuleId, setJustCompletedModuleId] = useState<string | null>(null);
+
+  const currentCourse = mockCourseSalesFundamentals;
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return;
     if (!sessionStorage.getItem(DEMO_SESSION_KEY)) {
-      clearCourseProgress(mockCourse.id, mockCourse.modules.map((m) => m.id));
+      clearCourseProgress(currentCourse.id, currentCourse.modules.map((m) => m.id));
       sessionStorage.setItem(DEMO_SESSION_KEY, '1');
       setResetKey((k) => k + 1);
     }
-  }, []);
+  }, [currentCourse.id, currentCourse.modules]);
 
   const scrollToSkillTree = useCallback(() => {
     setSelectedModule(null);
@@ -39,11 +39,11 @@ export default function CourseRoomsDemoPage() {
   }, []);
 
   const handleResetProgress = useCallback(() => {
-    clearCourseProgress(mockCourse.id, mockCourse.modules.map((m) => m.id));
+    clearCourseProgress(currentCourse.id, currentCourse.modules.map((m) => m.id));
     setSelectedModule(null);
     setJustCompletedModuleId(null);
     setResetKey((k) => k + 1);
-  }, []);
+  }, [currentCourse]);
 
   const handleCompleteModule = useCallback(() => {
     if (selectedModule) setJustCompletedModuleId(selectedModule.id);
@@ -53,7 +53,7 @@ export default function CourseRoomsDemoPage() {
   if (selectedModule) {
     return (
       <ModuleRoom
-        courseId={mockCourse.id}
+        courseId={currentCourse.id}
         module={selectedModule}
         onBack={() => setSelectedModule(null)}
         onViewSkillTree={scrollToSkillTree}
@@ -65,8 +65,8 @@ export default function CourseRoomsDemoPage() {
   return (
     <div className="relative">
       <CourseRoomsOverview
-        key={resetKey}
-        course={mockCourse}
+        key={`${currentCourse.id}-${resetKey}`}
+        course={currentCourse}
         skillTreeRefId={SKILL_TREE_ID}
         justCompletedModuleId={justCompletedModuleId}
         onClearJustCompleted={() => setJustCompletedModuleId(null)}
@@ -84,7 +84,7 @@ export default function CourseRoomsDemoPage() {
           </button>
         }
         onEnterModule={(moduleId) => {
-          const mod = mockCourse.modules.find((m) => m.id === moduleId);
+          const mod = currentCourse.modules.find((m) => m.id === moduleId);
           if (mod) setSelectedModule(mod);
         }}
       />

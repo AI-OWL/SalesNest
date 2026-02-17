@@ -61,10 +61,10 @@ async def change_role(
         target.role = payload.new_role
 
         log = AuditLog(
-            actor_id=actor.id,
+            actor_profile_id=actor.id,
             action="role_change",
-            target_id=target.id,
-            details={"old_role": old_role, "new_role": payload.new_role},
+            target_profile_id=target.id,
+            metadata_={"old_role": old_role, "new_role": payload.new_role},
             ip_address=request.client.host if request.client else None,
         )
         db.add(log)

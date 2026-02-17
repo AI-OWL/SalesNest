@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
 import { getSkillProgress } from '../skills';
@@ -69,11 +70,7 @@ export function CourseRoomsOverview({
     return () => clearTimeout(timer);
   }, [nextStepIndex, justCompletedModuleId]);
 
-  /* ── Theme tokens ── */
-  const pageBg = darkMode
-    ? 'bg-[#0c0816]'
-    : 'bg-[#f4f0fb]';
-
+  /* ── Theme tokens (no hex: use globals) ── */
   const cardGlass = darkMode
     ? 'bg-white/[0.04] border-white/[0.08] backdrop-blur-md'
     : 'bg-white/80 border-slate-200/60 backdrop-blur-sm shadow-sm';
@@ -89,69 +86,15 @@ export function CourseRoomsOverview({
     darkMode ? `text-${color}-400` : `text-${color}-600`;
 
   return (
-    <div id={skillTreeRefId} className={`relative min-h-screen ${pageBg} overflow-hidden`}>
-      {/* Gradient mesh background */}
+    <div id={skillTreeRefId} className={cn(darkMode && 'dark')}>
+      <div className="relative min-h-screen bg-background overflow-hidden">
+      {/* Gradient mesh (globals: --mesh-blob-*) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
-        {/* Top-left: warm lavender */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            top: '-15%', left: '-10%',
-            width: '55%', height: '45%',
-            background: darkMode
-              ? 'radial-gradient(ellipse, rgba(100,40,220,0.4) 0%, rgba(100,40,220,0) 70%)'
-              : 'radial-gradient(ellipse, rgba(180,150,255,0.45) 0%, rgba(180,150,255,0) 70%)',
-            filter: 'blur(80px)',
-          }}
-        />
-        {/* Top-right: soft blue */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            top: '5%', right: '-8%',
-            width: '45%', height: '35%',
-            background: darkMode
-              ? 'radial-gradient(ellipse, rgba(60,80,200,0.3) 0%, rgba(60,80,200,0) 70%)'
-              : 'radial-gradient(ellipse, rgba(160,190,255,0.4) 0%, rgba(160,190,255,0) 70%)',
-            filter: 'blur(70px)',
-          }}
-        />
-        {/* Center: pink accent */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            top: '35%', left: '20%',
-            width: '50%', height: '30%',
-            background: darkMode
-              ? 'radial-gradient(ellipse, rgba(180,60,180,0.2) 0%, rgba(180,60,180,0) 70%)'
-              : 'radial-gradient(ellipse, rgba(255,180,210,0.35) 0%, rgba(255,180,210,0) 70%)',
-            filter: 'blur(90px)',
-          }}
-        />
-        {/* Bottom-left: teal/green accent */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            top: '60%', left: '-5%',
-            width: '40%', height: '35%',
-            background: darkMode
-              ? 'radial-gradient(ellipse, rgba(40,160,160,0.15) 0%, rgba(40,160,160,0) 70%)'
-              : 'radial-gradient(ellipse, rgba(160,230,220,0.3) 0%, rgba(160,230,220,0) 70%)',
-            filter: 'blur(80px)',
-          }}
-        />
-        {/* Bottom-right: purple */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            top: '70%', right: '0%',
-            width: '40%', height: '30%',
-            background: darkMode
-              ? 'radial-gradient(ellipse, rgba(120,50,220,0.25) 0%, rgba(120,50,220,0) 70%)'
-              : 'radial-gradient(ellipse, rgba(190,160,255,0.35) 0%, rgba(190,160,255,0) 70%)',
-            filter: 'blur(75px)',
-          }}
-        />
+        <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+        <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.4) 0%, transparent 70%)', filter: 'blur(70px)' }} />
+        <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.35) 0%, transparent 70%)', filter: 'blur(90px)' }} />
+        <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.3) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+        <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
       </div>
       <div className="relative z-10 max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6">
 
@@ -193,10 +136,9 @@ export function CourseRoomsOverview({
                   <motion.div
                     className="h-full rounded-full"
                     style={{
-                      background:
-                        courseProgressPercent === 100
-                          ? 'linear-gradient(90deg, #10b981, #059669)'
-                          : 'linear-gradient(90deg, #8b5cf6, #7c3aed)',
+                      background: courseProgressPercent === 100
+                        ? 'linear-gradient(90deg, hsl(var(--success)), hsl(var(--success) / 0.9))'
+                        : 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.9))',
                     }}
                     initial={{ width: 0 }}
                     animate={{ width: `${courseProgressPercent}%` }}
@@ -327,7 +269,7 @@ export function CourseRoomsOverview({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className={`flex-1 w-full rounded-xl sm:rounded-2xl border overflow-hidden min-w-0 ${cardGlass}`}
+            className={`flex-1 w-full rounded-xl sm:rounded-2xl border overflow-hidden min-w-0 ${darkMode ? 'bg-background border-border' : cardGlass}`}
           >
             {/* Pipeline section header */}
             <div className={`px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b ${darkMode ? 'border-white/[0.06]' : 'border-slate-100'}`}>
@@ -347,7 +289,7 @@ export function CourseRoomsOverview({
                 className="absolute inset-0 pointer-events-none"
                 style={{
                   opacity: darkMode ? 0.06 : 0.04,
-                  backgroundImage: `radial-gradient(circle at 1px 1px, ${darkMode ? 'rgba(168,85,247,0.9)' : 'rgba(100,80,160,0.6)'} 1px, transparent 0)`,
+                  backgroundImage: 'radial-gradient(circle at 1px 1px, hsl(var(--primary) / 0.5) 1px, transparent 0)',
                   backgroundSize: '28px 28px',
                 }}
               />
@@ -390,6 +332,7 @@ export function CourseRoomsOverview({
             </motion.div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

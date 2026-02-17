@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, GripVertical, X } from 'lucide-react';
+import { Sparkles, GripVertical, RotateCcw, Check } from 'lucide-react';
 import type { SignalMatchBlock } from '../../types';
 import { cn } from '@/lib/utils';
 
@@ -76,6 +76,11 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
     });
   };
 
+  const handleResetAll = () => {
+    if (submitted) return;
+    setSelections({});
+  };
+
   const handleSubmit = () => {
     if (!submitted) {
       setSubmitted(true);
@@ -85,205 +90,158 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <div className="space-y-6">
       <div>
         <span className={cn(
-          'inline-flex items-center rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider mb-6',
-          darkMode 
-            ? 'bg-muted text-muted-foreground' 
-            : 'bg-muted text-muted-foreground'
+          'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
+          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
         )}>
           Signal match
         </span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground mb-4">
-          {block.title}
-        </h2>
-        <p className="text-base text-muted-foreground leading-relaxed max-w-3xl">
-          {instruction}
-        </p>
-        <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-          Drag a <strong className="text-primary font-semibold">buying signal type</strong> from the right and drop it onto the matching <strong className="text-primary font-semibold">prospect statement</strong> on the left.
-        </p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{block.title}</h2>
       </div>
 
-      {/* Progress Indicator */}
-      {!submitted && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={cn(
-            'flex items-center justify-between px-6 py-4 rounded-2xl border-2',
-            darkMode 
-              ? 'bg-background border-border' 
-              : 'bg-white border-border shadow-sm'
-          )}
-        >
-          <span className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Buying Signal Type
-          </span>
-          <span className="text-base font-bold text-primary">
-            {Object.keys(selections).length} of {pairs.length} matched — drag onto a statement
-          </span>
-        </motion.div>
-      )}
-
-      {/* Main Content */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
+        className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
       >
-        {!submitted ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Column: Prospect Statements */}
-            <div>
-              <div className={cn(
-                'px-6 py-5 rounded-2xl mb-6 border-2',
-                darkMode 
-                  ? 'bg-background border-border' 
-                  : 'bg-white border-border shadow-sm'
-              )}>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-foreground mb-1.5">
-                  Prospect Statements
-                </h3>
-                <p className="text-xs text-muted-foreground font-medium">
-                  Drop a signal type onto each statement
-                </p>
-              </div>
+        <p className="text-foreground mb-2">{instruction}</p>
+        <p className="text-sm text-muted-foreground mb-6">
+          Drag a <strong className="text-primary">buying signal type</strong> from the right and drop it onto the matching <strong className="text-primary">prospect statement</strong> on the left.
+        </p>
 
-              <div className="space-y-4">
-                {pairs.map((pair, i) => (
-                  <div
-                    key={i}
-                    className={cn(
-                      'rounded-2xl overflow-hidden border-2 transition-all',
-                      darkMode 
-                        ? 'bg-background border-border' 
-                        : 'bg-white border-border shadow-sm'
-                    )}
-                  >
-                    <div className="px-5 py-4 border-b-2 border-border">
-                      <p className="text-[15px] font-semibold text-foreground leading-relaxed">
+        {!submitted ? (
+          <>
+            {/* Status bar */}
+            <div className={cn(
+              'flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 mb-6 border',
+              darkMode ? 'bg-card/50 border-border/60' : 'bg-white border-border shadow-sm'
+            )}>
+              <span className="text-sm font-bold uppercase tracking-wider text-foreground">Buying signal type</span>
+              <span className="text-sm font-semibold text-primary">
+                {Object.keys(selections).length} of {pairs.length} matched – drag onto a statement
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div>
+                <div className={cn(
+                  'rounded-xl px-4 py-3 mb-3 border',
+                  darkMode ? 'bg-card/30 border-border/60' : 'bg-white border-border shadow-sm'
+                )}>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">Prospect statements</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Drop a signal type onto each statement</p>
+                </div>
+                <div className="space-y-3">
+                  {pairs.map((pair, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        'rounded-xl overflow-hidden border',
+                        darkMode ? 'bg-card/30 border-border/60' : 'bg-white border-border shadow-sm'
+                      )}
+                    >
+                      <p className="px-4 py-3 text-[15px] font-semibold text-foreground border-b border-border/60">
                         {pair.signal}
                       </p>
+                      <div
+                        onDragOver={(e) => handleDragOver(e, i)}
+                        onDragLeave={handleDragLeave}
+                        onDrop={(e) => handleDrop(e, i)}
+                        className={cn(
+                          'min-h-[52px] px-4 py-3 transition-colors border-2 border-dashed rounded-b-xl',
+                          dragOverIndex === i
+                            ? 'border-primary bg-primary/10 border-solid'
+                            : 'border-border/70 bg-muted/20 hover:bg-muted/30'
+                        )}
+                      >
+                        {selections[i] != null ? (
+                          <button
+                            type="button"
+                            onClick={() => clearMatch(i)}
+                            className="w-full text-left rounded-lg px-3 py-2 text-sm font-medium bg-primary/15 text-primary border border-primary/30 hover:bg-primary/20 transition-colors"
+                          >
+                            {meaningOptions[selections[i]!]}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Drop a signal type here</span>
+                        )}
+                      </div>
                     </div>
-                    <div
-                      onDragOver={(e) => handleDragOver(e, i)}
-                      onDragLeave={handleDragLeave}
-                      onDrop={(e) => handleDrop(e, i)}
-                      className={cn(
-                        'min-h-[80px] px-5 py-4 transition-all border-2 border-dashed -m-px rounded-b-2xl',
-                        dragOverIndex === i
-                          ? 'border-primary bg-primary/5 border-solid'
-                          : selections[i] != null
-                            ? 'border-primary/30 bg-primary/5 border-solid'
-                            : 'border-transparent bg-muted/10 hover:bg-muted/20'
-                      )}
-                    >
-                      {selections[i] != null ? (
-                        <div className="relative group">
-                          <div className={cn(
-                            'rounded-xl px-4 py-3 transition-all border-2',
-                            darkMode
-                              ? 'bg-primary/10 text-primary border-primary/30'
-                              : 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground border-primary shadow-md'
-                          )}>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-[15px] font-semibold leading-relaxed">
-                                {meaningOptions[selections[i]!]}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => clearMatch(i)}
-                                className={cn(
-                                  'shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all',
-                                  darkMode
-                                    ? 'bg-primary/20 hover:bg-primary/30 text-primary'
-                                    : 'bg-white/20 hover:bg-white/30 text-primary-foreground'
-                                )}
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center h-full">
-                          <span className="text-sm text-muted-foreground font-medium">
-                            Drop a signal type here
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className={cn(
+                  'rounded-xl px-4 py-3 mb-3 border',
+                  darkMode ? 'bg-card/30 border-border/60' : 'bg-white border-border shadow-sm'
+                )}>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">Buying signal type</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Drag these signals to match the statements.</p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {meaningOptions.map((meaning, j) => {
+                    const isUsed = usedOptionIndices.has(j);
+                    return (
+                      <div
+                        key={j}
+                        draggable={!isUsed}
+                        onDragStart={(e) => !isUsed && handleDragStart(e, j)}
+                        className={cn(
+                          'inline-flex items-center gap-2.5 rounded-xl px-4 py-3 text-[15px] font-medium border-2 transition-all cursor-default',
+                          isUsed
+                            ? 'border-border/50 bg-muted/30 text-muted-foreground opacity-60'
+                            : 'border-primary/50 bg-primary/15 text-primary hover:bg-primary/25 hover:border-primary cursor-grab active:cursor-grabbing'
+                        )}
+                      >
+                        {!isUsed && <GripVertical className="w-4 h-4 text-primary shrink-0" />}
+                        {meaning}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Right Column: Buying Signals */}
-            <div>
-              <div className={cn(
-                'px-6 py-5 rounded-2xl mb-6 border-2',
-                darkMode 
-                  ? 'bg-background border-border' 
-                  : 'bg-white border-border shadow-sm'
-              )}>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-foreground mb-1.5">
-                  Buying Signal Type
-                </h3>
-                <p className="text-xs text-muted-foreground font-medium">
-                  Drag these signals to match the statements
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {meaningOptions.map((meaning, j) => {
-                  const isUsed = usedOptionIndices.has(j);
-                  return (
-                    <div
-                      key={j}
-                      draggable={!isUsed}
-                      onDragStart={(e) => !isUsed && handleDragStart(e, j)}
-                      className={cn(
-                        'flex items-center gap-3 rounded-2xl px-5 py-4 text-[15px] font-semibold border-2 transition-all',
-                        isUsed
-                          ? 'border-border/50 bg-muted/20 text-muted-foreground/50 opacity-50'
-                          : darkMode
-                            ? 'border-primary/50 bg-background text-foreground hover:border-primary hover:shadow-md cursor-grab active:cursor-grabbing'
-                            : 'border-primary bg-white text-foreground hover:border-primary/70 hover:shadow-lg cursor-grab active:cursor-grabbing shadow-sm'
-                      )}
-                    >
-                      {!isUsed && <GripVertical className="w-5 h-5 text-muted-foreground shrink-0" />}
-                      <span className="leading-relaxed">{meaning}</span>
-                    </div>
-                  );
-                })}
-              </div>
+            {/* Bottom actions: Reset All + Check Answers */}
+            <div className="flex flex-wrap items-center gap-3 mt-8">
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className={cn(
+                  'inline-flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm border transition-colors',
+                  darkMode ? 'border-border bg-card/50 text-foreground hover:bg-muted/50' : 'border-border bg-white text-foreground hover:bg-muted/50 shadow-sm'
+                )}
+              >
+                <RotateCcw className="w-4 h-4" />
+                Reset All
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={!allSelected}
+                className={cn(
+                  'inline-flex items-center gap-2 py-3 px-6 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors',
+                  !allSelected && 'opacity-50 cursor-not-allowed'
+                )}
+              >
+                Check Answers
+                <Check className="w-4 h-4" />
+              </button>
             </div>
-          </div>
+          </>
         ) : (
-          /* Results View */
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div>
-              <div className={cn(
-                'px-6 py-5 rounded-2xl mb-6 border-2',
-                darkMode 
-                  ? 'bg-background border-border' 
-                  : 'bg-white border-border shadow-sm'
-              )}>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-foreground">
-                  Prospect Statements
-                </h3>
-              </div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">Prospect statements</h3>
               <div className="space-y-3">
                 {pairs.map((pair, i) => (
                   <div
                     key={i}
                     className={cn(
-                      'rounded-2xl px-5 py-4 text-[15px] font-semibold border-2 transition-all',
-                      results![i].correct 
-                        ? 'bg-success/10 border-success text-foreground shadow-sm' 
-                        : 'bg-destructive/10 border-destructive/50 text-foreground'
+                      'rounded-xl px-4 py-3 text-[15px] font-medium border-2',
+                      results![i].correct ? 'bg-success/20 border-success text-foreground' : 'bg-destructive/10 border-destructive/30 text-foreground'
                     )}
                   >
                     {pair.signal}
@@ -292,27 +250,14 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
               </div>
             </div>
             <div>
-              <div className={cn(
-                'px-6 py-5 rounded-2xl mb-6 border-2',
-                darkMode 
-                  ? 'bg-background border-border' 
-                  : 'bg-white border-border shadow-sm'
-              )}>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-foreground">
-                  Buying Signal Type
-                </h3>
-              </div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-foreground mb-4">Buying signal type</h3>
               <div className="space-y-3">
                 {pairs.map((_, i) => (
                   <div
                     key={i}
                     className={cn(
-                      'rounded-2xl px-5 py-4 text-[15px] font-semibold border-2 transition-all',
-                      results![i].correct 
-                        ? 'bg-success/10 border-success text-foreground shadow-sm' 
-                        : darkMode
-                          ? 'border-border bg-background/50 text-foreground'
-                          : 'border-border bg-white text-foreground shadow-sm'
+                      'rounded-xl px-4 py-3 text-[15px] font-medium border-2',
+                      results![i].correct ? 'bg-success/20 border-success text-foreground' : 'border-border bg-background/50 text-foreground'
                     )}
                   >
                     {selections[i] != null ? meaningOptions[selections[i]!] : '—'}
@@ -323,51 +268,31 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
           </div>
         )}
 
-        {/* Feedback Message */}
         {submitted && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
+          <div
             className={cn(
-              'mt-8 flex items-start gap-4 p-6 rounded-2xl border-2',
-              allCorrect 
-                ? 'bg-success/10 border-success/30 shadow-md' 
-                : 'bg-muted/30 border-border'
+              'mt-8 flex items-start gap-3 p-4 rounded-xl',
+              allCorrect ? 'bg-success/10 border border-success/20' : 'bg-muted/30 border border-border'
             )}
           >
-            <Sparkles className={cn(
-              'w-6 h-6 shrink-0 mt-1', 
-              allCorrect ? 'text-success' : 'text-muted-foreground'
-            )} />
-            <p className={cn(
-              'text-base font-medium leading-relaxed', 
-              allCorrect ? 'text-foreground' : 'text-muted-foreground'
-            )}>
+            <Sparkles className={cn('w-5 h-5 shrink-0 mt-0.5', allCorrect ? 'text-success' : 'text-muted-foreground')} />
+            <p className={cn('text-sm font-medium', allCorrect ? 'text-success' : 'text-muted-foreground')}>
               {allCorrect
                 ? "You've got a sharp eye for patterns. Use this on real calls to read the room."
                 : 'Review the meanings above — recognizing these signals helps you adapt on the call.'}
             </p>
-          </motion.div>
+          </div>
         )}
       </motion.div>
 
-      {/* Action Button */}
-      {!isCompleted && (
-        <div className="flex justify-center pt-4">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!submitted && !allSelected}
-            className={cn(
-              'px-10 py-4 rounded-2xl font-bold text-base transition-all shadow-md',
-              !submitted && !allSelected 
-                ? 'bg-muted text-muted-foreground cursor-not-allowed' 
-                : 'bg-gradient-to-r from-primary to-primary/90 text-primary-foreground hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]'
-            )}
-          >
-            {submitted ? 'Continue' : 'Check my matches'}
-          </button>
-        </div>
+      {!isCompleted && submitted && (
+        <button
+          type="button"
+          onClick={handleSubmit}
+          className="w-full max-w-sm py-4 px-8 rounded-xl font-semibold text-base flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover"
+        >
+          Continue
+        </button>
       )}
     </div>
   );

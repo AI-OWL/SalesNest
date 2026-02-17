@@ -756,6 +756,41 @@
     /* ===== Course elevator / lesson list ===== */
     --block-current: 330 75% 62%;           /* Pink for current lesson */
     --block-current-foreground: 0 0% 100%;
+
+    /* ===== Pipeline (journey road + buildings) ===== */
+    --pipeline-road-completed: 160 84% 39%;
+    --pipeline-road-active: 264 80% 64%;
+    --pipeline-road-locked: 220 13% 82%;
+    --pipeline-road-shadow: 0 0% 0%;
+    --pipeline-road-shadow-opacity: 0.06;
+    --pipeline-road-lane: 0 0% 100%;
+    --pipeline-road-lane-opacity: 0.5;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 39%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 263 70% 50%;
+    --pipeline-building-active-side: 263 70% 45%;
+    --pipeline-building-active-roof: 263 80% 58%;
+    --pipeline-building-active-platform: 264 80% 64%;
+    --pipeline-building-active-glow: 264 80% 69%;
+    --pipeline-building-locked-front: 220 13% 72%;
+    --pipeline-building-locked-side: 220 13% 58%;
+    --pipeline-building-locked-roof: 220 10% 82%;
+    --pipeline-building-locked-platform: 220 12% 55%;
+    --pipeline-building-win: 0 0% 100%;
+    --pipeline-building-win-opacity: 0.18;
+    --pipeline-building-win-lit-opacity: 0.3;
+    --pipeline-building-door-overlay: 0 0% 0%;
+    --pipeline-building-door-overlay-opacity: 0.12;
+
+    /* ===== Overview mesh blobs (gradient orbs) ===== */
+    --mesh-blob-1: 270 60% 80%;
+    --mesh-blob-2: 220 70% 85%;
+    --mesh-blob-3: 340 80% 90%;
+    --mesh-blob-4: 175 50% 85%;
+    --mesh-blob-5: 265 60% 88%;
   }
 
   /* ===== DARK MODE (Deep Midnight Purple) ===== */
@@ -818,6 +853,35 @@
 
     --block-current: 330 70% 65%;
     --block-current-foreground: 0 0% 100%;
+
+    /* ===== Pipeline (dark) ===== */
+    --pipeline-road-completed: 160 84% 45%;
+    --pipeline-road-active: 263 90% 73%;
+    --pipeline-road-locked: 220 18% 18%;
+    --pipeline-road-shadow-opacity: 0.4;
+    --pipeline-road-lane-opacity: 0.3;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 45%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 263 80% 58%;
+    --pipeline-building-active-side: 263 70% 50%;
+    --pipeline-building-active-roof: 263 80% 65%;
+    --pipeline-building-active-platform: 264 80% 69%;
+    --pipeline-building-active-glow: 264 80% 69%;
+    --pipeline-building-locked-front: 215 18% 28%;
+    --pipeline-building-locked-side: 215 18% 22%;
+    --pipeline-building-locked-roof: 215 14% 35%;
+    --pipeline-building-locked-platform: 215 18% 22%;
+    --pipeline-building-win-opacity: 0.12;
+    --pipeline-building-win-lit-opacity: 0.4;
+    --pipeline-building-door-overlay-opacity: 0.15;
+    --mesh-blob-1: 260 70% 45%;
+    --mesh-blob-2: 220 50% 45%;
+    --mesh-blob-3: 320 60% 45%;
+    --mesh-blob-4: 175 50% 35%;
+    --mesh-blob-5: 265 60% 45%;
   }
 }
 

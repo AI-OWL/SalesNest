@@ -29,13 +29,16 @@ export function ConceptCard({ block, isCompleted, onMarkComplete, darkMode = fal
   };
 
   return (
-    <div className="bg-muted/30 dark:bg-gradient-to-br dark:from-slate-900/50 dark:to-slate-800/50 rounded-3xl overflow-hidden -m-2 p-2">
-      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.35fr] gap-8 lg:gap-10 items-start">
-        <div className="lg:sticky lg:top-24 lg:max-w-md">
+    <div className="bg-transparent border-0 shadow-none -m-2 p-2">
+      <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.6fr] gap-8 lg:gap-10 items-start">
+        <div className="lg:sticky lg:top-24 lg:max-w-lg">
           <motion.span
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
-            className="inline-block rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-primary mb-6"
+            className={cn(
+            'inline-block rounded-full px-4 py-2 text-xs font-bold uppercase tracking-widest mb-6',
+            darkMode ? 'border border-primary/40 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
+          )}
           >
             Core concept
           </motion.span>
@@ -65,7 +68,7 @@ export function ConceptCard({ block, isCompleted, onMarkComplete, darkMode = fal
                 initial={{ opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.15 + i * 0.06 }}
-                className="bg-card rounded-2xl py-4 px-5 sm:py-5 sm:px-6 shadow-sm border border-border premium-card-hover"
+                className="bg-transparent border-0 shadow-none py-4 px-5 sm:py-5 sm:px-6"
               >
                 <div className="flex items-start gap-4 sm:gap-5">
                   <div className="premium-num-gradient w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-lg">
@@ -84,7 +87,7 @@ export function ConceptCard({ block, isCompleted, onMarkComplete, darkMode = fal
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl bg-primary/10 border border-primary/25 py-4 px-5"
+              className="bg-transparent border-0 shadow-none py-4 px-5"
             >
               <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1.5">
                 Remember

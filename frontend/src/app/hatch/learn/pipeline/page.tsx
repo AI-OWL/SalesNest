@@ -2,8 +2,9 @@
 
 import { useMemo } from 'react';
 import { PipelineDashboard } from '@/features/hatch-pipeline';
-import { getSkillProgress } from '@/features/hatch-course-rooms';
-import { mockCourseSalesFundamentals } from '@/features/hatch-course-rooms/mockData';
+import { getCourse, getSkillProgress } from '@/features/hatch-course-rooms';
+
+const DEMO_COURSE_ID = 'course-sales-fundamentals';
 
 /**
  * 3-column Pipeline view: Active Missions (left), Sales Pipeline map with buildings (center),
@@ -11,10 +12,8 @@ import { mockCourseSalesFundamentals } from '@/features/hatch-course-rooms/mockD
  * Clicking a building opens a glassmorphism modal with blocks.
  */
 export default function PipelinePage() {
-  const skills = useMemo(
-    () => getSkillProgress(mockCourseSalesFundamentals, mockCourseSalesFundamentals.id),
-    []
-  );
+  const course = getCourse(DEMO_COURSE_ID);
+  const skills = useMemo(() => getSkillProgress(course, course.id), []);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

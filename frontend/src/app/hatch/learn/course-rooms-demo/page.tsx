@@ -2,16 +2,16 @@
 
 import { useState, useCallback, useLayoutEffect } from 'react';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
-import { CourseRoomsOverview, ModuleRoom, clearCourseProgress } from '@/features/hatch-course-rooms';
-import { mockCourseSalesFundamentals } from '@/features/hatch-course-rooms/mockData';
+import { CourseRoomsOverview, ModuleRoom, clearCourseProgress, getCourse } from '@/features/hatch-course-rooms';
 import type { Module } from '@/features/hatch-course-rooms/types';
 
 const SKILL_TREE_ID = 'skill-tree';
 const DEMO_SESSION_KEY = 'hatch-course-rooms-demo-initialized';
+const DEMO_COURSE_ID = 'course-sales-fundamentals';
 
 /**
  * Demo page for the Course → Module Rooms → Blocks UI.
- * Uses mock data; single course (Sales Fundamentals). "Reset progress" clears progress.
+ * Course content comes from getCourse(); swap to API/AI in courseData.ts.
  */
 export default function CourseRoomsDemoPage() {
   const { darkMode } = useHatchLearnTheme();
@@ -19,7 +19,7 @@ export default function CourseRoomsDemoPage() {
   const [resetKey, setResetKey] = useState(0);
   const [justCompletedModuleId, setJustCompletedModuleId] = useState<string | null>(null);
 
-  const currentCourse = mockCourseSalesFundamentals;
+  const currentCourse = getCourse(DEMO_COURSE_ID);
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return;

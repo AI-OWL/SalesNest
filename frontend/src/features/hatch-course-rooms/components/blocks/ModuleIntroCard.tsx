@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { BookOpen, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { ModuleIntroBlock } from '../../types';
 
 interface ModuleIntroCardProps {
@@ -27,13 +28,16 @@ export function ModuleIntroCard({
 
   return (
     <div className="premium-gradient-hero min-h-full overflow-hidden relative">
-      <div className="absolute inset-0 dark:bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,0.12)_0%,transparent_70%)] bg-[radial-gradient(circle_at_50%_50%,hsl(var(--primary)/0.08)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-0 training-block-glow-soft-center pointer-events-none" />
       <div className="relative z-10 py-12 sm:py-16 px-6 sm:px-10 text-center flex flex-col items-center">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground mb-6"
+          className={cn(
+          'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] mb-6',
+          darkMode ? 'border border-primary/40 bg-primary/15 text-foreground' : 'border border-border bg-muted/60 text-foreground'
+        )}
         >
           <BookOpen className="w-3.5 h-3.5" />
           {showPill ? `Lesson ${stepIndex! + 1} of ${totalSteps}` : 'Module intro'}
@@ -64,7 +68,7 @@ export function ModuleIntroCard({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.18 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                className="premium-glass rounded-2xl p-6 sm:p-7 text-left premium-card-hover border border-border min-h-[140px] sm:min-h-[160px] flex flex-col"
+                className="p-6 sm:p-7 text-left min-h-[140px] sm:min-h-[160px] flex flex-col bg-transparent border-0 shadow-none"
               >
                 <div className="text-2xl sm:text-3xl font-black premium-gradient-text mb-3">
                   {String(i + 1).padStart(2, '0')}

@@ -36,7 +36,7 @@ export function IntelCard({ block, isCompleted, onMarkComplete, darkMode = false
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden min-w-0 max-w-full"
+        className="min-w-0 max-w-full overflow-hidden bg-transparent border-0 shadow-none"
       >
         {/* Profile row */}
         {hasDossier && (

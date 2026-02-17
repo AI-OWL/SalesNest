@@ -81,7 +81,7 @@ function SortModeCard({
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border-2 border-dashed border-primary/40 bg-card/80 p-6 sm:p-8"
+        className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
       >
         <p className="text-center text-[15px] text-foreground mb-6">{instruction}</p>
 
@@ -245,7 +245,7 @@ function ReorderModeCard({
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden"
+        className="overflow-hidden bg-transparent border-0 shadow-none"
       >
         <div className="p-6">
           <p className="text-[15px] leading-[1.7] text-foreground font-medium mb-6">{instruction}</p>

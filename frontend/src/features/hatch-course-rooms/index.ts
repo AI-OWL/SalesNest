@@ -7,6 +7,7 @@ export {
   SKILL_WEB_NODE_POSITIONS,
 } from './components';
 export type { Course, Module, Block } from './types';
+export { getCourse } from './courseData';
 export {
   getCompletedBlocks,
   setBlockCompleted,

@@ -42,7 +42,7 @@ export function ReflectionBlockCard({ block, isCompleted, onMarkComplete, darkMo
         accentColor="hsl(var(--primary))"
       />
 
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <div className="p-6 bg-transparent border-0 shadow-none">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-primary/10 border border-primary/20">
             <MessageCircle className="w-4 h-4 text-primary" />
@@ -54,44 +54,45 @@ export function ReflectionBlockCard({ block, isCompleted, onMarkComplete, darkMo
         </div>
       </div>
 
-      <div className="relative">
-        <textarea
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={block.content.placeholder ?? 'What would you say differently?'}
-          rows={5}
-          disabled={submitted}
-          className={cn(
-            'w-full rounded-2xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-card text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70',
-            value.length > 0 && ready ? 'border-success/50' : 'border-border'
+      <div className="space-y-4">
+        <div className="relative">
+          <textarea
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={block.content.placeholder ?? 'What would you say differently?'}
+            rows={5}
+            disabled={submitted}
+            className={cn(
+              'w-full rounded-2xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 border-border bg-transparent text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-70',
+              value.length > 0 && ready ? 'border-success/50' : 'border-border'
+            )}
+            style={{ minHeight: 160 }}
+          />
+          {!submitted && value.length > 0 && (
+            <div className="absolute bottom-4 right-4">
+              <span
+                className={cn(
+                  'text-xs font-semibold px-2.5 py-1 rounded-full',
+                  ready ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
+                )}
+              >
+                {ready ? '✓ Ready' : `${Math.max(0, 11 - value.length)} more`}
+              </span>
+            </div>
           )}
-          style={{ minHeight: 160 }}
-        />
-        {!submitted && value.length > 0 && (
-          <div className="absolute bottom-4 right-4">
-            <span
-              className={cn(
-                'text-xs font-semibold px-2.5 py-1 rounded-full',
-                ready ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
-              )}
-            >
-              {ready ? '✓ Ready' : `${Math.max(0, 11 - value.length)} more`}
-            </span>
-          </div>
+        </div>
+
+        {!submitted && (
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!ready}
+            className="w-full py-3.5 px-6 rounded-xl font-semibold text-base bg-primary text-primary-foreground hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            Submit reflection
+          </button>
         )}
       </div>
-
-      {!submitted && !isCompleted && (
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!ready}
-          className="w-full py-3.5 px-6 rounded-xl font-semibold text-base bg-primary text-primary-foreground hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          <Sparkles className="w-5 h-5" />
-          Get feedback
-        </button>
-      )}
 
       {submitted && (
         <motion.div
@@ -116,7 +117,7 @@ export function ReflectionBlockCard({ block, isCompleted, onMarkComplete, darkMo
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.08 }}
-                className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                className="p-4 bg-transparent border-0 shadow-none"
               >
                 <div className="flex items-center gap-2 mb-2">
                   <item.icon className="w-4 h-4 text-primary" />
@@ -129,7 +130,7 @@ export function ReflectionBlockCard({ block, isCompleted, onMarkComplete, darkMo
         </motion.div>
       )}
 
-      {!isCompleted && submitted && (
+      {submitted && (
         <button
           type="button"
           onClick={onMarkComplete}

@@ -59,12 +59,14 @@ export function ModuleRoom({
 
   const handleBlockComplete = (blockId: string) => {
     setBlockCompleted(courseId, module.id, blockId, true);
-    const next = new Set(completedBlockIds).add(blockId);
-    setCompletedBlockIds(next);
-    const total = module.blocks.length;
-    if (total > 0 && next.size >= total) {
-      setShowCompleteDialog(true);
-    }
+    setCompletedBlockIds((prev) => {
+      const next = new Set(prev).add(blockId);
+      const total = module.blocks.length;
+      if (total > 0 && next.size >= total) {
+        setShowCompleteDialog(true);
+      }
+      return next;
+    });
   };
 
   return (
@@ -81,9 +83,9 @@ export function ModuleRoom({
         darkMode={darkMode}
       />
 
-      {/* Module Complete Dialog */}
+      {/* Module Complete Dialog — earned skill + next mission */}
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
-        <DialogContent className="rounded-2xl max-w-md z-[300]">
+        <DialogContent className="rounded-2xl max-w-md z-[400]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-primary" />

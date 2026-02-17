@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, CheckCircle, AlertCircle, Loader2, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { QuickAnswerBlock } from '../../types';
 
 interface QuickAnswerCardProps {
@@ -53,17 +54,18 @@ export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode =
   return (
     <div className="space-y-6">
       <div>
-        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary mb-4 inline-block">
+        <span className={cn(
+          'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
+          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
+        )}>
           Quick answer card
         </span>
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{block.title}</h2>
       </div>
 
-      {/* Main card — theme-aware: card surface in light, subtle accent */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-3xl border-2 border-border bg-card shadow-sm dark:border-orange-400/30 dark:bg-gradient-to-br dark:from-orange-950/90 dark:to-amber-950/70 p-6 sm:p-8 premium-card-hover"
+      {/* Main card — theme-aware: card surface in light, subtle accent (no inner entrance to avoid double transition with BlockRenderer) */}
+      <div
+        className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
       >
         {timeLimitSeconds != null && timeLimitSeconds > 0 && (
           <div className="flex justify-center sm:justify-start mb-6">
@@ -100,7 +102,7 @@ export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode =
             </span>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {!feedback && (
         <button

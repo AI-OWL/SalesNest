@@ -41,11 +41,9 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
   };
 
   return (
-    <div className="premium-cinema-bg rounded-2xl overflow-hidden relative max-w-3xl mx-auto shadow-xl dark:shadow-2xl border border-border/50">
-      <div className="absolute inset-0 dark:bg-[radial-gradient(circle_at_30%_50%,rgba(139,92,246,0.12)_0%,transparent_50%)] bg-[radial-gradient(circle_at_30%_50%,hsl(var(--primary)/0.06)_0%,transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 dark:bg-[radial-gradient(circle_at_70%_80%,rgba(236,72,153,0.08)_0%,transparent_50%)] pointer-events-none" />
+    <div className="relative max-w-3xl mx-auto bg-transparent border-0 shadow-none">
       <div className="relative z-10 p-6 sm:p-8">
-        <div className="rounded-2xl px-6 py-5 sm:px-7 sm:py-6 relative overflow-hidden mb-6 border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-card to-primary/5 shadow-md dark:shadow-lg">
+        <div className="px-6 py-5 sm:px-7 sm:py-6 relative overflow-hidden mb-6 bg-transparent border-0 shadow-none">
           <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary to-primary/60 rounded-l-full" />
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
             <div className="absolute -top-8 left-6 text-8xl font-serif text-primary/10 leading-none select-none">
@@ -81,7 +79,7 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
                 className={cn(
                   'w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 shadow-sm',
                   !showFeedback &&
-                    'bg-card border-border hover:border-primary/40 hover:shadow-md hover:bg-primary/[0.02] cursor-pointer',
+                    'bg-transparent border border-border/60 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer',
                   showFeedback && isCorr && 'border-emerald-500/60 bg-emerald-500/15 dark:bg-emerald-500/10',
                   showFeedback && isWrong && 'border-red-500/60 bg-red-500/15 dark:bg-red-500/10',
                   showFeedback && !isSel && !isCorr && 'border-border bg-muted/40 opacity-70'
@@ -119,8 +117,8 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className={cn(
-                'mt-6 rounded-xl py-5 px-6 border-2 shadow-sm',
-                isCorrect ? 'bg-emerald-500/15 border-emerald-500/40 dark:bg-emerald-500/10 dark:border-emerald-400/30' : 'bg-muted/50 border-border dark:bg-white/5 dark:border-white/10'
+                'mt-6 py-5 px-6 bg-transparent border border-border/40 rounded-xl',
+                isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground'
               )}
             >
               <p className="text-sm font-bold mb-2">

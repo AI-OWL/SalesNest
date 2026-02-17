@@ -41,7 +41,7 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
         accentColor="hsl(var(--primary))"
       />
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+      <div className="overflow-hidden bg-transparent border-0 shadow-none">
         <div className="px-6 sm:p-8 pt-6 sm:pt-8 pb-5">
           <div className="flex items-start gap-3">
             <div className="shrink-0 w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">

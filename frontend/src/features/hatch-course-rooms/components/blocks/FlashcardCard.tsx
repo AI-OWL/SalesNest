@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { FlashcardBlock } from '../../types';
 
 interface FlashcardCardProps {
@@ -34,7 +35,10 @@ export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = f
   return (
     <div className="space-y-8">
       <div>
-        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary mb-4 inline-block">
+        <span className={cn(
+          'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
+          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
+        )}>
           Flashcard card
         </span>
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{block.title}</h2>
@@ -62,7 +66,7 @@ export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = f
             >
               <div
                 style={{ backfaceVisibility: 'hidden' }}
-                className="absolute inset-0 rounded-3xl border-2 border-violet-400/30 bg-gradient-to-br from-violet-500/25 to-purple-600/20 shadow-[0_20px_60px_-12px_rgba(139,92,246,0.35)] flex flex-col justify-center text-center p-8 premium-card-hover"
+                className="absolute inset-0 rounded-3xl border-2 border-primary/30 bg-gradient-to-br from-primary/25 to-primary/20 training-block-shadow-primary flex flex-col justify-center text-center p-8 premium-card-hover"
               >
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary/90 mb-4">
                   Question • Tap to flip
@@ -78,7 +82,7 @@ export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = f
                   backfaceVisibility: 'hidden',
                   transform: 'rotateY(180deg)',
                 }}
-                className="absolute inset-0 rounded-3xl border-2 border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-purple-600/15 flex flex-col justify-center text-center p-8"
+                className="absolute inset-0 rounded-3xl border-2 border-primary/20 bg-gradient-to-br from-primary/15 to-primary/15 flex flex-col justify-center text-center p-8"
               >
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary/90 mb-4">
                   Answer
@@ -100,7 +104,7 @@ export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = f
             setFlipped(false);
           }}
           disabled={index === 0}
-          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm border border-border bg-card text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-transparent border-0 text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <ChevronLeft className="w-4 h-4" />
           Previous

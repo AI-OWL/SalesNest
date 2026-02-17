@@ -54,7 +54,10 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
   return (
     <div className="space-y-6">
       <div>
-        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary mb-4 inline-block">
+        <span className={cn(
+          'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
+          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
+        )}>
           Phrase picker
         </span>
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{block.title}</h2>
@@ -63,7 +66,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-border bg-card shadow-sm p-6 sm:p-8"
+        className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
       >
         <div className="pl-4 border-l-2 border-primary/40 mb-6">
           <p className="text-base sm:text-lg font-medium text-foreground leading-snug">{scenario}</p>

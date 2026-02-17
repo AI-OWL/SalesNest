@@ -752,6 +752,10 @@
 
     /* ===== Radius ===== */
     --radius: 16px;                         /* Increased for a friendlier UI */
+
+    /* ===== Course elevator / lesson list ===== */
+    --block-current: 330 75% 62%;           /* Pink for current lesson */
+    --block-current-foreground: 0 0% 100%;
   }
 
   /* ===== DARK MODE (Deep Midnight Purple) ===== */
@@ -811,7 +815,98 @@
     --chart-3: 240 60% 68%;
     --chart-4: 280 40% 62%;
     --chart-5: 250 80% 75%;
+
+    --block-current: 330 70% 65%;
+    --block-current-foreground: 0 0% 100%;
   }
+}
+
+/* ============================================
+   TRAINING BLOCK GLOWS (no hex — theme only)
+   ============================================ */
+.training-block-glow-primary {
+  background: radial-gradient(circle at 30% 50%, hsl(var(--primary) / 0.12) 0%, transparent 50%);
+}
+.training-block-glow-primary-subtle {
+  background: radial-gradient(circle at 30% 50%, hsl(var(--primary) / 0.06) 0%, transparent 50%);
+}
+.dark .training-block-glow-primary-subtle {
+  background: radial-gradient(circle at 30% 50%, hsl(var(--primary) / 0.12) 0%, transparent 50%);
+}
+.training-block-glow-primary-center {
+  background: radial-gradient(circle at 50% 50%, hsl(var(--primary) / 0.12) 0%, transparent 70%);
+}
+.training-block-glow-soft {
+  background: radial-gradient(circle at 70% 80%, hsl(var(--primary) / 0.08) 0%, transparent 50%);
+}
+.training-block-glow-soft-dark {
+  background: transparent;
+}
+.dark .training-block-glow-soft-dark {
+  background: radial-gradient(circle at 70% 80%, hsl(var(--primary) / 0.08) 0%, transparent 50%);
+}
+.training-block-glow-soft-center {
+  background: radial-gradient(circle at 50% 50%, hsl(var(--primary) / 0.08) 0%, transparent 70%);
+}
+.dark .training-block-glow-soft-center {
+  background: radial-gradient(circle at 50% 50%, hsl(var(--primary) / 0.12) 0%, transparent 70%);
+}
+.training-block-shadow-primary {
+  box-shadow: 0 20px 60px -12px hsl(var(--primary) / 0.35);
+}
+
+/* ============================================
+   ELEVATOR + LESSON LIST (purple completed, pink current)
+   ============================================ */
+.elevator-track {
+  background: linear-gradient(180deg, hsl(var(--primary) / 0.4) 0%, hsl(var(--primary) / 0.2) 50%, hsl(var(--primary) / 0.35) 100%);
+}
+.elevator-car {
+  background: hsl(var(--primary) / 0.95);
+  border: 1px solid hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.lesson-card-completed {
+  background: hsl(var(--success) / 0.08);
+  border-color: hsl(var(--success) / 0.25);
+}
+.lesson-card-completed:hover {
+  background: hsl(var(--success) / 0.12);
+}
+.lesson-card-current {
+  background: linear-gradient(90deg, hsl(var(--primary) / 0.2) 0%, hsl(var(--primary) / 0.12) 100%);
+  border-color: hsl(var(--primary) / 0.5);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2);
+}
+.lesson-card-current .lesson-label-current,
+.lesson-card-current .lesson-title-current {
+  color: hsl(var(--primary));
+}
+.lesson-icon-completed {
+  background: hsl(var(--success));
+  color: hsl(var(--success-foreground));
+}
+.lesson-icon-current {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.lesson-label-current {
+  color: hsl(var(--primary));
+}
+.lesson-label-completed {
+  color: hsl(var(--success) / 0.9);
+}
+.lesson-card-upcoming {
+  background: hsl(var(--muted));
+  border-color: hsl(var(--border));
+}
+.lesson-card-upcoming:hover {
+  background: hsl(var(--muted) / 0.8);
+  border-color: hsl(var(--primary) / 0.2);
+}
+.lesson-icon-upcoming {
+  background: hsl(var(--muted-foreground) / 0.15);
+  color: hsl(var(--muted-foreground));
 }
 
 /* ============================================

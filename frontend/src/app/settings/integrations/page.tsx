@@ -237,7 +237,7 @@ export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="flex-1 overflow-auto bg-gradient-to-br from-purple-50 via-white to-purple-50/30 relative">
+        <div className="flex-1 overflow-auto bg-gradient-to-br from-primary/5 via-white to-primary/5 relative">
           
           {/* Toast Notification */}
           {toast && (
@@ -260,13 +260,13 @@ export default function IntegrationsPage() {
               <div className="flex items-center gap-4">
                 <button 
                   onClick={() => router.back()} 
-                  className="p-2.5 bg-white hover:bg-purple-50 rounded-full shadow-md hover:shadow-lg transition-all group border border-purple-100"
+                  className="p-2.5 bg-card hover:bg-primary/5 rounded-full shadow-md hover:shadow-lg transition-all group border border-primary/10"
                 >
                   <ArrowLeft className="w-6 h-6 text-primary group-hover:-translate-x-1 transition-transform" />
                 </button>
                 <div>
                   <h1 className="text-3xl font-black text-primary tracking-tight uppercase">CRM Integrations</h1>
-                  <p className="text-sm text-gray-500 font-medium mt-0.5">Connect and sync your customer relationship management systems</p>
+                  <p className="text-sm text-muted-foreground font-medium mt-0.5">Connect and sync your customer relationship management systems</p>
                 </div>
               </div>
             </div>
@@ -296,11 +296,11 @@ export default function IntegrationsPage() {
             </div>
 
             {/* Main Content */}
-            <div className="bg-white border-2 border-purple-100 rounded-3xl p-10 shadow-xl min-h-[600px]">
+            <div className="bg-card border-2 border-primary/10 rounded-3xl p-10 shadow-xl min-h-[600px]">
               {isInitializing ? (
                 <div className="flex flex-col justify-center items-center h-96 space-y-4">
                   <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                  <p className="text-sm text-gray-500 font-medium">Loading integrations...</p>
+                  <p className="text-sm text-muted-foreground font-medium">Loading integrations...</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -318,15 +318,15 @@ export default function IntegrationsPage() {
 
                   {/* Request Integration Card */}
                   <div 
-                    className="p-8 rounded-3xl border-2 border-dashed border-purple-200 bg-purple-50/30 flex flex-col items-center justify-center text-center space-y-4 hover:border-primary hover:bg-purple-50 hover:shadow-xl transition-all duration-300 group cursor-pointer" 
+                    className="p-8 rounded-3xl border-2 border-dashed border-primary/20 bg-primary/5 flex flex-col items-center justify-center text-center space-y-4 hover:border-primary hover:bg-primary/10 hover:shadow-xl transition-all duration-300 group cursor-pointer" 
                     onClick={() => setShowRequestModal(true)}
                   >
-                    <div className="p-4 bg-white rounded-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all">
+                    <div className="p-4 bg-card rounded-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all">
                       <MessageSquare className="w-8 h-8 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-gray-900 text-lg">Don't see your CRM?</h3>
-                      <p className="text-xs text-gray-500 mt-1 font-medium">Request a new integration</p>
+                      <h3 className="font-bold text-foreground text-lg">Don't see your CRM?</h3>
+                      <p className="text-xs text-muted-foreground mt-1 font-medium">Request a new integration</p>
                     </div>
                     <button className="text-sm font-bold text-primary group-hover:underline underline-offset-4 uppercase tracking-wider">Submit Request</button>
                   </div>
@@ -364,12 +364,12 @@ export default function IntegrationsPage() {
 // Stats Card Component
 function StatsCard({ title, value, icon }: { title: string, value: number, icon: React.ReactNode }) {
   return (
-    <div className="bg-white border-2 border-purple-100 rounded-2xl p-6 flex justify-between items-start shadow-md hover:shadow-xl hover:border-purple-200 transition-all duration-300 group">
+    <div className="bg-card border-2 border-primary/10 rounded-2xl p-6 flex justify-between items-start shadow-md hover:shadow-xl hover:border-primary/20 transition-all duration-300 group">
       <div className="space-y-2">
-        <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">{title}</h3>
+        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{title}</h3>
         <p className="text-3xl font-black text-primary group-hover:scale-110 transition-transform">{value}</p>
       </div>
-      <div className="p-3 bg-purple-50 rounded-xl group-hover:bg-purple-100 transition-colors">
+      <div className="p-3 bg-primary/5 rounded-xl group-hover:bg-primary/10 transition-colors">
         {icon}
       </div>
     </div>
@@ -387,44 +387,44 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
   return (
     <div className={`p-8 rounded-3xl border-2 transition-all duration-300 ${
       isSyncing
-        ? 'bg-gradient-to-br from-purple-50 to-purple-100/30 border-purple-300 shadow-lg'
+        ? 'bg-gradient-to-br from-primary/10 to-primary/5 border-primary/30 shadow-lg'
         : isConnected 
           ? 'bg-gradient-to-br from-green-50 to-emerald-50/30 border-green-200 hover:border-green-300 hover:shadow-2xl' 
           : isPending
-            ? 'bg-gradient-to-br from-purple-50 to-purple-100/30 border-purple-200 animate-pulse'
-            : 'bg-white border-purple-100 hover:border-purple-200 hover:shadow-xl'
+            ? 'bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20 animate-pulse'
+            : 'bg-card border-primary/10 hover:border-primary/20 hover:shadow-xl'
     }`}>
       <div className="flex justify-between items-start mb-6">
         <div className="space-y-1.5">
-          <h3 className="font-black text-xl text-gray-900 tracking-tight">{data.name}</h3>
+          <h3 className="font-black text-xl text-foreground tracking-tight">{data.name}</h3>
           <div className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-widest ${
-            isSyncing ? 'text-purple-600' : isConnected ? 'text-green-600' : 'text-gray-400'
+            isSyncing ? 'text-primary' : isConnected ? 'text-green-600' : 'text-muted-foreground'
           }`}>
             <span className={`w-2 h-2 rounded-full ${
-              isSyncing ? 'bg-purple-500 animate-ping' : isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-300'
+              isSyncing ? 'bg-primary animate-ping' : isConnected ? 'bg-green-500 animate-pulse' : 'bg-border-strong'
             }`} />
             {isSyncing ? 'Syncing...' : isConnected ? 'Connected' : 'Not Connected'}
           </div>
         </div>
-        <div className={`p-3 rounded-2xl ${isConnected ? 'bg-white shadow-md' : 'bg-gray-50'}`}>
+        <div className={`p-3 rounded-2xl ${isConnected ? 'bg-card shadow-md' : 'bg-muted'}`}>
           {isSyncing ? (
-            <Loader2 className="w-7 h-7 text-purple-500 animate-spin" />
+            <Loader2 className="w-7 h-7 text-primary animate-spin" />
           ) : isConnected ? (
             <CheckCircle2 className="w-7 h-7 text-green-500" />
           ) : (
-            <Plug className="w-7 h-7 text-gray-300" />
+            <Plug className="w-7 h-7 text-muted-foreground" />
           )}
         </div>
       </div>
       
       <div className="space-y-3 mb-8 text-sm">
-        <div className="flex justify-between items-center text-gray-600">
+        <div className="flex justify-between items-center text-muted-foreground">
           <span className="font-medium">Last Sync</span>
-          <span className="font-bold text-gray-900">{data.lastSync}</span>
+          <span className="font-bold text-foreground">{data.lastSync}</span>
         </div>
-        <div className="flex justify-between items-center text-gray-600">
+        <div className="flex justify-between items-center text-muted-foreground">
           <span className="font-medium">Leads Mapped</span>
-          <span className="font-bold text-gray-900">{data.leads}</span>
+          <span className="font-bold text-foreground">{data.leads}</span>
         </div>
       </div>
 
@@ -434,7 +434,7 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
             <button 
               onClick={onSync} 
               disabled={showSyncLoader} 
-              className="flex-1 bg-gradient-to-r from-primary to-primary-hover hover:from-primary-hover hover:to-secondary disabled:from-purple-300 disabled:to-purple-400 text-white py-3 rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-purple-300/50 hover:shadow-xl hover:shadow-purple-400/50 transition-all flex items-center justify-center gap-2"
+              className="flex-1 bg-gradient-to-r from-primary to-primary-hover hover:from-primary-hover hover:to-secondary disabled:from-primary/40 disabled:to-primary/50 text-white py-3 rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all flex items-center justify-center gap-2"
             >
               {showSyncLoader ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -445,7 +445,7 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
             </button>
             <button 
               onClick={onManage} 
-              className="p-3 bg-white hover:bg-gray-50 text-gray-600 hover:text-primary rounded-2xl transition-all shadow-md hover:shadow-lg"
+              className="p-3 bg-card hover:bg-muted text-muted-foreground hover:text-primary rounded-2xl transition-all shadow-md hover:shadow-lg"
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -456,8 +456,8 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
             disabled={isPending} 
             className={`flex-1 py-3 rounded-2xl font-bold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md ${
               isPending
-                ? 'bg-purple-100 text-purple-400 cursor-not-allowed'
-                : 'bg-white border-2 border-purple-200 text-primary hover:bg-purple-50 hover:border-primary hover:shadow-xl'
+                ? 'bg-primary/10 text-primary/40 cursor-not-allowed'
+                : 'bg-card border-2 border-primary/20 text-primary hover:bg-primary/5 hover:border-primary hover:shadow-xl'
             }`}
           >
             {isPending ? (

@@ -143,7 +143,7 @@ export function ScoutingReportPanel({
    return (
     <div
       className={cn(
-        'h-full bg-white border-l border-neutral-200 shadow-lg',
+        'h-full bg-card border-l border-neutral-200 shadow-lg',
         'w-full h-full flex flex-col',
         'flex flex-col'
       )}

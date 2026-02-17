@@ -48,7 +48,7 @@ export function LeadRow({
     switch (lead.enrichment_status) {
       case 'in_progress':
         return (
-          <Badge variant="outline" className="gap-1.5 text-neutral-700 border-neutral-300 bg-white">
+          <Badge variant="outline" className="gap-1.5 text-neutral-700 border-neutral-300 bg-card">
             <Loader2 className="w-3 h-3 animate-spin" />
             Researching
           </Badge>
@@ -67,7 +67,7 @@ export function LeadRow({
         )
       default:
         return (
-          <Badge variant="outline" className="text-neutral-500 border-neutral-300 bg-white">
+          <Badge variant="outline" className="text-neutral-500 border-neutral-300 bg-card">
             Pending
           </Badge>
         )

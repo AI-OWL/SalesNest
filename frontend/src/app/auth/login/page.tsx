@@ -80,13 +80,13 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-surface flex">
+    <div className="min-h-screen  flex">
       {/* Left Side - Branding & Features */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary p-12 flex-col justify-between">
         <div>
           {/* Logo */}
           <div className="flex items-center gap-3 mb-16">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-card/20 backdrop-blur">
               <Zap className="h-7 w-7 text-white" />
             </div>
             <span className="text-3xl font-bold text-white">SalesNest</span>
@@ -114,7 +114,7 @@ function LoginPageContent() {
                 className="flex items-start gap-4 animate-slide-up"
                 style={{ animationDelay: `${index * 150}ms` }}
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card/20">
                   <feature.icon className="h-6 w-6 text-white" />
                 </div>
                 <div>

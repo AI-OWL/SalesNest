@@ -9,141 +9,145 @@
 }
 
 /* ============================================
-   SALESNEST BRAND KIT v2.2
-   Theme: Royal Purple Harmonization
+   SALESNEST BRAND KIT v7.0
+   Theme: Close the Deal
+   Primary: #DC2626 — performance red
+   Anchor:  #111827 — near black
+   Accent:  #F59E0B — gold
+   Light:   #F9FAFB
    ============================================ */
 
 @layer base {
   :root {
     /* ===== Core Canvas ===== */
-    --background: 264 100% 98%;             /* ~#F9F5FF */
-    --foreground: 260 50% 10%;              /* Deep purple-slate text */
+    --background: 210 20% 98%;              /* #F9FAFB */
+    --foreground: 224 71% 4%;               /* #111827 near-black */
 
     /* Surface layers */
     --surface: 0 0% 100%;
-    --surface-alt: 260 100% 97%;            /* ~#F6F0FF */
+    --surface-alt: 220 14% 96%;
 
     /* Card & Popover */
     --card: 0 0% 100%;
-    --card-foreground: 260 50% 10%;
+    --card-foreground: 224 71% 4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 260 50% 10%;
+    --popover-foreground: 224 71% 4%;
 
-    /* ===== Primary (Royal Purple) ===== */
-    --primary: 264 80% 64%;                 /* #9358ED */
-    --primary-hover: 263 83% 58%;           /* #7C3AED (darker hover) */
+    /* ===== Primary (Performance Red) ===== */
+    --primary: 0 84% 50%;                   /* #DC2626 */
+    --primary-hover: 0 84% 42%;
     --primary-foreground: 0 0% 100%;
 
-    /* ===== Secondary (Deep Violet) ===== */
-    --secondary: 263 52% 37%;               /* #542E91 */
-    --secondary-hover: 263 55% 30%;
+    /* ===== Secondary (Near Black) ===== */
+    --secondary: 224 71% 4%;                /* #111827 */
+    --secondary-hover: 220 40% 13%;
     --secondary-foreground: 0 0% 100%;
 
-    /* ===== Accent (Electric Indigo) ===== */
-    --accent: 250 85% 65%;                  /* Bright indigo for call-to-actions */
-    --accent-foreground: 0 0% 100%;
+    /* ===== Accent (Gold) ===== */
+    --accent: 43 96% 50%;                   /* #F59E0B */
+    --accent-foreground: 224 71% 4%;
 
-    /* ===== CRM Accent (Dusty Mauve) ===== */
-    --crm-accent: 348 15% 57%;             /* #a07b83 */
+    /* ===== CRM Accent ===== */
+    --crm-accent: 220 14% 46%;
     --crm-accent-foreground: 0 0% 100%;
 
     /* ===== Semantic ===== */
-    --success: 160 84% 39%;                 /* Keep Green for Success */
+    --success: 152 60% 40%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 25 95% 53%;                  /* Keep Orange for Streaks */
-    --warning-foreground: 0 0% 100%;
+    --warning: 43 96% 50%;                  /* Same as accent gold */
+    --warning-foreground: 224 71% 4%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 84% 50%;               /* Same as primary */
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
-    --muted: 260 100% 97%;                  /* ~#F6F0FF */
-    --muted-foreground: 260 15% 40%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
 
     /* ===== Borders & Inputs ===== */
-    --border: 268 100% 92%;                 /* ~#E9D5FF */
-    --border-strong: 268 60% 85%;
-    --input: 268 100% 92%;
-    --ring: 264 80% 64%;                    /* match new primary */
+    --border: 220 13% 91%;
+    --border-strong: 220 13% 82%;
+    --input: 220 13% 91%;
+    --ring: 0 84% 50%;
 
     /* ===== Gamification ===== */
-    --xp: 264 80% 64%;                      /* Purple XP */
-    --streak: 25 95% 53%;                   /* Keep orange for fire icon */
+    --xp: 0 84% 50%;
+    --streak: 43 96% 50%;
 
     --level-bronze: 30 59% 50%;
-    --level-silver: 0 0% 75%;
-    --level-gold: 51 100% 50%;
-    --level-platinum: 260 10% 85%;
-    --level-diamond: 260 100% 90%;
+    --level-silver: 220 9% 75%;
+    --level-gold: 43 96% 50%;
+    --level-platinum: 220 9% 85%;
+    --level-diamond: 220 14% 88%;
 
-    /* ===== Charts (Purple Gradient) ===== */
-    --chart-1: 264 80% 64%;                 /* Primary Purple */
-    --chart-2: 270 50% 45%;                 /* Muted Purple */
-    --chart-3: 240 60% 60%;                 /* Indigo */
-    --chart-4: 280 40% 55%;                 /* Lavender */
-    --chart-5: 250 80% 70%;                 /* Electric */
+    /* ===== Charts ===== */
+    --chart-1: 0 84% 50%;                   /* Red */
+    --chart-2: 224 71% 4%;                  /* Black */
+    --chart-3: 43 96% 50%;                  /* Gold */
+    --chart-4: 220 9% 46%;                  /* Slate */
+    --chart-5: 152 60% 40%;                 /* Green */
 
     /* ===== Radius ===== */
-    --radius: 16px;                         /* Increased for a friendlier UI */
+    --radius: 16px;
   }
 
-  /* ===== DARK MODE (Deep Midnight Purple) ===== */
+  /* ===== DARK MODE ===== */
   .dark {
-    --background: 260 50% 5%;
-    --foreground: 260 20% 98%;
+    --background: 224 35% 16%;
+    --foreground: 210 20% 95%;
 
-    --surface: 260 40% 12%;
-    --surface-alt: 260 40% 18%;
+    --surface: 224 35% 16%;
+    --surface-alt: 224 30% 20%;
 
-    --card: 260 40% 12%;
-    --card-foreground: 260 20% 98%;
-    --popover: 260 40% 12%;
-    --popover-foreground: 260 20% 98%;
+    --card: 224 30% 20%;
+    --card-foreground: 210 20% 95%;
+    --popover: 224 35% 16%;
+    --popover-foreground: 210 20% 95%;
 
-    --primary: 264 80% 69%;
-    --primary-hover: 264 80% 74%;
+    --primary: 0 84% 56%;
+    --primary-hover: 0 84% 62%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 263 52% 50%;
-    --secondary-hover: 263 52% 55%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 220 14% 70%;
+    --secondary-hover: 220 14% 78%;
+    --secondary-foreground: 224 71% 3%;
 
-    --accent: 250 80% 65%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 43 96% 56%;
+    --accent-foreground: 224 71% 3%;
 
-    --crm-accent: 348 18% 65%;
+    --crm-accent: 220 14% 55%;
     --crm-accent-foreground: 0 0% 100%;
 
-    --success: 160 84% 45%;
+    --success: 152 60% 48%;
     --success-foreground: 0 0% 100%;
-    --warning: 25 95% 60%;
-    --warning-foreground: 0 0% 100%;
-    --destructive: 0 84% 65%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 224 71% 3%;
+    --destructive: 0 84% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 260 30% 18%;
-    --muted-foreground: 260 20% 70%;
+    --muted: 224 30% 20%;
+    --muted-foreground: 220 9% 58%;
 
-    --border: 260 30% 18%;
-    --border-strong: 260 30% 25%;
-    --input: 260 30% 18%;
-    --ring: 264 80% 69%;
+    --border: 224 25% 24%;
+    --border-strong: 224 20% 30%;
+    --input: 224 25% 24%;
+    --ring: 0 84% 56%;
 
     /* ===== Gamification ===== */
-    --xp: 264 80% 69%;
-    --streak: 25 95% 60%;
+    --xp: 0 84% 56%;
+    --streak: 43 96% 56%;
     --level-bronze: 30 59% 55%;
-    --level-silver: 0 0% 78%;
-    --level-gold: 51 100% 55%;
-    --level-platinum: 260 10% 88%;
-    --level-diamond: 260 100% 92%;
+    --level-silver: 220 9% 78%;
+    --level-gold: 43 96% 56%;
+    --level-platinum: 220 9% 88%;
+    --level-diamond: 220 14% 90%;
 
-    /* ===== Charts (Purple Gradient) ===== */
-    --chart-1: 264 80% 69%;
-    --chart-2: 270 50% 55%;
-    --chart-3: 240 60% 68%;
-    --chart-4: 280 40% 62%;
-    --chart-5: 250 80% 75%;
+    /* ===== Charts ===== */
+    --chart-1: 0 84% 56%;
+    --chart-2: 220 14% 70%;
+    --chart-3: 43 96% 56%;
+    --chart-4: 220 9% 46%;
+    --chart-5: 152 60% 48%;
   }
 }

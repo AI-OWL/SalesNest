@@ -186,7 +186,7 @@ export default function AchievementsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
+        <div className="min-h-screen ">
           <div className="container mx-auto px-4 py-8 space-y-8">
             {/* Hero Header */}
             <motion.div 

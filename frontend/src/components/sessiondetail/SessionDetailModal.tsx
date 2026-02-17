@@ -67,21 +67,21 @@ export function SessionDetailModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 font-sans">
-      <div className="bg-white rounded-[24px] w-full max-w-[800px] max-h-[95vh] overflow-hidden shadow-2xl flex flex-col">
+      <div className="bg-card rounded-[24px] w-full max-w-[800px] max-h-[95vh] overflow-hidden shadow-2xl flex flex-col">
         
         {/* --- Header --- */}
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-white">
-          <h2 className="text-lg font-bold text-gray-800 tracking-tight">AI PRACTICE SESSION DETAILS</h2>
+        <div className="px-6 py-5 border-b border-border flex items-center justify-between bg-card">
+          <h2 className="text-lg font-bold text-foreground tracking-tight">AI PRACTICE SESSION DETAILS</h2>
           <button 
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-all"
+            className="p-1 text-muted-foreground hover:text-muted-foreground hover:bg-muted rounded-full transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* --- Scrollable Content --- */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 bg-white">
+        <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 bg-card">
           
           {/* 1. Hero Score Section (FIXED: Removed duplicate background Trophy) */}
           <div className="relative bg-gradient-primary rounded-2xl p-6 text-white overflow-hidden shadow-lg flex items-center justify-between">
@@ -94,7 +94,7 @@ export function SessionDetailModal({
                     <span className="text-6xl font-bold leading-none tracking-tighter">{session.score}</span>
                     <span className="text-xl opacity-60 font-medium">/100</span>
                 </div>
-                <div className="mt-3 inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+                <div className="mt-3 inline-flex items-center gap-1.5 bg-card/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
                     <Zap className="w-3.5 h-3.5 text-warning/70 fill-warning/70" />
                     <span className="text-xs font-bold text-warning/70">+450 XP EARNED</span>
                 </div>
@@ -114,44 +114,44 @@ export function SessionDetailModal({
             
             {/* Left: Session Info */}
             <div className="md:col-span-5 space-y-4 pt-2">
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">SESSION INFO</h3>
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">SESSION INFO</h3>
                 <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500 font-medium">Type:</span>
-                        <span className="font-bold text-gray-900">AI Training</span>
+                        <span className="text-muted-foreground font-medium">Type:</span>
+                        <span className="font-bold text-foreground">AI Training</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500 font-medium">Persona:</span>
-                        <span className="font-bold text-gray-900">{session.title}</span>
+                        <span className="text-muted-foreground font-medium">Persona:</span>
+                        <span className="font-bold text-foreground">{session.title}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500 font-medium">Difficulty:</span>
-                        <span className="font-bold text-gray-900">Advanced</span>
+                        <span className="text-muted-foreground font-medium">Difficulty:</span>
+                        <span className="font-bold text-foreground">Advanced</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500 font-medium">Date:</span>
-                        <span className="font-bold text-gray-900">Jan 14, 2026</span>
+                        <span className="text-muted-foreground font-medium">Date:</span>
+                        <span className="font-bold text-foreground">Jan 14, 2026</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                        <span className="text-gray-500 font-medium">Duration:</span>
-                        <span className="font-bold text-gray-900">8m 42s</span>
+                        <span className="text-muted-foreground font-medium">Duration:</span>
+                        <span className="font-bold text-foreground">8m 42s</span>
                     </div>
                 </div>
             </div>
 
             {/* Right: Metrics Bars */}
-            <div className="md:col-span-7 bg-gray-50 rounded-xl p-5 border border-gray-100">
+            <div className="md:col-span-7 bg-muted rounded-xl p-5 border border-border">
                  <div className="space-y-5">
                     {uiMetrics.map((metric, idx) => (
                         <div key={idx}>
                             <div className="flex justify-between items-center mb-1.5">
                                 <div className="flex items-center gap-2">
-                                    <metric.icon className="w-4 h-4 text-gray-400" />
-                                    <span className="text-xs font-bold text-gray-700">{metric.label}</span>
+                                    <metric.icon className="w-4 h-4 text-muted-foreground" />
+                                    <span className="text-xs font-bold text-foreground">{metric.label}</span>
                                 </div>
-                                <span className="text-sm font-bold text-gray-900">{metric.value}</span>
+                                <span className="text-sm font-bold text-foreground">{metric.value}</span>
                             </div>
-                            <div className="h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
+                            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                                 <div 
                                     className={`h-full rounded-full ${metric.color}`} 
                                     style={{ width: `${metric.value}%` }} 
@@ -163,19 +163,19 @@ export function SessionDetailModal({
             </div>
           </div>
 
-          <div className="h-px bg-gray-100 w-full"></div>
+          <div className="h-px bg-muted w-full"></div>
 
           {/* 3. Strengths Section */}
           <div>
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">STRENGTHS</h3>
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">STRENGTHS</h3>
             <div className="space-y-3">
                 <div className="bg-muted border border-primary/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
                        <MessageSquare className="w-5 h-5 text-primary" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-gray-900 mb-1">Excellent Objection Handling</h4>
-                        <p className="text-xs text-gray-600 leading-relaxed">Successfully addressed pricing concerns with ROI data and case studies.</p>
+                        <h4 className="text-sm font-bold text-foreground mb-1">Excellent Objection Handling</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Successfully addressed pricing concerns with ROI data and case studies.</p>
                     </div>
                 </div>
                 <div className="bg-muted border border-primary/20 p-4 rounded-xl flex gap-3">
@@ -183,8 +183,8 @@ export function SessionDetailModal({
                        <Sparkles className="w-5 h-5 text-primary" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-gray-900 mb-1">Strong Rapport Building</h4>
-                        <p className="text-xs text-gray-600 leading-relaxed">Adapted communication style to match expressive personality effectively.</p>
+                        <h4 className="text-sm font-bold text-foreground mb-1">Strong Rapport Building</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Adapted communication style to match expressive personality effectively.</p>
                     </div>
                 </div>
             </div>
@@ -192,15 +192,15 @@ export function SessionDetailModal({
 
           {/* 4. Improvement Section */}
           <div>
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">AREAS FOR IMPROVEMENT</h3>
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">AREAS FOR IMPROVEMENT</h3>
             <div className="space-y-3">
                 <div className="bg-warning/10 border border-warning/20 p-4 rounded-xl flex gap-3">
                     <div className="mt-0.5">
                        <MessageSquare className="w-5 h-5 text-warning" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-gray-900 mb-1">Closing Techniques</h4>
-                        <p className="text-xs text-gray-600 leading-relaxed">Consider using more direct closing questions when dealing with expressive buyers.</p>
+                        <h4 className="text-sm font-bold text-foreground mb-1">Closing Techniques</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Consider using more direct closing questions when dealing with expressive buyers.</p>
                     </div>
                 </div>
                  <div className="bg-warning/10 border border-warning/20 p-4 rounded-xl flex gap-3">
@@ -208,8 +208,8 @@ export function SessionDetailModal({
                        <BarChart2 className="w-5 h-5 text-warning" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-gray-900 mb-1">Product Knowledge</h4>
-                        <p className="text-xs text-gray-600 leading-relaxed">Strengthen understanding of Enterprise Software technical features for deeper conversations.</p>
+                        <h4 className="text-sm font-bold text-foreground mb-1">Product Knowledge</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Strengthen understanding of Enterprise Software technical features for deeper conversations.</p>
                     </div>
                 </div>
             </div>
@@ -231,11 +231,11 @@ export function SessionDetailModal({
         </div>
 
         {/* --- Footer --- */}
-        <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 rounded-b-[24px]">
+        <div className="p-6 border-t border-border bg-muted flex justify-end gap-3 rounded-b-[24px]">
           <Button 
             variant="outline" 
             onClick={onClose}
-            className="px-6 rounded-xl border-gray-300 text-gray-600 font-bold hover:bg-gray-100 h-11"
+            className="px-6 rounded-xl border-border-strong text-muted-foreground font-bold hover:bg-muted h-11"
           >
             Close
           </Button>

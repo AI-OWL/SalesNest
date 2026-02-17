@@ -111,7 +111,7 @@ export function SimpleEggAnimation({ isLoading, onComplete, className }: SimpleE
                       <div className="w-12 h-12 bg-gradient-to-b from-yellow-300 to-yellow-400 rounded-full border-2 border-yellow-500 shadow-lg">
                         {/* Eye */}
                         <div className="absolute top-2 left-3 w-2 h-2 bg-black rounded-full">
-                          <div className="absolute top-0.5 left-0.5 w-0.5 h-0.5 bg-white rounded-full" />
+                          <div className="absolute top-0.5 left-0.5 w-0.5 h-0.5 bg-card rounded-full" />
                         </div>
                         {/* Beak */}
                         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-3 h-2 bg-orange-400 rounded-full" />

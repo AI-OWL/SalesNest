@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, initialized, initialize]);
 
   return (
-    <div className="min-h-screen bg-neutral-100 flex">
+    <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
       <Sidebar />
 

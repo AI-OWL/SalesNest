@@ -542,6 +542,15 @@ class HatchCourseService:
                     )
                     db.add(module)
 
+                # Mark curriculum as generated so checklist step completes
+                config = (
+                    db.query(HatchConfig)
+                    .filter(HatchConfig.organization_id == organization_id)
+                    .first()
+                )
+                if config:
+                    config.curriculum_generated = True
+
                 # Audit log
                 self._log_audit(
                     db,

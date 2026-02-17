@@ -101,7 +101,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
           <motion.div
             className={cn(
               'relative overflow-hidden',
-              'bg-gradient-to-br from-primary via-purple-600 to-pink-600',
+              'bg-gradient-to-br from-primary via-primary-hover to-secondary',
               'rounded-3xl shadow-2xl',
               'border-2 border-white/30',
               'px-8 py-5',
@@ -110,9 +110,9 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
             )}
             animate={{
               boxShadow: [
-                '0 20px 60px rgba(139, 92, 246, 0.3)',
-                '0 20px 60px rgba(139, 92, 246, 0.6)',
-                '0 20px 60px rgba(139, 92, 246, 0.3)',
+                '0 20px 60px hsl(var(--primary) / 0.3)',
+                '0 20px 60px hsl(var(--primary) / 0.6)',
+                '0 20px 60px hsl(var(--primary) / 0.3)',
               ],
             }}
             transition={{
@@ -123,7 +123,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
           >
             {/* Pulsing glow effect */}
             <motion.div
-              className="absolute inset-0 bg-gradient-to-br from-yellow-400/20 via-purple-400/20 to-pink-400/20 rounded-3xl"
+              className="absolute inset-0 bg-gradient-to-br from-accent/20 via-primary/20 to-secondary/20 rounded-3xl"
               animate={{
                 opacity: [0.3, 0.6, 0.3],
                 scale: [1, 1.05, 1],
@@ -264,8 +264,14 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                 {[...Array(20)].map((_, i) => {
                   const angle = (i / 20) * 360;
                   const distance = 100 + Math.random() * 50;
-                  const colors = ['#FCD34D', '#FBBF24', '#F59E0B', '#EF4444', '#EC4899', '#A855F7'];
-                  const color = colors[Math.floor(Math.random() * colors.length)];
+                  const particleColors = [
+                    'hsl(var(--primary))',
+                    'hsl(var(--secondary))',
+                    'hsl(var(--accent))',
+                    'hsl(var(--success))',
+                    'hsl(var(--warning))',
+                  ];
+                  const color = particleColors[Math.floor(Math.random() * particleColors.length)];
                   
                   return (
                     <motion.div

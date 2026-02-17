@@ -121,10 +121,10 @@ export default function AIPracticeResultsPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
+          <div className="flex items-center justify-center h-screen">
             <div className="text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              <p className="mt-4 text-gray-700 font-medium">Loading results...</p>
+              <p className="mt-4 text-foreground font-medium">Loading results...</p>
             </div>
           </div>
         </AppShell>
@@ -136,11 +136,11 @@ export default function AIPracticeResultsPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
-            <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
+          <div className="flex items-center justify-center h-screen">
+            <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border">
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Results</h2>
-              <p className="text-gray-600 mb-6">{error || 'Session not found'}</p>
+              <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
+              <p className="text-muted-foreground mb-6">{error || 'Session not found'}</p>
               <Button
                 onClick={() => router.push('/training')}
                 className="bg-primary hover:bg-primary-hover text-white"
@@ -183,14 +183,14 @@ export default function AIPracticeResultsPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
       </div>
     }>
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-muted">
+        <div className="min-h-screen">
           {/* Header */}
-          <div className="bg-white border-b border-gray-200 py-6 px-8">
+          <div className="bg-card border-b border-border py-6 px-8">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -204,7 +204,7 @@ export default function AIPracticeResultsPage() {
                   </Button>
                   <div>
                     <h1 className="text-3xl font-bold text-primary">PRACTICE RESULTS</h1>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Training session with {customerName} at {companyName}
                     </p>
                   </div>
@@ -225,14 +225,14 @@ export default function AIPracticeResultsPage() {
                   <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
-                  <span className="text-sm font-medium text-gray-700">Prep</span>
+                  <span className="text-sm font-medium text-foreground">Prep</span>
                 </div>
                 <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
-                  <span className="text-sm font-medium text-gray-700">Call</span>
+                  <span className="text-sm font-medium text-foreground">Call</span>
                 </div>
                 <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
@@ -249,8 +249,8 @@ export default function AIPracticeResultsPage() {
           <div className="max-w-7xl mx-auto px-8 py-8">
             <div className="grid grid-cols-2 gap-6">
               {/* Left: Overall Performance */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   OVERALL PERFORMANCE
                 </h2>
 
@@ -281,21 +281,21 @@ export default function AIPracticeResultsPage() {
                       <span className={`text-5xl font-bold ${getScoreColor(overallScore)}`}>
                         {overallScore}%
                       </span>
-                      <span className="text-sm text-gray-500 uppercase tracking-wide mt-1">
+                      <span className="text-sm text-muted-foreground uppercase tracking-wide mt-1">
                         SCORE
                       </span>
                     </div>
                   </div>
 
-                  <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
+                  <span className="px-6 py-2 bg-muted rounded-full text-sm font-medium text-foreground">
                     {getScoreLabel(overallScore)}
                   </span>
                 </div>
               </div>
 
               {/* Right: Score Breakdown */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   SCORE BREAKDOWN
                 </h2>
 
@@ -303,14 +303,14 @@ export default function AIPracticeResultsPage() {
                   {/* Tonality */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         🎤 Tonality & Confidence
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {scores?.tonality_confidence || 15}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${getBarColor(scores?.tonality_confidence || 15)}`}
                         style={{ width: `${scores?.tonality_confidence || 15}%` }}
@@ -321,14 +321,14 @@ export default function AIPracticeResultsPage() {
                   {/* Pacing */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         ⏱️ Pacing & Energy
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {scores?.pacing_energy || 22}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${getBarColor(scores?.pacing_energy || 22)}`}
                         style={{ width: `${scores?.pacing_energy || 22}%` }}
@@ -339,14 +339,14 @@ export default function AIPracticeResultsPage() {
                   {/* Objection Handling */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         🎯 Objection Handling
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {scores?.objection_handling || 70}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${getBarColor(scores?.objection_handling || 70)}`}
                         style={{ width: `${scores?.objection_handling || 70}%` }}
@@ -357,14 +357,14 @@ export default function AIPracticeResultsPage() {
                   {/* Talk/Listen */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         📊 Talk/Listen Balance
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {scores?.talk_listen_balance || 29}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
                         className={`h-2 rounded-full ${getBarColor(scores?.talk_listen_balance || 29)}`}
                         style={{ width: `${scores?.talk_listen_balance || 29}%` }}
@@ -373,14 +373,14 @@ export default function AIPracticeResultsPage() {
                   </div>
 
                   {/* Session Info */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Difficulty Level</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-1">Advanced</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">Difficulty Level</p>
+                      <p className="text-sm font-semibold text-foreground mt-1">Advanced</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Personality</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-1">Persona 1</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">Personality</p>
+                      <p className="text-sm font-semibold text-foreground mt-1">Persona 1</p>
                     </div>
                   </div>
                 </div>
@@ -390,39 +390,39 @@ export default function AIPracticeResultsPage() {
             {/* Strengths and Improvements */}
             <div className="grid grid-cols-2 gap-6 mt-6">
               {/* Strengths */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   STRENGTHS
                 </h2>
 
                 <div className="space-y-4">
-                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 1</h3>
-                    <p className="text-sm text-gray-700">Completed the training session</p>
+                    <p className="text-sm text-foreground">Completed the training session</p>
                   </div>
 
-                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 2</h3>
-                    <p className="text-sm text-gray-700">Engaged with the AI persona effectively</p>
+                    <p className="text-sm text-foreground">Engaged with the AI persona effectively</p>
                   </div>
                 </div>
               </div>
 
               {/* Areas for Improvement */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   AREAS FOR IMPROVEMENT
                 </h2>
 
                 <div className="space-y-4">
                   <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
                     <h3 className="font-bold text-orange-600 mb-2">Focus Area 1</h3>
-                    <p className="text-sm text-gray-700">Practice more to improve scores</p>
+                    <p className="text-sm text-foreground">Practice more to improve scores</p>
                   </div>
 
                   <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
                     <h3 className="font-bold text-orange-600 mb-2">Focus Area 2</h3>
-                    <p className="text-sm text-gray-700">Work on tonality and confidence</p>
+                    <p className="text-sm text-foreground">Work on tonality and confidence</p>
                   </div>
                 </div>
               </div>
@@ -432,7 +432,7 @@ export default function AIPracticeResultsPage() {
             <div className="flex justify-center gap-4 mt-8">
               <Button
                 onClick={() => router.push('/training')}
-                className="px-8 py-6 bg-white border-2 border-primary text-primary hover:bg-purple-50 text-lg font-bold rounded-xl"
+                className="px-8 py-6 bg-card border-2 border-primary text-primary hover:bg-primary/5 text-lg font-bold rounded-xl"
               >
                 Back to Training Hub
               </Button>

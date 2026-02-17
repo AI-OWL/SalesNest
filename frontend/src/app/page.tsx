@@ -26,7 +26,7 @@ export default function LandingPage() {
   }, [initialized, user, profile, router]);
 
   return (
-    <div className="min-h-screen bg-gradient-surface flex flex-col">
+    <div className="min-h-screen  flex flex-col">
       {/* Nav Bar */}
       <nav className="flex items-center justify-between px-8 py-4">
         <div className="flex items-center gap-3">

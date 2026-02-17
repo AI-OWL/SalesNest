@@ -30,10 +30,10 @@ const CLUSTER_CONFIG = {
     label: 'Explorer',
     description: 'Creative, vision-focused, flexible',
     icon: Rocket,
-    color: 'bg-purple-500',
-    textColor: 'text-purple-700',
-    bgColor: 'bg-purple-50',
-    borderColor: 'border-purple-200',
+    color: 'bg-rose-500',
+    textColor: 'text-rose-700',
+    bgColor: 'bg-rose-50',
+    borderColor: 'border-rose-200',
   },
   Supporter: {
     label: 'Supporter',
@@ -135,7 +135,7 @@ export function PersonaClusterFilter({ personas, onSelectPersona, selectedPerson
                 <Icon className={`w-5 h-5 ${config.textColor}`} />
                 <h3 className={`font-semibold ${config.textColor}`}>{config.label}</h3>
               </div>
-              <p className="text-sm text-gray-600">{config.description}</p>
+              <p className="text-sm text-muted-foreground">{config.description}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {clusterPersonas.map((persona) => (
@@ -156,8 +156,8 @@ export function PersonaClusterFilter({ personas, onSelectPersona, selectedPerson
         const clusterPersonas = personasByCluster[cluster] || []
         return (
           <TabsContent key={cluster} value={cluster} className="mt-4">
-            <div className="mb-4 p-4 rounded-lg bg-gray-50 border-gray-200 border">
-              <h3 className="font-semibold text-gray-700">{cluster}</h3>
+            <div className="mb-4 p-4 rounded-lg bg-muted border-border border">
+              <h3 className="font-semibold text-foreground">{cluster}</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {clusterPersonas.map((persona) => (
@@ -229,15 +229,15 @@ function PersonaCard({
       </CardHeader>
       <CardContent>
         {persona.background && (
-          <p className="text-sm text-gray-600 line-clamp-2 mb-3">{persona.background}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{persona.background}</p>
         )}
         {persona.big5_traits && (
           <div className="mt-3 pt-3 border-t">
-            <p className="text-xs font-semibold text-gray-500 mb-2">Big 5 Traits</p>
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Big 5 Traits</p>
             <div className="space-y-1">
               {Object.entries(persona.big5_traits).map(([trait, score]) => (
                 <div key={trait} className="flex items-center justify-between text-xs">
-                  <span className="text-gray-600 capitalize">{trait}</span>
+                  <span className="text-muted-foreground capitalize">{trait}</span>
                   <span className="font-medium">{Math.round(score)}</span>
                 </div>
               ))}

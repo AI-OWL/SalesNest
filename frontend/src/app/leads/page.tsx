@@ -31,25 +31,25 @@ import {
 
 // --- 1. SKELETON COMPONENT ---
 const LeadCardSkeleton = () => (
-  <div className="bg-white rounded-2xl p-6 border border-gray-200 h-[380px] relative overflow-hidden">
+  <div className="bg-card rounded-2xl p-6 border border-border h-[380px] relative overflow-hidden">
     <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white to-transparent opacity-50"></div>
     <div className="flex justify-between items-start mb-6">
-      <div className="h-12 w-12 bg-gray-100 rounded-full animate-pulse"></div>
-      <div className="h-6 w-20 bg-gray-100 rounded-full animate-pulse"></div>
+      <div className="h-12 w-12 bg-muted rounded-full animate-pulse"></div>
+      <div className="h-6 w-20 bg-muted rounded-full animate-pulse"></div>
     </div>
     <div className="space-y-4 mb-8">
-      <div className="h-6 bg-gray-100 rounded w-3/4 animate-pulse"></div>
-      <div className="h-4 bg-gray-100 rounded w-1/2 animate-pulse"></div>
+      <div className="h-6 bg-muted rounded w-3/4 animate-pulse"></div>
+      <div className="h-4 bg-muted rounded w-1/2 animate-pulse"></div>
       <div className="space-y-3 mt-6">
         {[1, 2, 3, 4].map(i => (
           <div key={i} className="flex items-center gap-3">
-            <div className="h-4 w-4 bg-gray-100 rounded animate-pulse"></div>
-            <div className="h-4 bg-gray-100 rounded w-full animate-pulse"></div>
+            <div className="h-4 w-4 bg-muted rounded animate-pulse"></div>
+            <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
           </div>
         ))}
       </div>
     </div>
-    <div className="h-12 bg-gray-100 rounded-full w-full animate-pulse mt-auto"></div>
+    <div className="h-12 bg-muted rounded-full w-full animate-pulse mt-auto"></div>
     <style jsx>{`
       @keyframes shimmer {
         100% { transform: translateX(100%); }
@@ -108,71 +108,71 @@ const EditLeadModal = ({ lead, isOpen, onClose, onSave }: EditModalProps) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl animate-in zoom-in-95 duration-200">
-        <div className="px-8 py-6 border-b border-gray-100 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-gray-800">EDIT LEAD DETAILS</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+      <div className="bg-card rounded-2xl w-full max-w-2xl shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="px-8 py-6 border-b border-border flex justify-between items-center">
+          <h2 className="text-xl font-bold text-foreground">EDIT LEAD DETAILS</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-muted-foreground">
             <X className="w-6 h-6" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Full Name</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Full Name</label>
               <Input 
                 value={formData.fullName}
                 onChange={e => setFormData({...formData, fullName: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Company</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Company</label>
               <Input 
                 value={formData.companyName}
                 onChange={e => setFormData({...formData, companyName: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Role</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Role</label>
               <Input 
                 value={formData.jobTitle}
                 onChange={e => setFormData({...formData, jobTitle: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Email</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Email</label>
               <Input 
                 value={formData.email}
                 onChange={e => setFormData({...formData, email: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Phone</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Phone</label>
               <Input 
                 value={formData.phone}
                 onChange={e => setFormData({...formData, phone: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">LinkedIn URL</label>
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">LinkedIn URL</label>
               <Input 
                 value={formData.linkedinUrl}
                 onChange={e => setFormData({...formData, linkedinUrl: e.target.value})}
-                className="h-11 border-gray-200 focus:border-primary focus:ring-primary"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-full font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+              className="px-6 py-2.5 rounded-full font-bold text-muted-foreground hover:bg-muted transition-colors"
               disabled={isSaving}
             >
               Cancel
@@ -209,26 +209,26 @@ const DeleteLeadModal = ({ lead, isOpen, onClose, onConfirm, isDeleting }: Delet
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-          <h2 className="text-lg font-bold text-gray-900">DELETE LEAD</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+      <div className="bg-card rounded-2xl w-full max-w-md shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+        <div className="px-6 py-4 border-b border-border flex justify-between items-center">
+          <h2 className="text-lg font-bold text-foreground">DELETE LEAD</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-muted-foreground transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-6">
-          <p className="text-gray-600 mb-4 text-sm">
+          <p className="text-muted-foreground mb-4 text-sm">
             Are you sure you want to delete this lead?<br/>
-            This action <span className="font-bold text-gray-800">cannot be undone</span>.
+            This action <span className="font-bold text-foreground">cannot be undone</span>.
           </p>
           <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6">
             <div className="space-y-1">
-              <p className="text-sm text-gray-800">
-                <span className="font-semibold text-gray-500 w-20 inline-block">Name:</span> 
+              <p className="text-sm text-foreground">
+                <span className="font-semibold text-muted-foreground w-20 inline-block">Name:</span> 
                 <span className="font-bold">{lead.full_name}</span>
               </p>
-              <p className="text-sm text-gray-800">
-                <span className="font-semibold text-gray-500 w-20 inline-block">Company:</span> 
+              <p className="text-sm text-foreground">
+                <span className="font-semibold text-muted-foreground w-20 inline-block">Company:</span> 
                 <span className="font-bold">{lead.company_name}</span>
               </p>
             </div>
@@ -237,7 +237,7 @@ const DeleteLeadModal = ({ lead, isOpen, onClose, onConfirm, isDeleting }: Delet
             <button
               onClick={onClose}
               disabled={isDeleting}
-              className="px-5 py-2.5 rounded-full font-bold text-sm text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+              className="px-5 py-2.5 rounded-full font-bold text-sm text-muted-foreground bg-muted hover:bg-muted transition-colors"
             >
               Cancel
             </button>
@@ -476,7 +476,7 @@ export default function LeadsPage() {
         )
       default:
         return (
-          <div className="flex items-center gap-1 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-bold border border-gray-200">
+          <div className="flex items-center gap-1 bg-muted text-foreground px-3 py-1 rounded-full text-xs font-bold border border-border">
             <Clock className="w-3 h-3" />
             NEW
           </div>
@@ -495,7 +495,7 @@ export default function LeadsPage() {
               <div className="flex items-center gap-4 mb-2">
                 <button 
                   onClick={() => router.back()}
-                  className="p-2 rounded-full hover:bg-white/50 transition-colors"
+                  className="p-2 rounded-full hover:bg-card/50 transition-colors"
                 >
                   <ArrowLeft className="w-8 h-8 text-primary" />
                 </button>
@@ -503,14 +503,14 @@ export default function LeadsPage() {
                   SELECT LEAD TO TRAIN
                 </h1>
               </div>
-              <p className="text-gray-600 ml-16">Choose a lead to practice</p>
+              <p className="text-muted-foreground ml-16">Choose a lead to practice</p>
             </div>
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-purple-50 rounded-xl p-5 border border-purple-200 flex items-center justify-between">
+              <div className="bg-primary/5 rounded-xl p-5 border border-primary/20 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-600">Total Leads</p>
+                  <p className="text-sm font-semibold text-muted-foreground">Total Leads</p>
                   <p className="text-3xl font-bold text-primary mt-1">{loading ? '-' : counts.all}</p>
                 </div>
                 <User className="w-8 h-8 text-primary" />
@@ -518,7 +518,7 @@ export default function LeadsPage() {
 
               <div className="bg-green-50 rounded-xl p-5 border border-green-200 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-600">Ready</p>
+                  <p className="text-sm font-semibold text-muted-foreground">Ready</p>
                   <p className="text-3xl font-bold text-green-600 mt-1">{loading ? '-' : counts.completed}</p>
                 </div>
                 <CheckCircle2 className="w-8 h-8 text-green-600" />
@@ -526,7 +526,7 @@ export default function LeadsPage() {
 
               <div className="bg-orange-50 rounded-xl p-5 border border-orange-200 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-600">Pending</p>
+                  <p className="text-sm font-semibold text-muted-foreground">Pending</p>
                   <p className="text-3xl font-bold text-orange-500 mt-1">{loading ? '-' : counts.pending}</p>
                 </div>
                 <Clock className="w-8 h-8 text-orange-500" />
@@ -534,7 +534,7 @@ export default function LeadsPage() {
 
               <div className="bg-red-50 rounded-xl p-5 border border-red-200 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-600">Failed</p>
+                  <p className="text-sm font-semibold text-muted-foreground">Failed</p>
                   <p className="text-3xl font-bold text-red-500 mt-1">{loading ? '-' : counts.failed}</p>
                 </div>
                 <AlertCircle className="w-8 h-8 text-red-500" />
@@ -542,8 +542,8 @@ export default function LeadsPage() {
             </div>
 
             {/* Search & Filter */}
-            <div className="bg-white rounded-2xl p-2 pl-4 pr-2 flex flex-col md:flex-row items-center gap-4 shadow-sm border border-gray-100">
-              <Search className="w-5 h-5 text-gray-400" />
+            <div className="bg-card rounded-2xl p-2 pl-4 pr-2 flex flex-col md:flex-row items-center gap-4 shadow-sm border border-border">
+              <Search className="w-5 h-5 text-muted-foreground" />
               <input
                 placeholder="Search..."
                 className="flex-1 bg-transparent border-none outline-none text-sm h-10"
@@ -551,7 +551,7 @@ export default function LeadsPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               
-              <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-xl">
+              <div className="flex items-center gap-2 bg-muted p-1 rounded-xl">
                 {(['all', 'completed', 'pending', 'failed'] as StatusFilter[]).map((tab) => (
                     <button
                         key={tab}
@@ -559,7 +559,7 @@ export default function LeadsPage() {
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                             activeTab === tab
                             ? 'bg-primary text-white shadow-sm'
-                            : 'text-gray-500 hover:text-gray-900'
+                            : 'text-muted-foreground hover:text-foreground'
                         }`}
                     >
                         {tab === 'completed' ? 'Ready' : tab}
@@ -569,7 +569,7 @@ export default function LeadsPage() {
 
               <button
                 onClick={() => router.push('/leads/import')}
-                className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm"
+                className="bg-card border border-border hover:bg-muted text-foreground px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 Upload New Leads
@@ -587,10 +587,10 @@ export default function LeadsPage() {
                 {[...Array(6)].map((_, i) => <LeadCardSkeleton key={i} />)}
               </div>
             ) : filteredLeads.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-300">
-                <User className="w-16 h-16 text-gray-200 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-400">No leads found</h3>
-                <p className="text-gray-500">Upload leads or adjust your filters to get started.</p>
+              <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border-strong">
+                <User className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-muted-foreground">No leads found</h3>
+                <p className="text-muted-foreground">Upload leads or adjust your filters to get started.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
@@ -602,7 +602,7 @@ export default function LeadsPage() {
                   return (
                   <div
                     key={lead.id}
-                    className="bg-white rounded-[20px] p-6 border border-primary shadow-sm hover:shadow-md transition-all flex flex-col h-full relative group"
+                    className="bg-card rounded-[20px] p-6 border border-primary shadow-sm hover:shadow-md transition-all flex flex-col h-full relative group"
                   >
                     {/* Card Header */}
                     <div className="flex justify-between items-start mb-4">
@@ -617,23 +617,23 @@ export default function LeadsPage() {
                         <div className="relative">
                             <button 
                                 onClick={() => setOpenMenuId(openMenuId === lead.id ? null : lead.id)}
-                                className="text-gray-400 hover:text-primary"
+                                className="text-muted-foreground hover:text-primary"
                             >
                                 <MoreVertical className="w-5 h-5" />
                             </button>
                             {openMenuId === lead.id && (
-                                <div className="absolute right-0 top-6 w-40 bg-white rounded-lg shadow-xl border border-gray-100 py-1 z-10 overflow-hidden">
+                                <div className="absolute right-0 top-6 w-40 bg-card rounded-lg shadow-xl border border-border py-1 z-10 overflow-hidden">
                                     <button
                                         onClick={() => {
                                           setEditingLead(lead)
                                           setOpenMenuId(null)
                                         }}
-                                        className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-primary/10 hover:text-primary flex items-center gap-2 transition-colors font-medium"
+                                        className="w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-primary/10 hover:text-primary flex items-center gap-2 transition-colors font-medium"
                                     >
                                         <Edit2 className="w-4 h-4" /> Edit Details
                                     </button>
                                     
-                                    <div className="h-px bg-gray-100 my-1"></div>
+                                    <div className="h-px bg-muted my-1"></div>
 
                                     <button
                                         onClick={() => confirmDeleteLead(lead)}
@@ -649,27 +649,27 @@ export default function LeadsPage() {
 
                     {/* Name & Title */}
                     <div className="mb-6">
-                      <h3 className="text-xl font-bold text-gray-900 leading-tight mb-1">{lead.full_name}</h3>
-                      <p className="text-sm text-gray-500">{lead.job_title || 'Unknown Title'}</p>
+                      <h3 className="text-xl font-bold text-foreground leading-tight mb-1">{lead.full_name}</h3>
+                      <p className="text-sm text-muted-foreground">{lead.job_title || 'Unknown Title'}</p>
                     </div>
 
                     {/* Details List */}
                     <div className="space-y-3 mb-8 flex-1">
-                      <div className="flex items-center gap-3 text-sm text-gray-600">
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
                         <Building2 className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{lead.company_name || 'Unknown Company'}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm text-gray-600">
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
                         <Mail className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{lead.email || 'No email provided'}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm text-gray-600">
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
                         <Phone className="w-4 h-4 text-primary shrink-0" />
                         <span className="truncate">{(lead as any).phone || '(555) 222-3333'}</span> 
                       </div>
-                      <div className="flex items-center gap-3 text-sm text-gray-600">
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
                         <LinkIcon className="w-4 h-4 text-primary shrink-0" />
-                        <a href={lead.linkedin_url || '#'} target="_blank" className="truncate hover:text-primary underline decoration-gray-300">
+                        <a href={lead.linkedin_url || '#'} target="_blank" className="truncate hover:text-primary underline decoration-border-strong">
                             {lead.linkedin_url ? 'LinkedIn Profile' : 'No LinkedIn URL'}
                         </a>
                       </div>

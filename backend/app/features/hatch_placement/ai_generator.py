@@ -3,6 +3,7 @@ Hatch Placement AI Generator - Generates quiz questions and call scenarios
 using OpenAI, following the pattern from hatch_admin/ai_insights.py.
 """
 
+import asyncio
 import json
 import logging
 from typing import Dict, List, Tuple
@@ -96,7 +97,8 @@ RULES:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
+                        "reasoning_effort": "minimal",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -195,7 +197,8 @@ REQUIREMENTS:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
+                        "reasoning_effort": "minimal",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -220,7 +223,9 @@ REQUIREMENTS:
         company_context: Dict,
         num_questions: int = 15,
     ) -> Tuple[List[dict], List[dict]]:
-        """Generate both quiz questions and call scenarios."""
-        questions = await self.generate_quiz_questions(modules, company_context, num_questions)
-        scenarios = await self.generate_call_scenarios(modules, company_context)
+        """Generate both quiz questions and call scenarios in parallel."""
+        questions, scenarios = await asyncio.gather(
+            self.generate_quiz_questions(modules, company_context, num_questions),
+            self.generate_call_scenarios(modules, company_context),
+        )
         return questions, scenarios

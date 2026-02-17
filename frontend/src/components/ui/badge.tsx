@@ -30,11 +30,11 @@ const badgeVariants = cva(
         bronze:
           "border-transparent bg-level-bronze text-white",
         silver:
-          "border-transparent bg-level-silver text-gray-800",
+          "border-transparent bg-level-silver text-foreground",
         gold:
-          "border-transparent bg-gradient-gold text-gray-900 shadow-glow-warning",
+          "border-transparent bg-gradient-gold text-foreground shadow-glow-warning",
         platinum:
-          "border-transparent bg-level-platinum text-gray-800",
+          "border-transparent bg-level-platinum text-foreground",
         diamond:
           "border-transparent bg-gradient-diamond text-cyan-900 shadow-glow",
       },

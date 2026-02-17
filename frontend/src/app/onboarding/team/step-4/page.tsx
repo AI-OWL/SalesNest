@@ -29,7 +29,7 @@ export default function TeamStep4Page() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer>
         <OnboardingProgress step={4} totalSteps={5} pathLabel="Team Setup" />
         <div className="space-y-6">

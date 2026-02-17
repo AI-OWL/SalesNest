@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Trophy, Sparkles, Star, Crown, Gem, Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { colors } from '@/lib/design-tokens';
 
 interface Achievement {
   code: string;
@@ -73,14 +74,14 @@ export function AchievementCelebration({
         angle: 60,
         spread: 55,
         origin: { x: 0 },
-        colors: ['#8B5CF6', '#F472B6', '#22D3EE', '#10B981', '#FACC15'],
+        colors: [colors.primary.DEFAULT, colors.secondary.DEFAULT, colors.accent.DEFAULT, colors.success.DEFAULT, colors.chart[5]],
       });
       confetti({
         particleCount: 3,
         angle: 120,
         spread: 55,
         origin: { x: 1 },
-        colors: ['#8B5CF6', '#F472B6', '#22D3EE', '#10B981', '#FACC15'],
+        colors: [colors.primary.DEFAULT, colors.secondary.DEFAULT, colors.accent.DEFAULT, colors.success.DEFAULT, colors.chart[5]],
       });
     }, 25);
 

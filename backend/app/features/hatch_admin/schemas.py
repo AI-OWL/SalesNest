@@ -11,6 +11,39 @@ from pydantic import BaseModel, Field, field_validator
 # --- Company DNA ---
 
 
+# --- AI Company Analyzer ---
+
+
+class AnalyzeCompanyRequest(BaseModel):
+    company_name: str = Field(..., min_length=1, max_length=255)
+    website_url: Optional[str] = Field(None, max_length=512)
+    product_description: Optional[str] = Field(None, max_length=5000)
+    value_proposition: Optional[str] = Field(None, max_length=2000)
+    document_text: Optional[str] = Field(None, max_length=30000)
+
+
+class AnalyzeCompanyResponse(BaseModel):
+    industry: str
+    company_description: str
+    icp_description: str
+    prospect_roles: List[str]
+    prospect_company_size_range: str
+    sales_methodology: str
+    common_objections: List[str]
+    core_value_proposition: str
+    website_scraped: bool
+    sources_used: List[str]
+
+
+class ExtractDocumentResponse(BaseModel):
+    text: str
+    char_count: int
+    source_type: str  # "pdf" or "text"
+
+
+# --- Company DNA ---
+
+
 class CompanyDnaCreate(BaseModel):
     company_name: str = Field(..., min_length=1, max_length=255)
     industry: Optional[str] = None

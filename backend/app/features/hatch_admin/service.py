@@ -55,27 +55,21 @@ CHECKLIST_ITEMS = [
         "route": "/hatch/admin/product-context",
     },
     {
+        "key": "training_config",
+        "label": "Configure Training",
+        "order": 4,
+        "route": "/hatch/admin/training-structure",
+    },
+    {
         "key": "generate_curriculum",
         "label": "Create Training Course",
-        "order": 4,
-        "route": "/hatch/admin/course",
-    },
-    {
-        "key": "completion_rules",
-        "label": "Set Completion Rules",
         "order": 5,
-        "route": "/hatch/admin/completion-rules",
-    },
-    {
-        "key": "training_structure",
-        "label": "Configure Training Structure",
-        "order": 6,
-        "route": "/hatch/admin/training-structure",
+        "route": "/hatch/admin/course/create",
     },
     {
         "key": "invite_new_hires",
         "label": "Invite New Hires",
-        "order": 7,
+        "order": 6,
         "route": "/hatch/admin/invite",
     },
 ]
@@ -246,9 +240,11 @@ class HatchAdminService:
                 "company_dna": self._is_dna_complete(dna),
                 "sales_outcomes": self._is_sales_outcomes_complete(config),
                 "product_context": self._is_product_context_complete(config),
+                "training_config": (
+                    self._is_completion_rules_complete(config)
+                    and self._is_training_structure_complete(config)
+                ),
                 "generate_curriculum": has_course or config.curriculum_generated,
-                "completion_rules": self._is_completion_rules_complete(config),
-                "training_structure": self._is_training_structure_complete(config),
                 "invite_new_hires": has_invites,
             }
 

@@ -50,7 +50,7 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
     <ProtectedRoute>
       <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
         <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
+        <div className="min-h-screen ">
           {/* Top Navigation Bar */}
           <div className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
             <div className="max-w-6xl mx-auto px-6">

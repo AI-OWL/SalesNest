@@ -9,7 +9,7 @@ import base64
 import json
 from typing import Any, Dict, List, Optional
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 
 class AudioAnalyzer:
@@ -90,9 +90,9 @@ Respond in JSON format only:
         Args:
             api_key: OpenAI API key
         """
-        self.client = OpenAI(api_key=api_key)
+        self.client = AsyncOpenAI(api_key=api_key)
 
-    def analyze_audio(
+    async def analyze_audio(
         self, audio_data: bytes, duration_seconds: Optional[float] = None
     ) -> Dict[str, Any]:
         """
@@ -115,7 +115,7 @@ Respond in JSON format only:
 
         try:
             # Call GPT-4o with audio input
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model="gpt-4o-mini-audio-preview-2024-12-17",
                 modalities=["text"],
                 messages=[
@@ -185,7 +185,7 @@ Respond in JSON format only:
             "analysis_error": True,
         }
 
-    def analyze_audio_from_path(
+    async def analyze_audio_from_path(
         self, audio_path: str, duration_seconds: Optional[float] = None
     ) -> Dict[str, Any]:
         """
@@ -201,7 +201,7 @@ Respond in JSON format only:
         try:
             with open(audio_path, "rb") as f:
                 audio_data = f.read()
-            return self.analyze_audio(audio_data, duration_seconds)
+            return await self.analyze_audio(audio_data, duration_seconds)
         except FileNotFoundError:
             print(f"Audio file not found: {audio_path}")
             return self._generate_fallback_scores()

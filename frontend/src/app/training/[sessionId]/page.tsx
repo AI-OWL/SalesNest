@@ -187,7 +187,7 @@ export default function TrainingSessionPage() {
   // Show loading state
   if (isConnecting) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+      <div className="min-h-screen  flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
@@ -203,7 +203,7 @@ export default function TrainingSessionPage() {
   // Show error state
   if (connectionError) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
+      <div className="min-h-screen  flex items-center justify-center p-4">
         <Card className="max-w-md w-full text-center">
           <CardContent className="pt-8 pb-6">
             <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -247,7 +247,7 @@ export default function TrainingSessionPage() {
             className="gap-2"
           >
             {isRecording && (
-              <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-card rounded-full animate-pulse" />
             )}
             {isRecording ? 'Live' : 'Ready'}
           </Badge>

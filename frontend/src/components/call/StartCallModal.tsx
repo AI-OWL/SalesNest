@@ -37,7 +37,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
     <>
       {/* Main Recording Modal */}
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-md p-0 gap-0 bg-white">
+        <DialogContent className="max-w-md p-0 gap-0 bg-card">
           {/* Close button */}
           <button
             onClick={onClose}
@@ -146,7 +146,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
                 }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
                     playbookEnabled ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -159,7 +159,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
 
       {/* Playbook Panel - Only shows when listening AND playbook enabled */}
       {playbookEnabled && isListening && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl bg-white rounded-lg shadow-2xl border border-slate-200" style={{ zIndex: 9999 }}>
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl bg-card rounded-lg shadow-2xl border border-slate-200" style={{ zIndex: 9999 }}>
           <div className="p-4">
             <div className="flex items-start gap-4">
               

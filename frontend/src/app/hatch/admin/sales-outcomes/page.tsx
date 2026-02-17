@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -19,10 +20,12 @@ export default function SalesOutcomesPage() {
   const router = useRouter();
   const {
     hatchConfig,
+    checklist,
     loading,
     saving,
     error,
     fetchHatchConfig,
+    fetchChecklist,
     saveHatchConfig,
     clearError,
   } = useHatchAdminStore();
@@ -31,7 +34,8 @@ export default function SalesOutcomesPage() {
 
   useEffect(() => {
     fetchHatchConfig();
-  }, [fetchHatchConfig]);
+    fetchChecklist();
+  }, [fetchHatchConfig, fetchChecklist]);
 
   useEffect(() => {
     if (hatchConfig?.sales_outcomes) {
@@ -68,6 +72,27 @@ export default function SalesOutcomesPage() {
 
   return (
     <div className="space-y-8 max-w-2xl">
+      {/* Overall setup progress */}
+      {checklist && (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">
+              Step {checklist.completed_count + 1} of {checklist.total_count} — Sales Outcomes
+            </p>
+          </div>
+          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+            <motion.div
+              className="h-full rounded-full bg-primary"
+              initial={{ width: 0 }}
+              animate={{
+                width: `${checklist.total_count > 0 ? (checklist.completed_count / checklist.total_count) * 100 : 0}%`,
+              }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+            />
+          </div>
+        </div>
+      )}
+
       <div>
         <h1 className="text-2xl font-bold text-foreground">Sales Outcomes</h1>
         <p className="text-muted-foreground mt-1">

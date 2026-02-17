@@ -179,7 +179,7 @@ export default function ImportLeadsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="h-full flex flex-col overflow-hidden bg-gradient-to-br from-primary/10 to-purple-100">
+        <div className="h-full flex flex-col overflow-hidden bg-gradient-to-br from-primary/10 to-primary/5">
           
           <div className="px-8 py-6 flex-shrink-0">
             <div className="flex items-center gap-4">
@@ -199,14 +199,14 @@ export default function ImportLeadsPage() {
             <div className="flex gap-1">
               <button
                 onClick={() => setActiveTab('csv')}
-                className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all rounded-t-xl ${activeTab === 'csv' ? 'bg-gradient-primary text-white' : 'text-gray-400 bg-transparent'}`}
+                className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all rounded-t-xl ${activeTab === 'csv' ? 'bg-gradient-primary text-white' : 'text-muted-foreground bg-transparent'}`}
               >
                 <Upload className="w-4 h-4" /> CSV Upload
               </button>
               
               <button
                 onClick={() => setActiveTab('crm')}
-                className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all rounded-t-xl ${activeTab === 'crm' ? 'bg-gradient-primary text-white' : 'text-gray-400 bg-transparent'}`}
+                className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all rounded-t-xl ${activeTab === 'crm' ? 'bg-gradient-primary text-white' : 'text-muted-foreground bg-transparent'}`}
               >
                 <Plug className="w-4 h-4" /> CRM Sync
               </button>
@@ -214,20 +214,20 @@ export default function ImportLeadsPage() {
           </div>
 
           <div className="flex-1 px-8 pb-8 min-h-0">
-            <div className="bg-white h-full rounded-2xl p-8 shadow-sm border-2 border-primary flex flex-col overflow-auto"
+            <div className="bg-card h-full rounded-2xl p-8 shadow-sm border-2 border-primary flex flex-col overflow-auto"
               style={{ borderTopLeftRadius: '0px' }}>
               
               {activeTab === 'csv' ? (
                 <div className="flex flex-col h-full">
                   <div className="flex-shrink-0">
-                    <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase">UPLOAD CSV FILE</h3>
+                    <h3 className="text-sm font-bold text-foreground mb-4 uppercase">UPLOAD CSV FILE</h3>
                     <div
-                      className={`border-2 border-dashed rounded-xl ${parsedData ? 'py-10' : 'py-16'} px-12 text-center transition-all ${dragActive ? 'bg-purple-50 border-primary' : 'bg-white border-gray-300'}`}
+                      className={`border-2 border-dashed rounded-xl ${parsedData ? 'py-10' : 'py-16'} px-12 text-center transition-all ${dragActive ? 'bg-primary/5 border-primary' : 'bg-card border-border-strong'}`}
                       onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}
                     >
                       <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} />
-                      <p className="text-gray-900 font-semibold mb-1 text-base">Drop your CSV file here or click to browse</p>
-                      <p className="text-sm text-gray-400 mb-6">or click to browse</p>
+                      <p className="text-foreground font-semibold mb-1 text-base">Drop your CSV file here or click to browse</p>
+                      <p className="text-sm text-muted-foreground mb-6">or click to browse</p>
                       <button onClick={() => fileInputRef.current?.click()} className="px-8 py-3 rounded-lg font-bold text-white transition-all shadow-md text-sm bg-gradient-primary">
                         {parsedData ? 'Change CSV File' : 'Select CSV file'}
                       </button>
@@ -238,32 +238,32 @@ export default function ImportLeadsPage() {
                   {parsedData && (
                     <div className="mt-6 p-4 rounded-xl border-2 border-blue-200 bg-blue-50 flex items-center justify-between flex-shrink-0">
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-blue-200">
+                        <div className="w-10 h-10 bg-card rounded-lg flex items-center justify-center border border-blue-200">
                           <FileText className="w-6 h-6 text-primary" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-gray-900 text-sm">File Name</h3>
-                          <p className="text-xs text-gray-500">{parsedData.rows.length} rows, {parsedData.headers.length} columns</p>
+                          <h3 className="font-bold text-foreground text-sm">File Name</h3>
+                          <p className="text-xs text-muted-foreground">{parsedData.rows.length} rows, {parsedData.headers.length} columns</p>
                         </div>
                       </div>
-                      <div className="bg-white px-4 py-2 rounded-lg shadow-sm border border-blue-200">
-                        <span className="font-bold text-sm text-gray-900">{parsedData.rows.length} Leads</span>
+                      <div className="bg-card px-4 py-2 rounded-lg shadow-sm border border-blue-200">
+                        <span className="font-bold text-sm text-foreground">{parsedData.rows.length} Leads</span>
                       </div>
                     </div>
                   )}
 
                   {parsedData ? (
                     <div className="mt-8 flex justify-center">
-                      <button onClick={handleNext} className="px-20 py-3 rounded-full font-bold text-lg flex items-center gap-3 transition-all shadow-lg hover:shadow-xl bg-white border-3 border-primary text-gray-800">
+                      <button onClick={handleNext} className="px-20 py-3 rounded-full font-bold text-lg flex items-center gap-3 transition-all shadow-lg hover:shadow-xl bg-card border-3 border-primary text-foreground">
                         NEXT <ChevronRight className="w-6 h-6" />
                       </button>
                     </div>
                   ) : (
                     <div className="mt-8 flex-shrink-0">
-                      <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase">REQUIRED CSV COLUMNS:</h3>
+                      <h3 className="text-sm font-bold text-foreground mb-4 uppercase">REQUIRED CSV COLUMNS:</h3>
                       <div className="grid grid-cols-3 gap-4">
                         {['Name', 'Company', 'Role', 'Email', 'Phone', 'LinkedIn URL'].map(column => (
-                          <div key={column} className="px-4 py-4 rounded-lg text-center text-sm font-semibold bg-gradient-to-br from-primary/10 to-purple-100 text-gray-600">{column}</div>
+                          <div key={column} className="px-4 py-4 rounded-lg text-center text-sm font-semibold bg-gradient-to-br from-primary/10 to-primary/5 text-muted-foreground">{column}</div>
                         ))}
                       </div>
                     </div>
@@ -273,8 +273,8 @@ export default function ImportLeadsPage() {
                 /* FIXED CRM SYNC SECTION */
                 <div className="flex flex-col h-full animate-in fade-in duration-300">
                   <div className="flex-shrink-0 mb-8">
-                    <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">SYNC FROM CRM</h3>
-                    <p className="text-sm text-gray-500 font-medium">
+                    <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">SYNC FROM CRM</h3>
+                    <p className="text-sm text-muted-foreground font-medium">
                       {manualSyncingId 
                         ? 'Syncing leads from your CRM. Please wait...'
                         : 'Click "Sync Now" button to import leads from your connected CRM.'
@@ -315,21 +315,21 @@ function CRMImportCard({ name, leadsCount, isConnected, isSyncing, onSync, onCon
     <div 
       className={`p-6 rounded-2xl border-2 transition-all ${
         isSyncing
-          ? 'bg-purple-50/50 border-purple-300 animate-pulse' 
+          ? 'bg-primary/10 border-primary/30 animate-pulse' 
           : isConnected 
             ? 'bg-green-50/50 border-green-200 shadow-sm' 
-            : 'bg-gray-50 border-gray-100 opacity-60'
+            : 'bg-muted border-border opacity-60'
       }`}
     >
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h4 className="font-bold text-gray-900">{name}</h4>
+          <h4 className="font-bold text-foreground">{name}</h4>
           <p className={`text-xs font-bold mt-1 ${
             isSyncing 
-              ? 'text-purple-600' 
+              ? 'text-primary' 
               : isConnected 
                 ? 'text-green-600' 
-                : 'text-gray-400'
+                : 'text-muted-foreground'
           }`}>
             {isSyncing 
               ? 'Syncing now...' 
@@ -341,10 +341,10 @@ function CRMImportCard({ name, leadsCount, isConnected, isSyncing, onSync, onCon
         </div>
         <div className={`p-2 rounded-full ${
           isSyncing 
-            ? 'bg-purple-100 text-purple-600' 
+            ? 'bg-primary/10 text-primary' 
             : isConnected 
               ? 'bg-green-100 text-green-600' 
-              : 'bg-gray-200 text-gray-400'
+              : 'bg-muted text-muted-foreground'
         }`}>
           {isSyncing ? (
             <RefreshCw className="w-5 h-5 animate-spin" />
@@ -360,9 +360,9 @@ function CRMImportCard({ name, leadsCount, isConnected, isSyncing, onSync, onCon
       {(isConnected || isSyncing) && (
         <div className="mt-4">
           {isSyncing ? (
-            <div className="flex items-center gap-2 px-3 py-2 bg-purple-100 rounded-lg justify-center">
-              <Loader2 className="w-4 h-4 text-purple-600 animate-spin" />
-              <span className="text-xs font-bold text-purple-600 uppercase tracking-wider">
+            <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg justify-center">
+              <Loader2 className="w-4 h-4 text-primary animate-spin" />
+              <span className="text-xs font-bold text-primary uppercase tracking-wider">
                 Syncing leads...
               </span>
             </div>
@@ -385,7 +385,7 @@ function CRMImportCard({ name, leadsCount, isConnected, isSyncing, onSync, onCon
         <div className="mt-4">
           <button
             onClick={onConnect}
-            className="w-full px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-sm rounded-lg transition-colors"
+            className="w-full px-4 py-2 bg-muted hover:bg-border-strong text-foreground font-bold text-sm rounded-lg transition-colors"
           >
             Connect First
           </button>

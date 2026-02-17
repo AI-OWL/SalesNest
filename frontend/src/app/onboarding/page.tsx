@@ -65,7 +65,7 @@ export default function OnboardingPage() {
 
   if (!initialized || isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-card">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
           <p className="text-muted-foreground">Loading...</p>
@@ -75,7 +75,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer>
         <PathSelector onSelect={handlePathSelect} />
       </OnboardingContainer>

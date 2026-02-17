@@ -107,12 +107,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!user || isLocalMode) return;
 
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
+      const [profileResult] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', user.id).single(),
+        get().fetchPermissions(),
+      ]);
 
+      const { data, error } = profileResult;
       if (error) {
         console.error('Error fetching profile:', error);
         return;
@@ -120,9 +120,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       console.log('Profile fetched:', data);
 
       set({ profile: data, role: normalizeRole(data?.role) });
-
-      // Fetch permissions after profile is loaded
-      await get().fetchPermissions();
     } catch (error) {
       console.error('Error fetching profile:', error);
     }
@@ -186,11 +183,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         session,
         user: session?.user ?? null,
         loading: false,
-        initialized: true,
       });
       if (session?.user) {
+        // Profile must load before initialized is set (auth guards depend on it)
+        // Start gamification in parallel but don't block on it
+        useGamificationStore.getState().initialize()
+          .catch(err => console.error('Gamification init error:', err));
         await get().fetchProfile();
       }
+      set({ initialized: true });
 
       // Listen for auth changes
       supabase.auth.onAuthStateChange(async(_event, session) => {
@@ -300,10 +301,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
       // Trigger gamification initialization after signin
-      setTimeout(() => {
-        const { initialize } = useGamificationStore.getState();
-        initialize().catch(err => console.error('Failed to initialize gamification:', err));
-      }, 500);
+      useGamificationStore.getState().initialize()
+        .catch(err => console.error('Failed to initialize gamification:', err));
       return { error: null };
     }
 
@@ -322,13 +321,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
 
-      get().fetchProfile();
-
-      // Trigger gamification initialization after signin to get XP and streak updates
-      setTimeout(() => {
-        const { initialize } = useGamificationStore.getState();
-        initialize().catch(err => console.error('Failed to initialize gamification:', err));
-      }, 500);
+      // Fetch profile and initialize gamification in parallel
+      Promise.allSettled([
+        get().fetchProfile(),
+        useGamificationStore.getState().initialize(),
+      ]).catch(err => console.error('Post-signin init error:', err));
 
       return { error: null };
     } catch (error: any) {

@@ -217,6 +217,16 @@ export async function getCoursePreview() {
   return api.get<CoursePreview>('/api/hatch/admin/course-preview');
 }
 
+// --- AI Company Analyzer (re-exports) ---
+
+export {
+  analyzeCompany,
+  extractDocument,
+  type AnalyzeCompanyInput,
+  type AnalyzeCompanyResult,
+  type ExtractDocumentResult,
+} from './companyAnalyzer';
+
 // --- Dev Tools ---
 
 export async function devResetFull(includeCompanyDna: boolean = false) {

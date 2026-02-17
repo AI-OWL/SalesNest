@@ -23,7 +23,7 @@ export default function TeamStep3Page() {
   const { leadAcquisitionMethods, setLeadAcquisitionMethods } = useOnboardingStore();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer>
         <OnboardingProgress step={3} totalSteps={5} pathLabel="Team Setup" />
         <div className="space-y-6">

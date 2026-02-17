@@ -393,7 +393,7 @@ AI modules live in `app/ai/`. When adding AI-powered features:
 1. **Use existing patterns** from `persona_generator.py` or `prompt_generator.py`
 2. **Use `httpx.AsyncClient`** for OpenAI API calls (not the OpenAI SDK directly for non-realtime)
 3. **Request JSON responses** with `response_format={"type": "json_object"}` when parsing structured output
-4. **Use `gpt-4o-mini`** for cost-effective structured generation (objections, insights, curriculum)
+4. **Use `gpt-5-mini-2025-08-07`** with `reasoning_effort: "minimal"` for cost-effective structured generation (objections, insights, curriculum)
 5. **Use `gpt-4o`** for complex analysis (personality profiling, deep research)
 6. **Handle failures gracefully** — AI calls can fail; always have fallback behavior
 7. **Log prompts and responses** at DEBUG level for troubleshooting
@@ -405,7 +405,7 @@ async def generate_insights(self, context: str) -> dict:
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY}"},
             json={
-                "model": "gpt-4o-mini",
+                "model": "gpt-5-mini-2025-08-07",
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": context},

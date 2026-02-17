@@ -100,7 +100,7 @@ export default function HistoryPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+          <div className="min-h-screen  flex items-center justify-center">
             <div className="text-center">
               <div className="relative mb-6">
                 <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
@@ -118,7 +118,7 @@ export default function HistoryPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-gradient-surface">
+        <div className="min-h-screen ">
           <div className="container mx-auto px-4 py-8">
             {/* Header */}
             <div className="mb-8">

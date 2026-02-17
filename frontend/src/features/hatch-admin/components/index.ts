@@ -7,6 +7,7 @@ export { SalesOutcomeCard } from './SalesOutcomeCard';
 export { DynamicListInput } from './DynamicListInput';
 export { InsightsDisplay } from './InsightsDisplay';
 export { SetupCompleteBanner } from './SetupCompleteBanner';
+export { SetupChecklist } from './SetupChecklist';
 export { PlacementConfigForm } from './PlacementConfigForm';
 export { PlacementResultsTable } from './PlacementResultsTable';
 

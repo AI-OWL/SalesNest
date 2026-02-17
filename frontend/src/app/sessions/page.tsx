@@ -122,36 +122,20 @@ export default function SessionsPage() {
           .filter(s => s.lead_id)
           .map(s => s.lead_id!))];
         
-        // Fetch lead details for sessions with leads
+        // Fetch lead details in batch (single request instead of N)
         const leadsMap = new Map<string, Lead>();
         if (leadIds.length > 0) {
-          
           try {
-            const leadsResponses = await Promise.all(
-              leadIds.map(async (id) => {
-                try {
-                  const response = await fetch(`${apiUrl}/api/intelligence/leads/${id}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                  });
-                  if (response.ok) {
-                    const lead = await response.json();
-                    return lead;
-                  } else {
-                    console.warn(` Failed to fetch lead ${id}: ${response.status}`);
-                    return null;
-                  }
-                } catch (err) {
-                  console.error(` Error fetching lead ${id}:`, err);
-                  return null;
-                }
-              })
+            const batchResponse = await fetch(
+              `${apiUrl}/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
+              { headers: { 'Authorization': `Bearer ${token}` } }
             );
-            leadsResponses.forEach((lead, idx) => {
-              if (lead) {
-                leadsMap.set(leadIds[idx], lead);
-              }
-            });
-            
+            if (batchResponse.ok) {
+              const batchData = await batchResponse.json();
+              Object.entries(batchData.leads || {}).forEach(([id, lead]: [string, any]) => {
+                leadsMap.set(id, lead);
+              });
+            }
           } catch (err) {
             console.error('Error fetching lead details:', err);
           }
@@ -288,37 +272,37 @@ export default function SessionsPage() {
           
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-card border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total Sessions</p>
+                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Total Sessions</p>
                         <p className="text-3xl font-bold text-primary">{stats.totalSessions}</p>
                     </div>
-                    <User className="text-purple-300 w-6 h-6" />
+                    <User className="text-primary/30 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-card border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Average Score</p>
+                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Average Score</p>
                         <p className="text-3xl font-bold text-primary">{stats.avgScore}%</p>
                     </div>
-                    <Trophy className="text-purple-300 w-6 h-6" />
+                    <Trophy className="text-primary/30 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-card border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                      <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Avg Duration</p>
+                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Avg Duration</p>
                         <p className="text-3xl font-bold text-primary">{stats.avgDuration}</p>
                     </div>
-                    <Clock className="text-purple-300 w-6 h-6" />
+                    <Clock className="text-primary/30 w-6 h-6" />
                 </div>
             </div>
-            <div className="bg-white border border-warning/30 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
+            <div className="bg-card border border-warning/30 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
                 <div className="flex justify-between items-start">
                     <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total XP Earned</p>
+                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Total XP Earned</p>
                         <p className="text-3xl font-bold text-warning">{stats.totalXp}</p>
                     </div>
                     <Zap className="text-warning/70 w-6 h-6 fill-warning/70" />
@@ -327,24 +311,24 @@ export default function SessionsPage() {
           </div>
 
           {/* Main Card Container */}
-          <div className="bg-white rounded-[24px] border border-primary/20 p-6 shadow-sm min-h-[600px]">
+          <div className="bg-card rounded-[24px] border border-primary/20 p-6 shadow-sm min-h-[600px]">
             
             {/* Filter & Search Bar */}
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
               
               {/* Search Input */}
               <div className="relative w-full md:w-[320px]">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-gray-50 border-transparent hover:bg-gray-50 focus:bg-white focus:border-primary rounded-full h-11 text-sm transition-all"
+                  className="pl-10 bg-muted border-transparent hover:bg-muted focus:bg-card focus:border-primary rounded-full h-11 text-sm transition-all"
                 />
               </div>
 
               {/* Toggle Buttons - Centered Pill */}
-              <div className="bg-gray-100 p-1.5 rounded-full flex items-center">
+              <div className="bg-muted p-1.5 rounded-full flex items-center">
                  {['All Sessions', 'AI Training', 'Lead Training'].map((filter) => (
                     <button
                       key={filter}
@@ -352,7 +336,7 @@ export default function SessionsPage() {
                       className={`px-6 py-2 rounded-full text-xs font-bold transition-all duration-200 ${
                         activeFilter === filter 
                         ? 'bg-secondary text-white shadow-md'
-                        : 'text-gray-400 hover:text-gray-600'
+                        : 'text-muted-foreground hover:text-muted-foreground'
                       }`}
                     >
                       {filter}
@@ -367,7 +351,7 @@ export default function SessionsPage() {
             {/* Session List */}
             <div className="space-y-4">
               {loading ? (
-                <div className="flex flex-col items-center justify-center py-24 text-gray-400">
+                <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
                     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
                     <p className="text-sm">Loading sessions...</p>
                 </div>
@@ -382,14 +366,14 @@ export default function SessionsPage() {
                   </button>
                 </div>
               ) : filteredSessions.length === 0 ? (
-                <div className="text-center py-20 text-gray-400">
+                <div className="text-center py-20 text-muted-foreground">
                   {searchQuery ? 'No sessions found matching your search.' : 'No sessions yet. Start your first training!'}
                 </div>
               ) : (
                 filteredSessions.map((session) => (
                   <div 
                     key={`session-${session.id}`}
-                    className="bg-white rounded-[20px] p-5 flex flex-col lg:flex-row items-center gap-6 border border-gray-100 hover:border-primary hover:shadow-md transition-all cursor-pointer group"
+                    className="bg-card rounded-[20px] p-5 flex flex-col lg:flex-row items-center gap-6 border border-border hover:border-primary hover:shadow-md transition-all cursor-pointer group"
                     onClick={() => {
                         setSelectedSession(session);
                         setIsModalOpen(true);
@@ -401,7 +385,7 @@ export default function SessionsPage() {
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
                            session.type === 'AI' 
                            ? 'bg-gradient-primary'
-                           : 'bg-white border border-gray-200'
+                           : 'bg-card border border-border'
                         }`}>
                             {session.type === 'AI' ? (
                                 <Star className="w-5 h-5 text-white fill-white" />
@@ -412,14 +396,14 @@ export default function SessionsPage() {
                         
                         <div>
                             <div className="flex items-center gap-2 mb-1.5">
-                                <h3 className="font-bold text-gray-900 text-[15px]">{session.title}</h3>
+                                <h3 className="font-bold text-foreground text-[15px]">{session.title}</h3>
                                 {session.type === 'AI' && (
                                   <span className="px-2 py-[2px] rounded-full border border-primary/20 text-[10px] text-primary font-semibold bg-muted">
                                     Advanced
                                   </span>
                                 )}
                             </div>
-                            <div className="flex items-center gap-3 text-[11px] text-gray-400 font-medium">
+                            <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-medium">
                                 <div className="flex items-center gap-1">
                                     <Calendar className="w-3 h-3" />
                                     <span>{session.date}</span>
@@ -433,18 +417,18 @@ export default function SessionsPage() {
                     </div>
 
                     {/* Middle: Horizontal Metrics Row */}
-                    <div className="flex-1 w-full flex flex-col md:flex-row items-center justify-between gap-4 lg:gap-8 px-4 border-t lg:border-t-0 lg:border-l border-gray-50 pt-4 lg:pt-0">
+                    <div className="flex-1 w-full flex flex-col md:flex-row items-center justify-between gap-4 lg:gap-8 px-4 border-t lg:border-t-0 lg:border-l border-border pt-4 lg:pt-0">
                         
                         {/* 1. Tonality */}
                         <div className="flex-1 w-full min-w-[120px]">
                             <div className="flex justify-between items-center mb-1.5">
                                 <div className="flex items-center gap-1.5">
-                                    <Mic className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Tonality & Confidence</span>
+                                    <Mic className="w-3 h-3 text-muted-foreground" />
+                                    <span className="text-[10px] font-bold text-foreground truncate">Tonality & Confidence</span>
                                 </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.tonality}</span>
+                                <span className="text-[10px] font-bold text-foreground">{session.metrics?.tonality}</span>
                             </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
+                            <div className="h-1 bg-muted rounded-full w-full">
                                 <div 
                                   className="h-full bg-destructive rounded-full" 
                                   style={{ width: `${(session.metrics?.tonality || 0) * 5}%` }}
@@ -456,12 +440,12 @@ export default function SessionsPage() {
                         <div className="flex-1 w-full min-w-[120px]">
                             <div className="flex justify-between items-center mb-1.5">
                                 <div className="flex items-center gap-1.5">
-                                    <Activity className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Pacing & Energy</span>
+                                    <Activity className="w-3 h-3 text-muted-foreground" />
+                                    <span className="text-[10px] font-bold text-foreground truncate">Pacing & Energy</span>
                                 </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.pacing}</span>
+                                <span className="text-[10px] font-bold text-foreground">{session.metrics?.pacing}</span>
                             </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
+                            <div className="h-1 bg-muted rounded-full w-full">
                                 <div 
                                   className="h-full bg-success rounded-full" 
                                   style={{ width: `${(session.metrics?.pacing || 0) * 4}%` }}
@@ -473,12 +457,12 @@ export default function SessionsPage() {
                         <div className="flex-1 w-full min-w-[120px]">
                             <div className="flex justify-between items-center mb-1.5">
                                 <div className="flex items-center gap-1.5">
-                                    <MessageSquare className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Objection Handling</span>
+                                    <MessageSquare className="w-3 h-3 text-muted-foreground" />
+                                    <span className="text-[10px] font-bold text-foreground truncate">Objection Handling</span>
                                 </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.objection}</span>
+                                <span className="text-[10px] font-bold text-foreground">{session.metrics?.objection}</span>
                             </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
+                            <div className="h-1 bg-muted rounded-full w-full">
                                 <div 
                                   className="h-full bg-warning rounded-full" 
                                   style={{ width: `${(session.metrics?.objection || 0) * 5}%` }}
@@ -490,12 +474,12 @@ export default function SessionsPage() {
                          <div className="flex-1 w-full min-w-[120px]">
                             <div className="flex justify-between items-center mb-1.5">
                                 <div className="flex items-center gap-1.5">
-                                    <BarChart2 className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Talk/Listen Balance</span>
+                                    <BarChart2 className="w-3 h-3 text-muted-foreground" />
+                                    <span className="text-[10px] font-bold text-foreground truncate">Talk/Listen Balance</span>
                                 </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.listening}</span>
+                                <span className="text-[10px] font-bold text-foreground">{session.metrics?.listening}</span>
                             </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
+                            <div className="h-1 bg-muted rounded-full w-full">
                                 <div 
                                   className="h-full bg-success rounded-full" 
                                   style={{ width: `${Math.min((session.metrics?.listening || 0) * 2.86, 100)}%` }}
@@ -514,8 +498,8 @@ export default function SessionsPage() {
                             <span className="text-[10px] font-bold text-warning mt-1.5">+ {session.xp} XP</span>
                         </div>
                         
-                        <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors" />
+                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         </div>
                     </div>
 

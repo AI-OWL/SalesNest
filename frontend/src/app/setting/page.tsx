@@ -20,7 +20,7 @@ export default function SettingsPage() {
         <div className="flex flex-col items-center justify-center h-screen w-full bg-muted px-8">
           
           {/* Main "Coming Soon" Card */}
-          <div className="max-w-md w-full bg-white rounded-[32px] p-12 border-2 border-primary shadow-2xl text-center relative overflow-hidden">
+          <div className="max-w-md w-full bg-card rounded-[32px] p-12 border-2 border-primary shadow-2xl text-center relative overflow-hidden">
             
             {/* Background Accent Decorative Circle */}
             <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/10 rounded-full opacity-50" />
@@ -32,12 +32,12 @@ export default function SettingsPage() {
               </div>
 
               {/* Title */}
-              <h1 className="text-3xl font-black text-gray-900 mb-4 uppercase tracking-tighter">
+              <h1 className="text-3xl font-black text-foreground mb-4 uppercase tracking-tighter">
                 Settings <span className="text-primary">Coming Soon</span>
               </h1>
               
               {/* Description */}
-              <p className="text-gray-500 text-sm leading-relaxed mb-10">
+              <p className="text-muted-foreground text-sm leading-relaxed mb-10">
                 We're currently building a powerful dashboard for you to manage your profile, 
                 AI preferences, and account security. Stay tuned!
               </p>

@@ -17,9 +17,9 @@ export function SessionCard({ session, onSelect }: SessionCardProps) {
       case 'in_progress':
         return 'bg-yellow-100 text-yellow-800'
       case 'abandoned':
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-muted text-foreground'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-muted text-foreground'
     }
   }
 
@@ -30,7 +30,7 @@ export function SessionCard({ session, onSelect }: SessionCardProps) {
     >
       <div className="flex justify-between items-start mb-2">
         <div>
-          <p className="text-sm text-gray-500">{formatDate(session.started_at)}</p>
+          <p className="text-sm text-muted-foreground">{formatDate(session.started_at)}</p>
           <p className="text-sm font-medium capitalize">{session.session_type} Session</p>
         </div>
         <span className={`px-2 py-1 text-xs rounded ${getStatusColor(session.status)}`}>
@@ -39,7 +39,7 @@ export function SessionCard({ session, onSelect }: SessionCardProps) {
       </div>
 
       {session.duration_seconds && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted-foreground">
           Duration: {formatDuration(session.duration_seconds)}
         </p>
       )}
@@ -48,7 +48,7 @@ export function SessionCard({ session, onSelect }: SessionCardProps) {
         <div className="mt-3 pt-3 border-t">
           <p className="text-sm font-medium mb-1">Overall Score</p>
           <div className="flex items-center">
-            <div className="flex-1 bg-gray-200 rounded-full h-2">
+            <div className="flex-1 bg-muted rounded-full h-2">
               <div
                 className="bg-blue-600 h-2 rounded-full"
                 style={{ width: `${session.scores.overall}%` }}

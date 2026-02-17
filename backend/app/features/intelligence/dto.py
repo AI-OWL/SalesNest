@@ -310,6 +310,13 @@ class ResearchPlanDTO(BaseModel):
 # ============================================================================
 
 
+class BatchLeadResponse(BaseModel):
+    """Response for batch lead retrieval by IDs"""
+
+    leads: Dict[str, LeadResponse]
+    not_found: List[str] = Field(default_factory=list)
+
+
 class BulkLeadCreate(BaseModel):
     """Schema for bulk lead creation (CSV import)"""
 

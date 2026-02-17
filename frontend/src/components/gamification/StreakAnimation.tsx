@@ -88,9 +88,9 @@ export function StreakAnimation({
             )}
             animate={{
               boxShadow: [
-                '0 20px 60px rgba(250, 204, 21, 0.3)',
-                '0 20px 60px rgba(250, 204, 21, 0.6)',
-                '0 20px 60px rgba(250, 204, 21, 0.3)',
+                '0 20px 60px hsl(var(--streak) / 0.3)',
+                '0 20px 60px hsl(var(--streak) / 0.6)',
+                '0 20px 60px hsl(var(--streak) / 0.3)',
               ],
             }}
             transition={{

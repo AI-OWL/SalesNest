@@ -25,7 +25,7 @@ export default function HatchDecisionPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer
         title="Enable Hatch?"
         subtitle="Hatch is our AI-powered onboarding and coaching program"

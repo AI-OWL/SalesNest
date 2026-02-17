@@ -19,28 +19,28 @@
 export const colors = {
   // Core Brand Colors
   primary: {
-    DEFAULT: '#8B5CF6', // Electric Purple - Main CTAs, active states, XP bars
-    hover: '#7C3AED',   // Deep Purple - Hover states
+    DEFAULT: '#10B981', // Emerald Green - Main CTAs, active states, XP bars
+    hover: '#059669',   // Darker Emerald - Hover states
     foreground: '#FFFFFF',
   },
   secondary: {
-    DEFAULT: '#F472B6', // Coral Energy - Secondary actions, highlights
-    hover: '#EC4899',   // Deep Coral - Hover states
+    DEFAULT: '#6EE7B7', // Light Mint - Secondary actions, highlights
+    hover: '#34D399',   // Deeper Mint - Hover states
     foreground: '#FFFFFF',
   },
   accent: {
-    DEFAULT: '#22D3EE', // Cyan Pop - Links, info states, badges
-    foreground: '#1E1B4B',
+    DEFAULT: '#D97706', // Warm Amber - Links, info states, badges
+    foreground: '#FFFFFF',
   },
 
   // Semantic Colors
   success: {
-    DEFAULT: '#10B981', // Win Green - Completed, correct, streaks
+    DEFAULT: '#10B981', // Same as primary - Completed, correct
     foreground: '#FFFFFF',
   },
   warning: {
-    DEFAULT: '#FACC15', // Sunshine - Alerts, streak warnings
-    foreground: '#1E1B4B',
+    DEFAULT: '#D97706', // Warm Amber - Alerts, streak warnings
+    foreground: '#FFFFFF',
   },
   destructive: {
     DEFAULT: '#F43F5E', // Hot Red - Errors, losses, missed
@@ -50,29 +50,29 @@ export const colors = {
   // Neutral Palette (Light Mode)
   light: {
     background: '#FFFFFF',     // Pure White
-    surface: '#FAF5FF',        // Violet Mist - Cards, elevated surfaces
-    surfaceAlt: '#F3E8FF',     // Soft Lavender - Hover backgrounds
-    border: '#E9D5FF',         // Lilac - Borders, dividers
-    borderStrong: '#C4B5FD',   // Violet - Focused inputs
-    text: '#1E1B4B',           // Deep Ink - Primary text
+    surface: '#F0FDF9',        // Faint Mint - Cards, elevated surfaces
+    surfaceAlt: '#ECFDF5',     // Soft Mint - Hover backgrounds
+    border: '#A7F3D0',         // Light Emerald - Borders, dividers
+    borderStrong: '#6EE7B7',   // Mint - Focused inputs
+    text: '#1A2E35',           // Dark Slate - Primary text
     textMuted: '#6B7280',      // Soft Slate - Secondary text
     textSubtle: '#9CA3AF',     // Light Gray - Placeholder text
   },
 
   // Neutral Palette (Dark Mode)
   dark: {
-    background: '#0F0D1A',     // Deep Purple-Black
-    surface: '#1A1625',        // Elevated cards
-    surfaceAlt: '#2D2640',     // Hover/selected
-    border: '#3D3555',         // Subtle borders
-    text: '#F5F3FF',           // Primary text
-    textMuted: '#A8A3B3',      // Secondary text
+    background: '#0F1419',     // Neutral Dark Slate
+    surface: '#1A2332',        // Elevated cards
+    surfaceAlt: '#243447',     // Hover/selected
+    border: '#334155',         // Subtle borders
+    text: '#F0FDF9',           // Primary text
+    textMuted: '#94A3B8',      // Secondary text
   },
 
   // Gamification Colors
   gamification: {
-    xp: '#8B5CF6',             // XP points, progress
-    streak: '#F97316',         // Streak flames, fire
+    xp: '#10B981',             // XP points, progress (emerald)
+    streak: '#D97706',         // Streak flames, fire (amber)
   },
 
   // Level Tier Colors
@@ -86,11 +86,11 @@ export const colors = {
 
   // Chart Colors
   chart: {
-    1: '#8B5CF6', // Primary Purple
-    2: '#F472B6', // Secondary Coral
-    3: '#22D3EE', // Accent Cyan
-    4: '#10B981', // Success Green
-    5: '#F97316', // Streak Orange
+    1: '#10B981', // Primary Emerald
+    2: '#6EE7B7', // Secondary Mint
+    3: '#D97706', // Accent Amber
+    4: '#3B82F6', // Ocean Blue
+    5: '#34D399', // Teal
   },
 } as const;
 
@@ -140,13 +140,13 @@ export const spacing = {
 // ============================================
 
 export const shadows = {
-  sm: '0 1px 2px hsl(262 83% 66% / 0.05)',
-  soft: '0 4px 6px -1px hsl(262 83% 66% / 0.08), 0 2px 4px -1px hsl(262 83% 66% / 0.04)',
-  elevated: '0 10px 15px -3px hsl(262 83% 66% / 0.1), 0 4px 6px -2px hsl(262 83% 66% / 0.05)',
-  glow: '0 0 20px hsl(262 83% 66% / 0.4)',         // Primary glow
+  sm: '0 1px 2px hsl(160 84% 39% / 0.05)',
+  soft: '0 4px 6px -1px hsl(160 84% 39% / 0.08), 0 2px 4px -1px hsl(160 84% 39% / 0.04)',
+  elevated: '0 10px 15px -3px hsl(160 84% 39% / 0.1), 0 4px 6px -2px hsl(160 84% 39% / 0.05)',
+  glow: '0 0 20px hsl(160 84% 39% / 0.4)',         // Primary glow
   glowSuccess: '0 0 20px hsl(160 84% 39% / 0.4)', // Success glow
-  glowWarning: '0 0 15px hsl(48 96% 53% / 0.5)',  // Warning glow
-  glowStreak: '0 0 20px hsl(24 95% 53% / 0.5)',   // Streak glow
+  glowWarning: '0 0 15px hsl(38 92% 44% / 0.5)',  // Warning glow
+  glowStreak: '0 0 20px hsl(38 92% 44% / 0.5)',   // Streak glow
 } as const;
 
 // ============================================
@@ -154,10 +154,10 @@ export const shadows = {
 // ============================================
 
 export const gradients = {
-  primary: 'linear-gradient(135deg, #8B5CF6 0%, #F472B6 100%)',
-  success: 'linear-gradient(135deg, #10B981 0%, #22D3EE 100%)',
-  warm: 'linear-gradient(135deg, #F97316 0%, #FACC15 100%)',
-  surface: 'linear-gradient(180deg, #FAF5FF 0%, #FFFFFF 100%)',
+  primary: 'linear-gradient(135deg, #10B981 0%, #6EE7B7 100%)',
+  success: 'linear-gradient(135deg, #10B981 0%, #34D399 100%)',
+  warm: 'linear-gradient(135deg, #D97706 0%, #F59E0B 100%)',
+  surface: 'linear-gradient(180deg, #F0FDF9 0%, #FFFFFF 100%)',
   gold: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
   diamond: 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',
 } as const;

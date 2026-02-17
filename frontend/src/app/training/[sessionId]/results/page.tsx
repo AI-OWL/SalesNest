@@ -68,30 +68,31 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
         const token = await getToken();
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-        // Fetch session data
-        
-        const sessionResponse = await fetch(`${apiUrl}/api/training/sessions/${sessionId}`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
+        // Fetch session and scores in parallel (both only need sessionId)
+        const [sessionResponse, scoresResponse] = await Promise.all([
+          fetch(`${apiUrl}/api/training/sessions/${sessionId}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+          fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+        ]);
 
         if (!sessionResponse.ok) {
           throw new Error('Failed to fetch session');
         }
 
         const sessionData = await sessionResponse.json();
-        
         setSession(sessionData);
 
-        // Fetch lead data if available
+        // Fetch lead data (needs session.lead_id, so must be sequential)
         if (sessionData.lead_id) {
-          
           const leadResponse = await fetch(`${apiUrl}/api/intelligence/leads/${sessionData.lead_id}`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
           if (leadResponse.ok) {
             const leadData = await leadResponse.json();
-            
             setLead(leadData);
           } else {
             console.warn(' Failed to fetch lead, status:', leadResponse.status);
@@ -100,12 +101,8 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
           console.warn(' No lead_id in session data');
         }
 
-        // Fetch scores (backend returns 200 with status "ready" or "pending" - no 404)
+        // Process scores (already fetched in parallel above)
         try {
-          console.log(' Fetching scores...');
-          const scoresResponse = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          });
 
           if (!scoresResponse.ok) {
             console.warn(' Scores request failed:', scoresResponse.status);
@@ -184,10 +181,10 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
+          <div className="flex items-center justify-center h-screen">
             <div className="text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              <p className="mt-4 text-gray-700 font-medium">Loading results...</p>
+              <p className="mt-4 text-foreground font-medium">Loading results...</p>
             </div>
           </div>
         </AppShell>
@@ -199,11 +196,11 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
-            <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
+          <div className="flex items-center justify-center h-screen">
+            <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border">
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">Error Loading Results</h2>
-              <p className="text-gray-600 mb-6">{error || 'Session not found'}</p>
+              <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
+              <p className="text-muted-foreground mb-6">{error || 'Session not found'}</p>
               <Button
                 onClick={() => router.push('/training')}
                 className="bg-primary hover:bg-primary-hover text-white"
@@ -247,14 +244,14 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600" />
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
       </div>
     }>
     <ProtectedRoute>
       <AppShell>
         <div className="bg-muted pb-12">{/* Added padding bottom */}
           {/* Header */}
-          <div className="bg-white border-b border-gray-200 py-6 px-8">
+          <div className="bg-card border-b border-border py-6 px-8">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -268,7 +265,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   </Button>
                   <div>
                     <h1 className="text-3xl font-bold text-primary">PRACTICE RESULTS</h1>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Training session with {customerName} at {companyName}
                     </p>
                   </div>
@@ -289,14 +286,14 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
-                  <span className="text-sm font-medium text-gray-700">Prep</span>
+                  <span className="text-sm font-medium text-foreground">Prep</span>
                 </div>
                 <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">
                     ✓
                   </div>
-                  <span className="text-sm font-medium text-gray-700">Call</span>
+                  <span className="text-sm font-medium text-foreground">Call</span>
                 </div>
                 <div className="h-[2px] w-16 bg-primary"></div>
                 <div className="flex items-center gap-2">
@@ -312,15 +309,15 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
           {/* Main Content */}
           <div className="max-w-7xl mx-auto px-8 py-8">
             {isGeneratingScores && (
-              <div className="mb-6 flex items-center gap-3 rounded-lg bg-[#EDE9FE] border border-[#8B5CF6]/30 px-4 py-3 text-[#5B21B6]">
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#8B5CF6] border-t-transparent" />
+              <div className="mb-6 flex items-center gap-3 rounded-lg bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 <span className="font-medium">Generating your scores…</span>
               </div>
             )}
             <div className="grid grid-cols-2 gap-6">
               {/* Left: Overall Performance */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   OVERALL PERFORMANCE
                 </h2>
 
@@ -355,14 +352,14 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                           <span className={`text-5xl font-bold ${getScoreColor(overallScore)}`}>
                             {overallScore}%
                           </span>
-                          <span className="text-sm text-gray-500 uppercase tracking-wide mt-1">
+                          <span className="text-sm text-muted-foreground uppercase tracking-wide mt-1">
                             SCORE
                           </span>
                         </>
                       ) : (
                         <>
-                          <span className="text-4xl font-bold text-gray-400">—</span>
-                          <span className="text-sm text-gray-400 uppercase tracking-wide mt-1">
+                          <span className="text-4xl font-bold text-muted-foreground">—</span>
+                          <span className="text-sm text-muted-foreground uppercase tracking-wide mt-1">
                             {isGeneratingScores ? 'Generating…' : 'Score'}
                           </span>
                         </>
@@ -371,11 +368,11 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   </div>
 
                   {hasScores ? (
-                    <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
+                    <span className="px-6 py-2 bg-muted rounded-full text-sm font-medium text-foreground">
                       {getScoreLabel(overallScore)}
                     </span>
                   ) : (
-                    <span className="px-6 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-400">
+                    <span className="px-6 py-2 bg-muted rounded-full text-sm font-medium text-muted-foreground">
                       —
                     </span>
                   )}
@@ -383,8 +380,8 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
               </div>
 
               {/* Right: Score Breakdown */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   SCORE BREAKDOWN
                 </h2>
 
@@ -392,16 +389,16 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   {/* Tonality */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         🎤 Tonality & Confidence
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {hasScores ? (scores?.tonality_confidence ?? 0) : '—'}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.tonality_confidence ?? 0) : 'bg-gray-300'}`}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.tonality_confidence ?? 0) : 'bg-border-strong'}`}
                         style={{ width: hasScores ? `${scores?.tonality_confidence ?? 0}%` : '0%' }}
                       />
                     </div>
@@ -410,16 +407,16 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   {/* Pacing */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         ⏱️ Pacing & Energy
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {hasScores ? (scores?.pacing_energy ?? 0) : '—'}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.pacing_energy ?? 0) : 'bg-gray-300'}`}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.pacing_energy ?? 0) : 'bg-border-strong'}`}
                         style={{ width: hasScores ? `${scores?.pacing_energy ?? 0}%` : '0%' }}
                       />
                     </div>
@@ -428,16 +425,16 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   {/* Objection Handling */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         🎯 Objection Handling
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {hasScores ? (scores?.objection_handling ?? 0) : '—'}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.objection_handling ?? 0) : 'bg-gray-300'}`}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.objection_handling ?? 0) : 'bg-border-strong'}`}
                         style={{ width: hasScores ? `${scores?.objection_handling ?? 0}%` : '0%' }}
                       />
                     </div>
@@ -446,30 +443,30 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
                   {/* Talk/Listen */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-foreground">
                         📊 Talk/Listen Balance
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {hasScores ? (scores?.talk_listen_balance ?? 0) : '—'}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div
-                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.talk_listen_balance ?? 0) : 'bg-gray-300'}`}
+                        className={`h-2 rounded-full ${hasScores ? getBarColor(scores?.talk_listen_balance ?? 0) : 'bg-border-strong'}`}
                         style={{ width: hasScores ? `${scores?.talk_listen_balance ?? 0}%` : '0%' }}
                       />
                     </div>
                   </div>
 
                   {/* Session Info */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Difficulty Level</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-1">Advanced</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">Difficulty Level</p>
+                      <p className="text-sm font-semibold text-foreground mt-1">Advanced</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Personality</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-1">Persona 1</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">Personality</p>
+                      <p className="text-sm font-semibold text-foreground mt-1">Persona 1</p>
                     </div>
                   </div>
                 </div>
@@ -479,39 +476,39 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
             {/* Strengths and Improvements */}
             <div className="grid grid-cols-2 gap-6 mt-6">
               {/* Strengths */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   STRENGTHS
                 </h2>
 
                 <div className="space-y-4">
-                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 1</h3>
-                    <p className="text-sm text-gray-700">Completed the training session</p>
+                    <p className="text-sm text-foreground">Completed the training session</p>
                   </div>
 
-                  <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 2</h3>
-                    <p className="text-sm text-gray-700">Engaged with the AI persona effectively</p>
+                    <p className="text-sm text-foreground">Engaged with the AI persona effectively</p>
                   </div>
                 </div>
               </div>
 
               {/* Areas for Improvement */}
-              <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700 mb-6">
+              <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-foreground mb-6">
                   AREAS FOR IMPROVEMENT
                 </h2>
 
                 <div className="space-y-4">
                   <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
                     <h3 className="font-bold text-orange-600 mb-2">Focus Area 1</h3>
-                    <p className="text-sm text-gray-700">Practice more to improve scores</p>
+                    <p className="text-sm text-foreground">Practice more to improve scores</p>
                   </div>
 
                   <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
                     <h3 className="font-bold text-orange-600 mb-2">Focus Area 2</h3>
-                    <p className="text-sm text-gray-700">Work on tonality and confidence</p>
+                    <p className="text-sm text-foreground">Work on tonality and confidence</p>
                   </div>
                 </div>
               </div>

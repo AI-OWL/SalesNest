@@ -22,6 +22,8 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 
+from .context_builder import build_company_context
+
 logger = logging.getLogger(__name__)
 
 # Tool definitions for the edit agent (OpenAI function calling format)
@@ -207,9 +209,13 @@ class EditAgent:
         """Process a plain English edit instruction and apply changes."""
         course_summary = self._build_course_summary()
         conversation_context = self._get_conversation_context()
+        company_context = build_company_context(self.organization_id)
 
         system_prompt = f"""You are an AI course editor. The admin wants to modify their sales training course.
-You have the current course structure and the original creation conversation for context.
+You have the current course structure, company context, and the original creation conversation for reference.
+
+COMPANY CONTEXT:
+{company_context}
 
 CURRENT COURSE:
 {course_summary}

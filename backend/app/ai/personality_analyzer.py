@@ -195,12 +195,13 @@ Provide your analysis in JSON format."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
                         "temperature": 0.3,
                     },
                 )

@@ -61,7 +61,7 @@ export default function PricingPage() {
   const getPlanGradient = (planType: PlanType) => {
     switch (planType) {
       case 'FREE':
-        return 'from-gray-500 to-gray-600';
+        return 'from-secondary to-secondary';
       case 'PRO':
         return 'from-primary to-primary-hover';
       case 'ENTERPRISE':

@@ -6,6 +6,7 @@ Uses Company DNA for realistic, org-specific content.
 Follows stateless pattern with get_db_session() per method.
 """
 
+import asyncio
 import json
 import logging
 from typing import List, Optional
@@ -15,10 +16,10 @@ import httpx
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.company_dna import CompanyDna
-from app.models.hatch_config import HatchConfig
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
+
+from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
@@ -42,46 +43,39 @@ class ContentGenerator:
 
     def _get_company_context(self) -> str:
         """Build company context."""
-        with get_db_session() as db:
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == self.organization_id)
-                .first()
-            )
-            config = (
-                db.query(HatchConfig)
-                .filter(HatchConfig.organization_id == self.organization_id)
-                .first()
-            )
+        return build_company_context(self.organization_id)
 
-            parts = []
-            if dna:
-                parts.append(f"COMPANY: {dna.company_name}")
-                if dna.industry:
-                    parts.append(f"INDUSTRY: {dna.industry}")
-                if dna.company_description:
-                    parts.append(f"DESCRIPTION: {dna.company_description}")
-                if dna.icp_description:
-                    parts.append(f"ICP: {dna.icp_description}")
-                if dna.prospect_roles:
-                    parts.append(f"PROSPECT ROLES: {', '.join(dna.prospect_roles)}")
-                if dna.sales_methodology:
-                    parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
-                if dna.ai_generated_objections:
-                    objs = [o.get("objection", "") for o in dna.ai_generated_objections]
-                    parts.append(f"OBJECTIONS: {'; '.join(objs)}")
-
-            if config:
-                if config.product_description:
-                    parts.append(f"PRODUCT: {config.product_description}")
-                if config.core_value_proposition:
-                    parts.append(f"VALUE PROP: {config.core_value_proposition}")
-                if config.common_objections:
-                    parts.append(f"COMMON OBJECTIONS: {', '.join(config.common_objections)}")
-                if config.common_buying_scenarios:
-                    parts.append(f"BUYING SCENARIOS: {', '.join(config.common_buying_scenarios)}")
-
-            return "\n".join(parts) if parts else "No company context available."
+    async def _generate_module_api_call(
+        self, module: HatchModule, company_context: str, semaphore: asyncio.Semaphore
+    ) -> tuple:
+        """Make the AI API call for a single module (rate-limited by semaphore).
+        Returns (module_id, api_result_json)."""
+        async with semaphore:
+            system_prompt = self._build_module_system_prompt(module, company_context)
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "gpt-5-mini-2025-08-07",
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {
+                                "role": "user",
+                                "content": f"Generate content for the module: {module.title}",
+                            },
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                content = data["choices"][0]["message"]["content"]
+                return (module.id, json.loads(content))
 
     async def generate_content(self, module_id: Optional[UUID] = None) -> dict:
         """Generate content for all modules or a specific module.
@@ -104,15 +98,32 @@ class ContentGenerator:
                     .all()
                 )
 
-            for module in modules:
-                await self._generate_module_content(db, module, company_context)
-                module.status = "ready"
+            if len(modules) > 1:
+                # Parallel: fetch all API results with rate limit, then write to DB sequentially
+                semaphore = asyncio.Semaphore(3)
+                api_results = await asyncio.gather(
+                    *[
+                        self._generate_module_api_call(m, company_context, semaphore)
+                        for m in modules
+                    ]
+                )
+                results_map = {mid: result for mid, result in api_results}
+
+                for module in modules:
+                    result = results_map.get(module.id)
+                    if result:
+                        self._write_content_blocks(db, module, result, company_context)
+                    module.status = "ready"
+            else:
+                # Single module: use the existing sequential path
+                for module in modules:
+                    await self._generate_module_content(db, module, company_context)
+                    module.status = "ready"
 
             db.flush()
 
             # Serialize the modules for response
             for module in modules:
-                # Refresh content blocks
                 db.refresh(module)
                 generated_modules.append(HatchCourseService._serialize_module(module))
 
@@ -121,9 +132,9 @@ class ContentGenerator:
             "modules": generated_modules,
         }
 
-    async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
-        """Generate all content blocks for a single module."""
-        system_prompt = f"""You are a sales training content creator. Generate training content
+    def _build_module_system_prompt(self, module: HatchModule, company_context: str) -> str:
+        """Build the system prompt for module content generation."""
+        return f"""You are a sales training content creator. Generate training content
 for a module in a new hire onboarding course.
 
 COMPANY CONTEXT:
@@ -182,6 +193,56 @@ IMPORTANT - Reading block markdown formatting:
 - Include proper line breaks between sections (\\n\\n)
 - Structure content with clear visual hierarchy"""
 
+    def _write_content_blocks(self, db, module: HatchModule, result: dict, company_context: str) -> None:
+        """Write parsed AI content blocks to the database (synchronous DB writes)."""
+        order = 0
+
+        for reading in result.get("reading_blocks", []):
+            order += 1
+            block = HatchModuleContentBlock(
+                module_id=module.id,
+                block_type="reading",
+                order_index=order,
+                content={"markdown": reading.get("markdown", "")},
+            )
+            db.add(block)
+
+        for quiz in result.get("inline_quizzes", []):
+            order += 1
+            block = HatchModuleContentBlock(
+                module_id=module.id,
+                block_type="inline_quiz",
+                order_index=order,
+                content={
+                    "question": quiz.get("question", ""),
+                    "options": quiz.get("options", []),
+                    "correct_index": quiz.get("correct_index", 0),
+                    "explanation": quiz.get("explanation", ""),
+                },
+            )
+            db.add(block)
+
+        for call in result.get("inline_calls", []):
+            order += 1
+            block = HatchModuleContentBlock(
+                module_id=module.id,
+                block_type="inline_call",
+                order_index=order,
+                content={
+                    "scenario": call.get("scenario", ""),
+                    "persona_config": call.get("persona_config", {}),
+                    "duration_seconds": call.get("duration_seconds", 120),
+                    "objectives": call.get("objectives", []),
+                },
+            )
+            db.add(block)
+
+        db.flush()
+
+    async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
+        """Generate all content blocks for a single module."""
+        system_prompt = self._build_module_system_prompt(module, company_context)
+
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
                 response = await client.post(
@@ -208,62 +269,29 @@ IMPORTANT - Reading block markdown formatting:
                 content = data["choices"][0]["message"]["content"]
                 result = json.loads(content)
 
-                # Create content blocks from the generated content
-                order = 0
+                self._write_content_blocks(db, module, result, company_context)
 
-                for reading in result.get("reading_blocks", []):
-                    order += 1
-                    block = HatchModuleContentBlock(
-                        module_id=module.id,
-                        block_type="reading",
-                        order_index=order,
-                        content={"markdown": reading.get("markdown", "")},
-                    )
-                    db.add(block)
+                # Generate milestone + assessment configs in parallel if both needed
+                milestone_task = (
+                    self._generate_milestone_config(module, company_context)
+                    if module.has_milestone_call
+                    else None
+                )
+                assessment_task = (
+                    self._generate_assessment_config(module, company_context)
+                    if module.has_assessment_quiz
+                    else None
+                )
 
-                for quiz in result.get("inline_quizzes", []):
-                    order += 1
-                    block = HatchModuleContentBlock(
-                        module_id=module.id,
-                        block_type="inline_quiz",
-                        order_index=order,
-                        content={
-                            "question": quiz.get("question", ""),
-                            "options": quiz.get("options", []),
-                            "correct_index": quiz.get("correct_index", 0),
-                            "explanation": quiz.get("explanation", ""),
-                        },
-                    )
-                    db.add(block)
-
-                for call in result.get("inline_calls", []):
-                    order += 1
-                    block = HatchModuleContentBlock(
-                        module_id=module.id,
-                        block_type="inline_call",
-                        order_index=order,
-                        content={
-                            "scenario": call.get("scenario", ""),
-                            "persona_config": call.get("persona_config", {}),
-                            "duration_seconds": call.get("duration_seconds", 120),
-                            "objectives": call.get("objectives", []),
-                        },
-                    )
-                    db.add(block)
-
-                db.flush()
-
-                # Generate milestone call config if flagged
-                if module.has_milestone_call:
-                    module.milestone_call_config = await self._generate_milestone_config(
-                        module, company_context
-                    )
-
-                # Generate assessment quiz config if flagged
-                if module.has_assessment_quiz:
-                    module.assessment_quiz_config = await self._generate_assessment_config(
-                        module, company_context
-                    )
+                tasks = [t for t in [milestone_task, assessment_task] if t is not None]
+                if tasks:
+                    results = await asyncio.gather(*tasks)
+                    idx = 0
+                    if module.has_milestone_call:
+                        module.milestone_call_config = results[idx]
+                        idx += 1
+                    if module.has_assessment_quiz:
+                        module.assessment_quiz_config = results[idx]
 
                 db.flush()
 

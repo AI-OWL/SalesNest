@@ -20,7 +20,7 @@ export default function TeamStep2Page() {
     whatSelling.trim().length >= 3 && teamSize !== null && teamSize >= 1;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer>
         <OnboardingProgress step={2} totalSteps={5} pathLabel="Team Setup" />
         <div className="space-y-6">

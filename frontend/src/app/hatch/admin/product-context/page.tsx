@@ -48,7 +48,7 @@ export default function ProductContextPage() {
       common_buying_scenarios: commonBuyingScenarios,
     });
     if (success) {
-      router.push('/hatch/admin/curriculum');
+      router.push('/hatch/admin/training-structure');
     }
   };
 

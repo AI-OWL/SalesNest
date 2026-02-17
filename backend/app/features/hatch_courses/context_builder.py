@@ -53,8 +53,6 @@ def build_company_context(organization_id: UUID) -> str:
 
         # --- HatchConfig fields ---
         if config:
-            if config.sales_outcomes:
-                parts.append(f"SALES OUTCOMES: {', '.join(config.sales_outcomes)}")
             if config.product_description:
                 parts.append(f"PRODUCT: {config.product_description}")
             if config.core_value_proposition:
@@ -65,8 +63,6 @@ def build_company_context(organization_id: UUID) -> str:
                 parts.append(f"BUYING SCENARIOS: {', '.join(config.common_buying_scenarios)}")
             if config.training_duration:
                 parts.append(f"TRAINING DURATION: {config.training_duration}")
-            if config.training_mix:
-                parts.append(f"TRAINING MIX: {json.dumps(config.training_mix)}")
             if config.must_complete_all_modules is not None:
                 parts.append(f"MUST COMPLETE ALL MODULES: {config.must_complete_all_modules}")
             if config.can_skip_optional is not None:

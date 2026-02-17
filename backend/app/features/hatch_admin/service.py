@@ -43,33 +43,27 @@ CHECKLIST_ITEMS = [
         "route": "/hatch/admin/company-dna",
     },
     {
-        "key": "sales_outcomes",
-        "label": "Define Sales Outcomes",
-        "order": 2,
-        "route": "/hatch/admin/sales-outcomes",
-    },
-    {
         "key": "product_context",
         "label": "Product & Messaging Context",
-        "order": 3,
+        "order": 2,
         "route": "/hatch/admin/product-context",
     },
     {
         "key": "training_config",
         "label": "Configure Training",
-        "order": 4,
+        "order": 3,
         "route": "/hatch/admin/training-structure",
     },
     {
         "key": "generate_curriculum",
         "label": "Create Training Course",
-        "order": 5,
+        "order": 4,
         "route": "/hatch/admin/course/create",
     },
     {
         "key": "invite_new_hires",
         "label": "Invite New Hires",
-        "order": 6,
+        "order": 5,
         "route": "/hatch/admin/invite",
     },
 ]
@@ -197,9 +191,7 @@ class HatchAdminService:
                 db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             if not config:
-                return "Define sales outcomes first"
-            if not self._is_sales_outcomes_complete(config):
-                return "Define sales outcomes first"
+                return "Complete product context first"
             if not self._is_product_context_complete(config):
                 return "Complete product context first"
             return None
@@ -238,7 +230,6 @@ class HatchAdminService:
 
             progress = {
                 "company_dna": self._is_dna_complete(dna),
-                "sales_outcomes": self._is_sales_outcomes_complete(config),
                 "product_context": self._is_product_context_complete(config),
                 "training_config": (
                     self._is_completion_rules_complete(config)
@@ -455,14 +446,6 @@ class HatchAdminService:
         )
 
     @staticmethod
-    def _is_sales_outcomes_complete(config: HatchConfig) -> bool:
-        return bool(
-            config.sales_outcomes
-            and isinstance(config.sales_outcomes, list)
-            and 2 <= len(config.sales_outcomes) <= 3
-        )
-
-    @staticmethod
     def _is_product_context_complete(config: HatchConfig) -> bool:
         return bool(config.product_description and config.core_value_proposition)
 
@@ -472,12 +455,7 @@ class HatchAdminService:
 
     @staticmethod
     def _is_training_structure_complete(config: HatchConfig) -> bool:
-        return bool(
-            config.training_duration
-            and config.training_mix
-            and config.min_ai_calls is not None
-            and config.min_passing_score is not None
-        )
+        return bool(config.training_duration)
 
     # --- Dev Tools ---
 
@@ -505,15 +483,13 @@ class HatchAdminService:
                 db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             if config:
-                config.sales_outcomes = None
                 config.product_description = None
                 config.core_value_proposition = None
                 config.common_objections = None
                 config.common_buying_scenarios = None
                 config.training_duration = None
-                config.training_mix = None
-                config.min_ai_calls = None
-                config.min_passing_score = None
+                config.min_ai_calls = 5
+                config.min_passing_score = 80
                 config.must_complete_all_modules = None
                 config.can_skip_optional = None
                 config.can_retry_failed = None

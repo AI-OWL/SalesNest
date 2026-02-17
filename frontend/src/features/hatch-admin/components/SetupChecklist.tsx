@@ -7,7 +7,6 @@ import type { ChecklistData, ChecklistItemData } from '@/features/hatch-admin/ap
 
 const stepDescriptions: Record<string, string> = {
   company_dna: 'Tell us about your company and what you sell. AI will build your profile.',
-  sales_outcomes: 'Define the key sales outcomes your team should achieve.',
   product_context: 'Add your product details, value props, and common objections.',
   training_config: 'Set completion rules, training duration, content mix, and pacing.',
   generate_curriculum: 'Generate your AI training course based on your company data.',

@@ -48,13 +48,11 @@ export interface CompanyDnaInput {
 export interface HatchConfig {
   id: string;
   organization_id: string;
-  sales_outcomes: string[] | null;
   product_description: string | null;
   core_value_proposition: string | null;
   common_objections: string[] | null;
   common_buying_scenarios: string[] | null;
   training_duration: string | null;
-  training_mix: { reading: number; ai_calls: number; quizzes: number } | null;
   min_ai_calls: number | null;
   min_passing_score: number | null;
   must_complete_all_modules: boolean | null;
@@ -68,15 +66,11 @@ export interface HatchConfig {
 }
 
 export interface HatchConfigInput {
-  sales_outcomes?: string[];
   product_description?: string;
   core_value_proposition?: string;
   common_objections?: string[];
   common_buying_scenarios?: string[];
   training_duration?: 'fast_track' | 'standard' | 'deep_ramp';
-  training_mix?: { reading: number; ai_calls: number; quizzes: number };
-  min_ai_calls?: number;
-  min_passing_score?: number;
   must_complete_all_modules?: boolean;
   can_skip_optional?: boolean;
   can_retry_failed?: boolean;

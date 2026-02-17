@@ -209,7 +209,7 @@ export default function CompanyDnaPage() {
     ]);
 
     if (dnaSuccess && configSuccess) {
-      router.push('/hatch/admin/sales-outcomes');
+      router.push('/hatch/admin/product-context');
     }
   };
 

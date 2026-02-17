@@ -139,7 +139,7 @@ export default function ProductContextPage() {
         </Button>
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin/sales-outcomes')}
+          onClick={() => router.push('/hatch/admin/company-dna')}
         >
           Back
         </Button>

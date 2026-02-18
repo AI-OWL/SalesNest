@@ -263,7 +263,7 @@ export default function SessionsPage() {
 
   const scoreColor = (score: number) => {
     if (score >= 80) return 'text-success';
-    if (score >= 60) return 'text-warning';
+    if (score >= 60) return 'text-positive';
     return 'text-destructive';
   };
 
@@ -411,7 +411,7 @@ export default function SessionsPage() {
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
                       <p className={`text-lg font-bold ${scoreColor(session.score)}`}>{session.score}</p>
-                      <p className="text-[10px] font-semibold text-warning">+{session.xp} XP</p>
+                      <p className="text-[10px] font-semibold text-accent">+{session.xp} XP</p>
                     </div>
                     <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
                       <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />

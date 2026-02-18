@@ -2,7 +2,7 @@
 
 /**
  * LeadRow Component
- * 
+ *
  * Single row in the leads table with status badges and action icons
  */
 
@@ -22,7 +22,7 @@ interface LeadRowProps {
   onRetry?: () => void
   onCancel?: () => void
   onViewReport?: (lead: Lead) => void
-  onResearch?: (lead: Lead) => void  // NEW: For starting research
+  onResearch?: (lead: Lead) => void
 }
 
 export function LeadRow({
@@ -35,7 +35,7 @@ export function LeadRow({
   onRetry,
   onCancel,
   onViewReport,
-  onResearch,  // NEW
+  onResearch,
 }: LeadRowProps) {
   const initials = lead.full_name
     .split(' ')
@@ -48,7 +48,7 @@ export function LeadRow({
     switch (lead.enrichment_status) {
       case 'in_progress':
         return (
-          <Badge variant="outline" className="gap-1.5 text-neutral-700 border-neutral-300 bg-card">
+          <Badge variant="outline" className="gap-1.5 text-foreground border-border bg-card">
             <Loader2 className="w-3 h-3 animate-spin" />
             Researching
           </Badge>
@@ -67,7 +67,7 @@ export function LeadRow({
         )
       default:
         return (
-          <Badge variant="outline" className="text-neutral-500 border-neutral-300 bg-card">
+          <Badge variant="outline" className="text-muted-foreground border-border bg-card">
             Pending
           </Badge>
         )
@@ -85,10 +85,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onCancel()
                 }}
-                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                className="p-1.5 hover:bg-muted rounded transition-colors"
                 title="Cancel research"
               >
-                <X className="w-4 h-4 text-neutral-600" />
+                <X className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
           </>
@@ -96,7 +96,6 @@ export function LeadRow({
       case 'completed':
         return (
           <>
-            {/* NEW: View Report Button */}
             {onViewReport && (
               <button
                 onClick={(e) => {
@@ -115,10 +114,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onEdit()
                 }}
-                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                className="p-1.5 hover:bg-muted rounded transition-colors"
                 title="Edit lead"
               >
-                <Pencil className="w-4 h-4 text-neutral-600" />
+                <Pencil className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
           </>
@@ -132,10 +131,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onRetry()
                 }}
-                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                className="p-1.5 hover:bg-muted rounded transition-colors"
                 title="Retry research"
               >
-                <RefreshCw className="w-4 h-4 text-neutral-600" />
+                <RefreshCw className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
           </>
@@ -143,7 +142,6 @@ export function LeadRow({
       default:
         return (
           <>
-            {/* NEW: Research Button for Pending Status */}
             {onResearch && (
               <button
                 onClick={(e) => {
@@ -162,10 +160,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onEdit()
                 }}
-                className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+                className="p-1.5 hover:bg-muted rounded transition-colors"
                 title="Edit lead"
               >
-                <Pencil className="w-4 h-4 text-neutral-600" />
+                <Pencil className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
           </>
@@ -176,8 +174,8 @@ export function LeadRow({
   return (
     <div
       className={cn(
-        'grid grid-cols-[40px_1fr_1fr_200px_80px] gap-4 items-center px-4 py-3 border-b hover:bg-neutral-50 cursor-pointer transition-colors',
-        isSelected && 'bg-neutral-50'
+        'grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center px-4 py-3 border-b border-border hover:bg-muted cursor-pointer transition-colors',
+        isSelected && 'bg-muted'
       )}
       onClick={onClick}
     >
@@ -189,34 +187,39 @@ export function LeadRow({
           e.stopPropagation()
           onSelect(e.target.checked)
         }}
-        className="w-4 h-4 rounded border-neutral-300"
+        className="w-4 h-4 rounded border-border"
       />
 
       {/* NAME */}
       <div className="flex items-center gap-3">
-        <Avatar className="w-10 h-10 bg-crm-accent">
-          <AvatarFallback className="bg-crm-accent text-white font-semibold text-sm">
+        <Avatar className="w-10 h-10 bg-primary">
+          <AvatarFallback className="bg-primary text-white font-semibold text-sm">
             {initials}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <div className="font-medium text-neutral-900 truncate">{lead.full_name}</div>
+          <div className="font-medium text-foreground truncate">{lead.full_name}</div>
           {lead.email && (
-            <div className="text-sm text-neutral-500 truncate">{lead.email}</div>
+            <div className="text-sm text-muted-foreground truncate">{lead.email}</div>
           )}
         </div>
       </div>
 
       {/* COMPANY */}
       <div className="min-w-0">
-        {lead.company_name && (
-          <div className="font-medium text-neutral-900 truncate">{lead.company_name}</div>
+        {lead.company_name ? (
+          <div className="font-medium text-foreground truncate">{lead.company_name}</div>
+        ) : (
+          <div className="text-sm text-muted-foreground">-</div>
         )}
-        {lead.job_title && (
-          <div className="text-sm text-neutral-500 truncate">{lead.job_title}</div>
-        )}
-        {!lead.company_name && !lead.job_title && (
-          <div className="text-sm text-neutral-400">-</div>
+      </div>
+
+      {/* JOB TITLE */}
+      <div className="min-w-0">
+        {lead.job_title ? (
+          <div className="text-sm text-foreground truncate">{lead.job_title}</div>
+        ) : (
+          <div className="text-sm text-muted-foreground">-</div>
         )}
       </div>
 
@@ -232,10 +235,10 @@ export function LeadRow({
               e.stopPropagation()
               onDelete()
             }}
-            className="p-1.5 hover:bg-neutral-100 rounded transition-colors"
+            className="p-1.5 hover:bg-muted rounded transition-colors"
             title="Delete lead"
           >
-            <Trash2 className="w-4 h-4 text-neutral-600" />
+            <Trash2 className="w-4 h-4 text-muted-foreground" />
           </button>
         )}
       </div>

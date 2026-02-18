@@ -34,7 +34,7 @@ interface AchievementGuideProps {
 function getRarityInfo(rarity: string) {
   switch (rarity) {
     case 'legendary':
-      return { icon: Crown, color: 'warning', label: 'Legendary', description: 'Ultra rare achievements' };
+      return { icon: Crown, color: 'mastery', label: 'Legendary', description: 'Ultra rare achievements' };
     case 'epic':
       return { icon: Gem, color: 'secondary', label: 'Epic', description: 'Very rare achievements' };
     case 'rare':
@@ -119,7 +119,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
   });
 
   const categoryInfo = {
-    streak: { label: 'Streak Achievements', icon: Flame, color: 'warning', description: 'Earned by maintaining daily login streaks' },
+    streak: { label: 'Streak Achievements', icon: Flame, color: 'mastery', description: 'Earned by maintaining daily login streaks' },
     training: { label: 'Training Achievements', icon: Target, color: 'primary', description: 'Earned by completing training sessions' },
     performance: { label: 'Performance Achievements', icon: TrendingUp, color: 'success', description: 'Earned by achieving high scores' },
     login: { label: 'Login Achievements', icon: Zap, color: 'accent', description: 'Earned by logging in regularly' },
@@ -291,7 +291,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                       <div className="text-sm mt-2">~100-200 XP per level</div>
                     </div>
                     <div className="text-center p-4 bg-surface/50 rounded-lg">
-                      <div className="text-2xl font-bold text-warning mb-1">Level 6-15</div>
+                      <div className="text-2xl font-bold text-mastery mb-1">Level 6-15</div>
                       <div className="text-xs text-muted-foreground">Steady growth</div>
                       <div className="text-sm mt-2">~200-400 XP per level</div>
                     </div>
@@ -335,14 +335,14 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                     <div className="flex items-center gap-3 pb-3 border-b border-border/50">
                       <div className={cn(
                         "w-10 h-10 rounded-xl flex items-center justify-center",
-                        info.color === 'warning' && "bg-warning/20",
+                        info.color === 'mastery' && "bg-mastery/20",
                         info.color === 'primary' && "bg-primary/20",
                         info.color === 'success' && "bg-success/20",
                         info.color === 'accent' && "bg-accent/20",
                       )}>
                         <Icon className={cn(
                           "w-5 h-5",
-                          info.color === 'warning' && "text-warning",
+                          info.color === 'mastery' && "text-mastery",
                           info.color === 'primary' && "text-primary",
                           info.color === 'success' && "text-success",
                           info.color === 'accent' && "text-accent",
@@ -372,7 +372,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                               <div className="flex items-center gap-2">
                                 <RarityIcon className={cn(
                                   "w-5 h-5",
-                                  rarityInfo.color === 'warning' && "text-warning",
+                                  rarityInfo.color === 'mastery' && "text-mastery",
                                   rarityInfo.color === 'secondary' && "text-secondary",
                                   rarityInfo.color === 'accent' && "text-accent",
                                   rarityInfo.color === 'muted' && "text-muted-foreground",
@@ -514,29 +514,29 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
                   </div>
                 </motion.div>
 
-                <Card variant="glass" className="border-warning/20 bg-gradient-to-br from-warning/10 to-transparent">
+                <Card variant="glass" className="border-mastery/20 bg-gradient-to-br from-mastery/10 to-transparent">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Info className="w-5 h-5 text-warning" />
+                      <Info className="w-5 h-5 text-mastery" />
                       Pro Tips
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
                       <li className="flex items-start gap-2 text-sm">
-                        <Star className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
+                        <Star className="w-4 h-4 text-mastery mt-0.5 flex-shrink-0" />
                         <span><strong>Consistency is key:</strong> Daily logins add up quickly over time</span>
                       </li>
                       <li className="flex items-start gap-2 text-sm">
-                        <Star className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
+                        <Star className="w-4 h-4 text-mastery mt-0.5 flex-shrink-0" />
                         <span><strong>Quality over quantity:</strong> High-scoring sessions earn more XP</span>
                       </li>
                       <li className="flex items-start gap-2 text-sm">
-                        <Star className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
+                        <Star className="w-4 h-4 text-mastery mt-0.5 flex-shrink-0" />
                         <span><strong>Focus on achievements:</strong> They provide significant XP bonuses</span>
                       </li>
                       <li className="flex items-start gap-2 text-sm">
-                        <Star className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
+                        <Star className="w-4 h-4 text-mastery mt-0.5 flex-shrink-0" />
                         <span><strong>Track your progress:</strong> Check your achievements to see what&apos;s next</span>
                       </li>
                     </ul>
@@ -553,7 +553,7 @@ export function AchievementGuide({ achievements }: AchievementGuideProps) {
             <Card variant="glass" className="border-primary/20">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Flame className="w-5 h-5 text-warning" />
+                  <Flame className="w-5 h-5 text-mastery" />
                   Streak Strategy
                 </CardTitle>
               </CardHeader>

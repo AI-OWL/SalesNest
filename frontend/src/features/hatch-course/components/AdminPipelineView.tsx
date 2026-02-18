@@ -3,92 +3,33 @@
 import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Trash2, GripVertical, Layers, Check } from 'lucide-react';
+import { IsometricBuilding } from '@/components/IsometricBuilding';
 import type { Module } from '@/store/hatchCourseStore';
 
 // Layout constants (matching LearningPathView proportions)
 const PLATFORM_SIZE = 140;
-const BUILDING_HEIGHT = 140;
+const BUILDING_SIZE = 94;
+const BUILDING_RENDER_H = Math.round(BUILDING_SIZE * 1.2); // ~113
 const PLATFORM_HEIGHT = 58;
-const TOTAL_NODE_HEIGHT = BUILDING_HEIGHT + 8 + PLATFORM_HEIGHT;
+const TOTAL_NODE_HEIGHT = BUILDING_RENDER_H + 8 + PLATFORM_HEIGHT;
 const CENTER_X = 240;
 const ZIGZAG_OFFSET = 130;
 const START_Y = 120;
 const VERTICAL_STEP = 280;
-const ADD_BUTTON_HEIGHT = 48;
 
-// Building variants for visual diversity
-const BUILDING_VARIANTS = [
-  { floors: 2, heightMultiplier: 1 },
-  { floors: 3, heightMultiplier: 1.15 },
-  { floors: 2, heightMultiplier: 0.95 },
-];
-
-// Status-based colors for admin buildings
-const STATUS_COLORS = {
-  draft: {
-    left1: '220 15% 60%',
-    left2: '220 15% 55%',
-    left3: '220 15% 50%',
-    right1: '220 15% 65%',
-    right2: '220 15% 55%',
-    roof1: '220 15% 70%',
-    roof2: '220 15% 65%',
-    roof3: '220 15% 60%',
-    stroke: 'hsl(220 15% 45%)',
-    strokeLight: 'hsl(220 15% 55% / 0.4)',
-    windowFill: 'hsl(220 15% 75%)',
-    windowGlow: 'hsl(48 96% 53% / 0.1)',
-    doorFill: 'hsl(220 15% 40%)',
-    doorHighlight: 'hsl(220 15% 65%)',
-    shadow: 'drop-shadow(0 8px 16px rgba(0,0,0,0.12))',
-    capsuleBg: 'bg-slate-100 border-slate-300 text-slate-700',
-    badge: 'bg-muted text-muted-foreground',
-  },
-  ready: {
-    left1: '262 83% 58%',
-    left2: '262 83% 53%',
-    left3: '262 83% 48%',
-    right1: '262 83% 63%',
-    right2: '262 83% 53%',
-    roof1: '262 83% 68%',
-    roof2: '262 83% 63%',
-    roof3: '262 83% 58%',
-    stroke: 'hsl(262 83% 45%)',
-    strokeLight: 'hsl(262 83% 58% / 0.4)',
-    windowFill: 'hsl(48 96% 53%)',
-    windowGlow: 'hsl(48 96% 53% / 0.3)',
-    doorFill: 'hsl(262 83% 35%)',
-    doorHighlight: 'hsl(48 96% 53%)',
-    shadow: 'drop-shadow(0 8px 16px rgba(139,92,246,0.25))',
-    capsuleBg: 'bg-violet-50 border-violet-300 text-violet-800',
-    badge: 'bg-primary/20 text-primary',
-  },
-  published: {
-    left1: '160 84% 39%',
-    left2: '160 84% 34%',
-    left3: '160 84% 29%',
-    right1: '160 84% 44%',
-    right2: '160 84% 34%',
-    roof1: '160 84% 49%',
-    roof2: '160 84% 44%',
-    roof3: '160 84% 39%',
-    stroke: 'hsl(160 84% 30%)',
-    strokeLight: 'hsl(160 84% 39% / 0.4)',
-    windowFill: 'hsl(48 96% 53%)',
-    windowGlow: 'hsl(48 96% 53% / 0.4)',
-    doorFill: 'hsl(160 84% 25%)',
-    doorHighlight: 'hsl(48 96% 53%)',
-    shadow: 'drop-shadow(0 8px 16px rgba(16,185,129,0.25))',
-    capsuleBg: 'bg-emerald-50 border-emerald-300 text-emerald-800',
-    badge: 'bg-success/20 text-success',
-  },
+// Map admin statuses to shared building variants
+const STATUS_TO_VARIANT: Record<string, 'completed' | 'active' | 'locked'> = {
+  draft: 'locked',
+  ready: 'active',
+  published: 'completed',
 };
 
-function getStatusColors(status: string) {
-  if (status === 'ready') return STATUS_COLORS.ready;
-  if (status === 'published') return STATUS_COLORS.published;
-  return STATUS_COLORS.draft;
-}
+// Capsule styling per admin status (using design tokens)
+const CAPSULE_STYLES: Record<string, string> = {
+  draft: 'bg-card border-border text-muted-foreground',
+  ready: 'bg-card border-primary/30 text-primary',
+  published: 'bg-card border-success/30 text-success',
+};
 
 function getNodePositions(count: number): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
@@ -116,153 +57,31 @@ function roadPath(x0: number, y0: number, x1: number, y1: number): string {
   return `M ${x0} ${y0} C ${c1x} ${midY}, ${c2x} ${midY}, ${x1} ${y1}`;
 }
 
-/* ─── Isometric Building (admin variant — status-colored) ─── */
-function AdminBuilding({
-  status,
-  variant = 0,
-  isHovered = false,
-}: {
-  status: string;
-  variant?: number;
-  isHovered?: boolean;
-}) {
-  const v = BUILDING_VARIANTS[variant % BUILDING_VARIANTS.length];
-  const c = getStatusColors(status);
-  const prefix = `admin-${status}-${variant}`;
-
-  const shadowFilter = isHovered
-    ? `${c.shadow} drop-shadow(0 4px 8px rgba(0,0,0,0.1))`
-    : c.shadow;
-
-  const renderWindows = () => {
-    const windows = [];
-    for (let floor = 0; floor < v.floors; floor++) {
-      const baseY = 36 - floor * 10;
-      windows.push(
-        <g key={`left-${floor}`} fill={c.windowFill} stroke={c.stroke} strokeWidth="0.35">
-          <rect x="11" y={baseY - 14} width="4" height="3" rx="0.5" />
-          <rect x="17" y={baseY - 12} width="4" height="3" rx="0.5" />
-        </g>,
-      );
-      if (c.windowGlow !== 'transparent') {
-        windows.push(
-          <g key={`left-glow-${floor}`} fill={c.windowGlow}>
-            <rect x="11.5" y={baseY - 13.5} width="3" height="2" rx="0.3" />
-            <rect x="17.5" y={baseY - 11.5} width="3" height="2" rx="0.3" />
-          </g>,
-        );
-      }
-      windows.push(
-        <g key={`right-${floor}`} fill={c.windowFill} stroke={c.strokeLight} strokeWidth="0.35">
-          <rect x="29" y={baseY - 14} width="4" height="3" rx="0.5" />
-          <rect x="35" y={baseY - 12} width="4" height="3" rx="0.5" />
-        </g>,
-      );
-      if (c.windowGlow !== 'transparent') {
-        windows.push(
-          <g key={`right-glow-${floor}`} fill={c.windowGlow}>
-            <rect x="29.5" y={baseY - 13.5} width="3" height="2" rx="0.3" />
-            <rect x="35.5" y={baseY - 11.5} width="3" height="2" rx="0.3" />
-          </g>,
-        );
-      }
-    }
-    return windows;
-  };
-
-  return (
-    <svg
-      width="94"
-      height="140"
-      viewBox="0 0 52 56"
-      fill="none"
-      className="drop-shadow-xl transition-all duration-300"
-      style={{ filter: shadowFilter }}
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id={`${prefix}-left`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={`hsl(${c.left1})`} />
-          <stop offset="50%" stopColor={`hsl(${c.left2})`} />
-          <stop offset="100%" stopColor={`hsl(${c.left3})`} />
-        </linearGradient>
-        <linearGradient id={`${prefix}-right`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={`hsl(${c.right1})`} />
-          <stop offset="100%" stopColor={`hsl(${c.right2})`} />
-        </linearGradient>
-        <linearGradient id={`${prefix}-roof`} x1="0%" y1="100%" x2="0%" y2="0%">
-          <stop offset="0%" stopColor={`hsl(${c.roof1})`} />
-          <stop offset="40%" stopColor={`hsl(${c.roof2})`} />
-          <stop offset="100%" stopColor={`hsl(${c.roof3})`} />
-        </linearGradient>
-      </defs>
-
-      <ellipse cx="26" cy="52.5" rx="18" ry="4" fill="rgba(0,0,0,0.1)" />
-      <ellipse cx="26" cy="52" rx="14" ry="2.5" fill="rgba(0,0,0,0.06)" />
-
-      {Array.from({ length: v.floors }, (_, floor) => (
-        <path
-          key={`left-${floor}`}
-          d={`M8 ${36 - floor * 10} L26 ${48 - floor * 10} L26 ${28 - floor * 10} L8 ${20 - floor * 10} Z`}
-          fill={`url(#${prefix}-left)`}
-          stroke={c.stroke}
-          strokeWidth="0.5"
-        />
-      ))}
-
-      {Array.from({ length: v.floors }, (_, floor) => (
-        <path
-          key={`right-${floor}`}
-          d={`M26 ${28 - floor * 10} L26 ${48 - floor * 10} L44 ${40 - floor * 10} L44 ${20 - floor * 10} Z`}
-          fill={`url(#${prefix}-right)`}
-          stroke={c.strokeLight}
-          strokeWidth="0.5"
-        />
-      ))}
-
-      <path
-        d={`M26 ${20 - (v.floors - 1) * 10} L26 ${24 - (v.floors - 1) * 10} L44 ${20 - (v.floors - 1) * 10} L44 ${12 - (v.floors - 1) * 10} L26 ${16 - (v.floors - 1) * 10} L8 ${20 - (v.floors - 1) * 10} L8 ${16 - (v.floors - 1) * 10} Z`}
-        fill={`url(#${prefix}-roof)`}
-        stroke={c.stroke}
-        strokeWidth="0.5"
-      />
-
-      <path
-        d={`M26 ${16 - (v.floors - 1) * 10} L44 ${12 - (v.floors - 1) * 10}`}
-        stroke="hsl(0 0% 100% / 0.35)"
-        strokeWidth="0.8"
-        strokeLinecap="round"
-      />
-
-      {renderWindows()}
-
-      <path d="M22 46 L26 48 L26 44 L22 42 Z" fill={c.doorFill} stroke={c.stroke} strokeWidth="0.5" />
-      <path d="M23 45 L23 47" stroke={c.doorHighlight} strokeWidth="0.4" strokeLinecap="round" opacity={0.8} />
-    </svg>
-  );
-}
-
-/* ─── Road Segment ─── */
+/* ─── Road Segment (CSS-variable-driven) ─── */
 function AdminRoadSegment({
   from,
   to,
-  index,
 }: {
   from: { x: number; y: number };
   to: { x: number; y: number };
-  index: number;
 }) {
   const pathD = roadPath(from.x, from.y, to.x, to.y);
   return (
     <g>
-      {/* Curb */}
-      <path d={pathD} fill="none" stroke="hsl(220 15% 70%)" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Shoulder */}
-      <path d={pathD} fill="none" stroke="hsl(220 15% 78%)" strokeWidth="27" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Surface */}
-      <path d={pathD} fill="none" stroke="hsl(220 15% 88%)" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Center dashes */}
-      <path d={pathD} fill="none" stroke="hsl(220 15% 75%)" strokeWidth="2" strokeDasharray="8 6" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Shadow */}
+      <path
+        d={pathD} fill="none"
+        stroke="hsl(var(--pipeline-road-shadow))"
+        strokeWidth="28" strokeLinecap="round"
+        transform="translate(2, 4)"
+        style={{ strokeOpacity: 'var(--pipeline-road-shadow-opacity)' }}
+      />
+      {/* Road bed */}
+      <path d={pathD} fill="none" stroke="hsl(var(--primary))" strokeWidth="22" strokeLinecap="round" opacity={0.2} />
+      {/* Road surface */}
+      <path d={pathD} fill="none" stroke="hsl(var(--primary))" strokeWidth="8" strokeLinecap="round" opacity={0.9} />
+      {/* Lane markings */}
+      <path d={pathD} fill="none" stroke="hsl(var(--pipeline-road-lane))" strokeWidth="2" strokeDasharray="8 6" strokeLinecap="round" style={{ strokeOpacity: 'var(--pipeline-road-lane-opacity)' }} />
     </g>
   );
 }
@@ -416,7 +235,6 @@ export function AdminPipelineView({
                   key={i}
                   from={from}
                   to={positions[i + 1]}
-                  index={i}
                 />
               ))}
           </svg>
@@ -437,7 +255,8 @@ export function AdminPipelineView({
             const isHovered = hoveredModule === index;
             const isDragging = dragIndex === index;
             const blockCount = module.content_blocks?.length ?? 0;
-            const sc = getStatusColors(module.status);
+            const buildingVariant = STATUS_TO_VARIANT[module.status] ?? 'locked';
+            const capsuleClass = CAPSULE_STYLES[module.status] ?? CAPSULE_STYLES.draft;
 
             return (
               <motion.div
@@ -466,11 +285,10 @@ export function AdminPipelineView({
                   whileHover={{ scale: 1.05, y: -5 }}
                   whileTap={{ scale: 0.96 }}
                 >
-                  <div className="relative z-10 flex items-center justify-center mb-1" style={{ height: BUILDING_HEIGHT }}>
-                    <AdminBuilding
-                      status={module.status}
-                      variant={index}
-                      isHovered={isHovered}
+                  <div className="relative z-10 flex items-center justify-center mb-1" style={{ height: BUILDING_RENDER_H }}>
+                    <IsometricBuilding
+                      variant={buildingVariant}
+                      size={BUILDING_SIZE}
                     />
                     {/* Ready puck — green checkmark badge to the left of the building */}
                     {module.status === 'ready' && (
@@ -486,7 +304,7 @@ export function AdminPipelineView({
 
                   {/* Step capsule */}
                   <div
-                    className={`rounded-full flex flex-col items-center justify-center min-w-[200px] px-4 py-2.5 border transition-all ${sc.capsuleBg}`}
+                    className={`rounded-full flex flex-col items-center justify-center min-w-[200px] px-4 py-2.5 border transition-all ${capsuleClass}`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
                       Module {index + 1}

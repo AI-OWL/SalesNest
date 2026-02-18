@@ -28,20 +28,35 @@ const ACTION_BADGE_VARIANT: Record<string, 'success' | 'destructive' | 'default'
 };
 
 export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelProps) {
-  const { editWithAi, editChanges, editingWithAi } = useHatchCourseStore();
+  const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions, editAllowMultiple } = useHatchCourseStore();
   const [instruction, setInstruction] = useState('');
 
   const handleApply = async () => {
     if (!instruction.trim()) return;
     const success = await editWithAi(courseId, instruction.trim());
     if (success) {
+      const { editResponseType: responseType } = useHatchCourseStore.getState();
       onChangesApplied();
-      setInstruction('');
+      if (responseType !== 'clarification') {
+        setInstruction('');
+      }
     }
   };
 
   const handleChipClick = (text: string) => {
     setInstruction(text);
+  };
+
+  const handleOptionClick = async (option: string) => {
+    setInstruction(option);
+    const success = await editWithAi(courseId, option);
+    if (success) {
+      const { editResponseType: responseType } = useHatchCourseStore.getState();
+      onChangesApplied();
+      if (responseType !== 'clarification') {
+        setInstruction('');
+      }
+    }
   };
 
   return (
@@ -103,6 +118,31 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
           </>
         )}
       </Button>
+
+      {/* Clarification message */}
+      {editResponseType === 'clarification' && editMessage && (
+        <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+          <p className="text-sm font-medium text-primary">AI needs clarification:</p>
+          <p className="text-sm text-foreground">{editMessage}</p>
+          {editOptions && editOptions.length > 0 && (
+            <div className="flex flex-col gap-2 pt-1">
+              {editOptions.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => handleOptionClick(option)}
+                  disabled={editingWithAi}
+                  className="w-full text-left px-3 py-2 text-sm rounded-lg border border-border bg-card
+                             text-foreground hover:border-primary/50 hover:bg-surface-alt transition-all
+                             disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Changes result display */}
       {editChanges && editChanges.length > 0 && (

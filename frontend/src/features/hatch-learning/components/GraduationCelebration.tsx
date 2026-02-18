@@ -66,7 +66,7 @@ export function GraduationCelebration({
 
         <div className="grid grid-cols-3 gap-4 mb-8">
           <div className="rounded-lg bg-muted p-3">
-            <Star className="w-5 h-5 text-warning mx-auto mb-1" />
+            <Star className="w-5 h-5 text-mastery mx-auto mb-1" />
             <p className="text-lg font-bold text-foreground">
               {stats.completedModules}/{stats.totalModules}
             </p>

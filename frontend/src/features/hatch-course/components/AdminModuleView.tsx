@@ -147,6 +147,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
   // Prevent auto-save on initial mount / sync from currentModule
   const hasSynced = useRef(false);
+  // Track last-known server values so auto-save only fires on real user edits
+  const serverValues = useRef({ title: '', description: '' });
 
   // Track "Saved" indicator
   const [showSaved, setShowSaved] = useState(false);
@@ -162,17 +164,20 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
       setTitle(currentModule.title);
       setDescription(currentModule.description ?? '');
       setStatus(currentModule.status);
-      // Mark as synced after first currentModule load
+      serverValues.current = {
+        title: currentModule.title,
+        description: currentModule.description ?? '',
+      };
       hasSynced.current = true;
     }
   }, [currentModule]);
 
-  // Auto-save when debounced values change
+  // Auto-save when debounced values change (not when currentModule changes)
   useEffect(() => {
-    if (!hasSynced.current || !currentModule) return;
+    if (!hasSynced.current || !debouncedTitle) return;
 
-    const titleChanged = debouncedTitle !== currentModule.title;
-    const descChanged = (debouncedDescription || null) !== (currentModule.description ?? null);
+    const titleChanged = debouncedTitle !== serverValues.current.title;
+    const descChanged = (debouncedDescription || null) !== (serverValues.current.description || null);
 
     if (titleChanged || descChanged) {
       updateModule(courseId, moduleId, {
@@ -180,12 +185,16 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         description: debouncedDescription || null,
       }).then((success) => {
         if (success) {
+          serverValues.current = {
+            title: debouncedTitle,
+            description: debouncedDescription ?? '',
+          };
           setShowSaved(true);
           setTimeout(() => setShowSaved(false), 2000);
         }
       });
     }
-  }, [debouncedTitle, debouncedDescription, courseId, moduleId, currentModule, updateModule]);
+  }, [debouncedTitle, debouncedDescription, courseId, moduleId, updateModule]);
 
   // Sorted blocks
   const sortedBlocks = useMemo(
@@ -391,7 +400,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
       </div>
 
       {/* Right panel — AI chat (~30%) */}
-      <div className="w-[340px] shrink-0 border-l border-border bg-card flex flex-col min-h-0">
+      <div className="w-[420px] shrink-0 border-l border-border bg-background shadow-elevated rounded-l-xl overflow-hidden flex flex-col min-h-0">
         <ModuleAiChat courseId={courseId} moduleTitle={currentModule.title} />
       </div>
     </div>

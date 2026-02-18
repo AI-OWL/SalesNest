@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import Image from 'next/image';
 
 const navItems = [
@@ -60,10 +61,8 @@ export function Sidebar() {
     - max-w-[220px]: Prevents it from touching the actual side borders
     - h-auto: Keeps the height proportionate without adding extra vertical space
   */}
-  <img
-    src="/SalesNestlogo.svg"
-    alt="SalesNest"
-    className="w-full max-w-[220px] h-auto object-contain transition-transform duration-300 hover:scale-105"
+  <SalesNestLogo
+    className="w-full max-w-[220px] h-auto transition-transform duration-300 hover:scale-105"
   />
 </div>
 

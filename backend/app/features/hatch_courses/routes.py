@@ -3,10 +3,12 @@ Hatch Courses Routes - Endpoints for course creation, module CRUD,
 AI wizard, content generation, and publishing
 """
 
+import json
 import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 
 from app.features.auth import AuthContext, require_admin
 
@@ -376,6 +378,41 @@ async def reorder_blocks(
 # ============================================================
 # AI-assisted editing
 # ============================================================
+
+
+@router.post("/{course_id}/edit-with-ai/stream")
+async def edit_with_ai_stream(
+    course_id: str,
+    payload: AiEditRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Stream SSE events during AI edit execution for live feedback."""
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    from app.features.hatch_courses.ai_edit_agent import EditAgent
+
+    agent = EditAgent(UUID(course_id), auth.org_id)
+
+    async def event_generator():
+        try:
+            async for event in agent.process_instruction_streaming(payload.instruction):
+                yield f"data: {json.dumps(event, default=str)}\n\n"
+        except Exception as e:
+            logger.error(f"AI edit stream error: {e}")
+            yield f"data: {json.dumps({'event_type': 'error', 'message': str(e)})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )
 
 
 @router.post("/{course_id}/edit-with-ai", response_model=AiEditResponse)

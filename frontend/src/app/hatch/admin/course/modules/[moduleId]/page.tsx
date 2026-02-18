@@ -10,17 +10,12 @@ export default function ModuleEditorPage() {
   const params = useParams();
   const moduleId = params.moduleId as string;
 
-  const { course, loading, fetchDraftCourse, fetchActiveCourse } =
+  const { course, loading, fetchCourseWithFallback } =
     useHatchCourseStore();
 
   useEffect(() => {
-    if (!course) {
-      fetchDraftCourse().then(() => {
-        const { course: c } = useHatchCourseStore.getState();
-        if (!c) fetchActiveCourse();
-      });
-    }
-  }, [course, fetchDraftCourse, fetchActiveCourse]);
+    fetchCourseWithFallback();
+  }, [fetchCourseWithFallback]);
 
   if (loading || !course) {
     return (

@@ -143,9 +143,9 @@ export default function LeaderboardPage() {
     )
   }
 
-  const podiumColors = ['bg-warning/15 border-warning/30', 'bg-muted border-border', 'bg-muted border-border']
+  const podiumColors = ['bg-mastery/15 border-mastery/30', 'bg-muted border-border', 'bg-muted border-border']
   const podiumIcons = [
-    <Crown key="1" className="h-4 w-4 text-warning" />,
+    <Crown key="1" className="h-4 w-4 text-mastery" />,
     <Medal key="2" className="h-4 w-4 text-muted-foreground" />,
     <Medal key="3" className="h-4 w-4 text-muted-foreground" />,
   ]
@@ -266,7 +266,7 @@ export default function LeaderboardPage() {
                         >
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-1.5">
-                              {row.rank === 1 && <Crown className="h-4 w-4 text-warning" />}
+                              {row.rank === 1 && <Crown className="h-4 w-4 text-mastery" />}
                               {row.rank === 2 && <Medal className="h-4 w-4 text-muted-foreground" />}
                               {row.rank === 3 && <Medal className="h-4 w-4 text-muted-foreground" />}
                               <span className={`text-sm font-bold ${row.rank <= 3 ? 'text-foreground' : 'text-muted-foreground'}`}>
@@ -290,7 +290,7 @@ export default function LeaderboardPage() {
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-1">
-                              <Flame className="h-3.5 w-3.5 text-warning" />
+                              <Flame className="h-3.5 w-3.5 text-mastery" />
                               <span className="text-sm font-medium text-foreground">{row.streak}d</span>
                             </div>
                           </td>

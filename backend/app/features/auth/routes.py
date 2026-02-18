@@ -6,7 +6,9 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from jose import JWTError, jwt
 
+from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
 
@@ -14,6 +16,16 @@ from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+class JWTUser:
+    """Lightweight user object from a locally-decoded JWT."""
+
+    __slots__ = ("id", "email")
+
+    def __init__(self, id: str, email: str):
+        self.id = id
+        self.email = email
 
 
 def ensure_default_lead_exists(user_id: str) -> None:
@@ -61,8 +73,6 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
             logger.warning(f"[Auth] Invalid authentication scheme: {scheme}")
             raise HTTPException(status_code=401, detail="Invalid authentication scheme")
 
-        # Debug logging
-        logger.info(f"[Auth] Token received: {token[:20]}... (length: {len(token)})")
         return token
     except ValueError as e:
         logger.warning(
@@ -74,31 +84,25 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
 async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
     """
     Dependency to get current authenticated user from JWT token.
+    Decodes the JWT locally using the Supabase JWT secret (no network call).
     """
     token = await get_token(authorization)
 
-    from supabase import Client
-
-    from app.database import get_supabase_admin
-
-    # Debug: log token info
-    logger.info(f"[Auth] Token length: {len(token) if token else 0}")
-    logger.info(f"[Auth] Token starts with: {token[:20] if token else 'None'}...")
-
-    # Use admin client (service role key) to validate user tokens
-    supabase_admin: Client = get_supabase_admin()
-    if not supabase_admin:
-        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+    jwt_secret = settings.SUPABASE_JWT_SECRET
+    if not jwt_secret:
+        raise HTTPException(status_code=500, detail="JWT secret not configured")
 
     try:
-        user_response = supabase_admin.auth.get_user(token)
-        if not user_response.user:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        logger.info(f"[Auth] User validated: {user_response.user.id}")
-        return user_response.user
-    except Exception as e:
-        logger.error(f"[Auth] Validation failed: {str(e)}")
-        raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
+        payload = jwt.decode(
+            token, jwt_secret, algorithms=["HS256"], audience="authenticated"
+        )
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token: missing sub claim")
+        return JWTUser(id=user_id, email=payload.get("email", ""))
+    except JWTError as e:
+        logger.error(f"[Auth] JWT decode failed: {e}")
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
 @router.post("/signup", response_model=AuthResponse)

@@ -38,7 +38,7 @@ export function StreakBadge({
       className={cn(
         "inline-flex items-center rounded-full font-bold transition-all duration-200",
         isActive
-          ? "bg-gradient-warm text-white shadow-glow-streak"
+          ? "bg-gradient-warm text-white shadow-glow-mastery"
           : "bg-muted text-muted-foreground",
         sizeClasses[size],
         className

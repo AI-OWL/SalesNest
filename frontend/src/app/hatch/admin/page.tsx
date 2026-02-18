@@ -39,8 +39,8 @@ export default function HatchAdminDashboard() {
   useEffect(() => {
     if (!initialized) {
       fetchEnhancedDashboard();
+      fetchCoursePreview();
     }
-    fetchCoursePreview();
   }, [initialized, fetchEnhancedDashboard, fetchCoursePreview]);
 
   const handleModuleClick = (moduleId: string) => {

@@ -176,6 +176,8 @@ class ResearchOrchestrator:
         company: Optional[str] = None,
         email: Optional[str] = None,
         linkedin_url: Optional[str] = None,
+        mode: str = "light",
+        job_title: Optional[str] = None,
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Execute research on a lead, yielding events for streaming.
@@ -185,40 +187,44 @@ class ResearchOrchestrator:
             company: Company name (optional)
             email: Email address (optional)
             linkedin_url: LinkedIn URL (optional)
+            mode: "light" (fast, 2 agents) or "deep" (comprehensive, 4 agents)
+            job_title: Lead's job title (optional)
 
         Yields:
             ResearchEvent objects for SSE streaming
         """
         context = self._build_context(company, email, linkedin_url)
 
-        # Step 1: Create research plan
+        # Step 0: Seed knowledge base with known lead data
+        self._seed_knowledge_base(
+            linkedin_url=linkedin_url,
+            company=company,
+            email=email,
+            job_title=job_title,
+        )
+
+        # Step 1: Build hardcoded plan (skip Gemini orchestrator call)
         yield ResearchEvent("plan_start", message="Creating research plan...")
 
-        try:
-            self.plan = await self._create_plan(name, context)
+        self.plan = self._build_plan(mode=mode, has_linkedin=bool(linkedin_url))
 
-            # Log the plan details including dependencies
-            for agent in self.plan.agents:
-                logger.info(f"Plan agent: {agent.name}, depends_on: {agent.depends_on}")
+        for agent in self.plan.agents:
+            logger.info(f"Plan agent: {agent.name}, depends_on: {agent.depends_on}")
 
-            yield ResearchEvent(
-                "plan",
-                message=self.plan.summary,
-                data={
-                    "agents": [
-                        {"name": a.name, "focus": a.focus, "depends_on": a.depends_on}
-                        for a in self.plan.agents
-                    ]
-                },
-            )
-        except Exception as e:
-            logger.error(f"Failed to create plan: {e}")
-            yield ResearchEvent("error", message=f"Failed to create plan: {e}")
-            return
+        yield ResearchEvent(
+            "plan",
+            message=self.plan.summary,
+            data={
+                "agents": [
+                    {"name": a.name, "focus": a.focus, "depends_on": a.depends_on}
+                    for a in self.plan.agents
+                ],
+                "mode": mode,
+            },
+        )
 
         # Step 2: Execute agents in parallel where possible
-        # Group agents by their dependencies - agents with no deps run together
-        async for event in self._execute_agents_parallel(name, context):
+        async for event in self._execute_agents_parallel(name, context, mode):
             yield event
 
         # Step 3: Complete
@@ -241,8 +247,121 @@ class ResearchOrchestrator:
             parts.append(f"LinkedIn: {linkedin_url}")
         return "\n".join(parts)
 
+    def _seed_knowledge_base(
+        self,
+        linkedin_url: Optional[str] = None,
+        company: Optional[str] = None,
+        email: Optional[str] = None,
+        job_title: Optional[str] = None,
+    ) -> None:
+        """Pre-populate knowledge base with known lead data to avoid redundant searches."""
+        if linkedin_url:
+            logger.info(f"Seeding knowledge: social/linkedin_url = {linkedin_url}")
+            self.knowledge_base.add_simple(
+                category="social",
+                key="linkedin_url",
+                value=linkedin_url,
+                confidence=0.95,
+                source_type="user",
+                agent="seed",
+            )
+
+        if company:
+            logger.info(f"Seeding knowledge: professional/current_company = {company}")
+            self.knowledge_base.add_simple(
+                category="professional",
+                key="current_company",
+                value=company,
+                confidence=0.9,
+                source_type="user",
+                agent="seed",
+            )
+
+        if email:
+            logger.info(f"Seeding knowledge: contact/email = {email}")
+            self.knowledge_base.add_simple(
+                category="contact",
+                key="email",
+                value=email,
+                confidence=0.95,
+                source_type="user",
+                agent="seed",
+            )
+            # Extract domain for company inference
+            domain = email.split("@")[-1] if "@" in email else None
+            if domain and domain not in ("gmail.com", "yahoo.com", "hotmail.com", "outlook.com"):
+                self.knowledge_base.add_simple(
+                    category="company",
+                    key="domain",
+                    value=domain,
+                    confidence=0.8,
+                    source_type="user",
+                    agent="seed",
+                )
+
+        if job_title:
+            logger.info(f"Seeding knowledge: professional/current_role = {job_title}")
+            self.knowledge_base.add_simple(
+                category="professional",
+                key="current_role",
+                value=job_title,
+                confidence=0.9,
+                source_type="user",
+                agent="seed",
+            )
+
+    def _build_plan(self, mode: str, has_linkedin: bool) -> ResearchPlan:
+        """Build a hardcoded research plan based on mode, skipping the Gemini orchestrator call."""
+        if mode == "deep":
+            agents = [
+                AgentTask(
+                    name="career_agent",
+                    focus="Career history, achievements, company context",
+                    prompt="Research career and professional background",
+                    depends_on=[],
+                ),
+                AgentTask(
+                    name="personality_agent",
+                    focus="Communication style, DISC type, social presence",
+                    prompt="Analyze personality and communication patterns",
+                    depends_on=[],
+                ),
+                AgentTask(
+                    name="news_agent",
+                    focus="Recent news, publications, speaking engagements",
+                    prompt="Find recent news and public presence",
+                    depends_on=[],
+                ),
+                AgentTask(
+                    name="synthesis_agent",
+                    focus="Compile findings into actionable scouting report",
+                    prompt="Synthesize all research into final report",
+                    depends_on=["career_agent", "personality_agent", "news_agent"],
+                ),
+            ]
+            summary = "Deep research: career + personality + news agents in parallel, then synthesis"
+        else:
+            # Light mode
+            agents = [
+                AgentTask(
+                    name="career_agent",
+                    focus="Career history, company, LinkedIn profile",
+                    prompt="Research career and professional background",
+                    depends_on=[],
+                ),
+                AgentTask(
+                    name="synthesis_agent",
+                    focus="Compile findings into scouting report with inferred DISC",
+                    prompt="Synthesize research into final report",
+                    depends_on=["career_agent"],
+                ),
+            ]
+            summary = "Light research: career agent then synthesis"
+
+        return ResearchPlan(summary=summary, agents=agents)
+
     async def _execute_agents_parallel(
-        self, name: str, context: str
+        self, name: str, context: str, mode: str = "light"
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Execute agents with parallel execution where dependencies allow.
@@ -299,11 +418,14 @@ class ResearchOrchestrator:
             else:
                 logger.info(f"Running single agent: {ready[0].name if ready else 'none'}")
 
+            # Determine max steps based on mode
+            agent_max_steps = 12 if mode == "light" else MAX_STEPS
+
             # Run ready agents in parallel
             if len(ready) == 1:
                 # Single agent - run directly and yield events
                 agent = ready[0]
-                async for event in self._run_single_agent(agent, name, context):
+                async for event in self._run_single_agent(agent, name, context, agent_max_steps):
                     yield event
                 if agent.status == "completed":
                     completed_agents.add(agent.name)
@@ -315,7 +437,7 @@ class ResearchOrchestrator:
                 async def run_agent_to_queue(agent: AgentTask):
                     """Run agent and put events into queue"""
                     try:
-                        async for event in self._run_single_agent(agent, name, context):
+                        async for event in self._run_single_agent(agent, name, context, agent_max_steps):
                             await event_queue.put(event)
                     except Exception as e:
                         logger.error(f"Agent {agent.name} error: {e}")
@@ -349,7 +471,7 @@ class ResearchOrchestrator:
                 await asyncio.gather(*tasks)
 
     async def _run_single_agent(
-        self, agent: AgentTask, name: str, context: str
+        self, agent: AgentTask, name: str, context: str, max_steps: int = MAX_STEPS
     ) -> AsyncGenerator[ResearchEvent, None]:
         """Run a single agent and yield events"""
         yield ResearchEvent(
@@ -362,7 +484,7 @@ class ResearchOrchestrator:
         agent.status = "running"
 
         try:
-            async for event in self._run_agent(agent, name, context):
+            async for event in self._run_agent(agent, name, context, max_steps):
                 yield event
 
             agent.status = "completed"
@@ -417,7 +539,7 @@ class ResearchOrchestrator:
         return ResearchPlan(summary=data.get("summary", "Research plan created"), agents=agents)
 
     async def _run_agent(
-        self, agent: AgentTask, name: str, context: str
+        self, agent: AgentTask, name: str, context: str, max_steps: int = MAX_STEPS
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Run a single research agent with function calling.
@@ -442,7 +564,7 @@ class ResearchOrchestrator:
         step = 0
         agent_text_output = ""
 
-        while step < MAX_STEPS:
+        while step < max_steps:
             step += 1
 
             # Call Gemini with function calling enabled
@@ -590,8 +712,8 @@ class ResearchOrchestrator:
                 agent=agent.name,
             )
 
-        if step >= MAX_STEPS:
-            logger.warning(f"Agent {agent.name} reached max steps ({MAX_STEPS})")
+        if step >= max_steps:
+            logger.warning(f"Agent {agent.name} reached max steps ({max_steps})")
 
     async def _execute_tool(self, tool_name: str, args: Dict[str, Any], agent_name: str) -> str:
         """Execute a tool and return the result"""

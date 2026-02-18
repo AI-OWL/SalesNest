@@ -62,6 +62,8 @@ const config: Config = {
   			// Gamification colors
   			xp: 'hsl(var(--xp))',
   			streak: 'hsl(var(--streak))',
+			mastery: 'hsl(var(--mastery))',
+			positive: 'hsl(var(--positive))',
   			level: {
   				bronze: 'hsl(var(--level-bronze))',
   				silver: 'hsl(var(--level-silver))',
@@ -95,6 +97,8 @@ const config: Config = {
   			'glow-success': '0 0 20px hsl(var(--success) / 0.4)',
   			'glow-warning': '0 0 15px hsl(var(--warning) / 0.5)',
   			'glow-streak': '0 0 20px hsl(var(--streak) / 0.5)',
+			'glow-mastery': '0 0 20px hsl(var(--mastery) / 0.5)',
+			'glow-positive': '0 0 15px hsl(var(--positive) / 0.4)',
   			'soft': '0 4px 6px -1px hsl(var(--primary) / 0.08), 0 2px 4px -1px hsl(var(--primary) / 0.04)',
   			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)',
   			'card': 'var(--shadow-card)',
@@ -105,7 +109,7 @@ const config: Config = {
   		backgroundImage: {
   			'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)',
   			'gradient-success': 'linear-gradient(135deg, hsl(var(--success)) 0%, hsl(var(--accent)) 100%)',
-  			'gradient-warm': 'linear-gradient(135deg, hsl(var(--streak)) 0%, hsl(var(--warning)) 100%)',
+  			'gradient-warm': 'linear-gradient(135deg, hsl(var(--mastery)) 0%, hsl(var(--streak)) 100%)',
   			'gradient-surface': 'linear-gradient(180deg, hsl(var(--surface)) 0%, hsl(var(--background)) 100%)',
   			'gradient-gold': 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
   			'gradient-diamond': 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',

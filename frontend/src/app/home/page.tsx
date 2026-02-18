@@ -7,6 +7,7 @@ import { Flame, Trophy, Target, Zap, Award, ChevronRight, Play, Check } from 'lu
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { api } from '@/lib/api/authFetch';
 
 interface Session {
   id: string | number;
@@ -47,16 +48,18 @@ const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export default function Home() {
   const router = useRouter();
-  const { user, getToken } = useAuthStore();
+  const { user } = useAuthStore();
 
-  const { summary, achievements: gamAchievements, loading: gamLoading } = useGamificationStore();
+  const { summary, achievements: gamAchievements, loading: gamLoading, initialize: initGamification } = useGamificationStore();
 
   const [recentSessions, setRecentSessions] = useState<Session[]>([]);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
 
   const [loadingSessions, setLoadingSessions] = useState(true);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  useEffect(() => {
+    initGamification();
+  }, [initGamification]);
 
   useEffect(() => {
     if (summary) {
@@ -73,70 +76,63 @@ export default function Home() {
 
   const loadSecondaryData = async () => {
     try {
-      const token = await getToken();
-      if (!token) return;
+      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3');
+      if (!sessionsResult.data) {
+        setLoadingSessions(false);
+        return;
+      }
 
-      const sessionsResponse = await fetch(`${apiUrl}/api/training/sessions?limit=3`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const sessionsArray = Array.isArray(sessionsResult.data)
+        ? sessionsResult.data
+        : sessionsResult.data.sessions || [];
+      const limitedSessions = sessionsArray.slice(0, 3);
 
-      if (sessionsResponse.ok) {
-        const data = await sessionsResponse.json();
-        const sessionsArray = Array.isArray(data) ? data : data.sessions || [];
-        const limitedSessions = sessionsArray.slice(0, 3);
+      const leadIds = [...new Set(limitedSessions
+        .filter((s: any) => s.lead_id)
+        .map((s: any) => s.lead_id))] as string[];
 
-        const leadIds = [...new Set(limitedSessions
-          .filter((s: any) => s.lead_id)
-          .map((s: any) => s.lead_id))];
-
-        const leadsMap = new Map<string, Lead>();
-        if (leadIds.length > 0) {
-          try {
-            const batchResponse = await fetch(
-              `${apiUrl}/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
-              { headers: { Authorization: `Bearer ${token}` } }
-            );
-            if (batchResponse.ok) {
-              const batchData = await batchResponse.json();
-              Object.entries(batchData.leads || {}).forEach(([id, lead]: [string, any]) => {
-                leadsMap.set(id, lead);
-              });
-            }
-          } catch (err) {
-            console.error('Error fetching lead details:', err);
+      const leadsMap = new Map<string, Lead>();
+      if (leadIds.length > 0) {
+        try {
+          const batchResult = await api.get<any>(
+            `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`
+          );
+          if (batchResult.data?.leads) {
+            Object.entries(batchResult.data.leads).forEach(([id, lead]: [string, any]) => {
+              leadsMap.set(id, lead);
+            });
           }
+        } catch (err) {
+          console.error('Error fetching lead details:', err);
+        }
+      }
+
+      const transformed = limitedSessions.map((session: any) => {
+        const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
+
+        let displayName = 'Unknown Lead';
+        let displayCompany = 'Company';
+
+        if (lead) {
+          displayName = lead.full_name ||
+            (lead.first_name ? `${lead.first_name} ${lead.last_name || ''}` : 'Unknown Lead');
+          displayCompany = lead.company_name || 'Company';
+        } else if (!session.lead_id) {
+          displayName = "AI Persona";
+          displayCompany = "Training";
         }
 
-        const transformed = limitedSessions.map((session: any) => {
-          const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
+        return {
+          id: session.session_id || session.id,
+          name: displayName,
+          company: displayCompany,
+          sessionType: 'Lead Training',
+          score: Math.round(session.overall_score || 0),
+          xpEarned: calculateXPEarned(session.overall_score || 0),
+        };
+      });
 
-          let displayName = 'Unknown Lead';
-          let displayCompany = 'Company';
-
-          if (lead) {
-            displayName = lead.full_name ||
-              (lead.first_name ? `${lead.first_name} ${lead.last_name || ''}` : 'Unknown Lead');
-            displayCompany = lead.company_name || 'Company';
-          } else if (!session.lead_id) {
-            displayName = "AI Persona";
-            displayCompany = "Training";
-          }
-
-          return {
-            id: session.session_id || session.id,
-            name: displayName,
-            company: displayCompany,
-            sessionType: 'Lead Training',
-            score: Math.round(session.overall_score || 0),
-            xpEarned: calculateXPEarned(session.overall_score || 0),
-          };
-        });
-
-        setRecentSessions(transformed);
-      }
+      setRecentSessions(transformed);
       setLoadingSessions(false);
     } catch (err) {
       console.error('Error loading secondary data:', err);
@@ -246,11 +242,11 @@ export default function Home() {
                 <p className="text-muted-foreground mt-1">Every conversation makes you better.</p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 bg-accent/15 text-accent px-4 py-2 rounded-full text-sm font-bold shadow-card">
+                <div className="flex items-center gap-1.5 bg-mastery/15 text-mastery px-4 py-2 rounded-full text-sm font-bold shadow-card">
                   <Flame className="w-4 h-4" />
                   {streak}
                 </div>
-                <div className="bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-bold shadow-card">
+                <div className="bg-accent/15 text-accent px-4 py-2 rounded-full text-sm font-bold shadow-card">
                   {totalXP.toLocaleString()} XP
                 </div>
               </div>
@@ -387,9 +383,9 @@ export default function Home() {
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                           day.isActive
-                            ? 'bg-accent text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]'
+                            ? 'bg-mastery text-white shadow-[0_2px_8px_hsl(217_91%_53%/0.3)]'
                             : day.isToday
-                              ? 'border-2 border-accent/40 text-accent'
+                              ? 'border-2 border-mastery/40 text-mastery'
                               : 'bg-muted text-muted-foreground'
                         }`}
                       >
@@ -466,7 +462,7 @@ export default function Home() {
                           key={achievement.id}
                           className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${
                             achievement.earned
-                              ? 'bg-accent text-white shadow-[0_2px_6px_rgba(245,158,11,0.3)]'
+                              ? 'bg-mastery text-white shadow-glow-mastery'
                               : 'bg-muted text-muted-foreground'
                           }`}
                           title={achievement.name}

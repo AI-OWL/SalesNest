@@ -519,7 +519,7 @@
    Theme: Close the Deal
    Primary: #DC2626 — performance red
    Anchor:  #111827 — near black
-   Accent:  #F59E0B — gold
+   Accent:  #22D3EE — teal
    Light:   #F9FAFB
    ============================================ */
 
@@ -549,8 +549,8 @@
     --secondary-hover: 220 40% 13%;
     --secondary-foreground: 0 0% 100%;
 
-    /* ===== Accent (Gold) ===== */
-    --accent: 43 96% 50%;                   /* #F59E0B */
+    /* ===== Accent (Teal) ===== */
+    --accent: 187 92% 53%;                  /* #22D3EE */
     --accent-foreground: 224 71% 4%;
 
     /* ===== CRM Accent ===== */
@@ -561,8 +561,8 @@
     --success: 152 60% 40%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 43 96% 50%;                  /* Same as accent gold */
-    --warning-foreground: 224 71% 4%;
+    --warning: 38 92% 50%;                  /* True amber #D97706 */
+    --warning-foreground: 0 0% 100%;
 
     --destructive: 0 84% 50%;               /* Same as primary */
     --destructive-foreground: 0 0% 100%;
@@ -578,8 +578,10 @@
     --ring: 0 84% 50%;
 
     /* ===== Gamification ===== */
-    --xp: 0 84% 50%;
-    --streak: 43 96% 50%;
+    --xp: 187 92% 53%;                     /* Teal #22D3EE */
+    --streak: 224 76% 48%;                  /* Rich Blue #1D4ED8 */
+    --mastery: 224 76% 48%;                 /* Rich Blue #1D4ED8 */
+    --positive: 82 78% 44%;                 /* Lime #84CC16 */
 
     --level-bronze: 30 59% 50%;
     --level-silver: 220 9% 75%;
@@ -590,7 +592,7 @@
     /* ===== Charts ===== */
     --chart-1: 0 84% 50%;                   /* Red */
     --chart-2: 224 71% 4%;                  /* Black */
-    --chart-3: 43 96% 50%;                  /* Gold */
+    --chart-3: 187 92% 53%;                 /* Teal */
     --chart-4: 220 9% 46%;                  /* Slate */
     --chart-5: 152 60% 40%;                 /* Green */
 
@@ -602,6 +604,34 @@
 
     /* ===== Radius ===== */
     --radius: 16px;
+
+    /* ===== Pipeline (journey road + buildings) ===== */
+    --pipeline-road-completed: 160 84% 39%;
+    --pipeline-road-active: 0 80% 64%;
+    --pipeline-road-locked: 220 13% 82%;
+    --pipeline-road-shadow: 0 0% 0%;
+    --pipeline-road-shadow-opacity: 0.06;
+    --pipeline-road-lane: 0 0% 100%;
+    --pipeline-road-lane-opacity: 0.5;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 39%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 0 70% 50%;
+    --pipeline-building-active-side: 0 70% 45%;
+    --pipeline-building-active-roof: 0 80% 58%;
+    --pipeline-building-active-platform: 0 80% 64%;
+    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-locked-front: 220 13% 72%;
+    --pipeline-building-locked-side: 220 13% 58%;
+    --pipeline-building-locked-roof: 220 10% 82%;
+    --pipeline-building-locked-platform: 220 12% 55%;
+    --pipeline-building-win: 0 0% 100%;
+    --pipeline-building-win-opacity: 0.18;
+    --pipeline-building-win-lit-opacity: 0.3;
+    --pipeline-building-door-overlay: 0 0% 0%;
+    --pipeline-building-door-overlay-opacity: 0.12;
   }
 
   /* ===== DARK MODE ===== */
@@ -625,7 +655,7 @@
     --secondary-hover: 220 14% 78%;
     --secondary-foreground: 224 71% 3%;
 
-    --accent: 43 96% 56%;
+    --accent: 187 92% 59%;
     --accent-foreground: 224 71% 3%;
 
     --crm-accent: 220 14% 55%;
@@ -633,8 +663,8 @@
 
     --success: 152 60% 48%;
     --success-foreground: 0 0% 100%;
-    --warning: 43 96% 56%;
-    --warning-foreground: 224 71% 3%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 0 0% 100%;
     --destructive: 0 84% 56%;
     --destructive-foreground: 0 0% 100%;
 
@@ -653,8 +683,10 @@
     --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 36%);
 
     /* ===== Gamification ===== */
-    --xp: 0 84% 56%;
-    --streak: 43 96% 56%;
+    --xp: 187 92% 59%;
+    --streak: 224 76% 56%;
+    --mastery: 224 76% 56%;
+    --positive: 82 78% 50%;
     --level-bronze: 30 59% 55%;
     --level-silver: 220 9% 78%;
     --level-gold: 43 96% 56%;
@@ -664,8 +696,32 @@
     /* ===== Charts ===== */
     --chart-1: 0 84% 56%;
     --chart-2: 220 14% 70%;
-    --chart-3: 43 96% 56%;
+    --chart-3: 187 92% 59%;
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
+
+    /* ===== Pipeline (dark) ===== */
+    --pipeline-road-completed: 160 84% 45%;
+    --pipeline-road-active: 0 90% 73%;
+    --pipeline-road-locked: 220 18% 18%;
+    --pipeline-road-shadow-opacity: 0.4;
+    --pipeline-road-lane-opacity: 0.3;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 45%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 0 80% 58%;
+    --pipeline-building-active-side: 0 70% 50%;
+    --pipeline-building-active-roof: 0 80% 65%;
+    --pipeline-building-active-platform: 0 80% 69%;
+    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-locked-front: 215 18% 28%;
+    --pipeline-building-locked-side: 215 18% 22%;
+    --pipeline-building-locked-roof: 215 14% 35%;
+    --pipeline-building-locked-platform: 215 18% 22%;
+    --pipeline-building-win-opacity: 0.12;
+    --pipeline-building-win-lit-opacity: 0.4;
+    --pipeline-building-door-overlay-opacity: 0.15;
   }
 }

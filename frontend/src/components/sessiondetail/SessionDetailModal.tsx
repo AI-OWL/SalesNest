@@ -95,8 +95,8 @@ export function SessionDetailModal({
                     <span className="text-xl opacity-60 font-medium">/100</span>
                 </div>
                 <div className="mt-3 inline-flex items-center gap-1.5 bg-card/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
-                    <Zap className="w-3.5 h-3.5 text-warning/70 fill-warning/70" />
-                    <span className="text-xs font-bold text-warning/70">+450 XP EARNED</span>
+                    <Zap className="w-3.5 h-3.5 text-accent/70 fill-accent/70" />
+                    <span className="text-xs font-bold text-accent/70">+450 XP EARNED</span>
                 </div>
             </div>
 

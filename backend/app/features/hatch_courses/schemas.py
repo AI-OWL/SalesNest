@@ -294,6 +294,23 @@ class AiEditResponse(BaseModel):
     changes: List[AiEditChange]
     updated_course: CourseResponse
     message: str
+    response_type: str = "changes"  # "changes" | "clarification"
+    options: Optional[List[str]] = None
+    allow_multiple: bool = False
+
+
+class AiEditStreamEvent(BaseModel):
+    event_type: str
+    message: Optional[str] = None
+    tool_name: Optional[str] = None
+    tool_index: Optional[int] = None
+    total_tools: Optional[int] = None
+    change: Optional[AiEditChange] = None
+    changes: Optional[List[AiEditChange]] = None
+    updated_module: Optional[ModuleResponse] = None
+    updated_course: Optional[CourseResponse] = None
+    options: Optional[List[str]] = None
+    allow_multiple: bool = False
 
 
 # ============================================================

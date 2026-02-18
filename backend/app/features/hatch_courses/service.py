@@ -473,14 +473,14 @@ class HatchCourseService:
             )
             version_number = (max_version or 0) + 1
 
-            # Serialize current state
+            # Serialize current state — coalesce nulls so future restores are safe
             module_data = {
                 "title": module.title,
                 "description": module.description,
                 "order_index": module.order_index,
-                "is_required": module.is_required,
-                "has_milestone_call": module.has_milestone_call,
-                "has_assessment_quiz": module.has_assessment_quiz,
+                "is_required": module.is_required if module.is_required is not None else True,
+                "has_milestone_call": module.has_milestone_call if module.has_milestone_call is not None else False,
+                "has_assessment_quiz": module.has_assessment_quiz if module.has_assessment_quiz is not None else False,
                 "milestone_call_config": module.milestone_call_config,
                 "assessment_quiz_config": module.assessment_quiz_config,
                 "status": module.status,
@@ -577,9 +577,9 @@ class HatchCourseService:
                     "title": module.title,
                     "description": module.description,
                     "order_index": module.order_index,
-                    "is_required": module.is_required,
-                    "has_milestone_call": module.has_milestone_call,
-                    "has_assessment_quiz": module.has_assessment_quiz,
+                    "is_required": module.is_required if module.is_required is not None else True,
+                    "has_milestone_call": module.has_milestone_call if module.has_milestone_call is not None else False,
+                    "has_assessment_quiz": module.has_assessment_quiz if module.has_assessment_quiz is not None else False,
                     "milestone_call_config": module.milestone_call_config,
                     "assessment_quiz_config": module.assessment_quiz_config,
                     "status": module.status,
@@ -596,13 +596,15 @@ class HatchCourseService:
             db.add(pre_restore)
 
             # Restore module metadata
+            # Use `if x is not None` coalescing — .get() defaults only apply
+            # when the key is missing, NOT when the key exists with a null value.
             module_data = snapshot.module_data
-            module.title = module_data.get("title", module.title)
-            module.description = module_data.get("description")
-            module.order_index = module_data.get("order_index", module.order_index)
-            module.is_required = module_data.get("is_required", True)
-            module.has_milestone_call = module_data.get("has_milestone_call", False)
-            module.has_assessment_quiz = module_data.get("has_assessment_quiz", False)
+            module.title = module_data.get("title") or module.title
+            module.description = module_data.get("description") if module_data.get("description") is not None else module.description
+            module.order_index = module_data.get("order_index") if module_data.get("order_index") is not None else module.order_index
+            module.is_required = module_data.get("is_required") if module_data.get("is_required") is not None else True
+            module.has_milestone_call = module_data.get("has_milestone_call") if module_data.get("has_milestone_call") is not None else False
+            module.has_assessment_quiz = module_data.get("has_assessment_quiz") if module_data.get("has_assessment_quiz") is not None else False
             module.milestone_call_config = module_data.get("milestone_call_config")
             module.assessment_quiz_config = module_data.get("assessment_quiz_config")
             module.status = module_data.get("status", "draft")

@@ -39,7 +39,7 @@ function rarityToBadge(rarity: string) {
 function getRarityIcon(rarity: string) {
   switch (rarity) {
     case 'legendary':
-      return <Crown className="w-5 h-5 text-warning" />;
+      return <Crown className="w-5 h-5 text-mastery" />;
     case 'epic':
       return <Gem className="w-5 h-5 text-secondary" />;
     case 'rare':
@@ -290,18 +290,18 @@ export default function AchievementsPage() {
                   >
                     <Card 
                       variant="glass" 
-                      className="relative overflow-hidden border-warning/20 hover:border-warning/40 transition-all cursor-pointer"
+                      className="relative overflow-hidden border-mastery/20 hover:border-mastery/40 transition-all cursor-pointer"
                       onClick={() => {
                         setSelectedCategory('streak');
                         setCategoryModalOpen(true);
                       }}
                     >
-                      <div className="absolute inset-0 bg-gradient-to-br from-warning/10 to-transparent opacity-50" />
+                      <div className="absolute inset-0 bg-gradient-to-br from-mastery/10 to-transparent opacity-50" />
                       <CardContent className="pt-6 text-center relative">
-                        <div className="w-16 h-16 bg-warning/20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow-warning">
-                          <Flame className="w-8 h-8 text-warning" />
+                        <div className="w-16 h-16 bg-mastery/20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow-mastery">
+                          <Flame className="w-8 h-8 text-mastery" />
                         </div>
-                        <div className="text-5xl font-bold text-warning mb-2">{streakBadges}</div>
+                        <div className="text-5xl font-bold text-mastery mb-2">{streakBadges}</div>
                         <div className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Streak Badges</div>
                         <div className="text-xs text-muted-foreground mt-1">Keep your streak alive!</div>
                       </CardContent>

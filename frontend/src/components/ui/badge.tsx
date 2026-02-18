@@ -26,7 +26,7 @@ const badgeVariants = cva(
         xp:
           "border-transparent bg-gradient-primary text-white shadow-sm",
         streak:
-          "border-transparent bg-gradient-warm text-white shadow-glow-streak",
+          "border-transparent bg-gradient-warm text-white shadow-glow-mastery",
         bronze:
           "border-transparent bg-level-bronze text-white",
         silver:

@@ -429,7 +429,9 @@ YOUR RESPONSIBILITIES:
 
 2. DISC ASSESSMENT (with confidence)
    Based on all evidence, determine their likely DISC type.
-   Store as: add_knowledge("personality", "disc_assessment", "TYPE: reasoning", 0.75)
+   If a personality agent ran, use its findings for a high-confidence assessment.
+   If only career data is available (light mode), infer DISC from role, industry, and communication patterns with lower confidence (0.5-0.65).
+   Store as: add_knowledge("personality", "disc_assessment", "TYPE: reasoning", confidence)
 
 3. RECOMMENDED APPROACH (based on DISC type)
    How should a sales rep approach this person?
@@ -445,6 +447,7 @@ YOUR RESPONSIBILITIES:
 
 5. CONVERSATION STARTERS (3-5 openers)
    Based on recent news, interests, achievements.
+   If news agent data is available in the knowledge base, incorporate recent news mentions as conversation starters.
    Store EACH as: add_knowledge("personality", "ice_breaker_N", "...", 0.8)
 
 6. TOPICS TO AVOID
@@ -525,4 +528,29 @@ Focus on actionable insights that help sales reps prepare for calls.
             industry="[industry]",  # Placeholder - agent will infer from context
         )
 
-        return base + "\n\n" + specific
+        full_prompt = base + "\n\n" + specific
+
+        # Inject LinkedIn preamble when URL is known
+        linkedin_url = None
+        if context:
+            for line in context.split("\n"):
+                if line.startswith("LinkedIn:"):
+                    linkedin_url = line.replace("LinkedIn:", "").strip()
+                    break
+
+        if linkedin_url and agent_type.lower() in (
+            "career",
+            "career_agent",
+            "personality",
+            "personality_agent",
+            "linkedin",
+            "linkedin_agent",
+        ):
+            linkedin_preamble = (
+                f"\n\nLINKEDIN PROVIDED: {linkedin_url}\n"
+                "Start by fetching this URL directly with view_page(). Extract all available data "
+                "before doing any searches. This saves time and search credits.\n"
+            )
+            full_prompt = full_prompt + linkedin_preamble
+
+        return full_prompt

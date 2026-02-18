@@ -23,7 +23,7 @@ function getRankBadge(rank: number) {
     case 1:
       return {
         icon: Trophy,
-        classes: "bg-gradient-gold text-foreground",
+        classes: "bg-gradient-warm text-white",
       }
     case 2:
       return {

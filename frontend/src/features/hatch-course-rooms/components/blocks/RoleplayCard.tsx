@@ -118,11 +118,11 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
           animate={{ opacity: 1, y: 0 }}
           className={cn(
           'inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-4 text-xs',
-          darkMode ? 'bg-primary/20 border-primary/30 text-primary-foreground' : 'bg-purple-100 border-purple-200'
+          darkMode ? 'bg-primary/20 border-primary/30 text-primary-foreground' : 'bg-primary/10 border-primary/20'
         )}
         >
-          <MessageSquare className="w-4 h-4 text-purple-600" />
-          <span className="text-sm font-bold text-purple-600 uppercase tracking-wide">
+          <MessageSquare className="w-4 h-4 text-primary" />
+          <span className="text-sm font-bold text-primary uppercase tracking-wide">
             Roleplay Card
           </span>
         </motion.div>
@@ -148,9 +148,9 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
           <div className="flex flex-col items-center">
             <div className={cn(
               'w-14 h-14 rounded-full border-2 flex items-center justify-center mb-2',
-              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-purple-100 border-purple-200'
+              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-primary/10 border-primary/20'
             )}>
-              <Mic className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-purple-600')} />
+              <Mic className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-primary')} />
             </div>
             <div className="text-center">
               <div className={cn('font-bold', darkMode ? 'text-foreground' : 'text-gray-900')}>You</div>
@@ -165,9 +165,9 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
           <div className="flex flex-col items-center">
             <div className={cn(
               'w-14 h-14 rounded-full border-2 flex items-center justify-center mb-2',
-              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-purple-100 border-purple-200'
+              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-primary/10 border-primary/20'
             )}>
-              <User className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-purple-600')} />
+              <User className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-primary')} />
             </div>
             <div className="text-center">
               <div className={cn('font-bold', darkMode ? 'text-foreground' : 'text-gray-900')}>Prospect</div>
@@ -184,7 +184,7 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
           className="p-5 mb-4 bg-transparent border-0 shadow-none"
         >
           <div className="flex items-start gap-2 mb-2">
-            <span className={cn('text-xs font-semibold', darkMode ? 'text-primary' : 'text-purple-600')}>
+            <span className={cn('text-xs font-semibold', 'text-primary')}>
               {prospectFirstLine ? 'Prospect:' : 'Scenario:'}
             </span>
           </div>
@@ -282,7 +282,7 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
               className={`w-full py-4 rounded-xl font-semibold text-base text-white transition-all flex items-center justify-center gap-2 shadow-md ${
                 isRecording
                   ? 'bg-red-500 hover:bg-red-600'
-                  : 'bg-gradient-to-r from-purple-600 to-purple-500 hover:shadow-purple-500/50 hover:scale-[1.02]'
+                  : 'bg-primary hover:opacity-90 hover:scale-[1.02]'
               }`}
             >
               <Mic className="w-5 h-5" />
@@ -309,13 +309,13 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
             transition={{ delay: 0.5 }}
             className="mt-4 p-3 bg-transparent border-0 shadow-none"
           >
-            <div className={cn('font-semibold mb-1.5 text-sm', darkMode ? 'text-primary' : 'text-purple-900')}>Coaching hints</div>
-            <ul className={cn('text-xs space-y-0.5 list-disc list-inside', darkMode ? 'text-card-foreground' : 'text-purple-700')}>
+            <div className={cn('font-semibold mb-1.5 text-sm', 'text-foreground')}>Coaching hints</div>
+            <ul className={cn('text-xs space-y-0.5 list-disc list-inside', 'text-muted-foreground')}>
               {coachingHints.map((hint, i) => (
                 <li key={i}>{hint}</li>
               ))}
             </ul>
-            <p className={cn('text-xs mt-1.5', darkMode ? 'text-muted-foreground' : 'text-purple-600')}>You have {timeLimit} seconds.</p>
+            <p className={cn('text-xs mt-1.5', 'text-muted-foreground')}>You have {timeLimit} seconds.</p>
           </motion.div>
         ) : (
           <motion.div
@@ -327,13 +327,13 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
             <div className="flex items-start gap-2">
               <div className={cn(
                 'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm',
-                darkMode ? 'bg-primary/20' : 'bg-purple-100'
+                'bg-primary/10'
               )}>
                 <span>💡</span>
               </div>
               <div>
-                <div className={cn('font-semibold mb-0.5 text-sm', darkMode ? 'text-primary' : 'text-purple-900')}>Pro tip</div>
-                <div className={cn('text-xs leading-relaxed', darkMode ? 'text-muted-foreground' : 'text-purple-700')}>
+                <div className={cn('font-semibold mb-0.5 text-sm', 'text-foreground')}>Pro tip</div>
+                <div className={cn('text-xs leading-relaxed', 'text-muted-foreground')}>
                   Speak naturally as if you're on a real call. You have {timeLimit} seconds.
                 </div>
               </div>

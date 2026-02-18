@@ -76,8 +76,8 @@ export default function CourseRoomsDemoPage() {
             onClick={handleResetProgress}
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
               darkMode
-                ? 'border-violet-500/40 bg-hatch-card-dark text-slate-200 hover:bg-violet-500/20'
-                : 'border-[hsl(var(--hatch-primary)/0.5)] bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-border bg-card text-card-foreground hover:bg-muted'
+                : 'border-primary/50 bg-card text-foreground hover:bg-muted'
             }`}
           >
             Reset progress

@@ -70,15 +70,14 @@ export function CourseRoomsOverview({
     return () => clearTimeout(timer);
   }, [nextStepIndex, justCompletedModuleId]);
 
-  /* ── Theme tokens (no hex: use globals) ── */
   const cardGlass = darkMode
-    ? 'bg-white/[0.04] border-white/[0.08] backdrop-blur-md'
-    : 'bg-white/80 border-slate-200/60 backdrop-blur-sm shadow-sm';
+    ? 'bg-card/50 border-border backdrop-blur-md'
+    : 'bg-card/80 border-border backdrop-blur-sm shadow-sm';
 
-  const textPrimary = darkMode ? 'text-white' : 'text-slate-900';
-  const textSecondary = darkMode ? 'text-slate-400' : 'text-slate-500';
-  const textMuted = darkMode ? 'text-slate-500' : 'text-slate-400';
-  const accentText = darkMode ? 'text-purple-400' : 'text-purple-600';
+  const textPrimary = 'text-foreground';
+  const textSecondary = 'text-muted-foreground';
+  const textMuted = 'text-muted-foreground';
+  const accentText = 'text-primary';
 
   const statBg = (color: string) =>
     darkMode ? `bg-${color}-500/10` : `bg-${color}-50`;
@@ -107,8 +106,8 @@ export function CourseRoomsOverview({
         >
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center shadow-lg shadow-purple-500/20 flex-shrink-0">
-                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-white fill-white" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 flex-shrink-0">
+                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground fill-primary-foreground" />
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
@@ -272,9 +271,9 @@ export function CourseRoomsOverview({
             className={`flex-1 w-full rounded-xl sm:rounded-2xl border overflow-hidden min-w-0 ${darkMode ? 'bg-background border-border' : cardGlass}`}
           >
             {/* Pipeline section header */}
-            <div className={`px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b ${darkMode ? 'border-white/[0.06]' : 'border-slate-100'}`}>
+            <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${darkMode ? 'bg-purple-500/15' : 'bg-purple-50'}`}>
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10">
                   <Target className={`w-4.5 h-4.5 ${accentText}`} />
                 </div>
                 <div>
@@ -309,8 +308,8 @@ export function CourseRoomsOverview({
               className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}
             >
               <div className="flex items-center gap-2.5 sm:gap-3 mb-2">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center shrink-0">
-                  <Target className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-primary rounded-lg flex items-center justify-center shrink-0">
+                  <Target className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
                 </div>
                 <div className="min-w-0">
                   <h2 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Skill Progress</h2>

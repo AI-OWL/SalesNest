@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -90,6 +92,124 @@
 
     /* ===== Radius ===== */
     --radius: 16px;
+
+    /* ===== Hatch Learn (theme alias: use primary / accent / muted) ===== */
+    --hatch-primary: var(--primary);
+    --hatch-primary-light: var(--primary-hover);
+    --hatch-text-heading-dark: var(--foreground);
+    --hatch-text-on-dark: var(--foreground);
+    --hatch-text-muted-dark: var(--muted-foreground);
+    --hatch-node-text-dark: var(--foreground);
+    --hatch-node-icon-available-dark: var(--accent);
+    --hatch-node-label-muted: var(--muted-foreground);
+    --hatch-node-fill-locked: var(--muted);
+    --hatch-node-available-bg: var(--muted);
+    --hatch-node-fill-available: var(--primary);
+    --hatch-node-stroke-mastered: var(--primary);
+    --hatch-node-stroke-available: var(--primary);
+    --hatch-node-stroke-available-light: var(--primary);
+    --hatch-node-muted-locked: var(--muted-foreground);
+    --hatch-focus-ring: var(--ring);
+    --hatch-focus-ring-offset-dark: var(--background);
+    --hatch-you-are-here-pink: var(--primary);
+    --hatch-you-here-light: var(--primary);
+    --hatch-you-here-light-end: var(--primary-hover);
+    --hatch-building-stroke-locked: var(--muted-foreground);
+    --hatch-building-stroke-unlocked: var(--primary);
+    --hatch-building-window-locked: var(--muted-foreground);
+    --hatch-building-window-unlocked: var(--accent);
+    --hatch-building-door-locked: var(--muted);
+    --hatch-building-door-unlocked: var(--primary);
+    --hatch-building-left-1: var(--primary);
+    --hatch-building-left-2: var(--primary-hover);
+    --hatch-building-left-3: var(--primary);
+    --hatch-building-left-locked-1: var(--muted);
+    --hatch-building-left-locked-2: var(--muted-foreground);
+    --hatch-building-left-locked-3: var(--muted);
+    --hatch-building-right-1: var(--primary-hover);
+    --hatch-building-right-2: var(--primary);
+    --hatch-building-right-locked-1: var(--muted-foreground);
+    --hatch-building-right-locked-2: var(--muted);
+    --hatch-building-roof-1: var(--primary);
+    --hatch-building-roof-2: var(--primary-hover);
+    --hatch-building-roof-3: var(--primary);
+    --hatch-building-roof-locked-1: var(--muted);
+    --hatch-building-roof-locked-2: var(--muted-foreground);
+    --hatch-building-roof-locked-3: var(--muted);
+    --hatch-building-shadow: 224 25% 20%;
+    --hatch-building-shadow-deep: 224 30% 12%;
+    --hatch-road-locked-edge: var(--border-strong);
+    --hatch-road-locked-shoulder: var(--border);
+    --hatch-road-locked-surface: var(--muted);
+    --hatch-road-locked-center: var(--muted-foreground);
+    --hatch-road-edge: var(--border);
+    --hatch-road-shoulder: var(--muted);
+    --hatch-road-surface: var(--surface);
+    --hatch-road-center-line: var(--primary);
+    --hatch-road-completed-edge: var(--primary);
+    --hatch-road-completed-shoulder: var(--primary);
+    --hatch-road-completed-surface: var(--primary);
+    --hatch-road-completed-center: var(--primary-foreground);
+    --hatch-road-dark-edge: var(--border);
+    --hatch-road-dark-shoulder: var(--muted);
+    --hatch-road-dark-surface: var(--card);
+    --hatch-road-dark-center: var(--muted-foreground);
+    --hatch-road-dark-active-edge: var(--primary);
+    --hatch-road-dark-active-shoulder: var(--primary);
+    --hatch-road-dark-active-surface: var(--primary);
+    --hatch-road-dark-active-center: var(--primary-foreground);
+    --hatch-road-dark-cyan-edge: var(--accent);
+    --hatch-road-dark-cyan-shoulder: var(--accent);
+    --hatch-road-dark-cyan-surface: var(--accent);
+    --mesh-blob-1: var(--primary);
+    --mesh-blob-2: var(--accent);
+    --mesh-blob-3: var(--muted-foreground);
+    --mesh-blob-4: var(--primary);
+    --mesh-blob-5: var(--accent);
+    /* Pipeline (course-rooms) — theme-backed */
+    --pipeline-road: var(--muted);
+    --pipeline-road-shadow: var(--border);
+    --pipeline-road-shadow-opacity: 0.4;
+    --pipeline-road-lane: var(--primary);
+    --pipeline-road-lane-opacity: 0.6;
+    --pipeline-road-completed: var(--primary);
+    --pipeline-road-active: var(--primary);
+    --pipeline-road-locked: var(--muted);
+    --pipeline-building-win: var(--foreground);
+    --pipeline-building-win-opacity: 0.12;
+    --pipeline-building-win-lit-opacity: 0.5;
+    --pipeline-building-door-overlay: var(--primary);
+    --pipeline-building-door-overlay-opacity: 0.15;
+    --pipeline-building-completed-front: var(--primary);
+    --pipeline-building-completed-side: var(--primary-hover);
+    --pipeline-building-completed-roof: var(--primary);
+    --pipeline-building-completed-platform: var(--primary);
+    --pipeline-building-completed-glow: var(--primary);
+    --pipeline-building-active-front: var(--primary);
+    --pipeline-building-active-side: var(--primary-hover);
+    --pipeline-building-active-roof: var(--primary);
+    --pipeline-building-active-platform: var(--primary);
+    --pipeline-building-active-glow: var(--primary);
+    --pipeline-building-locked-front: var(--muted);
+    --pipeline-building-locked-side: var(--muted-foreground);
+    --pipeline-building-locked-roof: var(--muted);
+    --pipeline-building-locked-platform: var(--muted);
+    --pipeline-building-locked-glow: var(--muted);
+  }
+
+  /* Hatch Learn utility classes (theme-backed) */
+  .bg-hatch-learn-light {
+    background-color: hsl(var(--background));
+  }
+  .dark .bg-hatch-card-dark,
+  .bg-hatch-card-dark {
+    background-color: hsl(var(--card));
+  }
+  .dark .border-hatch-card-dark {
+    border-color: hsl(var(--border));
+  }
+  .bg-hatch-step-capsule-locked {
+    background-color: hsl(var(--muted));
   }
 
   /* ===== DARK MODE ===== */

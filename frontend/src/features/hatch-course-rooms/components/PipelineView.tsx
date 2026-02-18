@@ -191,8 +191,8 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
                   <div className={`absolute -top-1 right-1 w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 sm:border-[3px] flex items-center justify-center shadow-lg ${
                     darkMode ? 'border-border' : 'border-white'
                   } ${
-                    locked ? darkMode ? 'bg-slate-600' : 'bg-slate-400'
-                    : completed ? 'bg-emerald-500' : 'bg-violet-600'
+                    locked ? 'bg-muted'
+                    : completed ? 'bg-success' : 'bg-primary'
                   } ${active ? 'animate-pulse' : ''}`}>
                     {locked    && <Lock  className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />}
                     {completed && <Check className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[3]" />}
@@ -203,11 +203,7 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
 
               <div className="text-center mt-1">
                 {active && (
-                  <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 ${
-                    darkMode
-                      ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                      : 'bg-violet-100 text-violet-700'
-                  }`}>
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 bg-primary/15 text-primary border border-primary/30">
                     <span className="text-sm">👉</span> You are here
                   </span>
                 )}

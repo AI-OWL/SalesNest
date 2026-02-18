@@ -10,6 +10,7 @@
 export type BlockType =
   | 'reflection'
   | 'module_intro'
+  | 'read'
   | 'concept'
   | 'key_takeaway'
   | 'intel'
@@ -64,6 +65,20 @@ export interface ModuleIntroBlock {
   id: string;
   title: string;
   content: ModuleIntroBlockContent;
+}
+
+export interface ReadBlockContent {
+  body: string;
+  concepts?: string[];
+  examples?: string[];
+  keyTakeaway?: string;
+}
+
+export interface ReadBlock {
+  type: 'read';
+  id: string;
+  title: string;
+  content: ReadBlockContent;
 }
 
 export interface ConceptBlockContent {
@@ -323,6 +338,7 @@ export interface PhrasePickerBlock {
 export type Block =
   | ReflectionBlock
   | ModuleIntroBlock
+  | ReadBlock
   | ConceptBlock
   | KeyTakeawayBlock
   | IntelBlock
@@ -373,6 +389,9 @@ export function isReflectionBlock(b: Block): b is ReflectionBlock {
 export function isModuleIntroBlock(b: Block): b is ModuleIntroBlock {
   return b.type === 'module_intro';
 }
+export function isReadBlock(b: Block): b is ReadBlock {
+  return b.type === 'read';
+}
 export function isConceptBlock(b: Block): b is ConceptBlock {
   return b.type === 'concept';
 }
@@ -417,6 +436,7 @@ export function isPhrasePickerBlock(b: Block): b is PhrasePickerBlock {
 export function isNewBlockType(b: Block): boolean {
   return (
     isModuleIntroBlock(b) ||
+    isReadBlock(b) ||
     isConceptBlock(b) ||
     isKeyTakeawayBlock(b) ||
     isIntelBlock(b) ||

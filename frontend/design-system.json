@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Sales Training Dashboard — Lavender Glass",
+  "version": "1.0.0",
+  "description": "Design system for the clean, professional sales-training look. Use this to ensure all components replicate the Lavender Glass theme.",
+
+  "theme": {
+    "name": "Lavender Glass",
+    "aesthetic": "Clean, modern, professional with frosted glass effects and gamified skill tree",
+    "layout": {
+      "structure": ["header", "main-content-left", "skill-tree-right"],
+      "header": "Full width, sticky, with logo and mission progress",
+      "mainContent": "Grid of training cards (left)",
+      "skillTree": "Vertical progression of circular nodes with curved paths (right)"
+    }
+  },
+
+  "background": {
+    "gradient": {
+      "type": "radial",
+      "shape": "ellipse",
+      "position": "50% 50%",
+      "size": "120% 100%",
+      "stops": [
+        { "offset": "0%", "color": "#FFFFFF", "description": "Center — pure white" },
+        { "offset": "100%", "color": "#F5F3FF", "description": "Edges — very light lavender" }
+      ],
+      "css": "radial-gradient(ellipse 120% 100% at 50% 50%, #FFFFFF 0%, #F5F3FF 100%)"
+    },
+    "pattern": {
+      "name": "Dot Matrix",
+      "description": "Very subtle grid overlay",
+      "type": "grid",
+      "lineColor": "#7C3AED",
+      "lineOpacity": 0.05,
+      "lineWidth": "1px",
+      "gridSpacing": "24px",
+      "cellSize": "24px",
+      "css": "linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px)",
+      "backgroundSize": "24px 24px"
+    }
+  },
+
+  "glassmorphism": {
+    "effect": "Frosted White Glass",
+    "card": {
+      "background": "rgba(255, 255, 255, 0.4)",
+      "backgroundTailwind": "bg-white/40",
+      "backdropBlur": "backdrop-blur-md",
+      "borderColor": "rgba(255, 255, 255, 0.6)",
+      "borderTailwind": "border-white/60",
+      "borderWidth": "1px",
+      "shadow": {
+        "description": "Soft, large blur purple shadow",
+        "color": "rgba(124, 58, 237, 0.25)",
+        "tailwindClass": "shadow-purple-soft",
+        "css": "0 25px 50px -12px rgba(124, 58, 237, 0.25)",
+        "hoverCss": "0 25px 50px -12px rgba(124, 58, 237, 0.4)"
+      },
+      "borderRadius": "1rem",
+      "borderRadiusTailwind": "rounded-2xl"
+    }
+  },
+
+  "colors": {
+    "text": {
+      "primary": "#2E1065",
+      "primaryDescription": "Deep purple-charcoal — headings, body, labels",
+      "secondary": "#FFFFFF",
+      "secondaryDescription": "Button text, tab labels"
+    },
+    "background": {
+      "gradientCenter": "#FFFFFF",
+      "gradientEdge": "#F5F3FF",
+      "gridLine": "#7C3AED"
+    },
+    "glass": {
+      "backgroundAlpha40": "rgba(255, 255, 255, 0.4)",
+      "borderAlpha60": "rgba(255, 255, 255, 0.6)",
+      "shadowPurple": "rgba(124, 58, 237, 0.25)",
+      "shadowPurple200_50": "rgba(234, 209, 255, 0.5)"
+    },
+    "skillTree": {
+      "pathColor": "#A78BFA",
+      "pathDescription": "Lavender — solid tube with white inner core",
+      "nodeBackground": "#FFFFFF",
+      "nodeGlow": "#A78BFA",
+      "nodeIconActive": "#7C3AED",
+      "nodeLockedBackground": "rgba(245, 243, 255, 0.8)",
+      "nodeLockedIcon": "rgba(46, 16, 101, 0.4)",
+      "nodeLockedStroke": "rgba(124, 58, 237, 0.2)",
+      "categoryText": "#2E1065"
+    },
+    "buttons": {
+      "startMission": {
+        "gradientStart": "#A78BFA",
+        "gradientEnd": "#7C3AED",
+        "textColor": "#FFFFFF",
+        "borderRadius": "0.75rem",
+        "borderRadiusTailwind": "rounded-xl"
+      }
+    },
+    "tabs": {
+      "gradientStart": "#B9A3FE",
+      "gradientEnd": "#9D79FF",
+      "textColor": "#FFFFFF",
+      "borderRadius": "0.5rem top, 0.25rem sides"
+    },
+    "difficulty": {
+      "easy": { "bg": "#7D8DFE", "text": "#FFFFFF", "description": "Soft blue" },
+      "medium": { "bg": "#F9B75B", "text": "#FFFFFF", "description": "Amber orange" },
+      "hard": { "bg": "#F1788E", "text": "#FFFFFF", "description": "Soft red/pink" }
+    },
+    "pills": {
+      "labelBackground": "#F5F3FF",
+      "labelBorder": "#E0E0E0",
+      "labelText": "#2E1065"
+    },
+    "header": {
+      "logoIcon": "#7C3AED",
+      "progressBarFill": "#A78BFA",
+      "progressBarUnfilled": "rgba(124, 58, 237, 0.15)",
+      "progressCircleBackground": "#FFFFFF",
+      "progressCircleBorder": "#A78BFA",
+      "progressCircleText": "#2E1065"
+    },
+    "palette": {
+      "lavender": "#A78BFA",
+      "purple": "#7C3AED",
+      "purpleCharcoal": "#2E1065",
+      "white": "#FFFFFF",
+      "offWhiteLavender": "#F5F3FF",
+      "lightLavender": "#B9A3FE",
+      "lightPurple": "#9D79FF",
+      "greyLight": "#E0E0E0"
+    }
+  },
+
+  "typography": {
+    "fontFamily": {
+      "primary": "Plus Jakarta Sans",
+      "stack": ["\"Plus Jakarta Sans\"", "Inter", "system-ui", "sans-serif"],
+      "tailwind": "font-jakarta"
+    },
+    "scale": {
+      "h1": {
+        "fontSize": "2.25rem",
+        "fontSizeRem": "2.25rem",
+        "lineHeight": "tight",
+        "fontWeight": 700,
+        "letterSpacing": "tight",
+        "color": "#2E1065",
+        "usage": "Page title (e.g. Discovery Call Mastery)"
+      },
+      "h2": {
+        "fontSize": "1.5rem",
+        "fontSizeRem": "1.5rem",
+        "lineHeight": "tight",
+        "fontWeight": 600,
+        "color": "#2E1065",
+        "usage": "Card titles (e.g. Listen First, Pitch Later)"
+      },
+      "bodyLg": {
+        "fontSize": "1rem",
+        "fontSizeRem": "1rem",
+        "fontWeight": 400,
+        "color": "#2E1065",
+        "usage": "Lead / body large"
+      },
+      "bodyMd": {
+        "fontSize": "0.875rem",
+        "fontSizeRem": "0.875rem",
+        "fontWeight": 400,
+        "color": "#2E1065",
+        "opacity": 0.8,
+        "usage": "Card descriptions, skill tree node labels"
+      },
+      "labelSm": {
+        "fontSize": "0.75rem",
+        "fontSizeRem": "0.75rem",
+        "fontWeight": 600,
+        "usage": "Difficulty tags, progress indicators, Current Focus pill"
+      },
+      "labelXs": {
+        "fontSize": "0.625rem",
+        "fontSizeRem": "0.625rem",
+        "fontWeight": 700,
+        "letterSpacing": "wider",
+        "usage": "Uppercase labels (TRAINING ZONE, FOUNDATIONAL)"
+      }
+    },
+    "weights": {
+      "normal": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    }
+  },
+
+  "spacing": {
+    "unit": "4px",
+    "scale": {
+      "0": "0",
+      "xxs": "0.25rem",
+      "xxsPx": 4,
+      "xs": "0.5rem",
+      "xsPx": 8,
+      "sm": "0.75rem",
+      "smPx": 12,
+      "md": "1rem",
+      "mdPx": 16,
+      "lg": "1.5rem",
+      "lgPx": 24,
+      "xl": "2rem",
+      "xlPx": 32,
+      "2xl": "3rem",
+      "2xlPx": 48
+    },
+    "usage": {
+      "xxs": "Small gaps within progress indicators",
+      "xs": "Between icon and text in labels",
+      "sm": "Padding within difficulty tags",
+      "md": "Vertical spacing between elements in cards",
+      "lg": "Padding inside cards, margin between cards",
+      "xl": "Larger margins, major section padding",
+      "2xl": "Outer margins of page content"
+    }
+  },
+
+  "borders": {
+    "glass": "1px solid rgba(255, 255, 255, 0.6)",
+    "radius": {
+      "sm": "0.5rem",
+      "md": "0.75rem",
+      "lg": "1rem",
+      "xl": "1rem",
+      "2xl": "1.25rem"
+    }
+  },
+
+  "shadows": {
+    "purpleSoft": "0 25px 50px -12px rgba(124, 58, 237, 0.25)",
+    "purpleSoftHover": "0 25px 50px -12px rgba(124, 58, 237, 0.4)",
+    "card": "0 25px 50px -12px rgba(124, 58, 237, 0.25)",
+    "glowLavender": "0 0 8px rgba(167, 139, 250, 0.5)",
+    "glowLavenderStrong": "0 0 10px rgba(167, 139, 250, 0.6)"
+  },
+
+  "iconography": {
+    "library": "lucide-react",
+    "style": "Line-based, modern, minimalistic",
+    "sizes": {
+      "sm": "0.875rem",
+      "md": "1rem",
+      "lg": "1.25rem",
+      "xl": "1.5rem"
+    },
+    "colors": {
+      "active": "#7C3AED",
+      "onButton": "#FFFFFF",
+      "locked": "rgba(46, 16, 101, 0.4)"
+    }
+  },
+
+  "components": {
+    "trainingCard": {
+      "background": "bg-white/40",
+      "backdropBlur": "backdrop-blur-md",
+      "border": "border border-white/60",
+      "shadow": "shadow-purple-soft",
+      "borderRadius": "rounded-2xl",
+      "accentLineHeight": "1px",
+      "accentGradient": "from-[#A78BFA] via-[#7C3AED] to-[#A78BFA]"
+    },
+    "startMissionButton": {
+      "gradient": "from-[#A78BFA] to-[#7C3AED]",
+      "textColor": "#FFFFFF",
+      "borderRadius": "rounded-xl",
+      "shadow": "shadow-purple-soft"
+    },
+    "skillTreePath": {
+      "strokeColor": "#A78BFA",
+      "strokeWidthMastered": 4,
+      "innerCoreColor": "rgba(255, 255, 255, 0.9)",
+      "innerCoreWidthRatio": 0.4
+    },
+    "skillTreeNode": {
+      "fill": "#FFFFFF",
+      "stroke": "#A78BFA",
+      "glow": "drop-shadow(0 0 8px rgba(167, 139, 250, 0.5))",
+      "labelColor": "#2E1065"
+    }
+  }
+}

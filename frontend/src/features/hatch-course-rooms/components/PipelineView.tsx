@@ -6,7 +6,7 @@ import { getCallStatus } from '../progressStorage';
 import type { Course, Module } from '../types';
 
 /* ─────────────────────────────────────────────
-   ISOMETRIC BUILDING — larger, more detailed
+   ISOMETRIC BUILDING — uses theme CSS variables
    ───────────────────────────────────────────── */
 function IsometricBuilding({
   variant,
@@ -19,37 +19,22 @@ function IsometricBuilding({
 }) {
   const isActive = variant === 'active';
   const isCompleted = variant === 'completed';
+  const isLive = isActive || isCompleted;
 
-  const c = isCompleted
-    ? {
-        front: '#059669', side: '#047857', roof: '#10b981',
-        roofHighlight: '#34d399',
-        win: 'rgba(255,255,255,0.45)', winLit: 'rgba(52,211,153,0.3)',
-        door: '#047857', accent: '#34d399',
-        platform: 'rgba(5,150,105,0.25)',
-        glow: darkMode ? 'rgba(16,185,129,0.15)' : 'none',
-      }
+  // Use theme CSS variables for active (primary) and completed (success)
+  const baseColor = isCompleted
+    ? 'hsl(var(--success))'
     : isActive
-      ? {
-          front: '#6d28d9', side: '#5b21b6', roof: '#7c3aed',
-          roofHighlight: '#a78bfa',
-          win: 'rgba(255,255,255,0.5)', winLit: 'rgba(167,139,250,0.35)',
-          door: '#4c1d95', accent: '#a78bfa',
-          platform: 'rgba(109,40,217,0.25)',
-          glow: darkMode ? 'rgba(139,92,246,0.2)' : 'none',
-        }
-      : {
-          front: darkMode ? '#3d4455' : '#b0b8c4',
-          side: darkMode ? '#2e3440' : '#8b95a5',
-          roof: darkMode ? '#4a5268' : '#cdd5de',
-          roofHighlight: darkMode ? '#5a6278' : '#dde3ea',
-          win: darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.18)',
-          winLit: 'transparent',
-          door: darkMode ? '#2e3440' : '#8b95a5',
-          accent: darkMode ? '#5a6278' : '#e2e8f0',
-          platform: darkMode ? 'rgba(80,90,110,0.15)' : 'rgba(140,150,165,0.12)',
-          glow: 'none',
-        };
+      ? 'hsl(var(--primary))'
+      : darkMode ? 'hsl(var(--muted))' : 'hsl(220 14% 75%)';
+
+  const winColor = isLive
+    ? 'rgba(255,255,255,0.5)'
+    : darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.18)';
+
+  const platformColor = isLive
+    ? 'rgba(128,128,128,0.2)'
+    : darkMode ? 'rgba(80,90,110,0.15)' : 'rgba(140,150,165,0.12)';
 
   return (
     <svg
@@ -60,60 +45,64 @@ function IsometricBuilding({
       aria-hidden
     >
       {/* Ambient glow (dark mode, active/completed) */}
-      {c.glow !== 'none' && (
-        <ellipse cx="48" cy="110" rx="48" ry="14" fill={c.glow} />
+      {isLive && darkMode && (
+        <ellipse cx="48" cy="110" rx="48" ry="14" fill={baseColor} opacity="0.15" />
       )}
 
       {/* Ground shadow */}
       <ellipse cx="48" cy="113" rx="36" ry="5" fill="rgba(0,0,0,0.15)" />
       {/* Base platform */}
-      <ellipse cx="48" cy="110" rx="40" ry="8" fill={c.platform} />
+      <ellipse cx="48" cy="110" rx="40" ry="8" fill={platformColor} />
 
       {/* Front face */}
-      <rect x="10" y="22" width="56" height="84" rx="3" fill={c.front} />
+      <rect x="10" y="22" width="56" height="84" rx="3" fill={baseColor} />
       {/* Front face highlight strip */}
       <rect x="10" y="22" width="4" height="84" rx="1" fill="white" opacity="0.06" />
 
-      {/* Side face */}
-      <path d="M66 22 L84 12 L84 98 L66 106 Z" fill={c.side} />
+      {/* Side face — base color + dark overlay for depth */}
+      <path d="M66 22 L84 12 L84 98 L66 106 Z" fill={baseColor} />
+      <path d="M66 22 L84 12 L84 98 L66 106 Z" fill="black" opacity="0.2" />
 
-      {/* Roof */}
-      <path d="M8 22 L28 10 L84 10 L66 22 Z" fill={c.roof} />
-      <path d="M8 22 L28 10 L56 10 L38 22 Z" fill={c.roofHighlight} opacity="0.2" />
+      {/* Roof — base color + light overlay */}
+      <path d="M8 22 L28 10 L84 10 L66 22 Z" fill={baseColor} />
+      <path d="M8 22 L28 10 L84 10 L66 22 Z" fill="white" opacity="0.12" />
+      <path d="M8 22 L28 10 L56 10 L38 22 Z" fill="white" opacity="0.08" />
 
       {/* Front windows: 3 cols × 5 rows */}
       {[30, 44, 58, 72, 86].map((y) => (
         <g key={y}>
-          <rect x="16" y={y} width="12" height="9" rx="1.5" fill={c.win} />
-          <rect x="34" y={y} width="12" height="9" rx="1.5" fill={c.win} />
-          <rect x="52" y={y} width="9" height="9" rx="1.5" fill={c.win} />
+          <rect x="16" y={y} width="12" height="9" rx="1.5" fill={winColor} />
+          <rect x="34" y={y} width="12" height="9" rx="1.5" fill={winColor} />
+          <rect x="52" y={y} width="9" height="9" rx="1.5" fill={winColor} />
         </g>
       ))}
 
       {/* Randomly lit windows for active/completed */}
-      {(isActive || isCompleted) && (
+      {isLive && (
         <>
-          <rect x="16" y="44" width="12" height="9" rx="1.5" fill={c.winLit} />
-          <rect x="34" y="72" width="12" height="9" rx="1.5" fill={c.winLit} />
-          <rect x="52" y="30" width="9" height="9" rx="1.5" fill={c.winLit} />
-          <rect x="16" y="86" width="12" height="9" rx="1.5" fill={c.winLit} />
+          <rect x="16" y="44" width="12" height="9" rx="1.5" fill="rgba(255,255,200,0.45)" />
+          <rect x="34" y="72" width="12" height="9" rx="1.5" fill="rgba(255,255,200,0.45)" />
+          <rect x="52" y="30" width="9" height="9" rx="1.5" fill="rgba(255,255,200,0.45)" />
+          <rect x="16" y="86" width="12" height="9" rx="1.5" fill="rgba(255,255,200,0.45)" />
         </>
       )}
 
       {/* Side windows */}
       {[30, 44, 58, 72].map((y) => (
-        <rect key={`s${y}`} x="70" y={y - 4} width="8" height="8" rx="1" fill={c.win} opacity="0.4" />
+        <rect key={`s${y}`} x="70" y={y - 4} width="8" height="8" rx="1" fill={winColor} opacity="0.4" />
       ))}
 
-      {/* Door */}
-      <rect x="32" y="92" width="14" height="14" rx="2" fill={c.door} />
-      <rect x="32" y="92" width="14" height="14" rx="2" fill="black" opacity="0.12" />
+      {/* Door — base color + dark overlay */}
+      <rect x="32" y="92" width="14" height="14" rx="2" fill={baseColor} />
+      <rect x="32" y="92" width="14" height="14" rx="2" fill="black" opacity="0.25" />
       {/* Door handle */}
       <circle cx="43" cy="100" r="1.5" fill="rgba(255,255,255,0.3)" />
 
-      {/* Antenna */}
-      <rect x="44" y="3" width="2" height="9" rx="1" fill={c.accent} />
-      <circle cx="45" cy="2" r="2.5" fill={c.accent} />
+      {/* Antenna — base color + light overlay for accent */}
+      <rect x="44" y="3" width="2" height="9" rx="1" fill={baseColor} />
+      <rect x="44" y="3" width="2" height="9" rx="1" fill="white" opacity="0.3" />
+      <circle cx="45" cy="2" r="2.5" fill={baseColor} />
+      <circle cx="45" cy="2" r="2.5" fill="white" opacity="0.3" />
     </svg>
   );
 }
@@ -160,18 +149,18 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
   const totalHeight = MODULE_TOP_OFFSET + modules.length * VERTICAL_GAP + 80;
   const nodeWidth = isMobile ? 200 : 240;
 
-  /* Road colors */
+  /* Road colors — use CSS variables for theme compatibility */
   const roadColors = {
-    completed: darkMode ? '#34d399' : '#10b981',
-    active: darkMode ? '#a78bfa' : '#8b5cf6',
-    locked: darkMode ? '#2a3040' : '#d1d5db',
+    completed: 'hsl(var(--success))',
+    active: 'hsl(var(--primary))',
+    locked: darkMode ? 'hsl(var(--muted))' : 'hsl(220 14% 83%)',
     shadow: darkMode ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.06)',
     lane: darkMode ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.5)',
   };
 
-  const textPrimary = darkMode ? 'text-white' : 'text-slate-800';
-  const textLocked = darkMode ? 'text-slate-600' : 'text-slate-400';
-  const textMuted = darkMode ? 'text-slate-500' : 'text-slate-400';
+  const textPrimary = 'text-foreground';
+  const textLocked = 'text-muted-foreground opacity-60';
+  const textMuted = 'text-muted-foreground';
 
   return (
     <div className="relative w-full mx-auto overflow-visible py-2 sm:py-4 px-1 sm:px-0">
@@ -297,13 +286,13 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
                   {/* Status badge */}
                   <div
                     className={`absolute -top-1 right-1 w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 sm:border-[3px] flex items-center justify-center shadow-lg ${
-                      darkMode ? 'border-[#1a1d2e]' : 'border-white'
+                      darkMode ? 'border-background' : 'border-white'
                     } ${
                       locked
-                        ? darkMode ? 'bg-slate-600' : 'bg-slate-400'
+                        ? 'bg-muted-foreground/60'
                         : completed
-                          ? 'bg-emerald-500'
-                          : 'bg-violet-600'
+                          ? 'bg-success'
+                          : 'bg-primary'
                     } ${active ? 'animate-pulse' : ''}`}
                   >
                     {locked && <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />}
@@ -316,11 +305,8 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
               {/* Label */}
               <div className="text-center mt-1">
                 {active && (
-                  <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 ${
-                    darkMode
-                      ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                      : 'bg-violet-100 text-violet-700'
-                  }`}>
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5
+                    bg-primary/10 text-primary border border-primary/20">
                     <span className="text-sm">👉</span> You are here
                   </span>
                 )}

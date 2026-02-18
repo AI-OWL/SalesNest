@@ -8,7 +8,7 @@ import { api } from '@/lib/api/authFetch';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { useHatchLearningStore } from '@/store/hatchLearningStore';
-import { ModuleList } from '@/features/hatch-course/components/ModuleList';
+import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
 
@@ -47,11 +47,29 @@ export default function CourseOverviewPage() {
     });
   }, [fetchAllCourses, fetchDraftCourse, fetchActiveCourse]);
 
-  const handleAddModule = async () => {
+  const handleAddModule = async (afterIndex: number) => {
     if (!course) return;
+    const sorted = [...course.modules].sort((a, b) => a.order_index - b.order_index);
+    // Compute order_index so the new module lands after afterIndex
+    let orderIndex: number;
+    if (afterIndex < 0 || sorted.length === 0) {
+      orderIndex = 0;
+    } else if (afterIndex >= sorted.length - 1) {
+      orderIndex = (sorted[sorted.length - 1]?.order_index ?? 0) + 1;
+    } else {
+      // Insert between afterIndex and afterIndex+1
+      orderIndex = Math.floor(
+        (sorted[afterIndex].order_index + sorted[afterIndex + 1].order_index) / 2,
+      );
+      // If the gap is 0, push to afterIndex + 1 and rely on backend ordering
+      if (orderIndex === sorted[afterIndex].order_index) {
+        orderIndex = sorted[afterIndex].order_index + 1;
+      }
+    }
     await addModule(course.id, {
       title: 'New Module',
       description: 'Module description',
+      order_index: orderIndex,
     });
   };
 
@@ -231,28 +249,21 @@ export default function CourseOverviewPage() {
         </div>
       </div>
 
-      {/* Module List */}
-      {course.modules.length > 0 ? (
-        <ModuleList
-          modules={course.modules}
-          courseId={course.id}
-          onReorder={handleReorder}
-          onDelete={handleDeleteModule}
-        />
-      ) : (
-        <div className="border border-dashed border-border rounded-lg p-8 text-center">
-          <p className="text-muted-foreground mb-4">
-            No modules yet. Add modules manually or go back to the wizard.
-          </p>
-        </div>
-      )}
+      {/* Pipeline Path */}
+      <AdminPipelineView
+        modules={course.modules}
+        onEnterModule={(moduleId) => router.push(`/hatch/admin/course/modules/${moduleId}`)}
+        onReorder={handleReorder}
+        onAddModule={handleAddModule}
+        onDeleteModule={handleDeleteModule}
+      />
 
       {/* Bottom Bar */}
       <div className="flex items-center justify-between border-t border-border pt-4">
         <p className="text-sm text-muted-foreground">
           {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
         </p>
-        <Button onClick={handleAddModule} disabled={saving} variant="outline">
+        <Button onClick={() => handleAddModule(course.modules.length - 1)} disabled={saving} variant="outline">
           <Plus className="h-4 w-4 mr-2" />
           Add Module
         </Button>

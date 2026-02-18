@@ -18,6 +18,7 @@ from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
 
@@ -445,6 +446,199 @@ class HatchCourseService:
                     block.order_index = item["order_index"]
             db.flush()
             return len(order_items)
+
+    # ------------------------------------------------------------------
+    # Module Snapshots (Version History)
+    # ------------------------------------------------------------------
+
+    def create_snapshot(
+        self, module_id: UUID, trigger: str, label: Optional[str] = None
+    ) -> dict:
+        """Create a snapshot of the current module state (metadata + content blocks)."""
+        with get_db_session() as db:
+            module = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.id == module_id)
+                .first()
+            )
+            if not module:
+                raise ValueError("Module not found")
+
+            # Auto-increment version number
+            max_version = (
+                db.query(func.max(HatchModuleSnapshot.version_number))
+                .filter(HatchModuleSnapshot.module_id == module_id)
+                .scalar()
+            )
+            version_number = (max_version or 0) + 1
+
+            # Serialize current state
+            module_data = {
+                "title": module.title,
+                "description": module.description,
+                "order_index": module.order_index,
+                "is_required": module.is_required,
+                "has_milestone_call": module.has_milestone_call,
+                "has_assessment_quiz": module.has_assessment_quiz,
+                "milestone_call_config": module.milestone_call_config,
+                "assessment_quiz_config": module.assessment_quiz_config,
+                "status": module.status,
+            }
+            content_blocks_data = [
+                {
+                    "block_type": b.block_type,
+                    "order_index": b.order_index,
+                    "content": b.content,
+                }
+                for b in sorted(module.content_blocks or [], key=lambda b: b.order_index)
+            ]
+
+            snapshot = HatchModuleSnapshot(
+                module_id=module_id,
+                version_number=version_number,
+                trigger=trigger,
+                label=label,
+                module_data=module_data,
+                content_blocks_data=content_blocks_data,
+            )
+            db.add(snapshot)
+
+            # Prune to 20 max per module
+            all_snapshots = (
+                db.query(HatchModuleSnapshot)
+                .filter(HatchModuleSnapshot.module_id == module_id)
+                .order_by(HatchModuleSnapshot.version_number.desc())
+                .all()
+            )
+            # +1 because we just added one that isn't flushed yet
+            if len(all_snapshots) >= 20:
+                for old in all_snapshots[19:]:
+                    db.delete(old)
+
+            db.flush()
+            return self._serialize_snapshot(snapshot)
+
+    def list_snapshots(self, module_id: UUID) -> List[dict]:
+        """Return all snapshots for a module, newest first."""
+        with get_db_session() as db:
+            snapshots = (
+                db.query(HatchModuleSnapshot)
+                .filter(HatchModuleSnapshot.module_id == module_id)
+                .order_by(HatchModuleSnapshot.version_number.desc())
+                .all()
+            )
+            return [self._serialize_snapshot(s) for s in snapshots]
+
+    def restore_snapshot(
+        self, course_id: UUID, module_id: UUID, snapshot_id: UUID, organization_id: UUID
+    ) -> dict:
+        """Restore a module to a previous snapshot state."""
+        with get_db_session() as db:
+            # Auth check
+            course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+            if not course:
+                raise ValueError("Course not found")
+            if course.organization_id != organization_id:
+                raise PermissionError("Course does not belong to this organization")
+
+            module = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.id == module_id, HatchModule.course_id == course_id)
+                .first()
+            )
+            if not module:
+                raise ValueError("Module not found")
+
+            snapshot = (
+                db.query(HatchModuleSnapshot)
+                .filter(
+                    HatchModuleSnapshot.id == snapshot_id,
+                    HatchModuleSnapshot.module_id == module_id,
+                )
+                .first()
+            )
+            if not snapshot:
+                raise ValueError("Snapshot not found")
+
+            # Create a pre-restore snapshot of the current state
+            max_version = (
+                db.query(func.max(HatchModuleSnapshot.version_number))
+                .filter(HatchModuleSnapshot.module_id == module_id)
+                .scalar()
+            )
+            pre_restore = HatchModuleSnapshot(
+                module_id=module_id,
+                version_number=(max_version or 0) + 1,
+                trigger="pre_restore",
+                label=f"Before restoring to v{snapshot.version_number}",
+                module_data={
+                    "title": module.title,
+                    "description": module.description,
+                    "order_index": module.order_index,
+                    "is_required": module.is_required,
+                    "has_milestone_call": module.has_milestone_call,
+                    "has_assessment_quiz": module.has_assessment_quiz,
+                    "milestone_call_config": module.milestone_call_config,
+                    "assessment_quiz_config": module.assessment_quiz_config,
+                    "status": module.status,
+                },
+                content_blocks_data=[
+                    {
+                        "block_type": b.block_type,
+                        "order_index": b.order_index,
+                        "content": b.content,
+                    }
+                    for b in sorted(module.content_blocks or [], key=lambda b: b.order_index)
+                ],
+            )
+            db.add(pre_restore)
+
+            # Restore module metadata
+            module_data = snapshot.module_data
+            module.title = module_data.get("title", module.title)
+            module.description = module_data.get("description")
+            module.order_index = module_data.get("order_index", module.order_index)
+            module.is_required = module_data.get("is_required", True)
+            module.has_milestone_call = module_data.get("has_milestone_call", False)
+            module.has_assessment_quiz = module_data.get("has_assessment_quiz", False)
+            module.milestone_call_config = module_data.get("milestone_call_config")
+            module.assessment_quiz_config = module_data.get("assessment_quiz_config")
+            module.status = module_data.get("status", "draft")
+
+            # Delete current blocks and recreate from snapshot
+            for block in list(module.content_blocks or []):
+                db.delete(block)
+            db.flush()
+
+            for block_data in snapshot.content_blocks_data or []:
+                new_block = HatchModuleContentBlock(
+                    module_id=module_id,
+                    block_type=block_data["block_type"],
+                    order_index=block_data["order_index"],
+                    content=block_data.get("content", {}),
+                )
+                db.add(new_block)
+
+            db.flush()
+
+            # Re-fetch for serialization
+            db.refresh(module)
+            return self._serialize_module(module)
+
+    @staticmethod
+    def _serialize_snapshot(snapshot: HatchModuleSnapshot) -> dict:
+        return {
+            "id": str(snapshot.id),
+            "module_id": str(snapshot.module_id),
+            "version_number": snapshot.version_number,
+            "trigger": snapshot.trigger,
+            "label": snapshot.label,
+            "module_data": snapshot.module_data,
+            "content_blocks_data": snapshot.content_blocks_data,
+            "created_at": snapshot.created_at.isoformat() if snapshot.created_at else "",
+        }
 
     # ------------------------------------------------------------------
     # Conversation CRUD

@@ -19,6 +19,7 @@ from app.database import get_db_session
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 
+from .block_registry import build_block_catalog_prompt
 from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
@@ -98,6 +99,15 @@ class ContentGenerator:
                     .all()
                 )
 
+            # Snapshot modules that already have content before regenerating
+            service = HatchCourseService()
+            for m in modules:
+                if m.content_blocks:
+                    try:
+                        service.create_snapshot(m.id, trigger="content_regeneration")
+                    except Exception as e:
+                        logger.warning(f"Failed to snapshot module before regeneration: {e}")
+
             if len(modules) > 1:
                 # Parallel: fetch all API results with rate limit, then write to DB sequentially
                 semaphore = asyncio.Semaphore(3)
@@ -134,6 +144,7 @@ class ContentGenerator:
 
     def _build_module_system_prompt(self, module: HatchModule, company_context: str) -> str:
         """Build the system prompt for module content generation."""
+        block_catalog = build_block_catalog_prompt()
         return f"""You are a sales training content creator. Generate training content
 for a module in a new hire onboarding course.
 
@@ -143,97 +154,46 @@ COMPANY CONTEXT:
 MODULE: {module.title}
 DESCRIPTION: {module.description or 'No description'}
 
-Generate content as JSON with this schema:
+{block_catalog}
+
+OUTPUT FORMAT:
+Return a single JSON object:
 {{
-    "reading_blocks": [
-        {{"markdown": "## Section Title\\n\\nParagraph text here.\\n\\n### Subsection\\n\\n- Bullet point 1\\n- Bullet point 2\\n\\n**Bold text** for emphasis."}}
-    ],
-    "inline_quizzes": [
-        {{
-            "question": "Question text",
-            "options": ["A", "B", "C", "D"],
-            "correct_index": 0,
-            "explanation": "Why this answer is correct"
-        }}
-    ],
-    "inline_calls": [
-        {{
-            "scenario": "Brief scenario description",
-            "persona_config": {{
-                "name": "Persona Name",
-                "role": "Their Title",
-                "disc_type": "D|I|S|C",
-                "industry": "Industry",
-                "company_type": "Company type",
-                "background": "Brief background",
-                "objection_patterns": ["Objection 1"]
-            }},
-            "duration_seconds": 120,
-            "objectives": ["Objective 1", "Objective 2"]
-        }}
+    "blocks": [
+        {{ "type": "intro", "title": "Welcome to this mission", "content": {{ ... }} }},
+        {{ "type": "read", "title": "...", "content": {{ ... }} }},
+        ...
     ]
 }}
 
-Guidelines:
-- Generate 2-4 reading blocks with real, actionable sales training content
-- Generate 2-3 inline quizzes that test comprehension
-- Generate 1-2 inline call scenarios relevant to the module topic
-- Reading content should be 200-400 words per block
-- Quiz questions should have 4 options with clear correct answers
-- Call scenarios should be realistic and achievable in 2 minutes
+MODULE STRUCTURE RULES (follow this order):
+1. Always start with exactly 1 "intro" block
+2. 1-3 "read" blocks with actionable sales content
+3. 1 "game_plan" block with 2-3 comparisons
+4. 1 "quiz" block with 2-4 scenario-based questions
+5. 1 "interactive_call" block
+6. 0-1 "reflection" blocks (include when the module benefits from self-assessment)
+7. Always end with exactly 1 "debrief" block
+
+CONTENT GUIDELINES:
 - Use the company's actual product, ICP, and objections in the content
 - Make content specific and practical, not generic
-
-IMPORTANT - Reading block markdown formatting:
-- Use ## for main section headers
-- Use ### for subsection headers
-- Use **bold** for key terms and emphasis
-- Use bullet lists with - for lists of items
-- Use numbered lists with 1. 2. 3. for sequential steps
-- Include proper line breaks between sections (\\n\\n)
-- Structure content with clear visual hierarchy"""
+- Reading body should be 100-300 words per block
+- Quiz questions should have 3-4 options with clear correct answers
+- The interactive_call scenario should tie back to the read blocks' prospect dossier
+- The debrief consequenceEmail should describe a realistic outcome of the call
+- Each block's "content" must match the schema described in the catalog above"""
 
     def _write_content_blocks(self, db, module: HatchModule, result: dict, company_context: str) -> None:
         """Write parsed AI content blocks to the database (synchronous DB writes)."""
-        order = 0
-
-        for reading in result.get("reading_blocks", []):
-            order += 1
+        blocks = result.get("blocks", [])
+        for order, block_data in enumerate(blocks, start=1):
             block = HatchModuleContentBlock(
                 module_id=module.id,
-                block_type="reading",
+                block_type=block_data.get("type", "read"),
                 order_index=order,
-                content={"markdown": reading.get("markdown", "")},
-            )
-            db.add(block)
-
-        for quiz in result.get("inline_quizzes", []):
-            order += 1
-            block = HatchModuleContentBlock(
-                module_id=module.id,
-                block_type="inline_quiz",
-                order_index=order,
-                content={
-                    "question": quiz.get("question", ""),
-                    "options": quiz.get("options", []),
-                    "correct_index": quiz.get("correct_index", 0),
-                    "explanation": quiz.get("explanation", ""),
-                },
-            )
-            db.add(block)
-
-        for call in result.get("inline_calls", []):
-            order += 1
-            block = HatchModuleContentBlock(
-                module_id=module.id,
-                block_type="inline_call",
-                order_index=order,
-                content={
-                    "scenario": call.get("scenario", ""),
-                    "persona_config": call.get("persona_config", {}),
-                    "duration_seconds": call.get("duration_seconds", 120),
-                    "objectives": call.get("objectives", []),
-                },
+                title=block_data.get("title"),
+                content=block_data.get("content", {}),
             )
             db.add(block)
 

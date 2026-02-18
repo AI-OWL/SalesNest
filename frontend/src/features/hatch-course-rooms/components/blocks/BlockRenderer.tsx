@@ -40,7 +40,6 @@ export interface BlockRendererProps {
   onBack?: () => void;
   courseId: string;
   moduleId: string;
-  darkMode?: boolean;
 }
 
 /* ═══════════════════════════════════════════
@@ -50,20 +49,18 @@ function RenderBlockCard({
   block,
   isCompleted,
   onMarkComplete,
-  darkMode,
 }: {
   block: Block;
   isCompleted: boolean;
   onMarkComplete: () => void;
-  darkMode: boolean;
 }) {
-  if (isIntroBlock(block)) return <IntroBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isReadBlock(block)) return <ReadBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isGamePlanBlock(block)) return <GamePlanBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isQuizBlock(block)) return <QuizBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isInteractiveCallBlock(block)) return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isReflectionBlock(block)) return <ReflectionBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isDebriefBlock(block)) return <DebriefBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isIntroBlock(block)) return <IntroBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isReadBlock(block)) return <ReadBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isGamePlanBlock(block)) return <GamePlanBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isQuizBlock(block)) return <QuizBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isInteractiveCallBlock(block)) return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isReflectionBlock(block)) return <ReflectionBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
+  if (isDebriefBlock(block)) return <DebriefBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
   return null;
 }
 
@@ -78,7 +75,6 @@ function BlockFocusView({
   isCompleted,
   onMarkComplete,
   onClose,
-  darkMode,
 }: {
   block: Block;
   blockIndex: number;
@@ -86,7 +82,6 @@ function BlockFocusView({
   isCompleted: boolean;
   onMarkComplete: () => void;
   onClose: () => void;
-  darkMode: boolean;
 }) {
   const meta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄' };
 
@@ -136,7 +131,6 @@ function BlockFocusView({
               onMarkComplete();
               setTimeout(onClose, 400);
             }}
-            darkMode={darkMode}
           />
         </div>
       </div>
@@ -155,7 +149,6 @@ export function BlockRenderer({
   onBack,
   courseId,
   moduleId,
-  darkMode = false,
 }: BlockRendererProps) {
   const [focusedBlockIndex, setFocusedBlockIndex] = useState<number | null>(null);
 
@@ -173,7 +166,7 @@ export function BlockRenderer({
   return (
     <>
       {/* ── Floor Overview (the building interior) ── */}
-      <div className={darkMode ? 'dark' : ''}>
+      <div>
         <div className="min-h-screen bg-background">
           <div className="max-w-7xl mx-auto px-4 pt-6 pb-12">
             {onBack && (
@@ -376,7 +369,6 @@ export function BlockRenderer({
             isCompleted={completedBlockIds.has(getBlockId(blocks[focusedBlockIndex]))}
             onMarkComplete={() => handleMarkComplete(getBlockId(blocks[focusedBlockIndex]))}
             onClose={() => setFocusedBlockIndex(null)}
-            darkMode={darkMode}
           />
         )}
       </AnimatePresence>

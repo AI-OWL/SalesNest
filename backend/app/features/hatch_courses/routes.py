@@ -21,6 +21,7 @@ from .schemas import (
     CourseCreate,
     CourseResponse,
     CourseUpdate,
+    CreateSnapshotRequest,
     GenerateContentRequest,
     GenerateContentResponse,
     ModuleCreate,
@@ -29,6 +30,7 @@ from .schemas import (
     ModuleUpdate,
     PublishResponse,
     ScaffoldingResponse,
+    SnapshotResponse,
     WizardAnswerRequest,
 )
 from .service import HatchCourseService
@@ -397,3 +399,68 @@ async def edit_with_ai(
     except Exception as e:
         logger.error(f"AI edit failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI editing failed: {str(e)}")
+
+
+# ============================================================
+# Module Snapshots (Version History)
+# ============================================================
+
+
+@router.get(
+    "/{course_id}/modules/{module_id}/snapshots",
+    response_model=list[SnapshotResponse],
+)
+async def list_snapshots(
+    course_id: str,
+    module_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """List version history for a module."""
+    service = HatchCourseService()
+    # Auth: verify course belongs to org
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return service.list_snapshots(UUID(module_id))
+
+
+@router.post(
+    "/{course_id}/modules/{module_id}/snapshots",
+    response_model=SnapshotResponse,
+)
+async def create_snapshot(
+    course_id: str,
+    module_id: str,
+    payload: CreateSnapshotRequest = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Manually save a version snapshot."""
+    service = HatchCourseService()
+    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    label = payload.label if payload else None
+    return service.create_snapshot(UUID(module_id), trigger="manual", label=label)
+
+
+@router.post(
+    "/{course_id}/modules/{module_id}/snapshots/{snapshot_id}/restore",
+    response_model=ModuleResponse,
+)
+async def restore_snapshot(
+    course_id: str,
+    module_id: str,
+    snapshot_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Restore a module to a previous snapshot."""
+    service = HatchCourseService()
+    try:
+        result = service.restore_snapshot(
+            UUID(course_id), UUID(module_id), UUID(snapshot_id), auth.org_id
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))

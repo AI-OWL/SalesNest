@@ -252,6 +252,10 @@ After making changes, provide a brief summary of what you changed."""
                 changes = []
                 tool_calls = message.get("tool_calls", [])
 
+                # Snapshot modules that will be affected before applying edits
+                if tool_calls:
+                    self._snapshot_affected_modules(tool_calls)
+
                 for tool_call in tool_calls:
                     func_name = tool_call["function"]["name"]
                     func_args = json.loads(tool_call["function"]["arguments"])
@@ -284,6 +288,48 @@ After making changes, provide a brief summary of what you changed."""
         except Exception as e:
             logger.error(f"Edit agent failed: {e}")
             raise
+
+    def _snapshot_affected_modules(self, tool_calls: list) -> None:
+        """Create snapshots for modules that will be modified by tool calls."""
+        from app.features.hatch_courses.service import HatchCourseService
+
+        service = HatchCourseService()
+        snapshotted = set()
+
+        with get_db_session() as db:
+            from sqlalchemy.orm import joinedload
+
+            modules = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.course_id == self.course_id)
+                .all()
+            )
+            module_by_title = {m.title.lower(): m for m in modules}
+
+            for tool_call in tool_calls:
+                func_name = tool_call["function"]["name"]
+                func_args = json.loads(tool_call["function"]["arguments"])
+
+                # Determine which module(s) are affected
+                target_title = func_args.get("module_title", "").lower()
+                if func_name in ("edit_module", "remove_module", "regenerate_content"):
+                    module = module_by_title.get(target_title)
+                    if module and str(module.id) not in snapshotted:
+                        try:
+                            service.create_snapshot(module.id, trigger="ai_edit")
+                            snapshotted.add(str(module.id))
+                        except Exception as e:
+                            logger.warning(f"Failed to snapshot module before AI edit: {e}")
+                elif func_name == "reorder_modules":
+                    # Snapshot all modules when reordering
+                    for m in modules:
+                        if str(m.id) not in snapshotted:
+                            try:
+                                service.create_snapshot(m.id, trigger="ai_edit")
+                                snapshotted.add(str(m.id))
+                            except Exception as e:
+                                logger.warning(f"Failed to snapshot module before AI edit: {e}")
 
     async def _execute_tool(self, func_name: str, func_args: dict) -> dict:
         """Execute a tool call and return a change record."""

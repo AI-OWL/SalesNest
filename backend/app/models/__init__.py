@@ -16,6 +16,7 @@ from .hatch_courses import HatchCourse
 from .hatch_enrollments import HatchEnrollment
 from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_progress import HatchModuleProgress
+from .hatch_module_snapshots import HatchModuleSnapshot
 from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
@@ -27,6 +28,7 @@ from .organization_onboarding import OrganizationOnboarding
 from .organizations import Organization
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
+from .playground_scenarios import PlaygroundScenario
 from .profiles import Profile
 from .rbac_role_permissions import RbacRolePermission
 from .rep_personal_setup import RepPersonalSetup
@@ -66,12 +68,14 @@ __all__ = [
     "AIAnalysis",
     "ManagerFeedback",
     "PersonalityProfile",
+    "PlaygroundScenario",
     "CompanyDna",
     "HatchConfig",
     "HatchCourse",
     "HatchCourseConversation",
     "HatchModule",
     "HatchModuleContentBlock",
+    "HatchModuleSnapshot",
     "HatchEnrollment",
     "HatchModuleProgress",
     "HatchQuizAttempt",

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
-import { ModuleEditor } from '@/features/hatch-course/components/ModuleEditor';
+import { AdminModuleView } from '@/features/hatch-course/components/AdminModuleView';
 
 export default function ModuleEditorPage() {
   const params = useParams();
@@ -30,5 +30,5 @@ export default function ModuleEditorPage() {
     );
   }
 
-  return <ModuleEditor moduleId={moduleId} courseId={course.id} />;
+  return <AdminModuleView moduleId={moduleId} courseId={course.id} />;
 }

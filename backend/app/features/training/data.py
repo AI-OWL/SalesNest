@@ -52,9 +52,10 @@ class TrainingData:
             id=str(session.id),
             session_id=str(session.id),  # Alias for compatibility
             user_id=str(session.user_id),
-            persona_id=str(session.persona_id),
+            persona_id=str(session.persona_id) if session.persona_id else None,
             lead_id=str(session.lead_id) if session.lead_id else None,
             session_type=session.session_type or "voice",
+            metadata=session.session_metadata,
             transcript=[],  # Will be loaded separately if needed
             scores=None,  # Will be loaded from session_scores if available
             duration_seconds=session.duration_seconds or 0,
@@ -62,13 +63,13 @@ class TrainingData:
             status=session.status,
             started_at=session.started_at,
             completed_at=session.completed_at,
-            created_at=session.created_at,  # ← ADDED
+            created_at=session.created_at,
             # Score-related fields
-            overall_score=overall_score,  # ← ADDED
+            overall_score=overall_score,
             score=overall_score,  # Alias for compatibility
-            strengths=strengths,  # ← ADDED
-            improvements=improvements,  # ← ADDED
-            feedback=feedback or (strengths[0] if strengths else None),  # ← ADDED
+            strengths=strengths,
+            improvements=improvements,
+            feedback=feedback or (strengths[0] if strengths else None),
             description=feedback or (strengths[0] if strengths else None),  # Alias
         )
 

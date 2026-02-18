@@ -96,7 +96,11 @@ const config: Config = {
   			'glow-warning': '0 0 15px hsl(var(--warning) / 0.5)',
   			'glow-streak': '0 0 20px hsl(var(--streak) / 0.5)',
   			'soft': '0 4px 6px -1px hsl(var(--primary) / 0.08), 0 2px 4px -1px hsl(var(--primary) / 0.04)',
-  			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)'
+  			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)',
+  			'card': 'var(--shadow-card)',
+  			'card-hover': 'var(--shadow-card-hover)',
+  			'btn-3d': 'var(--shadow-btn-3d)',
+  			'btn-3d-active': 'var(--shadow-btn-3d-active)'
   		},
   		backgroundImage: {
   			'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)',

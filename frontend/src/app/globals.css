@@ -594,19 +594,25 @@
     --chart-4: 220 9% 46%;                  /* Slate */
     --chart-5: 152 60% 40%;                 /* Green */
 
+    /* ===== Depth / Shadows ===== */
+    --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.1);
+    --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 38%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 38%);
+
     /* ===== Radius ===== */
     --radius: 16px;
   }
 
   /* ===== DARK MODE ===== */
   .dark {
-    --background: 224 35% 16%;
+    --background: 224 35% 13%;
     --foreground: 210 20% 95%;
 
-    --surface: 224 35% 16%;
-    --surface-alt: 224 30% 20%;
+    --surface: 224 35% 13%;
+    --surface-alt: 224 30% 18%;
 
-    --card: 224 30% 20%;
+    --card: 224 28% 19%;
     --card-foreground: 210 20% 95%;
     --popover: 224 35% 16%;
     --popover-foreground: 210 20% 95%;
@@ -632,13 +638,19 @@
     --destructive: 0 84% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 224 30% 20%;
+    --muted: 224 28% 16%;
     --muted-foreground: 220 9% 58%;
 
-    --border: 224 25% 24%;
+    --border: 224 22% 24%;
     --border-strong: 224 20% 30%;
-    --input: 224 25% 24%;
+    --input: 224 22% 24%;
     --ring: 0 84% 56%;
+
+    /* ===== Depth / Shadows ===== */
+    --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
+    --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
+    --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 36%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 36%);
 
     /* ===== Gamification ===== */
     --xp: 0 84% 56%;

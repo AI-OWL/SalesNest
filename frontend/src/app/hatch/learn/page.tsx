@@ -3,19 +3,26 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { useHatchLearningStore } from '@/store/hatchLearningStore';
-import { CourseOverview } from '@/features/hatch-learning';
+import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
+import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
 
 export default function HatchLearnPage() {
   const router = useRouter();
-  const { enrollment, loading, error, initialized, fetchEnrollment } =
-    useHatchLearningStore();
+  const {
+    course,
+    loading,
+    error,
+    initialized,
+    justCompletedModuleId,
+    fetchCourse,
+    setJustCompletedModuleId,
+  } = useHatchCourseRoomsStore();
 
   useEffect(() => {
-    fetchEnrollment();
-  }, [fetchEnrollment]);
+    fetchCourse();
+  }, [fetchCourse]);
 
-  const handleModuleClick = (moduleId: string) => {
+  const handleEnterModule = (moduleId: string) => {
     router.push(`/hatch/learn/modules/${moduleId}`);
   };
 
@@ -35,7 +42,7 @@ export default function HatchLearnPage() {
     );
   }
 
-  if (!enrollment) {
+  if (!course) {
     return (
       <div className="rounded-lg border border-border bg-card p-6 text-center">
         <p className="text-muted-foreground">
@@ -45,5 +52,12 @@ export default function HatchLearnPage() {
     );
   }
 
-  return <CourseOverview enrollment={enrollment} onModuleClick={handleModuleClick} />;
+  return (
+    <CourseRoomsOverview
+      course={course}
+      onEnterModule={handleEnterModule}
+      justCompletedModuleId={justCompletedModuleId}
+      onClearJustCompleted={() => setJustCompletedModuleId(null)}
+    />
+  );
 }

@@ -90,6 +90,17 @@ export interface AiEditChange {
   details: string;
 }
 
+export interface ModuleSnapshot {
+  id: string;
+  module_id: string;
+  version_number: number;
+  trigger: string;
+  label: string | null;
+  module_data: Record<string, any>;
+  content_blocks_data: Array<Record<string, any>>;
+  created_at: string;
+}
+
 // Conversational wizard types
 export type ConversationPhase = 'questioning' | 'scaffolding' | 'creating' | 'complete';
 
@@ -141,6 +152,10 @@ interface HatchCourseState {
   // AI edit state
   editChanges: AiEditChange[] | null;
 
+  // Snapshot state
+  snapshots: ModuleSnapshot[];
+  snapshotsLoading: boolean;
+
   // Loading states
   loading: boolean;
   coursesLoading: boolean;
@@ -169,7 +184,7 @@ interface HatchCourseState {
   approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<boolean>;
 
   // --- Module actions ---
-  addModule: (courseId: string, data: { title: string; description?: string }) => Promise<boolean>;
+  addModule: (courseId: string, data: { title: string; description?: string; order_index?: number }) => Promise<boolean>;
   updateModule: (courseId: string, moduleId: string, data: Record<string, any>) => Promise<boolean>;
   deleteModule: (courseId: string, moduleId: string) => Promise<boolean>;
   reorderModules: (courseId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
@@ -184,6 +199,11 @@ interface HatchCourseState {
   // --- AI actions ---
   generateContent: (courseId: string, moduleId?: string) => Promise<boolean>;
   editWithAi: (courseId: string, instruction: string) => Promise<boolean>;
+
+  // --- Snapshot actions ---
+  fetchSnapshots: (courseId: string, moduleId: string) => Promise<void>;
+  createSnapshot: (courseId: string, moduleId: string, label?: string) => Promise<boolean>;
+  restoreSnapshot: (courseId: string, moduleId: string, snapshotId: string) => Promise<boolean>;
 
   // --- Conversational wizard actions ---
   addThreadMessage: (message: Omit<ConversationMessage, 'id' | 'timestamp'>) => void;
@@ -216,6 +236,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   expandedModuleIndex: null,
   creationSteps: [],
   editChanges: null,
+  snapshots: [],
+  snapshotsLoading: false,
   loading: false,
   coursesLoading: false,
   saving: false,
@@ -655,6 +677,69 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
   },
 
+  // --- Snapshot actions ---
+
+  fetchSnapshots: async (courseId, moduleId) => {
+    set({ snapshotsLoading: true });
+    try {
+      const result = await api.get<ModuleSnapshot[]>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots`
+      );
+      if (result.error) {
+        set({ error: result.error, snapshotsLoading: false });
+        return;
+      }
+      set({ snapshots: result.data || [], snapshotsLoading: false });
+    } catch {
+      set({ error: 'Failed to load snapshots', snapshotsLoading: false });
+    }
+  },
+
+  createSnapshot: async (courseId, moduleId, label?) => {
+    set({ saving: true, error: null });
+    try {
+      const body: Record<string, any> = {};
+      if (label) body.label = label;
+      const result = await api.post<ModuleSnapshot>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots`,
+        body
+      );
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return false;
+      }
+      // Prepend new snapshot to list
+      set((state) => ({
+        snapshots: [result.data!, ...state.snapshots],
+        saving: false,
+      }));
+      return true;
+    } catch {
+      set({ error: 'Failed to create snapshot', saving: false });
+      return false;
+    }
+  },
+
+  restoreSnapshot: async (courseId, moduleId, snapshotId) => {
+    set({ saving: true, error: null });
+    try {
+      const result = await api.post<Module>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots/${snapshotId}/restore`
+      );
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return false;
+      }
+      set({ currentModule: result.data, saving: false });
+      // Refresh snapshots list to include the pre_restore snapshot
+      await get().fetchSnapshots(courseId, moduleId);
+      return true;
+    } catch {
+      set({ error: 'Failed to restore snapshot', saving: false });
+      return false;
+    }
+  },
+
   // --- Conversational wizard actions ---
 
   addThreadMessage: (message) => {
@@ -783,6 +868,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       expandedModuleIndex: null,
       creationSteps: [],
       editChanges: null,
+      snapshots: [],
+      snapshotsLoading: false,
       loading: false,
       coursesLoading: false,
       saving: false,

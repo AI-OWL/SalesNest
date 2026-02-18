@@ -13,6 +13,7 @@ export {
   getModuleProgress,
   getCourseProgress,
   clearCourseProgress,
+  hydrateFromBackend,
 } from './progressStorage';
 export { mockCourse } from './mockData';
 export {

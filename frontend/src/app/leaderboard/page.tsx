@@ -8,11 +8,8 @@ import {
   Flame,
   Crown,
   Medal,
-  Award,
   Search,
-  ArrowLeft,
   Trophy,
-  Headphones,
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
@@ -31,9 +28,6 @@ interface LeaderboardEntry {
 }
 
 export default function LeaderboardPage() {
-  // --------------------------------------------------------------------------
-  // LOGIC & STATE (Unchanged)
-  // --------------------------------------------------------------------------
   const [timeFilter, setTimeFilter] = useState<'all' | 'week' | 'month'>('all')
   const { user, getToken } = useAuthStore()
   const { initialized, initialize } = useGamificationStore()
@@ -42,7 +36,6 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // UI-only state
   const [searchQuery, setSearchQuery] = useState('')
   const [uiRange, setUiRange] = useState<'week' | 'month' | 'year'>('week')
 
@@ -105,9 +98,7 @@ export default function LeaderboardPage() {
   const currentUserName =
     user?.user_metadata?.full_name || user?.user_metadata?.name || 'You'
 
-  // --------------------------------------------------------------------------
-  // HELPER FUNCTIONS
-  // --------------------------------------------------------------------------
+  // --- Helpers ---
 
   const initials = (name: string) => {
     const parts = name.trim().split(/\s+/).slice(0, 2)
@@ -130,117 +121,81 @@ export default function LeaderboardPage() {
     return [...leaderboardData].sort((a, b) => a.rank - b.rank).slice(0, 3)
   }, [leaderboardData])
 
-  // --- Visual Components ---
-
-  const RankIcon = ({ rank }: { rank: number }) => {
-    if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-    if (rank === 2) return <Medal className="h-5 w-5 text-muted-foreground fill-muted" />
-    if (rank === 3) return <Medal className="h-5 w-5 text-amber-700 fill-amber-100" />
-    return <span className="text-sm font-bold text-foreground">#{rank}</span>
-  }
-
   const ChangeIndicator = ({ change }: { change: number }) => {
     if (change > 0) {
       return (
-        <div className="flex items-center text-xs font-bold text-green-600">
-          <TrendingUp className="h-3 w-3 mr-1" />
-          <span>+{change}</span>
-        </div>
+        <span className="flex items-center text-xs font-bold text-success">
+          <TrendingUp className="h-3 w-3 mr-0.5" />+{change}
+        </span>
       )
     }
     if (change < 0) {
       return (
-        <div className="flex items-center text-xs font-bold text-red-500">
-          <TrendingDown className="h-3 w-3 mr-1" />
-          <span>{change}</span>
-        </div>
+        <span className="flex items-center text-xs font-bold text-destructive">
+          <TrendingDown className="h-3 w-3 mr-0.5" />{change}
+        </span>
       )
     }
     return (
-      <div className="flex items-center text-xs font-bold text-muted-foreground">
-        <Minus className="h-3 w-3 mr-1" />
-        <span>0</span>
-      </div>
+      <span className="flex items-center text-xs font-bold text-muted-foreground">
+        <Minus className="h-3 w-3 mr-0.5" />0
+      </span>
     )
   }
 
-  const BadgeIcons = () => (
-    <div className="flex items-center gap-1">
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-orange-500">
-        <Award className="h-3.5 w-3.5" />
-      </div>
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-orange-500">
-        <Trophy className="h-3.5 w-3.5" />
-      </div>
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-orange-500">
-        <Headphones className="h-3.5 w-3.5" />
-      </div>
-    </div>
-  )
+  const podiumColors = ['bg-warning/15 border-warning/30', 'bg-muted border-border', 'bg-muted border-border']
+  const podiumIcons = [
+    <Crown key="1" className="h-4 w-4 text-warning" />,
+    <Medal key="2" className="h-4 w-4 text-muted-foreground" />,
+    <Medal key="3" className="h-4 w-4 text-muted-foreground" />,
+  ]
 
-  // --------------------------------------------------------------------------
-  // RENDER
-  // --------------------------------------------------------------------------
   return (
     <ProtectedRoute>
       <AppShell>
-        {/* FIX: Added `h-full`, `overflow-y-auto` and `pb-20` 
-           to ensure the container scrolls within the AppShell 
-        */}
-        <div className="h-full w-full overflow-y-auto bg-primary/10 p-8 pb-20 font-sans">
-          
-          {/* Header Section */}
-          <div className="mb-8 flex items-start gap-4">
-            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover">
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold uppercase tracking-wide text-primary">
-                Leaderboard
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Track performance and celebrate achievements
-              </p>
-            </div>
+        <div className="p-8 max-w-6xl mx-auto space-y-6">
+
+          {/* Header */}
+          <div className="mb-2">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              Leaderboard
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Track performance and celebrate achievements
+            </p>
           </div>
 
-          {/* Top 3 Cards Grid */}
-          <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {top3.map((p) => (
+          {/* Top 3 Podium */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {top3.map((p, i) => (
               <div
                 key={p.rank}
-                className="relative flex flex-col justify-between rounded-xl border border-primary/20 bg-card p-5 shadow-sm transition hover:shadow-md"
+                className={`bg-card rounded-2xl border shadow-card p-5 ${podiumColors[i]}`}
               >
-                <div className="mb-4 flex items-center gap-2">
-                  <div className="text-primary">
-                    <Trophy className="h-5 w-5" /> 
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary text-white text-sm font-bold flex items-center justify-center">
+                    {initials(p.name)}
                   </div>
-                  <span className="text-sm font-bold text-foreground">Rank #{p.rank}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      {podiumIcons[i]}
+                      <span className="text-xs font-bold text-muted-foreground">#{p.rank}</span>
+                    </div>
+                    <h3 className="font-bold text-sm text-foreground truncate">{p.name}</h3>
+                  </div>
                 </div>
 
-                <div className="mb-6 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-sm font-bold text-white shadow-sm">
-                      {initials(p.name)}
-                    </div>
-                    <div>
-                      <div className="text-base font-bold text-foreground">{p.name}</div>
-                    </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">Score</p>
+                    <p className="text-sm font-bold text-foreground">{toAvgScorePct(p.score)}%</p>
                   </div>
-                  <BadgeIcons />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-muted-foreground">Average Score</span>
-                    <span className="font-bold text-foreground">{toAvgScorePct(p.score)}%</span>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">XP</p>
+                    <p className="text-sm font-bold text-foreground">{p.score.toLocaleString()}</p>
                   </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-muted-foreground">XP Earned</span>
-                    <span className="font-bold text-foreground">{p.score.toLocaleString()}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-muted-foreground">Change</span>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">Change</p>
                     <ChangeIndicator change={p.change} />
                   </div>
                 </div>
@@ -248,37 +203,34 @@ export default function LeaderboardPage() {
             ))}
           </div>
 
-          {/* Main List Section */}
-          <div className="rounded-2xl border border-primary/20 bg-card shadow-sm">
+          {/* Table Card */}
+          <div className="bg-card rounded-2xl border border-border shadow-card">
             {/* Toolbar */}
-            <div className="flex flex-col items-center justify-between gap-4 border-b border-border p-5 md:flex-row">
-              <div className="flex items-center rounded-full bg-primary/10 p-1">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-5 border-b border-border">
+              <div className="bg-muted p-1 rounded-full flex items-center">
                 {(['week', 'month', 'year'] as const).map((k) => (
                   <button
                     key={k}
                     onClick={() => setUiRange(k)}
-                    className={`
-                      rounded-full px-6 py-1.5 text-sm font-semibold transition-all
-                      ${
-                        uiRange === k
-                          ? 'bg-primary text-white shadow-sm'
-                          : 'text-muted-foreground hover:text-primary'
-                      }
-                    `}
+                    className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-150 ${
+                      uiRange === k
+                        ? 'bg-card text-foreground shadow-card border border-border'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
                   >
                     {k.charAt(0).toUpperCase() + k.slice(1)}
                   </button>
                 ))}
               </div>
 
-              <div className="relative w-full md:w-64">
+              <div className="relative w-full md:w-60">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-10 w-full rounded-full border border-border bg-muted pl-10 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="h-10 w-full rounded-full border-transparent bg-muted pl-10 pr-4 text-sm outline-none focus:border-border focus:bg-card focus:ring-0 transition-colors"
                 />
               </div>
             </div>
@@ -286,20 +238,20 @@ export default function LeaderboardPage() {
             {/* Table */}
             <div className="overflow-x-auto">
               {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent mb-3" />
+                  <p className="text-sm">Loading leaderboard...</p>
                 </div>
               ) : (
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-border bg-card">
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Rank</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Name</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Avg. Score</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">XP Earned</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Streak</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Change</th>
-                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Badge</th>
+                    <tr className="border-b border-border">
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Rank</th>
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Name</th>
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Avg. Score</th>
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">XP Earned</th>
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Streak</th>
+                      <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Change</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -308,43 +260,52 @@ export default function LeaderboardPage() {
                       return (
                         <tr
                           key={row.rank}
-                          className={`group transition-colors ${
-                            isMe ? 'bg-muted' : 'hover:bg-muted'
+                          className={`transition-colors ${
+                            isMe ? 'bg-primary/5' : 'hover:bg-muted'
                           }`}
                         >
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2">
-                              {row.rank === 1 && <Crown className="h-5 w-5 text-yellow-500" />}
-                              {row.rank === 2 && <Medal className="h-5 w-5 text-muted-foreground" />}
-                              {row.rank === 3 && <Medal className="h-5 w-5 text-amber-700" />}
-                              <span className={`font-bold ${row.rank <= 3 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-1.5">
+                              {row.rank === 1 && <Crown className="h-4 w-4 text-warning" />}
+                              {row.rank === 2 && <Medal className="h-4 w-4 text-muted-foreground" />}
+                              {row.rank === 3 && <Medal className="h-4 w-4 text-muted-foreground" />}
+                              <span className={`text-sm font-bold ${row.rank <= 3 ? 'text-foreground' : 'text-muted-foreground'}`}>
                                 #{row.rank}
                               </span>
                             </div>
                           </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
                                 {initials(row.name)}
                               </div>
                               <span className="text-sm font-semibold text-foreground">{row.name}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4"><span className="text-sm font-medium text-foreground">{toAvgScorePct(row.score)}%</span></td>
-                          <td className="px-6 py-4"><span className="text-sm font-bold text-foreground">{row.score.toLocaleString()}</span></td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-1.5">
-                              <Flame className="h-4 w-4 fill-rose-500 text-rose-500" />
-                              <span className="text-sm font-medium text-foreground">{row.streak} days</span>
+                          <td className="px-5 py-3.5">
+                            <span className="text-sm font-medium text-foreground">{toAvgScorePct(row.score)}%</span>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <span className="text-sm font-bold text-foreground">{row.score.toLocaleString()}</span>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-1">
+                              <Flame className="h-3.5 w-3.5 text-warning" />
+                              <span className="text-sm font-medium text-foreground">{row.streak}d</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4"><ChangeIndicator change={row.change} /></td>
-                          <td className="px-6 py-4"><BadgeIcons /></td>
+                          <td className="px-5 py-3.5">
+                            <ChangeIndicator change={row.change} />
+                          </td>
                         </tr>
                       )
                     })}
                     {filteredRows.length === 0 && (
-                      <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No results found.</td></tr>
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
+                          No results found.
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>

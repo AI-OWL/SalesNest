@@ -85,11 +85,11 @@ export function Sidebar() {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-primary text-white shadow-md shadow-soft'
+                  ? 'bg-foreground/[0.08] text-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
-              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground")} />
+              <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
               {item.label}
             </button>
           );
@@ -114,11 +114,11 @@ export function Sidebar() {
                   className={cn(
                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                     isActive
-                      ? 'bg-primary text-white shadow-md shadow-soft'
+                      ? 'bg-foreground/[0.08] text-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground")} />
+                  <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
                   {item.label}
                 </button>
               );
@@ -136,11 +136,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/setting'
-              ? "bg-primary text-white shadow-md shadow-soft"
+              ? "bg-foreground/[0.08] text-foreground"
               : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-white" : "text-muted-foreground")} />
+          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-foreground" : "text-muted-foreground")} />
           Setting
         </button>
 
@@ -150,11 +150,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/notifications'
-              ? "bg-primary text-white shadow-md shadow-soft"
+              ? "bg-foreground/[0.08] text-foreground"
               : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-white" : "text-muted-foreground")} />
+          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-foreground" : "text-muted-foreground")} />
           Notifications
         </button>
 

@@ -270,10 +270,7 @@ export default function TrainingSessionPage() {
         <div className="relative">
           {/* Speaking animation ring */}
           {isAISpeaking && (
-            <>
-              <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
-              <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
-            </>
+            <div className="absolute -inset-3 rounded-full bg-gradient-primary animate-speaking-ring" />
           )}
 
           {/* Thinking ring */}
@@ -314,15 +311,14 @@ export default function TrainingSessionPage() {
             )}
             {isAISpeaking && (
               <div className="flex items-center gap-3 text-primary">
-                <div className="flex items-end gap-0.5 h-6">
-                  {[1, 2, 3, 4, 3].map((height, i) => (
+                <div className="flex items-center gap-[3px] h-6">
+                  {[1, 2, 3, 4, 5].map((_, i) => (
                     <div
                       key={i}
-                      className="w-1 bg-primary rounded-full animate-pulse"
-                      style={{
-                        height: `${height * 5}px`,
-                        animationDelay: `${i * 100}ms`,
-                      }}
+                      className={cn(
+                        "w-[3px] bg-primary rounded-full",
+                        `animate-waveform-${i + 1}`
+                      )}
                     />
                   ))}
                 </div>

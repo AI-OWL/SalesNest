@@ -34,9 +34,14 @@ export default function CourseOverviewPage() {
   useEffect(() => {
     if (!initialized && !loading) {
       fetchCourseWithFallback();
-      fetchAllCourses();
     }
-  }, [initialized, loading, fetchCourseWithFallback, fetchAllCourses]);
+  }, [initialized, loading, fetchCourseWithFallback]);
+
+  // Always fetch course list independently — initialized guard above
+  // only covers the single-course fetch, but we need the full list for the selector
+  useEffect(() => {
+    fetchAllCourses();
+  }, [fetchAllCourses]);
 
   const handleAddModule = async (afterIndex: number) => {
     if (!course) return;

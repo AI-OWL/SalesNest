@@ -145,9 +145,9 @@ export default function TrainingHubPage() {
 
                   <button
                     onClick={() => setSelectedMode('playground')}
-                    className="w-full bg-card rounded-xl py-3.5 text-primary font-bold text-sm flex items-center justify-center gap-2
-                      border-2 border-primary transition-all duration-100 hover:bg-primary/5
-                      active:translate-y-[1px]"
+                    className="w-full bg-primary rounded-xl py-3.5 text-white font-bold text-sm flex items-center justify-center gap-2
+                      shadow-btn-3d transition-all duration-100 hover:brightness-110
+                      active:shadow-btn-3d-active active:translate-y-[3px]"
                   >
                     AI Practice
                     <ChevronRight className="w-4 h-4" />

@@ -129,7 +129,13 @@ const config: Config = {
 			'xp-fill': 'xp-fill 1s ease-out forwards',
 			'level-up': 'level-up 0.6s ease-out',
 			'confetti-fall': 'confetti-fall 3s ease-out forwards',
-			'shimmer': 'shimmer 3s infinite'
+			'shimmer': 'shimmer 3s infinite',
+			'waveform-1': 'waveform-1 1.2s ease-in-out infinite',
+			'waveform-2': 'waveform-2 1.0s ease-in-out infinite',
+			'waveform-3': 'waveform-3 0.8s ease-in-out infinite',
+			'waveform-4': 'waveform-4 1.1s ease-in-out infinite',
+			'waveform-5': 'waveform-5 0.9s ease-in-out infinite',
+			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite'
 		},
 		keyframes: {
 			'pulse-glow': {
@@ -176,6 +182,30 @@ const config: Config = {
 				'10%': { opacity: '0.3' },
 				'90%': { opacity: '0.3' },
 				'100%': { transform: 'translateY(-100vh) translateX(20px)', opacity: '0' }
+			},
+			'waveform-1': {
+				'0%, 100%': { height: '4px' },
+				'50%': { height: '20px' }
+			},
+			'waveform-2': {
+				'0%, 100%': { height: '8px' },
+				'50%': { height: '24px' }
+			},
+			'waveform-3': {
+				'0%, 100%': { height: '12px' },
+				'50%': { height: '20px' }
+			},
+			'waveform-4': {
+				'0%, 100%': { height: '6px' },
+				'50%': { height: '22px' }
+			},
+			'waveform-5': {
+				'0%, 100%': { height: '10px' },
+				'50%': { height: '16px' }
+			},
+			'speaking-ring': {
+				'0%, 100%': { opacity: '0.15', transform: 'scale(1)' },
+				'50%': { opacity: '0.3', transform: 'scale(1.03)' }
 			}
   		}
   	}

@@ -290,7 +290,7 @@ export function EggHatchingAnimation({ isLoading, onComplete, className }: EggHa
                       const angle = (i / 12) * 360;
                       const distance = 80 + Math.random() * 40;
                       const sparkleColors = [
-                        '#22D3EE', '#2563EB', '#84CC16',  // New palette
+                        '#22D3EE', '#06B6D4', '#84CC16',  // New palette
                         'hsl(var(--primary))',
                         'hsl(var(--secondary))',
                       ];

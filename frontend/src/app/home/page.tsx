@@ -383,7 +383,7 @@ export default function Home() {
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                           day.isActive
-                            ? 'bg-mastery text-white shadow-[0_2px_8px_hsl(217_91%_53%/0.3)]'
+                            ? 'bg-mastery text-white shadow-[0_2px_8px_hsl(187_92%_53%/0.3)]'
                             : day.isToday
                               ? 'border-2 border-mastery/40 text-mastery'
                               : 'bg-muted text-muted-foreground'

@@ -72,8 +72,8 @@ export const colors = {
   // Gamification Colors
   gamification: {
     xp: '#22D3EE',             // XP points, progress (teal)
-    streak: '#2563EB',         // Streak, mastery (electric blue)
-    mastery: '#2563EB',        // Mastery/rank (electric blue)
+    streak: '#22D3EE',         // Streak, mastery (teal)
+    mastery: '#22D3EE',        // Mastery/rank (teal)
     positive: '#84CC16',       // Success/positive feedback (lime)
   },
 
@@ -148,8 +148,8 @@ export const shadows = {
   glow: '0 0 20px hsl(160 84% 39% / 0.4)',         // Primary glow
   glowSuccess: '0 0 20px hsl(160 84% 39% / 0.4)', // Success glow
   glowWarning: '0 0 15px hsl(38 92% 44% / 0.5)',  // Warning glow
-  glowStreak: '0 0 20px hsl(217 91% 53% / 0.5)',   // Streak glow (electric blue)
-  glowMastery: '0 0 20px hsl(217 91% 53% / 0.5)', // Mastery glow (electric blue)
+  glowStreak: '0 0 20px hsl(187 92% 53% / 0.5)',   // Streak glow (teal)
+  glowMastery: '0 0 20px hsl(187 92% 53% / 0.5)', // Mastery glow (teal)
   glowPositive: '0 0 15px hsl(82 78% 44% / 0.4)', // Positive glow (lime)
 } as const;
 
@@ -160,7 +160,7 @@ export const shadows = {
 export const gradients = {
   primary: 'linear-gradient(135deg, #10B981 0%, #6EE7B7 100%)',
   success: 'linear-gradient(135deg, #10B981 0%, #34D399 100%)',
-  warm: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+  warm: 'linear-gradient(135deg, #22D3EE 0%, #06B6D4 100%)',
   surface: 'linear-gradient(180deg, #F0FDF9 0%, #FFFFFF 100%)',
   gold: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
   diamond: 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',

@@ -143,7 +143,7 @@ function transformContent(
   content: Record<string, unknown>
 ): Record<string, unknown> {
   // If block was already a new type, pass through
-  if (rawType === blockType && rawType !== 'reading' && rawType !== 'inline_quiz' && rawType !== 'inline_call') {
+  if (rawType === (blockType as string) && rawType !== 'reading' && rawType !== 'inline_quiz' && rawType !== 'inline_call') {
     return content;
   }
   // Legacy transforms

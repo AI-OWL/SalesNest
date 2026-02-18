@@ -116,10 +116,16 @@ async def voice_training_websocket(
                     )
                     await websocket.close(code=1008)
                     return
+            except WebSocketDisconnect:
+                print(f"[WS] Client disconnected before auth")
+                return
             except Exception as e:
                 print(f"[WS] Error receiving auth message: {e}")
-                await websocket.send_json({"type": "error", "message": "Authentication failed"})
-                await websocket.close(code=1008)
+                try:
+                    await websocket.send_json({"type": "error", "message": "Authentication failed"})
+                    await websocket.close(code=1008)
+                except Exception:
+                    pass
                 return
 
         # Validate token

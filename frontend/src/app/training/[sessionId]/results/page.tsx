@@ -5,11 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Eye } from 'lucide-react';
+import { ArrowLeft, Eye, RotateCw } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
-import { ScoreHero } from './ScoreHero';
-import { FeedbackCards } from './FeedbackCards';
+import { ScoreHero, FeedbackCards } from '@/components/scoring';
 
 interface SessionData {
   id: string;
@@ -53,7 +52,37 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
   const [isLoading, setIsLoading] = useState(true);
   const [isGeneratingScores, setIsGeneratingScores] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scoringError, setScoringError] = useState<string | null>(null);
   const scoreTriggeredRef = useRef(false);
+
+  const triggerScoring = async () => {
+    if (!sessionId) return;
+    setIsGeneratingScores(true);
+    setScoringError(null);
+    try {
+      const scoreRes = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
+      if (scoreRes.error) {
+        const msg = typeof scoreRes.error === 'string' && scoreRes.error.toLowerCase().includes('too short')
+          ? 'Your call was too short to grade. Try a longer conversation next time.'
+          : "Scoring couldn't complete — your call may have been too short.";
+        setScoringError(msg);
+      } else if (scoreRes.data) {
+        setScoreData(scoreRes.data);
+      } else {
+        setScoringError("Scoring couldn't complete — your call may have been too short.");
+      }
+    } catch (err) {
+      console.error('Scoring error:', err);
+      setScoringError("Scoring couldn't complete — your call may have been too short.");
+    } finally {
+      setIsGeneratingScores(false);
+    }
+  };
+
+  const handleRetryScoring = () => {
+    scoreTriggeredRef.current = false;
+    triggerScoring();
+  };
 
   useEffect(() => {
     const fetchResultsData = async () => {
@@ -88,15 +117,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
           setScoreData(scoresRes.data.scores);
         } else if (scoresRes.data?.status === 'pending' && !scoreTriggeredRef.current) {
           scoreTriggeredRef.current = true;
-          setIsGeneratingScores(true);
-          try {
-            const scoreRes = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
-            if (scoreRes.data) setScoreData(scoreRes.data);
-          } catch (err) {
-            console.error('Scoring error:', err);
-          } finally {
-            setIsGeneratingScores(false);
-          }
+          await triggerScoring();
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load results');
@@ -190,7 +211,23 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
           {isGeneratingScores && (
             <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="font-medium">Generating your scores…</span>
+              <span className="font-medium">Analyzing your performance…</span>
+            </div>
+          )}
+
+          {/* Scoring error banner */}
+          {scoringError && !isGeneratingScores && (
+            <div className="flex items-center justify-between rounded-xl bg-destructive/10 border border-destructive/30 px-4 py-3">
+              <span className="font-medium text-destructive">{scoringError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRetryScoring}
+                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+              >
+                <RotateCw className="w-4 h-4" />
+                Retry
+              </Button>
             </div>
           )}
 
@@ -200,6 +237,7 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
             xpAwarded={scoreData?.xp_awarded}
             objections={scoreData?.objections}
             isGenerating={isGeneratingScores}
+            error={scoringError}
           />
 
           {/* Feedback cards */}

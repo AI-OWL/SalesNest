@@ -7,8 +7,8 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/authStore'
 import { useLeadsStore } from '@/store/leadsStore'
-import { LeadsTable, ScoutingReportPanel, EditLeadModal, DeleteLeadModal } from '@/features/leads/components'
-import type { Lead } from '@/types'
+import { LeadsTable, ScoutingReportPanel, EditLeadModal, DeleteLeadModal, AddLeadModal } from '@/features/leads/components'
+import type { Lead, LeadCreate } from '@/types'
 import {
   Search,
   Plus,
@@ -49,6 +49,7 @@ export default function LeadsPage() {
   const [researchMode, setResearchMode] = useState<'light' | 'deep'>('light')
 
   // Modal states
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<Lead | null>(null)
   const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -223,6 +224,26 @@ export default function LeadsPage() {
     return Promise.resolve()
   }
 
+  // --- Add Lead ---
+  const handleAddLead = async (leadData: LeadCreate) => {
+    const token = await getToken()
+    if (!token) throw new Error('Not authenticated')
+
+    const response = await fetch(`${apiUrl}/api/intelligence/leads`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(leadData),
+    })
+    if (!response.ok) throw new Error('Failed to create lead')
+
+    const newLead: Lead = await response.json()
+    setLeads(prev => [newLead, ...prev])
+    await storeSelectLead(newLead, token)
+  }
+
   // --- Selection ---
   const toggleLeadSelection = (leadId: string) => {
     setSelectedLeadIds(prev =>
@@ -277,13 +298,21 @@ export default function LeadsPage() {
                   </h1>
                   <p className="text-muted-foreground mt-1">Select a lead to research and practice</p>
                 </div>
-                <button
-                  onClick={() => router.push('/leads/import')}
-                  className="bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-btn-3d"
-                >
-                  <Plus className="w-4 h-4" />
-                  Upload Leads
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => router.push('/leads/import')}
+                    className="border border-border text-muted-foreground hover:text-foreground hover:bg-muted px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
+                  >
+                    Upload Leads
+                  </button>
+                  <button
+                    onClick={() => setIsAddLeadOpen(true)}
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-btn-3d"
+                  >
+                    <Plus className="w-4 h-4" />
+                    New Lead
+                  </button>
+                </div>
               </div>
 
               {/* Search & Filter */}
@@ -408,6 +437,12 @@ export default function LeadsPage() {
           onClose={() => setLeadToDelete(null)}
           onConfirm={executeDeleteLead}
           isDeleting={isDeleting}
+        />
+
+        <AddLeadModal
+          isOpen={isAddLeadOpen}
+          onClose={() => setIsAddLeadOpen(false)}
+          onSuccess={handleAddLead}
         />
       </AppShell>
     </ProtectedRoute>

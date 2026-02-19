@@ -767,14 +767,25 @@ export function ScoutingReportPanel({
       </div>
 
       {/* Footer */}
-  <div className="p-4 border-t border-border">
-    <Button
-    onClick={onStartCall}
-    className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover"
-   >
-    Start Call
-  </Button>
-  </div>
+      <div className="p-4 border-t border-border">
+        {!report && !researchProgress?.isResearching ? (
+          <Button
+            onClick={onStartResearch}
+            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover gap-2"
+          >
+            <Search className="w-5 h-5" />
+            Run Research
+          </Button>
+        ) : (
+          <Button
+            onClick={onStartCall}
+            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover"
+            disabled={researchProgress?.isResearching}
+          >
+            Start Call
+          </Button>
+        )}
+      </div>
 
 
       {/* Practice Detail Modal */}

@@ -22,7 +22,6 @@ export default function IndividualSignupPage() {
     outreachTypes,
     improvementGoals,
     integrations,
-    commitmentAccepted,
   } = useOnboardingStore();
 
   const [fullName, setFullName] = useState('');
@@ -49,7 +48,7 @@ export default function IndividualSignupPage() {
         outreach_types: outreachTypes,
         improvement_goals: improvementGoals,
         integrations,
-        commitment_accepted: commitmentAccepted,
+        commitment_accepted: true,
       });
       router.replace('/home');
     } catch (err: any) {

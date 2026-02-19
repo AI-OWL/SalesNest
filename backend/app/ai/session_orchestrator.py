@@ -105,14 +105,21 @@ class SessionOrchestrator:
         # Emotion triggers for conversational flow (set in start())
         self._base_system_prompt: Optional[str] = None
         self._emotion_controller: Optional[EmotionalVoiceController] = None
+        self._greeting_triggered: bool = False
 
-    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
+    async def start(
+        self,
+        scenario: Optional[str] = None,
+        voice: Optional[str] = None,
+        defer_greeting: bool = False,
+    ) -> None:
         """
         Start the training session and connect to AI.
 
         Args:
             scenario: Optional specific scenario context
             voice: Optional voice override
+            defer_greeting: If True, skip the initial AI greeting (used for ringing flow)
         """
         if self.is_active:
             raise RuntimeError("Session already active")
@@ -148,7 +155,16 @@ class SessionOrchestrator:
         await self._update_session_status("in_progress")
 
         # Proactively start the conversation (bot speaks first) so the user doesn't have to say "hi"
-        # Not all providers support an explicit create_response, so we duck-type.
+        # When defer_greeting is True (playground ringing flow), skip this — it will be
+        # triggered later via trigger_first_response() after the user "picks up".
+        if not defer_greeting:
+            await self._fire_greeting()
+
+    async def _fire_greeting(self) -> None:
+        """Send the initial AI greeting via create_response (if provider supports it)."""
+        if self._greeting_triggered:
+            return
+        self._greeting_triggered = True
         try:
             create_response = getattr(self.ai_provider, "create_response", None)
             if callable(create_response):
@@ -156,6 +172,10 @@ class SessionOrchestrator:
         except Exception:
             # If this fails, the call will still proceed normally after user speaks.
             pass
+
+    async def trigger_first_response(self) -> None:
+        """Trigger the AI's first greeting. Called when user picks up (ringing flow)."""
+        await self._fire_greeting()
 
     async def process_user_audio(self, audio_chunk: bytes) -> None:
         """

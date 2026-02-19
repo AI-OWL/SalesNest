@@ -104,7 +104,9 @@ const config: Config = {
   			'card': 'var(--shadow-card)',
   			'card-hover': 'var(--shadow-card-hover)',
   			'btn-3d': 'var(--shadow-btn-3d)',
-  			'btn-3d-active': 'var(--shadow-btn-3d-active)'
+  			'btn-3d-active': 'var(--shadow-btn-3d-active)',
+  			'card-3d': 'var(--shadow-card-3d)',
+  			'card-3d-active': 'var(--shadow-card-3d-active)'
   		},
   		backgroundImage: {
   			'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)',

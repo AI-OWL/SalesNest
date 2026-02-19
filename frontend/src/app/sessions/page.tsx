@@ -6,7 +6,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { SessionDetailModal } from '@/components/sessiondetail/SessionDetailModal';
 import { Input } from '@/components/ui/input';
 import {
   Search,
@@ -58,7 +57,7 @@ interface Lead {
 }
 
 interface Session {
-  id: number;
+  id: string;
   title: string;
   description: string;
   duration: string;
@@ -67,18 +66,8 @@ interface Session {
   company?: string;
   xp?: number;
   type?: 'AI' | 'Lead' | 'Playground';
-  transcript?: string;
-  feedback?: string;
-  metrics?: {
-    tonality: number;
-    pacing: number;
-    objection: number;
-    listening: number;
-    clarity: number;
-    confidence: number;
-    pace: number;
-    engagement: number;
-  }
+  strengths?: string[];
+  improvements?: string[];
 }
 
 export default function SessionsPage() {
@@ -87,8 +76,6 @@ export default function SessionsPage() {
   const { summary } = useGamificationStore();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +166,7 @@ export default function SessionsPage() {
           }
 
           return {
-            id: Number(session.id) || 0,
+            id: session.id,
             title,
             description: session.feedback || session.description || session.strengths?.[0] || 'Practice session',
             duration: formatDuration(session.duration_seconds || 0),
@@ -188,18 +175,8 @@ export default function SessionsPage() {
             company,
             type: sessionType,
             xp: calculateXP(score),
-            transcript: '',
-            feedback: session.feedback || session.strengths?.join('. ') || '',
-            metrics: {
-              tonality: Math.round(score * 0.2),
-              pacing: Math.round(score * 0.25),
-              objection: Math.round(score * 0.2),
-              listening: Math.round(score * 0.35),
-              clarity: score,
-              confidence: score,
-              pace: score,
-              engagement: score
-            }
+            strengths: session.strengths,
+            improvements: session.improvements,
           };
         });
 
@@ -359,10 +336,7 @@ export default function SessionsPage() {
                 <div
                   key={`session-${session.id}`}
                   className="bg-card rounded-2xl border border-border shadow-card p-4 flex items-center gap-4 hover:shadow-card-hover transition-all cursor-pointer group"
-                  onClick={() => {
-                    setSelectedSession(session);
-                    setIsModalOpen(true);
-                  }}
+                  onClick={() => router.push(`/sessions/${session.id}`)}
                 >
                   {/* Avatar */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
@@ -423,15 +397,6 @@ export default function SessionsPage() {
           </div>
         </div>
 
-        {/* Modal */}
-        {selectedSession && (
-          <SessionDetailModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            session={selectedSession}
-            onPracticeAgain={() => router.push('/training')}
-          />
-        )}
       </AppShell>
     </ProtectedRoute>
   );

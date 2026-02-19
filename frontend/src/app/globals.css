@@ -601,6 +601,8 @@
     --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.1);
     --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 38%);
     --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 38%);
+    --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
+    --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
     /* ===== Radius ===== */
     --radius: 16px;
@@ -681,6 +683,8 @@
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
     --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 36%);
     --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 36%);
+    --shadow-card-3d: 0 4px 0 0 hsl(0 0% 13%);
+    --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 13%);
 
     /* ===== Gamification ===== */
     --xp: 187 92% 59%;

@@ -50,7 +50,8 @@ export default function Home() {
   const router = useRouter();
   const { user } = useAuthStore();
 
-  const { summary, achievements: gamAchievements, loading: gamLoading, initialize: initGamification } = useGamificationStore();
+  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore();
+  const { session, initialized: authInitialized } = useAuthStore();
 
   const [recentSessions, setRecentSessions] = useState<Session[]>([]);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -58,8 +59,10 @@ export default function Home() {
   const [loadingSessions, setLoadingSessions] = useState(true);
 
   useEffect(() => {
-    initGamification();
-  }, [initGamification]);
+    if (authInitialized && user && session && !gamInitialized) {
+      initGamification();
+    }
+  }, [authInitialized, user, session, gamInitialized, initGamification]);
 
   useEffect(() => {
     if (summary) {

@@ -7,6 +7,7 @@ interface ScoreHeroProps {
   xpAwarded?: number;
   objections?: ObjectionAnalysis;
   isGenerating: boolean;
+  error?: string | null;
 }
 
 function getScoreTier(score: number) {
@@ -45,7 +46,7 @@ const tierStyles = {
 
 const CIRCUMFERENCE = 2 * Math.PI * 88;
 
-export function ScoreHero({ scores, xpAwarded, objections, isGenerating }: ScoreHeroProps) {
+export function ScoreHero({ scores, xpAwarded, objections, isGenerating, error }: ScoreHeroProps) {
   const hasScores = scores !== null;
   const overall = scores?.overall ?? 0;
   const tier = getScoreTier(overall);
@@ -91,11 +92,25 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating }: Score
                     Score
                   </span>
                 </>
+              ) : error ? (
+                <>
+                  <span className="text-3xl">⚠️</span>
+                  <span className="text-xs text-muted-foreground text-center mt-1 px-4 leading-tight">
+                    Scoring failed
+                  </span>
+                </>
+              ) : isGenerating ? (
+                <>
+                  <div className="h-8 w-8 animate-spin rounded-full border-3 border-primary border-t-transparent mb-1" />
+                  <span className="text-xs text-primary uppercase tracking-wide font-semibold">
+                    Analyzing…
+                  </span>
+                </>
               ) : (
                 <>
                   <span className="text-4xl font-bold text-muted-foreground">—</span>
                   <span className="text-sm text-muted-foreground uppercase tracking-wide mt-1">
-                    {isGenerating ? 'Generating…' : 'Score'}
+                    Score
                   </span>
                 </>
               )}
@@ -106,9 +121,13 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating }: Score
             <span className={`px-4 py-1.5 rounded-full text-sm font-semibold ${colors.badge}`}>
               {getScoreLabel(overall)}
             </span>
+          ) : error ? (
+            <span className="px-4 py-1.5 bg-destructive/10 rounded-full text-sm font-medium text-destructive max-w-[200px] text-center">
+              {error}
+            </span>
           ) : (
             <span className="px-4 py-1.5 bg-muted rounded-full text-sm font-medium text-muted-foreground">
-              —
+              {isGenerating ? 'Analyzing…' : '—'}
             </span>
           )}
 

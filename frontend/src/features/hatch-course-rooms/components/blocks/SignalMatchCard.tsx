@@ -63,13 +63,20 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
     onMarkComplete();
   };
 
-  const cardStyle = darkMode
-    ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
-    : 'bg-card/80 border-border shadow-lg';
-  const panelStyle = darkMode ? 'bg-[hsl(220_30%_14%_/_0.6)] border-teal-400/20' : 'bg-muted/30 border-border';
+  const panelStyle = darkMode ? 'bg-[hsl(220_30%_14%_/_0.6)] border-white/10' : 'bg-muted/30 border-border';
 
   return (
-    <div className={cn('relative overflow-hidden rounded-2xl border backdrop-blur-xl', cardStyle)}>
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+      )}
+    >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         <div className="flex items-center gap-4 mb-4">
           <div
@@ -89,7 +96,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
         </div>
 
         <p className="text-sm text-muted-foreground mb-6">
-          For each prospect statement, choose the <strong className="text-teal-500">buying signal type</strong> that
+          For each prospect statement, choose the <strong className="text-primary">buying signal type</strong> that
           best matches.
         </p>
 
@@ -105,7 +112,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                 Statement {Math.min(currentStep + 1, pairs.length)} of {pairs.length}
               </span>
               {allAnswered && (
-                <span className="text-sm font-medium text-teal-500">All answered — check below</span>
+                <span className="text-sm font-medium text-primary">All answered — check below</span>
               )}
             </div>
 
@@ -141,9 +148,9 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                               'inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium border-2 transition-all',
                               isUsed
                                 ? 'border-transparent bg-white/5 text-muted-foreground opacity-50 cursor-default'
-                                : darkMode
-                                  ? 'border-teal-400/50 bg-teal-400/10 text-teal-400 hover:bg-teal-400/20 hover:border-teal-400'
-                                  : 'border-teal-500/50 bg-teal-500/10 text-teal-600 hover:bg-teal-500/20 hover:border-teal-500'
+                                :                                 darkMode
+                                  ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
+                                  : 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
                             )}
                           >
                             {meaning}

@@ -36,12 +36,15 @@ export function ReflectionBlockCard({ block, isCompleted, onMarkComplete, darkMo
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border backdrop-blur-xl',
-        darkMode
-          ? 'bg-[hsl(220_30%_10%_/_0.7)] border-primary/30 shadow-[0_0_32px_hsl(var(--primary)/0.15),inset_0_0_0_1px_hsl(var(--primary)/0.08)]'
-          : 'bg-card/90 border-primary/30 shadow-lg'
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
       )}
     >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         {/* Header: icon + title — red */}
         <div className="flex items-center gap-4 mb-6">

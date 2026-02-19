@@ -30,7 +30,18 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
   const handleContinue = () => onMarkComplete();
 
   return (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+      )}
+    >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="relative z-10 space-y-6 py-8 sm:py-10 px-6 sm:px-10">
       <BlockCardHeader
         icon={<Flag className="w-5 h-5 text-primary" />}
         iconBg={darkMode ? 'hsl(var(--primary) / 0.15)' : 'hsl(var(--primary) / 0.08)'}
@@ -42,7 +53,7 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
       />
 
       <div className="overflow-hidden bg-transparent border-0 shadow-none">
-        <div className="px-6 sm:p-8 pt-6 sm:pt-8 pb-5">
+        <div className="px-0 pt-0 pb-5">
           <div className="flex items-start gap-3">
             <div className="shrink-0 w-9 h-9 rounded-lg bg-warning/10 border border-warning/20 flex items-center justify-center">
               <AlertTriangle className="w-4 h-4 text-warning" />
@@ -144,6 +155,7 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
       </div>
     </div>
   );

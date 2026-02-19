@@ -13,38 +13,11 @@ interface RoleplayCardProps {
   darkMode?: boolean;
 }
 
-/** Connection line between You and Prospect: single, muted, professional. */
-function Waveform({ active, darkMode }: { active: boolean; darkMode: boolean }) {
-  const width = 200;
-  const height = 40;
-  const amp = 4;
-  const steps = 60;
-  const points = Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps;
-    const x = t * width;
-    const y = height / 2 + amp * Math.sin(t * Math.PI * 2);
-    return `${x},${y}`;
-  }).join(' ');
-
+/** Straight red line between You and Prospect. */
+function ConnectorLine() {
   return (
-    <div className="flex-1 min-w-0 flex items-center justify-center px-2" style={{ height }}>
-      <svg
-        width="100%"
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="overflow-visible"
-      >
-        <polyline
-          points={points}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={darkMode ? 'text-white/25' : 'text-border'}
-        />
-      </svg>
+    <div className="flex-1 min-w-0 flex items-center px-2 h-px">
+      <div className="w-full h-px bg-primary" />
     </div>
   );
 }
@@ -145,12 +118,15 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border backdrop-blur-xl',
-        darkMode
-          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
-          : 'bg-card/80 border-border shadow-lg'
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
       )}
     >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         {/* Tag */}
         <div
@@ -185,7 +161,7 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
           </div>
 
           <div className="flex-1 min-w-0 flex justify-center">
-            <Waveform active={isRecording} darkMode={darkMode} />
+            <ConnectorLine />
           </div>
 
           <div className="flex flex-col items-center shrink-0">

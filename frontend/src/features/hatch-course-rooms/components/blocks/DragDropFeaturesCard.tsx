@@ -70,7 +70,18 @@ function SortModeCard({
   );
 
   return (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+      )}
+    >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="relative z-10 space-y-6 py-8 sm:py-10 px-6 sm:px-10">
       <div>
         <span className="inline-flex items-center rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary-foreground mb-4 inline-block">
           Drag drop features
@@ -81,7 +92,7 @@ function SortModeCard({
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
+        className="bg-transparent border-0 shadow-none -my-2"
       >
         <p className="text-center text-[15px] text-foreground mb-6">{instruction}</p>
 
@@ -137,6 +148,7 @@ function SortModeCard({
           Continue
         </button>
       )}
+      </div>
     </div>
   );
 }
@@ -234,7 +246,18 @@ function ReorderModeCard({
   const [items, setItems] = useState(() => features.map((label, i) => ({ id: `f-${i}`, label })));
 
   return (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border w-full',
+        'bg-[#0f1322]',
+        'border-[#e8392d]/30',
+        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+      )}
+    >
+      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="relative z-10 space-y-6 py-8 sm:py-10 px-6 sm:px-10">
       <div>
         <span className="inline-flex items-center rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-primary-foreground mb-4 inline-block">
           Drag drop features
@@ -247,7 +270,7 @@ function ReorderModeCard({
         animate={{ opacity: 1, y: 0 }}
         className="overflow-hidden bg-transparent border-0 shadow-none"
       >
-        <div className="p-6">
+        <div className="p-0">
           <p className="text-[15px] leading-[1.7] text-foreground font-medium mb-6">{instruction}</p>
           <Reorder.Group as="ul" axis="y" values={items} onReorder={setItems} className="space-y-2 list-none p-0 m-0">
             {items.map((item, index) => (
@@ -274,6 +297,7 @@ function ReorderModeCard({
           Continue
         </button>
       )}
+      </div>
     </div>
   );
 }

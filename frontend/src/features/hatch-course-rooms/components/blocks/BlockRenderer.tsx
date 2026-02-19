@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ChevronLeft, Target, MoveVertical } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Target } from 'lucide-react';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { cn } from '@/lib/utils';
 import {
@@ -121,8 +121,10 @@ export function BlockRenderer({
 }: BlockRendererProps) {
   const { setHideNav } = useHatchLearnTheme();
   const [viewingIndex, setViewingIndex] = useState(currentBlockIndex);
-  const [pageDirection, setPageDirection] = useState(0);
+  const [railPulse, setRailPulse] = useState(false);
   const blockScrollRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const safeIndex = Math.min(Math.max(0, currentBlockIndex), Math.max(0, blocks.length - 1));
 
   useEffect(() => {
     setHideNav(true);
@@ -130,184 +132,58 @@ export function BlockRenderer({
   }, [setHideNav]);
 
   useEffect(() => {
-    if (currentBlockIndex > viewingIndex) {
-      setPageDirection(1);
-      setViewingIndex(currentBlockIndex);
-    }
+    if (currentBlockIndex > viewingIndex) setViewingIndex(currentBlockIndex);
   }, [currentBlockIndex, viewingIndex]);
 
   useEffect(() => {
-    if (blockScrollRef.current) {
-      blockScrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
-    }
-  }, [viewingIndex]);
+    const el = blockScrollRef.current;
+    if (!el || !darkMode) return;
+    const onScroll = () => {
+      const { scrollTop, clientHeight } = el;
+      const viewCenter = scrollTop + clientHeight / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      sectionRefs.current.forEach((section, i) => {
+        if (!section) return;
+        const sectionCenter = section.offsetTop + section.offsetHeight / 2;
+        const dist = Math.abs(sectionCenter - viewCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
+      });
+      setViewingIndex((prev) => (best <= safeIndex ? best : prev));
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [darkMode, blocks.length, safeIndex]);
 
   const handleMarkComplete = useCallback(
     (blockId: string) => {
-      onBlockComplete(blockId);
       const idx = blocks.findIndex((b) => getBlockId(b) === blockId);
+      onBlockComplete(blockId);
       if (idx >= 0 && idx < blocks.length - 1) {
-        setPageDirection(1);
+        setRailPulse(true);
         setViewingIndex(idx + 1);
+        setTimeout(() => {
+          sectionRefs.current[idx + 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+        setTimeout(() => setRailPulse(false), 800);
       }
     },
     [onBlockComplete, blocks],
   );
 
-  const selectBlock = useCallback((index: number) => {
-    setPageDirection(index >= viewingIndex ? 1 : -1);
-    setViewingIndex(index);
-  }, [viewingIndex]);
-
   if (blocks.length === 0) return null;
-
-  const safeIndex = Math.min(Math.max(0, currentBlockIndex), blocks.length - 1);
-  const block = blocks[viewingIndex];
-  const bid = getBlockId(block);
-  const isDone = completedBlockIds.has(bid);
-  const isLocked = viewingIndex > safeIndex;
-  const immersive = isImmersiveBlock(block);
-  const progressPct = blocks.length > 0 ? Math.round((completedBlockIds.size / blocks.length) * 100) : 0;
 
   return (
     <div className={`w-full min-w-0 ${darkMode ? 'dark' : ''}`}>
       <div className={cn(
-          'min-h-screen w-full flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden',
+          'min-h-screen w-full flex flex-col',
           darkMode ? 'bg-gradient-to-b from-background to-muted/20' : 'bg-white'
         )}>
-        {/* Left sidebar: progress + lesson list */}
-        <aside className={cn(
-          'w-full lg:w-[280px] lg:shrink-0 lg:border-r border-border/60 flex flex-col lg:h-screen lg:min-h-0 lg:overflow-hidden',
-          darkMode ? 'bg-card/50' : 'bg-muted/30'
-        )}>
-          <div className="p-4 border-b border-border/60">
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground mb-6 transition-all hover:bg-muted/50 rounded-xl px-3 py-2 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <ArrowLeft className="h-4 w-4 shrink-0" />
-                Back to Map
-              </button>
-            )}
-            <h2 className="text-lg font-bold text-foreground mb-1">Your Progress</h2>
-            <p className="text-2xl font-black text-primary mb-2">{progressPct}%</p>
-            <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-primary to-primary/80"
-                initial={{ width: 0 }}
-                animate={{ width: `${progressPct}%` }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              {completedBlockIds.size} of {blocks.length} lessons completed
-            </p>
-          </div>
-          <div className="flex-1 min-h-0 flex flex-col">
-            <div className="px-4 pt-3 pb-2 border-b border-primary/20 shrink-0">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                Module rooms
-              </h3>
-            </div>
-            <div className="flex-1 min-h-0 flex">
-              <ul className="flex-1 overflow-y-auto p-3 space-y-2 min-w-0">
-                {blocks.map((b, index) => {
-                  const blockId = getBlockId(b);
-                  const done = completedBlockIds.has(blockId);
-                  const locked = index > safeIndex;
-                  const active = index === viewingIndex;
-                  const meta = STEP_TYPE_META[b.type] ?? { label: b.type, icon: '' };
-                  return (
-                    <li key={blockId}>
-                      <button
-                        type="button"
-                        onClick={() => !locked && selectBlock(index)}
-                        disabled={locked}
-                        className={cn(
-                          'w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all border',
-                          locked && 'opacity-60 cursor-not-allowed lesson-card-upcoming',
-                          !locked && done && !active && 'lesson-card-completed',
-                          !locked && !done && !active && 'lesson-card-upcoming',
-                          active && 'lesson-card-current py-3'
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold',
-                            done && !active && 'lesson-icon-completed',
-                            active && 'lesson-icon-current',
-                            !done && !active && 'lesson-icon-upcoming'
-                          )}
-                        >
-                          {done ? '✓' : index + 1}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className={cn(
-                            'text-[10px] font-bold uppercase tracking-wider',
-                            done && !active && 'lesson-label-completed',
-                            active && 'lesson-label-current',
-                            !done && !active && 'text-muted-foreground'
-                          )}>
-                            {meta.label}
-                          </div>
-                          <p className={cn(
-                            'text-sm font-medium truncate',
-                            active ? 'lesson-title-current' : 'text-foreground'
-                          )}>
-                            {b.title || meta.label}
-                          </p>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            {/* Elevator: gradient track + car for quick jump */}
-            {blocks.length > 0 && (
-              <div
-                className="w-12 shrink-0 flex flex-col py-2 pr-2"
-                role="navigation"
-                aria-label="Jump to lesson"
-              >
-                <div className="relative flex-1 min-h-[120px] rounded-xl elevator-track overflow-hidden shadow-inner">
-                  {blocks.map((_, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      onClick={() => index <= safeIndex && selectBlock(index)}
-                      disabled={index > safeIndex}
-                      className="absolute left-0 right-0 h-full w-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
-                      style={{
-                        top: `${(100 * index) / blocks.length}%`,
-                        height: `${100 / blocks.length}%`,
-                      }}
-                      aria-label={`Lesson ${index + 1}`}
-                    />
-                  ))}
-                  <motion.div
-                    className="absolute left-1 right-1 min-h-9 rounded-lg elevator-car shadow-lg flex flex-col items-center justify-center py-1.5 pointer-events-none"
-                    style={{
-                      height: `${100 / blocks.length}%`,
-                      top: `${(100 * viewingIndex) / blocks.length}%`,
-                    }}
-                    initial={false}
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                  >
-                    <MoveVertical className="w-3.5 h-3.5 opacity-90 shrink-0" />
-                    <span className="text-sm font-bold leading-none mt-0.5">
-                      {viewingIndex + 1}
-                    </span>
-                  </motion.div>
-                </div>
-              </div>
-            )}
-            </div>
-          </div>
-        </aside>
-
-        {/* Right: selected block content — gradient + subtle pattern (sales: focus, growth) */}
+        {/* Continuous vertical scroll: elevator rail + progressive disclosure */}
         <main
           ref={blockScrollRef}
           className={cn(
@@ -315,88 +191,208 @@ export function BlockRenderer({
             darkMode ? 'bg-transparent' : 'bg-white'
           )}
         >
-          {false && !darkMode && (
-            <div className="absolute inset-0 pointer-events-none z-0" aria-hidden>
-              {/* Soft gradient: clarity at top, gentle primary accent (spotlight) */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white via-primary/[0.03] to-primary/[0.06]" />
-              {/* Radial glow — “focus” / spotlight */}
-              <div
-                className="absolute inset-0 opacity-40"
-                style={{
-                  background: 'radial-gradient(ellipse 80% 50% at 50% 20%, hsl(var(--primary) / 0.08) 0%, transparent 60%)',
-                }}
-              />
-              {/* Subtle grid — structure / pipeline */}
-              <svg className="absolute inset-0 h-full w-full text-primary/[0.04]" preserveAspectRatio="xMidYMid slice">
-                <defs>
-                  <pattern id="sales-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-                    <path d="M 32 0 L 0 0 0 32" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#sales-grid)" />
-              </svg>
-            </div>
-          )}
-          <div className="flex items-center justify-end px-4 sm:px-6 pt-4 pb-2">
+          {/* Sticky top bar */}
+          <div className="sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 py-4 pb-2 bg-gradient-to-b from-background/95 to-transparent dark:from-background/90">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-all hover:bg-muted/50 rounded-xl px-3 py-2 -ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                Back to Map
+              </button>
+            ) : (
+              <span />
+            )}
             <span className="inline-flex items-center gap-2 rounded-full bg-muted/50 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
               <Target className="h-3.5 w-3.5 text-primary" />
               Lesson {viewingIndex + 1} of {blocks.length}
             </span>
           </div>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={viewingIndex}
-              className="relative flex-1 flex flex-col min-h-0"
-              initial={false}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.12 }}
-            >
-              {isLocked ? (
-                <div className="flex flex-col items-center justify-center flex-1 min-h-[50vh] px-6 text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-                    <span className="text-3xl">🔒</span>
-                  </div>
-                  <h3 className="text-lg font-bold mb-2">Lesson locked</h3>
-                  <p className="text-muted-foreground text-sm max-w-xs mb-4">
-                    Complete the previous lesson to unlock this one.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => selectBlock(viewingIndex - 1)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous lesson
-                  </button>
-                </div>
-              ) : immersive ? (
-                <div className="pt-2 pb-12 px-4 flex-1 flex flex-col justify-center items-center">
-                  <RenderBlockCard
-                    block={block}
-                    isCompleted={isDone}
-                    onMarkComplete={() => handleMarkComplete(bid)}
-                    darkMode={darkMode}
-                    stepIndex={viewingIndex}
-                    totalSteps={blocks.length}
+
+          {/* Content wrapper: full height for rail; sections for each block */}
+          <div className="relative flex-1 min-h-0">
+            {darkMode && (
+              <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden>
+                {/* Very faint grid for map continuity */}
+                <div
+                  className="absolute inset-0 opacity-[0.04]"
+                  style={{
+                    backgroundImage: 'linear-gradient(hsl(210 40% 60%) 1px, transparent 1px), linear-gradient(90deg, hsl(210 40% 60%) 1px, transparent 1px)',
+                    backgroundSize: '24px 24px',
+                  }}
+                />
+                {/* Elevator rail: track with metallic edges + recessed channel + runner line */}
+                <div
+                  className="absolute top-0 bottom-0 w-8 -translate-x-1/2 flex justify-center"
+                  style={{ left: 'calc(50% - min(32rem, 50vw) - 5rem)' }}
+                  aria-hidden
+                >
+                  {/* Left edge of rail (metallic highlight) */}
+                  <div
+                    className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-full"
+                    style={{
+                      background: 'linear-gradient(180deg, hsl(215 15% 35% / 0.9) 0%, hsl(215 12% 22% / 0.95) 50%, hsl(215 15% 28% / 0.9) 100%)',
+                      boxShadow: '1px 0 0 hsl(215 20% 45% / 0.6)',
+                    }}
                   />
+                  {/* Right edge of rail (metallic highlight) */}
+                  <div
+                    className="absolute right-0 top-0 bottom-0 w-[3px] rounded-r-full"
+                    style={{
+                      background: 'linear-gradient(180deg, hsl(215 12% 22% / 0.95) 0%, hsl(215 15% 28% / 0.9) 50%, hsl(215 15% 35% / 0.9) 100%)',
+                      boxShadow: '-1px 0 0 hsl(215 10% 18% / 0.8)',
+                    }}
+                  />
+                  {/* Recessed channel (groove where runner travels) */}
+                  <div
+                    className="absolute left-[3px] right-[3px] top-0 bottom-0 rounded-none"
+                    style={{
+                      background: 'linear-gradient(90deg, hsl(215 18% 12% / 0.95) 0%, hsl(215 15% 10% / 0.98) 50%, hsl(215 18% 12% / 0.95) 100%)',
+                      boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.4), inset 0 -1px 0 hsl(215 20% 18% / 0.5)',
+                    }}
+                  />
+                  {/* Muted red runner line (bright glow only at active block via per-section overlay) */}
+                  <div className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-primary/50" />
                 </div>
-              ) : (
-                <div className="pt-2 pb-12 px-4 sm:px-6 flex-1">
-                  <div className="max-w-4xl mx-auto">
-                    <RenderBlockCard
-                      block={block}
-                      isCompleted={isDone}
-                      onMarkComplete={() => handleMarkComplete(bid)}
-                      darkMode={darkMode}
-                      stepIndex={viewingIndex}
-                      totalSteps={blocks.length}
+                {/* Teal pulse when advancing to next block */}
+                {railPulse && (
+                  <motion.div
+                    className="absolute top-0 w-2 h-[30vh] rounded-full bg-teal-400/40 -translate-x-1/2"
+                    style={{
+                      left: 'calc(50% - min(32rem, 50vw) - 5rem)',
+                      boxShadow: '0 0 24px 8px hsl(173 80% 40% / 0.35)',
+                    }}
+                    initial={{ top: 0, opacity: 1 }}
+                    animate={{ top: '70vh', opacity: 0 }}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
+                    aria-hidden
+                  />
+                )}
+              </div>
+            )}
+
+            {blocks.map((b, index) => {
+              const blockId = getBlockId(b);
+              const isCompleted = completedBlockIds.has(blockId);
+              const isLocked = index > safeIndex;
+              const isFocus = index === viewingIndex;
+              const isUpcoming = index === viewingIndex + 1;
+              const isImmersive = isImmersiveBlock(b);
+              return (
+                <section
+                  key={blockId}
+                  ref={(el) => { sectionRefs.current[index] = el; }}
+                  className="relative min-h-[85vh] flex flex-col justify-center py-12 px-4 sm:px-6"
+                >
+                  {/* Red glow segment on rail only at this block when focused */}
+                  {darkMode && isFocus && (
+                    <div
+                      className="absolute top-0 bottom-0 w-8 -translate-x-1/2 flex justify-center z-0 pointer-events-none"
+                      style={{ left: 'calc(50% - min(32rem, 50vw) - 5rem)' }}
+                      aria-hidden
+                    >
+                      <div
+                        className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-primary"
+                        style={{
+                          boxShadow: '0 0 10px 1px hsl(var(--primary) / 0.7), 0 0 20px 2px hsl(var(--primary) / 0.4)',
+                        }}
+                      />
+                    </div>
+                  )}
+                  {/* Elevator floor dots: Teal (done) / Red (active) */}
+                  {darkMode && (
+                    <div
+                      className={cn(
+                        'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-0 rounded-full',
+                        isFocus
+                          ? 'w-4 h-4 bg-primary border-2 border-primary shadow-[0_0_12px_3px_hsl(var(--primary)/0.5)] animate-pulse'
+                          : index < viewingIndex
+                            ? 'w-3 h-3 bg-teal-400 border-2 border-teal-400/90'
+                            : 'w-3 h-3 bg-muted border-2 border-muted-foreground/30'
+                      )}
+                      style={{ left: 'calc(50% - min(32rem, 50vw) - 5rem)' }}
+                      aria-hidden
                     />
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                  )}
+                  {/* Horizontal connector: rail right edge to card left edge */}
+                  {darkMode && isFocus && (
+                    <div
+                      className="absolute top-1/2 h-0.5 -translate-y-1/2 z-0 bg-primary"
+                      style={{
+                        left: 'calc(50% - min(32rem, 50vw) - 5rem + 16px)',
+                        width: 'calc(5rem - 16px)',
+                        boxShadow: '0 0 8px 1px hsl(var(--primary) / 0.6)',
+                      }}
+                      aria-hidden
+                    />
+                  )}
+                  {/* Block card: focus = full + glow; upcoming = dimmed + smaller */}
+                  <motion.div
+                    className={cn(
+                      'relative z-10 mx-auto w-full',
+                      isImmersive ? 'flex justify-center' : 'max-w-5xl'
+                    )}
+                    initial={false}
+                    animate={{
+                      opacity: isLocked ? 0.5 : isFocus ? 1 : isUpcoming ? 0.5 : 1,
+                      scale: isFocus ? 1 : isUpcoming ? 0.96 : 1,
+                    }}
+                    transition={{ duration: 0.35, ease: 'easeOut' }}
+                  >
+                    <div
+                      className={cn(
+                        'transition-all duration-300 rounded-2xl py-1',
+                        isFocus && darkMode && 'ring-2 ring-teal-400/70 shadow-[0_0_32px_rgba(255,77,77,0.25),0_0_48px_hsl(173_80%_50%_/_0.2),0_0_0_1px_hsl(173_80%_50%_/_0.3)]',
+                        isFocus && !darkMode && 'ring-2 ring-teal-400/50 shadow-[0_0_32px_rgba(255,77,77,0.2),0_0_24px_hsl(173_80%_40%_/_0.15)]'
+                      )}
+                    >
+                      {isLocked ? (
+                        <div className="flex flex-col items-center justify-center min-h-[40vh] px-6 text-center rounded-2xl border border-border bg-muted/30">
+                          <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                            <span className="text-3xl">🔒</span>
+                          </div>
+                          <h3 className="text-lg font-bold mb-2">Lesson locked</h3>
+                          <p className="text-muted-foreground text-sm max-w-xs mb-4">
+                            Complete the previous lesson to unlock this one.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setViewingIndex(index - 1)}
+                            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous lesson
+                          </button>
+                        </div>
+                      ) : isImmersive ? (
+                        <div className="flex justify-center">
+                          <RenderBlockCard
+                            block={b}
+                            isCompleted={isCompleted}
+                            onMarkComplete={() => handleMarkComplete(blockId)}
+                            darkMode={darkMode}
+                            stepIndex={index}
+                            totalSteps={blocks.length}
+                          />
+                        </div>
+                      ) : (
+                        <RenderBlockCard
+                          block={b}
+                          isCompleted={isCompleted}
+                          onMarkComplete={() => handleMarkComplete(blockId)}
+                          darkMode={darkMode}
+                          stepIndex={index}
+                          totalSteps={blocks.length}
+                        />
+                      )}
+                    </div>
+                  </motion.div>
+                </section>
+              );
+            })}
+          </div>
         </main>
       </div>
     </div>

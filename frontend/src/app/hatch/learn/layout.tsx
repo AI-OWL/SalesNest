@@ -13,7 +13,7 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
   return (
     <div
       className={`relative min-h-screen min-w-0 font-jakarta flex flex-col transition-colors overflow-hidden ${
-        darkMode ? 'bg-background' : 'bg-hatch-learn-light'
+        darkMode ? 'bg-background' : 'hatch-learn-light-mode bg-hatch-learn-light'
       }`}
     >
       {/* Dark mode: floating particles */}

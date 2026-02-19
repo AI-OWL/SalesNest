@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, User, MessageSquare, Play, Pause, RotateCcw } from 'lucide-react';
+import { Mic, User, Play, Pause, RotateCcw, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { RoleplayBlock } from '../../types';
 
@@ -13,22 +13,65 @@ interface RoleplayCardProps {
   darkMode?: boolean;
 }
 
+/** Connection line between You and Prospect: single, muted, professional. */
+function Waveform({ active, darkMode }: { active: boolean; darkMode: boolean }) {
+  const width = 200;
+  const height = 40;
+  const amp = 4;
+  const steps = 60;
+  const points = Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const x = t * width;
+    const y = height / 2 + amp * Math.sin(t * Math.PI * 2);
+    return `${x},${y}`;
+  }).join(' ');
+
+  return (
+    <div className="flex-1 min-w-0 flex items-center justify-center px-2" style={{ height }}>
+      <svg
+        width="100%"
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="overflow-visible"
+      >
+        <polyline
+          points={points}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={darkMode ? 'text-white/25' : 'text-border'}
+        />
+      </svg>
+    </div>
+  );
+}
+
 export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = false }: RoleplayCardProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [hasRecorded, setHasRecorded] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { scenario, persona, prospectRole: contentProspectRole, prospectFirstLine, coachingHints, timeLimit: contentTimeLimit } = block.content;
+  const {
+    scenario,
+    prospectRole: contentProspectRole,
+    prospectFirstLine,
+    coachingHints,
+    timeLimit: contentTimeLimit,
+  } = block.content;
   const yourRole = 'Sales rep';
-  const prospectRole = contentProspectRole ?? persona ?? 'Prospect';
+  const prospectRole = contentProspectRole ?? 'Prospect';
   const prospectPrompt = prospectFirstLine ?? scenario;
   const timeLimit = contentTimeLimit ?? 30;
+  const secondsLeft = Math.max(0, timeLimit - recordingTime);
 
   useEffect(() => {
     return () => {
@@ -41,22 +84,18 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
-
       const chunks: Blob[] = [];
       mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'audio/webm' });
-        setAudioBlob(blob);
+        setAudioBlob(new Blob(chunks, { type: 'audio/webm' }));
         setHasRecorded(true);
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((t) => t.stop());
       };
-
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
-
       timerRef.current = setInterval(() => {
-        setRecordingTime(prev => {
+        setRecordingTime((prev) => {
           if (prev >= timeLimit) {
             stopRecording();
             return prev;
@@ -103,243 +142,200 @@ export function RoleplayCard({ block, isCompleted, onMarkComplete, darkMode = fa
     setIsPlaying(false);
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   return (
-    <div className="p-4 sm:p-6 bg-transparent">
-      <div className="w-full max-w-2xl mx-auto">
-        {/* Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border backdrop-blur-xl',
+        darkMode
+          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
+          : 'bg-card/80 border-border shadow-lg'
+      )}
+    >
+      <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
+        {/* Tag */}
+        <div
           className={cn(
-          'inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-4 text-xs',
-          darkMode ? 'bg-primary/20 border-primary/30 text-primary-foreground' : 'bg-primary/10 border-primary/20'
-        )}
+            'inline-flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold uppercase tracking-wider mb-4',
+            darkMode
+              ? 'border-primary/60 text-primary-foreground shadow-[0_0_10px_hsl(var(--primary)/0.25)]'
+              : 'border-primary/40 text-primary'
+          )}
         >
-          <MessageSquare className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold text-primary uppercase tracking-wide">
-            Roleplay Card
-          </span>
-        </motion.div>
+          Roleplay Card
+        </div>
 
         {/* Title */}
-        <motion.h1
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className={cn('text-2xl sm:text-3xl font-bold mb-5', darkMode ? 'text-foreground' : 'text-gray-900')}
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-6">{block.title}</h1>
+
+        {/* Participants + waveform */}
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col items-center shrink-0">
+            <div
+              className={cn(
+                'w-14 h-14 rounded-full border-2 flex items-center justify-center',
+                darkMode
+                  ? 'bg-primary/20 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.35)]'
+                  : 'bg-primary/10 border-primary text-primary'
+              )}
+            >
+              <Mic className="w-6 h-6" />
+            </div>
+            <p className="font-bold text-foreground mt-2">You</p>
+            <p className="text-sm text-muted-foreground">{yourRole}</p>
+          </div>
+
+          <div className="flex-1 min-w-0 flex justify-center">
+            <Waveform active={isRecording} darkMode={darkMode} />
+          </div>
+
+          <div className="flex flex-col items-center shrink-0">
+            <div
+              className={cn(
+                'w-14 h-14 rounded-full border-2 flex items-center justify-center',
+                darkMode
+                  ? 'bg-primary/20 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.35)]'
+                  : 'bg-primary/10 border-primary text-primary'
+              )}
+            >
+              <User className="w-6 h-6" />
+            </div>
+            <p className="font-bold text-foreground mt-2">Prospect</p>
+            <p className="text-sm text-muted-foreground">{prospectRole}</p>
+          </div>
+        </div>
+
+        {/* Scenario block — nested navy glass */}
+        <div
+          className={cn(
+            'rounded-xl border backdrop-blur-sm p-5 mb-5',
+            darkMode
+              ? 'bg-[hsl(220_30%_12%_/_0.6)] border-white/10'
+              : 'bg-muted/30 border-border'
+          )}
         >
-          {block.title}
-        </motion.h1>
-
-        {/* Participants */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="flex items-center justify-between mb-5"
-        >
-          {/* You */}
-          <div className="flex flex-col items-center">
-            <div className={cn(
-              'w-14 h-14 rounded-full border-2 flex items-center justify-center mb-2',
-              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-primary/10 border-primary/20'
-            )}>
-              <Mic className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-primary')} />
-            </div>
-            <div className="text-center">
-              <div className={cn('font-bold', darkMode ? 'text-foreground' : 'text-gray-900')}>You</div>
-              <div className={cn('text-sm', darkMode ? 'text-muted-foreground' : 'text-gray-500')}>{yourRole}</div>
-            </div>
+          <p className="text-sm font-semibold text-primary mb-2">Scenario:</p>
+          <p className="text-foreground leading-relaxed mb-4">{prospectPrompt}</p>
+          <div
+            className={cn(
+              'flex items-center gap-2 py-3 px-4 rounded-lg border-2',
+              darkMode
+                ? 'border-primary/50 bg-primary/5 shadow-[0_0_8px_hsl(var(--primary)/0.2)]'
+                : 'border-primary/30 bg-muted/20'
+            )}
+          >
+            <Mic className="w-4 h-4 text-primary shrink-0" />
+            <span className="text-sm text-muted-foreground">Your turn — how do you respond?</span>
           </div>
+        </div>
 
-          {/* Divider */}
-          <div className={cn('flex-1 mx-4 sm:mx-6 border-t-2 border-dashed', darkMode ? 'border-primary/30' : 'border-gray-300')} />
-
-          {/* Prospect */}
-          <div className="flex flex-col items-center">
-            <div className={cn(
-              'w-14 h-14 rounded-full border-2 flex items-center justify-center mb-2',
-              darkMode ? 'bg-primary/25 border-primary/40' : 'bg-primary/10 border-primary/20'
-            )}>
-              <User className={cn('w-5 h-5', darkMode ? 'text-primary-foreground' : 'text-primary')} />
-            </div>
-            <div className="text-center">
-              <div className={cn('font-bold', darkMode ? 'text-foreground' : 'text-gray-900')}>Prospect</div>
-              <div className={cn('text-sm', darkMode ? 'text-muted-foreground' : 'text-gray-500')}>{prospectRole}</div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Scenario / Prospect message */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="p-5 mb-4 bg-transparent border-0 shadow-none"
-        >
-          <div className="flex items-start gap-2 mb-2">
-            <span className={cn('text-xs font-semibold', 'text-primary')}>
-              {prospectFirstLine ? 'Prospect:' : 'Scenario:'}
-            </span>
-          </div>
-          <p className={cn('text-base leading-relaxed mb-4', darkMode ? 'text-card-foreground' : 'text-gray-900')}>
-            {prospectFirstLine ? `"${prospectPrompt}"` : prospectPrompt}
-          </p>
-
-          {/* Recording prompt */}
-          <div className={cn('flex items-center gap-2 pt-3 border-t', darkMode ? 'text-muted-foreground border-primary/20' : 'text-gray-600 border-gray-100')}>
-            <Mic className="w-3.5 h-3.5" />
-            <span className="text-xs">Your turn — how do you respond?</span>
-          </div>
-        </motion.div>
-
-        {/* Recording Status */}
         <AnimatePresence>
           {isRecording && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-red-50 border-2 border-red-200 rounded-xl p-4 mb-4"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mb-5 py-3 px-4 rounded-xl bg-destructive/15 border border-destructive/40 text-destructive font-medium text-sm"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    className="w-4 h-4 bg-red-500 rounded-full"
-                  />
-                  <span className="font-semibold text-red-900">Recording...</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-2xl font-bold text-red-900">
-                    {formatTime(recordingTime)} / {formatTime(timeLimit)}
-                  </span>
-                </div>
-              </div>
+              Recording… {recordingTime}s / {timeLimit}s
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Recorded Audio Controls */}
         <AnimatePresence>
           {hasRecorded && !isRecording && (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="bg-green-50 border-2 border-green-200 rounded-xl p-4 mb-4"
+              exit={{ opacity: 0 }}
+              className="mb-5 py-4 px-5 rounded-xl bg-success/15 border border-success/40 flex flex-wrap items-center justify-between gap-3"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                      <path d="M5 13l4 4L19 7"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="font-semibold text-green-900">Recording complete!</div>
-                    <div className="text-sm text-green-700">Duration: {formatTime(recordingTime)}</div>
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-success flex items-center justify-center text-success-foreground">
+                  <Check className="w-5 h-5" />
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={playRecording}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-all flex items-center gap-2"
-                  >
-                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    {isPlaying ? 'Pause' : 'Play'}
-                  </button>
-                  <button
-                    onClick={resetRecording}
-                    className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition-all flex items-center gap-2"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    Retry
-                  </button>
+                <div>
+                  <p className="font-semibold text-success">Recording complete</p>
+                  <p className="text-sm text-muted-foreground">{recordingTime}s recorded</p>
                 </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={playRecording}
+                  className="px-4 py-2 rounded-lg font-semibold bg-success text-success-foreground hover:opacity-90 flex items-center gap-2"
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {isPlaying ? 'Pause' : 'Play'}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetRecording}
+                  className="px-4 py-2 rounded-lg font-semibold bg-muted text-muted-foreground hover:bg-muted/80 flex items-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Retry
+                </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Action Button */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="flex flex-col gap-4"
-        >
+        {/* CTA: Start speaking — solid red, strong red glow */}
+        <div className="mb-6">
           {!hasRecorded ? (
             <button
+              type="button"
               onClick={isRecording ? stopRecording : startRecording}
-              className={`w-full py-4 rounded-xl font-semibold text-base text-white transition-all flex items-center justify-center gap-2 shadow-md ${
+              className={cn(
+                'w-full py-4 rounded-xl font-semibold text-base text-primary-foreground flex items-center justify-center gap-2 transition-all',
                 isRecording
-                  ? 'bg-red-500 hover:bg-red-600'
-                  : 'bg-primary hover:opacity-90 hover:scale-[1.02]'
-              }`}
+                  ? 'bg-destructive hover:opacity-90'
+                  : darkMode
+                    ? 'bg-primary shadow-[0_0_24px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_28px_hsl(var(--primary)/0.55)]'
+                    : 'bg-primary hover:opacity-90'
+              )}
             >
               <Mic className="w-5 h-5" />
               {isRecording ? 'Stop recording' : 'Start speaking'}
             </button>
           ) : (
             <button
+              type="button"
               onClick={onMarkComplete}
-              className="w-full py-4 rounded-xl font-semibold text-base text-white transition-all flex items-center justify-center gap-2 shadow-md bg-gradient-to-r from-green-600 to-green-500 hover:shadow-green-500/50 hover:scale-[1.02]"
+              className="w-full py-4 rounded-xl font-semibold text-base bg-success text-success-foreground hover:opacity-90 flex items-center justify-center gap-2"
             >
               Continue
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
             </button>
           )}
-        </motion.div>
+        </div>
 
-        {/* Tips */}
-        {!isRecording && !hasRecorded && (coachingHints?.length ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="mt-4 p-3 bg-transparent border-0 shadow-none"
-          >
-            <div className={cn('font-semibold mb-1.5 text-sm', 'text-foreground')}>Coaching hints</div>
-            <ul className={cn('text-xs space-y-0.5 list-disc list-inside', 'text-muted-foreground')}>
+        {/* Coaching hints — red checkmarks, white text; dynamic seconds when recording */}
+        {coachingHints?.length ? (
+          <div className={cn('rounded-xl p-4', darkMode ? 'bg-[hsl(220_30%_12%_/_0.4)]' : 'bg-muted/20')}>
+            <p className="font-bold text-foreground mb-3">Coaching hints</p>
+            <ul className="space-y-2 text-foreground text-sm">
               {coachingHints.map((hint, i) => (
-                <li key={i}>{hint}</li>
+                <li key={i} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <span>{hint}</span>
+                </li>
               ))}
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <span>
+                  {isRecording ? `You have ${secondsLeft} seconds.` : `You have ${timeLimit} seconds.`}
+                </span>
+              </li>
             </ul>
-            <p className={cn('text-xs mt-1.5', 'text-muted-foreground')}>You have {timeLimit} seconds.</p>
-          </motion.div>
+          </div>
         ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="mt-4 p-3 bg-transparent border-0 shadow-none"
-          >
-            <div className="flex items-start gap-2">
-              <div className={cn(
-                'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm',
-                'bg-primary/10'
-              )}>
-                <span>💡</span>
-              </div>
-              <div>
-                <div className={cn('font-semibold mb-0.5 text-sm', 'text-foreground')}>Pro tip</div>
-                <div className={cn('text-xs leading-relaxed', 'text-muted-foreground')}>
-                  Speak naturally as if you're on a real call. You have {timeLimit} seconds.
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
+          <p className="text-sm text-muted-foreground">
+            {isRecording ? `You have ${secondsLeft} seconds.` : `You have ${timeLimit} seconds.`}
+          </p>
+        )}
       </div>
     </div>
   );

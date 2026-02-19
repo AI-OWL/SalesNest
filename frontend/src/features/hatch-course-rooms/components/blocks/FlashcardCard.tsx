@@ -15,6 +15,7 @@ interface FlashcardCardProps {
 
 export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = false }: FlashcardCardProps) {
   const cards = block.content.cards ?? [];
+  const tip = block.content.tip;
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -33,93 +34,127 @@ export function FlashcardCard({ block, isCompleted, onMarkComplete, darkMode = f
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <span className={cn(
-          'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
-          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
-        )}>
-          Flashcard card
-        </span>
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{block.title}</h2>
-      </div>
-
-      {block.content.tip && (
-        <p className="text-sm text-muted-foreground max-w-2xl">{block.content.tip}</p>
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border backdrop-blur-xl',
+        darkMode
+          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
+          : 'bg-card/80 border-border shadow-lg'
       )}
-
-      <div style={{ perspective: '1000px' }} className="max-w-2xl mx-auto">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={index}
-            initial={{ opacity: 0, y: 12 }}
+    >
+      <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
+        <motion.h2
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-2xl sm:text-3xl font-bold text-foreground mb-2 leading-[1.35]"
+        >
+          {block.title}
+        </motion.h2>
+        {tip && (
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.25 }}
+            transition={{ delay: 0.05 }}
+            className="text-sm text-foreground/80 leading-loose mb-6"
           >
+            {tip}
+          </motion.p>
+        )}
+
+        <div style={{ perspective: '1000px' }} className="max-w-2xl mx-auto">
+          <AnimatePresence mode="wait">
             <motion.div
-              onClick={() => setFlipped(!flipped)}
-              animate={{ rotateY: flipped ? 180 : 0 }}
-              transition={{ duration: 0.5, type: 'spring', stiffness: 120 }}
-              style={{ transformStyle: 'preserve-3d', cursor: 'pointer' }}
-              className="relative w-full min-h-[280px] sm:min-h-[320px]"
+              key={index}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
             >
-              <div
-                style={{ backfaceVisibility: 'hidden' }}
-                className="absolute inset-0 rounded-3xl border-2 border-primary/30 bg-gradient-to-br from-primary/25 to-primary/20 training-block-shadow-primary flex flex-col justify-center text-center p-8 premium-card-hover"
+              <motion.div
+                onClick={() => setFlipped(!flipped)}
+                animate={{ rotateY: flipped ? 180 : 0 }}
+                transition={{ duration: 0.5, type: 'spring', stiffness: 120 }}
+                style={{ transformStyle: 'preserve-3d', cursor: 'pointer' }}
+                className="relative w-full min-h-[300px] sm:min-h-[340px]"
               >
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary/90 mb-4">
-                  Question • Tap to flip
-                </p>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground leading-relaxed">
-                  {current.front}
-                </h3>
-              </div>
-
-              {/* Back: answer */}
-              <div
-                style={{
-                  backfaceVisibility: 'hidden',
-                  transform: 'rotateY(180deg)',
-                }}
-                className="absolute inset-0 rounded-3xl border-2 border-primary/20 bg-gradient-to-br from-primary/15 to-primary/15 flex flex-col justify-center text-center p-8"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary/90 mb-4">
-                  Answer
-                </p>
-                <div className="text-[15px] sm:text-base leading-relaxed text-foreground whitespace-pre-line">
-                  {current.back}
+                {/* Front: question — red glassmorphism */}
+                <div
+                  style={{ backfaceVisibility: 'hidden' }}
+                  className={cn(
+                    'absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl',
+                    darkMode
+                      ? 'bg-primary/20 border-primary/50 shadow-[0_0_24px_hsl(var(--primary)/0.25)]'
+                      : 'bg-primary/10 border-primary/40'
+                  )}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-4">
+                    Question • Tap to flip
+                  </p>
+                  <h3 className="text-lg sm:text-xl font-bold text-foreground leading-relaxed">
+                    {current.front}
+                  </h3>
                 </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
 
-      <div className="flex items-center justify-between max-w-2xl mx-auto gap-4">
-        <button
-          type="button"
-          onClick={() => {
-            setIndex((i) => Math.max(0, i - 1));
-            setFlipped(false);
-          }}
-          disabled={index === 0}
-          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-transparent border-0 text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 disabled:pointer-events-none"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Previous
-        </button>
-        <span className="text-sm font-medium text-muted-foreground tabular-nums">
-          {index + 1} / {cards.length}
-        </span>
-        <button
-          type="button"
-          onClick={handleNext}
-          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary-hover transition-colors"
-        >
-          {isLast ? 'Complete' : 'Next'}
-          <ChevronRight className="w-4 h-4" />
-        </button>
+                {/* Back: answer — red glassmorphism */}
+                <div
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    transform: 'rotateY(180deg)',
+                  }}
+                  className={cn(
+                    'absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl',
+                    darkMode
+                      ? 'bg-primary/25 border-primary/60 shadow-[0_0_28px_hsl(var(--primary)/0.35),inset_0_0_0_1px_hsl(var(--primary)/0.2)]'
+                      : 'bg-primary/15 border-primary/50 shadow-[0_0_20px_hsl(var(--primary)/0.2)]'
+                  )}
+                >
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/95 mb-4">
+                    Answer
+                  </p>
+                  <div className="text-[15px] sm:text-base leading-loose text-white whitespace-pre-line">
+                    {current.back}
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="flex items-center justify-between max-w-2xl mx-auto gap-4 mt-8">
+          <button
+            type="button"
+            onClick={() => {
+              setIndex((i) => Math.max(0, i - 1));
+              setFlipped(false);
+            }}
+            disabled={index === 0}
+            className={cn(
+              'flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white transition-all disabled:opacity-40 disabled:pointer-events-none',
+              darkMode
+                ? 'bg-teal-500/90 border-2 border-teal-400 shadow-[0_0_16px_hsl(173_80%_40%_/_0.35)] hover:bg-teal-500'
+                : 'bg-teal-500 border-2 border-teal-400 text-white hover:bg-teal-600'
+            )}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </button>
+          <span className="text-sm font-medium text-foreground tabular-nums">
+            {index + 1} / {cards.length}
+          </span>
+          <button
+            type="button"
+            onClick={handleNext}
+            className={cn(
+              'flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white transition-all',
+              darkMode
+                ? 'bg-primary border-2 border-primary shadow-[0_0_16px_hsl(var(--primary)/0.4)] hover:opacity-90'
+                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+            )}
+          >
+            {isLast ? 'Complete' : 'Next'}
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

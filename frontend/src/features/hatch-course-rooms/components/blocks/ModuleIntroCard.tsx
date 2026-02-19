@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, Headphones, PenLine, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ModuleIntroBlock } from '../../types';
 
@@ -22,76 +22,113 @@ export function ModuleIntroCard({
   stepIndex,
   totalSteps,
 }: ModuleIntroCardProps) {
-  const { body, whatYoullDo } = block.content;
+  const { body } = block.content;
   const showPill = stepIndex != null && totalSteps != null && totalSteps > 0;
-  const items = whatYoullDo ?? [];
 
   return (
-    <div className="premium-gradient-hero min-h-full overflow-hidden relative">
-      <div className="absolute inset-0 training-block-glow-soft-center pointer-events-none" />
+    <div
+      className={cn(
+        'relative min-h-full overflow-hidden rounded-2xl border backdrop-blur-xl',
+        darkMode
+          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-white/10 shadow-xl'
+          : 'bg-card/80 border-border shadow-lg'
+      )}
+    >
+      {/* Subtle scanning animation (hero HUD feel) */}
+      {darkMode && (
+        <div className="absolute inset-0 z-0 opacity-30 pointer-events-none hatch-hero-scan" />
+      )}
+
       <div className="relative z-10 py-12 sm:py-16 px-6 sm:px-10 text-center flex flex-col items-center">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className={cn(
-          'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] mb-6',
-          darkMode ? 'border border-primary/40 bg-primary/15 text-foreground' : 'border border-border bg-muted/60 text-foreground'
+        {showPill && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] mb-6',
+              darkMode ? 'border border-teal-400/50 bg-teal-400/10 text-foreground' : 'border border-border bg-muted/60 text-foreground'
+            )}
+          >
+            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Lesson {stepIndex! + 1} of {totalSteps}
+          </motion.div>
         )}
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          {showPill ? `Lesson ${stepIndex! + 1} of ${totalSteps}` : 'Module intro'}
-        </motion.div>
 
         <motion.h2
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-          className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-[1.15] mb-5 premium-gradient-text"
+          transition={{ duration: 0.4, delay: 0.06 }}
+          className="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-2 text-foreground leading-[1.35]"
+        >
+          Welcome to
+        </motion.h2>
+        <motion.h2
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className={cn(
+            'text-3xl sm:text-4xl md:text-5xl font-extrabold mb-6 text-foreground leading-[1.35]',
+            darkMode && 'module-intro-title-glow'
+          )}
         >
           {block.title}
         </motion.h2>
-        <motion.p
+        {body && (
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.14 }}
+            className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-loose"
+          >
+            {body}
+          </motion.p>
+        )}
+
+        {/* Feature tiles: horizontal glass cards, thin-line icons, teal accent */}
+        <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-12 leading-relaxed"
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-10"
         >
-          {body}
-        </motion.p>
-
-        {items.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 max-w-4xl mx-auto mb-12 w-full">
-            {items.slice(0, 3).map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.18 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                className="p-6 sm:p-7 text-left min-h-[140px] sm:min-h-[160px] flex flex-col bg-transparent border-0 shadow-none"
-              >
-                <div className="text-2xl sm:text-3xl font-black premium-gradient-text mb-3">
-                  {String(i + 1).padStart(2, '0')}
-                </div>
-                <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed flex-1">
-                  {item}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        )}
+          {[
+            { icon: BookOpen, label: 'Read' },
+            { icon: Headphones, label: 'Listen' },
+            { icon: PenLine, label: 'Practice' },
+          ].map(({ icon: Icon, label }, i) => (
+            <button
+              key={label}
+              type="button"
+              className={cn(
+                'inline-flex items-center gap-2.5 rounded-xl px-5 sm:px-6 py-3.5 font-semibold text-sm transition-all border',
+                darkMode
+                  ? 'bg-white/5 border-teal-400/30 text-foreground hover:bg-teal-400/10 hover:border-teal-400/50'
+                  : 'bg-muted/80 border-border text-foreground hover:bg-muted hover:border-teal-400/40'
+              )}
+            >
+              <Icon className="w-4 h-4 text-teal-400" strokeWidth={1.5} />
+              {label}
+            </button>
+          ))}
+        </motion.div>
 
         {!isCompleted && (
           <motion.button
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.4, delay: 0.3 }}
             type="button"
             onClick={onMarkComplete}
-            className="premium-gradient-cta text-primary-foreground font-bold text-base sm:text-lg px-8 sm:px-10 py-3.5 sm:py-4 rounded-full shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 flex items-center justify-center gap-2 mx-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className={cn(
+              'font-bold text-base sm:text-lg px-8 sm:px-10 py-3.5 sm:py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2 mx-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+              darkMode
+                ? 'bg-transparent border-2 border-primary/60 text-primary hover:border-primary hover:shadow-[0_0_20px_rgba(255,77,77,0.35)]'
+                : 'bg-transparent border-2 border-primary text-primary hover:shadow-[0_0_20px_rgba(255,77,77,0.2)]'
+            )}
           >
             Begin learning
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5" strokeWidth={2} />
           </motion.button>
         )}
       </div>

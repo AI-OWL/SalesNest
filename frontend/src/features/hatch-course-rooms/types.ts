@@ -96,6 +96,8 @@ export interface ConceptBlock {
 export interface KeyTakeawayBlockContent {
   headline: string;
   body: string;
+  /** Optional list of key points; when present, first is shown with icon, rest as bullets */
+  points?: string[];
 }
 
 export interface KeyTakeawayBlock {
@@ -155,6 +157,8 @@ export interface QuickAnswerBlock {
 }
 
 export interface GoodBadItem {
+  /** Optional shared setup line (e.g. "Your price is too high.") shown in both columns */
+  prospectLine?: string;
   weakReply: string;
   consequence?: string;
   strongReply: string;

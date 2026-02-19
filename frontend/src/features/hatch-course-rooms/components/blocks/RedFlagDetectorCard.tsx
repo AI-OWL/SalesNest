@@ -44,11 +44,11 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
       <div className="overflow-hidden bg-transparent border-0 shadow-none">
         <div className="px-6 sm:p-8 pt-6 sm:pt-8 pb-5">
           <div className="flex items-start gap-3">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <div className="shrink-0 w-9 h-9 rounded-lg bg-warning/10 border border-warning/20 flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4 text-warning" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-warning mb-1">
                 Red flag detector
               </p>
               <p className="text-[15px] leading-relaxed text-foreground font-medium">
@@ -77,7 +77,7 @@ export function RedFlagDetectorCard({ block, isCompleted, onMarkComplete, darkMo
                   disabled={showFeedback}
                   className={cn(
                     'w-full text-left rounded-xl px-4 py-3.5 flex items-center gap-3 border transition-all',
-                    !showFeedback && 'border-border bg-background hover:border-amber-500/30 hover:bg-amber-500/5',
+                    !showFeedback && 'border-border bg-background hover:border-warning/30 hover:bg-warning/5',
                     showFeedback && isCorr && 'border-destructive/40 bg-destructive/10',
                     showFeedback && isWrong && 'border-destructive/40 bg-destructive/10',
                     showFeedback && !isSel && !isCorr && 'border-border bg-muted/20 opacity-60'

@@ -96,20 +96,16 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
       </div>
 
       {/* Bonus XP */}
-      <div className={`mt-3 sm:mt-4 rounded-lg sm:rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 border flex items-center justify-between ${
-        darkMode
-          ? 'bg-amber-500/[0.08] border-amber-500/20'
-          : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200/50'
-      }`}>
+      <div className="mt-3 sm:mt-4 rounded-lg sm:rounded-xl px-3 sm:px-4 py-3 sm:py-3.5 border border-accent/20 bg-accent/10 flex items-center justify-between">
         <div>
-          <p className={`text-sm font-bold ${darkMode ? 'text-amber-300' : 'text-amber-700'}`}>
+          <p className="text-sm font-bold text-accent-foreground">
             Bonus: {bonusXP} XP
           </p>
-          <p className={`text-[11px] ${darkMode ? 'text-amber-400/60' : 'text-amber-600/70'}`}>
+          <p className="text-[11px] text-muted-foreground">
             Complete all missions
           </p>
         </div>
-        <Award className={`w-6 h-6 ${darkMode ? 'text-amber-400' : 'text-amber-500'} flex-shrink-0`} />
+        <Award className="w-6 h-6 text-accent flex-shrink-0" />
       </div>
     </div>
   );

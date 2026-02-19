@@ -104,9 +104,9 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
   const nodeWidth   = isMobile ? 200 : 240;
 
   const roadVar = (status: 'completed' | 'active' | 'locked') => `hsl(var(--pipeline-road-${status}))`;
-  const textPrimary = darkMode ? 'text-white'       : 'text-slate-800';
-  const textLocked  = darkMode ? 'text-slate-600'   : 'text-slate-400';
-  const textMuted   = darkMode ? 'text-slate-500'   : 'text-slate-400';
+  const textPrimary = 'text-foreground';
+  const textLocked  = 'text-muted-foreground';
+  const textMuted   = 'text-muted-foreground';
 
   return (
     <div className={cn(darkMode && 'dark')}>

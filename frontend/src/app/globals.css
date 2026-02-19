@@ -23,6 +23,7 @@
   :root {
     /* ===== Core Canvas ===== */
     --background: 210 20% 98%;              /* #F9FAFB */
+    --background-light: 210 20% 98%;        /* same, never overridden by .dark (hatch learn light mode) */
     --foreground: 224 71% 4%;               /* #111827 near-black */
 
     /* Surface layers */
@@ -199,8 +200,43 @@
 
   /* Hatch Learn utility classes (theme-backed) */
   .bg-hatch-learn-light {
-    background-color: hsl(var(--background));
+    background-color: hsl(var(--background-light));
   }
+
+  /* Force light theme inside hatch learn when user selects light mode (overrides .dark from document) */
+  .hatch-learn-light-mode {
+    --background: var(--background-light);
+    --foreground: 224 71% 4%;
+    --surface: 0 0% 100%;
+    --surface-alt: 220 14% 96%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 71% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 71% 4%;
+    --primary: 0 84% 50%;
+    --primary-hover: 0 84% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 224 71% 4%;
+    --secondary-hover: 220 40% 13%;
+    --secondary-foreground: 0 0% 100%;
+    --accent: 43 96% 50%;
+    --accent-foreground: 224 71% 4%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+    --border: 220 13% 91%;
+    --border-strong: 220 13% 82%;
+    --input: 220 13% 91%;
+    --ring: 0 84% 50%;
+    --success: 152 60% 40%;
+    --success-foreground: 0 0% 100%;
+    --warning: 43 96% 50%;
+    --warning-foreground: 224 71% 4%;
+    --destructive: 0 84% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --xp: 0 84% 50%;
+    --streak: 43 96% 50%;
+  }
+
   .dark .bg-hatch-card-dark,
   .bg-hatch-card-dark {
     background-color: hsl(var(--card));
@@ -210,6 +246,31 @@
   }
   .bg-hatch-step-capsule-locked {
     background-color: hsl(var(--muted));
+  }
+
+  /* Module intro: red glow on title (dark mode) */
+  .module-intro-title-glow {
+    text-shadow: 0 0 20px hsl(var(--primary) / 0.8), 0 0 40px hsl(var(--primary) / 0.5);
+  }
+
+  /* Hero card: subtle scanning animation (HUD) */
+  @keyframes hatch-scan {
+    0%, 100% { background-position: 0 0; }
+    50% { background-position: 0 100%; }
+  }
+  .hatch-hero-scan {
+    background: linear-gradient(180deg, transparent 0%, hsl(173 80% 50% / 0.03) 50%, transparent 100%);
+    background-size: 100% 200%;
+    animation: hatch-scan 8s ease-in-out infinite;
+  }
+
+  /* Reflection submit: pulsating red glow */
+  @keyframes reflection-btn-pulse {
+    0%, 100% { box-shadow: 0 0 20px hsl(var(--primary) / 0.5), 0 0 40px hsl(var(--primary) / 0.25); }
+    50% { box-shadow: 0 0 28px hsl(var(--primary) / 0.65), 0 0 56px hsl(var(--primary) / 0.35); }
+  }
+  .hatch-reflection-btn-glow {
+    animation: reflection-btn-pulse 2s ease-in-out infinite;
   }
 
   /* ===== DARK MODE ===== */

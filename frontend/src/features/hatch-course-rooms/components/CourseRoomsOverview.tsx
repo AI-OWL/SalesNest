@@ -79,14 +79,16 @@ export function CourseRoomsOverview({
   const textMuted = 'text-muted-foreground';
   const accentText = 'text-primary';
 
-  const statBg = (color: string) =>
-    darkMode ? `bg-${color}-500/10` : `bg-${color}-50`;
-  const statIconColor = (color: string) =>
-    darkMode ? `text-${color}-400` : `text-${color}-600`;
+  const statTheme = (color: string) => {
+    if (color === 'success') return { bg: 'bg-success/10', text: 'text-success' };
+    if (color === 'streak') return { bg: 'bg-streak/10', text: 'text-streak' };
+    if (color === 'accent') return { bg: 'bg-accent/10', text: 'text-accent' };
+    return { bg: 'bg-muted', text: 'text-muted-foreground' };
+  };
 
   return (
-    <div id={skillTreeRefId} className={cn(darkMode && 'dark')}>
-      <div className="relative min-h-screen bg-background overflow-hidden">
+    <div id={skillTreeRefId} className={cn(darkMode && 'dark', !darkMode && 'hatch-learn-light-mode')}>
+      <div className={cn('relative min-h-screen overflow-hidden', darkMode ? 'bg-background' : 'bg-hatch-learn-light')}>
       {/* Gradient mesh (globals: --mesh-blob-*) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
         <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
@@ -131,7 +133,7 @@ export function CourseRoomsOverview({
                 <span className={`text-xs sm:text-sm font-semibold ${textPrimary}`}>
                   {courseProgressPercent}%
                 </span>
-                <div className={`w-20 sm:w-28 h-1.5 sm:h-2 rounded-full overflow-hidden ${darkMode ? 'bg-white/10' : 'bg-slate-200'}`}>
+                <div className="w-20 sm:w-28 h-1.5 sm:h-2 rounded-full overflow-hidden bg-muted">
                   <motion.div
                     className="h-full rounded-full"
                     style={{
@@ -157,15 +159,11 @@ export function CourseRoomsOverview({
               initial={{ opacity: 0, y: -8, height: 0 }}
               animate={{ opacity: 1, y: 0, height: 'auto' }}
               exit={{ opacity: 0, y: -4, height: 0 }}
-              className={`rounded-xl border px-5 py-3.5 flex items-center justify-between gap-3 ${
-                darkMode
-                  ? 'border-teal-500/40 bg-teal-900/30'
-                  : 'border-teal-300/60 bg-teal-50'
-              }`}
+              className="rounded-xl border border-success/40 bg-success/10 px-5 py-3.5 flex items-center justify-between gap-3"
             >
-              <div className={`flex items-center gap-2.5 ${darkMode ? 'text-teal-200' : 'text-teal-800'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${darkMode ? 'bg-teal-500/20' : 'bg-teal-100'}`}>
-                  <ChevronRight className={`h-5 w-5 ${darkMode ? 'text-teal-400' : 'text-teal-600'}`} />
+              <div className="flex items-center gap-2.5 text-success">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-success/20">
+                  <ChevronRight className="h-5 w-5 text-success" />
                 </div>
                 <span className="text-sm font-semibold">Moving to next module</span>
               </div>
@@ -173,9 +171,7 @@ export function CourseRoomsOverview({
                 <button
                   type="button"
                   onClick={onClearJustCompleted}
-                  className={`rounded-full p-1.5 transition-colors ${
-                    darkMode ? 'text-teal-300 hover:bg-teal-500/20' : 'text-teal-600 hover:bg-teal-100'
-                  }`}
+                  className="rounded-full p-1.5 text-success hover:bg-success/20 transition-colors"
                   aria-label="Dismiss"
                 >
                   <X className="h-4 w-4" />
@@ -190,7 +186,7 @@ export function CourseRoomsOverview({
           {[
             {
               icon: CheckCircle2,
-              color: 'emerald',
+              color: 'success',
               label: 'Completed',
               value: completedModuleCount,
               sub: `of ${course.modules.length} modules`,
@@ -198,14 +194,14 @@ export function CourseRoomsOverview({
             },
             {
               icon: Flame,
-              color: 'orange',
+              color: 'streak',
               label: 'Day Streak',
               value: Math.max(1, completedModuleCount),
               sub: 'Keep going!',
             },
             {
               icon: Trophy,
-              color: 'amber',
+              color: 'accent',
               label: 'XP Earned',
               value: completedModuleCount * 100,
               sub:
@@ -225,15 +221,9 @@ export function CourseRoomsOverview({
               >
                 <div className="flex items-center gap-2 sm:gap-3">
                   <div
-                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0 ${
-                      darkMode ? `bg-${stat.color}-500/15` : `bg-${stat.color}-50`
-                    }`}
+                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0 ${statTheme(stat.color).bg}`}
                   >
-                    <Icon
-                      className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                        darkMode ? `text-${stat.color}-400` : `text-${stat.color}-600`
-                      }`}
-                    />
+                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${statTheme(stat.color).text}`} />
                   </div>
                   <div className="min-w-0">
                     <p className={`text-xl sm:text-2xl font-bold leading-none truncate ${textPrimary}`}>{stat.value}</p>
@@ -241,16 +231,16 @@ export function CourseRoomsOverview({
                   </div>
                 </div>
                 {stat.progress !== undefined ? (
-                  <div className={`mt-3 w-full h-1.5 rounded-full overflow-hidden ${darkMode ? 'bg-white/10' : 'bg-emerald-100'}`}>
+                  <div className="mt-3 w-full h-1.5 rounded-full overflow-hidden bg-muted">
                     <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                      className="h-full bg-success rounded-full transition-all duration-500"
                       style={{ width: `${stat.progress}%` }}
                     />
                   </div>
                 ) : (
                   <p className={`text-[11px] mt-2 ${
-                    stat.color === 'amber' && completedModuleCount < course.modules.length
-                      ? darkMode ? 'text-amber-400' : 'text-amber-600'
+                    stat.color === 'accent' && completedModuleCount < course.modules.length
+                      ? statTheme(stat.color).text
                       : textMuted
                   }`}>
                     {stat.sub}
@@ -298,38 +288,40 @@ export function CourseRoomsOverview({
             </div>
           </motion.div>
 
-          {/* Sidebar: Skill Radar + Missions — STICKY on desktop */}
-          <div className="w-full lg:w-[360px] flex-shrink-0 lg:sticky lg:top-6 flex flex-col gap-4 sm:gap-5 self-start">
-            {/* Skill Progress */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.3 }}
-              className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}
-            >
-              <div className="flex items-center gap-2.5 sm:gap-3 mb-2">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-primary rounded-lg flex items-center justify-center shrink-0">
-                  <Target className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
+          {/* Sidebar: in dark mode hidden so only buildings + path (journey) show like reference */}
+          {!darkMode && (
+            <div className="w-full lg:w-[360px] flex-shrink-0 lg:sticky lg:top-6 flex flex-col gap-4 sm:gap-5 self-start">
+              {/* Skill Progress */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, delay: 0.3 }}
+                className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}
+              >
+                <div className="flex items-center gap-2.5 sm:gap-3 mb-2">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-primary rounded-lg flex items-center justify-center shrink-0">
+                    <Target className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Skill Progress</h2>
+                    <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Progress across the web</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Skill Progress</h2>
-                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Progress across the web</p>
+                <div className="min-h-[180px] sm:min-h-[240px] flex items-center justify-center py-1">
+                  <SkillWeb skills={skillProgress} useRelativeLayout darkMode={darkMode} />
                 </div>
-              </div>
-              <div className="min-h-[180px] sm:min-h-[240px] flex items-center justify-center py-1">
-                <SkillWeb skills={skillProgress} useRelativeLayout darkMode={darkMode} />
-              </div>
-            </motion.div>
+              </motion.div>
 
-            {/* Daily Missions */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.4 }}
-            >
-              <DailyMissionsCard course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
-            </motion.div>
-          </div>
+              {/* Daily Missions */}
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, delay: 0.4 }}
+              >
+                <DailyMissionsCard course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
+              </motion.div>
+            </div>
+          )}
         </div>
       </div>
       </div>

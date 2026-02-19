@@ -2,7 +2,20 @@
 
 import { motion } from 'framer-motion';
 import { Lightbulb } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { KeyTakeawayBlock } from '../../types';
+
+/** Renders text with optional **bold** segments */
+function withBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((p, i) =>
+    p.startsWith('**') && p.endsWith('**') ? (
+      <strong key={i}>{p.slice(2, -2)}</strong>
+    ) : (
+      <span key={i}>{p}</span>
+    )
+  );
+}
 
 interface KeyTakeawayCardProps {
   block: KeyTakeawayBlock;
@@ -12,53 +25,76 @@ interface KeyTakeawayCardProps {
 }
 
 export function KeyTakeawayCard({ block, isCompleted, onMarkComplete, darkMode = false }: KeyTakeawayCardProps) {
-  const { headline, body } = block.content;
+  const { headline, body, points } = block.content;
+  const hasPoints = points && points.length > 0;
+  const firstPoint = hasPoints ? points[0] : body;
+  const restPoints = hasPoints && points.length > 1 ? points.slice(1) : [];
 
   return (
-    <div className="premium-immersive-bg rounded-3xl overflow-hidden relative max-w-3xl mx-auto">
-      <div className="absolute top-0 right-0 text-[20rem] opacity-[0.06] pointer-events-none select-none animate-premium-float">
-        💡
-      </div>
-      <div className="absolute bottom-0 left-0 text-[16rem] opacity-[0.05] pointer-events-none select-none animate-premium-float" style={{ animationDelay: '1.5s' }}>
-        💡
-      </div>
-      <div className="relative z-10 py-10 sm:py-14 px-6 sm:px-10 text-center">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-6 rounded-full bg-primary/20 backdrop-blur-xl flex items-center justify-center shadow-xl animate-premium-float"
-        >
-          <Lightbulb className="w-10 h-10 sm:w-12 sm:h-12 text-primary" />
-        </motion.div>
-
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border backdrop-blur-xl w-full max-w-2xl',
+        darkMode
+          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/30 shadow-xl'
+          : 'bg-card/80 border-border shadow-lg'
+      )}
+    >
+      <div className="relative z-10 py-10 sm:py-12 px-7 sm:px-10">
         <motion.h2
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-xl sm:text-2xl md:text-3xl font-extrabold text-foreground mb-3 leading-snug"
+          transition={{ duration: 0.35 }}
+          className="text-2xl sm:text-3xl font-bold text-foreground mb-7 leading-[1.3] tracking-tight"
         >
           {headline}
         </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
+
+        {/* First point with teal lightbulb — icon aligned to first line */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed"
+          transition={{ duration: 0.35, delay: 0.05 }}
+          className="flex items-start gap-4 mb-6"
         >
-          {body}
-        </motion.p>
+          <span className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center bg-teal-400/15 border border-teal-400/40 text-teal-400 mt-0.5">
+            <Lightbulb className="w-5 h-5" strokeWidth={1.5} />
+          </span>
+          <p className="text-base sm:text-lg text-foreground leading-relaxed pt-0.5">{withBold(firstPoint)}</p>
+        </motion.div>
+
+        {/* Bulleted list with teal bullets */}
+        {restPoints.length > 0 && (
+          <ul className="space-y-3.5 list-none pl-0">
+            {restPoints.map((point, i) => (
+              <motion.li
+                key={i}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: 0.1 + i * 0.05 }}
+                className="flex items-start gap-3"
+              >
+                <span className="shrink-0 w-2 h-2 rounded-full bg-teal-400 mt-2.5" />
+                <p className="text-base text-foreground leading-relaxed">{withBold(point)}</p>
+              </motion.li>
+            ))}
+          </ul>
+        )}
 
         {!isCompleted && (
           <motion.button
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
+            transition={{ delay: 0.2 }}
             type="button"
             onClick={onMarkComplete}
-            className="bg-card text-card-foreground font-semibold text-base px-8 py-3 rounded-full shadow-lg hover:-translate-y-0.5 transition-all duration-300 border border-border"
+            className={cn(
+              'mt-10 font-semibold text-base px-8 py-4 rounded-xl transition-all duration-300 inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+              darkMode
+                ? 'bg-primary text-primary-foreground hover:opacity-95 shadow-[0_0_20px_hsl(var(--primary)/0.35)]'
+                : 'bg-primary text-primary-foreground hover:opacity-90'
+            )}
           >
-            Continue learning →
+            Apply to Next Call
           </motion.button>
         )}
       </div>

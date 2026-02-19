@@ -13,6 +13,7 @@ interface CheckpointCardProps {
   darkMode?: boolean;
 }
 
+/** Quiz / knowledge check block — no timer. Glassmorphism + glowing outlines. */
 export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = false }: CheckpointCardProps) {
   const questions = block.content.questions ?? [];
   const [qIdx, setQIdx] = useState(0);
@@ -41,27 +42,44 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
   };
 
   return (
-    <div className="relative max-w-3xl mx-auto bg-transparent border-0 shadow-none">
-      <div className="relative z-10 p-6 sm:p-8">
-        <div className="px-6 py-5 sm:px-7 sm:py-6 relative overflow-hidden mb-6 bg-transparent border-0 shadow-none">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary to-primary/60 rounded-l-full" />
-          <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
-            <div className="absolute -top-8 left-6 text-8xl font-serif text-primary/10 leading-none select-none">
-              "
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border backdrop-blur-xl',
+        darkMode
+          ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
+          : 'bg-card/80 border-border shadow-lg'
+      )}
+    >
+      <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
+        {/* Question: red icon + vertical line + question text */}
+        <div className="flex items-start gap-4 mb-6">
+          <div className="flex flex-col items-center shrink-0">
+            <div
+              className={cn(
+                'w-10 h-10 rounded-full flex items-center justify-center border-2',
+                darkMode
+                  ? 'bg-primary/20 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.4)]'
+                  : 'bg-primary/15 border-primary text-primary'
+              )}
+            >
+              <HelpCircle className="w-5 h-5" />
             </div>
+            {darkMode && (
+              <div className="w-px flex-1 min-h-[24px] mt-2 bg-primary/60 shadow-[0_0_6px_hsl(var(--primary)/0.5)]" />
+            )}
           </div>
-          <div className="flex items-start gap-3.5 relative z-10">
-            <div className="mt-0.5 rounded-lg bg-primary/15 p-2.5 shrink-0">
-              <HelpCircle className="w-5 h-5 text-primary" />
-            </div>
-            <p className="text-lg sm:text-xl md:text-2xl font-bold text-foreground leading-snug flex-1">
+          <div className="flex-1 min-w-0 pt-0.5">
+            <p className="text-lg sm:text-xl font-bold text-foreground leading-snug">
               {q.scenario}
+            </p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-3">
+              Choose one
             </p>
           </div>
         </div>
 
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4 px-1">Choose one</p>
-        <div className="space-y-4">
+        {/* Answer options — glassmorphism with glowing borders */}
+        <div className="space-y-3">
           {q.options.map((opt, i) => {
             const isSel = selected === i;
             const isCorr = showFeedback && i === q.correctIndex;
@@ -77,21 +95,30 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
                 onClick={() => handleSelect(i)}
                 disabled={showFeedback}
                 className={cn(
-                  'w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 shadow-sm',
+                  'w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 backdrop-blur-sm',
                   !showFeedback &&
-                    'bg-transparent border border-border/60 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer',
-                  showFeedback && isCorr && 'border-emerald-500/60 bg-emerald-500/15 dark:bg-emerald-500/10',
-                  showFeedback && isWrong && 'border-red-500/60 bg-red-500/15 dark:bg-red-500/10',
-                  showFeedback && !isSel && !isCorr && 'border-border bg-muted/40 opacity-70'
+                    (darkMode
+                      ? 'bg-white/5 border-white/20 hover:border-primary/50 hover:bg-primary/10 cursor-pointer'
+                      : 'bg-transparent border-border/60 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer'),
+                  showFeedback && isWrong &&
+                    (darkMode
+                      ? 'bg-destructive/25 border-destructive shadow-[0_0_16px_hsl(var(--destructive)/0.4)]'
+                      : 'bg-destructive/15 border-destructive/60'),
+                  showFeedback && isCorr &&
+                    (darkMode
+                      ? 'bg-success/25 border-success shadow-[0_0_16px_hsl(var(--success)/0.4)]'
+                      : 'bg-success/15 border-success/60'),
+                  showFeedback && !isSel && !isCorr &&
+                    (darkMode ? 'bg-white/5 border-white/10 opacity-70' : 'bg-muted/40 border-border opacity-70')
                 )}
               >
                 <span
                   className={cn(
-                    'w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center text-xl font-black shrink-0 shadow-sm',
-                    !showFeedback && 'premium-num-gradient text-white border border-primary/30',
-                    showFeedback && isCorr && 'bg-emerald-600 text-white dark:bg-emerald-500/30 dark:text-emerald-200',
-                    showFeedback && isWrong && 'bg-red-600 text-white dark:bg-red-500/30 dark:text-red-200',
-                    showFeedback && !isSel && !isCorr && 'bg-muted text-muted-foreground'
+                    'w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-xl font-black shrink-0',
+                    !showFeedback && (darkMode ? 'bg-white/10 border border-white/20 text-foreground' : 'bg-muted text-muted-foreground'),
+                    showFeedback && isCorr && 'bg-success text-white',
+                    showFeedback && isWrong && isSel && 'bg-destructive text-white',
+                    showFeedback && !isSel && !isCorr && 'bg-muted/60 text-muted-foreground'
                   )}
                 >
                   {showFeedback && isCorr ? (
@@ -117,15 +144,21 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className={cn(
-                'mt-6 py-5 px-6 bg-transparent border border-border/40 rounded-xl',
-                isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground'
+                'mt-6 py-5 px-6 rounded-xl border-2 backdrop-blur-sm',
+                isCorrect
+                  ? darkMode
+                    ? 'bg-success/20 border-success shadow-[0_0_16px_hsl(var(--success)/0.3)]'
+                    : 'bg-success/10 border-success/60'
+                  : darkMode
+                    ? 'bg-destructive/20 border-destructive shadow-[0_0_16px_hsl(var(--destructive)/0.4)]'
+                    : 'bg-destructive/10 border-destructive/60'
               )}
             >
-              <p className="text-sm font-bold mb-2">
+              <p className="text-sm font-bold mb-2 text-foreground">
                 {isCorrect ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">Correct</span>
+                  <span className="text-success">Correct</span>
                 ) : (
-                  <span className="text-muted-foreground">Not quite</span>
+                  <span className="text-foreground">Not quite</span>
                 )}
               </p>
               <p className="text-base text-foreground leading-relaxed mb-5">
@@ -134,7 +167,12 @@ export function CheckpointCard({ block, isCompleted, onMarkComplete, darkMode = 
               <button
                 type="button"
                 onClick={handleNext}
-                className="premium-gradient-cta text-primary-foreground font-semibold text-base px-6 py-3 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                className={cn(
+                  'font-semibold text-base px-6 py-3 rounded-full transition-all',
+                  darkMode
+                    ? 'bg-primary/30 border-2 border-primary text-primary-foreground hover:shadow-[0_0_20px_hsl(var(--primary)/0.4)]'
+                    : 'bg-primary text-primary-foreground hover:opacity-90'
+                )}
               >
                 {isLast ? 'Continue' : 'Next question'}
               </button>

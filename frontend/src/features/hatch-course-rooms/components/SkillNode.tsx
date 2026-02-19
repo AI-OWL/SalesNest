@@ -45,7 +45,7 @@ export function SkillNode({
   const fill =
     circleFill ??
     (mastered
-      ? 'hsl(0 0% 100%)'
+      ? 'hsl(var(--primary-foreground))'
       : locked
         ? 'hsl(var(--hatch-node-fill-locked))'
         : darkMode && available
@@ -96,7 +96,7 @@ export function SkillNode({
         style={
           locked
             ? { filter: 'grayscale(0.3) opacity(0.9)' }
-            : { filter: 'drop-shadow(0 1px 2px hsl(0 0% 0% / 0.08))' }
+            : { filter: 'drop-shadow(0 1px 2px hsl(var(--foreground) / 0.08))' }
         }
       />
       <g transform={`translate(${cx},${cy})`} style={locked ? { filter: 'grayscale(0.5) opacity(0.9)' } : undefined}>

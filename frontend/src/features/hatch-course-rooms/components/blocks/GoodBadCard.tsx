@@ -30,85 +30,131 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
     }
   };
 
+  const cardStyle = darkMode
+    ? 'bg-[hsl(220_30%_10%_/_0.65)] border-teal-400/20 shadow-xl'
+    : 'bg-card/80 border-border shadow-lg';
+
   return (
-    <div className="space-y-8">
-      <div className="text-center">
-        <span className={cn(
-          'inline-block rounded-full px-4 py-2 text-xs font-bold uppercase tracking-widest mb-4',
-          darkMode ? 'border border-primary/40 bg-primary/15 text-foreground' : 'border border-border bg-muted/60 text-foreground'
-        )}>
-          Learn from contrast
-        </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+    <div className={cn('relative overflow-hidden rounded-2xl border backdrop-blur-xl', cardStyle)}>
+      <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-8">
           {block.title}
         </h2>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div
-          initial={{ opacity: 0, x: -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="overflow-hidden bg-transparent border-0 shadow-none"
-        >
-          <div className="flex items-center gap-2 px-6 py-3.5 bg-red-500 text-white">
-            <X className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-bold uppercase tracking-wider">Weak approach</span>
-          </div>
-          <div className="p-6">
-            <p className="text-[15px] leading-relaxed text-foreground italic">&ldquo;{item.weakReply}&rdquo;</p>
-            {item.consequence && (
-              <div className="mt-5 p-4 rounded-xl border border-destructive/20 bg-destructive/5">
-                <p className="text-xs font-bold uppercase tracking-wider text-destructive mb-2">What happens:</p>
-                <p className="text-[15px] leading-relaxed text-foreground">{item.consequence}</p>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+          {/* Bad practice — red glassmorphism, red glowing border */}
+          <motion.div
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            className={cn(
+              'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
+              darkMode
+                ? 'bg-[hsl(0_84%_50%_/_0.2)] border-destructive/50 shadow-[0_0_24px_hsl(var(--destructive)/0.25),inset_0_0_0_1px_hsl(var(--destructive)/0.15)]'
+                : 'bg-destructive/15 border-destructive/40 shadow-[0_0_20px_hsl(var(--destructive)/0.15)]'
             )}
-          </div>
-        </motion.div>
-
-        {/* Strong approach — ref: green pill "STRONG APPROACH" + ✓, quote, "Why this works:" */}
-        <motion.div
-          initial={{ opacity: 0, x: 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.05 }}
-          className="overflow-hidden bg-transparent border-0 shadow-none"
-        >
-          <div className="flex items-center gap-2 px-6 py-3.5 bg-emerald-500 text-white">
-            <Check className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-bold uppercase tracking-wider">Strong approach</span>
-          </div>
-          <div className="p-6">
-            <p className="text-[15px] leading-relaxed text-foreground italic">&ldquo;{item.strongReply}&rdquo;</p>
-            {item.why && (
-              <div className="mt-5 p-4 rounded-xl border border-success/20 bg-success/5">
-                <p className="text-xs font-bold uppercase tracking-wider text-success mb-2">Why this works:</p>
-                <p className="text-[15px] leading-relaxed text-foreground">{item.why}</p>
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-full bg-destructive flex items-center justify-center shrink-0 shadow-[0_0_12px_hsl(var(--destructive)/0.4)]">
+                <X className="w-5 h-5 text-destructive-foreground" strokeWidth={2.5} />
               </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
+              <span className="text-sm font-bold uppercase tracking-wider text-foreground">
+                Bad practice
+              </span>
+            </div>
+            <div className="space-y-4 text-sm sm:text-base text-foreground">
+              {item.prospectLine && (
+                <p>
+                  <strong className="font-semibold">Prospect:</strong>{' '}
+                  <span className="italic">&ldquo;{item.prospectLine}&rdquo;</span>
+                </p>
+              )}
+              <p>
+                <strong className="font-semibold">Sales Rep:</strong>{' '}
+                <span className="italic">&ldquo;{item.weakReply}&rdquo;</span>
+              </p>
+              <p>
+                <strong className="font-semibold">Outcome:</strong>{' '}
+                {item.consequence ?? '—'}
+              </p>
+            </div>
+          </motion.div>
 
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-          disabled={activeIndex === 0}
-          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-transparent border-0 text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Previous
-        </button>
-        <span className="text-sm font-medium text-muted-foreground tabular-nums">
-          {activeIndex + 1} / {items.length}
-        </span>
-        <button
-          type="button"
-          onClick={handleNext}
-          className="flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:bg-primary-hover"
-        >
-          {isLast ? 'Complete' : 'Next'}
-          <ChevronRight className="w-4 h-4" />
-        </button>
+          {/* Good practice — green glassmorphism, teal glowing border */}
+          <motion.div
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.05 }}
+            className={cn(
+              'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
+              darkMode
+                ? 'bg-[hsl(152_60%_40%_/_0.2)] border-teal-400/50 shadow-[0_0_24px_rgba(45,212,191,0.2),inset_0_0_0_1px_rgba(45,212,191,0.1)]'
+                : 'bg-success/15 border-success/40 shadow-[0_0_20px_rgba(34,197,94,0.15)]'
+            )}
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div
+                className={cn(
+                  'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
+                  darkMode
+                    ? 'bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.4)]'
+                    : 'bg-success shadow-[0_0_12px_hsl(var(--success)/0.4)]'
+                )}
+              >
+                <Check className="w-5 h-5 text-white" strokeWidth={2.5} />
+              </div>
+              <span className="text-sm font-bold uppercase tracking-wider text-foreground">
+                Good practice
+              </span>
+            </div>
+            <div className="space-y-4 text-sm sm:text-base text-foreground">
+              {item.prospectLine && (
+                <p>
+                  <strong className="font-semibold">Prospect:</strong>{' '}
+                  <span className="italic">&ldquo;{item.prospectLine}&rdquo;</span>
+                </p>
+              )}
+              <p>
+                <strong className="font-semibold">Sales Rep:</strong>{' '}
+                <span className="italic">&ldquo;{item.strongReply}&rdquo;</span>
+              </p>
+              <p>
+                <strong className="font-semibold">Outcome:</strong>{' '}
+                {item.why ?? '—'}
+              </p>
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 mt-8">
+          <button
+            type="button"
+            onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+            disabled={activeIndex === 0}
+            className={cn(
+              'flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm border transition-colors',
+              darkMode
+                ? 'border-white/20 bg-white/5 text-foreground hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none'
+                : 'border-border bg-muted/50 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none'
+            )}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </button>
+          <span className="text-sm font-medium text-muted-foreground tabular-nums">
+            {activeIndex + 1} / {items.length}
+          </span>
+          <button
+            type="button"
+            onClick={handleNext}
+            className={cn(
+              'flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:opacity-90',
+              darkMode && 'shadow-[0_0_16px_hsl(var(--primary)/0.3)]'
+            )}
+          >
+            {isLast ? 'Complete' : 'Next'}
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

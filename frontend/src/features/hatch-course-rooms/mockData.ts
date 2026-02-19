@@ -562,8 +562,14 @@ export const mockCourseSalesFundamentals: Course = {
           id: 'sf-m4-takeaway',
           title: 'One thing to remember',
           content: {
-            headline: 'Get them to feel the pain and see the need. Then they sell themselves.',
-            body: 'Your job is to ask the right questions so they viscerally feel the problem. Don’t pitch before they’ve named it. When you do pitch, you’re just attaching your solution to what they already said.',
+            headline: 'Key Takeaways: Module Summary',
+            body: 'Focus on the prospect\'s pain points, not just product features.',
+            points: [
+              'Focus on the prospect\'s pain points, not just product features.',
+              'Use active listening to uncover hidden objections.',
+              'Always **quantify** the value proposition with data/ROI.',
+              'Secure a **clear next step** on every call.',
+            ],
           },
         },
         {

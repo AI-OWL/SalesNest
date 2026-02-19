@@ -9,6 +9,7 @@ interface FirstActionCardProps {
   description: string;
   selected: boolean;
   onClick: () => void;
+  index?: number;
 }
 
 export function FirstActionCard({
@@ -17,12 +18,17 @@ export function FirstActionCard({
   description,
   selected,
   onClick,
+  index = 0,
 }: FirstActionCardProps) {
   return (
     <Card
       variant="interactive"
       onClick={onClick}
-      className={cn('p-0', selected && 'border-primary ring-2 ring-primary/20')}
+      className={cn(
+        'p-0 animate-slide-up',
+        selected && 'border-primary ring-2 ring-primary/20'
+      )}
+      style={{ animationDelay: `${index * 100}ms` }}
     >
       <CardHeader className="flex flex-row items-center gap-3 p-4">
         <div

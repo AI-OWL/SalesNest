@@ -201,6 +201,8 @@ class IntelligenceEngine:
                 company=lead.company_name,
                 email=lead.email,
                 linkedin_url=lead.linkedin_url,
+                mode=getattr(request, "mode", "light"),
+                job_title=lead.job_title,
             ):
                 logger.info(f"=== Research event: {event.event_type} - {event.message} ===")
                 await queue.put(

@@ -29,8 +29,8 @@ export const colors = {
     foreground: '#FFFFFF',
   },
   accent: {
-    DEFAULT: '#D97706', // Warm Amber - Links, info states, badges
-    foreground: '#FFFFFF',
+    DEFAULT: '#22D3EE', // Teal - Improvement, XP, info states
+    foreground: '#111827',
   },
 
   // Semantic Colors
@@ -39,7 +39,7 @@ export const colors = {
     foreground: '#FFFFFF',
   },
   warning: {
-    DEFAULT: '#D97706', // Warm Amber - Alerts, streak warnings
+    DEFAULT: '#D97706', // True Amber - Alerts, real warnings
     foreground: '#FFFFFF',
   },
   destructive: {
@@ -71,8 +71,10 @@ export const colors = {
 
   // Gamification Colors
   gamification: {
-    xp: '#10B981',             // XP points, progress (emerald)
-    streak: '#D97706',         // Streak flames, fire (amber)
+    xp: '#22D3EE',             // XP points, progress (teal)
+    streak: '#22D3EE',         // Streak, mastery (teal)
+    mastery: '#22D3EE',        // Mastery/rank (teal)
+    positive: '#84CC16',       // Success/positive feedback (lime)
   },
 
   // Level Tier Colors
@@ -88,7 +90,7 @@ export const colors = {
   chart: {
     1: '#10B981', // Primary Emerald
     2: '#6EE7B7', // Secondary Mint
-    3: '#D97706', // Accent Amber
+    3: '#22D3EE', // Accent Teal
     4: '#3B82F6', // Ocean Blue
     5: '#34D399', // Teal
   },
@@ -146,7 +148,9 @@ export const shadows = {
   glow: '0 0 20px hsl(160 84% 39% / 0.4)',         // Primary glow
   glowSuccess: '0 0 20px hsl(160 84% 39% / 0.4)', // Success glow
   glowWarning: '0 0 15px hsl(38 92% 44% / 0.5)',  // Warning glow
-  glowStreak: '0 0 20px hsl(38 92% 44% / 0.5)',   // Streak glow
+  glowStreak: '0 0 20px hsl(187 92% 53% / 0.5)',   // Streak glow (teal)
+  glowMastery: '0 0 20px hsl(187 92% 53% / 0.5)', // Mastery glow (teal)
+  glowPositive: '0 0 15px hsl(82 78% 44% / 0.4)', // Positive glow (lime)
 } as const;
 
 // ============================================
@@ -156,7 +160,7 @@ export const shadows = {
 export const gradients = {
   primary: 'linear-gradient(135deg, #10B981 0%, #6EE7B7 100%)',
   success: 'linear-gradient(135deg, #10B981 0%, #34D399 100%)',
-  warm: 'linear-gradient(135deg, #D97706 0%, #F59E0B 100%)',
+  warm: 'linear-gradient(135deg, #22D3EE 0%, #06B6D4 100%)',
   surface: 'linear-gradient(180deg, #F0FDF9 0%, #FFFFFF 100%)',
   gold: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
   diamond: 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',
@@ -230,8 +234,10 @@ export function getLevelTier(level: number): keyof typeof gamificationLevels {
  * - text-muted-foreground (for secondary text)
  *
  * GAMIFICATION:
- * - bg-xp, text-xp
- * - bg-streak, text-streak
+ * - bg-xp, text-xp (teal)
+ * - bg-streak, text-streak (purple)
+ * - bg-mastery, text-mastery (purple)
+ * - bg-positive, text-positive (lime)
  * - bg-level-bronze, bg-level-silver, bg-level-gold, bg-level-platinum, bg-level-diamond
  *
  * GRADIENTS:
@@ -243,7 +249,7 @@ export function getLevelTier(level: number): keyof typeof gamificationLevels {
  *
  * SHADOWS:
  * - shadow-soft, shadow-elevated
- * - shadow-glow, shadow-glow-success, shadow-glow-warning, shadow-glow-streak
+ * - shadow-glow, shadow-glow-success, shadow-glow-warning, shadow-glow-streak, shadow-glow-mastery, shadow-glow-positive
  *
  * BORDER RADIUS:
  * - rounded-sm (4px), rounded-md (8px), rounded-lg (12px)

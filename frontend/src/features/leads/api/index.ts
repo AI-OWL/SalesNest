@@ -249,13 +249,13 @@ export interface ResearchProgressEvent {
 export async function startResearch(
   leadId: string,
   options: FetchOptions & {
-    tier?: 'basic' | 'standard' | 'premium'
+    mode?: 'light' | 'deep'
     onProgress?: (event: ResearchProgressEvent) => void
     onComplete?: (event: ResearchProgressEvent) => void
     onError?: (error: string) => void
   }
 ): Promise<void> {
-  const { token, tier = 'standard', onProgress, onComplete, onError } = options
+  const { token, mode = 'light', onProgress, onComplete, onError } = options
 
   console.log('[API] Starting research fetch for lead:', leadId)
 
@@ -266,7 +266,7 @@ export async function startResearch(
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
     },
-    body: JSON.stringify({ tier }),
+    body: JSON.stringify({ mode }),
   })
 
   console.log('[API] Response status:', response.status, 'ok:', response.ok)

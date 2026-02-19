@@ -1,5 +1,3 @@
-import { Zap } from 'lucide-react';
-
 interface OnboardingContainerProps {
   children: React.ReactNode;
   title?: string;
@@ -8,21 +6,21 @@ interface OnboardingContainerProps {
 
 export function OnboardingContainer({
   children,
-  title = 'Welcome to SalesNest',
-  subtitle = "Let's personalize your experience",
+  title,
+  subtitle,
 }: OnboardingContainerProps) {
   return (
-    <div className="w-full max-w-2xl bg-surface rounded-2xl shadow-xl p-8">
-      <div className="mb-6 text-center">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-primary">
-            <Zap className="h-7 w-7 text-white" />
-          </div>
-          <span className="text-3xl font-bold text-gradient-primary">SalesNest</span>
+    <div className="w-full max-w-2xl bg-card rounded-2xl border border-border shadow-elevated p-8">
+      {(title || subtitle) && (
+        <div className="mb-6 text-center">
+          {title && (
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">{title}</h1>
+          )}
+          {subtitle && (
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+          )}
         </div>
-        <h1 className="text-3xl font-semibold text-foreground">{title}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
-      </div>
+      )}
 
       {children}
     </div>

@@ -246,9 +246,9 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
                   <div className="text-sm text-muted-foreground uppercase tracking-wider">Average Score</div>
                 </CardContent>
               </Card>
-              <Card variant="glass" className="border-warning/20">
+              <Card variant="glass" className="border-mastery/20">
                 <CardContent className="pt-6 text-center">
-                  <div className="text-3xl font-bold text-warning mb-2">{profile.best_score || 0}</div>
+                  <div className="text-3xl font-bold text-mastery mb-2">{profile.best_score || 0}</div>
                   <div className="text-sm text-muted-foreground uppercase tracking-wider">Best Score</div>
                 </CardContent>
               </Card>

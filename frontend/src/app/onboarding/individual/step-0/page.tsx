@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, Users } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { User, Users, ChevronRight } from 'lucide-react';
 import { useOnboardingStore } from '@/lib/onboardingStore';
-import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
 import { HatchNudgeModal } from '../../components/HatchNudgeModal';
-import { cn } from '@/lib/utils';
 
 export default function IndividualStep0Page() {
   const router = useRouter();
@@ -25,34 +23,41 @@ export default function IndividualStep0Page() {
 
   return (
     <>
-      <OnboardingProgress step={1} totalSteps={6} pathLabel="Nest Setup" />
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">What best describes your role?</h2>
-        <div className="grid gap-3">
-          <Card variant="interactive" onClick={() => handleSelect('individual_rep')} className="p-0">
-            <CardHeader className="flex flex-row items-center gap-4 p-4">
+      <OnboardingStepWrapper>
+        <div className="space-y-4">
+          <h2 className="text-xl font-bold text-foreground">What best describes your role?</h2>
+          <div className="grid gap-3">
+            <button
+              type="button"
+              onClick={() => handleSelect('individual_rep')}
+              className="w-full flex items-center gap-4 p-4 rounded-xl bg-card text-left shadow-card-3d translate-y-0 hover:brightness-110 active:shadow-card-3d-active active:translate-y-[3px] transition-all duration-100 cursor-pointer"
+            >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <User className="h-5 w-5" />
               </div>
-              <div>
-                <CardTitle className="text-base">Individual Rep</CardTitle>
-                <CardDescription className="text-xs mt-0.5">I sell on my own</CardDescription>
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-semibold text-foreground">Individual Rep</p>
+                <p className="text-xs text-muted-foreground mt-0.5">I sell on my own</p>
               </div>
-            </CardHeader>
-          </Card>
-          <Card variant="interactive" onClick={() => handleSelect('manager')} className="p-0">
-            <CardHeader className="flex flex-row items-center gap-4 p-4">
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelect('manager')}
+              className="w-full flex items-center gap-4 p-4 rounded-xl bg-card text-left shadow-card-3d translate-y-0 hover:brightness-110 active:shadow-card-3d-active active:translate-y-[3px] transition-all duration-100 cursor-pointer"
+            >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Users className="h-5 w-5" />
               </div>
-              <div>
-                <CardTitle className="text-base">Sales Manager</CardTitle>
-                <CardDescription className="text-xs mt-0.5">I manage a team of sellers</CardDescription>
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-semibold text-foreground">Sales Manager</p>
+                <p className="text-xs text-muted-foreground mt-0.5">I manage a team of sellers</p>
               </div>
-            </CardHeader>
-          </Card>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+            </button>
+          </div>
         </div>
-      </div>
+      </OnboardingStepWrapper>
       <HatchNudgeModal
         open={showNudge}
         onClose={() => {

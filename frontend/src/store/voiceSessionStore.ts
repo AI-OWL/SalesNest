@@ -19,6 +19,10 @@ export interface VoiceSessionState {
   connectionError: string | null;
   ws: WebSocket | null;
 
+  // Ringing state (playground flow)
+  isRinging: boolean;
+  isWsReady: boolean;
+
   // Session info
   sessionId: string | null;
   personaName: string | null;
@@ -35,6 +39,8 @@ export interface VoiceSessionState {
 
   // Actions
   connect: (sessionId: string, token: string) => void;
+  startRinging: (sessionId: string, token: string) => void;
+  confirmPickup: () => void;
   disconnect: () => void;
   sendAudio: (base64Audio: string) => void;
   sendInterrupt: () => void;
@@ -64,6 +70,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     isConnecting: false,
     connectionError: null,
     ws: null,
+    isRinging: false,
+    isWsReady: false,
     sessionId: null,
     personaName: null,
     isAIThinking: false,
@@ -133,10 +141,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
           token: token,
         }));
 
-        set({
-          isConnected: true,
-          isConnecting: false,
-        });
+        // If ringing, defer isConnected until pickup
+        if (!get().isRinging) {
+          set({
+            isConnected: true,
+            isConnecting: false,
+          });
+        } else {
+          set({ isConnecting: false });
+        }
 
         // Start heartbeat
         heartbeatInterval = setInterval(() => {
@@ -155,6 +168,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
           switch (message.type) {
             case 'ready':
               console.log('Voice session ready:', message.message);
+              if (message.persona_name) {
+                set({ personaName: message.persona_name });
+              }
+              set({ isWsReady: true });
               break;
 
             case 'audio':
@@ -248,6 +265,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
           set({
             isConnected: false,
             isConnecting: false,
+            isRinging: false,
+            isWsReady: false,
             ws: null,
             isAIThinking: false,
             isAISpeaking: false,
@@ -264,6 +283,27 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
   },
 
   /**
+   * Start ringing phase (playground flow).
+   * Sets isRinging, then connects WS in background.
+   */
+  startRinging: (sessionId: string, token: string) => {
+    set({ isRinging: true, isWsReady: false, personaName: null });
+    get().connect(sessionId, token);
+  },
+
+  /**
+   * Confirm pickup — transitions from ringing to connected call.
+   * Sends pickup message over WS so backend triggers AI greeting.
+   */
+  confirmPickup: () => {
+    const { ws } = get();
+    set({ isRinging: false, isConnected: true });
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'pickup' }));
+    }
+  },
+
+  /**
    * Disconnect from voice session
    */
   disconnect: () => {
@@ -274,6 +314,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       set({
         ws: null,
         isConnected: false,
+        isRinging: false,
+        isWsReady: false,
         isAIThinking: false,
         isAISpeaking: false,
       });

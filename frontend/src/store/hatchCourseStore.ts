@@ -7,7 +7,10 @@
  */
 
 import { create } from 'zustand';
-import { api } from '@/lib/api/authFetch';
+import { api, authSSE } from '@/lib/api/authFetch';
+
+// Generation counter to prevent stale SSE stream callbacks from clobbering state
+let editStreamGeneration = 0;
 
 // ============================================================
 // Types
@@ -90,6 +93,17 @@ export interface AiEditChange {
   details: string;
 }
 
+export interface ModuleSnapshot {
+  id: string;
+  module_id: string;
+  version_number: number;
+  trigger: string;
+  label: string | null;
+  module_data: Record<string, any>;
+  content_blocks_data: Array<Record<string, any>>;
+  created_at: string;
+}
+
 // Conversational wizard types
 export type ConversationPhase = 'questioning' | 'scaffolding' | 'creating' | 'complete';
 
@@ -140,6 +154,19 @@ interface HatchCourseState {
 
   // AI edit state
   editChanges: AiEditChange[] | null;
+  editMessage: string | null;
+  editResponseType: 'changes' | 'clarification' | null;
+  editOptions: string[] | null;
+  editAllowMultiple: boolean;
+
+  // AI edit streaming state
+  editStreamPhase: 'idle' | 'thinking' | 'executing' | 'complete';
+  editCurrentTool: { name: string; index: number; total: number } | null;
+  editStreamChanges: AiEditChange[];
+
+  // Snapshot state
+  snapshots: ModuleSnapshot[];
+  snapshotsLoading: boolean;
 
   // Loading states
   loading: boolean;
@@ -149,6 +176,7 @@ interface HatchCourseState {
   wizardLoading: boolean;
   editingWithAi: boolean;
   publishing: boolean;
+  initialized: boolean;
 
   // Error
   error: string | null;
@@ -158,6 +186,7 @@ interface HatchCourseState {
   fetchAllCourses: () => Promise<void>;
   fetchDraftCourse: () => Promise<void>;
   fetchActiveCourse: () => Promise<void>;
+  fetchCourseWithFallback: () => Promise<void>;
   createCourse: (title?: string, description?: string) => Promise<string | null>;
   updateCourse: (courseId: string, data: { title?: string; description?: string }) => Promise<boolean>;
   publishCourse: (courseId: string) => Promise<boolean>;
@@ -169,7 +198,7 @@ interface HatchCourseState {
   approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<boolean>;
 
   // --- Module actions ---
-  addModule: (courseId: string, data: { title: string; description?: string }) => Promise<boolean>;
+  addModule: (courseId: string, data: { title: string; description?: string; order_index?: number }) => Promise<boolean>;
   updateModule: (courseId: string, moduleId: string, data: Record<string, any>) => Promise<boolean>;
   deleteModule: (courseId: string, moduleId: string) => Promise<boolean>;
   reorderModules: (courseId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
@@ -184,6 +213,12 @@ interface HatchCourseState {
   // --- AI actions ---
   generateContent: (courseId: string, moduleId?: string) => Promise<boolean>;
   editWithAi: (courseId: string, instruction: string) => Promise<boolean>;
+  editWithAiStream: (courseId: string, instruction: string) => Promise<boolean>;
+
+  // --- Snapshot actions ---
+  fetchSnapshots: (courseId: string, moduleId: string) => Promise<void>;
+  createSnapshot: (courseId: string, moduleId: string, label?: string) => Promise<boolean>;
+  restoreSnapshot: (courseId: string, moduleId: string, snapshotId: string) => Promise<boolean>;
 
   // --- Conversational wizard actions ---
   addThreadMessage: (message: Omit<ConversationMessage, 'id' | 'timestamp'>) => void;
@@ -216,6 +251,15 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   expandedModuleIndex: null,
   creationSteps: [],
   editChanges: null,
+  editMessage: null,
+  editResponseType: null,
+  editOptions: null,
+  editAllowMultiple: false,
+  editStreamPhase: 'idle',
+  editCurrentTool: null,
+  editStreamChanges: [],
+  snapshots: [],
+  snapshotsLoading: false,
   loading: false,
   coursesLoading: false,
   saving: false,
@@ -223,9 +267,30 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   wizardLoading: false,
   editingWithAi: false,
   publishing: false,
+  initialized: false,
   error: null,
 
   // --- Course actions ---
+
+  fetchCourseWithFallback: async () => {
+    const { initialized, loading } = get();
+    if (initialized || loading) return;
+    set({ loading: true, error: null });
+    try {
+      const [draftResult, activeResult] = await Promise.all([
+        api.get<Course>('/api/hatch/courses/draft'),
+        api.get<Course>('/api/hatch/courses/active'),
+      ]);
+      const course = draftResult.status !== 404 && draftResult.data
+        ? draftResult.data
+        : activeResult.status !== 404 && activeResult.data
+          ? activeResult.data
+          : null;
+      set({ course, loading: false, initialized: true });
+    } catch {
+      set({ error: 'Failed to load course', loading: false, initialized: true });
+    }
+  },
 
   fetchCourse: async (courseId: string) => {
     set({ loading: true, error: null });
@@ -242,6 +307,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   fetchAllCourses: async () => {
+    if (get().coursesLoading) return;
     set({ coursesLoading: true });
     try {
       const result = await api.get<CourseSummary[]>('/api/hatch/courses/list');
@@ -331,8 +397,19 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, publishing: false });
         return false;
       }
-      await get().fetchCourse(courseId);
-      set({ publishing: false });
+      const { course } = get();
+      if (course) {
+        set({
+          course: {
+            ...course,
+            status: 'published',
+            published_at: new Date().toISOString(),
+          },
+          publishing: false,
+        });
+      } else {
+        set({ publishing: false });
+      }
       return true;
     } catch {
       set({ error: 'Failed to publish course', publishing: false });
@@ -450,7 +527,16 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      await get().fetchCourse(courseId);
+      if (result.data) {
+        const { course } = get();
+        if (course) {
+          set({
+            course: { ...course, modules: [...course.modules, result.data] },
+            saving: false,
+          });
+          return true;
+        }
+      }
       set({ saving: false });
       return true;
     } catch {
@@ -486,8 +572,15 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      await get().fetchCourse(courseId);
-      set({ saving: false });
+      const { course } = get();
+      if (course) {
+        set({
+          course: { ...course, modules: course.modules.filter((m) => m.id !== moduleId) },
+          saving: false,
+        });
+      } else {
+        set({ saving: false });
+      }
       return true;
     } catch {
       set({ error: 'Failed to delete module', saving: false });
@@ -505,8 +598,19 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      await get().fetchCourse(courseId);
-      set({ saving: false });
+      const { course } = get();
+      if (course) {
+        const orderMap = new Map(items.map((i) => [i.id, i.order_index]));
+        const updatedModules = course.modules.map((m) =>
+          orderMap.has(m.id) ? { ...m, order_index: orderMap.get(m.id)! } : m
+        );
+        set({
+          course: { ...course, modules: updatedModules },
+          saving: false,
+        });
+      } else {
+        set({ saving: false });
+      }
       return true;
     } catch {
       set({ error: 'Failed to reorder modules', saving: false });
@@ -531,13 +635,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   addContentBlock: async (moduleId, data) => {
     set({ saving: true, error: null });
     try {
-      const result = await api.post(`/api/hatch/courses/modules/${moduleId}/blocks`, data);
+      const result = await api.post<ContentBlock>(`/api/hatch/courses/modules/${moduleId}/blocks`, data);
       if (result.error) {
         set({ error: result.error, saving: false });
         return false;
       }
-      const { course } = get();
-      if (course) await get().fetchCourse(course.id);
+      if (result.data) {
+        const { course } = get();
+        if (course) {
+          const updatedModules = course.modules.map((m) =>
+            m.id === moduleId
+              ? { ...m, content_blocks: [...m.content_blocks, result.data!] }
+              : m
+          );
+          set({ course: { ...course, modules: updatedModules }, saving: false });
+          return true;
+        }
+      }
       set({ saving: false });
       return true;
     } catch {
@@ -549,7 +663,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   updateContentBlock: async (moduleId, blockId, data) => {
     set({ saving: true, error: null });
     try {
-      const result = await api.put(
+      const result = await api.put<ContentBlock>(
         `/api/hatch/courses/modules/${moduleId}/blocks/${blockId}`,
         data
       );
@@ -557,8 +671,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      const { course } = get();
-      if (course) await get().fetchCourse(course.id);
+      if (result.data) {
+        const { course } = get();
+        if (course) {
+          const updatedModules = course.modules.map((m) =>
+            m.id === moduleId
+              ? {
+                  ...m,
+                  content_blocks: m.content_blocks.map((b) =>
+                    b.id === blockId ? result.data! : b
+                  ),
+                }
+              : m
+          );
+          set({ course: { ...course, modules: updatedModules }, saving: false });
+          return true;
+        }
+      }
       set({ saving: false });
       return true;
     } catch {
@@ -578,8 +707,16 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       const { course } = get();
-      if (course) await get().fetchCourse(course.id);
-      set({ saving: false });
+      if (course) {
+        const updatedModules = course.modules.map((m) =>
+          m.id === moduleId
+            ? { ...m, content_blocks: m.content_blocks.filter((b) => b.id !== blockId) }
+            : m
+        );
+        set({ course: { ...course, modules: updatedModules }, saving: false });
+      } else {
+        set({ saving: false });
+      }
       return true;
     } catch {
       set({ error: 'Failed to delete block', saving: false });
@@ -598,8 +735,22 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       const { course } = get();
-      if (course) await get().fetchCourse(course.id);
-      set({ saving: false });
+      if (course) {
+        const orderMap = new Map(items.map((i) => [i.id, i.order_index]));
+        const updatedModules = course.modules.map((m) =>
+          m.id === moduleId
+            ? {
+                ...m,
+                content_blocks: m.content_blocks.map((b) =>
+                  orderMap.has(b.id) ? { ...b, order_index: orderMap.get(b.id)! } : b
+                ),
+              }
+            : m
+        );
+        set({ course: { ...course, modules: updatedModules }, saving: false });
+      } else {
+        set({ saving: false });
+      }
       return true;
     } catch {
       set({ error: 'Failed to reorder blocks', saving: false });
@@ -633,7 +784,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   editWithAi: async (courseId, instruction) => {
-    set({ editingWithAi: true, error: null, editChanges: null });
+    set({ editingWithAi: true, error: null, editChanges: null, editMessage: null, editResponseType: null, editOptions: null, editAllowMultiple: false });
     try {
       const result = await api.post<any>(
         `/api/hatch/courses/${courseId}/edit-with-ai`,
@@ -643,14 +794,229 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, editingWithAi: false });
         return false;
       }
+      const updatedCourse = result.data?.updated_course || get().course;
+      // Also refresh currentModule so the module editor re-renders
+      const { currentModule } = get();
+      const updatedModule = currentModule && updatedCourse?.modules
+        ? updatedCourse.modules.find((m: any) => m.id === currentModule.id) ?? currentModule
+        : currentModule;
       set({
         editChanges: result.data?.changes || [],
-        course: result.data?.updated_course || get().course,
+        editMessage: result.data?.message || null,
+        editResponseType: result.data?.response_type || 'changes',
+        editOptions: result.data?.options || null,
+        editAllowMultiple: result.data?.allow_multiple || false,
+        course: updatedCourse,
+        currentModule: updatedModule,
         editingWithAi: false,
       });
       return true;
     } catch {
       set({ error: 'Failed to apply AI edit', editingWithAi: false });
+      return false;
+    }
+  },
+
+  editWithAiStream: async (courseId, instruction) => {
+    // Bump generation so any in-flight stream callbacks from a previous
+    // request become no-ops (prevents the first stream's onComplete from
+    // clobbering the second stream's editingWithAi flag).
+    const gen = ++editStreamGeneration;
+
+    set({
+      editingWithAi: true,
+      editStreamPhase: 'thinking',
+      editCurrentTool: null,
+      editStreamChanges: [],
+      error: null,
+      editChanges: null,
+      editMessage: null,
+      editResponseType: null,
+      editOptions: null,
+      editAllowMultiple: false,
+    });
+
+    return new Promise<boolean>((resolve) => {
+      let resolved = false;
+      const safeResolve = (value: boolean) => {
+        if (!resolved) { resolved = true; resolve(value); }
+      };
+
+      authSSE(`/api/hatch/courses/${courseId}/edit-with-ai/stream`, {
+        method: 'POST',
+        body: { instruction },
+        onMessage: (raw: unknown) => {
+          if (editStreamGeneration !== gen) return; // stale stream
+          const event = raw as Record<string, any>;
+          switch (event.event_type) {
+            case 'thinking':
+              set({ editStreamPhase: 'thinking' });
+              break;
+
+            case 'tool_start':
+              set({
+                editStreamPhase: 'executing',
+                editCurrentTool: {
+                  name: event.tool_name,
+                  index: event.tool_index,
+                  total: event.total_tools,
+                },
+              });
+              break;
+
+            case 'tool_complete': {
+              const change = event.change as AiEditChange;
+              set((state) => {
+                const newStreamChanges = [...state.editStreamChanges, change];
+                let updatedModule = state.currentModule;
+                let updatedCourse = state.course;
+
+                if (event.updated_module && state.currentModule) {
+                  const mod = event.updated_module as Module;
+                  if (mod.id === state.currentModule.id) {
+                    updatedModule = mod;
+                  }
+                  if (updatedCourse) {
+                    updatedCourse = {
+                      ...updatedCourse,
+                      modules: updatedCourse.modules.map((m) =>
+                        m.id === mod.id ? mod : m
+                      ),
+                    };
+                  }
+                }
+
+                return {
+                  editStreamChanges: newStreamChanges,
+                  currentModule: updatedModule,
+                  course: updatedCourse,
+                };
+              });
+              break;
+            }
+
+            case 'clarification':
+              set({
+                editResponseType: 'clarification',
+                editMessage: event.message || null,
+                editOptions: event.options || null,
+                editAllowMultiple: event.allow_multiple || false,
+                editingWithAi: false,
+                editStreamPhase: 'idle',
+              });
+              safeResolve(true);
+              break;
+
+            case 'complete': {
+              const updatedCourse = event.updated_course as Course | undefined;
+              const { currentModule } = get();
+              const syncedModule =
+                currentModule && updatedCourse?.modules
+                  ? updatedCourse.modules.find((m) => m.id === currentModule.id) ?? currentModule
+                  : currentModule;
+              set({
+                course: updatedCourse || get().course,
+                currentModule: syncedModule,
+                editChanges: event.changes || [],
+                editMessage: event.message || null,
+                editResponseType: 'changes',
+                editingWithAi: false,
+                editStreamPhase: 'complete',
+              });
+              safeResolve(true);
+              break;
+            }
+
+            case 'error':
+              set({
+                error: event.message || 'AI edit failed',
+                editingWithAi: false,
+                editStreamPhase: 'idle',
+              });
+              safeResolve(false);
+              break;
+          }
+        },
+        onError: (errorMsg) => {
+          if (editStreamGeneration !== gen) return;
+          set({
+            error: errorMsg,
+            editingWithAi: false,
+            editStreamPhase: 'idle',
+          });
+          safeResolve(false);
+        },
+        onComplete: () => {
+          if (editStreamGeneration !== gen) return;
+          // Safety net: only if this stream never sent a terminal event
+          if (!resolved) {
+            set({ editingWithAi: false, editStreamPhase: 'idle' });
+            safeResolve(false);
+          }
+        },
+      });
+    });
+  },
+
+  // --- Snapshot actions ---
+
+  fetchSnapshots: async (courseId, moduleId) => {
+    set({ snapshotsLoading: true });
+    try {
+      const result = await api.get<ModuleSnapshot[]>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots`
+      );
+      if (result.error) {
+        set({ error: result.error, snapshotsLoading: false });
+        return;
+      }
+      set({ snapshots: result.data || [], snapshotsLoading: false });
+    } catch {
+      set({ error: 'Failed to load snapshots', snapshotsLoading: false });
+    }
+  },
+
+  createSnapshot: async (courseId, moduleId, label?) => {
+    set({ saving: true, error: null });
+    try {
+      const body: Record<string, any> = {};
+      if (label) body.label = label;
+      const result = await api.post<ModuleSnapshot>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots`,
+        body
+      );
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return false;
+      }
+      // Prepend new snapshot to list
+      set((state) => ({
+        snapshots: [result.data!, ...state.snapshots],
+        saving: false,
+      }));
+      return true;
+    } catch {
+      set({ error: 'Failed to create snapshot', saving: false });
+      return false;
+    }
+  },
+
+  restoreSnapshot: async (courseId, moduleId, snapshotId) => {
+    set({ saving: true, error: null });
+    try {
+      const result = await api.post<Module>(
+        `/api/hatch/courses/${courseId}/modules/${moduleId}/snapshots/${snapshotId}/restore`
+      );
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return false;
+      }
+      set({ currentModule: result.data, saving: false });
+      // Refresh snapshots list to include the pre_restore snapshot
+      await get().fetchSnapshots(courseId, moduleId);
+      return true;
+    } catch {
+      set({ error: 'Failed to restore snapshot', saving: false });
       return false;
     }
   },
@@ -783,6 +1149,15 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       expandedModuleIndex: null,
       creationSteps: [],
       editChanges: null,
+      editMessage: null,
+      editResponseType: null,
+      editOptions: null,
+      editAllowMultiple: false,
+      editStreamPhase: 'idle',
+      editCurrentTool: null,
+      editStreamChanges: [],
+      snapshots: [],
+      snapshotsLoading: false,
       loading: false,
       coursesLoading: false,
       saving: false,
@@ -790,6 +1165,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       wizardLoading: false,
       editingWithAi: false,
       publishing: false,
+      initialized: false,
       error: null,
     }),
 }));

@@ -92,6 +92,29 @@ export function getCourseProgress(course: { id: string; modules: { id: string; b
   return Math.round((totalCompleted / totalBlocks) * 100);
 }
 
+/**
+ * Hydrate localStorage from backend progress (additive only — never removes progress).
+ * Called when the store loads a module to merge any backend-tracked completions.
+ */
+export function hydrateFromBackend(
+  courseId: string,
+  moduleId: string,
+  completedBlockIds: string[]
+): void {
+  if (typeof window === 'undefined' || completedBlockIds.length === 0) return;
+  const existing = new Set(loadRaw(courseId, moduleId));
+  let changed = false;
+  for (const id of completedBlockIds) {
+    if (!existing.has(id)) {
+      existing.add(id);
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveRaw(courseId, moduleId, Array.from(existing));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // AI Call block status (Success required to unlock next module)
 // ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import Image from 'next/image';
 
 const navItems = [
@@ -60,10 +61,8 @@ export function Sidebar() {
     - max-w-[220px]: Prevents it from touching the actual side borders
     - h-auto: Keeps the height proportionate without adding extra vertical space
   */}
-  <img
-    src="/SalesNestlogo.svg"
-    alt="SalesNest"
-    className="w-full max-w-[220px] h-auto object-contain transition-transform duration-300 hover:scale-105"
+  <SalesNestLogo
+    className="w-full max-w-[220px] h-auto transition-transform duration-300 hover:scale-105"
   />
 </div>
 
@@ -86,11 +85,11 @@ export function Sidebar() {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-primary text-white shadow-md shadow-soft'
+                  ? 'bg-foreground/[0.08] text-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
-              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground")} />
+              <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
               {item.label}
             </button>
           );
@@ -115,11 +114,11 @@ export function Sidebar() {
                   className={cn(
                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                     isActive
-                      ? 'bg-primary text-white shadow-md shadow-soft'
+                      ? 'bg-foreground/[0.08] text-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-muted-foreground")} />
+                  <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
                   {item.label}
                 </button>
               );
@@ -137,11 +136,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/setting'
-              ? "bg-primary text-white shadow-md shadow-soft"
+              ? "bg-foreground/[0.08] text-foreground"
               : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-white" : "text-muted-foreground")} />
+          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-foreground" : "text-muted-foreground")} />
           Setting
         </button>
 
@@ -151,11 +150,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/notifications'
-              ? "bg-primary text-white shadow-md shadow-soft"
+              ? "bg-foreground/[0.08] text-foreground"
               : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-white" : "text-muted-foreground")} />
+          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-foreground" : "text-muted-foreground")} />
           Notifications
         </button>
 

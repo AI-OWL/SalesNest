@@ -18,24 +18,20 @@ import { RequestIntegrationModal } from '@/features/crm/components/Requestintegr
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import type { CRMProvider, CRMConnectionStatus } from '@/types'
-import { 
-  ArrowLeft, 
-  CheckCircle2, 
-  Clock, 
-  RotateCcw, 
-  Settings, 
-  Plus, 
-  Users, 
-  RefreshCw, 
+import {
+  CheckCircle2,
+  Clock,
+  Settings,
+  Plus,
+  Users,
+  RefreshCw,
   AlertCircle,
   Plug,
   Loader2,
-  X,
-  Shield,
   MessageSquare
 } from 'lucide-react'
 
-// --- Custom Toast Hook for Feedback ---
+// --- Custom Toast Hook ---
 function useToast() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
@@ -53,7 +49,7 @@ const formatTimeAgo = (dateString?: string) => {
 
   const diffInMinutes = Math.floor(diffInMs / (1000 * 60))
   const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60))
-  
+
   if (diffInMinutes < 1) return 'Just now'
   if (diffInMinutes < 60) return `${diffInMinutes}m ago`
   if (diffInHours < 24) return `${diffInHours}h ago`
@@ -64,14 +60,14 @@ export default function IntegrationsPage() {
   const router = useRouter()
   const { getToken } = useAuthStore()
   const { toast, showToast } = useToast()
-  
-  const { 
-    providers, 
-    connections, 
-    connecting, 
-    syncing: manualSyncingId, 
-    fetchProviders, 
-    fetchConnections, 
+
+  const {
+    providers,
+    connections,
+    connecting,
+    syncing: manualSyncingId,
+    fetchProviders,
+    fetchConnections,
     completeOAuthFlow,
     startOAuthFlow,
     startSync,
@@ -83,7 +79,7 @@ export default function IntegrationsPage() {
   const [showManageModal, setShowManageModal] = useState(false)
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
-  
+
   const [connectedProvider, setConnectedProvider] = useState<string>('')
   const [isInitializing, setIsInitializing] = useState(true)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
@@ -99,7 +95,7 @@ export default function IntegrationsPage() {
           fetchProviders(token),
           fetchConnections(token)
         ])
-        
+
         const currentConnections = useCRMStore.getState().connections
         currentConnections.forEach((conn) => {
           if (conn.last_sync_at) {
@@ -159,7 +155,7 @@ export default function IntegrationsPage() {
   const integrationCards = useMemo(() => {
     return providers.map(provider => {
       const connection = connections.find(c => c.provider === provider.id)
-      
+
       const cachedSync = typeof window !== 'undefined' ? localStorage.getItem(`last_sync_${provider.id}`) : null
       const cachedLeads = typeof window !== 'undefined' ? localStorage.getItem(`last_leads_${provider.id}`) : null
 
@@ -167,15 +163,15 @@ export default function IntegrationsPage() {
       if (connecting === provider.id || isConnecting === provider.id) {
         displayStatus = 'pending_auth'
       } else if (connection) {
-        displayStatus = connection.status 
+        displayStatus = connection.status
       }
 
       return {
         id: provider.id,
         name: provider.name,
         status: displayStatus,
-        lastSync: connection?.last_sync_at 
-          ? formatTimeAgo(connection.last_sync_at) 
+        lastSync: connection?.last_sync_at
+          ? formatTimeAgo(connection.last_sync_at)
           : (cachedSync ? formatTimeAgo(cachedSync) : 'Never'),
         leads: connection?.last_sync_leads_count ?? (cachedLeads ? parseInt(cachedLeads) : 0),
         hasError: connection?.status === 'error' || !!connection?.last_sync_error,
@@ -237,106 +233,90 @@ export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="flex-1 overflow-auto bg-gradient-to-br from-primary/5 via-white to-primary/5 relative">
-          
+        <div className="p-8 max-w-6xl mx-auto space-y-6 relative">
+
           {/* Toast Notification */}
           {toast && (
-            <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-top-4 duration-300">
-              <div className={`flex items-center gap-3 px-6 py-3.5 rounded-2xl shadow-2xl border-2 ${
-                toast.type === 'success' 
-                  ? 'bg-green-50 border-green-300 text-green-800' 
-                  : 'bg-red-50 border-red-300 text-red-800'
+            <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[100] animate-slide-up">
+              <div className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl shadow-card border ${
+                toast.type === 'success'
+                  ? 'bg-card border-success/30 text-success'
+                  : 'bg-card border-destructive/30 text-destructive'
               }`}>
-                {toast.type === 'success' ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-                <span className="font-bold text-sm uppercase tracking-wider">{toast.message}</span>
+                {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                <span className="font-bold text-sm">{toast.message}</span>
               </div>
             </div>
           )}
 
-          <div className="max-w-7xl mx-auto p-8 space-y-8">
-            
-            {/* Header */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-4">
-                <button 
-                  onClick={() => router.back()} 
-                  className="p-2.5 bg-card hover:bg-primary/5 rounded-full shadow-md hover:shadow-lg transition-all group border border-primary/10"
-                >
-                  <ArrowLeft className="w-6 h-6 text-primary group-hover:-translate-x-1 transition-transform" />
-                </button>
+          {/* Header */}
+          <div className="mb-2">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              CRM Integrations
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Connect and sync your customer relationship management systems
+            </p>
+          </div>
+
+          {/* Stats Row */}
+          <div className="bg-card rounded-2xl border border-border shadow-card p-5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: 'Connected', value: stats.connected, icon: CheckCircle2 },
+                { label: 'Total Leads', value: stats.totalLeads, icon: Users },
+                { label: 'Pending Setup', value: stats.pending, icon: Clock },
+                { label: 'Synced (24h)', value: stats.last24h, icon: RefreshCw },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className="text-center">
+                  <div className="flex items-center justify-center gap-1.5 mb-1">
+                    <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
+                  </div>
+                  <p className="text-xl font-bold text-foreground">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Integration Cards */}
+          {isInitializing ? (
+            <div className="bg-card rounded-2xl border border-border shadow-card p-16 flex flex-col items-center justify-center text-muted-foreground">
+              <Loader2 className="w-7 h-7 animate-spin mb-3" />
+              <p className="text-sm">Loading integrations...</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {integrationCards.map((card) => (
+                <CRMCard
+                  key={card.id}
+                  data={card}
+                  onConnect={() => handleConnect(card.id)}
+                  onSync={() => handleSync(card.id)}
+                  onManage={() => { setSelectedProvider(card.id); setShowManageModal(true); }}
+                  isManualSyncing={manualSyncingId === card.id}
+                  isConnecting={isConnecting === card.id}
+                />
+              ))}
+
+              {/* Request Integration Card */}
+              <div
+                className="bg-card rounded-2xl border-2 border-dashed border-border p-6 flex flex-col items-center justify-center text-center space-y-3 hover:border-primary/40 hover:shadow-card transition-all cursor-pointer group"
+                onClick={() => setShowRequestModal(true)}
+              >
+                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                  <MessageSquare className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </div>
                 <div>
-                  <h1 className="text-3xl font-black text-primary tracking-tight uppercase">CRM Integrations</h1>
-                  <p className="text-sm text-muted-foreground font-medium mt-0.5">Connect and sync your customer relationship management systems</p>
+                  <h3 className="font-bold text-sm text-foreground">Don't see your CRM?</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Request a new integration</p>
                 </div>
               </div>
             </div>
-
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatsCard 
-                title="Connected CRMs" 
-                value={stats.connected} 
-                icon={<CheckCircle2 className="w-6 h-6 text-primary" />} 
-              />
-              <StatsCard 
-                title="Total Leads" 
-                value={stats.totalLeads} 
-                icon={<Users className="w-6 h-6 text-primary" />} 
-              />
-              <StatsCard 
-                title="Pending Setup" 
-                value={stats.pending} 
-                icon={<Clock className="w-6 h-6 text-primary" />} 
-              />
-              <StatsCard 
-                title="Last 24h Syncs" 
-                value={stats.last24h} 
-                icon={<RefreshCw className="w-6 h-6 text-primary" />} 
-              />
-            </div>
-
-            {/* Main Content */}
-            <div className="bg-card border-2 border-primary/10 rounded-3xl p-10 shadow-xl min-h-[600px]">
-              {isInitializing ? (
-                <div className="flex flex-col justify-center items-center h-96 space-y-4">
-                  <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                  <p className="text-sm text-muted-foreground font-medium">Loading integrations...</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {integrationCards.map((card) => (
-                    <CRMCard 
-                      key={card.id} 
-                      data={card} 
-                      onConnect={() => handleConnect(card.id)}
-                      onSync={() => handleSync(card.id)}
-                      onManage={() => { setSelectedProvider(card.id); setShowManageModal(true); }}
-                      isManualSyncing={manualSyncingId === card.id}
-                      isConnecting={isConnecting === card.id}
-                    />
-                  ))}
-
-                  {/* Request Integration Card */}
-                  <div 
-                    className="p-8 rounded-3xl border-2 border-dashed border-primary/20 bg-primary/5 flex flex-col items-center justify-center text-center space-y-4 hover:border-primary hover:bg-primary/10 hover:shadow-xl transition-all duration-300 group cursor-pointer" 
-                    onClick={() => setShowRequestModal(true)}
-                  >
-                    <div className="p-4 bg-card rounded-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all">
-                      <MessageSquare className="w-8 h-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-foreground text-lg">Don't see your CRM?</h3>
-                      <p className="text-xs text-muted-foreground mt-1 font-medium">Request a new integration</p>
-                    </div>
-                    <button className="text-sm font-bold text-primary group-hover:underline underline-offset-4 uppercase tracking-wider">Submit Request</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </AppShell>
-       
+
       <ConnectionSuccessModal isOpen={showSuccessModal} providerName={connectedProvider} onClose={() => setShowSuccessModal(false)} />
 
       <RequestIntegrationModal
@@ -361,109 +341,94 @@ export default function IntegrationsPage() {
   )
 }
 
-// Stats Card Component
-function StatsCard({ title, value, icon }: { title: string, value: number, icon: React.ReactNode }) {
-  return (
-    <div className="bg-card border-2 border-primary/10 rounded-2xl p-6 flex justify-between items-start shadow-md hover:shadow-xl hover:border-primary/20 transition-all duration-300 group">
-      <div className="space-y-2">
-        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{title}</h3>
-        <p className="text-3xl font-black text-primary group-hover:scale-110 transition-transform">{value}</p>
-      </div>
-      <div className="p-3 bg-primary/5 rounded-xl group-hover:bg-primary/10 transition-colors">
-        {icon}
-      </div>
-    </div>
-  )
-}
-
-// CRM Card Component
+// --- CRM Card Component ---
 function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnecting }: any) {
-  //  FIXED: Include syncing states properly
   const isSyncing = isManualSyncing || data.status === 'syncing'
   const isConnected = data.status === 'connected' || isSyncing
   const isPending = data.status === 'pending_auth' || isConnecting
-  const showSyncLoader = isSyncing
 
   return (
-    <div className={`p-8 rounded-3xl border-2 transition-all duration-300 ${
-      isSyncing
-        ? 'bg-gradient-to-br from-primary/10 to-primary/5 border-primary/30 shadow-lg'
-        : isConnected 
-          ? 'bg-gradient-to-br from-green-50 to-emerald-50/30 border-green-200 hover:border-green-300 hover:shadow-2xl' 
-          : isPending
-            ? 'bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20 animate-pulse'
-            : 'bg-card border-primary/10 hover:border-primary/20 hover:shadow-xl'
+    <div className={`bg-card rounded-2xl border shadow-card p-6 transition-all hover:shadow-card-hover ${
+      isConnected ? 'border-success/30' : 'border-border'
     }`}>
-      <div className="flex justify-between items-start mb-6">
-        <div className="space-y-1.5">
-          <h3 className="font-black text-xl text-foreground tracking-tight">{data.name}</h3>
-          <div className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-widest ${
-            isSyncing ? 'text-primary' : isConnected ? 'text-green-600' : 'text-muted-foreground'
+      {/* Header */}
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h3 className="font-bold text-sm text-foreground">{data.name}</h3>
+          <div className={`flex items-center gap-1.5 mt-1 text-[11px] font-semibold ${
+            isSyncing ? 'text-primary' : isConnected ? 'text-success' : 'text-muted-foreground'
           }`}>
-            <span className={`w-2 h-2 rounded-full ${
-              isSyncing ? 'bg-primary animate-ping' : isConnected ? 'bg-green-500 animate-pulse' : 'bg-border-strong'
+            <span className={`w-1.5 h-1.5 rounded-full ${
+              isSyncing ? 'bg-primary animate-pulse' : isConnected ? 'bg-success' : 'bg-border-strong'
             }`} />
             {isSyncing ? 'Syncing...' : isConnected ? 'Connected' : 'Not Connected'}
           </div>
         </div>
-        <div className={`p-3 rounded-2xl ${isConnected ? 'bg-card shadow-md' : 'bg-muted'}`}>
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+          isConnected ? 'bg-success/10' : 'bg-muted'
+        }`}>
           {isSyncing ? (
-            <Loader2 className="w-7 h-7 text-primary animate-spin" />
+            <Loader2 className="w-4 h-4 text-primary animate-spin" />
           ) : isConnected ? (
-            <CheckCircle2 className="w-7 h-7 text-green-500" />
+            <CheckCircle2 className="w-4 h-4 text-success" />
           ) : (
-            <Plug className="w-7 h-7 text-muted-foreground" />
+            <Plug className="w-4 h-4 text-muted-foreground" />
           )}
         </div>
       </div>
-      
-      <div className="space-y-3 mb-8 text-sm">
-        <div className="flex justify-between items-center text-muted-foreground">
-          <span className="font-medium">Last Sync</span>
-          <span className="font-bold text-foreground">{data.lastSync}</span>
+
+      {/* Stats */}
+      <div className="space-y-2 mb-5 text-sm">
+        <div className="flex justify-between items-center">
+          <span className="text-muted-foreground text-xs">Last Sync</span>
+          <span className="font-semibold text-foreground text-xs">{data.lastSync}</span>
         </div>
-        <div className="flex justify-between items-center text-muted-foreground">
-          <span className="font-medium">Leads Mapped</span>
-          <span className="font-bold text-foreground">{data.leads}</span>
+        <div className="flex justify-between items-center">
+          <span className="text-muted-foreground text-xs">Leads Mapped</span>
+          <span className="font-semibold text-foreground text-xs">{data.leads}</span>
         </div>
       </div>
 
-      <div className="flex gap-3">
+      {/* Actions */}
+      <div className="flex gap-2">
         {isConnected ? (
           <>
-            <button 
-              onClick={onSync} 
-              disabled={showSyncLoader} 
-              className="flex-1 bg-gradient-to-r from-primary to-primary-hover hover:from-primary-hover hover:to-secondary disabled:from-primary/40 disabled:to-primary/50 text-white py-3 rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all flex items-center justify-center gap-2"
+            <button
+              onClick={onSync}
+              disabled={isSyncing}
+              className="flex-1 bg-primary text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5
+                shadow-btn-3d transition-all duration-100 hover:brightness-110
+                active:shadow-btn-3d-active active:translate-y-[3px]
+                disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:shadow-btn-3d"
             >
-              {showSyncLoader ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+              {isSyncing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-3.5 h-3.5" />
               )}
-              {showSyncLoader ? 'Syncing...' : 'Sync Now'}
+              {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
-            <button 
-              onClick={onManage} 
-              className="p-3 bg-card hover:bg-muted text-muted-foreground hover:text-primary rounded-2xl transition-all shadow-md hover:shadow-lg"
+            <button
+              onClick={onManage}
+              className="w-10 bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground rounded-xl flex items-center justify-center transition-colors"
             >
-              <Settings className="w-5 h-5" />
+              <Settings className="w-4 h-4" />
             </button>
           </>
         ) : (
-          <button 
-            onClick={onConnect} 
-            disabled={isPending} 
-            className={`flex-1 py-3 rounded-2xl font-bold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md ${
+          <button
+            onClick={onConnect}
+            disabled={isPending}
+            className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
               isPending
-                ? 'bg-primary/10 text-primary/40 cursor-not-allowed'
-                : 'bg-card border-2 border-primary/20 text-primary hover:bg-primary/5 hover:border-primary hover:shadow-xl'
+                ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                : 'bg-card text-foreground border border-border shadow-[0_3px_0_0_hsl(var(--border))] hover:bg-muted active:shadow-[0_1px_0_0_hsl(var(--border))] active:translate-y-[2px]'
             }`}
           >
             {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
             )}
             {isPending ? 'Connecting...' : 'Connect'}
           </button>

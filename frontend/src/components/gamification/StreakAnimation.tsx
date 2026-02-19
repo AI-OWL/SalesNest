@@ -79,7 +79,7 @@ export function StreakAnimation({
           <motion.div
             className={cn(
               'relative overflow-hidden',
-              'bg-gradient-to-br from-warning via-orange-500 to-red-500',
+              'bg-gradient-to-br from-mastery via-cyan-500 to-teal-700',
               'rounded-3xl shadow-2xl',
               'border-2 border-white/30',
               'px-8 py-5',
@@ -101,7 +101,7 @@ export function StreakAnimation({
           >
             {/* Pulsing glow effect */}
             <motion.div
-              className="absolute inset-0 bg-gradient-to-br from-yellow-400/20 via-orange-400/20 to-red-400/20 rounded-3xl"
+              className="absolute inset-0 bg-gradient-to-br from-cyan-400/20 via-cyan-500/20 to-teal-400/20 rounded-3xl"
               animate={{
                 opacity: [0.3, 0.6, 0.3],
                 scale: [1, 1.05, 1],
@@ -127,7 +127,7 @@ export function StreakAnimation({
                   ease: 'easeInOut',
                 }}
               >
-                <Flame className="w-10 h-10 text-yellow-300 drop-shadow-2xl" />
+                <Flame className="w-10 h-10 text-cyan-300 drop-shadow-2xl" />
                 {/* Fire particles */}
                 {[...Array(5)].map((_, i) => (
                   <motion.div
@@ -146,7 +146,7 @@ export function StreakAnimation({
                     }}
                   >
                     <div
-                      className="w-2 h-2 bg-yellow-400 rounded-full absolute"
+                      className="w-2 h-2 bg-cyan-400 rounded-full absolute"
                       style={{
                         top: '50%',
                         left: '50%',
@@ -171,7 +171,7 @@ export function StreakAnimation({
                   className="flex items-baseline gap-2"
                 >
                   <motion.span
-                    className="text-5xl font-black drop-shadow-2xl bg-gradient-to-b from-yellow-200 to-yellow-400 bg-clip-text text-transparent"
+                    className="text-5xl font-black drop-shadow-2xl bg-gradient-to-b from-cyan-200 to-cyan-400 bg-clip-text text-transparent"
                     animate={{
                       scale: [1, 1.2, 1],
                     }}
@@ -195,7 +195,7 @@ export function StreakAnimation({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4 }}
-                  className="text-sm font-semibold opacity-90 mt-1 text-yellow-100"
+                  className="text-sm font-semibold opacity-90 mt-1 text-cyan-100"
                 >
                   Streak maintained! 🔥
                 </motion.p>
@@ -207,7 +207,7 @@ export function StreakAnimation({
               {[...Array(15)].map((_, i) => {
                 const angle = (i / 15) * 360;
                 const distance = 80 + Math.random() * 40;
-                const colors = ['#FCD34D', '#FBBF24', '#F59E0B', '#EF4444', '#F97316'];
+                const colors = ['#67E8F9', '#22D3EE', '#06B6D4', '#0891B2', '#0E7490'];
                 const color = colors[Math.floor(Math.random() * colors.length)];
                 
                 return (

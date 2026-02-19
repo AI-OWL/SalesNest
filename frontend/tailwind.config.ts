@@ -62,6 +62,8 @@ const config: Config = {
   			// Gamification colors
   			xp: 'hsl(var(--xp))',
   			streak: 'hsl(var(--streak))',
+			mastery: 'hsl(var(--mastery))',
+			positive: 'hsl(var(--positive))',
   			level: {
   				bronze: 'hsl(var(--level-bronze))',
   				silver: 'hsl(var(--level-silver))',
@@ -95,13 +97,21 @@ const config: Config = {
   			'glow-success': '0 0 20px hsl(var(--success) / 0.4)',
   			'glow-warning': '0 0 15px hsl(var(--warning) / 0.5)',
   			'glow-streak': '0 0 20px hsl(var(--streak) / 0.5)',
+			'glow-mastery': '0 0 20px hsl(var(--mastery) / 0.5)',
+			'glow-positive': '0 0 15px hsl(var(--positive) / 0.4)',
   			'soft': '0 4px 6px -1px hsl(var(--primary) / 0.08), 0 2px 4px -1px hsl(var(--primary) / 0.04)',
-  			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)'
+  			'elevated': '0 10px 15px -3px hsl(var(--primary) / 0.1), 0 4px 6px -2px hsl(var(--primary) / 0.05)',
+  			'card': 'var(--shadow-card)',
+  			'card-hover': 'var(--shadow-card-hover)',
+  			'btn-3d': 'var(--shadow-btn-3d)',
+  			'btn-3d-active': 'var(--shadow-btn-3d-active)',
+  			'card-3d': 'var(--shadow-card-3d)',
+  			'card-3d-active': 'var(--shadow-card-3d-active)'
   		},
   		backgroundImage: {
   			'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%)',
   			'gradient-success': 'linear-gradient(135deg, hsl(var(--success)) 0%, hsl(var(--accent)) 100%)',
-  			'gradient-warm': 'linear-gradient(135deg, hsl(var(--streak)) 0%, hsl(var(--warning)) 100%)',
+  			'gradient-warm': 'linear-gradient(135deg, hsl(var(--mastery)) 0%, hsl(var(--streak)) 100%)',
   			'gradient-surface': 'linear-gradient(180deg, hsl(var(--surface)) 0%, hsl(var(--background)) 100%)',
   			'gradient-gold': 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)',
   			'gradient-diamond': 'linear-gradient(135deg, #B9F2FF 0%, #E0F7FF 50%, #B9F2FF 100%)',
@@ -121,7 +131,13 @@ const config: Config = {
 			'xp-fill': 'xp-fill 1s ease-out forwards',
 			'level-up': 'level-up 0.6s ease-out',
 			'confetti-fall': 'confetti-fall 3s ease-out forwards',
-			'shimmer': 'shimmer 3s infinite'
+			'shimmer': 'shimmer 3s infinite',
+			'waveform-1': 'waveform-1 1.2s ease-in-out infinite',
+			'waveform-2': 'waveform-2 1.0s ease-in-out infinite',
+			'waveform-3': 'waveform-3 0.8s ease-in-out infinite',
+			'waveform-4': 'waveform-4 1.1s ease-in-out infinite',
+			'waveform-5': 'waveform-5 0.9s ease-in-out infinite',
+			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite'
 		},
 		keyframes: {
 			'pulse-glow': {
@@ -168,6 +184,30 @@ const config: Config = {
 				'10%': { opacity: '0.3' },
 				'90%': { opacity: '0.3' },
 				'100%': { transform: 'translateY(-100vh) translateX(20px)', opacity: '0' }
+			},
+			'waveform-1': {
+				'0%, 100%': { height: '4px' },
+				'50%': { height: '20px' }
+			},
+			'waveform-2': {
+				'0%, 100%': { height: '8px' },
+				'50%': { height: '24px' }
+			},
+			'waveform-3': {
+				'0%, 100%': { height: '12px' },
+				'50%': { height: '20px' }
+			},
+			'waveform-4': {
+				'0%, 100%': { height: '6px' },
+				'50%': { height: '22px' }
+			},
+			'waveform-5': {
+				'0%, 100%': { height: '10px' },
+				'50%': { height: '16px' }
+			},
+			'speaking-ring': {
+				'0%, 100%': { opacity: '0.15', transform: 'scale(1)' },
+				'50%': { opacity: '0.3', transform: 'scale(1.03)' }
 			}
   		}
   	}

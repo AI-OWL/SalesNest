@@ -178,7 +178,7 @@ export default function ProfilePage() {
                       <StreakBadge days={summary?.streak_current || 0} size="lg" showLabel />
                       {userRank && userRank > 0 && (
                         <Badge variant="outline" className="gap-2">
-                          <Trophy className="w-4 h-4 text-warning" />
+                          <Trophy className="w-4 h-4 text-mastery" />
                           Rank #{userRank}
                         </Badge>
                       )}
@@ -226,7 +226,7 @@ export default function ProfilePage() {
             <Card>
               <CardContent className="pt-6">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-warning mb-1">
+                  <div className="text-3xl font-bold text-mastery mb-1">
                     {summary?.average_score || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Avg Score</div>

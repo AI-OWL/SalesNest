@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
 import { OnboardingContainer } from './components/OnboardingContainer';
+import { OnboardingProgressBar } from './components/OnboardingProgressBar';
 import { PathSelector } from './components/PathSelector';
 import type { OnboardingPath } from '@/types/onboarding';
 
@@ -65,7 +66,7 @@ export default function OnboardingPage() {
 
   if (!initialized || isChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-card">
+      <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
           <p className="text-muted-foreground">Loading...</p>
@@ -75,10 +76,13 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-card">
-      <OnboardingContainer>
-        <PathSelector onSelect={handlePathSelect} />
-      </OnboardingContainer>
-    </div>
+    <>
+      <OnboardingProgressBar currentStep={0} totalSteps={7} pathLabel="Getting Started" />
+      <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
+        <OnboardingContainer>
+          <PathSelector onSelect={handlePathSelect} />
+        </OnboardingContainer>
+      </div>
+    </>
   );
 }

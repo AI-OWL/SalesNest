@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { completeIndividualOnboarding } from '@/lib/onboardingComplete';
-import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { OnboardingProgressBar } from '../../components/OnboardingProgressBar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,7 +22,6 @@ export default function IndividualSignupPage() {
     outreachTypes,
     improvementGoals,
     integrations,
-    commitmentAccepted,
   } = useOnboardingStore();
 
   const [fullName, setFullName] = useState('');
@@ -49,7 +48,7 @@ export default function IndividualSignupPage() {
         outreach_types: outreachTypes,
         improvement_goals: improvementGoals,
         integrations,
-        commitment_accepted: commitmentAccepted,
+        commitment_accepted: true,
       });
       router.replace('/home');
     } catch (err: any) {
@@ -107,7 +106,7 @@ export default function IndividualSignupPage() {
 
   return (
     <>
-      <OnboardingProgress step={7} totalSteps={7} pathLabel="Nest Setup" />
+      <OnboardingProgressBar currentStep={7} totalSteps={7} pathLabel="Nest Setup" />
       <div className="space-y-6">
         <div>
           <h2 className="text-lg font-semibold text-foreground">

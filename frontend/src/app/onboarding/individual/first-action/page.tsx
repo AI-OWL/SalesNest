@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dumbbell, Target, UserPlus } from 'lucide-react';
-import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
 import { FirstActionCard } from '../../components/FirstActionCard';
 import { Button } from '@/components/ui/button';
 
@@ -43,35 +43,38 @@ export default function FirstActionPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-xl font-semibold text-foreground">
-          You&apos;re all set!
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          What would you like to do first?
-        </p>
+    <OnboardingStepWrapper>
+      <div className="space-y-6">
+        <div className="text-center">
+          <h2 className="text-xl font-bold text-foreground">
+            You&apos;re all set!
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            What would you like to do first?
+          </p>
+        </div>
+        <div className="grid gap-3">
+          {FIRST_ACTIONS.map((action, index) => (
+            <FirstActionCard
+              key={action.id}
+              icon={action.icon}
+              title={action.title}
+              description={action.description}
+              selected={selected === action.id}
+              onClick={() => setSelected(action.id)}
+              index={index}
+            />
+          ))}
+        </div>
+        <Button
+          onClick={handleGo}
+          disabled={!selected}
+          className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+          size="lg"
+        >
+          Let&apos;s Go
+        </Button>
       </div>
-      <div className="grid gap-3">
-        {FIRST_ACTIONS.map((action) => (
-          <FirstActionCard
-            key={action.id}
-            icon={action.icon}
-            title={action.title}
-            description={action.description}
-            selected={selected === action.id}
-            onClick={() => setSelected(action.id)}
-          />
-        ))}
-      </div>
-      <Button
-        onClick={handleGo}
-        disabled={!selected}
-        className="w-full"
-        size="lg"
-      >
-        Let&apos;s Go
-      </Button>
-    </div>
+    </OnboardingStepWrapper>
   );
 }

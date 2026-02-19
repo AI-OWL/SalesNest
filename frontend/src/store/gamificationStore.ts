@@ -92,35 +92,10 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
     set({ loading: true, error: null })
     try {
-      // Gamification is now automatically initialized on auth login
-      // Just fetch the current state (no need to call /login endpoint)
-      // The /login endpoint is optional and only needed for manual refresh
-      
-      // Always call login endpoint first to register login and get XP/streak updates
-      // This is idempotent (only awards XP once per day)
-      let summary: GamificationSummary | null = null
-      try {
-        // Call login endpoint to register login (awards XP and updates streak)
-        summary = await gamificationApi.login()
-        logger.info(`Login registered, XP awarded: ${summary?.xp_awarded ?? 0}`)
-      } catch (e: any) {
-        // If login endpoint fails, try to get current state
-        logger.warn('Login endpoint failed, trying to get current state:', e)
-        try {
-          summary = await gamificationApi.me()
-        } catch (meErr: any) {
-          // If user doesn't have gamification record yet, this is a new user
-          if (meErr.status === 404 || meErr.status === 500) {
-            logger.warn('Gamification not initialized, user may be new')
-            // Continue with null summary - will show default values
-          } else {
-            throw meErr
-          }
-        }
-      }
-
-      // Fetch data in parallel, but handle errors gracefully
-      const [xpRes, achRes, lbRes] = await Promise.allSettled([
+      // Fire login and data fetches in parallel
+      // Login is idempotent (only awards XP once per day)
+      const [loginRes, xpRes, achRes, lbRes] = await Promise.allSettled([
+        gamificationApi.login(),
         gamificationApi.xpTimeseries(30).catch(err => {
           logger.warn('Failed to fetch XP timeseries:', err);
           return [];
@@ -134,6 +109,24 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
           return [];
         }),
       ])
+
+      // Extract summary from login result, fallback to /me endpoint
+      let summary: GamificationSummary | null = null
+      if (loginRes.status === 'fulfilled') {
+        summary = loginRes.value
+        logger.info(`Login registered, XP awarded: ${summary?.xp_awarded ?? 0}`)
+      } else {
+        logger.warn('Login endpoint failed, trying to get current state:', loginRes.reason)
+        try {
+          summary = await gamificationApi.me()
+        } catch (meErr: any) {
+          if (meErr.status === 404 || meErr.status === 500) {
+            logger.warn('Gamification not initialized, user may be new')
+          } else {
+            throw meErr
+          }
+        }
+      }
 
       // Extract results from Promise.allSettled
       const xpData = xpRes.status === 'fulfilled' ? xpRes.value : []

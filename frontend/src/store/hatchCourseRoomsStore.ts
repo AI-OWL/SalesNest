@@ -1,0 +1,228 @@
+/**
+ * Hatch Course Rooms Store
+ *
+ * Zustand store that bridges backend enrollment/module APIs
+ * with the frontend CourseRoomsOverview and ModuleRoom components.
+ *
+ * Uses the adapter layer to transform backend shapes into
+ * the Course / Module / Block types that Nandini's components expect.
+ */
+
+import { create } from 'zustand';
+import { api } from '@/lib/api/authFetch';
+import {
+  adaptEnrollmentToCourse,
+  adaptModuleDetail,
+} from '@/features/hatch-course-rooms/adapter';
+import {
+  hydrateFromBackend,
+  setBlockCompleted,
+} from '@/features/hatch-course-rooms/progressStorage';
+import type { Course, Module } from '@/features/hatch-course-rooms/types';
+
+// ---------------------------------------------------------------------------
+// Backend response types (just what we need for the API calls)
+// ---------------------------------------------------------------------------
+
+interface BackendEnrollment {
+  id: string;
+  course_id: string;
+  course_title: string;
+  course_description: string | null;
+  modules: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    order_index: number;
+    is_required: boolean;
+    has_milestone_call: boolean;
+    has_assessment_quiz: boolean;
+    status: string;
+    progress_status: string;
+    blocks_completed: number;
+    blocks_total: number;
+  }>;
+}
+
+interface BackendModuleDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  order_index: number;
+  content_blocks: Array<{
+    id: string;
+    block_type: string;
+    order_index: number;
+    title: string | null;
+    content: Record<string, unknown> | null;
+    is_completed: boolean;
+  }>;
+  progress_status: string;
+  blocks_completed: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Store interface
+// ---------------------------------------------------------------------------
+
+interface HatchCourseRoomsState {
+  // Data
+  course: Course | null;
+  currentModule: Module | null;
+  enrollmentId: string | null;
+
+  // UI state
+  loading: boolean;
+  moduleLoading: boolean;
+  error: string | null;
+  initialized: boolean;
+  justCompletedModuleId: string | null;
+
+  // Actions
+  fetchCourse: () => Promise<void>;
+  fetchModule: (moduleId: string) => Promise<void>;
+  completeBlock: (blockId: string) => void;
+  completeModule: (moduleId: string) => Promise<void>;
+  setJustCompletedModuleId: (moduleId: string | null) => void;
+  reset: () => void;
+}
+
+export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
+  (set, get) => ({
+    // Initial state
+    course: null,
+    currentModule: null,
+    enrollmentId: null,
+    loading: false,
+    moduleLoading: false,
+    error: null,
+    initialized: false,
+    justCompletedModuleId: null,
+
+    fetchCourse: async () => {
+      const { initialized, loading } = get();
+      if (initialized || loading) return;
+      set({ loading: true, error: null });
+      try {
+        const result = await api.get<BackendEnrollment>(
+          '/api/hatch/learn/enrollment'
+        );
+        if (result.error) {
+          set({
+            error: result.status === 404 ? null : result.error,
+            loading: false,
+            initialized: true,
+          });
+          return;
+        }
+        if (!result.data) {
+          set({ loading: false, initialized: true });
+          return;
+        }
+        const course = adaptEnrollmentToCourse(result.data);
+        set({
+          course,
+          enrollmentId: result.data.id,
+          loading: false,
+          initialized: true,
+        });
+      } catch {
+        set({
+          error: 'Failed to load course',
+          loading: false,
+          initialized: true,
+        });
+      }
+    },
+
+    fetchModule: async (moduleId: string) => {
+      set({ moduleLoading: true, error: null });
+      try {
+        // Start the module (marks it as in-progress on backend)
+        const result = await api.post<BackendModuleDetail>(
+          `/api/hatch/learn/modules/${moduleId}/start`
+        );
+        if (result.error) {
+          set({ error: result.error, moduleLoading: false });
+          return;
+        }
+        if (!result.data) {
+          set({ error: 'Module not found', moduleLoading: false });
+          return;
+        }
+        const { course } = get();
+        const totalModules = course?.modules.length ?? 1;
+        const adapted = adaptModuleDetail(result.data, totalModules);
+
+        // Hydrate localStorage from backend progress (additive merge)
+        if (course) {
+          const completedIds = result.data.blocks_completed ?? [];
+          hydrateFromBackend(course.id, moduleId, completedIds);
+        }
+
+        // Update the course's module entry with the full blocks data
+        if (course) {
+          const updatedModules = course.modules.map((m) =>
+            m.id === moduleId ? adapted : m
+          );
+          set({
+            course: { ...course, modules: updatedModules },
+            currentModule: adapted,
+            moduleLoading: false,
+          });
+        } else {
+          set({ currentModule: adapted, moduleLoading: false });
+        }
+      } catch {
+        set({ error: 'Failed to load module', moduleLoading: false });
+      }
+    },
+
+    completeBlock: (blockId: string) => {
+      const { course, currentModule } = get();
+      if (!course || !currentModule) return;
+
+      // 1. Update localStorage (instant UI)
+      setBlockCompleted(course.id, currentModule.id, blockId, true);
+
+      // 2. Call backend API (durability — fire and forget)
+      api
+        .post(`/api/hatch/learn/blocks/${blockId}/complete`)
+        .catch(() => {
+          // Silently fail — localStorage is the source of truth for UI
+        });
+    },
+
+    completeModule: async (moduleId: string) => {
+      try {
+        const result = await api.post<{
+          next_module_id: string | null;
+          is_last_module: boolean;
+          course_completed: boolean;
+        }>(`/api/hatch/learn/modules/${moduleId}/complete`);
+
+        if (result.data) {
+          set({ justCompletedModuleId: moduleId });
+        }
+      } catch {
+        // Non-critical — module is already complete in localStorage
+      }
+    },
+
+    setJustCompletedModuleId: (moduleId) => {
+      set({ justCompletedModuleId: moduleId });
+    },
+
+    reset: () =>
+      set({
+        course: null,
+        currentModule: null,
+        enrollmentId: null,
+        loading: false,
+        moduleLoading: false,
+        error: null,
+        initialized: false,
+        justCompletedModuleId: null,
+      }),
+  })
+);

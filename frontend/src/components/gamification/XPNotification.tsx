@@ -156,7 +156,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                   },
                 }}
               >
-                <Sparkles className="w-8 h-8 text-yellow-300 drop-shadow-2xl" />
+                <Sparkles className="w-8 h-8 text-cyan-300 drop-shadow-2xl" />
                 {/* Rotating stars around sparkles */}
                 {[...Array(3)].map((_, i) => (
                   <motion.div
@@ -173,7 +173,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                     }}
                   >
                     <Star
-                      className="w-3 h-3 text-yellow-200 absolute"
+                      className="w-3 h-3 text-cyan-200 absolute"
                       style={{
                         top: '50%',
                         left: '50%',
@@ -198,7 +198,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                   className="flex items-baseline gap-2"
                 >
                   <motion.span
-                    className="text-5xl font-black drop-shadow-2xl bg-gradient-to-b from-yellow-200 to-yellow-400 bg-clip-text text-transparent"
+                    className="text-5xl font-black drop-shadow-2xl bg-gradient-to-b from-cyan-200 to-cyan-400 bg-clip-text text-transparent"
                     animate={{
                       scale: [1, 1.2, 1],
                     }}
@@ -223,7 +223,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="text-sm font-semibold opacity-90 mt-1 text-yellow-100"
+                    className="text-sm font-semibold opacity-90 mt-1 text-cyan-100"
                   >
                     {reason}
                   </motion.p>
@@ -253,7 +253,7 @@ export function XPNotification({ xp, reason, onComplete, className }: XPNotifica
                     },
                   }}
                 >
-                  <Trophy className="w-7 h-7 text-yellow-300 drop-shadow-2xl" />
+                  <Trophy className="w-7 h-7 text-cyan-300 drop-shadow-2xl" />
                 </motion.div>
               )}
             </div>

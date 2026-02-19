@@ -158,6 +158,7 @@ class TrainingEngine:
         openai_api_key: str,
         scenario: Optional[str] = None,
         voice: Optional[str] = None,
+        defer_greeting: bool = False,
     ) -> Optional[SessionOrchestrator]:
         """
         Start a voice training session with AI.
@@ -216,7 +217,7 @@ class TrainingEngine:
         )
 
         # Start session
-        await orchestrator.start(scenario=scenario, voice=voice)
+        await orchestrator.start(scenario=scenario, voice=voice, defer_greeting=defer_greeting)
 
         # Store in active sessions
         self.active_sessions[session_id] = orchestrator

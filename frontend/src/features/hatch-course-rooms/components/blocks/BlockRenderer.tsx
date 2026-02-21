@@ -5,34 +5,30 @@ import { ArrowLeft, ChevronLeft, Building2 } from "lucide-react";
 import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { cn } from "@/lib/utils";
 import {
-  isReflectionBlock,
-  isModuleIntroBlock,
-  isConceptBlock,
+  isDebriefBlock,
+  isIntroBlock,
+  isReadBlock,
   isKeyTakeawayBlock,
-  isCheckpointBlock,
+  isQuizBlock,
   isQuickAnswerBlock,
-  isGoodBadBlock,
-  isRoleplayBlock,
+  isGamePlanBlock,
+  isInteractiveCallBlock,
   isFlashcardBlock,
-  isRedFlagDetectorBlock,
-  isDragDropFeaturesBlock,
   isIcpProfileHighlightBlock,
   isSignalMatchBlock,
   isPhrasePickerBlock,
   getBlockId,
   type Block,
 } from "../../types";
-import { ReflectionBlockCard }       from "./ReflectionBlockCard";
-import { ModuleIntroCard }            from "./ModuleIntroCard";
-import { ConceptCard }                from "./ConceptCard";
+import { DebriefBlockCard }          from "./DebriefBlockCard";
+import { IntroBlockCard }             from "./IntroBlockCard";
+import { ReadBlockCard }              from "./ReadBlockCard";
 import { KeyTakeawayCard }            from "./KeyTakeawayCard";
-import { CheckpointCard }             from "./CheckpointCard";
+import { QuizBlockCard }              from "./QuizBlockCard";
 import { QuickAnswerCard }            from "./QuickAnswerCard";
-import { GoodBadCard }                from "./GoodBadCard";
-import { RoleplayCard }               from "./RoleplayCard";
+import { GamePlanBlockCard }          from "./GamePlanBlockCard";
+import { InteractiveCallBlockCard }   from "./InteractiveCallBlockCard";
 import { FlashcardCard }              from "./FlashcardCard";
-import { RedFlagDetectorCard }        from "./RedFlagDetectorCard";
-import { DragDropFeaturesCard }       from "./DragDropFeaturesCard";
 import { IcpProfileHighlightCard }    from "./IcpProfileHighlightCard";
 import { SignalMatchCard }            from "./SignalMatchCard";
 import { PhrasePickerCard }           from "./PhrasePickerCard";
@@ -42,24 +38,22 @@ import { PhrasePickerCard }           from "./PhrasePickerCard";
 // ─────────────────────────────────────────────────────────────────────────────
 
 function isImmersiveBlock(block: Block): boolean {
-  return isModuleIntroBlock(block);
+  return isIntroBlock(block);
 }
 
 function getBlockType(block: Block): string {
-  if (isModuleIntroBlock(block))       return "Intro";
-  if (isConceptBlock(block))           return "Concept";
+  if (isIntroBlock(block))             return "Intro";
+  if (isReadBlock(block))              return "Read";
   if (isKeyTakeawayBlock(block))       return "Key Takeaway";
-  if (isCheckpointBlock(block))        return "Checkpoint";
+  if (isQuizBlock(block))              return "Quiz";
   if (isQuickAnswerBlock(block))       return "Quick Answer";
-  if (isGoodBadBlock(block))           return "Good vs Bad";
-  if (isRoleplayBlock(block))          return "Roleplay";
+  if (isGamePlanBlock(block))          return "Game Plan";
+  if (isInteractiveCallBlock(block))   return "Interactive Call";
   if (isFlashcardBlock(block))         return "Flashcard";
-  if (isRedFlagDetectorBlock(block))   return "Red Flag";
-  if (isDragDropFeaturesBlock(block))  return "Key Features";
   if (isIcpProfileHighlightBlock(block)) return "ICP Profile";
   if (isSignalMatchBlock(block))       return "Pattern";
   if (isPhrasePickerBlock(block))      return "Phrase Picker";
-  if (isReflectionBlock(block))        return "Reflection";
+  if (isDebriefBlock(block))           return "Debrief";
   return "Lesson";
 }
 
@@ -94,17 +88,15 @@ function RenderBlockCard({
   stepIndex?: number;
   totalSteps?: number;
 }) {
-  if (isReflectionBlock(block))          return <ReflectionBlockCard    block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isModuleIntroBlock(block))         return <ModuleIntroCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
-  if (isConceptBlock(block))             return <ConceptCard             block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isDebriefBlock(block))             return <DebriefBlockCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isIntroBlock(block))              return <IntroBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
+  if (isReadBlock(block))               return <ReadBlockCard            block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isKeyTakeawayBlock(block))         return <KeyTakeawayCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isCheckpointBlock(block))          return <CheckpointCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuizBlock(block))                return <QuizBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isQuickAnswerBlock(block))         return <QuickAnswerCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isGoodBadBlock(block))             return <GoodBadCard             block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isRoleplayBlock(block))            return <RoleplayCard            block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isGamePlanBlock(block))            return <GamePlanBlockCard       block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isFlashcardBlock(block))           return <FlashcardCard           block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isRedFlagDetectorBlock(block))     return <RedFlagDetectorCard     block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isDragDropFeaturesBlock(block))    return <DragDropFeaturesCard    block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isIcpProfileHighlightBlock(block)) return <IcpProfileHighlightCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isSignalMatchBlock(block))         return <SignalMatchCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isPhrasePickerBlock(block))        return <PhrasePickerCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;

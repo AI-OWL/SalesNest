@@ -21,7 +21,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 18,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m1-intro',
           title: 'Welcome to Understanding Product',
           content: {
@@ -36,7 +36,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m1-concept',
           title: 'What you’re selling',
           content: {
@@ -49,7 +49,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m1-concept-2',
           title: 'Who it’s for and the one outcome',
           content: {
@@ -101,7 +101,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'sf-m1-check',
           title: 'Checkpoint',
           content: {
@@ -121,7 +121,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m1-roleplay',
           title: 'Practice: Say your pitch',
           content: {
@@ -135,7 +135,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m1-reflect',
           title: 'One commitment',
           content: {
@@ -153,7 +153,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 12,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m2-intro',
           title: 'Welcome to Understanding ICP',
           content: {
@@ -168,7 +168,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m2-concept',
           title: 'Who you’re selling to',
           content: {
@@ -240,7 +240,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'sf-m2-check',
           title: 'Checkpoint',
           content: {
@@ -260,7 +260,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m2-roleplay',
           title: 'Practice: Ask an ICP-informed question',
           content: {
@@ -273,7 +273,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m2-reflect',
           title: 'One commitment',
           content: {
@@ -291,7 +291,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 10,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m2b-intro',
           title: 'Welcome to Pitch & Opener',
           content: {
@@ -306,7 +306,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m2b-concept',
           title: 'What makes a strong opener',
           content: {
@@ -320,7 +320,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 'sf-m2b-goodbad',
           title: 'Good vs bad openers',
           content: {
@@ -350,7 +350,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m2b-roleplay',
           title: 'Practice: Open the call',
           content: {
@@ -364,7 +364,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m2b-reflect',
           title: 'One commitment',
           content: {
@@ -382,7 +382,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 14,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m3-intro',
           title: 'Welcome to Objection Handling',
           content: {
@@ -397,7 +397,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m3-concept',
           title: 'Common objections',
           content: {
@@ -410,7 +410,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 'sf-m3-goodbad',
           title: 'Good vs bad objection replies',
           content: {
@@ -476,7 +476,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'sf-m3-check',
           title: 'Checkpoint',
           content: {
@@ -496,7 +496,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m3-roleplay',
           title: 'Practice: Handle "too expensive"',
           content: {
@@ -510,7 +510,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m3-reflect',
           title: 'One commitment',
           content: {
@@ -528,7 +528,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 12,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m4-intro',
           title: 'Welcome to Discovery',
           content: {
@@ -543,7 +543,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m4-concept',
           title: 'Right questions and emotional buy-in',
           content: {
@@ -572,7 +572,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 'sf-m4-goodbad',
           title: 'Good vs bad discovery',
           content: {
@@ -606,7 +606,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m4-roleplay',
           title: 'Discovery practice',
           content: {
@@ -620,7 +620,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m4-reflect',
           title: 'One commitment',
           content: {
@@ -638,7 +638,7 @@ export const mockCourseSalesFundamentals: Course = {
       estMinutes: 10,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'sf-m5-intro',
           title: 'Welcome to Closing',
           content: {
@@ -652,7 +652,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'sf-m5-concept',
           title: 'Resurface pain and attach your solution',
           content: {
@@ -674,7 +674,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 'sf-m5-goodbad',
           title: 'Good vs bad closes',
           content: {
@@ -688,7 +688,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'sf-m5-roleplay',
           title: 'Practice: Close with next step',
           content: {
@@ -702,7 +702,7 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'sf-m5-reflect',
           title: 'One commitment',
           content: {
@@ -735,7 +735,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 25,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'k1-intro',
           title: 'Welcome to Understanding Your Product',
           content: {
@@ -750,7 +750,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k1-what-why-how',
           title: 'What it is, why it matters, how it works',
           content: {
@@ -763,7 +763,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'k1-quiz-1',
           title: 'Checkpoint',
           content: {
@@ -783,23 +783,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'red_flag_detector',
-          id: 'k1-red-flag',
-          title: 'Red flag detector',
-          content: {
-            scenario: 'Which option sounds generic or like a red flag to a prospect?',
-            options: [
-              'We help [role] at [company type] solve [problem] so they can [outcome].',
-              "We're the best in the space.",
-              'Our platform uses AI and analytics to drive results.',
-            ],
-            genericIndex: 1,
-            feedbackRight: "That's the generic one — 'best in the space' sounds like a claim, not proof. Lead with problem and outcome instead.",
-            feedbackWrong: 'Try again. Look for the option that sounds like a claim rather than a clear value statement.',
-          },
-        },
-        {
-          type: 'concept',
+          type: 'read',
           id: 'k1-feature-1',
           title: 'Key feature deep dive — #1',
           content: {
@@ -812,7 +796,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k1-feature-2',
           title: 'Key feature deep dive — #2',
           content: {
@@ -825,7 +809,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k1-feature-3',
           title: 'Key feature deep dive — #3',
           content: {
@@ -838,24 +822,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'drag_drop_features',
-          id: 'k1-drag-features',
-          title: 'Key features to remember',
-          content: {
-            instruction: 'Drag the features below to rank them by importance (most important at top). What would you take from this module into a real call?',
-            features: [
-              'One clear problem we solve',
-              "Who it's for (role / company type)",
-              'One clear outcome they get',
-              'Key feature 1 (what, why they care, when to mention)',
-              'Key feature 2',
-              'Key feature 3',
-              'One differentiator',
-            ],
-          },
-        },
-        {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'k1-quiz-2',
           title: 'Checkpoint',
           content: {
@@ -875,7 +842,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k1-use-cases',
           title: 'Common use cases',
           content: {
@@ -897,7 +864,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'k1-quiz-3',
           title: 'Final checkpoint',
           content: {
@@ -917,7 +884,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'k1-roleplay',
           title: 'Practice: 30-second explainer',
           content: {
@@ -931,7 +898,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'k1-reflect',
           title: 'One commitment',
           content: {
@@ -952,7 +919,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 22,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'k2-intro',
           title: 'Welcome to Understanding Your ICP',
           content: {
@@ -969,7 +936,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k2-who',
           title: 'Who they are',
           content: {
@@ -982,7 +949,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k2-pains-fears',
           title: 'Their pain points and fears',
           content: {
@@ -1029,7 +996,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k2-tendencies',
           title: 'Their tendencies',
           content: {
@@ -1042,7 +1009,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k2-up-at-night',
           title: 'What keeps them up at night',
           content: {
@@ -1085,7 +1052,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k2-typical-objections',
           title: 'Objections they typically have',
           content: {
@@ -1098,7 +1065,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 'k2-quiz',
           title: 'Quiz on ICP characteristics',
           content: {
@@ -1118,7 +1085,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'k2-roleplay',
           title: 'Practice: Use ICP in discovery',
           content: {
@@ -1131,7 +1098,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'k2-reflect',
           title: 'One commitment',
           content: {
@@ -1152,7 +1119,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 28,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 'k3-intro',
           title: 'Welcome to Common Objections',
           content: {
@@ -1168,7 +1135,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k3-common',
           title: 'The 5–7 most common objections',
           content: {
@@ -1183,7 +1150,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 'k3-framework',
           title: 'Framework for responding (patterns, not scripts)',
           content: {
@@ -1211,7 +1178,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 'k3-good-bad',
           title: 'Practice: good vs bad objection handling',
           content: {
@@ -1246,7 +1213,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'roleplay',
+          type: 'interactive_call',
           id: 'k3-roleplay',
           title: 'Practice: Handle one objection',
           content: {
@@ -1260,7 +1227,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 'k3-reflect',
           title: 'One commitment',
           content: {
@@ -1281,7 +1248,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 35,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 's4-intro',
           title: 'Welcome to Your Pitch/Opener',
           content: {
@@ -1297,7 +1264,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 's4-what-makes-good',
           title: 'What makes a good opener',
           content: {
@@ -1310,7 +1277,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 's4-good-bad',
           title: 'Good vs bad openers',
           content: {
@@ -1328,13 +1295,13 @@ export const mockCourseFullCurriculum: Course = {
             ],
           },
         },
-        { type: 'roleplay', id: 's4-rp-1', title: 'Practice: Friendly prospect', content: { scenario: 'You’re opening a call. The prospect is friendly and has 15 minutes. Nail your opener: who you are, why you’re calling, ask for permission, one question to gauge interest.', persona: 'Friendly prospect, has time', coachingHints: ['One sentence intro.', 'Ask for 15 minutes.', 'One open-ended question about their situation.'] } },
-        { type: 'roleplay', id: 's4-rp-2', title: 'Practice: Skeptical prospect', content: { scenario: 'The prospect sounds skeptical: "I get a lot of these calls." Open the call and ask for a short window without sounding pushy.', persona: 'Skeptical, gets many cold calls', coachingHints: ['Acknowledge their time. One sentence on why you’re calling.', 'Ask for 10–15 minutes to see if it’s relevant.', 'One question about their current situation.'] } },
-        { type: 'roleplay', id: 's4-rp-3', title: 'Practice: Busy prospect who cuts you off', content: { scenario: 'They say: "I’m busy. What is this about?" You have 10 seconds. State who you are and why you’re calling in one sentence, then ask for a short window later.', persona: 'Busy, cuts you off', coachingHints: ['One sentence only: who you are, what you help with.', 'Ask for 10 minutes later this week.', 'Don’t pitch — just get permission.'] } },
-        { type: 'roleplay', id: 's4-rp-4', title: 'Practice: Opener call #4', content: { scenario: 'Open the call. State who you are and why you’re calling. Ask for 15 minutes. One question to gauge interest.', persona: 'Neutral, mid-level manager', coachingHints: ['Clear intro, permission, one question.'] } },
-        { type: 'roleplay', id: 's4-rp-5', title: 'Practice: Opener call #5', content: { scenario: 'Same drill: opener, permission, one question. Focus on clarity and brevity.', persona: 'VP, time-conscious', coachingHints: ['Respect their time. One sentence, one ask, one question.'] } },
+        { type: 'interactive_call', id: 's4-rp-1', title: 'Practice: Friendly prospect', content: { scenario: 'You’re opening a call. The prospect is friendly and has 15 minutes. Nail your opener: who you are, why you’re calling, ask for permission, one question to gauge interest.', persona: 'Friendly prospect, has time', coachingHints: ['One sentence intro.', 'Ask for 15 minutes.', 'One open-ended question about their situation.'] } },
+        { type: 'interactive_call', id: 's4-rp-2', title: 'Practice: Skeptical prospect', content: { scenario: 'The prospect sounds skeptical: "I get a lot of these calls." Open the call and ask for a short window without sounding pushy.', persona: 'Skeptical, gets many cold calls', coachingHints: ['Acknowledge their time. One sentence on why you’re calling.', 'Ask for 10–15 minutes to see if it’s relevant.', 'One question about their current situation.'] } },
+        { type: 'interactive_call', id: 's4-rp-3', title: 'Practice: Busy prospect who cuts you off', content: { scenario: 'They say: "I’m busy. What is this about?" You have 10 seconds. State who you are and why you’re calling in one sentence, then ask for a short window later.', persona: 'Busy, cuts you off', coachingHints: ['One sentence only: who you are, what you help with.', 'Ask for 10 minutes later this week.', 'Don’t pitch — just get permission.'] } },
+        { type: 'interactive_call', id: 's4-rp-4', title: 'Practice: Opener call #4', content: { scenario: 'Open the call. State who you are and why you’re calling. Ask for 15 minutes. One question to gauge interest.', persona: 'Neutral, mid-level manager', coachingHints: ['Clear intro, permission, one question.'] } },
+        { type: 'interactive_call', id: 's4-rp-5', title: 'Practice: Opener call #5', content: { scenario: 'Same drill: opener, permission, one question. Focus on clarity and brevity.', persona: 'VP, time-conscious', coachingHints: ['Respect their time. One sentence, one ask, one question.'] } },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 's4-reflect',
           title: 'One commitment',
           content: {
@@ -1355,7 +1322,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 40,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 's5-intro',
           title: 'Welcome to Discovery',
           content: {
@@ -1369,7 +1336,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 's5-emotional-pain',
           title: 'Asking questions that uncover emotional pain',
           content: {
@@ -1383,7 +1350,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 's5-pattern',
           title: 'Pattern: Current state → Emotional why → Timeline → Alternative',
           content: {
@@ -1405,13 +1372,13 @@ export const mockCourseFullCurriculum: Course = {
             body: '"What got you thinking about this?" "How’s that been weighing on you?" "What happens if you don’t solve this?" "What would need to be true for you to move on this in the next few weeks?" Summarize back: "So it sounds like the main pain is X. Is that right?"',
           },
         },
-        { type: 'roleplay', id: 's5-rp-1', title: 'Practice: Discovery only #1', content: { scenario: 'Discovery-only call. Your goal: ask questions that surface their current state, why it matters, and what happens if nothing changes. Do not pitch.', persona: 'VP Sales, open', coachingHints: ['Current state question.', 'Emotional why.', '"What happens if nothing changes?"'] } },
-        { type: 'roleplay', id: 's5-rp-2', title: 'Practice: Discovery only #2', content: { scenario: 'Discovery only. Ask questions. Get them to name the pain. Summarize back. No pitch.', persona: 'Director, analytical', coachingHints: ['Open-ended questions.', 'Summarize before proposing.'] } },
-        { type: 'roleplay', id: 's5-rp-3', title: 'Practice: Discovery only #3', content: { scenario: 'Discovery only. Uncover emotional pain. Get them to sell themselves.', persona: 'Manager, relationship-focused', coachingHints: ['"How’s that been weighing on you?"', '"What would need to be true?"'] } },
-        { type: 'roleplay', id: 's5-rp-4', title: 'Practice: Discovery only #4', content: { scenario: 'Discovery only. Current state → emotional why → timeline → alternative. Then summarize.', persona: 'Mid-market, time-pressed', coachingHints: ['Stick to the pattern.', 'One good summary.'] } },
-        { type: 'roleplay', id: 's5-rp-5', title: 'Practice: Discovery only #5', content: { scenario: 'Discovery only. Make them feel the pain. Get them to say why it matters.', persona: 'Skeptical but engaged', coachingHints: ['Listen. Summarize. Don’t pitch yet.'] } },
+        { type: 'interactive_call', id: 's5-rp-1', title: 'Practice: Discovery only #1', content: { scenario: 'Discovery-only call. Your goal: ask questions that surface their current state, why it matters, and what happens if nothing changes. Do not pitch.', persona: 'VP Sales, open', coachingHints: ['Current state question.', 'Emotional why.', '"What happens if nothing changes?"'] } },
+        { type: 'interactive_call', id: 's5-rp-2', title: 'Practice: Discovery only #2', content: { scenario: 'Discovery only. Ask questions. Get them to name the pain. Summarize back. No pitch.', persona: 'Director, analytical', coachingHints: ['Open-ended questions.', 'Summarize before proposing.'] } },
+        { type: 'interactive_call', id: 's5-rp-3', title: 'Practice: Discovery only #3', content: { scenario: 'Discovery only. Uncover emotional pain. Get them to sell themselves.', persona: 'Manager, relationship-focused', coachingHints: ['"How’s that been weighing on you?"', '"What would need to be true?"'] } },
+        { type: 'interactive_call', id: 's5-rp-4', title: 'Practice: Discovery only #4', content: { scenario: 'Discovery only. Current state → emotional why → timeline → alternative. Then summarize.', persona: 'Mid-market, time-pressed', coachingHints: ['Stick to the pattern.', 'One good summary.'] } },
+        { type: 'interactive_call', id: 's5-rp-5', title: 'Practice: Discovery only #5', content: { scenario: 'Discovery only. Make them feel the pain. Get them to say why it matters.', persona: 'Skeptical but engaged', coachingHints: ['Listen. Summarize. Don’t pitch yet.'] } },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 's5-reflect',
           title: 'One commitment',
           content: {
@@ -1432,7 +1399,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 35,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 's6-intro',
           title: 'Welcome to Handling Objections',
           content: {
@@ -1448,7 +1415,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 's6-reminder',
           title: 'Brief reminder: common objections and framework',
           content: {
@@ -1481,7 +1448,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 's6-check-price',
           title: 'Choose: "Too expensive"',
           content: {
@@ -1511,9 +1478,9 @@ export const mockCourseFullCurriculum: Course = {
             exampleGood: 'I get that budget matters. What would need to be true for this to fit your plan or approval process?',
           },
         },
-        { type: 'roleplay', id: 's6-rp-price-1', title: 'Practice: "Too expensive" — live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value-focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
+        { type: 'interactive_call', id: 's6-rp-price-1', title: 'Practice: "Too expensive" — live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value-focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 's6-check-time',
           title: 'Choose: "Not the right time"',
           content: {
@@ -1543,11 +1510,11 @@ export const mockCourseFullCurriculum: Course = {
             exampleGood: 'What would need to happen for you to know in the next 2 weeks whether this is worth doing?',
           },
         },
-        { type: 'roleplay', id: 's6-rp-time-1', title: 'Practice: "Not the right time" — live', content: { scenario: 'They say: "Not the right time." Acknowledge, clarify (what would need to happen?), reframe.', persona: 'Busy, pushing out', coachingHints: ['What would need to happen for "now" to be right?'] } },
-        { type: 'roleplay', id: 's6-rp-boss', title: 'Practice: "Need to talk to my boss"', content: { scenario: 'They say: "I need to talk to my boss." Use the pattern. Who else? What do they care about?', persona: 'Champion, not decision-maker', coachingHints: ['Who’s involved? What would they care about most?'] } },
-        { type: 'roleplay', id: 's6-rp-competitor', title: 'Practice: "Already using competitor"', content: { scenario: '"We’re already using [competitor]." What’s been missing? Explore the gap.', persona: 'Uses competitor, open to change', coachingHints: ['What’s been missing so far? Don’t badmouth.'] } },
+        { type: 'interactive_call', id: 's6-rp-time-1', title: 'Practice: "Not the right time" — live', content: { scenario: 'They say: "Not the right time." Acknowledge, clarify (what would need to happen?), reframe.', persona: 'Busy, pushing out', coachingHints: ['What would need to happen for "now" to be right?'] } },
+        { type: 'interactive_call', id: 's6-rp-boss', title: 'Practice: "Need to talk to my boss"', content: { scenario: 'They say: "I need to talk to my boss." Use the pattern. Who else? What do they care about?', persona: 'Champion, not decision-maker', coachingHints: ['Who’s involved? What would they care about most?'] } },
+        { type: 'interactive_call', id: 's6-rp-competitor', title: 'Practice: "Already using competitor"', content: { scenario: '"We’re already using [competitor]." What’s been missing? Explore the gap.', persona: 'Uses competitor, open to change', coachingHints: ['What’s been missing so far? Don’t badmouth.'] } },
         {
-          type: 'checkpoint',
+          type: 'quiz',
           id: 's6-check-mixed',
           title: 'Quick check: objection responses',
           content: {
@@ -1567,7 +1534,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 's6-reflect',
           title: 'One commitment',
           content: {
@@ -1588,7 +1555,7 @@ export const mockCourseFullCurriculum: Course = {
       estMinutes: 35,
       blocks: [
         {
-          type: 'module_intro',
+          type: 'intro',
           id: 's7-intro',
           title: 'Welcome to Closing',
           content: {
@@ -1601,7 +1568,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'concept',
+          type: 'read',
           id: 's7-resurface',
           title: 'Resurface pain, attach solution',
           content: {
@@ -1614,7 +1581,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         {
-          type: 'good_bad',
+          type: 'game_plan',
           id: 's7-good-bad',
           title: 'Examples of good closes',
           content: {
@@ -1627,13 +1594,13 @@ export const mockCourseFullCurriculum: Course = {
             ],
           },
         },
-        { type: 'roleplay', id: 's7-rp-1', title: 'Practice: Closing #1', content: { scenario: 'Discovery and pitch are done. Resurface their pain, attach your solution, get one next step (what, who, when).', persona: 'Agreeable, ready', coachingHints: ['Resurface pain in their words.', 'One next step with owner and date.'] } },
-        { type: 'roleplay', id: 's7-rp-2', title: 'Practice: Closing #2', content: { scenario: 'Close the call. Pain + solution + next step.', persona: 'Needs a nudge', coachingHints: ['Clear next step.'] } },
-        { type: 'roleplay', id: 's7-rp-3', title: 'Practice: Closing #3', content: { scenario: 'Practice resurfacing what they said and transitioning to next steps.', persona: 'VP, wants clarity', coachingHints: ['"If I’m hearing you correctly…"', 'One owner, one date.'] } },
-        { type: 'roleplay', id: 's7-rp-4', title: 'Practice: Closing #4', content: { scenario: 'Closing only. Pain + solution + next step.', persona: 'Hesitant', coachingHints: ['What would need to happen for you to be comfortable committing?'] } },
-        { type: 'roleplay', id: 's7-rp-5', title: 'Practice: Closing #5', content: { scenario: 'Final closing practice. Nail the pattern.', persona: 'Ready to commit', coachingHints: ['Pain, solution, next step.'] } },
+        { type: 'interactive_call', id: 's7-rp-1', title: 'Practice: Closing #1', content: { scenario: 'Discovery and pitch are done. Resurface their pain, attach your solution, get one next step (what, who, when).', persona: 'Agreeable, ready', coachingHints: ['Resurface pain in their words.', 'One next step with owner and date.'] } },
+        { type: 'interactive_call', id: 's7-rp-2', title: 'Practice: Closing #2', content: { scenario: 'Close the call. Pain + solution + next step.', persona: 'Needs a nudge', coachingHints: ['Clear next step.'] } },
+        { type: 'interactive_call', id: 's7-rp-3', title: 'Practice: Closing #3', content: { scenario: 'Practice resurfacing what they said and transitioning to next steps.', persona: 'VP, wants clarity', coachingHints: ['"If I’m hearing you correctly…"', 'One owner, one date.'] } },
+        { type: 'interactive_call', id: 's7-rp-4', title: 'Practice: Closing #4', content: { scenario: 'Closing only. Pain + solution + next step.', persona: 'Hesitant', coachingHints: ['What would need to happen for you to be comfortable committing?'] } },
+        { type: 'interactive_call', id: 's7-rp-5', title: 'Practice: Closing #5', content: { scenario: 'Final closing practice. Nail the pattern.', persona: 'Ready to commit', coachingHints: ['Pain, solution, next step.'] } },
         {
-          type: 'reflection',
+          type: 'debrief',
           id: 's7-reflect',
           title: 'One commitment',
           content: {

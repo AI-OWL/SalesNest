@@ -8,68 +8,56 @@
 // ---------------------------------------------------------------------------
 
 export type BlockType =
-  | 'reflection'
-  | 'module_intro'
+  | 'debrief'
+  | 'intro'
   | 'read'
-  | 'concept'
   | 'key_takeaway'
-  | 'intel'
-  | 'checkpoint'
+  | 'quiz'
   | 'quick_answer'
-  | 'good_bad'
-  | 'roleplay'
+  | 'game_plan'
+  | 'interactive_call'
   | 'flashcard'
-  | 'red_flag_detector'
-  | 'drag_drop_features'
   | 'icp_profile_highlight'
   | 'signal_match';
 
 // ---------------------------------------------------------------------------
-// Shared (used by intel, etc.)
+// DebriefBlock (simple reflect)
 // ---------------------------------------------------------------------------
 
-export interface ProspectDossier {
-  name?: string;
-  role?: string;
-  company?: string;
-  context?: string;
-}
-
-// ---------------------------------------------------------------------------
-// ReflectionBlock (simple reflect)
-// ---------------------------------------------------------------------------
-
-export interface ReflectionBlockContent {
+export interface DebriefBlockContent {
   prompt: string;
   placeholder?: string;
 }
 
-export interface ReflectionBlock {
-  type: 'reflection';
+export interface DebriefBlock {
+  type: 'debrief';
   id: string;
   title: string;
-  content: ReflectionBlockContent;
+  content: DebriefBlockContent;
 }
 
 // ---------------------------------------------------------------------------
-// Block taxonomy (module_intro, concept, key_takeaway, intel, checkpoint, etc.)
+// Block taxonomy (intro, concept, key_takeaway, quiz, game_plan, etc.)
 // ---------------------------------------------------------------------------
 
-export interface ModuleIntroBlockContent {
+export interface IntroBlockContent {
   body: string;
   whatYoullDo?: string[];
 }
 
-export interface ModuleIntroBlock {
-  type: 'module_intro';
+export interface IntroBlock {
+  type: 'intro';
   id: string;
   title: string;
-  content: ModuleIntroBlockContent;
+  content: IntroBlockContent;
 }
 
 export interface ReadBlockContent {
   body: string;
+  /** Short bullet-style points */
   concepts?: string[];
+  /** Longer paragraph-style sections (rendered as separate blocks) */
+  paragraphs?: string[];
   examples?: string[];
   keyTakeaway?: string;
 }
@@ -79,21 +67,6 @@ export interface ReadBlock {
   id: string;
   title: string;
   content: ReadBlockContent;
-}
-
-export interface ConceptBlockContent {
-  body: string;
-  /** Short bullet-style points */
-  concepts?: string[];
-  /** Longer paragraph-style sections (rendered as separate blocks) */
-  paragraphs?: string[];
-}
-
-export interface ConceptBlock {
-  type: 'concept';
-  id: string;
-  title: string;
-  content: ConceptBlockContent;
 }
 
 export interface KeyTakeawayBlockContent {
@@ -110,20 +83,7 @@ export interface KeyTakeawayBlock {
   content: KeyTakeawayBlockContent;
 }
 
-export interface IntelBlockContent {
-  prospectDossier?: ProspectDossier;
-  painSignals?: string[];
-  context?: string;
-}
-
-export interface IntelBlock {
-  type: 'intel';
-  id: string;
-  title: string;
-  content: IntelBlockContent;
-}
-
-export interface CheckpointQuestion {
+export interface QuizQuestion {
   scenario: string;
   options: string[];
   correctIndex: number;
@@ -131,15 +91,15 @@ export interface CheckpointQuestion {
   feedbackWrong?: string;
 }
 
-export interface CheckpointBlockContent {
-  questions: CheckpointQuestion[];
+export interface QuizBlockContent {
+  questions: QuizQuestion[];
 }
 
-export interface CheckpointBlock {
-  type: 'checkpoint';
+export interface QuizBlock {
+  type: 'quiz';
   id: string;
   title: string;
-  content: CheckpointBlockContent;
+  content: QuizBlockContent;
 }
 
 export interface QuickAnswerBlockContent {
@@ -159,7 +119,7 @@ export interface QuickAnswerBlock {
   content: QuickAnswerBlockContent;
 }
 
-export interface GoodBadItem {
+export interface GamePlanItem {
   /** Optional shared setup line (e.g. "Your price is too high.") shown in both columns */
   prospectLine?: string;
   weakReply: string;
@@ -168,18 +128,18 @@ export interface GoodBadItem {
   why?: string;
 }
 
-export interface GoodBadBlockContent {
-  items: GoodBadItem[];
+export interface GamePlanBlockContent {
+  items: GamePlanItem[];
 }
 
-export interface GoodBadBlock {
-  type: 'good_bad';
+export interface GamePlanBlock {
+  type: 'game_plan';
   id: string;
   title: string;
-  content: GoodBadBlockContent;
+  content: GamePlanBlockContent;
 }
 
-export interface RoleplayPersona {
+export interface InteractiveCallPersona {
   name: string;
   description?: string;
   difficulty?: string;
@@ -187,12 +147,12 @@ export interface RoleplayPersona {
   traits?: string[];
 }
 
-export interface RoleplayBlockContent {
+export interface InteractiveCallBlockContent {
   scenario: string;
   persona?: string;
   coachingHints?: string[];
   /** Optional grid of selectable personas (overrides single persona) */
-  personas?: RoleplayPersona[];
+  personas?: InteractiveCallPersona[];
   /** For dialogue-style UI: prospect name, role, trait, and first line they say */
   prospectName?: string;
   prospectRole?: string;
@@ -202,11 +162,11 @@ export interface RoleplayBlockContent {
   timeLimit?: number;
 }
 
-export interface RoleplayBlock {
-  type: 'roleplay';
+export interface InteractiveCallBlock {
+  type: 'interactive_call';
   id: string;
   title: string;
-  content: RoleplayBlockContent;
+  content: InteractiveCallBlockContent;
 }
 
 export interface FlashcardItem {
@@ -225,41 +185,6 @@ export interface FlashcardBlock {
   id: string;
   title: string;
   content: FlashcardBlockContent;
-}
-
-export interface RedFlagDetectorBlockContent {
-  /** e.g. "Which option sounds generic or like a red flag to a prospect?" */
-  scenario: string;
-  options: string[];
-  /** Index of the option that is the "generic" / red flag answer */
-  genericIndex: number;
-  feedbackRight?: string;
-  feedbackWrong?: string;
-}
-
-export interface RedFlagDetectorBlock {
-  type: 'red_flag_detector';
-  id: string;
-  title: string;
-  content: RedFlagDetectorBlockContent;
-}
-
-export interface DragDropFeaturesBlockContent {
-  instruction: string;
-  /** Features to drag and reorder (most important at top) or to sort into categories */
-  features: string[];
-  /** Optional: max items to select if using "pick top N" - not used when reordering */
-  maxSelections?: number;
-  /** If both set, render "Interactive Sort" with two drop zones instead of reorder */
-  categoryA?: string;
-  categoryB?: string;
-}
-
-export interface DragDropFeaturesBlock {
-  type: 'drag_drop_features';
-  id: string;
-  title: string;
-  content: DragDropFeaturesBlockContent;
 }
 
 // ---------------------------------------------------------------------------
@@ -343,19 +268,15 @@ export interface PhrasePickerBlock {
 // ---------------------------------------------------------------------------
 
 export type Block =
-  | ReflectionBlock
-  | ModuleIntroBlock
+  | DebriefBlock
+  | IntroBlock
   | ReadBlock
-  | ConceptBlock
   | KeyTakeawayBlock
-  | IntelBlock
-  | CheckpointBlock
+  | QuizBlock
   | QuickAnswerBlock
-  | GoodBadBlock
-  | RoleplayBlock
+  | GamePlanBlock
+  | InteractiveCallBlock
   | FlashcardBlock
-  | RedFlagDetectorBlock
-  | DragDropFeaturesBlock
   | IcpProfileHighlightBlock
   | SignalMatchBlock
   | PhrasePickerBlock;
@@ -390,44 +311,32 @@ export interface Course {
 // Type guards
 // ---------------------------------------------------------------------------
 
-export function isReflectionBlock(b: Block): b is ReflectionBlock {
-  return b.type === 'reflection';
+export function isDebriefBlock(b: Block): b is DebriefBlock {
+  return b.type === 'debrief';
 }
-export function isModuleIntroBlock(b: Block): b is ModuleIntroBlock {
-  return b.type === 'module_intro';
+export function isIntroBlock(b: Block): b is IntroBlock {
+  return b.type === 'intro';
 }
 export function isReadBlock(b: Block): b is ReadBlock {
   return b.type === 'read';
 }
-export function isConceptBlock(b: Block): b is ConceptBlock {
-  return b.type === 'concept';
-}
 export function isKeyTakeawayBlock(b: Block): b is KeyTakeawayBlock {
   return b.type === 'key_takeaway';
 }
-export function isIntelBlock(b: Block): b is IntelBlock {
-  return b.type === 'intel';
-}
-export function isCheckpointBlock(b: Block): b is CheckpointBlock {
-  return b.type === 'checkpoint';
+export function isQuizBlock(b: Block): b is QuizBlock {
+  return b.type === 'quiz';
 }
 export function isQuickAnswerBlock(b: Block): b is QuickAnswerBlock {
   return b.type === 'quick_answer';
 }
-export function isGoodBadBlock(b: Block): b is GoodBadBlock {
-  return b.type === 'good_bad';
+export function isGamePlanBlock(b: Block): b is GamePlanBlock {
+  return b.type === 'game_plan';
 }
-export function isRoleplayBlock(b: Block): b is RoleplayBlock {
-  return b.type === 'roleplay';
+export function isInteractiveCallBlock(b: Block): b is InteractiveCallBlock {
+  return b.type === 'interactive_call';
 }
 export function isFlashcardBlock(b: Block): b is FlashcardBlock {
   return b.type === 'flashcard';
-}
-export function isRedFlagDetectorBlock(b: Block): b is RedFlagDetectorBlock {
-  return b.type === 'red_flag_detector';
-}
-export function isDragDropFeaturesBlock(b: Block): b is DragDropFeaturesBlock {
-  return b.type === 'drag_drop_features';
 }
 export function isIcpProfileHighlightBlock(b: Block): b is IcpProfileHighlightBlock {
   return b.type === 'icp_profile_highlight';
@@ -442,18 +351,15 @@ export function isPhrasePickerBlock(b: Block): b is PhrasePickerBlock {
 /** True if block is from the new block taxonomy (Sales Fundamentals). */
 export function isNewBlockType(b: Block): boolean {
   return (
-    isModuleIntroBlock(b) ||
+    isDebriefBlock(b) ||
+    isIntroBlock(b) ||
     isReadBlock(b) ||
-    isConceptBlock(b) ||
     isKeyTakeawayBlock(b) ||
-    isIntelBlock(b) ||
-    isCheckpointBlock(b) ||
+    isQuizBlock(b) ||
     isQuickAnswerBlock(b) ||
-    isGoodBadBlock(b) ||
-    isRoleplayBlock(b) ||
+    isGamePlanBlock(b) ||
+    isInteractiveCallBlock(b) ||
     isFlashcardBlock(b) ||
-    isRedFlagDetectorBlock(b) ||
-    isDragDropFeaturesBlock(b) ||
     isIcpProfileHighlightBlock(b) ||
     isSignalMatchBlock(b) ||
     isPhrasePickerBlock(b)

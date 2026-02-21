@@ -63,20 +63,18 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
     onMarkComplete();
   };
 
-  const panelStyle = darkMode ? 'bg-[hsl(220_30%_14%_/_0.6)] border-white/10' : 'bg-muted/30 border-border';
+  const panelStyle = darkMode ? 'bg-card/60 border-border' : 'bg-muted/30 border-border';
 
   return (
     <div
       className={cn(
         'relative overflow-hidden rounded-2xl border w-full',
-        'bg-[#0f1322]',
-        'border-[#e8392d]/30',
-        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+        'bg-card',
+        
+        'shadow-none',
       )}
     >
-      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         <div className="flex items-center gap-4 mb-4">
           <div
@@ -126,7 +124,17 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                   transition={{ duration: 0.2 }}
                   className="space-y-6"
                 >
-                  <div className={cn('rounded-xl border p-5 sm:p-6', panelStyle)}>
+                  <div
+                    className={cn(
+                      'rounded-xl border-l-4 p-5 sm:p-6',
+                      darkMode
+                        ? 'bg-primary/10 border-primary border border-border'
+                        : 'bg-primary/5 border-primary border border-border'
+                    )}
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                      Prospect statement
+                    </p>
                     <p className="text-base sm:text-lg font-semibold text-foreground leading-snug">
                       {pairs[currentStep].signal}
                     </p>

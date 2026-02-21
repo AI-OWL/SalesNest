@@ -48,14 +48,12 @@ export function IcpProfileHighlightCard({
     <div
       className={cn(
         'relative overflow-hidden rounded-2xl border w-full',
-        'bg-[#0f1322]',
-        'border-[#e8392d]/30',
-        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+        'bg-card',
+        
+        'shadow-none',
       )}
     >
-      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         {/* Header */}
         <div className="flex items-center gap-4 mb-4">
@@ -82,8 +80,8 @@ export function IcpProfileHighlightCard({
           className={cn(
             'rounded-2xl border-2 p-6 sm:p-8 mb-6',
             darkMode
-              ? 'bg-[hsl(220_25%_8%_/_0.95)] border-teal-400/50 shadow-[0_0_24px_rgba(45,212,191,0.2),inset_0_0_0_1px_rgba(45,212,191,0.08)]'
-              : 'bg-[hsl(220_20%_14%)] border-teal-500/40 shadow-[0_0_20px_rgba(20,184,166,0.15)]'
+              ? 'bg-card border-accent/50 shadow-[0_0_24px_hsl(var(--accent)/0.2),inset_0_0_0_1px_hsl(var(--accent)/0.08)]'
+              : 'bg-card border-border shadow-none'
           )}
         >
           {/* Top: teal icon + name + title/company */}
@@ -91,7 +89,7 @@ export function IcpProfileHighlightCard({
             <div
               className={cn(
                 'w-14 h-14 rounded-full flex items-center justify-center shrink-0',
-                darkMode ? 'bg-teal-400/20 text-teal-400' : 'bg-teal-500/20 text-teal-600'
+                darkMode ? 'bg-accent/20 text-accent' : 'bg-accent/20 text-accent'
               )}
             >
               <User className="w-7 h-7" />
@@ -114,7 +112,7 @@ export function IcpProfileHighlightCard({
               <div
                 className={cn(
                   'w-1 shrink-0 rounded-full self-stretch min-h-[2.5rem]',
-                  darkMode ? 'bg-teal-400' : 'bg-teal-500'
+                  'bg-accent'
                 )}
                 aria-hidden
               />
@@ -132,7 +130,7 @@ export function IcpProfileHighlightCard({
                   <span
                     className={cn(
                       'w-2.5 h-2.5 rounded-full shrink-0 mt-1.5',
-                      darkMode ? 'bg-teal-400' : 'bg-teal-500'
+                      'bg-accent'
                     )}
                   />
                   <span className="leading-snug">{b}</span>
@@ -166,7 +164,7 @@ export function IcpProfileHighlightCard({
                     'inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border-2 transition-all duration-200 min-w-[140px] shrink-0',
                     submitted
                       ? isCorrect
-                        ? 'border-teal-500/50 bg-teal-500/15 text-teal-600 dark:text-teal-400'
+                        ? 'border-accent/50 bg-accent/15 text-accent'
                         : isWrong
                           ? 'border-destructive/40 bg-destructive/10 text-destructive/90'
                           : 'border-transparent bg-transparent text-muted-foreground/80'

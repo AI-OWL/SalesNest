@@ -41,11 +41,10 @@ export const mockCourseSalesFundamentals: Course = {
           title: 'What you’re selling',
           content: {
             body: 'You need to know what you’re selling inside and out: what problem it solves, for whom, and how it’s different. This is the foundation every rep should have before the first call.',
-            concepts: [
-              'What problem does your product solve?',
-              'Who is it for (role, company size, industry)?',
-              'What’s the main outcome or result?',
-              'How is it different from doing nothing or using alternatives?',
+            paragraphs: [
+              "What problem does your product solve? Who is it for — by role, company size, and industry? Getting clear on this before you pitch means you can tailor your opening and avoid generic talk that loses attention.",
+              "What's the main outcome or result your buyer gets? **One clear outcome** is easier to remember than a list. If you say \"we help everyone with five different things,\" the prospect won't remember any of it.",
+              "How is your solution different from doing nothing, or from using alternatives? This is your differentiator. It should be specific enough that a competitor couldn't say the same thing word-for-word.",
             ],
           },
         },

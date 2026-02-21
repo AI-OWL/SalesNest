@@ -83,7 +83,10 @@ export interface ReadBlock {
 
 export interface ConceptBlockContent {
   body: string;
+  /** Short bullet-style points */
   concepts?: string[];
+  /** Longer paragraph-style sections (rendered as separate blocks) */
+  paragraphs?: string[];
 }
 
 export interface ConceptBlock {

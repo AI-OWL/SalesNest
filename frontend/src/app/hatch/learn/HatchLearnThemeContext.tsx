@@ -16,17 +16,18 @@ type HatchLearnThemeContextValue = {
 const HatchLearnThemeContext = createContext<HatchLearnThemeContextValue | null>(null);
 
 function readStored(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return true;
     return raw === 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
 export function HatchLearnThemeProvider({ children }: { children: React.ReactNode }) {
-  const [darkMode, setDarkModeState] = useState(false);
+  const [darkMode, setDarkModeState] = useState(true);
   const [hideNav, setHideNav] = useState(false);
 
   useLayoutEffect(() => {

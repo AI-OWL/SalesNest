@@ -1,81 +1,81 @@
-'use client';
-
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle, AlertCircle, Loader2, Sparkles } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import type { QuickAnswerBlock } from '../../types';
-
-const MAX_WORDS = 75;
-
-/** Renders text with **bold** segments as teal emphasis */
+"use client";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { CheckCircle, AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { QuickAnswerBlock } from "../../types";
+const MAX_WORDS = 75; /** Renders text with **bold** segments as teal emphasis */
 function withTealBold(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
-    p.startsWith('**') && p.endsWith('**') ? (
-      <span key={i} className="text-teal-400 font-semibold">{p.slice(2, -2)}</span>
+    p.startsWith("**") && p.endsWith("**") ? (
+      <span key={i} className="text-accent font-semibold">
+        {p.slice(2, -2)}
+      </span>
     ) : (
       <span key={i}>{p}</span>
-    )
+    ),
   );
 }
-
 interface QuickAnswerCardProps {
   block: QuickAnswerBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
 }
-
-export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode = false }: QuickAnswerCardProps) {
+export function QuickAnswerCard({
+  block,
+  isCompleted,
+  onMarkComplete,
+  darkMode = false,
+}: QuickAnswerCardProps) {
   const { scenario, placeholder, exampleGood, instruction } = block.content;
   const minLength = 15;
-  const [answer, setAnswer] = useState('');
+  const [answer, setAnswer] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const charCount = answer.length;
   const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const isReady = charCount >= minLength;
-
   const handleSubmit = async () => {
     if (!isReady) return;
     setIsSubmitting(true);
     setTimeout(() => {
       setFeedback({
-        type: 'success',
-        message: 'Great response! You acknowledged the objection and asked a clarifying question instead of being defensive.',
+        type: "success",
+        message:
+          "Great response! You acknowledged the objection and asked a clarifying question instead of being defensive.",
       });
       setIsSubmitting(false);
     }, 2000);
   };
-
   const instructionText = instruction ?? scenario;
-
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border w-full',
-        'bg-[#0f1322]',
-        'border-[#e8392d]/30',
-        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+        "relative overflow-hidden rounded-2xl border w-full",
+        "bg-card",
+        "shadow-none",
       )}
     >
-      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      {" "}
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />{" "}
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
+        {" "}
         <motion.h2
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className={cn(
-            'text-2xl sm:text-3xl font-bold text-foreground mb-5 leading-[1.35]',
-            darkMode && 'text-white'
+            "text-2xl sm:text-3xl font-bold text-foreground mb-5 leading-[1.35]",
+            darkMode && "text-white",
           )}
         >
-          {block.title}
-        </motion.h2>
-
+          {" "}
+          {block.title}{" "}
+        </motion.h2>{" "}
         {instructionText && (
           <motion.p
             initial={{ opacity: 0, y: 6 }}
@@ -83,37 +83,42 @@ export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode =
             transition={{ delay: 0.05 }}
             className="text-base text-foreground/90 leading-loose mb-6"
           >
-            {withTealBold(instructionText)}
+            {" "}
+            {withTealBold(instructionText)}{" "}
           </motion.p>
-        )}
-
+        )}{" "}
         <div className="relative mb-6">
+          {" "}
           <textarea
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder={placeholder ?? 'e.g. We help [role] at [company size] solve [problem] so they can [outcome]...'}
+            placeholder={
+              placeholder ??
+              "e.g. We help [role] at [company size] solve [problem] so they can [outcome]..."
+            }
             disabled={isSubmitting || feedback !== null}
             rows={4}
             className={cn(
-              'w-full rounded-xl px-5 py-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-60 resize-y min-h-[120px]',
+              "w-full rounded-xl px-5 py-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-60 resize-y min-h-[120px]",
               darkMode
-                ? 'bg-white/5 border-2 border-primary/40 placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20'
-                : 'bg-background border-2 border-border focus:border-primary focus:ring-primary/20'
+                ? "bg-white/5 border-2 border-primary/40 placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
+                : "bg-background border-2 border-border focus:border-primary focus:ring-primary/20",
             )}
-          />
+          />{" "}
           <div className="absolute bottom-3 right-3 flex items-center gap-2 text-xs">
+            {" "}
             {isReady && !feedback && (
               <span className="flex items-center gap-1 text-primary font-semibold">
-                <CheckCircle className="w-3.5 h-3.5" />
-                Ready
+                {" "}
+                <CheckCircle className="w-3.5 h-3.5" /> Ready{" "}
               </span>
-            )}
+            )}{" "}
             <span className="font-medium text-muted-foreground">
-              {wordCount}/{MAX_WORDS} words
-            </span>
-          </div>
-        </div>
-
+              {" "}
+              {wordCount}/{MAX_WORDS} words{" "}
+            </span>{" "}
+          </div>{" "}
+        </div>{" "}
         {!feedback && (
           <motion.button
             initial={{ opacity: 0, y: 8 }}
@@ -123,28 +128,30 @@ export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode =
             onClick={handleSubmit}
             disabled={!isReady || isSubmitting}
             className={cn(
-              'w-full py-4 px-6 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+              "w-full py-4 px-6 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed",
               darkMode
-                ? 'bg-primary text-primary-foreground hover:opacity-95 shadow-[0_0_20px_hsl(var(--primary)/0.35)]'
-                : 'bg-primary text-primary-foreground hover:opacity-90'
+                ? "bg-primary text-primary-foreground hover:opacity-95 "
+                : "bg-primary text-primary-foreground hover:opacity-90",
             )}
           >
+            {" "}
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                AI is evaluating...
+                {" "}
+                <Loader2 className="w-5 h-5 animate-spin" /> AI is
+                evaluating...{" "}
               </>
             ) : (
               <>
-                <Sparkles className="w-5 h-5" />
-                Submit for AI Feedback
+                {" "}
+                <Sparkles className="w-5 h-5" /> Submit for AI Feedback{" "}
               </>
-            )}
+            )}{" "}
           </motion.button>
-        )}
-      </div>
-
+        )}{" "}
+      </div>{" "}
       <AnimatePresence>
+        {" "}
         {feedback && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -152,61 +159,87 @@ export function QuickAnswerCard({ block, isCompleted, onMarkComplete, darkMode =
             exit={{ opacity: 0, y: -20 }}
             className="relative z-10 px-6 sm:px-10 pb-8 space-y-6"
           >
+            {" "}
             <div
               className={cn(
-                'rounded-2xl p-6 border-2',
-                feedback.type === 'success' ? 'bg-success/10 border-success/40' : 'bg-destructive/10 border-destructive/40'
+                "rounded-2xl p-6 border-2",
+                feedback.type === "success"
+                  ? "bg-success/10 border-success/40"
+                  : "bg-destructive/10 border-destructive/40",
               )}
             >
+              {" "}
               <div className="flex items-start gap-4">
+                {" "}
                 <div
                   className={cn(
-                    'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
-                    feedback.type === 'success' ? 'bg-success' : 'bg-destructive'
+                    "w-12 h-12 rounded-xl flex items-center justify-center shrink-0",
+                    feedback.type === "success"
+                      ? "bg-success"
+                      : "bg-destructive",
                   )}
                 >
-                  {feedback.type === 'success' ? (
+                  {" "}
+                  {feedback.type === "success" ? (
                     <CheckCircle className="w-6 h-6 text-white" />
                   ) : (
                     <AlertCircle className="w-6 h-6 text-white" />
-                  )}
-                </div>
+                  )}{" "}
+                </div>{" "}
                 <div className="flex-1">
-                  <h3 className={cn('text-xl font-bold mb-2', feedback.type === 'success' ? 'text-success' : 'text-destructive')}>
-                    {feedback.type === 'success' ? 'Nice work!' : 'Keep practicing'}
-                  </h3>
-                  <p className="text-base leading-loose text-foreground">{feedback.message}</p>
-                </div>
-              </div>
-            </div>
-
+                  {" "}
+                  <h3
+                    className={cn(
+                      "text-xl font-bold mb-2",
+                      feedback.type === "success"
+                        ? "text-success"
+                        : "text-destructive",
+                    )}
+                  >
+                    {" "}
+                    {feedback.type === "success"
+                      ? "Nice work!"
+                      : "Keep practicing"}{" "}
+                  </h3>{" "}
+                  <p className="text-base leading-loose text-foreground">
+                    {feedback.message}
+                  </p>{" "}
+                </div>{" "}
+              </div>{" "}
+            </div>{" "}
             {exampleGood && (
-              <div className="rounded-2xl p-6 bg-teal-400/10 border border-teal-400/30">
+              <div className="rounded-2xl p-6 bg-accent/10 border border-accent/30">
+                {" "}
                 <div className="flex items-center gap-2 mb-3">
-                  <Sparkles className="w-4 h-4 text-teal-400" />
-                  <span className="text-xs font-semibold text-teal-400 uppercase tracking-wide">Example of a strong response</span>
-                </div>
-                <p className="text-base leading-loose text-foreground italic">&ldquo;{exampleGood}&rdquo;</p>
+                  {" "}
+                  <Sparkles className="w-4 h-4 text-accent" />{" "}
+                  <span className="text-xs font-semibold text-accent uppercase tracking-wide">
+                    Example of a strong response
+                  </span>{" "}
+                </div>{" "}
+                <p className="text-base leading-loose text-foreground italic">
+                  &ldquo;{exampleGood}&rdquo;
+                </p>{" "}
               </div>
-            )}
-
+            )}{" "}
             {!isCompleted && (
               <button
                 type="button"
                 onClick={onMarkComplete}
                 className={cn(
-                  'w-full py-3.5 px-6 rounded-xl font-semibold text-base transition-all',
+                  "w-full py-3.5 px-6 rounded-xl font-semibold text-base transition-all",
                   darkMode
-                    ? 'bg-transparent border-2 border-primary text-primary hover:shadow-[0_0_20px_rgba(255,77,77,0.3)]'
-                    : 'bg-success text-success-foreground hover:opacity-90'
+                    ? "bg-primary border-2 border-primary text-white hover:bg-primary/90 hover:border-primary/90 "
+                    : "bg-success text-success-foreground hover:opacity-90",
                 )}
               >
-                Continue to next challenge
+                {" "}
+                Continue to next challenge{" "}
               </button>
-            )}
+            )}{" "}
           </motion.div>
-        )}
-      </AnimatePresence>
+        )}{" "}
+      </AnimatePresence>{" "}
     </div>
   );
 }

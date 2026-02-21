@@ -25,14 +25,12 @@ export function IntelCard({ block, isCompleted, onMarkComplete, darkMode = false
     <div
       className={cn(
         'relative overflow-hidden rounded-2xl border w-full min-w-0 max-w-full',
-        'bg-[#0f1322]',
-        'border-[#e8392d]/30',
-        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+        'bg-card',
+        
+        'shadow-none',
       )}
     >
-      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 space-y-8 py-8 sm:py-10 px-6 sm:px-10">
       {/* Pill + Title — ref image 3 (Prospect Dossier) */}
       <div className="min-w-0">

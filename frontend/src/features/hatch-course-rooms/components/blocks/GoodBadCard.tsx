@@ -34,14 +34,12 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
     <div
       className={cn(
         'relative overflow-hidden rounded-2xl border w-full',
-        'bg-[#0f1322]',
-        'border-[#e8392d]/30',
-        'shadow-[0_0_0_1px_rgba(232,57,45,0.06),0_32px_80px_rgba(0,0,0,0.6)]',
+        'bg-card',
+        
+        'shadow-none',
       )}
     >
-      <div className="absolute top-0 left-16 right-16 h-px bg-gradient-to-r from-transparent via-[#e8392d]/50 to-transparent pointer-events-none" />
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[500px] h-64 bg-[radial-gradient(ellipse,rgba(232,57,45,0.06)_0%,transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-teal-400/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-8">
           {block.title}
@@ -55,7 +53,7 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
             className={cn(
               'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
               darkMode
-                ? 'bg-[hsl(0_84%_50%_/_0.2)] border-destructive/50 shadow-[0_0_24px_hsl(var(--destructive)/0.25),inset_0_0_0_1px_hsl(var(--destructive)/0.15)]'
+                ? 'bg-destructive/20 border-destructive/50 shadow-[0_0_24px_hsl(var(--destructive)/0.25),inset_0_0_0_1px_hsl(var(--destructive)/0.15)]'
                 : 'bg-destructive/15 border-destructive/40 shadow-[0_0_20px_hsl(var(--destructive)/0.15)]'
             )}
           >
@@ -93,19 +91,12 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
             className={cn(
               'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
               darkMode
-                ? 'bg-[hsl(152_60%_40%_/_0.2)] border-teal-400/50 shadow-[0_0_24px_rgba(45,212,191,0.2),inset_0_0_0_1px_rgba(45,212,191,0.1)]'
-                : 'bg-success/15 border-success/40 shadow-[0_0_20px_rgba(34,197,94,0.15)]'
+                ? 'bg-success/20 border-accent/50 shadow-[0_0_24px_hsl(var(--accent)/0.2),inset_0_0_0_1px_hsl(var(--accent)/0.1)]'
+                : 'bg-success/15 border-success/40 shadow-[0_0_20px_hsl(var(--success)/0.15)]'
             )}
           >
             <div className="flex items-center gap-3 mb-6">
-              <div
-                className={cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
-                  darkMode
-                    ? 'bg-teal-400 shadow-[0_0_12px_rgba(45,212,191,0.4)]'
-                    : 'bg-success shadow-[0_0_12px_hsl(var(--success)/0.4)]'
-                )}
-              >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-success shadow-[0_0_12px_hsl(var(--success)/0.4)]">
                 <Check className="w-5 h-5 text-white" strokeWidth={2.5} />
               </div>
               <span className="text-sm font-bold uppercase tracking-wider text-foreground">

@@ -101,7 +101,7 @@ export function CheckpointCard({
                   "w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 backdrop-blur-sm",
                   !showFeedback &&
                     (darkMode
-                      ? "bg-white/5 border-white/20 hover:border-primary/50 hover:bg-primary/10 cursor-pointer"
+                      ? "bg-muted/20 border-border hover:border-primary/50 hover:bg-primary/10 cursor-pointer"
                       : "bg-transparent border-border/60 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer"),
                   showFeedback &&
                     isWrong &&
@@ -117,7 +117,7 @@ export function CheckpointCard({
                     !isSel &&
                     !isCorr &&
                     (darkMode
-                      ? "bg-white/5 border-white/10 opacity-70"
+                      ? "bg-muted/20 border-border opacity-70"
                       : "bg-muted/40 border-border opacity-70"),
                 )}
               >
@@ -127,13 +127,13 @@ export function CheckpointCard({
                     "w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-xl font-black shrink-0",
                     !showFeedback &&
                       (darkMode
-                        ? "bg-white/10 border border-white/20 text-foreground"
+                        ? "bg-muted/30 border border-border text-foreground"
                         : "bg-muted text-muted-foreground"),
-                    showFeedback && isCorr && "bg-success text-white",
+                    showFeedback && isCorr && "bg-success text-primary-foreground",
                     showFeedback &&
                       isWrong &&
                       isSel &&
-                      "bg-destructive text-white",
+                      "bg-destructive text-destructive-foreground",
                     showFeedback &&
                       !isSel &&
                       !isCorr &&

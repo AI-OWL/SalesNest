@@ -116,7 +116,7 @@ export function ReflectionBlockCard({
               rows={5}
               disabled={submitted}
               className={cn(
-                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-white/5 backdrop-blur-sm text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-70",
+                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-muted/20 backdrop-blur-sm text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-70",
                 darkMode
                   ? "border-primary/30 placeholder:text-muted-foreground focus-visible:border-primary/50"
                   : "border-primary/30 placeholder:text-muted-foreground focus-visible:border-primary/50",
@@ -198,7 +198,7 @@ export function ReflectionBlockCard({
                   className={cn(
                     "p-4 rounded-xl border",
                     darkMode
-                      ? "bg-white/5 border-white/10"
+                      ? "bg-muted/20 border-border"
                       : "bg-muted/30 border-border",
                   )}
                 >

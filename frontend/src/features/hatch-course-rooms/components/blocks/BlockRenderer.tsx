@@ -65,18 +65,18 @@ function getBlockType(block: Block): string {
 
 function LockedBlockPlaceholder({ onGoPrevious }: { onGoPrevious: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[40vh] px-6 text-center rounded-2xl border border-white/[0.07] bg-white/[0.02]">
-      <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-5">
+    <div className="flex flex-col items-center justify-center min-h-[40vh] px-6 text-center rounded-2xl border border-border bg-muted/10">
+      <div className="w-14 h-14 rounded-2xl bg-muted/20 border border-border flex items-center justify-center mb-5">
         <span className="text-2xl">🔒</span>
       </div>
-      <h3 className="text-[15px] font-bold text-white mb-2">Lesson locked</h3>
-      <p className="text-[13px] text-white/55 max-w-xs mb-6 leading-relaxed">
+      <h3 className="text-[15px] font-bold text-foreground mb-2">Lesson locked</h3>
+      <p className="text-[13px] text-muted-foreground max-w-xs mb-6 leading-relaxed">
         Complete the previous lesson to unlock this one.
       </p>
       <button
         type="button"
         onClick={onGoPrevious}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-white text-[13px] font-bold hover:bg-primary/90 transition-all"
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-[13px] font-bold hover:bg-primary/90 transition-all"
       >
         <ChevronLeft className="h-4 w-4" /> Previous lesson
       </button>
@@ -155,17 +155,14 @@ function LessonRail({
   }, [viewingIndex, blocks.length]);
 
   return (
-    <aside className={cn(
-      "w-44 shrink-0 flex flex-col h-full border-r",
-      darkMode ? "bg-background border-white/[0.07]" : "bg-white border-border",
-    )}>
+    <aside className="w-44 shrink-0 flex flex-col h-full border-r bg-background border-border">
       {onBack && (
         <button
           type="button"
           onClick={onBack}
           className={cn(
             "flex items-center gap-2 px-4 py-4 text-[13px] font-semibold transition-colors shrink-0 w-full text-left",
-            darkMode ? "text-white/80 hover:text-white" : "text-foreground/80 hover:text-foreground",
+            "text-foreground/80 hover:text-foreground",
           )}
         >
           <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
@@ -223,9 +220,9 @@ function LessonRail({
                   onClick={() => !isLocked && onSelect(i)}
                   className={cn(
                     "flex-1 text-left pr-3 text-[12px] leading-none bg-transparent border-none truncate transition-colors",
-                    isCurrent && (darkMode ? "text-white font-semibold cursor-default" : "text-foreground font-semibold cursor-default"),
-                    isDone && !isCurrent && (darkMode ? "text-white/38 hover:text-white/65 cursor-pointer" : "text-muted-foreground/70 hover:text-foreground/70 cursor-pointer"),
-                    !isCurrent && !isDone && (darkMode ? "text-white/18 cursor-default" : "text-muted-foreground/40 cursor-default"),
+                    isCurrent && "text-foreground font-semibold cursor-default",
+                    isDone && !isCurrent && "text-muted-foreground/70 hover:text-foreground/70 cursor-pointer",
+                    !isCurrent && !isDone && "text-muted-foreground/40 cursor-default",
                   )}
                 >
                   {label}
@@ -239,7 +236,7 @@ function LessonRail({
   );
 }
 
-// Reset to intro on module change; isResettingRef suppresses scroll-sync for 600ms so the reset sticks.
+
 
 export interface BlockRendererProps {
   blocks: Block[];
@@ -264,8 +261,7 @@ export function BlockRenderer({
 }: BlockRendererProps) {
   const { setHideNav } = useHatchLearnTheme();
 
-  // ── viewingIndex: which block is visually centered ──
-  // Initialise from currentBlockIndex so first render is always correct.
+ 
   const [viewingIndex, setViewingIndex] = useState(currentBlockIndex);
   const blockScrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
@@ -283,7 +279,7 @@ export function BlockRenderer({
   if (prevModuleIdRef.current !== moduleId) {
     prevModuleIdRef.current = moduleId;
 
-    // Suppress scroll-sync listener immediately (synchronous).
+    
     isResettingRef.current = true;
     setViewingIndex(0);
     if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
@@ -357,7 +353,7 @@ export function BlockRenderer({
 
   return (
     <div className={`w-full min-w-0 ${darkMode ? "dark" : ""}`}>
-      <div className={cn("h-screen w-full flex overflow-hidden", darkMode ? "bg-background" : "bg-white")}>
+      <div className="h-screen w-full flex overflow-hidden bg-background">
 
         {/* LEFT: full-height lesson rail */}
         {blocks.length > 1 && (
@@ -377,16 +373,20 @@ export function BlockRenderer({
           {/* Sticky topbar */}
           <div className={cn(
             "sticky top-0 z-40 flex items-center justify-between px-6 py-3 shrink-0 border-b backdrop-blur-sm",
-            darkMode ? "bg-background/85 border-white/[0.06]" : "bg-white/85 border-border",
+            "bg-background/85 border-border",
           )}>
-            <div className={cn("text-[12px] flex items-center gap-2", darkMode ? "text-white/30" : "text-muted-foreground/50")}>
+            <div className={cn(
+              "text-[12px] flex items-center gap-2 text-muted-foreground",
+              darkMode && "text-white [&_span]:text-white",
+            )}>
               <Building2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Floor {viewingIndex + 1}</span>
-              <span className={darkMode ? "text-white/45" : "text-muted-foreground/70"}>
-                · {blocks[viewingIndex]?.title ?? ""}
-              </span>
+              <span className={darkMode ? "text-white/90" : "text-muted-foreground/80"}>· {blocks[viewingIndex]?.title ?? ""}</span>
             </div>
-            <span className={cn("text-[11.5px] tabular-nums", darkMode ? "text-white/25" : "text-muted-foreground/45")}>
+            <span className={cn(
+              "text-[11.5px] tabular-nums text-muted-foreground/70",
+              darkMode && "text-white/90",
+            )}>
               {viewingIndex + 1} / {blocks.length}
             </span>
           </div>
@@ -420,8 +420,8 @@ export function BlockRenderer({
                     transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
                   >
                     {/* Floor label */}
-                    <div className={cn("flex items-center gap-1.5 mb-2", darkMode ? "text-white/40" : "text-foreground/55")}>
-                      <Building2 className={cn("w-3.5 h-3.5 shrink-0", darkMode ? "text-white/25" : "text-foreground/35")} strokeWidth={1.7} />
+                    <div className="flex items-center gap-1.5 mb-2 text-muted-foreground">
+                      <Building2 className="w-3.5 h-3.5 shrink-0 text-muted-foreground/80" strokeWidth={1.7} />
                       <span className="text-[12px] font-medium tracking-[0.01em]">
                         Floor {index + 1}: {b.title}
                       </span>

@@ -7,7 +7,7 @@ function withBold(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
     p.startsWith("**") && p.endsWith("**") ? (
-      <strong key={i} className="font-bold text-white">
+      <strong key={i} className="font-bold text-foreground">
         {" "}
         {p.slice(2, -2)}{" "}
       </strong>
@@ -50,7 +50,7 @@ export function KeyTakeawayCard({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="text-[10px] font-bold tracking-[0.18em] uppercase text-white mb-3"
+          className="text-[10px] font-bold tracking-[0.18em] uppercase text-foreground mb-3"
         >
           {" "}
           Key Takeaway{" "}
@@ -65,7 +65,7 @@ export function KeyTakeawayCard({
         >
           {" "}
           {/* First word(s) white, rest coral — mirrors module intro style */}{" "}
-          <span className="text-white">{headline}</span>{" "}
+          <span className="text-foreground">{headline}</span>{" "}
         </motion.h2>{" "}
         {/* ── FIRST POINT — teal lightbulb card ── */}{" "}
         <motion.div
@@ -83,7 +83,7 @@ export function KeyTakeawayCard({
             {" "}
             <Lightbulb className="w-4.5 h-4.5" strokeWidth={1.5} />{" "}
           </span>{" "}
-          <p className="text-[14.5px] leading-[1.8] text-white pt-0.5">
+          <p className="text-[14.5px] leading-[1.8] text-foreground pt-0.5">
             {" "}
             {withBold(firstPoint ?? "")}{" "}
           </p>{" "}
@@ -100,7 +100,7 @@ export function KeyTakeawayCard({
                 transition={{ duration: 0.3, delay: 0.12 + i * 0.06 }}
                 className={cn(
                   "group flex items-start gap-4 px-5 py-4 rounded-xl",
-                  "border border-white/[0.06] bg-white/[0.025]",
+                  "border border-border bg-muted/10",
                   "transition-all duration-200",
                   "hover:border-accent/20 hover:bg-accent/[0.03]",
                 )}
@@ -108,12 +108,12 @@ export function KeyTakeawayCard({
                 {" "}
                 {/* Teal bullet dot */}{" "}
                 <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-accent/70 group-hover:bg-accent transition-colors mt-[9px]" />{" "}
-                <p className="flex-1 text-[13.5px] leading-[1.75] text-white group-hover:text-white transition-colors duration-200">
+                <p className="flex-1 text-[13.5px] leading-[1.75] text-foreground group-hover:text-foreground transition-colors duration-200">
                   {" "}
                   {withBold(point)}{" "}
                 </p>{" "}
                 {/* Index */}{" "}
-                <span className="flex-shrink-0 text-[10px] font-bold tabular-nums text-white group-hover:text-accent/35 transition-colors duration-200 pt-0.5">
+                <span className="flex-shrink-0 text-[10px] font-bold tabular-nums text-foreground group-hover:text-accent/35 transition-colors duration-200 pt-0.5">
                   {" "}
                   {String(i + 2).padStart(2, "0")}{" "}
                 </span>{" "}
@@ -140,7 +140,7 @@ export function KeyTakeawayCard({
                 "group relative inline-flex items-center gap-3",
                 "px-7 py-3 rounded-full",
                 "bg-primary border-2 border-primary",
-                "text-white text-[13px] font-bold",
+                "text-foreground text-[13px] font-bold",
                 "transition-all duration-200",
                 "hover:bg-primary/90 hover:border-primary/90",
                 "hover:shadow-none",
@@ -150,10 +150,10 @@ export function KeyTakeawayCard({
             >
               {" "}
               <span className="relative">Apply to Next Call</span>{" "}
-              <span className="relative flex items-center justify-center w-5 h-5 rounded-full bg-white/20 group-hover:bg-white/30 transition-all duration-200">
+              <span className="relative flex items-center justify-center w-5 h-5 rounded-full bg-foreground/20 group-hover:bg-foreground/30 transition-all duration-200">
                 {" "}
                 <ArrowRight
-                  className="w-3 h-3 text-white group-hover:translate-x-0.5 transition-transform duration-200"
+                  className="w-3 h-3 text-foreground group-hover:translate-x-0.5 transition-transform duration-200"
                   strokeWidth={2.5}
                 />{" "}
               </span>{" "}

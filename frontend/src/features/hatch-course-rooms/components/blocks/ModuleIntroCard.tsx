@@ -68,7 +68,7 @@ export function ModuleIntroCard({
             </div>
 
             {/* Dot tracker */}
-            <div className="flex items-center gap-[5px] pl-3 border-l border-white/10">
+            <div className="flex items-center gap-[5px] pl-3 border-l border-border">
               {Array.from({ length: totalSteps! }).map((_, i) => (
                 <div
                   key={i}
@@ -78,7 +78,7 @@ export function ModuleIntroCard({
                       ? 'w-[5px] h-[5px] bg-accent/50'
                       : i === stepIndex!
                       ? 'w-[5px] h-[5px] bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.8)] scale-125'
-                      : 'w-[5px] h-[5px] bg-white/15',
+                      : 'w-[5px] h-[5px] bg-muted/30',
                   )}
                 />
               ))}
@@ -91,7 +91,7 @@ export function ModuleIntroCard({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.07 }}
-          className="text-[11px] font-medium tracking-[0.14em] uppercase text-white mb-2"
+          className="text-[11px] font-medium tracking-[0.14em] uppercase text-foreground mb-2"
         >
           Module 1 &nbsp;·&nbsp; Understanding Product
         </motion.p>
@@ -105,7 +105,7 @@ export function ModuleIntroCard({
           style={{ fontSize: 'clamp(36px, 5vw, 58px)' }}
         >
           {/* Line 1 — white */}
-          <span className="block text-white">Know what</span>
+          <span className="block text-foreground">Know what</span>
           {/* Line 2 — coral → red gradient matching screenshot */}
           <span
             className="block"
@@ -126,7 +126,7 @@ export function ModuleIntroCard({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
-            className="text-[15px] leading-[1.75] text-white max-w-[540px] mb-4"
+            className="text-[15px] leading-[1.75] text-foreground max-w-[540px] mb-4"
           >
             {body}
           </motion.p>
@@ -146,10 +146,10 @@ export function ModuleIntroCard({
               className={cn(
                 'group inline-flex items-center gap-2.5',
                 'px-5 py-3 rounded-full',
-                'border border-white/10 bg-white/[0.04]',
-                'text-sm font-semibold text-white',
+                'border border-border bg-muted/10',
+                'text-sm font-semibold text-foreground',
                 'transition-all duration-200',
-                'hover:border-accent/35 hover:bg-accent/[0.06] hover:text-white',
+                'hover:border-accent/35 hover:bg-accent/[0.06] hover:text-foreground',
                 'hover:-translate-y-0.5 hover:shadow-lg',
               )}
             >
@@ -158,7 +158,7 @@ export function ModuleIntroCard({
                 strokeWidth={1.5}
               />
               <span>{label}</span>
-              <span className="text-[10px] font-medium text-white ml-0.5">{duration}</span>
+              <span className="text-[10px] font-medium text-foreground ml-0.5">{duration}</span>
             </button>
           ))}
         </motion.div>
@@ -168,7 +168,7 @@ export function ModuleIntroCard({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.24 }}
-          className="w-full h-px bg-gradient-to-r from-transparent via-white/8 to-transparent mb-4"
+          className="w-full h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent mb-4"
         />
 
         {/* CTA ROW */}
@@ -187,7 +187,7 @@ export function ModuleIntroCard({
                 'group relative inline-flex items-center gap-3',
                 'px-8 py-3.5 rounded-full',
                 'bg-primary border-2 border-primary',
-                'text-white text-[15px] font-bold',
+                'text-foreground text-[15px] font-bold',
                 'transition-all duration-200',
                 'hover:bg-primary/90 hover:border-primary/90',
                 'hover:shadow-[0_0_0_3px_hsl(var(--primary)/0.25),0_0_28px_hsl(var(--primary)/0.3)]',
@@ -196,9 +196,9 @@ export function ModuleIntroCard({
               )}
             >
               <span className="relative">Begin learning</span>
-              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-white/20 group-hover:bg-white/30 transition-all duration-200">
+              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-foreground/20 group-hover:bg-foreground/30 transition-all duration-200">
                 <ChevronRight
-                  className="w-3.5 h-3.5 text-white group-hover:translate-x-0.5 transition-transform duration-200"
+                  className="w-3.5 h-3.5 text-foreground group-hover:translate-x-0.5 transition-transform duration-200"
                   strokeWidth={2.5}
                 />
               </span>
@@ -207,7 +207,7 @@ export function ModuleIntroCard({
             {/* Skip intro ghost */}
             <button
               type="button"
-              className="text-[13px] font-medium text-white hover:text-white transition-colors px-2 py-1"
+              className="text-[13px] font-medium text-foreground hover:text-foreground transition-colors px-2 py-1"
             >
               Skip intro
             </button>

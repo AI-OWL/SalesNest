@@ -144,7 +144,7 @@ export function IcpProfileHighlightCard({
         <div
           className={cn(
             'rounded-xl border p-5',
-            darkMode ? 'bg-white/5 border-white/10' : 'bg-muted/20 border-border'
+            'bg-muted/20 border-border'
           )}
         >
           <h3 className="text-sm font-semibold text-foreground mb-1">What key points do you see?</h3>
@@ -222,7 +222,7 @@ export function IcpProfileHighlightCard({
               exit={{ opacity: 0 }}
               className={cn(
                 'mt-8 pt-6 border-t',
-                darkMode ? 'border-white/10' : 'border-border'
+                'border-border'
               )}
             >
               <div className="flex items-center gap-3 mb-4">
@@ -246,7 +246,7 @@ export function IcpProfileHighlightCard({
                       key={i}
                       className={cn(
                         'flex items-start gap-3 rounded-r-xl overflow-hidden border',
-                        darkMode ? 'bg-white/5 border-white/10' : 'bg-muted/30 border-border'
+                        'bg-muted/20 border-border'
                       )}
                     >
                       <div className="w-1.5 shrink-0 self-stretch rounded-l-full bg-primary min-h-[3rem]" aria-hidden />

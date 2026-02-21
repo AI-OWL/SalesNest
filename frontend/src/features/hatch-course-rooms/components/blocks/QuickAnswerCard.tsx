@@ -70,7 +70,7 @@ export function QuickAnswerCard({
           animate={{ opacity: 1, y: 0 }}
           className={cn(
             "text-2xl sm:text-3xl font-bold text-foreground mb-5 leading-[1.35]",
-            darkMode && "text-white",
+            "text-foreground",
           )}
         >
           {" "}
@@ -101,7 +101,7 @@ export function QuickAnswerCard({
             className={cn(
               "w-full rounded-xl px-5 py-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-60 resize-y min-h-[120px]",
               darkMode
-                ? "bg-white/5 border-2 border-primary/40 placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
+                ? "bg-muted/20 border-2 border-primary/40 placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
                 : "bg-background border-2 border-border focus:border-primary focus:ring-primary/20",
             )}
           />{" "}
@@ -181,9 +181,9 @@ export function QuickAnswerCard({
                 >
                   {" "}
                   {feedback.type === "success" ? (
-                    <CheckCircle className="w-6 h-6 text-white" />
+                    <CheckCircle className="w-6 h-6 text-primary-foreground" />
                   ) : (
-                    <AlertCircle className="w-6 h-6 text-white" />
+                    <AlertCircle className="w-6 h-6 text-primary-foreground" />
                   )}{" "}
                 </div>{" "}
                 <div className="flex-1">
@@ -229,7 +229,7 @@ export function QuickAnswerCard({
                 className={cn(
                   "w-full py-3.5 px-6 rounded-xl font-semibold text-base transition-all",
                   darkMode
-                    ? "bg-primary border-2 border-primary text-white hover:bg-primary/90 hover:border-primary/90 "
+                    ? "bg-primary border-2 border-primary text-primary-foreground hover:bg-primary/90 hover:border-primary/90 "
                     : "bg-success text-success-foreground hover:opacity-90",
                 )}
               >

@@ -119,7 +119,7 @@ export function FlashcardCard({
                   <p
                     className={cn(
                       "text-xs font-bold uppercase tracking-wider mb-4",
-                      darkMode ? "text-white" : "text-foreground",
+                      "text-foreground",
                     )}
                   >
                     {" "}
@@ -128,7 +128,7 @@ export function FlashcardCard({
                   <div
                     className={cn(
                       "text-[15px] sm:text-base leading-loose whitespace-pre-line",
-                      darkMode ? "text-white" : "text-foreground",
+                      "text-foreground",
                     )}
                   >
                     {" "}
@@ -149,10 +149,10 @@ export function FlashcardCard({
             }}
             disabled={index === 0}
             className={cn(
-              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white transition-all disabled:opacity-40 disabled:pointer-events-none",
+              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none",
               darkMode
                 ? "bg-accent/90 border-2 border-accent hover:bg-accent"
-                : "bg-accent border-2 border-accent text-white hover:bg-accent/90",
+                : "bg-accent border-2 border-accent text-primary-foreground hover:bg-accent/90",
             )}
           >
             {" "}
@@ -166,7 +166,7 @@ export function FlashcardCard({
             type="button"
             onClick={handleNext}
             className={cn(
-              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white transition-all",
+              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-primary-foreground transition-all",
               darkMode
                 ? "bg-primary border-2 border-primary hover:opacity-90"
                 : "bg-primary text-primary-foreground hover:bg-primary/90",

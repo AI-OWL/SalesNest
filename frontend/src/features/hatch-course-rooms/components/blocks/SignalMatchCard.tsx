@@ -155,7 +155,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                             className={cn(
                               'inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium border-2 transition-all',
                               isUsed
-                                ? 'border-transparent bg-white/5 text-muted-foreground opacity-50 cursor-default'
+                                ? 'border-transparent bg-muted/10 text-muted-foreground opacity-50 cursor-default'
                                 :                                 darkMode
                                   ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
                                   : 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
@@ -183,7 +183,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                       onClick={handleReset}
                       className={cn(
                         'inline-flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm border transition-colors',
-                        darkMode ? 'border-white/20 bg-white/5 text-foreground hover:bg-white/10' : 'border-border bg-muted/50 text-foreground hover:bg-muted'
+                        'border-border bg-muted/20 text-foreground hover:bg-muted/30'
                       )}
                     >
                       <RotateCcw className="w-4 h-4" />
@@ -219,7 +219,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                         : 'bg-destructive/10 border-destructive/30'
                   )}
                 >
-                  <p className="px-4 py-3 text-sm font-semibold text-foreground border-b border-white/10">
+                  <p className="px-4 py-3 text-sm font-semibold text-foreground border-b border-border">
                     {pair.signal}
                   </p>
                   <p className="px-4 py-3 text-sm text-foreground/90">
@@ -242,7 +242,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     ? 'bg-success/10 border-success/30'
                     : 'bg-success/10 border-success/30'
                   : darkMode
-                    ? 'bg-muted/20 border-white/10'
+                    ? 'bg-muted/20 border-border'
                     : 'bg-muted/30 border-border'
               )}
             >

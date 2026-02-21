@@ -20,7 +20,7 @@ function withBold(text: string, darkMode: boolean) {
         key={i}
         className={cn(
           "font-semibold",
-          darkMode ? "text-white" : "text-foreground",
+          "text-foreground",
         )}
       >
         {" "}
@@ -87,7 +87,7 @@ export function ConceptCard({
       {/* Scan-line animation — add to tailwind.config keyframes: scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } animation: { scan: 'scan 6s linear infinite' } */}{" "}
       <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />{" "}
       {/* ── READING PROGRESS BAR ── */}{" "}
-      <div className="relative z-10 px-8 sm:px-10 pt-6 pb-4 border-b border-white/[0.06]">
+      <div className="relative z-10 px-8 sm:px-10 pt-6 pb-4 border-b border-border/[0.06]">
         {" "}
         <div className="flex items-center justify-between mb-2.5">
           {" "}
@@ -98,7 +98,7 @@ export function ConceptCard({
               Reading Progress{" "}
             </span>{" "}
             {(hasParas || hasList) && (
-              <span className="text-[10px] font-medium text-white">
+              <span className="text-[10px] font-medium text-foreground">
                 {" "}
                 {hasParas
                   ? `${paras.length} paragraph${paras.length !== 1 ? "s" : ""}`
@@ -112,7 +112,7 @@ export function ConceptCard({
           </span>{" "}
         </div>{" "}
         {/* Track */}{" "}
-        <div className="relative h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+        <div className="relative h-1 w-full rounded-full bg-muted/[0.06] overflow-hidden">
           {" "}
           {/* Fill */}{" "}
           <motion.div
@@ -124,7 +124,7 @@ export function ConceptCard({
           {/* Shimmer on fill */}{" "}
           {readingProgress > 0 && (
             <motion.div
-              className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+              className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-foreground/30 to-transparent"
               animate={{ left: ["0%", "100%"] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
             />
@@ -139,7 +139,7 @@ export function ConceptCard({
         className="relative z-10 px-8 sm:px-10 pt-7 pb-1"
       >
         {" "}
-        <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-white mb-2">
+        <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-foreground mb-2">
           {" "}
           Concept{" "}
         </p>{" "}
@@ -148,13 +148,13 @@ export function ConceptCard({
           style={{ fontSize: "clamp(22px, 3vw, 32px)" }}
         >
           {" "}
-          <span className="text-white">{block.title}</span>{" "}
+          <span className="text-foreground">{block.title}</span>{" "}
         </h2>{" "}
       </motion.div>{" "}
       {/* ── SCROLLABLE BODY ── */}{" "}
       <div
         ref={contentRef}
-        className="relative z-10 px-8 sm:px-10 py-6 max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20"
+        className="relative z-10 px-8 sm:px-10 py-6 max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border hover:scrollbar-thumb-foreground/30"
       >
         {" "}
         {/* Body copy */}{" "}
@@ -163,7 +163,7 @@ export function ConceptCard({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 0.05 }}
-            className="text-[14px] leading-[1.85] text-white mb-7"
+            className="text-[14px] leading-[1.85] text-foreground mb-7"
           >
             {" "}
             {withBold(body, darkMode)}{" "}
@@ -180,8 +180,8 @@ export function ConceptCard({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.06 + i * 0.05 }}
                 className={cn(
-                  "relative pl-5 border-l-2 border-white/[0.08]",
-                  "text-[14px] leading-[1.85] text-white",
+                  "relative pl-5 border-l-2 border-border/[0.08]",
+                  "text-[14px] leading-[1.85] text-foreground",
                 )}
               >
                 {" "}
@@ -206,7 +206,7 @@ export function ConceptCard({
                   className={cn(
                     "group relative flex items-start gap-4 p-4 rounded-xl overflow-hidden",
                     darkMode
-                      ? "border border-white/[0.06] bg-white/[0.03]"
+                      ? "border border-border/[0.06] bg-muted/[0.03]"
                       : "border border-border bg-card/70",
                     "transition-all duration-200",
                     darkMode
@@ -220,14 +220,14 @@ export function ConceptCard({
                     className={cn(
                       "flex-shrink-0 w-10 h-10 rounded-lg",
                       "flex items-center justify-center",
-                      "border border-white/10 bg-white/[0.05]",
+                      "border border-border/10 bg-muted/[0.05]",
                       "group-hover:border-accent/35 group-hover:bg-accent/[0.08]",
                       "transition-all duration-200",
                     )}
                   >
                     {" "}
                     <Icon
-                      className="w-5 h-5 text-white group-hover:text-accent transition-colors duration-200"
+                      className="w-5 h-5 text-foreground group-hover:text-accent transition-colors duration-200"
                       strokeWidth={1.5}
                     />{" "}
                   </div>{" "}
@@ -235,14 +235,14 @@ export function ConceptCard({
                     className={cn(
                       "flex-1 text-[14px] leading-[1.7] transition-colors duration-200 pt-0.5",
                       darkMode
-                        ? "text-white group-hover:text-white"
+                        ? "text-foreground group-hover:text-foreground"
                         : "text-foreground group-hover:text-foreground",
                     )}
                   >
                     {" "}
                     {item}{" "}
                   </p>{" "}
-                  <span className="flex-shrink-0 min-w-[28px] text-center text-[10px] font-bold tabular-nums py-1 px-1.5 rounded-md bg-white/[0.06] text-white group-hover:text-accent/70 group-hover:bg-accent/10 transition-all duration-200">
+                  <span className="flex-shrink-0 min-w-[28px] text-center text-[10px] font-bold tabular-nums py-1 px-1.5 rounded-md bg-muted/[0.06] text-foreground group-hover:text-accent/70 group-hover:bg-accent/10 transition-all duration-200">
                     {" "}
                     {String(i + 1).padStart(2, "0")}{" "}
                   </span>{" "}
@@ -259,7 +259,7 @@ export function ConceptCard({
             className="sticky bottom-0 left-0 right-0 pt-4 pb-1 flex justify-center pointer-events-none"
           >
             {" "}
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
               {" "}
               <ChevronDown
                 className="w-3.5 h-3.5 animate-bounce"
@@ -270,13 +270,13 @@ export function ConceptCard({
           </motion.div>
         )}{" "}
         {!body && !hasParas && !hasList && (
-          <p className="text-[13px] text-white italic py-4">
+          <p className="text-[13px] text-foreground italic py-4">
             No content in this concept.
           </p>
         )}{" "}
       </div>{" "}
       {/* ── FOOTER ── */}{" "}
-      <div className="relative z-10 px-8 sm:px-10 py-5 border-t border-white/[0.07] flex items-center justify-between gap-4">
+      <div className="relative z-10 px-8 sm:px-10 py-5 border-t border-border/[0.07] flex items-center justify-between gap-4">
         {" "}
         {/* Mark as Read CTA */}{" "}
         <button
@@ -294,7 +294,7 @@ export function ConceptCard({
                   "cursor-default pointer-events-none",
                 ]
               : [
-                  "border-2 border-primary bg-primary text-white",
+                  "border-2 border-primary bg-primary text-primary-foreground",
                   "hover:bg-primary/90 hover:border-primary/90",
                   "hover:shadow-none",
                   "hover:-translate-y-0.5",
@@ -305,7 +305,7 @@ export function ConceptCard({
           <CheckCheck
             className={cn(
               "relative w-4 h-4",
-              isCompleted ? "text-accent" : "text-white",
+              isCompleted ? "text-accent" : "text-foreground",
             )}
             strokeWidth={2}
           />{" "}
@@ -315,7 +315,7 @@ export function ConceptCard({
           </span>{" "}
         </button>{" "}
         {/* Estimated time */}{" "}
-        <div className="flex items-center gap-1.5 text-white">
+        <div className="flex items-center gap-1.5 text-foreground">
           {" "}
           <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />{" "}
           <span className="text-[11px] font-medium">

@@ -97,7 +97,7 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
           >
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-success shadow-[0_0_12px_hsl(var(--success)/0.4)]">
-                <Check className="w-5 h-5 text-white" strokeWidth={2.5} />
+                <Check className="w-5 h-5 text-primary-foreground" strokeWidth={2.5} />
               </div>
               <span className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Good practice
@@ -130,7 +130,7 @@ export function GoodBadCard({ block, isCompleted, onMarkComplete, darkMode = fal
             className={cn(
               'flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm border transition-colors',
               darkMode
-                ? 'border-white/20 bg-white/5 text-foreground hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none'
+                ? 'border-border bg-muted/20 text-foreground hover:bg-muted/30 disabled:opacity-40 disabled:pointer-events-none'
                 : 'border-border bg-muted/50 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none'
             )}
           >

@@ -184,7 +184,9 @@ CONTENT GUIDELINES:
 - The debrief consequenceEmail should describe a realistic outcome of the call
 - Each block's "content" must match the schema described in the catalog above"""
 
-    def _write_content_blocks(self, db, module: HatchModule, result: dict, company_context: str) -> None:
+    def _write_content_blocks(
+        self, db, module: HatchModule, result: dict, company_context: str
+    ) -> None:
         """Write parsed AI content blocks to the database (synchronous DB writes)."""
         blocks = result.get("blocks", [])
         for order, block_data in enumerate(blocks, start=1):

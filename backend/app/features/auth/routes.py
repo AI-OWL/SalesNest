@@ -93,9 +93,7 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
         raise HTTPException(status_code=500, detail="JWT secret not configured")
 
     try:
-        payload = jwt.decode(
-            token, jwt_secret, algorithms=["HS256"], audience="authenticated"
-        )
+        payload = jwt.decode(token, jwt_secret, algorithms=["HS256"], audience="authenticated")
         user_id = payload.get("sub")
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token: missing sub claim")

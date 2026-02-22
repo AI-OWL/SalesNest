@@ -339,7 +339,9 @@ class ResearchOrchestrator:
                     depends_on=["career_agent", "personality_agent", "news_agent"],
                 ),
             ]
-            summary = "Deep research: career + personality + news agents in parallel, then synthesis"
+            summary = (
+                "Deep research: career + personality + news agents in parallel, then synthesis"
+            )
         else:
             # Light mode
             agents = [
@@ -437,7 +439,9 @@ class ResearchOrchestrator:
                 async def run_agent_to_queue(agent: AgentTask):
                     """Run agent and put events into queue"""
                     try:
-                        async for event in self._run_single_agent(agent, name, context, agent_max_steps):
+                        async for event in self._run_single_agent(
+                            agent, name, context, agent_max_steps
+                        ):
                             await event_queue.put(event)
                     except Exception as e:
                         logger.error(f"Agent {agent.name} error: {e}")

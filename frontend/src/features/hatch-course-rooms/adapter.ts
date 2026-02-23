@@ -68,15 +68,23 @@ interface BackendEnrollment {
 // ---------------------------------------------------------------------------
 
 const BLOCK_TYPE_MAP: Record<string, BlockType> = {
-  // New types pass through
-  intro: 'intro',
+  module_intro: 'intro',
   read: 'read',
+  concept: 'read',
+  key_takeaway: 'key_takeaway',
+  checkpoint: 'quiz',
+  quick_answer: 'quick_answer',
+  good_bad: 'game_plan',
+  roleplay: 'interactive_call',
+  flashcard: 'flashcard',
+  icp_profile_highlight: 'icp_profile_highlight',
+  signal_match: 'signal_match',
+  reflection: 'debrief',
+  intro: 'intro',
   game_plan: 'game_plan',
   quiz: 'quiz',
   interactive_call: 'interactive_call',
-  reflection: 'reflection',
   debrief: 'debrief',
-  // Legacy types map to new equivalents
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'interactive_call',
@@ -171,7 +179,7 @@ export function adaptBlock(backendBlock: BackendContentBlock): Block {
     id: backendBlock.id,
     title: backendBlock.title ?? `Block ${backendBlock.order_index}`,
     content,
-  } as Block;
+  } as unknown as Block;
 }
 
 /** Estimate difficulty from module position in course. */

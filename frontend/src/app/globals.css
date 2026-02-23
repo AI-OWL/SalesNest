@@ -10,6 +10,123 @@
   }
 }
 
+/* Flat block mode: no borders/glows + white text in Hatch blocks */
+.hatch-blocks-flat * {
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+/* Improve paragraph readability across all Hatch block cards */
+.hatch-blocks-flat p {
+  font-size: 15px !important;
+  line-height: 1.9 !important;
+}
+
+.hatch-blocks-flat *::before,
+.hatch-blocks-flat *::after {
+  box-shadow: none !important;
+}
+
+.hatch-blocks-flat [class*='border'] {
+  border-color: transparent !important;
+}
+
+.hatch-blocks-flat [class*='via-[#e8392d]'],
+.hatch-blocks-flat [class*='radial-gradient(ellipse,rgba(232,57,45,0.06)'] {
+  display: none !important;
+}
+
+/* Light block mode: enforce readable text colors in block cards */
+.hatch-learn-light-mode .hatch-blocks-light {
+  color: hsl(var(--foreground));
+}
+
+.hatch-learn-light-mode .hatch-blocks-light :is(h1, h2, h3, h4, h5, h6, p, span, li, label) {
+  color: hsl(var(--foreground));
+}
+
+.hatch-learn-light-mode .hatch-blocks-light .text-muted-foreground {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+.hatch-learn-light-mode .hatch-blocks-light [class*='border'] {
+  border-color: hsl(var(--border)) !important;
+}
+
+/* Remove red accent borders from block internals in both themes */
+.hatch-blocks-flat [class*='border-primary'],
+.hatch-blocks-flat [class*='border-destructive'],
+.hatch-blocks-light [class*='border-primary'],
+.hatch-blocks-light [class*='border-destructive'] {
+  border-color: hsl(var(--border)) !important;
+}
+
+.hatch-blocks-flat [class*='shadow'],
+.hatch-blocks-light [class*='shadow'] {
+  box-shadow: none !important;
+}
+
+/* Safety net: if any inline red border/shadow survives, neutralize it */
+.hatch-blocks-flat [style*='232,57,45'],
+.hatch-blocks-light [style*='232,57,45'] {
+  box-shadow: none !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+/* Module-complete dialog uses theme (respects dark/light) */
+.course-complete-modal {
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+.course-complete-modal .text-muted-foreground {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+.course-complete-modal .text-foreground {
+  color: hsl(var(--foreground)) !important;
+}
+
+.course-complete-modal .course-complete-skilltree-btn {
+  background: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+.course-complete-modal .course-complete-skilltree-btn:hover {
+  background: hsl(var(--muted)) !important;
+}
+
+
+
+/* Force light theme tokens inside Course Rooms light mode subtree */
+.hatch-learn-light-mode {
+  --background: 210 20% 98%;
+  --foreground: 224 71% 4%;
+  --card: 0 0% 100%;
+  --card-foreground: 224 71% 4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 224 71% 4%;
+  --primary: 0 84% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 224 71% 4%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 187 92% 53%;
+  --accent-foreground: 224 71% 4%;
+  --success: 152 60% 40%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 50%;
+  --warning-foreground: 0 0% 100%;
+  --destructive: 0 84% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 220 9% 46%;
+  --border: 220 13% 91%;
+  --input: 220 13% 91%;
+  --ring: 0 84% 50%;
+}
+
 /* ============================================
    COSMIC PURPLE BACKGROUND (Hatch / Training)
    ============================================ */

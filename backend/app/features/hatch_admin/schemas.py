@@ -109,7 +109,6 @@ class HatchConfigUpdate(BaseModel):
     can_retry_failed: Optional[bool] = None
 
 
-
 class HatchConfigResponse(BaseModel):
     id: UUID
     organization_id: UUID

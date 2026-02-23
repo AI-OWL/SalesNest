@@ -1,36 +1,234 @@
-'use client';
-
-import { useCallback, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, X } from 'lucide-react';
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowLeft, ChevronLeft, Building2 } from "lucide-react";
+import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
+import { cn } from "@/lib/utils";
 import {
+  isDebriefBlock,
   isIntroBlock,
   isReadBlock,
-  isGamePlanBlock,
+  isKeyTakeawayBlock,
   isQuizBlock,
+  isQuickAnswerBlock,
+  isGamePlanBlock,
   isInteractiveCallBlock,
-  isReflectionBlock,
-  isDebriefBlock,
+  isFlashcardBlock,
+  isIcpProfileHighlightBlock,
+  isSignalMatchBlock,
+  isPhrasePickerBlock,
   getBlockId,
   type Block,
-} from '../../types';
-import { IntroBlockCard } from './IntroBlockCard';
-import { ReadBlockCard } from './ReadBlockCard';
-import { GamePlanBlockCard } from './GamePlanBlockCard';
-import { QuizBlockCard } from './QuizBlockCard';
-import { InteractiveCallBlockCard } from './InteractiveCallBlockCard';
-import { ReflectionBlockCard } from './ReflectionBlockCard';
-import { DebriefBlockCard } from './DebriefBlockCard';
+} from "../../types";
+import { DebriefBlockCard }          from "./DebriefBlockCard";
+import { IntroBlockCard }             from "./IntroBlockCard";
+import { ReadBlockCard }              from "./ReadBlockCard";
+import { KeyTakeawayCard }            from "./KeyTakeawayCard";
+import { QuizBlockCard }              from "./QuizBlockCard";
+import { QuickAnswerCard }            from "./QuickAnswerCard";
+import { GamePlanBlockCard }          from "./GamePlanBlockCard";
+import { InteractiveCallBlockCard }   from "./InteractiveCallBlockCard";
+import { FlashcardCard }              from "./FlashcardCard";
+import { IcpProfileHighlightCard }    from "./IcpProfileHighlightCard";
+import { SignalMatchCard }            from "./SignalMatchCard";
+import { PhrasePickerCard }           from "./PhrasePickerCard";
 
-const STEP_TYPE_META: Record<string, { label: string; icon: string }> = {
-  intro: { label: 'Introduction', icon: '👋' },
-  read: { label: 'Intel', icon: '🔍' },
-  game_plan: { label: 'Game Plan', icon: '⚔️' },
-  quiz: { label: 'Checkpoint', icon: '🎲' },
-  interactive_call: { label: 'The Call', icon: '📞' },
-  reflection: { label: 'What Happened', icon: '💭' },
-  debrief: { label: 'What Happened', icon: '📊' },
-};
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function isImmersiveBlock(block: Block): boolean {
+  return isIntroBlock(block);
+}
+
+function getBlockType(block: Block): string {
+  if (isIntroBlock(block))             return "Intro";
+  if (isReadBlock(block))              return "Read";
+  if (isKeyTakeawayBlock(block))       return "Key Takeaway";
+  if (isQuizBlock(block))              return "Quiz";
+  if (isQuickAnswerBlock(block))       return "Quick Answer";
+  if (isGamePlanBlock(block))          return "Game Plan";
+  if (isInteractiveCallBlock(block))   return "Interactive Call";
+  if (isFlashcardBlock(block))         return "Flashcard";
+  if (isIcpProfileHighlightBlock(block)) return "ICP Profile";
+  if (isSignalMatchBlock(block))       return "Pattern";
+  if (isPhrasePickerBlock(block))      return "Phrase Picker";
+  if (isDebriefBlock(block))           return "Debrief";
+  return "Lesson";
+}
+
+function LockedBlockPlaceholder({ onGoPrevious }: { onGoPrevious: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[40vh] px-6 text-center rounded-2xl border border-border bg-muted/10">
+      <div className="w-14 h-14 rounded-2xl bg-muted/20 border border-border flex items-center justify-center mb-5">
+        <span className="text-2xl">🔒</span>
+      </div>
+      <h3 className="text-[15px] font-bold text-foreground mb-2">Lesson locked</h3>
+      <p className="text-[13px] text-muted-foreground max-w-xs mb-6 leading-relaxed">
+        Complete the previous lesson to unlock this one.
+      </p>
+      <button
+        type="button"
+        onClick={onGoPrevious}
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-[13px] font-bold hover:bg-primary/90 transition-all"
+      >
+        <ChevronLeft className="h-4 w-4" /> Previous lesson
+      </button>
+    </div>
+  );
+}
+
+function RenderBlockCard({
+  block, isCompleted, onMarkComplete, darkMode, stepIndex, totalSteps,
+}: {
+  block: Block;
+  isCompleted: boolean;
+  onMarkComplete: () => void;
+  darkMode: boolean;
+  stepIndex?: number;
+  totalSteps?: number;
+}) {
+  if (isDebriefBlock(block))             return <DebriefBlockCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isIntroBlock(block))              return <IntroBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
+  if (isReadBlock(block))               return <ReadBlockCard            block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isKeyTakeawayBlock(block))         return <KeyTakeawayCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuizBlock(block))                return <QuizBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuickAnswerBlock(block))         return <QuickAnswerCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isGamePlanBlock(block))            return <GamePlanBlockCard       block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isFlashcardBlock(block))           return <FlashcardCard           block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isIcpProfileHighlightBlock(block)) return <IcpProfileHighlightCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isSignalMatchBlock(block))         return <SignalMatchCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isPhrasePickerBlock(block))        return <PhrasePickerCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  return null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LessonRail
+// ─────────────────────────────────────────────────────────────────────────────
+
+function LessonRail({
+  blocks, viewingIndex, safeIndex, darkMode, onBack, onSelect,
+}: {
+  blocks: Block[];
+  viewingIndex: number;
+  safeIndex: number;
+  darkMode: boolean;
+  onBack?: () => void;
+  onSelect: (i: number) => void;
+}) {
+  const railBodyRef  = useRef<HTMLDivElement>(null);
+  const activeDotRef = useRef<HTMLDivElement | null>(null);
+  const firstDotRef  = useRef<HTMLDivElement | null>(null);
+  const fillRef      = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const body      = railBodyRef.current;
+    const fill      = fillRef.current;
+    const activeDot = activeDotRef.current;
+    const firstDot  = firstDotRef.current;
+    if (!body || !fill) return;
+
+    // At index 0, no fill needed — active dot IS the first dot
+    if (viewingIndex === 0 || !activeDot || !firstDot) {
+      fill.style.height = "0px";
+      return;
+    }
+
+    const bodyRect   = body.getBoundingClientRect();
+    const firstRect  = firstDot.getBoundingClientRect();
+    const activeRect = activeDot.getBoundingClientRect();
+
+    const startY = firstRect.top  + firstRect.height  / 2 - bodyRect.top;
+    const endY   = activeRect.top + activeRect.height / 2 - bodyRect.top;
+
+    fill.style.top    = `${startY}px`;
+    fill.style.height = `${Math.max(0, endY - startY)}px`;
+  }, [viewingIndex, blocks.length]);
+
+  return (
+    <aside className="w-44 shrink-0 flex flex-col h-full border-r bg-background border-border">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className={cn(
+            "flex items-center gap-2 px-4 py-4 text-[13px] font-semibold transition-colors shrink-0 w-full text-left",
+            "text-foreground/80 hover:text-foreground",
+          )}
+        >
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          Back to Map
+        </button>
+      )}
+
+      <div ref={railBodyRef} className="flex-1 min-h-0 relative flex flex-col py-5">
+        {/* Background rail */}
+        <div aria-hidden className="absolute left-[21px] top-5 bottom-5 w-0.5 rounded-full pointer-events-none bg-primary/20" />
+        {/* Filled rail */}
+        <div ref={fillRef} aria-hidden className="absolute left-[21px] w-0.5 rounded-full pointer-events-none bg-primary" />
+
+        <ul className="flex-1 flex flex-col justify-between min-h-0">
+          {blocks.map((block, i) => {
+            const isCurrent = i === viewingIndex;
+            const isDone    = i < viewingIndex;
+            const isLocked  = i > safeIndex;
+            const label     = getBlockType(block);
+
+            return (
+              <li key={i} className="flex items-center gap-0">
+                {/* Dot — always attach firstDotRef to index 0, activeDotRef to current */}
+                <div className="w-[44px] flex justify-center shrink-0 relative z-10">
+                  {isCurrent ? (
+                    <div
+                      ref={(el) => {
+                        activeDotRef.current = el;
+                        if (i === 0) firstDotRef.current = el;
+                      }}
+                      className="w-[30px] h-[30px] rounded-full flex items-center justify-center text-[12px] font-bold text-primary-foreground shrink-0 bg-primary"
+                    >
+                      {i + 1}
+                    </div>
+                  ) : isDone ? (
+                    <div
+                      ref={i === 0 ? firstDotRef : undefined}
+                      className="w-[8px] h-[8px] rounded-full shrink-0 bg-primary"
+                    />
+                  ) : (
+                    <div
+                      ref={i === 0 ? firstDotRef : undefined}
+                      className={cn(
+                        "w-[8px] h-[8px] rounded-full shrink-0 bg-primary/25",
+                        isLocked && "opacity-40",
+                      )}
+                    />
+                  )}
+                </div>
+
+                {/* Label — block type instead of "Lesson N" */}
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  onClick={() => !isLocked && onSelect(i)}
+                  className={cn(
+                    "flex-1 text-left pr-3 text-[12px] leading-none bg-transparent border-none truncate transition-colors",
+                    isCurrent && "text-foreground font-semibold cursor-default",
+                    isDone && !isCurrent && "text-muted-foreground/70 hover:text-foreground/70 cursor-pointer",
+                    !isCurrent && !isDone && "text-muted-foreground/40 cursor-default",
+                  )}
+                >
+                  {label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
+
 
 export interface BlockRendererProps {
   blocks: Block[];
@@ -40,107 +238,9 @@ export interface BlockRendererProps {
   onBack?: () => void;
   courseId: string;
   moduleId: string;
+  darkMode?: boolean;
 }
 
-/* ═══════════════════════════════════════════
-   Renders a single block's card by type
-   ═══════════════════════════════════════════ */
-function RenderBlockCard({
-  block,
-  isCompleted,
-  onMarkComplete,
-}: {
-  block: Block;
-  isCompleted: boolean;
-  onMarkComplete: () => void;
-}) {
-  if (isIntroBlock(block)) return <IntroBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isReadBlock(block)) return <ReadBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isGamePlanBlock(block)) return <GamePlanBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isQuizBlock(block)) return <QuizBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isInteractiveCallBlock(block)) return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isReflectionBlock(block)) return <ReflectionBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  if (isDebriefBlock(block)) return <DebriefBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} />;
-  return null;
-}
-
-/* ═══════════════════════════════════════════
-   FULL-SCREEN BLOCK VIEW
-   Opens when user clicks "Enter Room"
-   ═══════════════════════════════════════════ */
-function BlockFocusView({
-  block,
-  blockIndex,
-  totalBlocks,
-  isCompleted,
-  onMarkComplete,
-  onClose,
-}: {
-  block: Block;
-  blockIndex: number;
-  totalBlocks: number;
-  isCompleted: boolean;
-  onMarkComplete: () => void;
-  onClose: () => void;
-}) {
-  const meta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄' };
-
-  return (
-    <motion.div
-      className="fixed inset-0 z-[200] flex flex-col bg-background"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      transition={{ duration: 0.3 }}
-    >
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-border">
-        <button
-          onClick={onClose}
-          className="flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Floors
-        </button>
-
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm bg-primary/10 border border-primary/20">
-            {meta.icon}
-          </div>
-          <span className="text-sm font-bold text-foreground">{meta.label}</span>
-          <span className="text-xs font-medium text-muted-foreground">
-            Step {blockIndex + 1} of {totalBlocks}
-          </span>
-        </div>
-
-        <button
-          onClick={onClose}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground transition-colors hover:bg-muted"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-6 py-10">
-          <RenderBlockCard
-            block={block}
-            isCompleted={isCompleted}
-            onMarkComplete={() => {
-              onMarkComplete();
-              setTimeout(onClose, 400);
-            }}
-          />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-/* ═══════════════════════════════════════════
-   MAIN BLOCK RENDERER — Floor Overview
-   ═══════════════════════════════════════════ */
 export function BlockRenderer({
   blocks,
   currentBlockIndex,
@@ -149,229 +249,197 @@ export function BlockRenderer({
   onBack,
   courseId,
   moduleId,
+  darkMode = false,
 }: BlockRendererProps) {
-  const [focusedBlockIndex, setFocusedBlockIndex] = useState<number | null>(null);
+  const { setHideNav } = useHatchLearnTheme();
 
-  const handleMarkComplete = useCallback(
-    (blockId: string) => {
-      onBlockComplete(blockId);
-    },
-    [onBlockComplete],
-  );
+ 
+  const [viewingIndex, setViewingIndex] = useState(currentBlockIndex);
+  const blockScrollRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const prevModuleIdRef = useRef(moduleId);
+  const isResettingRef = useRef(false);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const safeIndex = Math.min(Math.max(0, currentBlockIndex), Math.max(0, blocks.length - 1));
+
+  useEffect(() => {
+    setHideNav(true);
+    return () => setHideNav(false);
+  }, [setHideNav]);
+
+  if (prevModuleIdRef.current !== moduleId) {
+    prevModuleIdRef.current = moduleId;
+
+    
+    isResettingRef.current = true;
+    setViewingIndex(0);
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+  }
+
+  useEffect(() => {
+    if (!isResettingRef.current) return;
+    blockScrollRef.current && (blockScrollRef.current.scrollTop = 0);
+    const scrollTimer = setTimeout(() => {
+      sectionRefs.current[0]?.scrollIntoView({ behavior: "auto", block: "start" });
+    }, 32);
+    resetTimerRef.current = setTimeout(() => { isResettingRef.current = false; }, 600);
+    return () => {
+      clearTimeout(scrollTimer);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    };
+  }, [moduleId]);
+
+  useEffect(() => {
+    if (!isResettingRef.current && currentBlockIndex > viewingIndex) {
+      setViewingIndex(currentBlockIndex);
+    }
+  }, [currentBlockIndex, viewingIndex]);
+
+  useEffect(() => {
+    const el = blockScrollRef.current;
+    if (!el) return;
+
+    const onScroll = () => {
+      // Skip while module reset is in progress.
+      if (isResettingRef.current) return;
+
+      const viewCenter = el.scrollTop + el.clientHeight / 2;
+      let best = 0, bestDist = Infinity;
+
+      sectionRefs.current.forEach((s, i) => {
+        if (!s) return;
+        const dist = Math.abs(s.offsetTop + s.offsetHeight / 2 - viewCenter);
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      });
+
+      // Never go above safeIndex in the rail highlight.
+      setViewingIndex(prev => (best <= safeIndex ? best : prev));
+    };
+
+    el.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [blocks.length, safeIndex]);
+
+  const handleMarkComplete = useCallback((blockId: string) => {
+    const idx = blocks.findIndex(b => getBlockId(b) === blockId);
+    onBlockComplete(blockId);
+    if (idx >= 0 && idx < blocks.length - 1) {
+      setViewingIndex(idx + 1);
+      setTimeout(() => {
+        sectionRefs.current[idx + 1]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  }, [onBlockComplete, blocks]);
+
+  const handleRailSelect = useCallback((i: number) => {
+    setViewingIndex(i);
+    setTimeout(() => {
+      sectionRefs.current[i]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  }, []);
 
   if (blocks.length === 0) return null;
 
-  const safeIndex = Math.min(Math.max(0, currentBlockIndex), blocks.length - 1);
-
   return (
-    <>
-      {/* ── Floor Overview (the building interior) ── */}
-      <div>
-        <div className="min-h-screen bg-background">
-          <div className="max-w-7xl mx-auto px-4 pt-6 pb-12">
-            {onBack && (
-              <button
-                onClick={onBack}
-                className="flex items-center gap-2 text-sm font-semibold mb-6 px-4 py-2.5 rounded-xl border border-primary/25 bg-primary/10 text-foreground transition-all hover:bg-primary/20"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Map
-              </button>
-            )}
+    <div className={`w-full min-w-0 ${darkMode ? "dark" : ""}`}>
+      <div className="h-screen w-full flex overflow-hidden bg-background">
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
-              <div className="rounded-3xl overflow-hidden border border-border bg-card p-8 lg:p-10 backdrop-blur-sm">
-                <div className="text-center mb-10">
-                  <h1 className="text-3xl font-extrabold mb-2 text-foreground">
-                    🏢 Mission in Progress
-                  </h1>
-                  <p className="text-sm text-muted-foreground">
-                    Explore each floor to complete your mission
-                  </p>
-                </div>
+        {/* LEFT: full-height lesson rail */}
+        {blocks.length > 1 && (
+          <LessonRail
+            blocks={blocks}
+            viewingIndex={viewingIndex}
+            safeIndex={safeIndex}
+            darkMode={darkMode}
+            onBack={onBack}
+            onSelect={handleRailSelect}
+          />
+        )}
 
-                <div className="relative">
-                  <div className="absolute left-0 top-0 bottom-0 w-16 rounded-xl overflow-hidden hidden lg:block border border-primary/30 bg-primary/20">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-px h-full bg-primary/30" />
-                    <motion.div
-                      className="absolute left-1/2 -translate-x-1/2 w-11 h-16 rounded-lg flex items-center justify-center text-xl bg-primary text-primary-foreground shadow-lg"
-                      animate={{ top: `${(safeIndex / Math.max(blocks.length - 1, 1)) * 85}%` }}
-                      transition={{ duration: 0.8, ease: 'easeInOut' }}
-                    >
-                      🛗
-                    </motion.div>
-                  </div>
+        {/* RIGHT: scrollable block content */}
+        <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
 
-                  <div className="lg:ml-28 space-y-6">
-                    {blocks.map((block, index) => {
-                      const bid = getBlockId(block);
-                      const isDone = completedBlockIds.has(bid);
-                      const isCurrent = index === safeIndex;
-                      const isLocked = index > safeIndex;
-                      const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type, icon: '📄' };
-
-                      return (
-                        <motion.div
-                          key={bid}
-                          initial={{ opacity: 0, x: -12 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.06 }}
-                          className="relative"
-                        >
-                          <div className="absolute -left-28 top-1/2 -translate-y-1/2 w-24 h-px hidden lg:block bg-gradient-to-r from-transparent to-primary/40" />
-
-                          <div
-                            className={`absolute -left-28 top-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-primary-foreground shadow-lg hidden lg:flex ${
-                              isDone ? 'bg-success' : isCurrent ? 'bg-accent' : 'bg-primary'
-                            }`}
-                          >
-                            {isDone ? '✓' : index + 1}
-                          </div>
-
-                          <div
-                            className={`rounded-2xl p-5 transition-all duration-300 border ${
-                              isLocked ? 'opacity-40' : ''
-                            } ${
-                              isDone
-                                ? 'bg-success/10 border-success/40'
-                                : isCurrent
-                                  ? 'bg-accent/10 border-accent/50 shadow-[0_0_32px_hsl(var(--accent)/0.15)]'
-                                  : 'bg-muted/5 border-primary/20'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0 bg-primary/10 border border-primary/20">
-                                  {blockMeta.icon}
-                                </div>
-                                <div>
-                                  <h3 className="text-base font-bold text-foreground">{blockMeta.label}</h3>
-                                  <p className="text-xs font-medium text-muted-foreground">
-                                    Step {index + 1} of {blocks.length}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-3">
-                                {isDone && (
-                                  <span className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-success/15 text-success border border-success/25">
-                                    ✓ Done
-                                  </span>
-                                )}
-                                {isCurrent && !isDone && (
-                                  <motion.span
-                                    className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-accent/15 text-accent border border-accent/30"
-                                    animate={{ opacity: [0.7, 1, 0.7] }}
-                                    transition={{ duration: 2, repeat: Infinity }}
-                                  >
-                                    👋 You are here
-                                  </motion.span>
-                                )}
-                                {isLocked && (
-                                  <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full text-muted-foreground">
-                                    🔒 Locked
-                                  </span>
-                                )}
-
-                                {!isLocked && (
-                                  <button
-                                    onClick={() => setFocusedBlockIndex(index)}
-                                    className={`text-sm font-bold px-5 py-2.5 rounded-xl transition-all hover:translate-y-[-1px] active:translate-y-[1px] ${
-                                      isCurrent && !isDone
-                                        ? 'bg-primary text-primary-foreground border border-primary shadow-md'
-                                        : 'bg-primary/20 text-foreground border border-primary/30 hover:bg-primary/30'
-                                    }`}
-                                  >
-                                    {isDone ? 'Review' : 'Enter Room'} →
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-6 lg:sticky lg:top-6 self-start">
-                <div className="rounded-2xl p-5 border border-border bg-card backdrop-blur-sm">
-                  <h3 className="text-base font-bold text-foreground mb-4">Mission Progress</h3>
-                  <div className="mb-3">
-                    <div className="w-full h-2 rounded-full overflow-hidden bg-muted">
-                      <motion.div
-                        className="h-full rounded-full bg-primary"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${(completedBlockIds.size / blocks.length) * 100}%` }}
-                        transition={{ duration: 0.5 }}
-                      />
-                    </div>
-                    <p className="text-xs font-semibold mt-2 text-right text-muted-foreground">
-                      {completedBlockIds.size} / {blocks.length} completed
-                    </p>
-                  </div>
-
-                  <div className="space-y-1">
-                    {blocks.map((block, index) => {
-                      const bid = getBlockId(block);
-                      const isDone = completedBlockIds.has(bid);
-                      const isCurrent = index === safeIndex;
-                      const blockMeta = STEP_TYPE_META[block.type] ?? { label: block.type };
-
-                      return (
-                        <div
-                          key={bid}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg ${
-                            isCurrent ? 'bg-accent/10' : isDone ? 'bg-success/5' : ''
-                          }`}
-                        >
-                          <div
-                            className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                              isDone ? 'bg-success border-success' : isCurrent ? 'border-accent bg-accent/10' : 'border-primary/30'
-                            }`}
-                          >
-                            {isDone && <span className="text-primary-foreground text-[10px] font-bold">✓</span>}
-                          </div>
-                          <span
-                            className={`text-sm font-medium ${
-                              isDone ? 'text-success' : isCurrent ? 'text-accent' : 'text-muted-foreground'
-                            }`}
-                          >
-                            {blockMeta.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl p-5 border border-border bg-card backdrop-blur-sm">
-                  <h3 className="text-base font-bold text-foreground mb-3">💡 Quick Tips</h3>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p>• Enter each room to complete the step</p>
-                    <p>• Rooms unlock in order as you progress</p>
-                    <p>• Review completed rooms anytime</p>
-                  </div>
-                </div>
-              </div>
+          {/* Sticky topbar */}
+          <div className={cn(
+            "sticky top-0 z-40 flex items-center justify-between px-6 py-3 shrink-0 border-b backdrop-blur-sm",
+            "bg-background/85 border-border",
+          )}>
+            <div className={cn(
+              "text-[12px] flex items-center gap-2 text-muted-foreground",
+              darkMode && "text-white [&_span]:text-white",
+            )}>
+              <Building2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Floor {viewingIndex + 1}</span>
+              <span className={darkMode ? "text-white/90" : "text-muted-foreground/80"}>· {blocks[viewingIndex]?.title ?? ""}</span>
             </div>
+            <span className={cn(
+              "text-[11.5px] tabular-nums text-muted-foreground/70",
+              darkMode && "text-white/90",
+            )}>
+              {viewingIndex + 1} / {blocks.length}
+            </span>
+          </div>
+
+          {/* Block sections */}
+          <div ref={blockScrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
+            {blocks.map((b, index) => {
+              const blockId     = getBlockId(b);
+              const isCompleted = completedBlockIds.has(blockId);
+              const isLocked    = index > safeIndex;
+              const isFocus     = index === viewingIndex;
+              const isUpcoming  = index === viewingIndex + 1;
+              const isImmersive = isImmersiveBlock(b);
+
+              return (
+                <section
+                  key={blockId}
+                  ref={el => { sectionRefs.current[index] = el; }}
+                  className={cn(
+                    "relative flex flex-col justify-center px-6 sm:px-10",
+                    isImmersive ? "py-8" : "py-12 min-h-[85vh]",
+                  )}
+                >
+                  <motion.div
+                    className="relative z-10 mx-auto w-full max-w-5xl"
+                    initial={false}
+                    animate={{
+                      opacity: isLocked ? 0.4 : isFocus ? 1 : isUpcoming ? 0.52 : 1,
+                      scale:   isFocus ? 1 : isUpcoming ? 0.97 : 1,
+                    }}
+                    transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
+                  >
+                    {/* Floor label */}
+                    <div className="flex items-center gap-1.5 mb-2 text-muted-foreground">
+                      <Building2 className="w-3.5 h-3.5 shrink-0 text-muted-foreground/80" strokeWidth={1.7} />
+                      <span className="text-[12px] font-medium tracking-[0.01em]">
+                        Floor {index + 1}: {b.title}
+                      </span>
+                    </div>
+
+                    <div className={cn("rounded-2xl transition-all duration-300", darkMode ? "hatch-blocks-flat" : "hatch-blocks-light")}>
+                      {isLocked ? (
+                        <LockedBlockPlaceholder onGoPrevious={() => handleRailSelect(index - 1)} />
+                      ) : (
+                        <RenderBlockCard
+                          block={b}
+                          isCompleted={isCompleted}
+                          onMarkComplete={() => handleMarkComplete(blockId)}
+                          darkMode={darkMode}
+                          stepIndex={index}
+                          totalSteps={blocks.length}
+                        />
+                      )}
+                    </div>
+                  </motion.div>
+                </section>
+              );
+            })}
           </div>
         </div>
       </div>
-
-      <AnimatePresence>
-        {focusedBlockIndex !== null && (
-          <BlockFocusView
-            block={blocks[focusedBlockIndex]}
-            blockIndex={focusedBlockIndex}
-            totalBlocks={blocks.length}
-            isCompleted={completedBlockIds.has(getBlockId(blocks[focusedBlockIndex]))}
-            onMarkComplete={() => handleMarkComplete(getBlockId(blocks[focusedBlockIndex]))}
-            onClose={() => setFocusedBlockIndex(null)}
-          />
-        )}
-      </AnimatePresence>
-    </>
+    </div>
   );
 }

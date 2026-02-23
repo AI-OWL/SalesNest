@@ -1,10 +1,15 @@
 export { BlockRenderer } from './BlockRenderer';
 export {
+  DebriefBlockCard,
   IntroBlockCard,
   ReadBlockCard,
-  GamePlanBlockCard,
+  KeyTakeawayCard,
   QuizBlockCard,
+  QuickAnswerCard,
+  GamePlanBlockCard,
   InteractiveCallBlockCard,
-  ReflectionBlockCard,
-  DebriefBlockCard,
+  FlashcardCard,
+  IcpProfileHighlightCard,
+  SignalMatchCard,
+  PhrasePickerCard,
 } from './blockCards';

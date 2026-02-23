@@ -53,7 +53,7 @@ BLOCK_CATALOG = {
                 "context": "Busy, open to ideas but has looked at a few tools already.",
             },
             "painSignals": [
-                'Mentions "we\'ve looked at a few tools" - dig into what\'s been missing.',
+                "Mentions \"we've looked at a few tools\" - dig into what's been missing.",
                 '"No time for another demo" - clarify impact of status quo.',
             ],
             "concepts": [

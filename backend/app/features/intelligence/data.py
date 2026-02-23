@@ -192,26 +192,18 @@ class IntelligenceData:
             logger.error(f"Error deleting lead {lead_id}: {e}")
             return False
 
-    async def get_leads_batch(
-        self, lead_ids: List[UUID], user_id: UUID
-    ) -> BatchLeadResponse:
+    async def get_leads_batch(self, lead_ids: List[UUID], user_id: UUID) -> BatchLeadResponse:
         """Get multiple leads by ID in a single query, filtered by ownership."""
         try:
             with get_db_session() as db:
-                leads = (
-                    db.query(Lead)
-                    .filter(Lead.id.in_(lead_ids), Lead.user_id == user_id)
-                    .all()
-                )
+                leads = db.query(Lead).filter(Lead.id.in_(lead_ids), Lead.user_id == user_id).all()
                 leads_dict = {str(lead.id): self._lead_to_response(lead) for lead in leads}
                 found_ids = set(leads_dict.keys())
                 not_found = [str(lid) for lid in lead_ids if str(lid) not in found_ids]
                 return BatchLeadResponse(leads=leads_dict, not_found=not_found)
         except Exception as e:
             logger.error(f"Error getting leads batch: {e}")
-            return BatchLeadResponse(
-                leads={}, not_found=[str(lid) for lid in lead_ids]
-            )
+            return BatchLeadResponse(leads={}, not_found=[str(lid) for lid in lead_ids])
 
     # =========================================================================
     # SCOUTING REPORT OPERATIONS

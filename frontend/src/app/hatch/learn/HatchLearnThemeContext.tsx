@@ -8,22 +8,27 @@ type HatchLearnThemeContextValue = {
   darkMode: boolean;
   setDarkMode: (value: boolean) => void;
   toggleDarkMode: () => void;
+  /** When true, layout hides the Hatch Onboarding nav (e.g. full-screen block view). */
+  hideNav: boolean;
+  setHideNav: (hide: boolean) => void;
 };
 
 const HatchLearnThemeContext = createContext<HatchLearnThemeContextValue | null>(null);
 
 function readStored(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return true;
     return raw === 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
 export function HatchLearnThemeProvider({ children }: { children: React.ReactNode }) {
-  const [darkMode, setDarkModeState] = useState(false);
+  const [darkMode, setDarkModeState] = useState(true);
+  const [hideNav, setHideNav] = useState(false);
 
   useLayoutEffect(() => {
     setDarkModeState(readStored());
@@ -51,7 +56,7 @@ export function HatchLearnThemeProvider({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <HatchLearnThemeContext.Provider value={{ darkMode, setDarkMode, toggleDarkMode }}>
+    <HatchLearnThemeContext.Provider value={{ darkMode, setDarkMode, toggleDarkMode, hideNav, setHideNav }}>
       {children}
     </HatchLearnThemeContext.Provider>
   );
@@ -64,6 +69,8 @@ export function useHatchLearnTheme(): HatchLearnThemeContextValue {
       darkMode: false,
       setDarkMode: () => {},
       toggleDarkMode: () => {},
+      hideNav: false,
+      setHideNav: () => {},
     };
   }
   return ctx;

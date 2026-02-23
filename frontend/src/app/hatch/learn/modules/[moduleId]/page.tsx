@@ -22,6 +22,14 @@ export default function ModuleLearningPage() {
     setJustCompletedModuleId,
   } = useHatchCourseRoomsStore();
 
+  const nextModuleId = course?.modules
+    ? (() => {
+        const i = course.modules.findIndex((m) => m.id === moduleId);
+        const next = course.modules[i + 1];
+        return next?.id ?? null;
+      })()
+    : null;
+
   // Ensure the course is loaded first (if user navigates directly to module URL)
   useEffect(() => {
     fetchCourse();
@@ -40,8 +48,12 @@ export default function ModuleLearningPage() {
   const handleCompleteModule = useCallback(async () => {
     await completeModule(moduleId);
     setJustCompletedModuleId(moduleId);
-    router.push('/hatch/learn');
-  }, [moduleId, completeModule, setJustCompletedModuleId, router]);
+    if (nextModuleId) {
+      router.push(`/hatch/learn/modules/${nextModuleId}`);
+    } else {
+      router.push('/hatch/learn');
+    }
+  }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
 
   const handleViewSkillTree = useCallback(() => {
     setJustCompletedModuleId(moduleId);

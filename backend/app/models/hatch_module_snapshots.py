@@ -24,7 +24,9 @@ class HatchModuleSnapshot(Base):
         index=True,
     )
     version_number = Column(Integer, nullable=False)
-    trigger = Column(String(50), nullable=False)  # ai_edit, content_regeneration, manual, pre_restore
+    trigger = Column(
+        String(50), nullable=False
+    )  # ai_edit, content_regeneration, manual, pre_restore
     label = Column(String(255), nullable=True)
     module_data = Column(JSONB, nullable=False, default=dict)
     content_blocks_data = Column(JSONB, nullable=False, default=list)

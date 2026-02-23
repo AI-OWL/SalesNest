@@ -144,7 +144,8 @@ async def voice_training_websocket(
 
         # Check if this is a playground session (defer AI greeting until pickup)
         is_playground = (
-            session.metadata and isinstance(session.metadata, dict)
+            session.metadata
+            and isinstance(session.metadata, dict)
             and session.metadata.get("mode") == "playground"
         )
 
@@ -168,13 +169,15 @@ async def voice_training_websocket(
             return
 
         # Send ready signal with persona name
-        persona_name = getattr(orchestrator.persona, 'name', None) or 'AI Prospect'
+        persona_name = getattr(orchestrator.persona, "name", None) or "AI Prospect"
         print(f"[WS] Sending ready signal... (persona={persona_name})")
-        await websocket.send_json({
-            "type": "ready",
-            "message": "Voice session connected",
-            "persona_name": persona_name,
-        })
+        await websocket.send_json(
+            {
+                "type": "ready",
+                "message": "Voice session connected",
+                "persona_name": persona_name,
+            }
+        )
         print(f"[WS] Ready signal sent")
 
         # Start background task to send AI responses to client

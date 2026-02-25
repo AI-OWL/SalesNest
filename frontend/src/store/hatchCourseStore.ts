@@ -16,6 +16,30 @@ let editStreamGeneration = 0;
 // Types
 // ============================================================
 
+/** All block types returned by the course/module API (legacy + new). */
+export type ContentBlockType =
+  | 'reading'
+  | 'inline_quiz'
+  | 'inline_call'
+  | 'intro'
+  | 'read'
+  | 'key_takeaway'
+  | 'game_plan'
+  | 'quiz'
+  | 'quick_answer'
+  | 'interactive_call'
+  | 'flashcard'
+  | 'icp_profile_highlight'
+  | 'signal_match'
+  | 'phrase_picker'
+  | 'reflection'
+  | 'debrief'
+  | 'module_intro'
+  | 'concept'
+  | 'checkpoint'
+  | 'good_bad'
+  | 'roleplay';
+
 export interface CourseSummary {
   id: string;
   title: string;
@@ -28,7 +52,7 @@ export interface CourseSummary {
 export interface ContentBlock {
   id: string;
   module_id: string;
-  block_type: 'reading' | 'inline_quiz' | 'inline_call';
+  block_type: ContentBlockType;
   order_index: number;
   content: Record<string, any>;
   created_at: string;
@@ -706,14 +730,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      const { course } = get();
+      const { course, currentModule } = get();
       if (course) {
         const updatedModules = course.modules.map((m) =>
           m.id === moduleId
             ? { ...m, content_blocks: m.content_blocks.filter((b) => b.id !== blockId) }
             : m
         );
-        set({ course: { ...course, modules: updatedModules }, saving: false });
+        const updatedCourse = { ...course, modules: updatedModules };
+        const updatedCurrentModule =
+          currentModule?.id === moduleId
+            ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+            : currentModule;
+        set({
+          course: updatedCourse,
+          currentModule: updatedCurrentModule,
+          saving: false,
+        });
       } else {
         set({ saving: false });
       }

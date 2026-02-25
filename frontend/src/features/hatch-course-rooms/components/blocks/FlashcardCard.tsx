@@ -166,10 +166,8 @@ export function FlashcardCard({
             type="button"
             onClick={handleNext}
             className={cn(
-              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-primary-foreground transition-all",
-              darkMode
-                ? "bg-primary border-2 border-primary hover:opacity-90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90",
+              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-foreground transition-all",
+              "bg-muted border border-border hover:bg-muted/80",
             )}
           >
             {" "}

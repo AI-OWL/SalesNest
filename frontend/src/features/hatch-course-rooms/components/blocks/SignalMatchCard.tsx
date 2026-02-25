@@ -156,9 +156,9 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                               'inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium border-2 transition-all',
                               isUsed
                                 ? 'border-transparent bg-muted/10 text-muted-foreground opacity-50 cursor-default'
-                                :                                 darkMode
-                                  ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
-                                  : 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary'
+                                : darkMode
+                                  ? 'border-border bg-muted/20 text-foreground hover:bg-muted/30 hover:border-border-strong'
+                                  : 'border-border bg-surface-alt text-foreground hover:bg-muted/30 hover:border-border-strong'
                             )}
                           >
                             {meaning}
@@ -192,7 +192,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     <button
                       type="button"
                       onClick={() => setSubmitted(true)}
-                      className="inline-flex items-center gap-2 py-3.5 px-6 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:opacity-90"
+                      className="inline-flex items-center gap-2 py-3.5 px-6 rounded-xl font-semibold text-sm bg-muted text-foreground border border-border hover:bg-muted/80"
                     >
                       <Check className="w-4 h-4" />
                       Check answers
@@ -263,8 +263,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
             type="button"
             onClick={handleSubmit}
             className={cn(
-              'mt-8 w-full sm:w-auto sm:min-w-[200px] py-4 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:opacity-90',
-              darkMode && 'shadow-[0_0_20px_hsl(var(--primary)/0.3)]'
+              'mt-8 w-full sm:w-auto sm:min-w-[200px] py-4 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 bg-muted text-foreground border border-border hover:bg-muted/80',
             )}
           >
             Continue

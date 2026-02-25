@@ -7,6 +7,8 @@
 import { api, authFetch } from '@/lib/api/authFetch';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+import { api } from '@/lib/api/authFetch';
+import type { ContentBlockType } from '@/store/hatchCourseStore';
 
 // --- Types ---
 
@@ -125,7 +127,7 @@ export interface EnhancedDashboardData extends DashboardData {
 
 export interface ContentBlockPreview {
   id: string;
-  block_type: 'reading' | 'inline_quiz' | 'inline_call';
+  block_type: ContentBlockType;
   order_index: number;
   title: string | null;
   content: Record<string, unknown> | null;

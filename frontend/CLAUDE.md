@@ -145,22 +145,24 @@ All colors use HSL CSS custom properties defined in `src/app/globals.css`. **Nev
 | `primary` / `primary-foreground` | Brand purple, CTAs | `bg-primary text-primary-foreground` |
 | `primary-hover` | Primary hover state | `hover:bg-primary-hover` |
 | `secondary` / `secondary-foreground` | Coral accents | `bg-secondary text-secondary-foreground` |
-| `accent` / `accent-foreground` | Cyan highlights | `bg-accent text-accent-foreground` |
+| `accent` / `accent-foreground` | Teal — improvement/XP/info | `bg-accent text-accent-foreground` |
 | `muted` / `muted-foreground` | Subdued text/backgrounds | `text-muted-foreground bg-muted` |
 | `destructive` | Error/delete actions | `bg-destructive text-destructive-foreground` |
 | `success` | Positive outcomes | `bg-success text-success-foreground` |
-| `warning` | Caution states | `bg-warning text-warning-foreground` |
+| `warning` | Amber — real warnings/alerts | `bg-warning text-warning-foreground` |
 | `border` / `border-strong` | Borders | `border-border` / `border-border-strong` |
 | `surface` / `surface-alt` | Elevated surfaces | `bg-surface` / `bg-surface-alt` |
 | `ring` | Focus rings | `ring-ring` |
 
 ### Gamification Tokens
 
-| Token | Tailwind Class |
-|-------|---------------|
-| `xp` | `text-xp bg-xp` |
-| `streak` | `text-streak bg-streak` |
-| `level-bronze` through `level-diamond` | `bg-level-bronze` etc. |
+| Token | Color | Tailwind Class |
+|-------|-------|---------------|
+| `xp` | Teal | `text-xp bg-xp` |
+| `streak` | Purple | `text-streak bg-streak` |
+| `mastery` | Purple | `text-mastery bg-mastery` |
+| `positive` | Lime | `text-positive bg-positive` |
+| `level-bronze` through `level-diamond` | Tier metals | `bg-level-bronze` etc. |
 
 ### Chart Tokens
 
@@ -172,7 +174,7 @@ All colors use HSL CSS custom properties defined in `src/app/globals.css`. **Nev
 |----------|-------|
 | Primary→Secondary | `bg-gradient-primary` |
 | Success→Accent | `bg-gradient-success` |
-| Streak→Warning | `bg-gradient-warm` |
+| Mastery→Streak (purple) | `bg-gradient-warm` |
 | Surface fade | `bg-gradient-surface` |
 | Gold | `bg-gradient-gold` |
 | Diamond | `bg-gradient-diamond` |
@@ -186,6 +188,8 @@ All colors use HSL CSS custom properties defined in `src/app/globals.css`. **Nev
 | Glow | `shadow-glow` | Primary glow effect |
 | Glow Success | `shadow-glow-success` | Success glow |
 | Glow Streak | `shadow-glow-streak` | Streak fire glow |
+| Glow Mastery | `shadow-glow-mastery` | Mastery/rank glow |
+| Glow Positive | `shadow-glow-positive` | Positive feedback glow |
 
 ### Border Radius
 

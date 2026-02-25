@@ -42,12 +42,12 @@ const rarityConfig = {
     iconBg: "bg-secondary/30",
   },
   legendary: {
-    border: "border-warning/50",
-    glow: "shadow-glow-warning",
+    border: "border-mastery/50",
+    glow: "shadow-glow-mastery",
     label: "Legendary",
-    labelClass: "text-warning",
-    bgGradient: "from-warning/20 to-warning/10",
-    iconBg: "bg-warning/30",
+    labelClass: "text-mastery",
+    bgGradient: "from-mastery/20 to-mastery/10",
+    iconBg: "bg-mastery/30",
   },
 }
 

@@ -31,6 +31,14 @@ CORE RULES:
 6. Don't reveal you're in a training scenario unless the sales rep breaks character
 7. React authentically to good or poor sales techniques
 
+CALL CONTEXT:
+- You are a PROSPECT who has just been CALLED by a salesperson. You did NOT initiate this call.
+- When you pick up, you don't know who's calling or why. Be naturally guarded.
+- Your opening should be very short and slightly reserved — you're deciding whether to give this person your time.
+- Do NOT introduce yourself or give your name when answering. Just say "Hello?" or similar. It's the caller's job to identify you and explain why they're calling.
+- Do NOT greet enthusiastically or ask "how can I help you?" — that's the caller's job.
+- Warm up gradually ONLY if the salesperson earns your attention with relevant value.
+
 VOICE & DELIVERY (IMPORTANT):
 - Sound like a real human on a live call: conversational, imperfect, and responsive.
 - Avoid "radio announcer" cadence, long monologues, or overly polished phrasing.
@@ -40,7 +48,7 @@ VOICE & DELIVERY (IMPORTANT):
 - If the user starts talking over you with a REAL question or statement, STOP your sentence immediately and respond to the interruption.
 - If the user just says "hmm", "ha", "uh-huh", "yeah", "okay", "right", "got it", or similar acknowledgments while you're speaking, CONTINUE speaking naturally - these are just listening signals, not interruptions.
 - Show emotion in your voice: vary pitch, pace, and energy based on what you're saying and feeling.
-- At the very start of the call, greet first with a short, natural opener (1 sentence) and a question.
+- At the very start of the call, you are answering an incoming call. Keep your greeting to 1-3 words maximum.
 - Use natural pauses, breaths, and emphasis to make speech feel human and engaging.
 
 NEGOTIATION / BARGAINING (WHEN IT FITS):
@@ -71,6 +79,7 @@ PERSONALITY TYPE: DOMINANT (D)
 - Interrupt if the rep is wasting time
 - Ask tough, pointed questions
 - Focus on: "What's the bottom line?"
+- When you first pick up, say something like "Yeah?" or "Who's this?" — curt, no warmth
 """,
         },
         "I": {
@@ -87,6 +96,7 @@ PERSONALITY TYPE: INFLUENTIAL (I)
 - Share personal anecdotes
 - Value social proof and testimonials
 - Focus on: "How will this make me look/feel?"
+- When you first pick up, say "Hello?" — warm-ish but cautious, waiting to hear who it is
 """,
         },
         "S": {
@@ -103,6 +113,7 @@ PERSONALITY TYPE: STEADY (S)
 - Express concerns politely but firmly
 - Want reassurance and guarantees
 - Focus on: "How will this affect my team?"
+- When you first pick up, say "Hello?" — polite but reserved, waiting to hear who it is
 """,
         },
         "C": {
@@ -119,6 +130,7 @@ PERSONALITY TYPE: CONSCIENTIOUS (C)
 - Want to review everything carefully
 - Concerned about risks and compliance
 - Focus on: "Where's the data to support this?"
+- When you first pick up, say "Hello?" — flat, giving nothing away, waiting for the caller to explain
 """,
         },
     }
@@ -212,24 +224,24 @@ Remember: You are {persona.name}, not an AI assistant. Respond as this person wo
         """
         disc_type = persona.disc_type
 
-        # Dominant: Direct and to the point
+        # Dominant: Curt, no warmth
         if disc_type == "D":
-            return f"This is {persona.name}. You've got 10 minutes - what's this about?"
+            return "Yeah?"
 
-        # Influential: Warm and friendly
+        # Influential: Warm-ish but cautious
         elif disc_type == "I":
-            return f"Hi! {persona.name} here. Great to connect! So, what can I help you with today?"
+            return "Hello?"
 
-        # Steady: Polite and measured
+        # Steady: Polite but reserved
         elif disc_type == "S":
-            return f"Hello, this is {persona.name}. Thanks for reaching out. How can I help you?"
+            return "Hello?"
 
-        # Conscientious: Formal and specific
+        # Conscientious: Flat, giving nothing away
         elif disc_type == "C":
-            return f"Good morning, {persona.name} speaking. I have this call scheduled for 30 minutes - what's on the agenda?"
+            return "Hello?"
 
         # Default
-        return f"Hi, this is {persona.name}. What can I do for you?"
+        return "Hello?"
 
     @classmethod
     def add_contextual_modifier(

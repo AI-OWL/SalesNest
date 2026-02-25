@@ -59,31 +59,29 @@ class AssessmentQuizConfig(BaseModel):
 # ============================================================
 
 
+BLOCK_TYPE_LITERAL = Literal[
+    "intro",
+    "read",
+    "game_plan",
+    "quiz",
+    "interactive_call",
+    "reflection",
+    "debrief",
+    # Legacy types (backward compat)
+    "reading",
+    "inline_quiz",
+    "inline_call",
+]
+
+
 class ContentBlockCreate(BaseModel):
-    block_type: Literal["reading", "inline_quiz", "inline_call"]
+    block_type: BLOCK_TYPE_LITERAL  # type: ignore[valid-type]
     order_index: Optional[int] = None
     content: Dict[str, Any] = Field(...)
 
-    @field_validator("content")
-    @classmethod
-    def validate_content_matches_type(cls, v, info):
-        block_type = info.data.get("block_type")
-        if block_type == "reading":
-            if "markdown" not in v:
-                raise ValueError("reading block must have 'markdown' key")
-        elif block_type == "inline_quiz":
-            for key in ("question", "options", "correct_index", "explanation"):
-                if key not in v:
-                    raise ValueError(f"inline_quiz block must have '{key}' key")
-        elif block_type == "inline_call":
-            for key in ("scenario", "persona_config", "objectives"):
-                if key not in v:
-                    raise ValueError(f"inline_call block must have '{key}' key")
-        return v
-
 
 class ContentBlockUpdate(BaseModel):
-    block_type: Optional[Literal["reading", "inline_quiz", "inline_call"]] = None
+    block_type: Optional[BLOCK_TYPE_LITERAL] = None  # type: ignore[valid-type]
     order_index: Optional[int] = None
     content: Optional[Dict[str, Any]] = None
 
@@ -296,6 +294,23 @@ class AiEditResponse(BaseModel):
     changes: List[AiEditChange]
     updated_course: CourseResponse
     message: str
+    response_type: str = "changes"  # "changes" | "clarification"
+    options: Optional[List[str]] = None
+    allow_multiple: bool = False
+
+
+class AiEditStreamEvent(BaseModel):
+    event_type: str
+    message: Optional[str] = None
+    tool_name: Optional[str] = None
+    tool_index: Optional[int] = None
+    total_tools: Optional[int] = None
+    change: Optional[AiEditChange] = None
+    changes: Optional[List[AiEditChange]] = None
+    updated_module: Optional[ModuleResponse] = None
+    updated_course: Optional[CourseResponse] = None
+    options: Optional[List[str]] = None
+    allow_multiple: bool = False
 
 
 # ============================================================
@@ -309,3 +324,26 @@ class PublishResponse(BaseModel):
     published_at: str
     curriculum_generated: bool
     message: str
+
+
+# ============================================================
+# Module Snapshots (Version History)
+# ============================================================
+
+
+class CreateSnapshotRequest(BaseModel):
+    label: Optional[str] = Field(None, max_length=255)
+
+
+class SnapshotResponse(BaseModel):
+    id: str
+    module_id: str
+    version_number: int
+    trigger: str
+    label: Optional[str] = None
+    module_data: Dict[str, Any]
+    content_blocks_data: List[Dict[str, Any]]
+    created_at: str
+
+    class Config:
+        from_attributes = True

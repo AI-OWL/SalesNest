@@ -74,7 +74,7 @@ export function PersonaSelector({
       />
 
       {/* Drawer */}
-      <div className="fixed top-0 left-0 h-full w-[380px] bg-white z-[70] shadow-xl flex flex-col">
+      <div className="fixed top-0 left-0 h-full w-[380px] bg-card z-[70] shadow-xl flex flex-col">
         {/* Header */}
         <div className="p-4 border-b flex items-center justify-between">
           <div>

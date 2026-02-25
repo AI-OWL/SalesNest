@@ -211,9 +211,9 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-3xl mx-4 bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl mx-4 bg-card rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-8 py-6 border-b border-gray-200 bg-primary/10">
+        <div className="px-8 py-6 border-b border-border bg-primary/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Button
@@ -251,15 +251,15 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
         <div className="p-8">
           {/* Upload Section */}
           <div className="mb-6">
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">
+            <h3 className="text-sm font-semibold text-foreground mb-4">
               UPLOAD CSV FILE
             </h3>
             
             <div
               className={`border-2 border-dashed rounded-xl p-12 text-center transition-all ${
                 dragActive
-                  ? 'border-purple-500 bg-purple-50'
-                  : 'border-gray-300 hover:border-purple-400 hover:bg-gray-50'
+                  ? 'border-primary bg-primary/5'
+                  : 'border-border-strong hover:border-primary/40 hover:bg-muted'
               }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -280,10 +280,10 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
 
               <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
               
-              <p className="text-gray-700 font-medium mb-2">
+              <p className="text-foreground font-medium mb-2">
                 Drop your CSV file here or click to browse
               </p>
-              <p className="text-sm text-gray-500 mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 or click to browse
               </p>
 
@@ -305,7 +305,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
 
           {/* Required Columns Section */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">
+            <h3 className="text-sm font-semibold text-foreground mb-4">
               REQUIRED CSV COLUMNS:
             </h3>
             
@@ -320,7 +320,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               ].map((column) => (
                 <div
                   key={column}
-                  className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-primary/10 text-gray-500"
+                  className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-primary/10 text-muted-foreground"
                 >
                   {column}
                 </div>

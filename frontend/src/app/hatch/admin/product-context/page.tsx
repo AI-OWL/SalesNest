@@ -48,7 +48,7 @@ export default function ProductContextPage() {
       common_buying_scenarios: commonBuyingScenarios,
     });
     if (success) {
-      router.push('/hatch/admin/curriculum');
+      router.push('/hatch/admin/training-structure');
     }
   };
 
@@ -139,7 +139,7 @@ export default function ProductContextPage() {
         </Button>
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin/sales-outcomes')}
+          onClick={() => router.push('/hatch/admin/company-dna')}
         >
           Back
         </Button>

@@ -48,7 +48,7 @@ function InvitePageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-surface">
+    <div className="min-h-screen ">
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <div className="flex items-center gap-3">
           <Users className="w-7 h-7 text-primary" />

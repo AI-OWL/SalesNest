@@ -104,7 +104,7 @@ export default function TeamSignupPage() {
   // If user is already real, show loading while auto-submitting
   if (user && !user.is_anonymous) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-card">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -113,7 +113,7 @@ export default function TeamSignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-card">
       <OnboardingContainer>
         <div className="space-y-6">
           <div>

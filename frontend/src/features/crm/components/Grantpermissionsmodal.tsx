@@ -53,18 +53,18 @@ export function GrantPermissionsModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-      <div className="bg-white rounded-xl max-w-md w-full p-8 relative">
+      <div className="bg-card rounded-xl max-w-md w-full p-8 relative">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition"
+          className="absolute top-4 right-4 text-muted-foreground hover:text-muted-foreground transition"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
         <h2 className="text-2xl font-bold mb-2">Grant Permissions</h2>
-        <p className="text-sm text-gray-600 mb-6">
+        <p className="text-sm text-muted-foreground mb-6">
           Review the permissions required for this integration
         </p>
 
@@ -79,8 +79,8 @@ export function GrantPermissionsModal({
 
           <ul className="space-y-2">
             {permissions.map((permission, index) => (
-              <li key={index} className="text-sm text-gray-700 flex items-start gap-2 pl-8">
-                <span className="text-gray-400 font-bold">•</span>
+              <li key={index} className="text-sm text-foreground flex items-start gap-2 pl-8">
+                <span className="text-muted-foreground font-bold">•</span>
                 <span>{permission}</span>
               </li>
             ))}
@@ -88,7 +88,7 @@ export function GrantPermissionsModal({
         </div>
 
         {/* Disclaimer */}
-        <p className="text-xs text-gray-500 mb-6 leading-relaxed">
+        <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
           By authorizing, you agree to share the above data with SalesNest. You can revoke access at any time.
         </p>
 

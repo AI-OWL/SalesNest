@@ -4,7 +4,7 @@ objections and insights from Company DNA data.
 
 Follows the same pattern as backend/app/ai/persona_generator.py:
 - Uses httpx.AsyncClient for OpenAI API calls
-- Uses gpt-4o-mini with JSON response format
+- Uses gpt-5-mini with JSON response format
 - Returns structured data
 """
 
@@ -91,12 +91,13 @@ and ICP ({dna_data.get('icp_description', 'not specified')})."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": "gpt-5-mini-2025-08-07",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
                         "temperature": 0.7,
                     },
                 )

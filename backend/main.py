@@ -45,6 +45,7 @@ from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
 from app.features.personas import routes as persona_routes
+from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
 
@@ -169,6 +170,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    playground_routes.router,
+    prefix="/api/playground",
+    tags=["Playground"],
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])

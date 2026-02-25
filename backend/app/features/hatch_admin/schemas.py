@@ -3,10 +3,43 @@ Hatch Admin Schemas - Request/response models for Hatch admin configuration
 """
 
 from datetime import datetime
-from typing import Dict, List, Literal, Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
+
+# --- Company DNA ---
+
+
+# --- AI Company Analyzer ---
+
+
+class AnalyzeCompanyRequest(BaseModel):
+    company_name: str = Field(..., min_length=1, max_length=255)
+    website_url: Optional[str] = Field(None, max_length=512)
+    product_description: Optional[str] = Field(None, max_length=5000)
+    value_proposition: Optional[str] = Field(None, max_length=2000)
+    document_text: Optional[str] = Field(None, max_length=30000)
+
+
+class AnalyzeCompanyResponse(BaseModel):
+    industry: str
+    company_description: str
+    icp_description: str
+    prospect_roles: List[str]
+    prospect_company_size_range: str
+    sales_methodology: str
+    common_objections: List[str]
+    core_value_proposition: str
+    website_scraped: bool
+    sources_used: List[str]
+
+
+class ExtractDocumentResponse(BaseModel):
+    text: str
+    char_count: int
+    source_type: str  # "pdf" or "text"
+
 
 # --- Company DNA ---
 
@@ -57,81 +90,37 @@ class UploadDocumentResponse(BaseModel):
 
 # --- Hatch Config ---
 
-VALID_SALES_OUTCOMES = [
-    "clear_problem_articulation",
-    "strong_discovery",
-    "objections_handled",
-    "buyer_engagement",
-    "controlled_conversation_flow",
-]
-
 VALID_TRAINING_DURATIONS = ["fast_track", "standard", "deep_ramp"]
 
 
 class HatchConfigUpdate(BaseModel):
     """Partial update for hatch config. All fields optional so admins can save
-    one section at a time (sales outcomes, product context, training structure,
+    one section at a time (product context, training structure,
     completion rules)."""
 
-    # Sales Outcomes (Item 2)
-    sales_outcomes: Optional[List[str]] = None
-
-    # Product & Messaging Context (Item 3)
+    # Product & Messaging Context
     product_description: Optional[str] = None
     core_value_proposition: Optional[str] = None
     common_objections: Optional[List[str]] = None
     common_buying_scenarios: Optional[List[str]] = None
 
-    # Training Structure (Item 6)
+    # Training Structure
     training_duration: Optional[Literal["fast_track", "standard", "deep_ramp"]] = None
-    training_mix: Optional[Dict[str, int]] = None
-    min_ai_calls: Optional[int] = Field(None, ge=1, le=50)
-    min_passing_score: Optional[int] = Field(None, ge=0, le=100)
 
-    # Completion Rules (Item 5)
+    # Completion Rules
     must_complete_all_modules: Optional[bool] = None
     can_skip_optional: Optional[bool] = None
     can_retry_failed: Optional[bool] = None
-
-    @field_validator("sales_outcomes")
-    @classmethod
-    def validate_sales_outcomes(cls, v):
-        if v is not None:
-            if len(v) < 2 or len(v) > 3:
-                raise ValueError("Must select 2-3 sales outcomes")
-            for outcome in v:
-                if outcome not in VALID_SALES_OUTCOMES:
-                    raise ValueError(f"Invalid sales outcome: {outcome}")
-        return v
-
-    @field_validator("training_mix")
-    @classmethod
-    def validate_training_mix(cls, v):
-        if v is not None:
-            required_keys = {"reading", "ai_calls", "quizzes"}
-            if set(v.keys()) != required_keys:
-                raise ValueError(f"training_mix must have keys: {required_keys}")
-            total = sum(v.values())
-            if total != 100:
-                raise ValueError(f"training_mix must total 100, got {total}")
-            if v.get("ai_calls", 0) < 30:
-                raise ValueError("AI calls must be at least 30%")
-            for key, val in v.items():
-                if val < 0:
-                    raise ValueError(f"{key} cannot be negative")
-        return v
 
 
 class HatchConfigResponse(BaseModel):
     id: UUID
     organization_id: UUID
-    sales_outcomes: Optional[List[str]] = None
     product_description: Optional[str] = None
     core_value_proposition: Optional[str] = None
     common_objections: Optional[List[str]] = None
     common_buying_scenarios: Optional[List[str]] = None
     training_duration: Optional[str] = None
-    training_mix: Optional[Dict[str, int]] = None
     min_ai_calls: Optional[int] = None
     min_passing_score: Optional[int] = None
     must_complete_all_modules: Optional[bool] = None

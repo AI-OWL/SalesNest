@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { Flame, Trophy, Target, Zap, Award, ChevronRight } from 'lucide-react';
+import { Flame, Trophy, Target, Zap, Award, ChevronRight, Play, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { api } from '@/lib/api/authFetch';
 
 interface Session {
   id: string | number;
@@ -43,20 +44,25 @@ interface Lead {
   company_name?: string;
 }
 
+const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
 export default function Home() {
   const router = useRouter();
-  const { user, getToken } = useAuthStore();
+  const { user } = useAuthStore();
 
-  const { summary } = useGamificationStore();
+  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore();
+  const { session, initialized: authInitialized } = useAuthStore();
 
   const [recentSessions, setRecentSessions] = useState<Session[]>([]);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
 
   const [loadingSessions, setLoadingSessions] = useState(true);
-  const [loadingAchievements, setLoadingAchievements] = useState(true);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  useEffect(() => {
+    if (authInitialized && user && session && !gamInitialized) {
+      initGamification();
+    }
+  }, [authInitialized, user, session, gamInitialized, initGamification]);
 
   useEffect(() => {
     if (summary) {
@@ -73,107 +79,67 @@ export default function Home() {
 
   const loadSecondaryData = async () => {
     try {
-      const token = await getToken();
-      if (!token) return;
-
-      const sessionsResponse = await fetch(`${apiUrl}/api/training/sessions?limit=3`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (sessionsResponse.ok) {
-        const data = await sessionsResponse.json();
-        const sessionsArray = Array.isArray(data) ? data : data.sessions || [];
-        const limitedSessions = sessionsArray.slice(0, 3);
-
-        const leadIds = [...new Set(limitedSessions
-          .filter((s: any) => s.lead_id)
-          .map((s: any) => s.lead_id))];
-
-        const leadsMap = new Map<string, Lead>();
-        if (leadIds.length > 0) {
-          try {
-            await Promise.all(
-              leadIds.map(async (id) => {
-                const res = await fetch(`${apiUrl}/api/intelligence/leads/${id}`, {
-                  headers: { Authorization: `Bearer ${token}` }
-                });
-                if (res.ok) {
-                  const lead = await res.json();
-                  leadsMap.set(id as string, lead);
-                }
-              })
-            );
-          } catch (err) {
-            console.error('Error fetching lead details:', err);
-          }
-        }
-
-        const transformed = limitedSessions.map((session: any) => {
-          const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
-
-          let displayName = 'Unknown Lead';
-          let displayCompany = 'Company';
-
-          if (lead) {
-            displayName = lead.full_name ||
-              (lead.first_name ? `${lead.first_name} ${lead.last_name || ''}` : 'Unknown Lead');
-            displayCompany = lead.company_name || 'Company';
-          } else if (!session.lead_id) {
-            displayName = "AI Persona";
-            displayCompany = "Training";
-          }
-
-          return {
-            id: session.session_id || session.id,
-            name: displayName,
-            company: displayCompany,
-            sessionType: 'Lead Training',
-            score: Math.round(session.overall_score || 0),
-            xpEarned: calculateXPEarned(session.overall_score || 0),
-          };
-        });
-
-        setRecentSessions(transformed);
-      }
-      setLoadingSessions(false);
-
-      if (!user?.id) {
-        setLoadingAchievements(false);
+      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3');
+      if (!sessionsResult.data) {
+        setLoadingSessions(false);
         return;
       }
 
-      Promise.all([
-        fetch(`${apiUrl}/api/gamification/achievements`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch(`${apiUrl}/api/gamification/user/${user.id}/achievements`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-      ])
-        .then(async ([allRes, userRes]) => {
-          if (allRes.ok && userRes.ok) {
-            const allAchievements = await allRes.json();
-            const userAchievements = await userRes.json();
+      const sessionsArray = Array.isArray(sessionsResult.data)
+        ? sessionsResult.data
+        : sessionsResult.data.sessions || [];
+      const limitedSessions = sessionsArray.slice(0, 3);
 
-            const earnedIds = new Set(userAchievements.map((ua: any) => ua.achievement_id));
-            const achievementsWithStatus = allAchievements.map((ach: any) => ({
-              ...ach,
-              earned: earnedIds.has(ach.id),
-            }));
+      const leadIds = [...new Set(limitedSessions
+        .filter((s: any) => s.lead_id)
+        .map((s: any) => s.lead_id))] as string[];
 
-            setAchievements(achievementsWithStatus);
+      const leadsMap = new Map<string, Lead>();
+      if (leadIds.length > 0) {
+        try {
+          const batchResult = await api.get<any>(
+            `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`
+          );
+          if (batchResult.data?.leads) {
+            Object.entries(batchResult.data.leads).forEach(([id, lead]: [string, any]) => {
+              leadsMap.set(id, lead);
+            });
           }
-        })
-        .catch((err) => console.error('Error loading achievements:', err))
-        .finally(() => setLoadingAchievements(false));
+        } catch (err) {
+          console.error('Error fetching lead details:', err);
+        }
+      }
 
+      const transformed = limitedSessions.map((session: any) => {
+        const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
+
+        let displayName = 'Unknown Lead';
+        let displayCompany = 'Company';
+
+        if (lead) {
+          displayName = lead.full_name ||
+            (lead.first_name ? `${lead.first_name} ${lead.last_name || ''}` : 'Unknown Lead');
+          displayCompany = lead.company_name || 'Company';
+        } else if (!session.lead_id) {
+          displayName = "AI Persona";
+          displayCompany = "Training";
+        }
+
+        return {
+          id: session.session_id || session.id,
+          name: displayName,
+          company: displayCompany,
+          sessionType: 'Lead Training',
+          score: Math.round(session.overall_score || 0),
+          xpEarned: calculateXPEarned(session.overall_score || 0),
+        };
+      });
+
+      setRecentSessions(transformed);
+      setLoadingSessions(false);
     } catch (err) {
       console.error('Error loading secondary data:', err);
       setLoadingSessions(false);
-      setLoadingAchievements(false);
     }
   };
 
@@ -192,33 +158,16 @@ export default function Home() {
       title: 'Complete 3 Sessions Today',
       progress: Math.min((gamData.total_sessions || 0) % 3, 3),
       total: 3,
-      reward: 'Reward: +500 XP',
+      reward: '+500 XP',
       completed: ((gamData.total_sessions || 0) % 3) === 0 && (gamData.total_sessions || 0) > 0,
-    });
-
-    challenges.push({
-      title: 'Maintain 7-Day Streak',
-      progress: gamData.streak_current || 0,
-      total: 7,
-      reward: (gamData.streak_current || 0) >= 7 ? '+400 XP EARNED' : 'Reward: +400 XP',
-      completed: (gamData.streak_current || 0) >= 7,
     });
 
     challenges.push({
       title: 'Score Above Average',
       progress: (gamData.average_score || 0) >= 80 ? 1 : 0,
       total: 1,
-      reward: 'Reward: +300 XP',
+      reward: '+300 XP',
       completed: (gamData.average_score || 0) >= 80,
-    });
-
-    const xpProgress = Math.min(gamData.xp_in_level || 0, gamData.xp_to_next || 1000);
-    challenges.push({
-      title: 'Reach Next Level',
-      progress: xpProgress,
-      total: gamData.xp_to_next || 1000,
-      reward: 'Reward: Legendary Badge',
-      completed: (gamData.xp_in_level || 0) >= (gamData.xp_to_next || 1000),
     });
 
     return challenges;
@@ -235,13 +184,28 @@ export default function Home() {
     return iconMap[iconName?.toLowerCase()] || Award;
   };
 
+  // Build streak week: which of the last 7 days were active
+  const getStreakWeek = () => {
+    const streak = summary?.streak_current ?? 0;
+    const today = new Date().getDay(); // 0=Sun, 1=Mon...
+    // Convert to Mon=0 index
+    const todayIdx = today === 0 ? 6 : today - 1;
+
+    return DAY_LABELS.map((label, i) => {
+      // Mark days up to today based on streak count
+      const daysBack = todayIdx - i;
+      const isActive = daysBack >= 0 && daysBack < streak;
+      const isToday = i === todayIdx;
+      return { label, isActive, isToday };
+    });
+  };
+
   const displayName =
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     user?.email?.split('@')[0] ||
     'User';
 
-  const level = summary?.level ?? 1;
   const currentXP = summary?.xp_in_level ?? 0;
   const xpToNextLevel = summary?.xp_to_next ?? 1000;
   const totalXP = summary?.xp_total ?? 0;
@@ -250,216 +214,232 @@ export default function Home() {
   const rank = summary?.rank ?? 0;
   const streak = summary?.streak_current ?? 0;
 
+  const achievements: Achievement[] = gamAchievements.map((ach: any) => ({
+    id: ach.id || ach.code,
+    name: ach.title || ach.name,
+    description: ach.description || '',
+    icon: ach.icon || 'award',
+    tier: ach.tier || 'bronze',
+    earned: ach.earned ?? false,
+    earned_at: ach.earned_at,
+  }));
   const earnedAchievements = achievements.filter((a) => a.earned).slice(0, 5);
   const displayAchievements = earnedAchievements.length > 0 ? earnedAchievements : achievements.slice(0, 5);
+
+  const xpPercent = xpToNextLevel > 0 ? (currentXP / xpToNextLevel) * 100 : 0;
+  const streakWeek = getStreakWeek();
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-surface p-6 space-y-6 min-h-screen overflow-auto">
-          {/* WELCOME HEADER */}
-          <div className="relative mb-20">
-            <div className="bg-surface rounded-2xl border-2 border-primary shadow-soft p-8 pb-12">
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <h1 className="text-4xl font-bold mb-2 uppercase text-primary">
-                    WELCOME, {displayName}!
-                  </h1>
-                  <p className="text-muted-foreground text-lg font-medium">Every conversation makes you better!</p>
-                </div>
+        <div className="p-8 max-w-6xl mx-auto">
 
-                <div className="flex gap-3">
-                  {/* Day Streak Badge */}
-                  <div className="bg-streak text-white px-5 py-2 rounded-full font-bold flex items-center gap-2 shadow-soft">
-                    <span className="text-xs uppercase">Day Streak</span>
-                    <Flame className="w-5 h-5 fill-white" strokeWidth={0} />
-                    <span>{streak} days</span>
-                  </div>
-
-                  {/* Total XP Badge */}
-                  <div className="bg-surface border-2 border-border px-4 py-2 rounded-full font-bold text-primary shadow-soft">
-                    <span className="text-xs uppercase mr-2">XP</span>
-                    <span>{totalXP.toLocaleString()}</span>
-                  </div>
-                </div>
+          {/* ══════════ HEADER AREA ══════════ */}
+          <div className="mb-8">
+            {/* Top row: welcome + badges */}
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-foreground tracking-tight">
+                  Welcome back, {displayName}
+                </h1>
+                <p className="text-muted-foreground mt-1">Every conversation makes you better.</p>
               </div>
-
-              <div className="flex gap-4">
-                <div className="rounded-full px-10 py-2 border-2 border-border flex flex-col items-center min-w-[140px]">
-                  <p className="text-[11px] font-bold text-primary uppercase mb-0">Total Practice Sessions</p>
-                  <p className="text-2xl font-extrabold text-secondary">{totalSessions}</p>
-                </div>
-                <div className="rounded-full px-10 py-2 border-2 border-border flex flex-col items-center min-w-[140px]">
-                  <p className="text-[11px] font-bold text-primary uppercase mb-0">Avg Score</p>
-                  <p className="text-2xl font-extrabold text-secondary">{avgScore}/100</p>
-                </div>
-                <div className="rounded-full px-10 py-2 border-2 border-border flex flex-col items-center min-w-[140px]">
-                  <p className="text-[11px] font-bold text-primary uppercase mb-0">Rank</p>
-                  <p className="text-2xl font-extrabold text-secondary">#{rank}</p>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="absolute left-0 right-0 h-12 flex items-center justify-between px-8 rounded-b-xl bg-gradient-surface border-t border-border"
-              style={{ bottom: '-20px', margin: '0 2px' }}
-            >
-              <span className="text-lg font-extrabold text-foreground">LEVEL {level}</span>
               <div className="flex items-center gap-2">
-                <div className="w-48 h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-primary transition-all duration-500"
-                    style={{ width: `${(currentXP / xpToNextLevel) * 100}%` }}
-                  ></div>
+                <div className="flex items-center gap-1.5 bg-mastery/15 text-mastery px-4 py-2 rounded-full text-sm font-bold shadow-card">
+                  <Flame className="w-4 h-4" />
+                  {streak}
                 </div>
-                <span className="text-lg font-extrabold text-foreground">
-                  {currentXP}/{xpToNextLevel} XP
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* ACTION BUTTONS */}
-          <div className="flex justify-center gap-8 mt-8 mb-8">
-            <button
-              onClick={() => router.push('/ai-practice')}
-              className="group relative rounded-full text-white transition-all hover:scale-[1.02] hover:shadow-elevated bg-gradient-primary shadow-glow"
-              style={{
-                width: '400px',
-                height: '80px',
-                boxShadow: '0 4px 0 hsl(var(--secondary))',
-              }}
-            >
-              <div className="flex items-center justify-between px-8 h-full">
-                <div className="text-left">
-                  <h3 className="text-2xl font-bold leading-none">AI PRACTICE</h3>
-                  <p className="text-white/80 text-xs mt-1 font-medium">Research &amp; train on customers</p>
+                <div className="bg-accent/15 text-accent px-4 py-2 rounded-full text-sm font-bold shadow-card">
+                  {totalXP.toLocaleString()} XP
                 </div>
-                <ChevronRight className="w-8 h-8 text-white" />
-              </div>
-            </button>
-
-            <button
-              onClick={() => router.push('/leads')}
-              className="group relative rounded-full bg-surface transition-all hover:scale-[1.02] hover:shadow-elevated border-[3px] border-secondary"
-              style={{
-                width: '400px',
-                height: '80px',
-                boxShadow: '0 4px 0 hsl(var(--secondary))',
-              }}
-            >
-              <div className="flex items-center justify-between px-8 h-full">
-                <div className="text-left">
-                  <h3 className="text-2xl font-bold leading-none text-foreground">TRAIN ON A LEAD</h3>
-                  <p className="text-muted-foreground text-xs mt-1 font-medium">Practice with leads</p>
-                </div>
-                <ChevronRight className="w-8 h-8 text-foreground" />
-              </div>
-            </button>
-          </div>
-
-          {/* BOTTOM CONTAINER */}
-          <div className="rounded-[30px] p-8 space-y-8 bg-background">
-            {/* Achievements Header */}
-            <div className="bg-surface rounded-2xl px-8 py-6 shadow-soft flex items-center justify-between">
-              <h2 className="text-xl font-bold text-foreground uppercase tracking-wide">ACHIEVEMENTS &amp; BADGES</h2>
-              <div className="flex gap-4">
-                {loadingAchievements ? (
-                  <>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <div key={`skeleton-${i}`} className="w-12 h-12 rounded-full bg-muted animate-pulse"></div>
-                    ))}
-                  </>
-                ) : (
-                  displayAchievements.map((achievement) => {
-                    const IconComponent = getAchievementIcon(achievement.icon);
-                    return (
-                      <div
-                        key={achievement.id}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center border-2 border-surface shadow-md ${
-                          achievement.earned ? 'bg-warning' : 'bg-muted'
-                        }`}
-                        title={achievement.name}
-                      >
-                        <IconComponent className="w-6 h-6 text-white" />
-                      </div>
-                    );
-                  })
-                )}
               </div>
             </div>
 
-            {/* Three Column Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* RECENT SESSIONS */}
-              <div className="bg-surface rounded-3xl p-6 shadow-soft border border-border flex flex-col h-full">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="font-bold text-foreground uppercase">RECENT SESSIONS</h3>
-                  <span
-                    className="text-xs text-primary font-bold cursor-pointer hover:underline"
+            {/* XP progress bar - compact, inline with header */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-2.5 bg-muted rounded-full overflow-hidden shadow-[inset_0_1px_3px_rgba(0,0,0,0.12)]">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-700 ease-out"
+                  style={{ width: `${xpPercent}%` }}
+                />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">
+                {currentXP} / {xpToNextLevel} XP
+              </span>
+            </div>
+          </div>
+
+          {/* ══════════ TWO COLUMN LAYOUT ══════════ */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+
+            {/* ════════════ LEFT COLUMN ════════════ */}
+            <div className="space-y-6">
+
+              {/* ── START TRAINING (3D button) ── */}
+              <button
+                onClick={() => router.push('/training')}
+                className="w-full bg-primary rounded-2xl p-6 flex items-center justify-between text-left group
+                  shadow-btn-3d translate-y-0
+                  transition-all duration-100
+                  hover:brightness-110
+                  active:shadow-btn-3d-active active:translate-y-[3px]"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Play className="w-7 h-7 text-white fill-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-white">Start Training</h2>
+                    <p className="text-white/70 text-sm mt-0.5">AI practice or train on real leads</p>
+                  </div>
+                </div>
+                <ChevronRight className="w-6 h-6 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
+              </button>
+
+              {/* ── RECENT SESSIONS ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
+                <div className="flex items-center justify-between mb-5">
+                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Recent Sessions</h3>
+                  <button
                     onClick={() => router.push('/sessions')}
+                    className="text-xs font-bold text-primary hover:underline"
                   >
                     View All
-                  </span>
+                  </button>
                 </div>
 
-                <div className="space-y-4 flex-1">
+                <div className="space-y-1">
                   {loadingSessions ? (
-                    <>
-                      {[1, 2, 3].map((i) => (
-                        <div key={`session-skeleton-${i}`} className="bg-muted rounded-xl p-3 h-20 animate-pulse"></div>
-                      ))}
-                    </>
+                    [1, 2, 3].map((i) => (
+                      <div key={`skel-${i}`} className="rounded-xl bg-muted h-16 animate-pulse" />
+                    ))
                   ) : recentSessions.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      <p className="mb-2">No sessions yet</p>
-                      <p className="text-sm">Start your first training session!</p>
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground mb-3">No sessions yet</p>
+                      <button
+                        onClick={() => router.push('/training')}
+                        className="text-sm font-bold text-primary hover:underline"
+                      >
+                        Start your first session
+                      </button>
                     </div>
                   ) : (
-                    recentSessions.map((session, idx) => (
-                      <div
+                    recentSessions.map((session) => (
+                      <button
                         key={session.id}
-                        className="bg-surface-alt rounded-xl p-3 flex items-center gap-3 relative overflow-hidden group hover:bg-muted transition-colors cursor-pointer"
                         onClick={() => router.push(`/training/${session.id}/results`)}
+                        className="w-full flex items-center gap-4 rounded-xl p-3 hover:bg-muted/50 transition-colors text-left"
                       >
-                        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold flex-shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm flex-shrink-0 border border-primary/20">
                           {session.name.charAt(0)}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h4 className="font-bold text-sm text-foreground truncate">
-                            {session.name} - {session.company}
-                          </h4>
-                          <p className="text-[10px] text-muted-foreground font-medium">
-                            Lead Training &bull; Score: {session.score}%
-                          </p>
-                          <p className="text-[10px] text-streak font-bold mt-0.5">+ {session.xpEarned} XP EARNED</p>
+                          <p className="text-sm font-semibold text-foreground truncate">{session.name}</p>
+                          <p className="text-xs text-muted-foreground">{session.company}</p>
                         </div>
-                        {idx === 0 && <span className="absolute right-2 top-2 w-2 h-2 rounded-full bg-streak"></span>}
-                      </div>
+                        <div className="text-right flex-shrink-0">
+                          <p className="text-sm font-bold text-foreground">{session.score}%</p>
+                          <p className="text-xs text-accent font-semibold">+{session.xpEarned} XP</p>
+                        </div>
+                      </button>
                     ))
                   )}
                 </div>
               </div>
 
-              {/* DAILY CHALLENGES */}
-              <div className="bg-surface rounded-3xl p-6 shadow-soft border border-border flex flex-col h-full">
-                <h3 className="font-bold text-foreground uppercase mb-6">DAILY CHALLENGES</h3>
-                <div className="space-y-6 flex-1">
+              {/* ── AI INSIGHTS ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-4">AI Insights</h3>
+                <div className="flex gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 border border-primary/20">
+                    <Target className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-foreground mb-1">Focus Area</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {avgScore >= 80 ? (
+                        <>Performing great at <span className="text-primary font-semibold">{avgScore}%</span>. Keep it up!</>
+                      ) : avgScore >= 70 ? (
+                        <>Improving! At <span className="text-primary font-semibold">{avgScore}%</span>. Focus on objection handling.</>
+                      ) : (
+                        <>Current average: <span className="text-primary font-semibold">{avgScore}%</span>. Complete more sessions to improve.</>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ════════════ RIGHT COLUMN (Sidebar) ════════════ */}
+            <div className="space-y-6">
+
+              {/* ── STREAK WEEK ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">This Week</h3>
+                  <span className="text-xs text-muted-foreground font-medium">{streak} day streak</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  {streakWeek.map((day, i) => (
+                    <div key={i} className="flex flex-col items-center gap-2">
+                      <span className="text-[11px] font-medium text-muted-foreground">{day.label}</span>
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                          day.isActive
+                            ? 'bg-mastery text-white shadow-[0_2px_8px_hsl(187_92%_53%/0.3)]'
+                            : day.isToday
+                              ? 'border-2 border-mastery/40 text-mastery'
+                              : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {day.isActive ? (
+                          <Check className="w-4 h-4" strokeWidth={3} />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-30" />
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ── QUICK STATS ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-5">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">{totalSessions}</p>
+                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Sessions</p>
+                  </div>
+                  <div className="border-x border-border">
+                    <p className="text-2xl font-bold text-foreground">{avgScore}<span className="text-sm text-muted-foreground font-normal">%</span></p>
+                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Avg Score</p>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">#{rank}</p>
+                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Rank</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── DAILY CHALLENGES ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-5">Daily Challenges</h3>
+                <div className="space-y-5">
                   {challenges.map((challenge, idx) => (
-                    <div key={`challenge-${idx}`} className="border-b border-muted last:border-0 pb-4 last:pb-0">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-bold text-sm text-foreground">{challenge.title}</span>
-                        <span className="text-xs font-bold text-muted-foreground">
-                          {challenge.progress}/{challenge.total}
-                        </span>
+                    <div key={`ch-${idx}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-foreground">{challenge.title}</span>
+                        <span className="text-xs text-muted-foreground font-medium">{challenge.progress}/{challenge.total}</span>
                       </div>
-                      <div className="w-full h-1.5 bg-muted rounded-full mb-1">
+                      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden shadow-[inset_0_1px_3px_rgba(0,0,0,0.12)]">
                         <div
-                          className="h-full bg-primary rounded-full transition-all duration-500"
-                          style={{ width: `${(challenge.progress / challenge.total) * 100}%` }}
-                        ></div>
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            challenge.completed ? 'bg-success' : 'bg-accent'
+                          }`}
+                          style={{ width: `${Math.min((challenge.progress / challenge.total) * 100, 100)}%` }}
+                        />
                       </div>
-                      <p className={`text-xs font-bold ${challenge.completed ? 'text-success' : 'text-streak'}`}>
+                      <p className={`text-xs font-semibold mt-1.5 ${challenge.completed ? 'text-success' : 'text-muted-foreground'}`}>
                         {challenge.reward}
                       </p>
                     </div>
@@ -467,37 +447,37 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* AI INSIGHTS */}
-              <div className="bg-surface rounded-3xl p-6 shadow-soft border border-border flex flex-col h-full">
-                <h3 className="font-bold text-foreground uppercase mb-6">AI INSIGHTS</h3>
-                <div className="bg-surface-alt rounded-2xl p-4 flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 mt-1">
-                    <Target className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-foreground mb-1">Focus Area</h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {avgScore >= 80 ? (
-                        <>
-                          You&apos;re performing excellently with an average score of{' '}
-                          <span className="text-primary font-bold">{avgScore}%</span>. Keep up the great work!
-                        </>
-                      ) : avgScore >= 70 ? (
-                        <>
-                          Your scores are improving! Current average:{' '}
-                          <span className="text-primary font-bold">{avgScore}%</span>. Focus on objection handling to
-                          reach 80%.
-                        </>
-                      ) : (
-                        <>
-                          Keep practicing! Your current average is <span className="text-primary font-bold">{avgScore}%</span>.
-                          Complete more sessions to improve your skills.
-                        </>
-                      )}
-                    </p>
-                  </div>
+              {/* ── ACHIEVEMENTS (compact) ── */}
+              <div className="bg-card rounded-2xl border border-border shadow-card p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Achievements</h3>
+                </div>
+                <div className="flex items-center justify-between">
+                  {gamLoading ? (
+                    [1, 2, 3, 4, 5].map((i) => (
+                      <div key={`ach-skel-${i}`} className="w-10 h-10 rounded-full bg-muted animate-pulse" />
+                    ))
+                  ) : (
+                    displayAchievements.map((achievement) => {
+                      const IconComponent = getAchievementIcon(achievement.icon);
+                      return (
+                        <div
+                          key={achievement.id}
+                          className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${
+                            achievement.earned
+                              ? 'bg-mastery text-white shadow-glow-mastery'
+                              : 'bg-muted text-muted-foreground'
+                          }`}
+                          title={achievement.name}
+                        >
+                          <IconComponent className="w-4 h-4" />
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
+
             </div>
           </div>
         </div>

@@ -103,6 +103,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   },
 
   fetchEnhancedDashboard: async () => {
+    if (get().loading) return;
     set({ loading: true, error: null });
     try {
       const result = await getEnhancedDashboard();
@@ -123,6 +124,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   },
 
   fetchCoursePreview: async () => {
+    if (get().loadingCoursePreview) return;
     set({ loadingCoursePreview: true });
     try {
       const result = await getCoursePreview();

@@ -149,7 +149,7 @@ function PersonalSetupContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-6">
+    <div className="min-h-screen  flex items-center justify-center p-6">
       <Card className="w-full max-w-lg border-0" variant="elevated">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-2">

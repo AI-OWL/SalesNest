@@ -28,7 +28,7 @@ export function LeadProfileModal({
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
         {/* Modal */}
         <div
-          className="bg-white rounded-2xl shadow-xl w-[700px] max-w-[90vw] max-h-[80vh] overflow-hidden flex flex-col"
+          className="bg-card rounded-2xl shadow-xl w-[700px] max-w-[90vw] max-h-[80vh] overflow-hidden flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

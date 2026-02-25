@@ -193,7 +193,7 @@ export function EggHatchingAnimation({ isLoading, onComplete, className }: EggHa
                           className="absolute top-4 left-1/3 w-3 h-3 bg-black rounded-full"
                         >
                           {/* Eye shine */}
-                          <div className="absolute top-0.5 left-0.5 w-1 h-1 bg-white rounded-full" />
+                          <div className="absolute top-0.5 left-0.5 w-1 h-1 bg-card rounded-full" />
                         </motion.div>
                         
                         {/* Beak - cute orange triangle */}
@@ -289,8 +289,12 @@ export function EggHatchingAnimation({ isLoading, onComplete, className }: EggHa
                     {[...Array(12)].map((_, i) => {
                       const angle = (i / 12) * 360;
                       const distance = 80 + Math.random() * 40;
-                      const colors = ['#FCD34D', '#FBBF24', '#F59E0B', '#F97316', '#EF4444', '#EC4899'];
-                      const color = colors[Math.floor(Math.random() * colors.length)];
+                      const sparkleColors = [
+                        '#22D3EE', '#06B6D4', '#84CC16',  // New palette
+                        'hsl(var(--primary))',
+                        'hsl(var(--secondary))',
+                      ];
+                      const color = sparkleColors[Math.floor(Math.random() * sparkleColors.length)];
                       
                       return (
                         <motion.div

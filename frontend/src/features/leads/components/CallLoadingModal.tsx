@@ -223,25 +223,25 @@ export function CallLoadingModal({
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-[24px] shadow-2xl w-full max-w-lg mx-4 p-10">
+      <div className="relative bg-card rounded-[24px] shadow-2xl w-full max-w-lg mx-4 p-10">
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-6 right-6 p-2 hover:bg-gray-100 rounded-full transition-colors"
+          className="absolute top-6 right-6 p-2 hover:bg-muted rounded-full transition-colors"
         >
-          <X className="w-5 h-5 text-gray-400" />
+          <X className="w-5 h-5 text-muted-foreground" />
         </button>
 
         {/* Customer Info */}
         <div className="flex items-center gap-4 mb-8">
-          <Avatar className="w-16 h-16 bg-gray-300">
-            <AvatarFallback className="bg-gray-300 text-gray-600 font-semibold text-lg">
+          <Avatar className="w-16 h-16 bg-border-strong">
+            <AvatarFallback className="bg-border-strong text-muted-foreground font-semibold text-lg">
               {initials}
             </AvatarFallback>
           </Avatar>
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">{leadName}</h2>
-            <p className="text-sm text-gray-600">
+            <h2 className="text-2xl font-bold text-foreground">{leadName}</h2>
+            <p className="text-sm text-muted-foreground">
               {leadRole} at {leadCompany}
             </p>
           </div>
@@ -251,12 +251,12 @@ export function CallLoadingModal({
         <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className={cn("w-2 h-2 rounded-full animate-pulse", isConnected ? "bg-green-500" : "bg-yellow-500")} />
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               {isConnected ? 'Call in progress' : 'Connecting...'}
             </p>
           </div>
 
-          <p className="text-5xl font-bold text-gray-900 tracking-tight">
+          <p className="text-5xl font-bold text-foreground tracking-tight">
             {formatTime(callDuration)}
           </p>
         </div>
@@ -286,11 +286,11 @@ export function CallLoadingModal({
             className={cn(
               'w-16 h-16 rounded-full flex items-center justify-center transition-colors',
               isMuted
-                ? 'bg-gray-200 hover:bg-gray-300'
-                : 'bg-white hover:bg-gray-50 border-2 border-gray-200'
+                ? 'bg-muted hover:bg-border-strong'
+                : 'bg-card hover:bg-muted border-2 border-border'
             )}
           >
-            <Mic className={cn('w-7 h-7', isMuted ? 'text-gray-400' : 'text-gray-600')} />
+            <Mic className={cn('w-7 h-7', isMuted ? 'text-muted-foreground' : 'text-muted-foreground')} />
           </button>
 
           {/* End Call Button */}
@@ -302,7 +302,7 @@ export function CallLoadingModal({
           </button>
         </div>
 
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-muted-foreground">
           Speak naturally — AI is listening
         </p>
 

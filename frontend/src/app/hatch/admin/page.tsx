@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Loader2,
@@ -11,15 +10,14 @@ import {
   BookOpen,
   GraduationCap,
   TrendingUp,
-  AlertCircle,
   Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { CoursePreview } from '@/features/hatch-admin/components/preview';
+import { SetupChecklist } from '@/features/hatch-admin/components/SetupChecklist';
 import { devResetProgress } from '@/features/hatch-learning/api';
 import { devResetFull, devResetCurriculum } from '@/features/hatch-admin/api';
-import { useState } from 'react';
 
 export default function HatchAdminDashboard() {
   const router = useRouter();
@@ -41,8 +39,8 @@ export default function HatchAdminDashboard() {
   useEffect(() => {
     if (!initialized) {
       fetchEnhancedDashboard();
+      fetchCoursePreview();
     }
-    fetchCoursePreview();
   }, [initialized, fetchEnhancedDashboard, fetchCoursePreview]);
 
   const handleModuleClick = (moduleId: string) => {
@@ -55,7 +53,10 @@ export default function HatchAdminDashboard() {
     try {
       const result = await devResetProgress();
       if (result.data?.success) {
-        alert('Hatch progress reset successfully.');
+        alert('Hatch progress reset successfully. (Learning progress only — checklist is unchanged.)');
+        useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
+        fetchEnhancedDashboard();
+        fetchCoursePreview();
       } else {
         alert('Failed to reset: ' + (result.error || 'Unknown error'));
       }
@@ -67,16 +68,16 @@ export default function HatchAdminDashboard() {
   };
 
   const handleDevResetFull = async () => {
-    const includeCompanyDna = confirm(
-      'Reset all Hatch admin setup?\n\nClick OK to also reset Company DNA.\nClick Cancel to keep Company DNA but reset everything else.'
-    );
-    if (!confirm('This will reset all setup. Proceed?')) return;
+    if (!confirm('Reset all Hatch admin setup? This will clear all checklist progress, course, and team data.')) return;
+    const includeCompanyDna = confirm('Also reset Company DNA?\n\nOK = Reset everything including Company DNA\nCancel = Keep Company DNA, reset everything else');
 
     setResettingFull(true);
     try {
       const result = await devResetFull(includeCompanyDna);
       if (result.data?.success) {
         alert(result.data.message);
+        // Force full re-initialization
+        useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
         fetchEnhancedDashboard();
         fetchCoursePreview();
       } else {
@@ -97,6 +98,7 @@ export default function HatchAdminDashboard() {
       const result = await devResetCurriculum();
       if (result.data?.success) {
         alert(result.data.message);
+        useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
         fetchEnhancedDashboard();
         fetchCoursePreview();
       } else {
@@ -132,33 +134,37 @@ export default function HatchAdminDashboard() {
 
   const { checklist, team_stats, course_summary, organization_name, setup_completed } =
     enhancedDashboard;
-  const incompleteItems = checklist.items.filter((i) => !i.completed);
-  const nextStep = incompleteItems[0];
 
+  // --- Setup incomplete: show full-page checklist ---
+  if (!setup_completed) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Hatch Dashboard</h1>
+          <p className="text-muted-foreground mt-0.5">{organization_name}</p>
+        </div>
+
+        <SetupChecklist
+          checklist={checklist}
+          onNavigate={(route) => router.push(route)}
+        />
+
+        <TestingTools
+          setupComplete={false}
+          resetting={resetting}
+          resettingFull={resettingFull}
+          resettingCurriculum={resettingCurriculum}
+          onResetProgress={handleDevReset}
+          onResetFull={handleDevResetFull}
+          onResetCurriculum={handleDevResetCurriculum}
+        />
+      </div>
+    );
+  }
+
+  // --- Setup complete: show full dashboard ---
   return (
     <div className="space-y-6">
-      {/* Setup banner - only when incomplete */}
-      {!setup_completed && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between p-4 rounded-xl bg-warning/10 border border-warning/30"
-        >
-          <div className="flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-warning" />
-            <span className="text-sm font-medium text-foreground">
-              Setup: {checklist.completed_count} of {checklist.total_count} complete
-            </span>
-          </div>
-          {nextStep && (
-            <Button size="sm" onClick={() => router.push(nextStep.route)}>
-              Continue Setup
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          )}
-        </motion.div>
-      )}
-
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -214,11 +220,14 @@ export default function HatchAdminDashboard() {
         ) : coursePreview ? (
           <CoursePreview course={coursePreview} onModuleClick={handleModuleClick} />
         ) : (
-          <EmptyCourseState
-            setupComplete={setup_completed}
-            nextStep={nextStep}
-            onNavigate={(route) => router.push(route)}
-          />
+          <div className="text-center py-12">
+            <BookOpen className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">No course found</h3>
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
+              Setup is complete but no course exists. Create a course to get started.
+            </p>
+            <Button onClick={() => router.push('/hatch/admin/course')}>Create Course</Button>
+          </div>
         )}
       </section>
 
@@ -273,29 +282,48 @@ export default function HatchAdminDashboard() {
         )}
       </section>
 
-      {/* Dev Tools */}
-      {process.env.NODE_ENV === 'development' && (
-        <div className="p-4 rounded-xl border border-dashed border-destructive/30 bg-destructive/5">
-          <h3 className="text-sm font-medium text-destructive mb-3">Dev Tools</h3>
-          <div className="flex flex-wrap gap-3">
-            <DevButton
-              onClick={handleDevReset}
-              loading={resetting}
-              label="Reset My Progress"
-            />
-            <DevButton
-              onClick={handleDevResetFull}
-              loading={resettingFull}
-              label="Reset Everything"
-            />
-            <DevButton
-              onClick={handleDevResetCurriculum}
-              loading={resettingCurriculum}
-              label="New Course"
-            />
-          </div>
-        </div>
-      )}
+      <TestingTools
+        setupComplete={true}
+        resetting={resetting}
+        resettingFull={resettingFull}
+        resettingCurriculum={resettingCurriculum}
+        onResetProgress={handleDevReset}
+        onResetFull={handleDevResetFull}
+        onResetCurriculum={handleDevResetCurriculum}
+      />
+    </div>
+  );
+}
+
+function TestingTools({
+  setupComplete,
+  resetting,
+  resettingFull,
+  resettingCurriculum,
+  onResetProgress,
+  onResetFull,
+  onResetCurriculum,
+}: {
+  setupComplete: boolean;
+  resetting: boolean;
+  resettingFull: boolean;
+  resettingCurriculum: boolean;
+  onResetProgress: () => void;
+  onResetFull: () => void;
+  onResetCurriculum: () => void;
+}) {
+  return (
+    <div className="p-4 rounded-xl border border-dashed border-destructive/30 bg-destructive/5">
+      <h3 className="text-sm font-medium text-destructive mb-3">Testing Tools</h3>
+      <div className="flex flex-wrap gap-3">
+        {setupComplete && (
+          <DevButton onClick={onResetProgress} loading={resetting} label="Reset My Progress" />
+        )}
+        <DevButton onClick={onResetFull} loading={resettingFull} label="Reset Everything" />
+        {setupComplete && (
+          <DevButton onClick={onResetCurriculum} loading={resettingCurriculum} label="New Course" />
+        )}
+      </div>
     </div>
   );
 }
@@ -325,63 +353,6 @@ function StatCard({
       </div>
       <p className="text-2xl font-bold text-foreground">{value}</p>
       <p className="text-sm text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-function EmptyCourseState({
-  setupComplete,
-  nextStep,
-  onNavigate,
-}: {
-  setupComplete: boolean;
-  nextStep: { route: string; label: string; order: number } | undefined;
-  onNavigate: (route: string) => void;
-}) {
-  if (setupComplete) {
-    return (
-      <div className="text-center py-12">
-        <BookOpen className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-foreground mb-2">No course found</h3>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
-          Setup is complete but no course exists. Create a course to get started.
-        </p>
-        <Button onClick={() => onNavigate('/hatch/admin/course')}>Create Course</Button>
-      </div>
-    );
-  }
-
-  // Determine which step to prompt
-  const courseStep = 4; // "Create Training Course" is step 4
-  const prereqSteps = [1, 2, 3];
-
-  if (nextStep && prereqSteps.includes(nextStep.order)) {
-    return (
-      <div className="text-center py-12">
-        <BookOpen className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-foreground mb-2">Course not created yet</h3>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
-          Complete steps 1-4 to create your training course.
-        </p>
-        <Button onClick={() => onNavigate(nextStep.route)}>
-          Go to Step {nextStep.order}: {nextStep.label}
-          <ArrowRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="text-center py-12">
-      <BookOpen className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-      <h3 className="text-lg font-medium text-foreground mb-2">Ready to create your course</h3>
-      <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
-        You've completed the prerequisites. Now create your training course.
-      </p>
-      <Button onClick={() => onNavigate('/hatch/admin/course')}>
-        Create Course
-        <ArrowRight className="w-4 h-4 ml-1" />
-      </Button>
     </div>
   );
 }

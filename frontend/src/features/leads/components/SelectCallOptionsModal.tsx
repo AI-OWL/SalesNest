@@ -40,10 +40,10 @@ const PERSONA_CLUSTERS = [
   {
     name: 'Explorer',
     icon: Zap,
-    color: 'from-purple-500 to-pink-600',
-    borderColor: 'border-purple-500',
-    bgColor: 'bg-purple-50',
-    textColor: 'text-purple-700',
+    color: 'from-rose-500 to-pink-600',
+    borderColor: 'border-rose-500',
+    bgColor: 'bg-rose-50',
+    textColor: 'text-rose-700',
     description: 'Creative, vision-focused',
     types: [
       { code: 'ENFP-A', label: 'Campaigner' },
@@ -121,7 +121,7 @@ export function SelectCallOptionsModal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-2xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -144,7 +144,7 @@ export function SelectCallOptionsModal({
                   'px-4 py-3 rounded-lg border-2 font-medium transition-all',
                   selectedDifficulty === difficulty
                     ? 'border-crm-accent bg-crm-accent text-white'
-                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+                    : 'border-neutral-200 bg-card text-neutral-700 hover:border-neutral-300'
                 )}
               >
                 {difficulty}
@@ -172,7 +172,7 @@ export function SelectCallOptionsModal({
                     'p-4 rounded-lg border-2 transition-all text-left',
                     selectedCluster === cluster.name
                       ? `${cluster.borderColor} ${cluster.bgColor}`
-                      : 'border-neutral-200 bg-white hover:border-neutral-300'
+                      : 'border-neutral-200 bg-card hover:border-neutral-300'
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -214,7 +214,7 @@ export function SelectCallOptionsModal({
                       'px-3 py-2 rounded-lg border-2 font-medium transition-all text-sm',
                       selectedPersonality === type.code
                         ? `${currentCluster.borderColor} ${currentCluster.bgColor} ${currentCluster.textColor}`
-                        : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+                        : 'border-neutral-200 bg-card text-neutral-700 hover:border-neutral-300'
                     )}
                   >
                     <div className="font-semibold">{type.code}</div>

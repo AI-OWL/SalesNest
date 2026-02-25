@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { completeTeamOnboarding } from '@/lib/onboardingComplete';
-import { OnboardingContainer } from '../../components/OnboardingContainer';
-import { OnboardingProgress } from '../../components/OnboardingProgress';
+import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -58,57 +57,54 @@ export default function TeamStep5Page() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
-      <OnboardingContainer>
-        <OnboardingProgress step={5} totalSteps={5} pathLabel="Team Setup" />
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Team Preferences
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Configure how your team uses SalesNest.
-            </p>
-          </div>
+    <OnboardingStepWrapper>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">
+            Team Preferences
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Configure how your team uses SalesNest.
+          </p>
+        </div>
 
-          <div className="space-y-4 rounded-lg border border-border p-4 bg-surface">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="comparison"
-                checked={teamComparisonEnabled}
-                onCheckedChange={(checked) =>
-                  setTeamComparisonEnabled(checked === true)
-                }
-              />
-              <div>
-                <label
-                  htmlFor="comparison"
-                  className="text-sm font-medium text-foreground cursor-pointer"
-                >
-                  Enable Team Comparison
-                </label>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Allow reps to see anonymized performance comparisons with
-                  teammates.
-                </p>
-              </div>
+        <div className="space-y-4 rounded-lg border border-border p-4 bg-card shadow-card">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="comparison"
+              checked={teamComparisonEnabled}
+              onCheckedChange={(checked) =>
+                setTeamComparisonEnabled(checked === true)
+              }
+            />
+            <div>
+              <label
+                htmlFor="comparison"
+                className="text-sm font-medium text-foreground cursor-pointer"
+              >
+                Enable Team Comparison
+              </label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Allow reps to see anonymized performance comparisons with
+                teammates.
+              </p>
             </div>
           </div>
-
-          {error && (
-            <p className="text-sm text-destructive">{error}</p>
-          )}
-
-          <Button
-            onClick={handleComplete}
-            disabled={loading}
-            className="w-full"
-            size="lg"
-          >
-            {loading ? 'Setting up your team...' : 'Complete Team Setup'}
-          </Button>
         </div>
-      </OnboardingContainer>
-    </div>
+
+        {error && (
+          <p className="text-sm text-destructive">{error}</p>
+        )}
+
+        <Button
+          onClick={handleComplete}
+          disabled={loading}
+          className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+          size="lg"
+        >
+          {loading ? 'Setting up your team...' : 'Complete Team Setup'}
+        </Button>
+      </div>
+    </OnboardingStepWrapper>
   );
 }

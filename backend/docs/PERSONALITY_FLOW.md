@@ -115,7 +115,7 @@ enrich_lead_personality()
               Analyze this profile and return OCEAN scores as JSON."
   
   → OpenAI API Call:
-      - Model: gpt-4o-mini
+      - Model: gpt-5-mini-2025-08-07
       - Temperature: 0.3 (for consistency)
       - Response Format: JSON
       

@@ -2,12 +2,14 @@
 Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 """
 
+import io
 import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app.features.auth import AuthContext, require_admin
 
+from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
 from .doc_extract import (
     ALLOWED_CONTENT_TYPES,
@@ -16,12 +18,15 @@ from .doc_extract import (
     extract_text,
 )
 from .schemas import (
+    AnalyzeCompanyRequest,
+    AnalyzeCompanyResponse,
     ChecklistResponse,
     CompanyDnaCreate,
     CompanyDnaResponse,
     CoursePreviewResponse,
     DashboardResponse,
     EnhancedDashboardResponse,
+    ExtractDocumentResponse,
     GenerateInsightsResponse,
     HatchConfigResponse,
     HatchConfigUpdate,
@@ -116,6 +121,77 @@ async def generate_insights(
     except Exception as e:
         logger.error(f"AI insights generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate insights: {str(e)}")
+
+
+# --- AI Company Analyzer ---
+
+
+@router.post("/analyze-company", response_model=AnalyzeCompanyResponse)
+async def analyze_company(
+    payload: AnalyzeCompanyRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Analyze company information and infer a full profile using AI."""
+    try:
+        analyzer = CompanyAnalyzer()
+        result = await analyzer.analyze(
+            company_name=payload.company_name,
+            website_url=payload.website_url,
+            product_description=payload.product_description,
+            value_proposition=payload.value_proposition,
+            document_text=payload.document_text,
+        )
+        return AnalyzeCompanyResponse(**result)
+    except Exception as e:
+        logger.error(f"Company analysis failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to analyze company: {str(e)}")
+
+
+@router.post("/extract-document", response_model=ExtractDocumentResponse)
+async def extract_document(
+    file: UploadFile,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Extract text from an uploaded PDF or text file. Max 10MB."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided")
+
+    # Check file size (10MB limit)
+    contents = await file.read()
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Max 10MB.")
+
+    filename_lower = file.filename.lower()
+
+    try:
+        if filename_lower.endswith(".pdf"):
+            import pypdf
+
+            reader = pypdf.PdfReader(io.BytesIO(contents))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+            source_type = "pdf"
+        elif filename_lower.endswith((".txt", ".md", ".csv")):
+            text = contents.decode("utf-8", errors="replace")
+            source_type = "text"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Unsupported file type. Upload PDF, TXT, MD, or CSV.",
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Document extraction failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to extract text: {str(e)}")
+
+    # Truncate to 30k chars to match schema limit
+    text = text.strip()[:30000]
+
+    return ExtractDocumentResponse(
+        text=text,
+        char_count=len(text),
+        source_type=source_type,
+    )
 
 
 # --- Hatch Config ---

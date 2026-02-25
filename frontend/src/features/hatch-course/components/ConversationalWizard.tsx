@@ -332,12 +332,20 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
               ))}
             </div>
 
-            <Link href="/hatch/admin/course">
-              <Button className="gap-2 w-full">
-                View Course Management
-                <ExternalLink className="w-4 h-4" />
-              </Button>
-            </Link>
+            <div className="flex gap-3">
+              <Link href="/hatch/admin/invite" className="flex-1">
+                <Button className="gap-2 w-full">
+                  Continue Setup
+                  <ExternalLink className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link href="/hatch/admin/course">
+                <Button variant="outline" className="gap-2">
+                  View Course Management
+                  <ExternalLink className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
           </motion.div>
         )}
       </ConversationThread>

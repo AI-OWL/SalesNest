@@ -61,7 +61,7 @@ export function ActivityHeatmap({
   const getColor = (level: number) => {
     switch (level) {
       case 0:
-        return 'bg-gray-200 dark:bg-gray-800'; // No activity
+        return 'bg-muted dark:bg-secondary'; // No activity
       case 1:
         return 'bg-green-200 dark:bg-green-900'; // Very light green (login only)
       case 2:
@@ -71,7 +71,7 @@ export function ActivityHeatmap({
       case 4:
         return 'bg-green-800 dark:bg-green-500'; // Dark green (>2h)
       default:
-        return 'bg-gray-200 dark:bg-gray-800';
+        return 'bg-muted dark:bg-secondary';
     }
   };
 
@@ -151,7 +151,7 @@ export function ActivityHeatmap({
                     key={`${weekIndex}-${dayIndex}`}
                     className={cn(
                       'w-3 h-3 rounded-sm transition-all hover:scale-125 cursor-pointer',
-                      isFuture ? 'bg-gray-100 dark:bg-gray-900' : getColor(level)
+                      isFuture ? 'bg-muted dark:bg-foreground' : getColor(level)
                     )}
                     title={getTooltip(activity, date)}
                   />
@@ -166,7 +166,7 @@ export function ActivityHeatmap({
       <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span>Less</span>
         <div className="flex gap-1">
-          <div className="w-3 h-3 rounded-sm bg-gray-200 dark:bg-gray-800" />
+          <div className="w-3 h-3 rounded-sm bg-muted dark:bg-secondary" />
           <div className="w-3 h-3 rounded-sm bg-green-200 dark:bg-green-900" />
           <div className="w-3 h-3 rounded-sm bg-green-400 dark:bg-green-700" />
           <div className="w-3 h-3 rounded-sm bg-green-600 dark:bg-green-600" />

@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from app.features.auth.routes import get_current_user
 
 from .dto import (
+    BatchLeadResponse,
     LeadCreate,
     LeadListResponse,
     LeadResponse,
@@ -64,6 +65,30 @@ async def list_leads(
     engine = IntelligenceEngine()
     result = await engine.list_leads(get_user_id(user), page, per_page, status)
     return LeadListResponse(**result)
+
+
+@router.get("/leads/batch", response_model=BatchLeadResponse)
+async def get_leads_batch(
+    ids: str = Query(..., description="Comma-separated lead UUIDs (max 50)"),
+    user=Depends(get_current_user),
+):
+    """Get multiple leads by ID in a single request"""
+    from .data import IntelligenceData
+
+    # Parse and validate UUIDs
+    raw_ids = [s.strip() for s in ids.split(",") if s.strip()]
+    if len(raw_ids) > 50:
+        raise HTTPException(status_code=400, detail="Maximum 50 IDs per request")
+
+    lead_ids = []
+    for raw_id in raw_ids:
+        try:
+            lead_ids.append(UUID(raw_id))
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid UUID: {raw_id}")
+
+    data = IntelligenceData()
+    return await data.get_leads_batch(lead_ids, UUID(get_user_id(user)))
 
 
 @router.get("/leads/{lead_id}", response_model=LeadResponse)

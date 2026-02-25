@@ -27,7 +27,7 @@ export function CourseSelector({ courses, selectedId, onSelect }: CourseSelector
 
   return (
     <Select value={selectedId || undefined} onValueChange={onSelect}>
-      <SelectTrigger className="w-[280px]">
+      <SelectTrigger className="w-[240px] h-9 bg-card border-border text-sm font-medium shrink-0 truncate">
         <SelectValue placeholder="Select course..." />
       </SelectTrigger>
       <SelectContent>

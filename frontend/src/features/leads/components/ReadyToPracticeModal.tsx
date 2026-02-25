@@ -50,7 +50,7 @@ export function ReadyToPracticeModal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+      <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -119,7 +119,7 @@ export function ReadyToPracticeModal({
           <div className="relative inline-block w-10 h-6">
             <input type="checkbox" className="sr-only peer" />
             <div className="w-10 h-6 bg-neutral-300 rounded-full peer peer-checked:bg-rose-500 transition-colors" />
-            <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4" />
+            <div className="absolute left-1 top-1 w-4 h-4 bg-card rounded-full transition-transform peer-checked:translate-x-4" />
           </div>
         </div>
       </div>

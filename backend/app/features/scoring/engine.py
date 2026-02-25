@@ -82,15 +82,15 @@ class ScoringEngine:
             print(f"Persona {session.persona_id} not found")
             return None
 
-        # 1. Analyze transcript (content-based scoring)
-        transcript_analysis = self.transcript_analyzer.analyze_transcript(
-            transcript=transcript,
-            persona_name=persona.name,
-            persona_disc_type=persona.disc_type,
+        # 1 & 2. Analyze transcript and audio in parallel
+        transcript_analysis, audio_analysis = await asyncio.gather(
+            self.transcript_analyzer.analyze_transcript(
+                transcript=transcript,
+                persona_name=persona.name,
+                persona_disc_type=persona.disc_type,
+            ),
+            self._analyze_session_audio(session_id, session.duration_seconds),
         )
-
-        # 2. Analyze audio if available (vocal-based scoring)
-        audio_analysis = await self._analyze_session_audio(session_id, session.duration_seconds)
 
         # 3. Combine scores from both analyses
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)
@@ -172,7 +172,7 @@ class ScoringEngine:
             duration_seconds = self.storage.get_audio_duration_seconds(audio_data)
 
         # Run audio analysis
-        return self.audio_analyzer.analyze_audio(
+        return await self.audio_analyzer.analyze_audio(
             audio_data=audio_data, duration_seconds=duration_seconds
         )
 

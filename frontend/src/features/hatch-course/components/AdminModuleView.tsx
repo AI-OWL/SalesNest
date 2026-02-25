@@ -35,7 +35,6 @@ const ADD_BLOCK_TYPES = [
   { type: 'icp_profile_highlight', label: 'ICP Profile' },
   { type: 'signal_match', label: 'Signal Match' },
   { type: 'phrase_picker', label: 'Phrase Picker' },
-  { type: 'reflection', label: 'Reflection' },
   { type: 'debrief', label: 'Debrief' },
 ] as const;
 
@@ -52,7 +51,6 @@ const BLOCK_TYPE_TO_BACKEND: Record<string, string> = {
   icp_profile_highlight: 'icp_profile_highlight',
   signal_match: 'signal_match',
   phrase_picker: 'phrase_picker',
-  reflection: 'reflection',
   debrief: 'debrief',
 };
 

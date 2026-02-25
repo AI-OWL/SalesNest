@@ -28,7 +28,10 @@ export function DebriefBlockCard({
   const [value, setValue] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const ready = value.trim().length > 10;
-  const tip = block.content.placeholder ?? DEFAULT_TIP;
+  const c = block.content;
+  const question =
+    c.commitmentPrompt ?? c.prompt ?? "What one thing will you do differently?";
+  const tip = c.commitmentPlaceholder ?? c.placeholder ?? DEFAULT_TIP;
   const handleSubmit = () => {
     if (ready) setSubmitted(true);
   };
@@ -100,7 +103,7 @@ export function DebriefBlockCard({
               Reflect
             </p>{" "}
             <p className="text-base leading-relaxed text-foreground">
-              {block.content.prompt}
+              {question}
             </p>{" "}
           </div>{" "}
         </div>{" "}

@@ -176,8 +176,7 @@ MODULE STRUCTURE RULES (follow this order):
 7. 1 "interactive_call" block
 8. 0-1 "flashcard" blocks (objection/response or term recall)
 9. 0-1 "icp_profile_highlight" or "signal_match" or "phrase_picker" (when intel/pattern practice fits)
-10. 0-1 "reflection" blocks (include when the module benefits from self-assessment)
-11. Always end with exactly 1 "debrief" block
+10. Always end with exactly 1 "debrief" block (reflection + commitment; use prompt/placeholder for the reflection part)
 
 CONTENT GUIDELINES:
 - Use the company's actual product, ICP, and objections in the content

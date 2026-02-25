@@ -158,7 +158,6 @@ EDIT_TOOLS = [
                             "icp_profile_highlight",
                             "signal_match",
                             "phrase_picker",
-                            "reflection",
                             "debrief",
                         ],
                         "description": "Type of content block",

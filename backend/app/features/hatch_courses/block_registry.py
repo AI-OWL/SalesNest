@@ -63,6 +63,26 @@ BLOCK_CATALOG = {
             "keyTakeaway": "One idea per call: understand one clear need before offering a solution.",
         },
     },
+    "key_takeaway": {
+        "description": "Key takeaway block summarizing the single most important idea from the section.",
+        "content_schema": {
+            "headline": "string — short headline (e.g. 'The one idea')",
+            "body": "string — 1-2 sentences explaining the takeaway",
+            "points": "string[] — optional 2-4 bullet points reinforcing the idea",
+        },
+        "generation_guidelines": (
+            "Headline should be memorable. Body should be actionable. "
+            "Points can repeat or expand the headline in different words."
+        ),
+        "example": {
+            "headline": "One idea per call",
+            "body": "Understand one clear need before offering a solution. Don't pile on features.",
+            "points": [
+                "Discovery is about understanding, not presenting.",
+                "One clear need is better than five vague ones.",
+            ],
+        },
+    },
     "game_plan": {
         "description": "Coach block showing good vs bad reply comparisons. Learner reveals the strong reply.",
         "content_schema": {
@@ -116,6 +136,29 @@ BLOCK_CATALOG = {
             ],
         },
     },
+    "quick_answer": {
+        "description": "Timed scenario where the learner types or says a short response to a prospect quote.",
+        "content_schema": {
+            "scenario": "string — prospect quote or situation (1-2 sentences)",
+            "instruction": "string — what the learner should do (optional)",
+            "criteria": "string[] — optional 2-3 criteria for a good answer",
+            "exampleGood": "string — example of a strong response (optional)",
+            "placeholder": "string — placeholder for the input (optional)",
+            "timeLimitSeconds": "number — countdown in seconds, e.g. 15 (optional)",
+        },
+        "generation_guidelines": (
+            "Scenario should be a realistic prospect line. "
+            "instruction can say e.g. 'Type your reply in the box.' "
+            "exampleGood helps learners without giving the answer away."
+        ),
+        "example": {
+            "scenario": 'Prospect says: "This is more than we planned to spend."',
+            "instruction": "What would you say? Type your reply.",
+            "criteria": ["Acknowledge the concern", "Reframe to value"],
+            "exampleGood": "I hear you. What would need to be true for the ROI to make sense for you?",
+            "timeLimitSeconds": 30,
+        },
+    },
     "interactive_call": {
         "description": "Practice call block where the learner talks to an AI prospect.",
         "content_schema": {
@@ -141,6 +184,89 @@ BLOCK_CATALOG = {
                 "After they answer, summarize back before asking the next question.",
                 "If they mention competitors, ask what's been missing so far.",
             ],
+        },
+    },
+    "flashcard": {
+        "description": "Flashcard block with front/back pairs for quick recall (e.g. objection → response).",
+        "content_schema": {
+            "cards": "array of { front: string, back: string } — 3-6 cards",
+            "tip": "string — optional tip shown after cards (e.g. 'Practice saying the response out loud.')",
+        },
+        "generation_guidelines": (
+            "front is the cue (objection, term, or question). back is the answer or response. "
+            "Keep each side to 1-2 sentences. Use the company's real objections and language."
+        ),
+        "example": {
+            "cards": [
+                {"front": "Prospect: 'We've looked at a few tools already.'", "back": "Which tools, and what's been missing so far?"},
+                {"front": "Prospect: 'No time for another demo.'", "back": "What would need to be true for 15 minutes to be worth it?"},
+            ],
+            "tip": "Practice saying the response out loud.",
+        },
+    },
+    "icp_profile_highlight": {
+        "description": "ICP profile block: learner identifies key points from a prospect brief.",
+        "content_schema": {
+            "instruction": "string — what the learner should do (e.g. 'Select the key points you see.')",
+            "profile": "object { name?, role?, company?, quote?, bullets? } — prospect brief",
+            "keyPointOptions": "string[] — 4-6 options (mix of correct and distractors)",
+            "suggestedKeys": "string[] — optional expert key points shown after Continue",
+        },
+        "generation_guidelines": (
+            "Profile should match the module's prospect. keyPointOptions should include 2-3 real "
+            "insights and 2-3 plausible distractors. suggestedKeys can match the best options."
+        ),
+        "example": {
+            "instruction": "Which of these are key points to use in the call? Select all that apply.",
+            "profile": {"name": "Jordan", "role": "VP Sales", "company": "Mid-market SaaS", "bullets": ["Looked at 3 tools", "Wants ROI clarity"]},
+            "keyPointOptions": ["Wants ROI clarity", "Has looked at 3 tools", "Likes demos", "Needs technical sign-off"],
+            "suggestedKeys": ["Wants ROI clarity", "Has looked at 3 tools"],
+        },
+    },
+    "signal_match": {
+        "description": "Pattern match: learner matches prospect signals to their meaning.",
+        "content_schema": {
+            "instruction": "string — what the learner should do",
+            "pairs": "array of { signal: string, meaning: string } — 3-5 pairs (signal = quote/symptom, meaning = interpretation)",
+        },
+        "generation_guidelines": (
+            "signal is a quote or observable (e.g. 'Mentions budget twice'). "
+            "meaning is what it implies (e.g. 'Price sensitivity'). Pairs should be practical for sales."
+        ),
+        "example": {
+            "instruction": "Match each signal to what it likely means.",
+            "pairs": [
+                {"signal": "We've looked at a few tools already.", "meaning": "Has had disappointing experiences"},
+                {"signal": "I need to loop in my team.", "meaning": "Not sole decision-maker"},
+            ],
+        },
+    },
+    "phrase_picker": {
+        "description": "Multi-select: which phrases would you say? Learner selects all that apply.",
+        "content_schema": {
+            "scenario": "string — prospect quote or situation",
+            "instruction": "string — e.g. 'Which would you say? Select all that apply.' (optional)",
+            "phrases": "string[] — 4-6 phrase options",
+            "correctIndices": "number[] — 0-based indices of good phrases",
+            "feedbackRight": "string — optional feedback when correct",
+            "feedbackWrong": "string — optional feedback when wrong",
+        },
+        "generation_guidelines": (
+            "phrases should mix strong and weak replies. correctIndices list the indices of acceptable "
+            "phrases. At least one should be correct; 1-2 distractors are typical."
+        ),
+        "example": {
+            "scenario": "Prospect says: 'This is more than we planned to spend.'",
+            "instruction": "Which of these would you say? Select all that apply.",
+            "phrases": [
+                "Our ROI typically pays back in 6 months.",
+                "What would need to be true for the investment to make sense?",
+                "We can discount if you sign today.",
+                "I hear you. What's driving the budget concern?",
+            ],
+            "correctIndices": [1, 3],
+            "feedbackRight": "Acknowledging and exploring is stronger than pitching or discounting.",
+            "feedbackWrong": "Avoid leading with ROI or discount. Explore their concern first.",
         },
     },
     "reflection": {

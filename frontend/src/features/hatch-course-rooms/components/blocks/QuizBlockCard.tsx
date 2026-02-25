@@ -195,9 +195,7 @@ export function QuizBlockCard({
                 onClick={handleNext}
                 className={cn(
                   "font-semibold text-base px-6 py-3 rounded-full transition-all",
-                  darkMode
-                    ? "bg-primary border-2 border-primary text-primary-foreground hover:opacity-95 "
-                    : "bg-primary text-primary-foreground hover:opacity-90",
+                  "bg-muted border border-border text-foreground hover:bg-muted/80",
                 )}
               >
                 {" "}

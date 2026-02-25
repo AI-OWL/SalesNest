@@ -17,9 +17,9 @@ import { BlockRenderer } from "./blocks";
 import {
   getCompletedBlocks,
   getModuleProgress,
-  setBlockCompleted,
   setCallStatus,
 } from "../progressStorage";
+import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
 import {
   getSkillsForModule,
   getImprovementLine,
@@ -43,6 +43,7 @@ export function ModuleRoom({
   onViewSkillTree,
 }: ModuleRoomProps) {
   const { darkMode } = useHatchLearnTheme();
+  const completeBlockFromStore = useHatchCourseRoomsStore((s) => s.completeBlock);
   const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(
     new Set(),
   );
@@ -68,7 +69,7 @@ export function ModuleRoom({
   const improvementLine = getImprovementLine(skillsEarnedInMission);
 
   const handleBlockComplete = (blockId: string) => {
-    setBlockCompleted(courseId, module.id, blockId, true);
+    completeBlockFromStore(blockId);
     setCompletedBlockIds((prev) => {
       const next = new Set(prev).add(blockId);
       const total = module.blocks.length;

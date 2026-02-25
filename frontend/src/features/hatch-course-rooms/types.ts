@@ -18,7 +18,8 @@ export type BlockType =
   | 'interactive_call'
   | 'flashcard'
   | 'icp_profile_highlight'
-  | 'signal_match';
+  | 'signal_match'
+  | 'phrase_picker';
 
 // ---------------------------------------------------------------------------
 // DebriefBlock (simple reflect)

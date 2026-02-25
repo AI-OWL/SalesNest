@@ -198,8 +198,14 @@ BLOCK_CATALOG = {
         ),
         "example": {
             "cards": [
-                {"front": "Prospect: 'We've looked at a few tools already.'", "back": "Which tools, and what's been missing so far?"},
-                {"front": "Prospect: 'No time for another demo.'", "back": "What would need to be true for 15 minutes to be worth it?"},
+                {
+                    "front": "Prospect: 'We've looked at a few tools already.'",
+                    "back": "Which tools, and what's been missing so far?",
+                },
+                {
+                    "front": "Prospect: 'No time for another demo.'",
+                    "back": "What would need to be true for 15 minutes to be worth it?",
+                },
             ],
             "tip": "Practice saying the response out loud.",
         },
@@ -218,8 +224,18 @@ BLOCK_CATALOG = {
         ),
         "example": {
             "instruction": "Which of these are key points to use in the call? Select all that apply.",
-            "profile": {"name": "Jordan", "role": "VP Sales", "company": "Mid-market SaaS", "bullets": ["Looked at 3 tools", "Wants ROI clarity"]},
-            "keyPointOptions": ["Wants ROI clarity", "Has looked at 3 tools", "Likes demos", "Needs technical sign-off"],
+            "profile": {
+                "name": "Jordan",
+                "role": "VP Sales",
+                "company": "Mid-market SaaS",
+                "bullets": ["Looked at 3 tools", "Wants ROI clarity"],
+            },
+            "keyPointOptions": [
+                "Wants ROI clarity",
+                "Has looked at 3 tools",
+                "Likes demos",
+                "Needs technical sign-off",
+            ],
             "suggestedKeys": ["Wants ROI clarity", "Has looked at 3 tools"],
         },
     },
@@ -236,7 +252,10 @@ BLOCK_CATALOG = {
         "example": {
             "instruction": "Match each signal to what it likely means.",
             "pairs": [
-                {"signal": "We've looked at a few tools already.", "meaning": "Has had disappointing experiences"},
+                {
+                    "signal": "We've looked at a few tools already.",
+                    "meaning": "Has had disappointing experiences",
+                },
                 {"signal": "I need to loop in my team.", "meaning": "Not sole decision-maker"},
             ],
         },

@@ -22,25 +22,35 @@ import { ContentBlockEditor } from './ContentBlockEditor';
 import { ModuleAiChat } from './ModuleAiChat';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
 
-// The 7 new block types for the add-block picker
+// Block types for the add-block picker
 const ADD_BLOCK_TYPES = [
   { type: 'intro', label: 'Introduction' },
   { type: 'read', label: 'Intel / Reading' },
+  { type: 'key_takeaway', label: 'Key Takeaway' },
   { type: 'game_plan', label: 'Game Plan' },
   { type: 'quiz', label: 'Checkpoint / Quiz' },
+  { type: 'quick_answer', label: 'Quick Answer' },
   { type: 'interactive_call', label: 'Call Practice' },
-  { type: 'reflection', label: 'Reflection' },
+  { type: 'flashcard', label: 'Flashcard' },
+  { type: 'icp_profile_highlight', label: 'ICP Profile' },
+  { type: 'signal_match', label: 'Signal Match' },
+  { type: 'phrase_picker', label: 'Phrase Picker' },
   { type: 'debrief', label: 'Debrief' },
 ] as const;
 
-// Map new block types to the backend block_type values
+// Map frontend block types to backend block_type values
 const BLOCK_TYPE_TO_BACKEND: Record<string, string> = {
   intro: 'intro',
   read: 'read',
+  key_takeaway: 'key_takeaway',
   game_plan: 'game_plan',
   quiz: 'quiz',
+  quick_answer: 'quick_answer',
   interactive_call: 'interactive_call',
-  reflection: 'reflection',
+  flashcard: 'flashcard',
+  icp_profile_highlight: 'icp_profile_highlight',
+  signal_match: 'signal_match',
+  phrase_picker: 'phrase_picker',
   debrief: 'debrief',
 };
 

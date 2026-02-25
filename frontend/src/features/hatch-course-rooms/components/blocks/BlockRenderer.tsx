@@ -79,7 +79,7 @@ function LockedBlockPlaceholder({ onGoPrevious }: { onGoPrevious: () => void }) 
 }
 
 function RenderBlockCard({
-  block, isCompleted, onMarkComplete, darkMode, stepIndex, totalSteps,
+  block, isCompleted, onMarkComplete, darkMode, stepIndex, totalSteps, moduleId,
 }: {
   block: Block;
   isCompleted: boolean;
@@ -87,6 +87,7 @@ function RenderBlockCard({
   darkMode: boolean;
   stepIndex?: number;
   totalSteps?: number;
+  moduleId?: string;
 }) {
   if (isDebriefBlock(block))             return <DebriefBlockCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isIntroBlock(block))              return <IntroBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
@@ -95,7 +96,7 @@ function RenderBlockCard({
   if (isQuizBlock(block))                return <QuizBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isQuickAnswerBlock(block))         return <QuickAnswerCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isGamePlanBlock(block))            return <GamePlanBlockCard       block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} moduleId={moduleId} />;
   if (isFlashcardBlock(block))           return <FlashcardCard           block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isIcpProfileHighlightBlock(block)) return <IcpProfileHighlightCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isSignalMatchBlock(block))         return <SignalMatchCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
@@ -430,6 +431,7 @@ export function BlockRenderer({
                           darkMode={darkMode}
                           stepIndex={index}
                           totalSteps={blocks.length}
+                          moduleId={moduleId}
                         />
                       )}
                     </div>

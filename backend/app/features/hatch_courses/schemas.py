@@ -62,9 +62,15 @@ class AssessmentQuizConfig(BaseModel):
 BLOCK_TYPE_LITERAL = Literal[
     "intro",
     "read",
+    "key_takeaway",
     "game_plan",
     "quiz",
+    "quick_answer",
     "interactive_call",
+    "flashcard",
+    "icp_profile_highlight",
+    "signal_match",
+    "phrase_picker",
     "reflection",
     "debrief",
     # Legacy types (backward compat)

@@ -139,10 +139,10 @@ export function KeyTakeawayCard({
               className={cn(
                 "group relative inline-flex items-center gap-3",
                 "px-7 py-3 rounded-full",
-                "bg-primary border-2 border-primary",
+                "bg-muted border-2 border-border",
                 "text-foreground text-[13px] font-bold",
                 "transition-all duration-200",
-                "hover:bg-primary/90 hover:border-primary/90",
+                "hover:bg-muted/80 hover:border-border",
                 "hover:shadow-none",
                 "hover:-translate-y-0.5",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",

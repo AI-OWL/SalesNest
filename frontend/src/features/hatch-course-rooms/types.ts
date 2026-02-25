@@ -18,15 +18,24 @@ export type BlockType =
   | 'interactive_call'
   | 'flashcard'
   | 'icp_profile_highlight'
-  | 'signal_match';
+  | 'signal_match'
+  | 'phrase_picker';
 
 // ---------------------------------------------------------------------------
-// DebriefBlock (simple reflect)
+// DebriefBlock (reflect-style: question + input with example)
 // ---------------------------------------------------------------------------
 
 export interface DebriefBlockContent {
-  prompt: string;
+  /** Reflection-style (and legacy): question text */
+  prompt?: string;
+  /** Reflection-style: example text in placeholder */
   placeholder?: string;
+  /** Debrief-style: commitment question (shown as main question if present) */
+  commitmentPrompt?: string;
+  /** Debrief-style: example commitment (shown as placeholder if present) */
+  commitmentPlaceholder?: string;
+  consequenceEmail?: string;
+  skillScores?: Record<string, number>;
 }
 
 export interface DebriefBlock {

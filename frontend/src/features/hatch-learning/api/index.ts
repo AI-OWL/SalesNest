@@ -5,12 +5,15 @@
  */
 
 import { api } from '@/lib/api/authFetch';
+import type { ContentBlockType } from '@/store/hatchCourseStore';
 
 // --- Types ---
 
+export type { ContentBlockType };
+
 export interface ContentBlock {
   id: string;
-  block_type: 'reading' | 'inline_quiz' | 'inline_call';
+  block_type: ContentBlockType;
   order_index: number;
   title: string | null;
   content: Record<string, unknown> | null;

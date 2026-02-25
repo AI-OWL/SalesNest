@@ -88,10 +88,34 @@ const BLOCK_TYPE_MAP: Record<string, BlockType> = {
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'interactive_call',
+  phrase_picker: 'phrase_picker',
 };
 
 function mapBlockType(raw: string): BlockType {
   return BLOCK_TYPE_MAP[raw] ?? 'read';
+}
+
+// ---------------------------------------------------------------------------
+// Snake_case → camelCase normalizer (API may return either)
+// ---------------------------------------------------------------------------
+
+function snakeToCamel(s: string): string {
+  return s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+/** Recursively normalize object keys from snake_case to camelCase so cards get expected shape. */
+function normalizeContentKeys(obj: unknown): unknown {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => normalizeContentKeys(item));
+  }
+  const record = obj as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    const camel = snakeToCamel(k);
+    out[camel] = normalizeContentKeys(v);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -145,20 +169,37 @@ function transformInlineCallContent(
   };
 }
 
+/** Transform backend game_plan content (comparisons / badReply/goodReply) to frontend (items / weakReply/strongReply). */
+function transformGamePlanContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  if ('items' in content && Array.isArray(content.items)) return content; // already frontend format
+  const comparisons = (content.comparisons as Array<Record<string, unknown>>) ?? [];
+  const items = comparisons.map((c) => ({
+    weakReply: (c.badReply as string) ?? (c.bad_reply as string) ?? '',
+    strongReply: (c.goodReply as string) ?? (c.good_reply as string) ?? '',
+    why: (c.why as string) ?? undefined,
+  }));
+  return { items };
+}
+
+/** New block types: normalize snake_case keys so frontend cards get camelCase. */
+function normalizeNewBlockContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  return normalizeContentKeys(content) as Record<string, unknown>;
+}
+
 function transformContent(
   blockType: BlockType,
   rawType: string,
   content: Record<string, unknown>
 ): Record<string, unknown> {
-  // If block was already a new type, pass through
-  if (rawType === (blockType as string) && rawType !== 'reading' && rawType !== 'inline_quiz' && rawType !== 'inline_call') {
-    return content;
-  }
-  // Legacy transforms
+  if (rawType === 'game_plan') return transformGamePlanContent(content);
   if (rawType === 'reading') return transformReadingContent(content);
   if (rawType === 'inline_quiz') return transformInlineQuizContent(content);
   if (rawType === 'inline_call') return transformInlineCallContent(content);
-  return content;
+  return normalizeNewBlockContent(content);
 }
 
 // ---------------------------------------------------------------------------

@@ -186,11 +186,10 @@ export function IntroBlockCard({
               className={cn(
                 'group relative inline-flex items-center gap-3',
                 'px-8 py-3.5 rounded-full',
-                'bg-primary border-2 border-primary',
+                'bg-muted border-2 border-border',
                 'text-foreground text-[15px] font-bold',
                 'transition-all duration-200',
-                'hover:bg-primary/90 hover:border-primary/90',
-                'hover:shadow-[0_0_0_3px_hsl(var(--primary)/0.25),0_0_28px_hsl(var(--primary)/0.3)]',
+                'hover:bg-muted/80 hover:border-border',
                 'hover:-translate-y-0.5',
                 'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
               )}

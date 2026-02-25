@@ -58,7 +58,7 @@ export function CallModal({
 
   const { queueAudio, clearQueue } = useAudioPlayback();
 
-  // Connect on mount
+  // Connect on mount; cleanup: disconnect and release mic when modal closes or session changes
   useEffect(() => {
     if (isOpen && sessionId) {
       const initConnection = async () => {
@@ -70,16 +70,18 @@ export function CallModal({
       initConnection();
     }
     return () => {
+      stopRecording();
       disconnect();
       if (timerRef.current) {
         clearInterval(timerRef.current);
+        timerRef.current = null;
       }
     };
-  }, [isOpen, sessionId, connect, disconnect, getToken]);
+  }, [isOpen, sessionId, connect, disconnect, getToken, stopRecording]);
 
-  // Start recording when connected
+  // Start recording when connected; do not restart when call is ending (so mic is released)
   useEffect(() => {
-    if (isConnected && !isRecording) {
+    if (isConnected && !isRecording && !isEnding) {
       startRecording();
       timerRef.current = setInterval(() => {
         setCallDuration((d) => d + 1);
@@ -92,7 +94,7 @@ export function CallModal({
         timerRef.current = null;
       }
     };
-  }, [isConnected, isRecording, startRecording]);
+  }, [isConnected, isRecording, isEnding, startRecording]);
 
   // Handle AI audio events
   useEffect(() => {

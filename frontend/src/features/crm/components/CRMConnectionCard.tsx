@@ -107,8 +107,8 @@ export function CRMConnectionCard({
     <>
       <div
         className={cn(
-          "relative bg-white rounded-lg border-2 p-6 transition-all hover:shadow-md",
-          isConnected ? "border-green-500 bg-green-50" : "border-gray-200"
+          "relative bg-card rounded-lg border-2 p-6 transition-all hover:shadow-md",
+          isConnected ? "border-green-500 bg-green-50" : "border-border"
         )}
       >
       {/* Connected Badge */}
@@ -123,7 +123,7 @@ export function CRMConnectionCard({
 
       {/* Provider Info */}
       <div className="flex items-start gap-4 mb-4">
-        <div className="w-14 h-14 rounded-lg bg-white border-2 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-14 h-14 rounded-lg bg-card border-2 flex items-center justify-center text-2xl flex-shrink-0">
           {PROVIDER_LOGOS[provider.id]}
         </div>
         <div className="flex-1 min-w-0">

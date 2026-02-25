@@ -121,27 +121,27 @@ export function CRMSettingsPanel() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold">CRM Integrations</h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             Connect your tools to enhance sales training
           </p>
         </div>
 
         {/* Stats Cards */}
         <div className="flex gap-3">
-          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
-            <div className="text-xs text-gray-500 mb-1">Total Practice Sessions</div>
+          <div className="bg-card rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
+            <div className="text-xs text-muted-foreground mb-1">Total Practice Sessions</div>
             <div className="text-2xl font-bold">34</div>
           </div>
-          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
-            <div className="text-xs text-gray-500 mb-1">Avg Score</div>
-            <div className="text-2xl font-bold">85<span className="text-sm text-gray-500">/100</span></div>
+          <div className="bg-card rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
+            <div className="text-xs text-muted-foreground mb-1">Avg Score</div>
+            <div className="text-2xl font-bold">85<span className="text-sm text-muted-foreground">/100</span></div>
           </div>
-          <div className="bg-white rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
-            <div className="text-xs text-gray-500 mb-1">Rank</div>
+          <div className="bg-card rounded-lg border border-crm-accent px-5 py-3 min-w-[140px]">
+            <div className="text-xs text-muted-foreground mb-1">Rank</div>
             <div className="text-2xl font-bold">#5</div>
           </div>
-          <div className="bg-white rounded-lg border px-5 py-3 min-w-[140px]">
-            <div className="text-xs text-gray-500 mb-1 flex items-center gap-1">
+          <div className="bg-card rounded-lg border px-5 py-3 min-w-[140px]">
+            <div className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
               <Flame className="w-3 h-3 text-rose-500" />
               Day Streak
             </div>
@@ -151,10 +151,10 @@ export function CRMSettingsPanel() {
       </div>
 
       {/* Main Card Container */}
-      <div className="bg-white rounded-xl border border-crm-accent p-6">
+      <div className="bg-card rounded-xl border border-crm-accent p-6">
         {/* Connected/Available Summary Cards */}
         <div className="grid grid-cols-2 gap-4 max-w-2xl mb-6">
-          <div className="bg-white rounded-xl border border-crm-accent p-6">
+          <div className="bg-card rounded-xl border border-crm-accent p-6">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full bg-crm-accent flex items-center justify-center">
                 <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
@@ -168,7 +168,7 @@ export function CRMSettingsPanel() {
             </div>
           </div>
           
-          <div className="bg-white rounded-xl border border-crm-accent p-6">
+          <div className="bg-card rounded-xl border border-crm-accent p-6">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full bg-crm-accent flex items-center justify-center">
                 <svg className="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 20 20">
@@ -185,7 +185,7 @@ export function CRMSettingsPanel() {
 
         {/* Search */}
         <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search integrations..."
@@ -217,7 +217,7 @@ export function CRMSettingsPanel() {
         {/* Loading State */}
         {loading && (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
         )}
 
@@ -250,14 +250,14 @@ export function CRMSettingsPanel() {
         {!loading && filteredProviders.length === 0 && (
           <div className="text-center py-12">
             {searchQuery ? (
-              <div className="text-gray-500">
+              <div className="text-muted-foreground">
                 <p>No integrations found matching "{searchQuery}"</p>
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-gray-500">No CRM integrations available.</p>
-                <p className="text-sm text-gray-500">
-                  Check your backend API at <code className="bg-gray-100 px-2 py-1 rounded">/api/crm/providers</code>
+                <p className="text-muted-foreground">No CRM integrations available.</p>
+                <p className="text-sm text-muted-foreground">
+                  Check your backend API at <code className="bg-muted px-2 py-1 rounded">/api/crm/providers</code>
                 </p>
               </div>
             )}
@@ -266,9 +266,9 @@ export function CRMSettingsPanel() {
       </div>
 
       {/* Request Integration Section */}
-      <div className="bg-white rounded-xl border-2 border-dashed border-crm-accent p-8 text-center">
+      <div className="bg-card rounded-xl border-2 border-dashed border-crm-accent p-8 text-center">
         <h3 className="text-lg font-bold mb-2">Don't see your tool?</h3>
-        <p className="text-gray-500 mb-4">
+        <p className="text-muted-foreground mb-4">
           Let us know which integrations you'd like to see next.
         </p>
         <Button 

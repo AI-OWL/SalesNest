@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Trophy, Sparkles, Star, Crown, Gem, Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { colors } from '@/lib/design-tokens';
 
 interface Achievement {
   code: string;
@@ -28,7 +29,7 @@ interface AchievementCelebrationProps {
 function getRarityIcon(rarity: string) {
   switch (rarity) {
     case 'legendary':
-      return <Crown className="w-16 h-16 text-warning" />;
+      return <Crown className="w-16 h-16 text-mastery" />;
     case 'epic':
       return <Gem className="w-16 h-16 text-secondary" />;
     case 'rare':
@@ -41,7 +42,7 @@ function getRarityIcon(rarity: string) {
 function getRarityColor(rarity: string) {
   switch (rarity) {
     case 'legendary':
-      return 'text-warning';
+      return 'text-mastery';
     case 'epic':
       return 'text-secondary';
     case 'rare':
@@ -73,14 +74,14 @@ export function AchievementCelebration({
         angle: 60,
         spread: 55,
         origin: { x: 0 },
-        colors: ['#8B5CF6', '#F472B6', '#22D3EE', '#10B981', '#FACC15'],
+        colors: [colors.primary.DEFAULT, colors.secondary.DEFAULT, colors.accent.DEFAULT, colors.success.DEFAULT, colors.chart[5]],
       });
       confetti({
         particleCount: 3,
         angle: 120,
         spread: 55,
         origin: { x: 1 },
-        colors: ['#8B5CF6', '#F472B6', '#22D3EE', '#10B981', '#FACC15'],
+        colors: [colors.primary.DEFAULT, colors.secondary.DEFAULT, colors.accent.DEFAULT, colors.success.DEFAULT, colors.chart[5]],
       });
     }, 25);
 
@@ -121,7 +122,7 @@ export function AchievementCelebration({
               >
                 <div className={cn(
                   "w-24 h-24 rounded-full flex items-center justify-center",
-                  achievement.rarity === 'legendary' && "bg-warning/20",
+                  achievement.rarity === 'legendary' && "bg-mastery/20",
                   achievement.rarity === 'epic' && "bg-secondary/20",
                   achievement.rarity === 'rare' && "bg-accent/20",
                   !['legendary', 'epic', 'rare'].includes(achievement.rarity) && "bg-primary/20",
@@ -205,7 +206,7 @@ export function AchievementCelebration({
                     }}
                     className="absolute top-1/2 left-1/2"
                   >
-                    <Star className="w-4 h-4 text-warning" />
+                    <Star className="w-4 h-4 text-mastery" />
                   </motion.div>
                 );
               })}

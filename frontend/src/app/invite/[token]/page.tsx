@@ -90,7 +90,7 @@ export default function InviteLandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+      <div className="min-h-screen  flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -100,7 +100,7 @@ export default function InviteLandingPage() {
   if (!validation?.valid) {
     const errorKey = validation?.error || 'not_found';
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-6">
+      <div className="min-h-screen  flex items-center justify-center p-6">
         <Card className="w-full max-w-md border-0" variant="elevated">
           <CardHeader className="text-center">
             <XCircle className="w-12 h-12 text-destructive mx-auto mb-2" />
@@ -122,7 +122,7 @@ export default function InviteLandingPage() {
   // Accepted state
   if (accepted) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-6">
+      <div className="min-h-screen  flex items-center justify-center p-6">
         <Card className="w-full max-w-md border-0" variant="elevated">
           <CardHeader className="text-center">
             <CheckCircle className="w-12 h-12 text-success mx-auto mb-2" />
@@ -141,7 +141,7 @@ export default function InviteLandingPage() {
   const hasOrg = !!profile?.organization_id;
 
   return (
-    <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-6">
+    <div className="min-h-screen  flex items-center justify-center p-6">
       <Card className="w-full max-w-md border-0" variant="elevated">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 mb-2">

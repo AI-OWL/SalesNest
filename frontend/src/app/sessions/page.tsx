@@ -6,18 +6,13 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { SessionDetailModal } from '@/components/sessiondetail/SessionDetailModal';
 import { Input } from '@/components/ui/input';
-import { 
+import {
   Search,
   Clock,
   User,
   ChevronRight,
   Star,
-  Mic,
-  Activity,
-  MessageSquare,
-  BarChart2,
   Trophy,
   Zap,
   Calendar
@@ -43,6 +38,11 @@ interface BackendSession {
   improvements?: string[];
   feedback?: string;
   description?: string;
+  metadata?: {
+    mode?: string;
+    scenario_title?: string;
+    custom_prompt?: string;
+  };
 }
 
 interface Lead {
@@ -57,37 +57,25 @@ interface Lead {
 }
 
 interface Session {
-  id: number;
+  id: string;
   title: string;
   description: string;
   duration: string;
   date: string;
   score: number;
-  company?: string; 
+  company?: string;
   xp?: number;
-  type?: 'AI' | 'Lead';
-  transcript?: string;
-  feedback?: string;
-  metrics?: {
-    tonality: number;
-    pacing: number;
-    objection: number;
-    listening: number;
-    clarity: number;
-    confidence: number;
-    pace: number;
-    engagement: number;
-  }
+  type?: 'AI' | 'Lead' | 'Playground';
+  strengths?: string[];
+  improvements?: string[];
 }
 
 export default function SessionsPage() {
   const router = useRouter();
   const { user, getToken } = useAuthStore();
   const { summary } = useGamificationStore();
-  
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,10 +88,9 @@ export default function SessionsPage() {
         setError(null);
         const token = await getToken();
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        
-        // Fetch sessions
+
         const response = await fetch(`${apiUrl}/api/training/sessions`, {
-          headers: { 
+          headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
@@ -114,71 +101,54 @@ export default function SessionsPage() {
         }
 
         const backendSessions: BackendSession[] = await response.json();
-        
-        
-        
+
         // Get unique lead IDs
         const leadIds = [...new Set(backendSessions
           .filter(s => s.lead_id)
           .map(s => s.lead_id!))];
-        
-        // Fetch lead details for sessions with leads
+
+        // Fetch lead details in batch
         const leadsMap = new Map<string, Lead>();
         if (leadIds.length > 0) {
-          
           try {
-            const leadsResponses = await Promise.all(
-              leadIds.map(async (id) => {
-                try {
-                  const response = await fetch(`${apiUrl}/api/intelligence/leads/${id}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                  });
-                  if (response.ok) {
-                    const lead = await response.json();
-                    return lead;
-                  } else {
-                    console.warn(` Failed to fetch lead ${id}: ${response.status}`);
-                    return null;
-                  }
-                } catch (err) {
-                  console.error(` Error fetching lead ${id}:`, err);
-                  return null;
-                }
-              })
+            const batchResponse = await fetch(
+              `${apiUrl}/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
+              { headers: { 'Authorization': `Bearer ${token}` } }
             );
-            leadsResponses.forEach((lead, idx) => {
-              if (lead) {
-                leadsMap.set(leadIds[idx], lead);
-              }
-            });
-            
+            if (batchResponse.ok) {
+              const batchData = await batchResponse.json();
+              Object.entries(batchData.leads || {}).forEach(([id, lead]: [string, any]) => {
+                leadsMap.set(id, lead);
+              });
+            }
           } catch (err) {
             console.error('Error fetching lead details:', err);
           }
         }
-        
-        // Filter sessions to only show:
-        // 1. AI sessions (no lead_id)
-        // 2. Sessions with leads owned by current user
+
+        // Filter sessions
         const filteredBackendSessions = backendSessions.filter(session => {
-          if (!session.lead_id) return true; // AI sessions - always show
+          if (!session.lead_id) return true;
           const lead = leadsMap.get(session.lead_id);
-          // Only show if lead exists and belongs to current user
           return lead && lead.user_id && lead.user_id === user?.id;
         });
-        
-        
-        
+
         // Transform backend data to frontend format
         const transformed: Session[] = filteredBackendSessions.map((session, index) => {
           const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
           const score = session.overall_score || session.score || 0;
+          const isPlayground = session.metadata?.mode === 'playground';
           const isAiSession = !session.lead_id || (lead && lead.source === 'ai_practice');
-          
-          // Build title with proper fallbacks
+
           let title = isAiSession ? 'AI Training' : 'Unknown Lead';
-          if (lead) {
-            // Real lead found
+          let company = isAiSession ? 'AI Practice' : (lead?.company_name || 'Unknown Company');
+          let sessionType: 'AI' | 'Lead' | 'Playground' = isAiSession ? 'AI' : 'Lead';
+
+          if (isPlayground) {
+            title = session.metadata?.scenario_title || 'Playground Session';
+            company = 'Playground';
+            sessionType = 'Playground';
+          } else if (lead) {
             if (lead.full_name) {
               title = lead.full_name;
             } else if (lead.first_name || lead.last_name) {
@@ -187,8 +157,6 @@ export default function SessionsPage() {
               title = `${firstName} ${lastName}`.trim() || 'Unknown Lead';
             }
           } else if (session.lead_id) {
-            // Has lead_id but lead not found - generate a placeholder name
-            // Use session index to create unique-ish names
             const names = [
               'Sarah Johnson', 'Michael Chen', 'Jessica Martinez', 'David Kim',
               'Emily Rodriguez', 'James Wilson', 'Lisa Anderson', 'Robert Taylor',
@@ -196,33 +164,22 @@ export default function SessionsPage() {
             ];
             title = names[index % names.length];
           }
-          
+
           return {
-            id: Number(session.id) || 0,
+            id: session.id,
             title,
             description: session.feedback || session.description || session.strengths?.[0] || 'Practice session',
             duration: formatDuration(session.duration_seconds || 0),
             date: formatDate(session.created_at || session.started_at),
             score: Math.round(score),
-            company: isAiSession ? 'AI Practice' : (lead?.company_name || 'Unknown Company'),
-            type: isAiSession ? 'AI' : 'Lead',
+            company,
+            type: sessionType,
             xp: calculateXP(score),
-            transcript: '',
-            feedback: session.feedback || session.strengths?.join('. ') || '',
-            metrics: {
-              // Use real scores if available, otherwise use score-based estimates
-              tonality: Math.round(score * 0.2), // Estimate from overall
-              pacing: Math.round(score * 0.25),
-              objection: Math.round(score * 0.2),
-              listening: Math.round(score * 0.35),
-              clarity: score,
-              confidence: score,
-              pace: score,
-              engagement: score
-            }
+            strengths: session.strengths,
+            improvements: session.improvements,
           };
         });
-        
+
         setSessions(transformed);
       } catch (err) {
         console.error('Error fetching sessions:', err);
@@ -251,7 +208,6 @@ export default function SessionsPage() {
   };
 
   const calculateXP = (score: number): number => {
-    // XP calculation based on score
     if (score >= 90) return 500;
     if (score >= 80) return 450;
     if (score >= 70) return 400;
@@ -262,8 +218,8 @@ export default function SessionsPage() {
 
   const stats = {
     totalSessions: summary?.total_sessions ?? sessions.length,
-    avgScore: summary?.average_score ?? 
-      (sessions.length > 0 
+    avgScore: summary?.average_score ??
+      (sessions.length > 0
         ? Math.round(sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length)
         : 0),
     avgDuration: '10m',
@@ -273,268 +229,174 @@ export default function SessionsPage() {
   const filteredSessions = sessions.filter(session => {
     const matchesSearch = session.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           session.description.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     if (activeFilter === 'All Sessions') return matchesSearch;
-    if (activeFilter === 'AI Training') return matchesSearch && session.type === 'AI';
+    if (activeFilter === 'Playground') return matchesSearch && session.type === 'Playground';
+    if (activeFilter === 'AI Training') return matchesSearch && (session.type === 'AI' || session.type === 'Playground');
     if (activeFilter === 'Lead Training') return matchesSearch && session.type === 'Lead';
-    
+
     return matchesSearch;
   });
+
+  const scoreColor = (score: number) => {
+    if (score >= 80) return 'text-success';
+    if (score >= 60) return 'text-positive';
+    return 'text-destructive';
+  };
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="bg-muted p-6 md:p-8 space-y-6 h-full overflow-y-auto min-h-screen font-sans">
-          
+        <div className="p-8 max-w-6xl mx-auto space-y-6">
+
+          {/* Header */}
+          <div className="mb-2">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              Sessions
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Review your training history and performance
+            </p>
+          </div>
+
           {/* Stats Row */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total Sessions</p>
-                        <p className="text-3xl font-bold text-primary">{stats.totalSessions}</p>
-                    </div>
-                    <User className="text-purple-300 w-6 h-6" />
+          <div className="bg-card rounded-2xl border border-border shadow-card p-5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: 'Total Sessions', value: stats.totalSessions, icon: User },
+                { label: 'Avg Score', value: `${stats.avgScore}%`, icon: Trophy },
+                { label: 'Avg Duration', value: stats.avgDuration, icon: Clock },
+                { label: 'Total XP', value: stats.totalXp, icon: Zap },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className="text-center">
+                  <div className="flex items-center justify-center gap-1.5 mb-1">
+                    <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
+                  </div>
+                  <p className="text-xl font-bold text-foreground">{value}</p>
                 </div>
-            </div>
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Average Score</p>
-                        <p className="text-3xl font-bold text-primary">{stats.avgScore}%</p>
-                    </div>
-                    <Trophy className="text-purple-300 w-6 h-6" />
-                </div>
-            </div>
-            <div className="bg-white border border-primary/20 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
-                <div className="flex justify-between items-start">
-                     <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Avg Duration</p>
-                        <p className="text-3xl font-bold text-primary">{stats.avgDuration}</p>
-                    </div>
-                    <Clock className="text-purple-300 w-6 h-6" />
-                </div>
-            </div>
-            <div className="bg-white border border-warning/30 rounded-xl p-4 flex flex-col justify-center h-[90px] shadow-sm">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total XP Earned</p>
-                        <p className="text-3xl font-bold text-warning">{stats.totalXp}</p>
-                    </div>
-                    <Zap className="text-warning/70 w-6 h-6 fill-warning/70" />
-                </div>
+              ))}
             </div>
           </div>
 
-          {/* Main Card Container */}
-          <div className="bg-white rounded-[24px] border border-primary/20 p-6 shadow-sm min-h-[600px]">
-            
-            {/* Filter & Search Bar */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
-              
-              {/* Search Input */}
-              <div className="relative w-full md:w-[320px]">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  placeholder="Search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-gray-50 border-transparent hover:bg-gray-50 focus:bg-white focus:border-primary rounded-full h-11 text-sm transition-all"
-                />
-              </div>
-
-              {/* Toggle Buttons - Centered Pill */}
-              <div className="bg-gray-100 p-1.5 rounded-full flex items-center">
-                 {['All Sessions', 'AI Training', 'Lead Training'].map((filter) => (
-                    <button
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      className={`px-6 py-2 rounded-full text-xs font-bold transition-all duration-200 ${
-                        activeFilter === filter 
-                        ? 'bg-secondary text-white shadow-md'
-                        : 'text-gray-400 hover:text-gray-600'
-                      }`}
-                    >
-                      {filter}
-                    </button>
-                 ))}
-              </div>
-
-              {/* Empty Spacer to balance layout if needed */}
-              <div className="hidden md:block w-[100px]"></div>
+          {/* Filter & Search */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="bg-muted p-1 rounded-full flex items-center">
+              {['All Sessions', 'Playground', 'Lead Training'].map((filter) => (
+                <button
+                  key={filter}
+                  onClick={() => setActiveFilter(filter)}
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-150 ${
+                    activeFilter === filter
+                    ? 'bg-card text-foreground shadow-card border border-border'
+                    : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {filter}
+                </button>
+              ))}
             </div>
 
-            {/* Session List */}
-            <div className="space-y-4">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center py-24 text-gray-400">
-                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-                    <p className="text-sm">Loading sessions...</p>
-                </div>
-              ) : error ? (
-                <div className="text-center py-20">
-                  <p className="text-red-600 mb-4">{error}</p>
-                  <button 
-                    onClick={() => window.location.reload()}
-                    className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover"
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : filteredSessions.length === 0 ? (
-                <div className="text-center py-20 text-gray-400">
+            <div className="relative w-full md:w-[280px]">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search sessions..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-muted border-transparent hover:bg-muted/80 focus:bg-card focus:border-border rounded-full h-10 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Session List */}
+          <div className="space-y-3">
+            {loading ? (
+              <div className="bg-card rounded-2xl border border-border shadow-card p-16 flex flex-col items-center justify-center text-muted-foreground">
+                <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
+                <p className="text-sm">Loading sessions...</p>
+              </div>
+            ) : error ? (
+              <div className="bg-card rounded-2xl border border-border shadow-card p-16 text-center">
+                <p className="text-destructive mb-4 text-sm">{error}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-bold hover:brightness-110"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : filteredSessions.length === 0 ? (
+              <div className="bg-card rounded-2xl border border-border shadow-card p-16 text-center text-muted-foreground">
+                <p className="text-sm">
                   {searchQuery ? 'No sessions found matching your search.' : 'No sessions yet. Start your first training!'}
-                </div>
-              ) : (
-                filteredSessions.map((session) => (
-                  <div 
-                    key={`session-${session.id}`}
-                    className="bg-white rounded-[20px] p-5 flex flex-col lg:flex-row items-center gap-6 border border-gray-100 hover:border-primary hover:shadow-md transition-all cursor-pointer group"
-                    onClick={() => {
-                        setSelectedSession(session);
-                        setIsModalOpen(true);
-                    }}
-                  >
-                    
-                    {/* Left: Avatar & Main Info */}
-                    <div className="flex items-start gap-4 min-w-[240px]">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
-                           session.type === 'AI' 
-                           ? 'bg-gradient-primary'
-                           : 'bg-white border border-gray-200'
-                        }`}>
-                            {session.type === 'AI' ? (
-                                <Star className="w-5 h-5 text-white fill-white" />
-                            ) : (
-                                <User className="w-5 h-5 text-primary" />
-                            )}
-                        </div>
-                        
-                        <div>
-                            <div className="flex items-center gap-2 mb-1.5">
-                                <h3 className="font-bold text-gray-900 text-[15px]">{session.title}</h3>
-                                {session.type === 'AI' && (
-                                  <span className="px-2 py-[2px] rounded-full border border-primary/20 text-[10px] text-primary font-semibold bg-muted">
-                                    Advanced
-                                  </span>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-3 text-[11px] text-gray-400 font-medium">
-                                <div className="flex items-center gap-1">
-                                    <Calendar className="w-3 h-3" />
-                                    <span>{session.date}</span>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <Clock className="w-3 h-3" />
-                                    <span>{session.duration}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Middle: Horizontal Metrics Row */}
-                    <div className="flex-1 w-full flex flex-col md:flex-row items-center justify-between gap-4 lg:gap-8 px-4 border-t lg:border-t-0 lg:border-l border-gray-50 pt-4 lg:pt-0">
-                        
-                        {/* 1. Tonality */}
-                        <div className="flex-1 w-full min-w-[120px]">
-                            <div className="flex justify-between items-center mb-1.5">
-                                <div className="flex items-center gap-1.5">
-                                    <Mic className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Tonality & Confidence</span>
-                                </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.tonality}</span>
-                            </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
-                                <div 
-                                  className="h-full bg-destructive rounded-full" 
-                                  style={{ width: `${(session.metrics?.tonality || 0) * 5}%` }}
-                                ></div>
-                            </div>
-                        </div>
-
-                        {/* 2. Pacing */}
-                        <div className="flex-1 w-full min-w-[120px]">
-                            <div className="flex justify-between items-center mb-1.5">
-                                <div className="flex items-center gap-1.5">
-                                    <Activity className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Pacing & Energy</span>
-                                </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.pacing}</span>
-                            </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
-                                <div 
-                                  className="h-full bg-success rounded-full" 
-                                  style={{ width: `${(session.metrics?.pacing || 0) * 4}%` }}
-                                ></div>
-                            </div>
-                        </div>
-
-                        {/* 3. Objections */}
-                        <div className="flex-1 w-full min-w-[120px]">
-                            <div className="flex justify-between items-center mb-1.5">
-                                <div className="flex items-center gap-1.5">
-                                    <MessageSquare className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Objection Handling</span>
-                                </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.objection}</span>
-                            </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
-                                <div 
-                                  className="h-full bg-warning rounded-full" 
-                                  style={{ width: `${(session.metrics?.objection || 0) * 5}%` }}
-                                ></div>
-                            </div>
-                        </div>
-
-                         {/* 4. Listening */}
-                         <div className="flex-1 w-full min-w-[120px]">
-                            <div className="flex justify-between items-center mb-1.5">
-                                <div className="flex items-center gap-1.5">
-                                    <BarChart2 className="w-3 h-3 text-gray-400" />
-                                    <span className="text-[10px] font-bold text-gray-700 truncate">Talk/Listen Balance</span>
-                                </div>
-                                <span className="text-[10px] font-bold text-gray-900">{session.metrics?.listening}</span>
-                            </div>
-                            <div className="h-1 bg-gray-100 rounded-full w-full">
-                                <div 
-                                  className="h-full bg-success rounded-full" 
-                                  style={{ width: `${Math.min((session.metrics?.listening || 0) * 2.86, 100)}%` }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Right: Score & Arrow */}
-                    <div className="flex items-center gap-5 min-w-[100px] justify-end">
-                        <div className="flex flex-col items-center">
-                            <div className="bg-primary text-white rounded-[14px] w-[70px] h-[60px] flex flex-col items-center justify-center shadow-lg hover:bg-primary-hover transition-colors">
-                                <span className="text-[9px] uppercase font-medium opacity-90 leading-tight">Score</span>
-                                <span className="text-2xl font-bold leading-none mt-0.5">{session.score}</span>
-                            </div>
-                            <span className="text-[10px] font-bold text-warning mt-1.5">+ {session.xp} XP</span>
-                        </div>
-                        
-                        <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors" />
-                        </div>
-                    </div>
-
+                </p>
+              </div>
+            ) : (
+              filteredSessions.map((session) => (
+                <div
+                  key={`session-${session.id}`}
+                  className="bg-card rounded-2xl border border-border shadow-card p-4 flex items-center gap-4 hover:shadow-card-hover transition-all cursor-pointer group"
+                  onClick={() => router.push(`/sessions/${session.id}`)}
+                >
+                  {/* Avatar */}
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                    session.type === 'Playground' || session.type === 'AI'
+                    ? 'bg-primary/10'
+                    : 'bg-muted'
+                  }`}>
+                    {session.type === 'Playground' || session.type === 'AI' ? (
+                      <Star className="w-4 h-4 text-primary" />
+                    ) : (
+                      <User className="w-4 h-4 text-muted-foreground" />
+                    )}
                   </div>
-                ))
-              )}
-            </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <h3 className="font-bold text-sm text-foreground truncate">{session.title}</h3>
+                      {session.type === 'Playground' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20 shrink-0">
+                          Playground
+                        </span>
+                      )}
+                      {session.type === 'AI' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                          AI
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {session.date}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {session.duration}
+                      </span>
+                      {session.company && (
+                        <span className="hidden md:inline truncate">{session.company}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Score + XP */}
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="text-right">
+                      <p className={`text-lg font-bold ${scoreColor(session.score)}`}>{session.score}</p>
+                      <p className="text-[10px] font-semibold text-accent">+{session.xp} XP</p>
+                    </div>
+                    <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
-        {/* Modal */}
-        {selectedSession && (
-          <SessionDetailModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            session={selectedSession}
-            onPracticeAgain={() => router.push('/leads')}
-          />
-        )}
       </AppShell>
     </ProtectedRoute>
   );

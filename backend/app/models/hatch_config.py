@@ -40,8 +40,8 @@ class HatchConfig(Base):
         nullable=True,
         default=lambda: {"reading": 30, "ai_calls": 40, "quizzes": 30},
     )
-    min_ai_calls = Column(Integer, nullable=True, default=5)
-    min_passing_score = Column(Integer, nullable=True, default=70)
+    min_ai_calls = Column(Integer, nullable=False, default=5)
+    min_passing_score = Column(Integer, nullable=False, default=80)
 
     # --- Item 5: Completion Rules ---
     # Default to None so is_not_None check works for "has been explicitly set"
@@ -60,7 +60,6 @@ class HatchConfig(Base):
         nullable=False,
         default=lambda: {
             "company_dna": False,
-            "sales_outcomes": False,
             "product_context": False,
             "generate_curriculum": False,
             "completion_rules": False,

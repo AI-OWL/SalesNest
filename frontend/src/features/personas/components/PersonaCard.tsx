@@ -20,9 +20,9 @@ export function PersonaCard({ persona, onSelect }: PersonaCardProps) {
           {persona.disc_type}
         </span>
       </div>
-      <p className="text-sm text-gray-600 mb-2">{persona.industry}</p>
+      <p className="text-sm text-muted-foreground mb-2">{persona.industry}</p>
       {persona.background && (
-        <p className="text-sm text-gray-500 line-clamp-2">{persona.background}</p>
+        <p className="text-sm text-muted-foreground line-clamp-2">{persona.background}</p>
       )}
     </div>
   )

@@ -51,7 +51,9 @@ export function BubbleMultiSelect({
               <Badge
                 variant={isSelected ? 'default' : 'outline'}
                 size="lg"
-                className="cursor-pointer"
+                className={`cursor-pointer transition-all duration-150 active:scale-95 ${
+                  !isSelected ? 'hover:border-primary/50 hover:bg-primary/5' : ''
+                }`}
               >
                 {option}
               </Badge>

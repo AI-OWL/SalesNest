@@ -9,7 +9,7 @@ import json
 import logging
 from typing import Any, Dict, Optional
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 from pydantic import BaseModel, Field, field_validator
 
 from app.config import settings
@@ -328,16 +328,17 @@ async def analyze_ocean_scores_from_profile(
     user_prompt = f"Professional Profile:\n{profile_text}\n\nAnalyze this profile and return OCEAN scores as JSON."
 
     try:
-        client = OpenAI(api_key=api_key)
+        client = AsyncOpenAI(api_key=api_key)
 
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",  # Using a cost-effective model
+        response = await client.chat.completions.create(
+            model="gpt-5-mini-2025-08-07",
             messages=[
                 {"role": "system", "content": OCEAN_ANALYSIS_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=0.3,  # Lower temperature for more consistent scoring
+            temperature=0.3,
             response_format={"type": "json_object"},
+            extra_body={"reasoning_effort": "minimal"},
         )
 
         # Parse JSON response

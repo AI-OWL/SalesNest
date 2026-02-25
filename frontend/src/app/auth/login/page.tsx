@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, Trophy, Target, TrendingUp, Sparkles, ArrowLeft } from 'lucide-react';
+import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight } from 'lucide-react';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -80,65 +80,166 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-surface flex">
-      {/* Left Side - Branding & Features */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary p-12 flex-col justify-between">
-        <div>
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-16">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
-              <Zap className="h-7 w-7 text-white" />
+    <div className="min-h-screen bg-background flex">
+      {/* Left Side - Branding & Product Preview */}
+      <div className="hidden lg:flex lg:w-[45%] bg-background p-10 flex-col justify-between relative overflow-hidden border-r border-border">
+        {/* Grid pattern overlay */}
+        <div className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: 'linear-gradient(hsl(var(--border) / 0.3) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--border) / 0.3) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
+            mask: 'radial-gradient(ellipse 70% 50% at 50% 50%, black, transparent)',
+            WebkitMask: 'radial-gradient(ellipse 70% 50% at 50% 50%, black, transparent)',
+          }} />
+        {/* Decorative glow — teal accent only */}
+        <div className="absolute -bottom-20 -right-20 w-[500px] h-[500px] rounded-full opacity-[0.07] pointer-events-none blur-3xl"
+          style={{ background: 'radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%)' }} />
+
+        {/* Logo + Hero */}
+        <div className="relative z-10">
+          <p className="text-4xl font-bold mb-8"><span className="font-extrabold text-foreground">Sales</span><span className="font-medium text-primary">Nest</span></p>
+          <h1 className="text-3xl font-bold text-foreground mb-2">
+            Train smarter. <span className="text-primary">Close more.</span>
+          </h1>
+          <p className="text-muted-foreground">
+            AI roleplay, real-time scoring, and gamified practice — so your team is always getting better.
+          </p>
+        </div>
+
+        {/* Browser-frame dashboard mockup */}
+        <div className="relative z-10 my-6 rounded-2xl border border-border shadow-elevated bg-card overflow-hidden">
+          {/* Browser chrome bar */}
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-surface border-b border-border">
+            <div className="flex gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-destructive/70" />
+              <div className="w-2.5 h-2.5 rounded-full bg-warning/70" />
+              <div className="w-2.5 h-2.5 rounded-full bg-success/70" />
             </div>
-            <span className="text-3xl font-bold text-white">SalesNest</span>
+            <span className="text-[10px] text-muted-foreground ml-2 font-medium">SalesNest</span>
           </div>
-
-          {/* Hero Text */}
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Level Up Your Sales Game
-            </h1>
-            <p className="text-xl text-white/80">
-              Train with AI, track progress, compete with your team.
-            </p>
-          </div>
-
-          {/* Feature List */}
-          <div className="space-y-6">
-            {[
-              { icon: Target, title: "AI-Powered Practice", desc: "Train with realistic buyer personas" },
-              { icon: TrendingUp, title: "Track Progress", desc: "See your improvement over time" },
-              { icon: Trophy, title: "Compete & Win", desc: "Climb the team leaderboard" },
-            ].map((feature, index) => (
-              <div
-                key={feature.title}
-                className="flex items-start gap-4 animate-slide-up"
-                style={{ animationDelay: `${index * 150}ms` }}
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
-                  <feature.icon className="h-6 w-6 text-white" />
+          {/* Dashboard content */}
+          <div className="p-4 space-y-3.5">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-bold text-foreground">Welcome back, Alex</p>
+                <p className="text-[10px] text-muted-foreground">Every conversation makes you better.</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 bg-streak/15 text-streak rounded-full px-2 py-0.5">
+                  <Flame className="h-3 w-3" />
+                  <span className="text-[10px] font-bold">5</span>
                 </div>
-                <div>
-                  <h3 className="font-semibold text-white">{feature.title}</h3>
-                  <p className="text-white/70">{feature.desc}</p>
+                <div className="bg-accent/15 text-accent rounded-full px-2 py-0.5">
+                  <span className="text-[10px] font-bold">4,200 XP</span>
                 </div>
               </div>
-            ))}
+            </div>
+            {/* XP Progress */}
+            <div className="space-y-1">
+              <div className="flex justify-between">
+                <span className="text-[9px] text-muted-foreground font-medium">Level Progress</span>
+                <span className="text-[9px] text-muted-foreground font-medium">1,200 / 2,000 XP</span>
+              </div>
+              <div className="w-full h-1.5 bg-surface rounded-full overflow-hidden">
+                <div className="h-full w-3/5 bg-accent rounded-full" />
+              </div>
+            </div>
+            {/* Two-column grid */}
+            <div className="grid grid-cols-[1fr_140px] gap-3">
+              {/* Left */}
+              <div className="space-y-3">
+                {/* Start Training */}
+                <div className="bg-primary rounded-lg p-3 flex items-center gap-2.5 shadow-btn-3d">
+                  <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                    <Play className="h-4 w-4 text-white fill-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-white">Start Training</p>
+                    <p className="text-[9px] text-white/70">AI practice or train on real leads</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-white/60 flex-shrink-0" />
+                </div>
+                {/* Recent Sessions */}
+                <div className="bg-surface rounded-lg p-3 space-y-2">
+                  <p className="text-[10px] font-semibold text-foreground">Recent Sessions</p>
+                  {[
+                    { name: 'Sarah Chen', company: 'Acme Corp', score: 92, xp: 500 },
+                    { name: 'Mike Ross', company: 'TechFlow', score: 78, xp: 300 },
+                  ].map((s) => (
+                    <div key={s.name} className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-muted-foreground flex-shrink-0">
+                        {s.name[0]}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] font-medium text-foreground truncate">{s.name}</p>
+                        <p className="text-[8px] text-muted-foreground">{s.company}</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-[10px] font-bold text-foreground">{s.score}%</p>
+                        <p className="text-[8px] text-accent font-medium">+{s.xp} XP</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* Right sidebar */}
+              <div className="space-y-3">
+                {/* Streak Week */}
+                <div className="bg-surface rounded-lg p-2.5 space-y-1.5">
+                  <div className="flex items-center gap-1">
+                    <Flame className="h-3 w-3 text-streak" />
+                    <p className="text-[10px] font-semibold text-foreground">Streak Week</p>
+                  </div>
+                  <div className="flex justify-between gap-0.5">
+                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
+                      <div
+                        key={day + i}
+                        className={`w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-bold ${
+                          i < 5 ? 'bg-mastery text-white' : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {day}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {/* Quick Stats */}
+                <div className="bg-surface rounded-lg p-2.5 space-y-1.5">
+                  <p className="text-[10px] font-semibold text-foreground">Quick Stats</p>
+                  <div className="grid grid-cols-3 gap-1 text-center">
+                    <div>
+                      <p className="text-xs font-bold text-foreground">24</p>
+                      <p className="text-[7px] text-muted-foreground">Sessions</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-foreground">87%</p>
+                      <p className="text-[7px] text-muted-foreground">Avg Score</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-accent">#3</p>
+                      <p className="text-[7px] text-muted-foreground">Rank</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="flex gap-8">
+        {/* Stats bar */}
+        <div className="relative z-10 flex gap-6">
           <div>
-            <p className="text-3xl font-bold text-white">10K+</p>
-            <p className="text-white/70">Sessions completed</p>
+            <p className="text-2xl font-bold text-primary">10K+</p>
+            <p className="text-xs text-muted-foreground">Sessions completed</p>
           </div>
           <div>
-            <p className="text-3xl font-bold text-white">500+</p>
-            <p className="text-white/70">Sales reps trained</p>
+            <p className="text-2xl font-bold text-primary">500+</p>
+            <p className="text-xs text-muted-foreground">Sales reps trained</p>
           </div>
           <div>
-            <p className="text-3xl font-bold text-white">23%</p>
-            <p className="text-white/70">Avg improvement</p>
+            <p className="text-2xl font-bold text-primary">23%</p>
+            <p className="text-xs text-muted-foreground">Avg improvement</p>
           </div>
         </div>
       </div>
@@ -149,10 +250,10 @@ function LoginPageContent() {
           {/* Mobile Logo */}
           <div className="lg:hidden text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-primary">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
                 <Zap className="h-7 w-7 text-white" />
               </div>
-              <h1 className="text-3xl font-bold text-gradient-primary">SalesNest</h1>
+              <h1 className="text-3xl font-bold text-primary">SalesNest</h1>
             </div>
             <p className="text-muted-foreground">AI-powered sales training platform</p>
           </div>
@@ -174,25 +275,24 @@ function LoginPageContent() {
           )}
 
           {/* Auth Card */}
-          <Card variant="elevated" className="border-0">
+          <Card variant="elevated" className="border border-border-strong">
             <CardHeader className="text-center pb-2">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                <span className="text-sm font-semibold text-primary">Start your journey</span>
+              <div className="flex justify-center mb-3">
+                <div className="w-16 h-1 rounded-full bg-primary" />
               </div>
               <CardTitle className="text-2xl">Welcome</CardTitle>
               <CardDescription>Sign in to your account or create a new one</CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="login">Login</TabsTrigger>
-                  <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-6 bg-transparent p-0 h-auto gap-3">
+                  <TabsTrigger value="login" className="rounded-xl py-2.5 text-sm font-semibold bg-card shadow-card-3d data-[state=active]:shadow-card-3d data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=inactive]:opacity-60 hover:bg-card hover:opacity-100 transition-all duration-100 active:shadow-card-3d-active active:translate-y-[3px]">Login</TabsTrigger>
+                  <TabsTrigger value="signup" className="rounded-xl py-2.5 text-sm font-semibold bg-card shadow-card-3d data-[state=active]:shadow-card-3d data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=inactive]:opacity-60 hover:bg-card hover:opacity-100 transition-all duration-100 active:shadow-card-3d-active active:translate-y-[3px]">Sign Up</TabsTrigger>
                 </TabsList>
 
                 {/* Login Tab */}
                 <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4">
+                  <form onSubmit={handleLogin} className="space-y-5">
                     <div className="space-y-2">
                       <Label htmlFor="login-email">Email</Label>
                       <Input
@@ -222,7 +322,7 @@ function LoginPageContent() {
                     <div className="text-right">
                       <Link
                         href="/auth/forgot-password"
-                        className="text-sm text-primary hover:underline"
+                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
                       >
                         Forgot password?
                       </Link>
@@ -236,8 +336,8 @@ function LoginPageContent() {
 
                     <Button
                       type="submit"
-                      variant="gradient"
-                      className="w-full"
+                      variant="default"
+                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
                       size="lg"
                       disabled={loading}
                     >
@@ -255,7 +355,7 @@ function LoginPageContent() {
 
                 {/* Signup Tab */}
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-4">
+                  <form onSubmit={handleSignup} className="space-y-5">
                     <div className="space-y-2">
                       <Label htmlFor="signup-name">Full Name</Label>
                       <Input
@@ -311,8 +411,8 @@ function LoginPageContent() {
 
                     <Button
                       type="submit"
-                      variant="gradient"
-                      className="w-full"
+                      variant="default"
+                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
                       size="lg"
                       disabled={loading}
                     >
@@ -332,7 +432,7 @@ function LoginPageContent() {
           </Card>
 
           {/* Footer */}
-          <p className="text-center text-sm text-muted-foreground mt-6">
+          <p className="text-center text-xs text-muted-foreground mt-8">
             By continuing, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>

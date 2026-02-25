@@ -256,7 +256,7 @@ export function FloatingCallWindow({
           )}
           {isConnected && (
             <Badge variant="destructive" className="gap-1 text-xs">
-              <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
+              <span className="w-1.5 h-1.5 bg-card rounded-full animate-pulse" />
               LIVE
             </Badge>
           )}

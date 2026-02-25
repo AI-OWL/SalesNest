@@ -40,7 +40,7 @@ interface AchievementCategoryModalProps {
 
 const categoryInfo = {
   all: { label: 'All Achievements', icon: Trophy, color: 'success' },
-  streak: { label: 'Streak Achievements', icon: Flame, color: 'warning' },
+  streak: { label: 'Streak Achievements', icon: Flame, color: 'mastery' },
   training: { label: 'Training Achievements', icon: Target, color: 'primary' },
   performance: { label: 'Performance Achievements', icon: TrendingUp, color: 'success' },
   login: { label: 'Login Achievements', icon: Zap, color: 'accent' },
@@ -49,7 +49,7 @@ const categoryInfo = {
 function getRarityIcon(rarity: string) {
   switch (rarity) {
     case 'legendary':
-      return <Crown className="w-5 h-5 text-warning" />;
+      return <Crown className="w-5 h-5 text-mastery" />;
     case 'epic':
       return <Gem className="w-5 h-5 text-secondary" />;
     case 'rare':
@@ -127,14 +127,14 @@ export function AchievementCategoryModal({
               <div className="flex items-center gap-3">
                 <div className={cn(
                   "w-12 h-12 rounded-xl flex items-center justify-center",
-                  categoryData.color === 'warning' && "bg-warning/20",
+                  categoryData.color === 'mastery' && "bg-mastery/20",
                   categoryData.color === 'primary' && "bg-primary/20",
                   categoryData.color === 'success' && "bg-success/20",
                   categoryData.color === 'accent' && "bg-accent/20",
                 )}>
                   <categoryData.icon className={cn(
                     "w-6 h-6",
-                    categoryData.color === 'warning' && "text-warning",
+                    categoryData.color === 'mastery' && "text-mastery",
                     categoryData.color === 'primary' && "text-primary",
                     categoryData.color === 'success' && "text-success",
                     categoryData.color === 'accent' && "text-accent",
@@ -176,7 +176,7 @@ export function AchievementCategoryModal({
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-2">
                           {achievement.unlocked ? (
-                            <Trophy className="w-5 h-5 text-warning" />
+                            <Trophy className="w-5 h-5 text-mastery" />
                           ) : (
                             <Lock className="w-5 h-5 text-muted-foreground" />
                           )}

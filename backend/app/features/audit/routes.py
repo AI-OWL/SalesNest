@@ -31,7 +31,7 @@ async def get_audit_logs(
         logs = (
             db.query(AuditLog)
             .filter(
-                AuditLog.actor_id.in_(
+                AuditLog.actor_profile_id.in_(
                     db.query(Profile.id).filter(Profile.organization_id == admin.organization_id)
                 )
             )
@@ -44,10 +44,10 @@ async def get_audit_logs(
         return [
             {
                 "id": str(log.id),
-                "actor_id": str(log.actor_id),
+                "actor_id": str(log.actor_profile_id),
                 "action": log.action,
-                "target_id": str(log.target_id) if log.target_id else None,
-                "details": log.details,
+                "target_id": str(log.target_profile_id) if log.target_profile_id else None,
+                "details": log.metadata_,
                 "ip_address": log.ip_address,
                 "created_at": log.created_at.isoformat(),
             }

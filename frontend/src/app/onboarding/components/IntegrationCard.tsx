@@ -20,7 +20,7 @@ export function IntegrationCard({
   onToggle,
 }: IntegrationCardProps) {
   return (
-    <Card variant={connected ? 'elevated' : 'default'} className="p-0">
+    <Card variant={connected ? 'elevated' : 'default'} className={`p-0 transition-shadow ${connected ? 'shadow-glow' : ''}`}>
       <CardHeader className="flex flex-row items-center gap-3 p-4">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-alt">
           {icon}

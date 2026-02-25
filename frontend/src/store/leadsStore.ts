@@ -101,7 +101,7 @@ interface LeadsState {
   selectLead: (lead: Lead | null, token: string) => Promise<void>
   fetchScoutingReport: (leadId: string, token: string) => Promise<void>
   fetchPracticeGrades: (leadId: string, token: string) => Promise<void>
-  runResearch: (leadId: string, token: string) => Promise<void>
+  runResearch: (leadId: string, token: string, mode?: 'light' | 'deep') => Promise<void>
   createLead: (data: LeadCreate, token: string) => Promise<Lead>
   importLeads: (leads: LeadCreate[], token: string) => Promise<{ created: number; failed: number }>
   deleteLead: (leadId: string, token: string) => Promise<void>
@@ -289,8 +289,8 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
   },
 
   // Run research on a lead with progress streaming
-  runResearch: async (leadId: string, token: string) => {
-    console.log('[LeadsStore] runResearch called with leadId:', leadId, 'token:', token ? 'present' : 'missing')
+  runResearch: async (leadId: string, token: string, mode?: 'light' | 'deep') => {
+    console.log('[LeadsStore] runResearch called with leadId:', leadId, 'mode:', mode || 'light')
 
     set({
       researchProgress: {
@@ -309,6 +309,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
       console.log('[LeadsStore] Calling startResearch...')
       await startResearch(leadId, {
         token,
+        mode: mode || 'light',
         onProgress: (event: ResearchProgressEvent) => {
           console.log('[LeadsStore] onProgress called:', event.type, event.message)
 

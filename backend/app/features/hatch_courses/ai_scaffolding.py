@@ -16,14 +16,65 @@ import httpx
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.company_dna import CompanyDna
-from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
+
+from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
-MAX_QUESTIONS = 8
-MIN_QUESTIONS = 5
+MAX_QUESTIONS = 3
+MIN_QUESTIONS = 2
+
+SALES_FRAMEWORK = [
+    {
+        "title": "Product Knowledge",
+        "description": "Understanding the product, features, and value proposition",
+        "has_assessment_quiz": True,
+        "has_milestone_call": False,
+    },
+    {
+        "title": "ICP Understanding",
+        "description": "Ideal customer profile, buyer personas, and target market",
+        "has_assessment_quiz": True,
+        "has_milestone_call": False,
+    },
+    {
+        "title": "Pain Points",
+        "description": "ICP pain points, business challenges, and emotional triggers",
+        "has_assessment_quiz": False,
+        "has_milestone_call": False,
+    },
+    {
+        "title": "Objection Handling",
+        "description": "Common objections, response techniques, and reframing",
+        "has_assessment_quiz": False,
+        "has_milestone_call": True,
+    },
+    {
+        "title": "The Pitch",
+        "description": "Opening, defining value, refining delivery, and practice",
+        "has_assessment_quiz": False,
+        "has_milestone_call": True,
+    },
+    {
+        "title": "Discovery",
+        "description": "Asking the right questions, emotional selling, narrative building, getting prospects to sell to themselves, exposing the alternative",
+        "has_assessment_quiz": False,
+        "has_milestone_call": True,
+    },
+    {
+        "title": "Qualifying & Disqualifying",
+        "description": "Lead qualification, knowing when to walk away",
+        "has_assessment_quiz": True,
+        "has_milestone_call": False,
+    },
+    {
+        "title": "Closing",
+        "description": "Offer definition, resurface pain, attach product as solution, and practice",
+        "has_assessment_quiz": False,
+        "has_milestone_call": True,
+    },
+]
 
 
 class CourseScaffoldingAgent:
@@ -47,48 +98,7 @@ class CourseScaffoldingAgent:
 
     def _get_company_context(self) -> str:
         """Build context string from Company DNA and Hatch Config."""
-        with get_db_session() as db:
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == self.organization_id)
-                .first()
-            )
-            config = (
-                db.query(HatchConfig)
-                .filter(HatchConfig.organization_id == self.organization_id)
-                .first()
-            )
-
-            parts = []
-            if dna:
-                parts.append(f"COMPANY: {dna.company_name}")
-                if dna.industry:
-                    parts.append(f"INDUSTRY: {dna.industry}")
-                if dna.company_description:
-                    parts.append(f"DESCRIPTION: {dna.company_description}")
-                if dna.icp_description:
-                    parts.append(f"ICP: {dna.icp_description}")
-                if dna.prospect_roles:
-                    parts.append(f"PROSPECT ROLES: {', '.join(dna.prospect_roles)}")
-                if dna.sales_methodology:
-                    parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
-                if dna.ai_generated_objections:
-                    objs = [o.get("objection", "") for o in dna.ai_generated_objections[:5]]
-                    parts.append(f"TOP OBJECTIONS: {'; '.join(objs)}")
-
-            if config:
-                if config.sales_outcomes:
-                    parts.append(f"SALES OUTCOMES: {', '.join(config.sales_outcomes)}")
-                if config.product_description:
-                    parts.append(f"PRODUCT: {config.product_description}")
-                if config.core_value_proposition:
-                    parts.append(f"VALUE PROP: {config.core_value_proposition}")
-                if config.training_duration:
-                    parts.append(f"TRAINING DURATION: {config.training_duration}")
-                if config.training_mix:
-                    parts.append(f"TRAINING MIX: {json.dumps(config.training_mix)}")
-
-            return "\n".join(parts) if parts else "No company context available."
+        return build_company_context(self.organization_id)
 
     def _get_conversation_messages(self) -> list:
         """Get messages from the creation conversation."""
@@ -139,23 +149,22 @@ class CourseScaffoldingAgent:
         company_context = self._get_company_context()
 
         system_prompt = f"""You are a sales training curriculum designer helping an admin create
-a new hire onboarding course. You have the company's context below.
+a new hire onboarding course. You already have comprehensive company data below —
+product details, ICP, objections, sales methodology, and value proposition are ALL known.
 
 COMPANY CONTEXT:
 {company_context}
 
-Your job is to ask the admin structured questions to understand what the course should cover.
-You are conducting a guided wizard, NOT a free-form chat. Ask ONE question at a time.
+Your job is to ask the admin {MIN_QUESTIONS}-{MAX_QUESTIONS} targeted questions about things
+NOT already captured in the company context above. Ask ONE question at a time.
 
-Questions should cover topics like:
-- Top challenges new hires face in their first month
-- Which objections new hires struggle with most
-- Specific product features that take longest to learn
-- What a successful first call looks like at their company
-- How important competitive knowledge is
-- Key sales stages reps need to master
-- Common mistakes new reps make
-- What existing training materials exist (if any)
+DO NOT ask about: product features, objections, ICP, sales methodology, value proposition,
+or anything else already present in the company context. You already have this data.
+
+ONLY ask about:
+1. The biggest mistakes or challenges new hires make in their first month (institutional knowledge)
+2. Any existing training materials, playbooks, or call scripts they want incorporated
+3. Optionally: anything specific about their sales process not captured above (catch-all)
 
 You have asked {answer_count} questions so far. You should ask between {MIN_QUESTIONS} and {MAX_QUESTIONS} total.
 
@@ -170,15 +179,9 @@ For select/multiselect questions use:
 
 IMPORTANT QUESTION FORMATTING RULES:
 1. DO NOT list the options in the question text itself - they will be displayed separately as buttons
-2. Use "multiselect" (not "select") when multiple answers make sense, such as:
-   - "Which objections..." (reps can struggle with multiple)
-   - "Which challenges..." (there can be multiple challenges)
-   - "What skills..." (multiple skills may need focus)
+2. Use "multiselect" (not "select") when multiple answers make sense
 3. Use "select" only for true single-choice questions like preferences or priorities
 4. Keep questions concise and conversational
-
-BAD example: "Which objections do new hires struggle with (select one) - 'Price', 'Competition', 'Timing'?"
-GOOD example: "Which objections do new hires struggle with most?"
 
 Return ONLY valid JSON. No extra text."""
 
@@ -244,40 +247,50 @@ Return ONLY valid JSON. No extra text."""
             elif msg["role"] == "assistant":
                 conversation_text += f"Agent: {msg['content']}\n"
 
-        system_prompt = """You are a sales training curriculum architect. Based on the company context
-and the admin's answers, generate a complete course scaffolding as JSON.
+        framework_text = json.dumps(SALES_FRAMEWORK, indent=2)
 
-The course should be structured as modules, each self-contained. A typical course has 5-10 modules.
+        system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
+based on a proven sales training framework, customized with the company's actual data.
 
-Module content types:
-- "reading": Text/markdown content blocks for the rep to study
-- "inline_quiz": Quiz questions embedded within the lesson flow
-- "inline_call": Short AI practice call snippets integrated into the lesson
-- Milestone calls: Standalone pass/fail AI call scenarios (set has_milestone_call=true)
-- Assessment quizzes: Standalone multi-question quizzes (set has_assessment_quiz=true)
+DEFAULT 8-MODULE FRAMEWORK (customize titles and descriptions with company-specific details):
+{framework_text}
+
+ADAPTATION RULES based on training_duration in the company context:
+- "fast_track": Merge related modules into 5-6 total (e.g., combine Pain Points with Discovery)
+- "standard": Keep the full 8-module structure (7-8 modules)
+- "deep_ramp": Expand modules into sub-topics for 9-12 total (e.g., split Discovery into separate modules)
+
+If no training_duration is specified, default to "standard".
+
+CUSTOMIZATION INSTRUCTIONS:
+- Replace generic titles with company-specific ones (e.g., "Product Knowledge" → "Mastering [Product Name]")
+- Use the company's actual product name, real objections, ICP details, and value proposition in descriptions
+- Incorporate insights from the admin conversation (new hire challenges, existing materials)
+- Keep has_milestone_call and has_assessment_quiz flags from the framework unless adaptation requires changes
+
+Module content types (for the content_types array):
+- "reading": Text/markdown content blocks
+- "inline_quiz": Quiz questions embedded within the lesson
+- "inline_call": Short AI practice call snippets
+- Milestone calls: Set has_milestone_call=true (standalone pass/fail AI call scenarios)
+- Assessment quizzes: Set has_assessment_quiz=true (standalone multi-question quizzes)
 
 Return ONLY valid JSON matching this exact schema:
-{
+{{
     "title": "Course title",
     "description": "2-3 sentence course description",
     "modules": [
-        {
+        {{
             "title": "Module title",
             "description": "Module description (2-3 sentences)",
             "content_types": ["reading", "inline_quiz", "inline_call"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
-        }
+        }}
     ]
-}
+}}
 
-Guidelines:
-- First module should be foundational (company overview, product knowledge)
-- Middle modules cover core skills (discovery, objection handling, etc.)
-- Later modules cover advanced scenarios and putting it all together
-- Include milestone calls for critical skill modules (objection handling, discovery, closing)
-- Include assessment quizzes for knowledge-heavy modules (product, competitive)
-- Every module should have at least reading + one interactive element"""
+Every module should have at least reading + one interactive element."""
 
         user_prompt = f"""COMPANY CONTEXT:
 {company_context}

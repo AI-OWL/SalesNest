@@ -9,17 +9,12 @@ import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
 
 export default function CourseEditWithAiPage() {
   const router = useRouter();
-  const { course, loading, fetchDraftCourse, fetchActiveCourse, fetchCourse } =
+  const { course, loading, fetchCourseWithFallback, fetchCourse } =
     useHatchCourseStore();
 
   useEffect(() => {
-    if (!course) {
-      fetchDraftCourse().then(() => {
-        const { course: c } = useHatchCourseStore.getState();
-        if (!c) fetchActiveCourse();
-      });
-    }
-  }, [course, fetchDraftCourse, fetchActiveCourse]);
+    fetchCourseWithFallback();
+  }, [fetchCourseWithFallback]);
 
   if (loading) {
     return (

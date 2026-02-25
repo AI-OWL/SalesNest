@@ -138,7 +138,7 @@ export function CallInterface({ lead, report, onEndCall }: CallInterfaceProps) {
 
           {callStarted && (
             <Badge variant="destructive" className="gap-1 animate-pulse">
-              <span className="w-2 h-2 bg-white rounded-full" />
+              <span className="w-2 h-2 bg-card rounded-full" />
               LIVE
             </Badge>
           )}

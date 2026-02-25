@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { X, Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { X, Sparkles, RefreshCw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { LeadCreate } from '@/types'
 
@@ -17,16 +16,12 @@ interface LeadFormData {
   lastName: string
   email: string
   phone: string
-  industry: string
   role: string
   company: string
   linkedinUrl: string
-  notes: string
 }
 
 export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) {
-  console.log('[AddLeadModal] Rendered with isOpen:', isOpen)
-  
   const [showSuccess, setShowSuccess] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState<LeadFormData>({
@@ -34,19 +29,12 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
     lastName: '',
     email: '',
     phone: '',
-    industry: '',
     role: '',
     company: '',
     linkedinUrl: '',
-    notes: '',
   })
 
-  if (!isOpen) {
-    console.log('[AddLeadModal] Not rendering because isOpen is false')
-    return null
-  }
-
-  console.log('[AddLeadModal] Rendering modal!')
+  if (!isOpen) return null
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -57,11 +45,9 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('[AddLeadModal] Form submitted with data:', formData)
     setIsSubmitting(true)
 
     try {
-      // Convert form data to LeadCreate format
       const leadData: any = {
         first_name: formData.firstName,
         last_name: formData.lastName,
@@ -69,24 +55,16 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
         source: 'manual',
       }
 
-      // Add optional fields only if they have values
       if (formData.phone) leadData.phone = formData.phone
-      if (formData.company) leadData.company = formData.company
+      if (formData.company) leadData.company_name = formData.company
       if (formData.role) leadData.job_title = formData.role
-      if (formData.industry) leadData.industry = formData.industry
       if (formData.linkedinUrl) leadData.linkedin_url = formData.linkedinUrl
-      if (formData.notes) leadData.notes = formData.notes
 
-      console.log('[AddLeadModal] Calling onSuccess with:', leadData)
       await onSuccess(leadData as LeadCreate)
-      console.log('[AddLeadModal] onSuccess completed')
 
-      // Show success modal
       setShowSuccess(true)
 
-      // Reset form and close after delay
       setTimeout(() => {
-        console.log('[AddLeadModal] Closing modal after success')
         setShowSuccess(false)
         setIsSubmitting(false)
         setFormData({
@@ -94,34 +72,29 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
           lastName: '',
           email: '',
           phone: '',
-          industry: '',
           role: '',
           company: '',
           linkedinUrl: '',
-          notes: '',
         })
         onClose()
       }, 1500)
     } catch (error) {
-      console.error('[AddLeadModal] Error adding lead:', error)
       setIsSubmitting(false)
       alert(`Error: ${error instanceof Error ? error.message : 'Failed to add lead'}`)
     }
   }
 
   const handleGenerateWithAI = () => {
-    console.log('[AddLeadModal] Generate with AI clicked')
     alert('AI generation coming soon!')
   }
 
   // Success Modal
   if (showSuccess) {
-    console.log('[AddLeadModal] Showing success modal')
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-8 w-full max-w-md">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200">
+        <div className="bg-card rounded-2xl p-8 w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="flex flex-col items-center text-center">
-            <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mb-4">
+            <div className="w-20 h-20 bg-success rounded-full flex items-center justify-center mb-4">
               <svg
                 className="w-12 h-12 text-white"
                 fill="none"
@@ -136,19 +109,18 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">
+            <h3 className="text-xl font-bold text-foreground mb-4">
               New Lead Added!
             </h3>
-            <Button
+            <button
               onClick={() => {
-                console.log('[AddLeadModal] Done button clicked')
                 setShowSuccess(false)
                 onClose()
               }}
-              className="px-8 bg-rose-600 hover:bg-rose-700"
+              className="px-8 py-2.5 rounded-full font-bold text-primary-foreground bg-primary hover:bg-primary-hover transition-colors shadow-soft"
             >
               Done
-            </Button>
+            </button>
           </div>
         </div>
       </div>
@@ -157,50 +129,47 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
 
   // Main Form Modal
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200">
+      <div className="bg-card rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
+        <div className="sticky top-0 bg-card border-b border-border px-8 py-6 flex items-center justify-between z-10">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">
-              Add New Leads
+            <h2 className="text-xl font-bold text-foreground">
+              Add New Lead
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Create a new AI persona to practice your sales conversations with.
+            <p className="text-sm text-muted-foreground mt-1">
+              Enter details about who your appointment is with
             </p>
           </div>
           <button
-            onClick={() => {
-              console.log('[AddLeadModal] Close button clicked')
-              onClose()
-            }}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
             <X size={24} />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6">
+        <form onSubmit={handleSubmit} className="p-8">
           {/* Generate with AI Button */}
           <button
             type="button"
             onClick={handleGenerateWithAI}
-            className="w-full mb-6 py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-rose-300 hover:text-rose-600 hover:bg-rose-50 transition-all flex items-center justify-center gap-2"
+            className="w-full mb-6 py-3 border-2 border-dashed border-primary rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-alt transition-all flex items-center justify-center gap-2"
           >
-            <Sparkles size={20} className="text-rose-500" />
+            <Sparkles size={20} className="text-primary" />
             <span className="font-medium">Generate with AI</span>
           </button>
 
-          <div className="text-center text-sm text-gray-500 mb-6">
+          <div className="text-center text-sm text-muted-foreground mb-6">
             Or enter fields manually
           </div>
 
           {/* Form Fields */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* First Name */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 First Name
               </label>
               <Input
@@ -209,13 +178,14 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.firstName}
                 onChange={handleChange}
                 placeholder="Enter name"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
             </div>
 
             {/* Last Name */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 Last Name
               </label>
               <Input
@@ -224,13 +194,14 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.lastName}
                 onChange={handleChange}
                 placeholder="Enter name"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
             </div>
 
             {/* Email */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 Email
               </label>
               <Input
@@ -239,13 +210,14 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="Enter email"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
             </div>
 
             {/* Phone */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 Phone
               </label>
               <Input
@@ -254,26 +226,13 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="Enter phone number"
-              />
-            </div>
-
-            {/* Industry */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Industry
-              </label>
-              <Input
-                type="text"
-                name="industry"
-                value={formData.industry}
-                onChange={handleChange}
-                placeholder="Enter industry"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
 
             {/* Role */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 Role
               </label>
               <Input
@@ -282,12 +241,13 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.role}
                 onChange={handleChange}
                 placeholder="Enter role"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
 
             {/* Company */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 Company
               </label>
               <Input
@@ -296,12 +256,13 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.company}
                 onChange={handleChange}
                 placeholder="Enter company"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
 
             {/* LinkedIn URL */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="md:col-span-2 space-y-2">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
                 LinkedIn URL
               </label>
               <Input
@@ -310,46 +271,32 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 value={formData.linkedinUrl}
                 onChange={handleChange}
                 placeholder="Enter url"
+                className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
           </div>
 
-          {/* Notes */}
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Notes
-            </label>
-            <textarea
-              name="notes"
-              value={formData.notes}
-              onChange={handleChange}
-              placeholder="Add any context about this lead's personality, objections, or negotiation style...."
-              rows={4}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none transition-all resize-none"
-            />
-          </div>
-
           {/* Action Buttons */}
-          <div className="flex gap-3 mt-6">
-            <Button
+          <div className="flex justify-end gap-3 mt-8 pt-4 border-t border-border">
+            <button
               type="button"
-              onClick={() => {
-                console.log('[AddLeadModal] Cancel button clicked')
-                onClose()
-              }}
-              variant="outline"
-              className="flex-1"
+              onClick={onClose}
+              className="px-6 py-2.5 rounded-full font-bold text-muted-foreground hover:bg-muted transition-colors"
               disabled={isSubmitting}
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
-              className="flex-1 bg-rose-600 hover:bg-rose-700"
               disabled={isSubmitting}
+              className="px-8 py-2.5 rounded-full font-bold text-primary-foreground bg-primary hover:bg-primary-hover transition-colors shadow-soft flex items-center gap-2"
             >
-              {isSubmitting ? 'Adding...' : 'Add Lead'}
-            </Button>
+              {isSubmitting ? (
+                <><RefreshCw className="w-4 h-4 animate-spin" /> Adding...</>
+              ) : (
+                'Add Lead'
+              )}
+            </button>
           </div>
         </form>
       </div>

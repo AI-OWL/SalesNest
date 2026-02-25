@@ -2,13 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { Plus, Sparkles, Send, BookOpen, Loader2, Eye, Play } from 'lucide-react';
-import { api } from '@/lib/api/authFetch';
+import { Plus, Sparkles, Send, BookOpen, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
-import { useHatchLearningStore } from '@/store/hatchLearningStore';
-import { ModuleList } from '@/features/hatch-course/components/ModuleList';
+import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
 
@@ -19,39 +16,56 @@ export default function CourseOverviewPage() {
     courses,
     loading,
     saving,
-    generatingContent,
     publishing,
     error,
+    initialized,
     fetchCourse,
     fetchAllCourses,
-    fetchDraftCourse,
-    fetchActiveCourse,
+    fetchCourseWithFallback,
     addModule,
     deleteModule,
     reorderModules,
-    generateContent,
     publishCourse,
     clearError,
   } = useHatchCourseStore();
 
   const [showPublishModal, setShowPublishModal] = useState(false);
-  const [enrolling, setEnrolling] = useState(false);
 
   useEffect(() => {
-    // Fetch all courses for selector
-    fetchAllCourses();
-    // Try draft first, fall back to active
-    fetchDraftCourse().then(() => {
-      const { course: c } = useHatchCourseStore.getState();
-      if (!c) fetchActiveCourse();
-    });
-  }, [fetchAllCourses, fetchDraftCourse, fetchActiveCourse]);
+    if (!initialized && !loading) {
+      fetchCourseWithFallback();
+    }
+  }, [initialized, loading, fetchCourseWithFallback]);
 
-  const handleAddModule = async () => {
+  // Always fetch course list independently — initialized guard above
+  // only covers the single-course fetch, but we need the full list for the selector
+  useEffect(() => {
+    fetchAllCourses();
+  }, [fetchAllCourses]);
+
+  const handleAddModule = async (afterIndex: number) => {
     if (!course) return;
+    const sorted = [...course.modules].sort((a, b) => a.order_index - b.order_index);
+    // Compute order_index so the new module lands after afterIndex
+    let orderIndex: number;
+    if (afterIndex < 0 || sorted.length === 0) {
+      orderIndex = 0;
+    } else if (afterIndex >= sorted.length - 1) {
+      orderIndex = (sorted[sorted.length - 1]?.order_index ?? 0) + 1;
+    } else {
+      // Insert between afterIndex and afterIndex+1
+      orderIndex = Math.floor(
+        (sorted[afterIndex].order_index + sorted[afterIndex + 1].order_index) / 2,
+      );
+      // If the gap is 0, push to afterIndex + 1 and rely on backend ordering
+      if (orderIndex === sorted[afterIndex].order_index) {
+        orderIndex = sorted[afterIndex].order_index + 1;
+      }
+    }
     await addModule(course.id, {
       title: 'New Module',
       description: 'Module description',
+      order_index: orderIndex,
     });
   };
 
@@ -65,35 +79,11 @@ export default function CourseOverviewPage() {
     await reorderModules(course.id, items);
   };
 
-  const handleGenerateContent = async () => {
-    if (!course) return;
-    await generateContent(course.id);
-  };
-
   const handlePublish = async () => {
     if (!course) return;
     const success = await publishCourse(course.id);
     if (success) {
       setShowPublishModal(false);
-    }
-  };
-
-  const handleTryAsLearner = async () => {
-    if (!course) return;
-    setEnrolling(true);
-    try {
-      const result = await api.post<{ success: boolean; message: string }>(
-        `/api/hatch/admin/dev/self-enroll?course_id=${course.id}`
-      );
-      if (result.data?.success) {
-        // Reset the learning store so it fetches fresh enrollment data
-        useHatchLearningStore.getState().reset();
-        router.push('/hatch/learn');
-      }
-    } catch {
-      // Ignore errors, just don't redirect
-    } finally {
-      setEnrolling(false);
     }
   };
 
@@ -127,9 +117,6 @@ export default function CourseOverviewPage() {
     );
   }
 
-  const hasModulesWithoutContent = course.modules.some(
-    (m) => m.content_blocks.length === 0
-  );
   const allModulesReady = course.modules.every((m) => m.status === 'ready');
   const canPublish = course.status === 'draft' && allModulesReady && course.modules.length > 0;
 
@@ -145,21 +132,12 @@ export default function CourseOverviewPage() {
       )}
 
       {/* Course Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          {courses.length > 1 && (
-            <div className="mb-3">
-              <CourseSelector
-                courses={courses}
-                selectedId={course?.id || null}
-                onSelect={(id) => fetchCourse(id)}
-              />
-            </div>
-          )}
+      <div className="flex items-start justify-between gap-6">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold">{course.title}</h1>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight truncate">{course.title}</h1>
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${
                 course.status === 'published'
                   ? 'bg-success/20 text-success'
                   : course.status === 'draft'
@@ -169,93 +147,50 @@ export default function CourseOverviewPage() {
             >
               {course.status}
             </span>
-            <span className="text-sm text-muted-foreground">v{course.version}</span>
+            <span className="text-sm text-muted-foreground shrink-0">v{course.version}</span>
           </div>
           {course.description && (
-            <p className="text-muted-foreground">{course.description}</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">{course.description}</p>
           )}
         </div>
-
-        <div className="flex items-center gap-2">
-          {hasModulesWithoutContent && course.modules.length > 0 && (
-            <Button
-              onClick={handleGenerateContent}
-              disabled={generatingContent}
-              variant="outline"
-            >
-              {generatingContent ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4 mr-2" />
-              )}
-              Generate Content
-            </Button>
-          )}
-          {course.modules.length > 0 && (
-            <Link href={`/hatch/admin/preview/${course.modules.sort((a, b) => a.order_index - b.order_index)[0].id}`}>
-              <Button variant="outline">
-                <Eye className="h-4 w-4 mr-2" />
-                Preview Course
-              </Button>
-            </Link>
-          )}
-          {course.status === 'published' && (
-            <Button
-              variant="outline"
-              onClick={handleTryAsLearner}
-              disabled={enrolling}
-            >
-              {enrolling ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Play className="h-4 w-4 mr-2" />
-              )}
-              Try as Learner
-            </Button>
-          )}
-          <Link href={`/hatch/admin/course/edit`}>
-            <Button variant="outline">
-              <Sparkles className="h-4 w-4 mr-2" />
-              Edit with AI
-            </Button>
-          </Link>
-          {canPublish && (
-            <Button
-              onClick={() => setShowPublishModal(true)}
-              className="bg-gradient-primary"
-            >
-              <Send className="h-4 w-4 mr-2" />
-              Publish
-            </Button>
-          )}
-        </div>
+        {courses.length > 1 && (
+          <CourseSelector
+            courses={courses}
+            selectedId={course?.id || null}
+            onSelect={(id) => fetchCourse(id)}
+          />
+        )}
       </div>
 
-      {/* Module List */}
-      {course.modules.length > 0 ? (
-        <ModuleList
-          modules={course.modules}
-          courseId={course.id}
-          onReorder={handleReorder}
-          onDelete={handleDeleteModule}
-        />
-      ) : (
-        <div className="border border-dashed border-border rounded-lg p-8 text-center">
-          <p className="text-muted-foreground mb-4">
-            No modules yet. Add modules manually or go back to the wizard.
-          </p>
-        </div>
-      )}
+      {/* Pipeline Path */}
+      <AdminPipelineView
+        modules={course.modules}
+        onEnterModule={(moduleId) => router.push(`/hatch/admin/course/modules/${moduleId}`)}
+        onReorder={handleReorder}
+        onAddModule={handleAddModule}
+        onDeleteModule={handleDeleteModule}
+      />
 
       {/* Bottom Bar */}
       <div className="flex items-center justify-between border-t border-border pt-4">
         <p className="text-sm text-muted-foreground">
           {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
         </p>
-        <Button onClick={handleAddModule} disabled={saving} variant="outline">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Module
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => handleAddModule(course.modules.length - 1)} disabled={saving} variant="outline">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Module
+          </Button>
+          {canPublish && (
+            <Button
+              onClick={() => setShowPublishModal(true)}
+              className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-btn-3d"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              Publish
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Publish Modal */}

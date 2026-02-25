@@ -37,17 +37,17 @@ const tierConfig: Record<
   },
   silver: {
     icon: Star,
-    classes: "bg-level-silver text-gray-800",
+    classes: "bg-level-silver text-foreground",
     label: "Silver",
   },
   gold: {
     icon: Trophy,
-    classes: "bg-gradient-gold text-gray-900 shadow-glow-warning",
+    classes: "bg-gradient-gold text-foreground shadow-glow-warning",
     label: "Gold",
   },
   platinum: {
     icon: Crown,
-    classes: "bg-level-platinum text-gray-800",
+    classes: "bg-level-platinum text-foreground",
     label: "Platinum",
   },
   diamond: {

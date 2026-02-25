@@ -34,6 +34,12 @@ import {
   Timer,
   MessageSquare,
   BarChart2,
+  Linkedin,
+  Twitter,
+  Github,
+  Globe,
+  Clock,
+  Award,
 } from 'lucide-react'
 import { PracticeDetailModal } from './PracticeDetailModal'
 import { cn } from '@/lib/utils'
@@ -125,6 +131,7 @@ export function ScoutingReportPanel({
   onStartCall,
 }: ScoutingReportPanelProps) {
   const [sourcesExpanded, setSourcesExpanded] = useState(false)
+  const [evidenceExpanded, setEvidenceExpanded] = useState(false)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
 
   const getInitials = (name: string) => {
@@ -143,7 +150,7 @@ export function ScoutingReportPanel({
    return (
     <div
       className={cn(
-        'h-full bg-white border-l border-neutral-200 shadow-lg',
+        'h-full bg-card border-l border-border shadow-lg',
         'w-full h-full flex flex-col',
         'flex flex-col'
       )}
@@ -323,9 +330,36 @@ export function ScoutingReportPanel({
                       </div>
                     </div>
                   )}
-                  <div className="ml-auto text-right">
-                    <p className="text-2xl font-bold text-gradient-primary">{Math.round(report.confidence_score * 100)}%</p>
-                    <p className="text-xs text-muted-foreground">Confidence</p>
+                  <div className="ml-auto flex items-center gap-3">
+                    {/* Social Profile Icons */}
+                    {Object.keys(report.social_profiles).length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        {report.social_profiles.linkedin && (
+                          <a href={report.social_profiles.linkedin} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-[#0A66C2] transition-colors" title="LinkedIn">
+                            <Linkedin className="w-4 h-4" />
+                          </a>
+                        )}
+                        {report.social_profiles.twitter && (
+                          <a href={report.social_profiles.twitter} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" title="Twitter/X">
+                            <Twitter className="w-4 h-4" />
+                          </a>
+                        )}
+                        {report.social_profiles.github && (
+                          <a href={report.social_profiles.github} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" title="GitHub">
+                            <Github className="w-4 h-4" />
+                          </a>
+                        )}
+                        {report.social_profiles.blog && (
+                          <a href={report.social_profiles.blog} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors" title="Blog">
+                            <Globe className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-gradient-primary">{Math.round(report.confidence_score * 100)}%</p>
+                      <p className="text-xs text-muted-foreground">Confidence</p>
+                    </div>
                   </div>
                 </div>
 
@@ -351,6 +385,29 @@ export function ScoutingReportPanel({
                         <h3 className="text-sm font-semibold text-foreground mb-1">Decision Making</h3>
                         <p className="text-sm text-muted-foreground">{report.personality.decision_making_style}</p>
                       </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Personality Evidence (expandable) */}
+                {report.personality.evidence.length > 0 && (
+                  <div className="py-4">
+                    <button
+                      onClick={() => setEvidenceExpanded(!evidenceExpanded)}
+                      className="flex items-center gap-1 text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                    >
+                      {evidenceExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      <span>Why this type?</span>
+                    </button>
+                    {evidenceExpanded && (
+                      <ul className="mt-2 space-y-1.5">
+                        {report.personality.evidence.map((item, idx) => (
+                          <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <span className="text-primary shrink-0 mt-0.5">-</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 )}
@@ -439,6 +496,29 @@ export function ScoutingReportPanel({
                     {report.professional.skills.slice(0, 10).map((skill, idx) => (
                       <Badge key={idx} variant="secondary" size="sm" className="mr-1 mb-1">{skill}</Badge>
                     ))}
+                  </div>
+                )}
+
+                {/* Certifications */}
+                {report.professional.certifications.length > 0 && (
+                  <div className="py-4">
+                    <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-primary" />
+                      Certifications
+                    </h3>
+                    <div className="space-y-1">
+                      {report.professional.certifications.map((cert, idx) => (
+                        <p key={idx} className="text-sm text-muted-foreground">{cert}</p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Researched At */}
+                {report.researched_at && (
+                  <div className="py-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Clock className="w-3 h-3" />
+                    <span>Researched {formatDate(report.researched_at)}</span>
                   </div>
                 )}
 
@@ -687,14 +767,25 @@ export function ScoutingReportPanel({
       </div>
 
       {/* Footer */}
-  <div className="p-4 border-neutral-200">
-    <Button
-    onClick={onStartCall}
-    className="w-full h-12 text-base font-semibold bg-crm-accent hover:bg-crm-accent"
-   >
-    Start Call
-  </Button>
-  </div>
+      <div className="p-4 border-t border-border">
+        {!report && !researchProgress?.isResearching ? (
+          <Button
+            onClick={onStartResearch}
+            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover gap-2"
+          >
+            <Search className="w-5 h-5" />
+            Run Research
+          </Button>
+        ) : (
+          <Button
+            onClick={onStartCall}
+            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover"
+            disabled={researchProgress?.isResearching}
+          >
+            Start Call
+          </Button>
+        )}
+      </div>
 
 
       {/* Practice Detail Modal */}

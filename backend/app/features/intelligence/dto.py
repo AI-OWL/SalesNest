@@ -6,7 +6,7 @@ Comprehensive schemas for lead management, scouting reports, and research workfl
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -243,7 +243,7 @@ class ScoutingReportSummary(BaseModel):
 class ResearchRequest(BaseModel):
     """Request to start research on a lead"""
 
-    tier: str = Field("standard", pattern="^(basic|standard|premium)$")
+    mode: Literal["light", "deep"] = "light"
     force_refresh: bool = False  # Ignore cache and re-research
 
 
@@ -308,6 +308,13 @@ class ResearchPlanDTO(BaseModel):
 # ============================================================================
 # Bulk Operations
 # ============================================================================
+
+
+class BatchLeadResponse(BaseModel):
+    """Response for batch lead retrieval by IDs"""
+
+    leads: Dict[str, LeadResponse]
+    not_found: List[str] = Field(default_factory=list)
 
 
 class BulkLeadCreate(BaseModel):

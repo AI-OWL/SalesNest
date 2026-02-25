@@ -142,14 +142,23 @@ async def voice_training_websocket(
             await websocket.close(code=1008)
             return
 
+        # Check if this is a playground session (defer AI greeting until pickup)
+        is_playground = (
+            session.metadata
+            and isinstance(session.metadata, dict)
+            and session.metadata.get("mode") == "playground"
+        )
+
         # Start the voice session
-        print(f"[WS] Starting voice session...")
+        print(f"[WS] Starting voice session... (playground={is_playground})")
         print(
             f"[WS] OpenAI API key configured: {bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY != 'your_openai_key_here')}"
         )
 
         orchestrator = await engine.start_voice_session(
-            session_id=session_id, openai_api_key=settings.OPENAI_API_KEY
+            session_id=session_id,
+            openai_api_key=settings.OPENAI_API_KEY,
+            defer_greeting=is_playground,
         )
         print(f"[WS] Voice session started: {orchestrator is not None}")
 
@@ -159,9 +168,16 @@ async def voice_training_websocket(
             await websocket.close(code=1011)
             return
 
-        # Send ready signal
-        print(f"[WS] Sending ready signal...")
-        await websocket.send_json({"type": "ready", "message": "Voice session connected"})
+        # Send ready signal with persona name
+        persona_name = getattr(orchestrator.persona, "name", None) or "AI Prospect"
+        print(f"[WS] Sending ready signal... (persona={persona_name})")
+        await websocket.send_json(
+            {
+                "type": "ready",
+                "message": "Voice session connected",
+                "persona_name": persona_name,
+            }
+        )
         print(f"[WS] Ready signal sent")
 
         # Start background task to send AI responses to client
@@ -234,6 +250,11 @@ async def voice_training_websocket(
                         await orchestrator.process_user_audio(audio_bytes)
                     else:
                         print(f"[WS] Received empty audio chunk")
+
+                elif message_type == "pickup":
+                    # Prospect "picked up" — trigger AI's first greeting
+                    print(f"[WS] Pickup received, triggering AI greeting")
+                    await orchestrator.trigger_first_response()
 
                 elif message_type == "interrupt":
                     # User wants to interrupt AI

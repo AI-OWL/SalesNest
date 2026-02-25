@@ -106,10 +106,10 @@ export default function TranscriptPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
+          <div className="flex items-center justify-center h-screen">
             <div className="text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              <p className="mt-4 text-gray-700 font-medium">Loading transcript...</p>
+              <p className="mt-4 text-foreground font-medium">Loading transcript...</p>
             </div>
           </div>
         </AppShell>
@@ -121,11 +121,11 @@ export default function TranscriptPage() {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex items-center justify-center h-screen bg-muted">
-            <div className="text-center max-w-md bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
+          <div className="flex items-center justify-center h-screen">
+            <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border">
               <div className="text-red-500 text-5xl mb-4">⚠️</div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">Transcript Not Available</h2>
-              <p className="text-gray-600 mb-6">{error || 'Transcript not found'}</p>
+              <h2 className="text-2xl font-bold text-foreground mb-4">Transcript Not Available</h2>
+              <p className="text-muted-foreground mb-6">{error || 'Transcript not found'}</p>
               <Button
                 onClick={() => router.back()}
                 className="bg-primary hover:bg-primary-hover text-white"
@@ -142,9 +142,9 @@ export default function TranscriptPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-muted pb-8">{/* Added min-h-screen */}
+        <div className="min-h-screen pb-8">{/* Added min-h-screen */}
           {/* Header */}
-          <div className="bg-white border-b border-gray-200 py-6 px-8 sticky top-0 z-10">
+          <div className="bg-card border-b border-border py-6 px-8 sticky top-0 z-10">
             <div className="max-w-5xl mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -158,7 +158,7 @@ export default function TranscriptPage() {
                   </Button>
                   <div>
                     <h1 className="text-3xl font-bold text-primary">CONVERSATION TRANSCRIPT</h1>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Session Duration: {formatTime(transcript.duration_seconds)}
                     </p>
                   </div>
@@ -180,9 +180,9 @@ export default function TranscriptPage() {
             <div className="space-y-6">
               {transcript.transcript.length === 0 ? (
                 <div className="text-center py-16">
-                  <div className="text-gray-400 text-5xl mb-4">💬</div>
-                  <h3 className="text-xl font-semibold text-gray-700 mb-2">No Transcript Available</h3>
-                  <p className="text-gray-500">The conversation transcript is not available for this session.</p>
+                  <div className="text-muted-foreground text-5xl mb-4">💬</div>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">No Transcript Available</h3>
+                  <p className="text-muted-foreground">The conversation transcript is not available for this session.</p>
                 </div>
               ) : (
                 transcript.transcript.map((message, index) => (
@@ -202,30 +202,30 @@ export default function TranscriptPage() {
                       className={`max-w-[70%] ${
                         message.speaker === 'user'
                           ? 'bg-primary text-white'
-                          : 'bg-white border border-gray-200'
+                          : 'bg-card border border-border'
                       } rounded-2xl p-4 shadow-sm`}
                     >
                       <div className="flex items-center justify-between mb-2">
                         <span className={`text-xs font-semibold uppercase tracking-wide ${
-                          message.speaker === 'user' ? 'text-purple-100' : 'text-gray-500'
+                          message.speaker === 'user' ? 'text-primary-foreground/80' : 'text-muted-foreground'
                         }`}>
                           {message.speaker === 'user' ? 'You' : 'AI Persona'}
                         </span>
                         <span className={`text-xs ${
-                          message.speaker === 'user' ? 'text-purple-200' : 'text-gray-400'
+                          message.speaker === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground'
                         }`}>
                           {formatTimestamp(message.timestamp)}
                         </span>
                       </div>
                       <p className={`text-sm leading-relaxed ${
-                        message.speaker === 'user' ? 'text-white' : 'text-gray-800'
+                        message.speaker === 'user' ? 'text-white' : 'text-foreground'
                       }`}>
                         {message.text}
                       </p>
                     </div>
 
                     {message.speaker === 'user' && (
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-secondary flex items-center justify-center flex-shrink-0">
                         <User className="w-5 h-5 text-white" />
                       </div>
                     )}

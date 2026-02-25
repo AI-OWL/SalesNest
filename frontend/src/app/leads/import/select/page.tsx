@@ -301,36 +301,36 @@ export default function SelectLeadsPage() {
           {/* --- RESEARCH MODAL --- */}
           {showResearchModal && (
             <div className="absolute inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white rounded-[24px] shadow-2xl p-8 max-w-[480px] w-full flex flex-col items-center animate-in zoom-in-95 duration-300">
+              <div className="bg-card rounded-[24px] shadow-2xl p-8 max-w-[480px] w-full flex flex-col items-center animate-in zoom-in-95 duration-300">
                 
                 {importError ? (
                   // Error State
                   <>
                     <div className="mb-6">
-                      <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
-                        <AlertCircle className="w-8 h-8 text-red-600" />
+                      <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+                        <AlertCircle className="w-8 h-8 text-destructive" />
                       </div>
                     </div>
 
-                    <h2 className="text-xl font-bold text-red-600 uppercase mb-2 tracking-wide">
-                      IMPORT FAILED
+                    <h2 className="text-xl font-bold text-destructive mb-2">
+                      Import failed
                     </h2>
-                    <p className="text-sm text-gray-600 mb-6 text-center max-w-[90%]">
+                    <p className="text-sm text-muted-foreground mb-6 text-center max-w-[90%]">
                       {importError}
                     </p>
 
                     <div className="flex gap-3 w-full">
                       <button
                         onClick={handleCancel}
-                        className="flex-1 px-6 py-3 rounded-lg font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                        className="flex-1 px-6 py-3 rounded-xl font-bold text-foreground bg-muted hover:bg-muted/80 border border-border transition-colors"
                       >
-                        CANCEL
+                        Cancel
                       </button>
                       <button
                         onClick={handleRetry}
-                        className="flex-1 px-6 py-3 rounded-lg font-bold text-white bg-gradient-primary hover:opacity-90 transition-all"
+                        className="flex-1 px-6 py-3 rounded-xl font-bold text-primary-foreground bg-primary hover:bg-primary-hover transition-all shadow-btn-3d"
                       >
-                        RETRY
+                        Retry
                       </button>
                     </div>
                   </>
@@ -342,10 +342,10 @@ export default function SelectLeadsPage() {
                       <div className="w-16 h-16 border-[5px] border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
                     </div>
 
-                    <h2 className="text-xl font-bold text-primary uppercase mb-2 tracking-wide">
-                      UPLOADING LEADS
+                    <h2 className="text-xl font-bold text-foreground mb-2">
+                      Uploading leads
                     </h2>
-                    <p className="text-sm text-gray-500 mb-4 text-center">
+                    <p className="text-sm text-muted-foreground mb-4 text-center">
                       Sending {selectedCount} leads to the server...
                     </p>
                   </>
@@ -357,36 +357,36 @@ export default function SelectLeadsPage() {
                       <div className="w-16 h-16 border-[5px] border-primary border-t-transparent rounded-full animate-spin absolute top-0 left-0"></div>
                     </div>
 
-                    <h2 className="text-xl font-bold text-primary uppercase mb-2 tracking-wide">
-                      AI RESEARCH IN PROGRESS
+                    <h2 className="text-xl font-bold text-foreground mb-2">
+                      AI research in progress
                     </h2>
-                    <p className="text-sm text-gray-500 mb-6 text-center max-w-[85%]">
+                    <p className="text-sm text-muted-foreground mb-6 text-center max-w-[85%]">
                       Our AI is researching companies, analyzing LinkedIn profiles, and creating personalized training scenarios...
                     </p>
 
                     {/* Progress Stats */}
-                    <div className="w-full bg-gray-50 rounded-xl p-4 mb-6">
+                    <div className="w-full bg-muted rounded-xl p-4 mb-6">
                       <div className="grid grid-cols-3 gap-4 text-center">
                         <div>
                           <div className="flex items-center justify-center gap-2 mb-1">
-                            <Loader2 className="w-4 h-4 text-orange-500 animate-spin" />
-                            <span className="text-2xl font-bold text-orange-600">{statusCounts.pending}</span>
+                            <Loader2 className="w-4 h-4 text-warning animate-spin" />
+                            <span className="text-2xl font-bold text-warning">{statusCounts.pending}</span>
                           </div>
-                          <p className="text-xs text-gray-600 font-medium">Researching</p>
+                          <p className="text-xs text-muted-foreground font-medium">Researching</p>
                         </div>
                         <div>
                           <div className="flex items-center justify-center gap-2 mb-1">
-                            <Check className="w-4 h-4 text-green-500" />
-                            <span className="text-2xl font-bold text-green-600">{statusCounts.completed}</span>
+                            <Check className="w-4 h-4 text-success" />
+                            <span className="text-2xl font-bold text-success">{statusCounts.completed}</span>
                           </div>
-                          <p className="text-xs text-gray-600 font-medium">Ready</p>
+                          <p className="text-xs text-muted-foreground font-medium">Ready</p>
                         </div>
                         <div>
                           <div className="flex items-center justify-center gap-2 mb-1">
-                            <AlertCircle className="w-4 h-4 text-red-500" />
-                            <span className="text-2xl font-bold text-red-600">{statusCounts.failed}</span>
+                            <AlertCircle className="w-4 h-4 text-destructive" />
+                            <span className="text-2xl font-bold text-destructive">{statusCounts.failed}</span>
                           </div>
-                          <p className="text-xs text-gray-600 font-medium">Failed</p>
+                          <p className="text-xs text-muted-foreground font-medium">Failed</p>
                         </div>
                       </div>
                     </div>
@@ -394,28 +394,28 @@ export default function SelectLeadsPage() {
                     {/* Progress Bar */}
                     <div className="w-full mb-4">
                       <div className="flex justify-between text-xs font-bold mb-2">
-                        <span className="text-gray-600">Progress</span>
+                        <span className="text-muted-foreground">Progress</span>
                         <span className="text-primary">
                           {statusCounts.completed + statusCounts.failed}/{statusCounts.total}
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-gradient-primary transition-all duration-500"
-                          style={{ 
-                            width: `${statusCounts.total > 0 
-                              ? ((statusCounts.completed + statusCounts.failed) / statusCounts.total) * 100 
-                              : 0}%` 
+                      <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary transition-all duration-500 rounded-full"
+                          style={{
+                            width: `${statusCounts.total > 0
+                              ? ((statusCounts.completed + statusCounts.failed) / statusCounts.total) * 100
+                              : 0}%`
                           }}
                         ></div>
                       </div>
                     </div>
 
-                    <p className="text-xs text-gray-400 text-center">
+                    <p className="text-xs text-muted-foreground text-center">
                       This typically takes 30-60 seconds per lead
                     </p>
-                    <p className="text-xs text-gray-400 text-center mt-2">
-                      You can close this and check the Leads page - research continues in the background
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      You can close this and check the Leads page — research continues in the background
                     </p>
                   </>
                 )}
@@ -428,36 +428,31 @@ export default function SelectLeadsPage() {
             
             {/* Header */}
             <div className="mb-4 flex-shrink-0">
-              <div className="flex items-center gap-4 mb-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => router.push('/leads/import')}
-                  className="rounded-full w-10 h-10 bg-primary text-white hover:bg-primary-hover"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </Button>
-                <div className="flex flex-col">
-                  <h1 className="text-2xl font-bold text-primary uppercase leading-none">
-                    SELECT LEADS
-                  </h1>
-                  <p className="text-gray-500 text-sm font-medium mt-1">
-                    Choose leads to import for training
-                  </p>
-                </div>
-              </div>
+              <button
+                onClick={() => router.push('/leads/import')}
+                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Import
+              </button>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                Select Leads
+              </h1>
+              <p className="text-muted-foreground text-sm mt-1">
+                Choose leads to import for training
+              </p>
             </div>
 
             {/* Main Card */}
-            <div className="bg-white rounded-xl border border-primary p-6 shadow-sm flex-1 flex flex-col min-h-0 relative z-10">
+            <div className="bg-card rounded-xl border border-border p-6 shadow-sm flex-1 flex flex-col min-h-0 relative z-10">
               
               {/* Toolbar */}
               <div className="flex items-center justify-between gap-4 mb-4 flex-shrink-0">
                 <div className="relative flex-1 max-w-3xl">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
                     placeholder="Search..." 
-                    className="pl-10 bg-gray-50 border-gray-200 h-10 rounded-lg focus-visible:ring-primary"
+                    className="pl-10 bg-muted border-border h-10 rounded-lg focus-visible:ring-primary"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -465,7 +460,7 @@ export default function SelectLeadsPage() {
                 <Button 
                   onClick={handleSelectAll}
                   variant="outline"
-                  className="border-gray-300 text-gray-700 hover:bg-gray-50 bg-white px-6 h-10 rounded-lg font-medium"
+                  className="border-border-strong text-foreground hover:bg-muted bg-card px-6 h-10 rounded-lg font-medium"
                 >
                   {allSelected ? 'Deselect All' : 'Select All'}
                 </Button>
@@ -480,7 +475,7 @@ export default function SelectLeadsPage() {
                       rounded-xl p-4 flex items-start gap-4 transition-all group border-2 relative
                       ${lead.selected 
                         ? 'bg-primary/10 border-primary' 
-                        : 'bg-gray-50 border-transparent'
+                        : 'bg-muted border-transparent'
                       }
                     `}
                   >
@@ -488,7 +483,7 @@ export default function SelectLeadsPage() {
                       <Checkbox 
                         checked={lead.selected}
                         onCheckedChange={() => handleToggleLead(lead.id)}
-                        className="w-5 h-5 border-gray-400 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                        className="w-5 h-5 border-border-strong data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       />
                     </div>
 
@@ -499,24 +494,24 @@ export default function SelectLeadsPage() {
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-bold text-gray-900 text-base leading-tight">{lead.name}</h3>
-                          <p className="text-xs text-gray-500 font-medium">{lead.role || 'No Role Provided'}</p>
+                          <h3 className="font-bold text-foreground text-base leading-tight">{lead.name}</h3>
+                          <p className="text-xs text-muted-foreground font-medium">{lead.role || 'No Role Provided'}</p>
                         </div>
                         
                         <div className="flex items-center gap-2">
-                          <button className="text-gray-400 hover:text-primary transition-colors">
+                          <button className="text-muted-foreground hover:text-primary transition-colors">
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => handleDeleteLead(lead.id)}
-                            className="text-gray-400 hover:text-red-500 transition-colors"
+                            className="text-muted-foreground hover:text-red-500 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-6 text-[11px] text-gray-600 flex-wrap mt-1">
+                      <div className="flex items-center gap-6 text-[11px] text-muted-foreground flex-wrap mt-1">
                         {lead.company && (
                           <div className="flex items-center gap-1.5 min-w-0">
                             <Building2 className="w-3.5 h-3.5 text-primary" />
@@ -547,7 +542,7 @@ export default function SelectLeadsPage() {
                 ))}
 
                 {filteredLeads.length === 0 && (
-                  <div className="text-center py-10 text-gray-400 text-sm">
+                  <div className="text-center py-10 text-muted-foreground text-sm">
                     No leads found matching "{searchQuery}"
                   </div>
                 )}
@@ -559,14 +554,14 @@ export default function SelectLeadsPage() {
                   onClick={handleContinue}
                   disabled={selectedCount === 0 || isProcessing || pollingActive}
                   className={`
-                    border-[3px] text-xl font-bold py-3 px-24 rounded-full flex items-center gap-3 shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all transform
+                    text-sm font-bold py-3 px-12 rounded-xl flex items-center gap-2 transition-all
                     ${selectedCount > 0 && !isProcessing && !pollingActive
-                      ? 'bg-white border-primary text-gray-900 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]' 
-                      : 'bg-white border-gray-200 text-gray-300 cursor-not-allowed'
+                      ? 'bg-primary text-primary-foreground hover:bg-primary-hover shadow-btn-3d'
+                      : 'bg-muted text-muted-foreground border border-border cursor-not-allowed'
                     }
                   `}
                 >
-                  CONTINUE WITH {selectedCount} LEADS <ChevronRight className="w-6 h-6" />
+                  Continue with {selectedCount} leads <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 

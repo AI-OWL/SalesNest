@@ -93,7 +93,7 @@ export default function CompletionRulesPage() {
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
                 mustCompleteAll ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -120,7 +120,7 @@ export default function CompletionRulesPage() {
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
                 canSkipOptional ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -147,7 +147,7 @@ export default function CompletionRulesPage() {
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
                 canRetryFailed ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -164,7 +164,7 @@ export default function CompletionRulesPage() {
         </Button>
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin/curriculum')}
+          onClick={() => router.push('/hatch/admin/product-context')}
         >
           Back
         </Button>

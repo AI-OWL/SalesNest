@@ -8,7 +8,6 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
-import { useGamificationStore } from './gamificationStore';
 
 // RBAC Roles - Canonical: owner, admin, manager, salesrep
 export type UserRole = 'owner' | 'admin' | 'manager' | 'salesrep';
@@ -59,6 +58,12 @@ const mockSession = {
   user: mockUser,
 } as Session;
 
+// Promise-based auth initialization wait
+let initResolve: (() => void) | null = null;
+const initPromise = new Promise<void>((resolve) => {
+  initResolve = resolve;
+});
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -74,6 +79,7 @@ interface AuthState {
 
   // Actions
   initialize: () => Promise<void>;
+  awaitInitialized: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInAnonymously: () => Promise<{ error: any }>;
@@ -81,6 +87,7 @@ interface AuthState {
   registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
+  forceRefreshToken: () => Promise<string | null>;
   fetchProfile: () => Promise<void>;
   fetchPermissions: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
@@ -102,17 +109,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return hierarchy.indexOf(get().role) <= hierarchy.indexOf(required);
   },
 
+  awaitInitialized: async () => {
+    if (get().initialized) return;
+    return initPromise;
+  },
+
   fetchProfile: async () => {
     const user = get().user;
     if (!user || isLocalMode) return;
 
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
+      const [profileResult] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', user.id).single(),
+        get().fetchPermissions(),
+      ]);
 
+      const { data, error } = profileResult;
       if (error) {
         console.error('Error fetching profile:', error);
         return;
@@ -120,15 +132,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       console.log('Profile fetched:', data);
 
       set({ profile: data, role: normalizeRole(data?.role) });
-
-      // Fetch permissions after profile is loaded
-      await get().fetchPermissions();
     } catch (error) {
       console.error('Error fetching profile:', error);
     }
   },
 
   fetchPermissions: async () => {
+    // Permissions don't change within a session — skip if already loaded
+    if (get().permissions.length > 0) return;
+
     const token = await get().getToken();
     if (!token || isLocalMode) {
       // In local mode, use role-based default permissions
@@ -174,6 +186,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
         initialized: true,
       });
+      if (initResolve) { initResolve(); initResolve = null; }
       return;
     }
 
@@ -186,13 +199,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         session,
         user: session?.user ?? null,
         loading: false,
-        initialized: true,
       });
       if (session?.user) {
+        // Profile must load before initialized is set (auth guards depend on it)
+        // Gamification init is handled by AppShell (lazy, only when needed)
         await get().fetchProfile();
       }
+      set({ initialized: true });
+      if (initResolve) { initResolve(); initResolve = null; }
 
-      // Listen for auth changes
+      // Listen for auth changes (skip re-fetch if profile already loaded for same user)
       supabase.auth.onAuthStateChange(async(_event, session) => {
         set({
           session,
@@ -200,14 +216,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           loading: false,
         });
         if (session?.user) {
-          await get().fetchProfile();
+          const currentProfile = get().profile;
+          if (!currentProfile || currentProfile.id !== session.user.id) {
+            await get().fetchProfile();
+          }
         } else {
-          set({ profile: null });
+          set({ profile: null, permissions: [] });
         }
       });
     } catch (error) {
       console.error('Error initializing auth:', error);
       set({ loading: false, initialized: true });
+      if (initResolve) { initResolve(); initResolve = null; }
     }
   },
 
@@ -299,11 +319,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         profile: { onboarding_completed: false },
         loading: false,
       });
-      // Trigger gamification initialization after signin
-      setTimeout(() => {
-        const { initialize } = useGamificationStore.getState();
-        initialize().catch(err => console.error('Failed to initialize gamification:', err));
-      }, 500);
+      // Gamification init is handled by AppShell
       return { error: null };
     }
 
@@ -322,13 +338,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
 
-      get().fetchProfile();
-
-      // Trigger gamification initialization after signin to get XP and streak updates
-      setTimeout(() => {
-        const { initialize } = useGamificationStore.getState();
-        initialize().catch(err => console.error('Failed to initialize gamification:', err));
-      }, 500);
+      // Fetch profile (gamification init is handled by AppShell)
+      get().fetchProfile().catch(err => console.error('Post-signin profile error:', err));
 
       return { error: null };
     } catch (error: any) {
@@ -577,6 +588,18 @@ signInAnonymously: async () => {
     }
   },
 
+  forceRefreshToken: async () => {
+    if (isLocalMode) return 'dev-token';
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      if (error || !data.session) return null;
+      set({ session: data.session, user: data.session.user });
+      return data.session.access_token;
+    } catch {
+      return null;
+    }
+  },
+
   getToken: async () => {
     // Local mode: return dev token
     if (isLocalMode) {
@@ -603,6 +626,15 @@ signInAnonymously: async () => {
 
     if (!session) return null;
 
-    return session.access_token;
+    // Check if token is expired or about to expire (60s buffer)
+    const token = session.access_token;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload.exp && payload.exp - Math.floor(Date.now() / 1000) < 60) {
+        return await get().forceRefreshToken();
+      }
+    } catch { /* return token as-is, let backend decide */ }
+
+    return token;
   },
 }));

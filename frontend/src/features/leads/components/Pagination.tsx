@@ -28,7 +28,7 @@ export function Pagination({
   const endItem = Math.min(currentPage * itemsPerPage, totalItems)
 
   return (
-    <div className="px-4 py-3 border-t flex items-center justify-between text-sm text-neutral-600 bg-white">
+    <div className="px-4 py-3 border-t flex items-center justify-between text-sm text-neutral-600 bg-card">
       <div>
         Showing {startItem}-{endItem} of {totalItems}
       </div>

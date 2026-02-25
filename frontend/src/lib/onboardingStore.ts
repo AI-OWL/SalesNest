@@ -15,7 +15,6 @@ interface OnboardingState {
   outreachTypes: string[];
   improvementGoals: string[];
   integrations: string[];
-  commitmentAccepted: boolean;
 
   // Team path state
   organizationName: string;
@@ -34,7 +33,6 @@ interface OnboardingState {
   setOutreachTypes: (types: string[]) => void;
   setImprovementGoals: (goals: string[]) => void;
   setIntegrations: (integrations: string[]) => void;
-  setCommitmentAccepted: (accepted: boolean) => void;
   setOrganizationName: (name: string) => void;
   setIndustry: (industry: string) => void;
   setWhatSelling: (value: string) => void;
@@ -53,7 +51,6 @@ const initialState = {
   outreachTypes: [] as string[],
   improvementGoals: [] as string[],
   integrations: [] as string[],
-  commitmentAccepted: false,
   organizationName: '',
   industry: '',
   whatSelling: '',
@@ -73,7 +70,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setOutreachTypes: (outreachTypes) => set({ outreachTypes }),
   setImprovementGoals: (improvementGoals) => set({ improvementGoals }),
   setIntegrations: (integrations) => set({ integrations }),
-  setCommitmentAccepted: (commitmentAccepted) => set({ commitmentAccepted }),
   setOrganizationName: (organizationName) => set({ organizationName }),
   setIndustry: (industry) => set({ industry }),
   setWhatSelling: (whatSelling) => set({ whatSelling }),

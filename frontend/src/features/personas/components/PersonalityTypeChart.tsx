@@ -15,29 +15,29 @@ interface PersonalityTypeChartProps {
 
 // Color palette for personality types
 const PERSONALITY_COLORS = {
-  // Analysts (NT)
+  // Analysts (NT) — indigo tones
   'INTJ': '#4F46E5', // Indigo
-  'INTP': '#7C3AED', // Purple
+  'INTP': '#4338CA', // Indigo darker
   'ENTJ': '#6366F1', // Indigo lighter
-  'ENTP': '#8B5CF6', // Purple lighter
-  
-  // Diplomats (NF)
+  'ENTP': '#818CF8', // Indigo lightest
+
+  // Diplomats (NF) — green tones (keep as-is)
   'INFJ': '#10B981', // Green
   'INFP': '#059669', // Green darker
   'ENFJ': '#14B8A6', // Teal
   'ENFP': '#06B6D4', // Cyan
-  
-  // Sentinels (SJ)
+
+  // Sentinels (SJ) — warm tones (keep as-is)
   'ISTJ': '#F59E0B', // Amber
   'ISFJ': '#F97316', // Orange
   'ESTJ': '#EF4444', // Red
-  'ESFJ': '#EC4899', // Pink
-  
-  // Explorers (SP)
+  'ESFJ': '#F472B6', // Pink
+
+  // Explorers (SP) — rose tones
   'ISTP': '#64748B', // Slate
-  'ISFP': '#8B5CF6', // Purple
-  'ESTP': '#F59E0B', // Amber
-  'ESFP': '#EC4899', // Pink
+  'ISFP': '#F43F5E', // Rose
+  'ESTP': '#E11D48', // Rose darker
+  'ESFP': '#FB7185', // Rose lighter
 }
 
 const PERSONALITY_NAMES = {
@@ -120,7 +120,7 @@ export function PersonalityTypeChart({ personas }: PersonalityTypeChartProps) {
     'Analyst': '#6366F1',
     'Diplomat': '#10B981',
     'Sentinel': '#F59E0B',
-    'Explorer': '#EC4899',
+    'Explorer': '#F43F5E',
     'Unknown': '#94A3B8',
   }
 
@@ -188,7 +188,7 @@ export function PersonalityTypeChart({ personas }: PersonalityTypeChartProps) {
                   labelLine={false}
                   label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                   outerRadius={100}
-                  fill="#8884d8"
+                  fill="hsl(var(--primary))"
                   dataKey="value"
                 >
                   {pieData.map((entry, index) => (

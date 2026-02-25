@@ -8,7 +8,7 @@ Evaluates: tonality, pacing, objection handling, talk/listen ratio.
 import json
 from typing import Any, Dict, List
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 
 class TranscriptAnalyzer:
@@ -97,9 +97,9 @@ Respond in JSON format only:
         Args:
             api_key: OpenAI API key
         """
-        self.client = OpenAI(api_key=api_key)
+        self.client = AsyncOpenAI(api_key=api_key)
 
-    def analyze_transcript(
+    async def analyze_transcript(
         self,
         transcript: List[Dict[str, Any]],
         persona_name: str,
@@ -136,7 +136,7 @@ Analyze this sales conversation and provide scores."""
 
         try:
             # Call OpenAI for analysis
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model="gpt-5-mini-2025-08-07",
                 messages=[
                     {"role": "system", "content": self.SCORING_PROMPT},

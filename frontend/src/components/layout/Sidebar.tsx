@@ -11,10 +11,11 @@ import {
   Bell,
   LogOut,
   GraduationCap,
-  BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import Image from 'next/image';
 
 const navItems = [
@@ -26,8 +27,7 @@ const navItems = [
 ];
 
 const hatchNavItems = [
-  { label: 'Hatch Dashboard', href: '/hatch/admin', icon: GraduationCap },
-  { label: 'Courses', href: '/hatch/admin/course', icon: BookOpen },
+  { label: 'Hatch', href: '/hatch/admin', icon: GraduationCap },
 ];
 
 export function Sidebar() {
@@ -48,8 +48,8 @@ export function Sidebar() {
       className="
         fixed inset-y-0 left-0
         w-[260px]
-        bg-white
-        border-r border-gray-200
+        bg-card
+        border-r border-border
         flex flex-col
         z-50
       "
@@ -61,16 +61,14 @@ export function Sidebar() {
     - max-w-[220px]: Prevents it from touching the actual side borders
     - h-auto: Keeps the height proportionate without adding extra vertical space
   */}
-  <img
-    src="/SalesNestlogo.svg"
-    alt="SalesNest"
-    className="w-full max-w-[220px] h-auto object-contain transition-transform duration-300 hover:scale-105"
+  <SalesNestLogo
+    className="w-full max-w-[220px] h-auto transition-transform duration-300 hover:scale-105"
   />
 </div>
 
 {/* Tightened Separator */}
 <div className="px-6 mt-2 mb-6">
-  <div className="h-[1px] w-full bg-purple-50" />
+  <div className="h-[1px] w-full bg-primary/5" />
 </div>
 
       {/* ================= MAIN NAV ================= */}
@@ -87,11 +85,11 @@ export function Sidebar() {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-primary text-white shadow-md shadow-soft'
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  ? 'bg-foreground/[0.08] text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
-              <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-gray-500")} />
+              <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
               {item.label}
             </button>
           );
@@ -116,11 +114,11 @@ export function Sidebar() {
                   className={cn(
                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                     isActive
-                      ? 'bg-primary text-white shadow-md shadow-soft'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-foreground/[0.08] text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-gray-500")} />
+                  <item.icon className={cn("w-5 h-5", isActive ? "text-foreground" : "text-muted-foreground")} />
                   {item.label}
                 </button>
               );
@@ -138,11 +136,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/setting'
-              ? "bg-primary text-white shadow-md shadow-soft"
-              : "text-gray-600 hover:bg-gray-50"
+              ? "bg-foreground/[0.08] text-foreground"
+              : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-white" : "text-gray-500")} />
+          <Settings className={cn("w-5 h-5", pathname === '/setting' ? "text-foreground" : "text-muted-foreground")} />
           Setting
         </button>
 
@@ -152,11 +150,11 @@ export function Sidebar() {
           className={cn(
             "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
             pathname === '/notifications'
-              ? "bg-primary text-white shadow-md shadow-soft"
-              : "text-gray-600 hover:bg-gray-50"
+              ? "bg-foreground/[0.08] text-foreground"
+              : "text-muted-foreground hover:bg-muted"
           )}
         >
-          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-white" : "text-gray-500")} />
+          <Bell className={cn("w-5 h-5", pathname === '/notifications' ? "text-foreground" : "text-muted-foreground")} />
           Notifications
         </button>
 
@@ -170,10 +168,10 @@ export function Sidebar() {
                       alt={displayName}
                       width={40}
                       height={40}
-                      className="rounded-full border border-gray-100"
+                      className="rounded-full border border-border"
                   />
                   ) : (
-                  <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center border border-gray-100 overflow-hidden">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center border border-border overflow-hidden">
                       <img
                           src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nandini"
                           alt="Avatar"
@@ -183,22 +181,25 @@ export function Sidebar() {
                   )}
 
                   <div className="min-w-0 flex flex-col items-start">
-                    <p className="text-sm font-bold text-gray-900 truncate">
+                    <p className="text-sm font-bold text-foreground truncate">
                         {displayName}
                     </p>
-                    <p className="text-xs text-gray-400 font-medium">
+                    <p className="text-xs text-muted-foreground font-medium">
                         Sales
                     </p>
                   </div>
               </div>
 
-              <button
-                  onClick={signOut}
-                  className="text-gray-400 hover:text-gray-700 transition p-2"
-                  title="Logout"
-              >
-                  <LogOut className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1">
+                <ThemeToggle />
+                <button
+                    onClick={signOut}
+                    className="text-muted-foreground hover:text-foreground transition p-2"
+                    title="Logout"
+                >
+                    <LogOut className="w-5 h-5" />
+                </button>
+              </div>
             </div>
         </div>
       </div>

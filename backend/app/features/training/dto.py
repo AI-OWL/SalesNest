@@ -48,6 +48,9 @@ class TrainingSessionResponse(BaseModel):
     feedback: Optional[str] = None
     description: Optional[str] = None  # Alias for feedback
 
+    # Session metadata (playground mode, scenario info, etc.)
+    metadata: Optional[dict] = None
+
     # Related data (loaded separately if needed)
     transcript: Optional[List[dict]] = Field(default_factory=list)
     scores: Optional[dict] = None

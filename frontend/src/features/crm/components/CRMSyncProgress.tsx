@@ -39,7 +39,7 @@ export function CRMSyncProgress({ provider, progress }: CRMSyncProgressProps) {
           </span>
         </div>
         {!isError && percentage > 0 && (
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-muted-foreground">
             {percentage}%
           </span>
         )}
@@ -55,7 +55,7 @@ export function CRMSyncProgress({ provider, progress }: CRMSyncProgressProps) {
       )}
 
       {progress?.message && (
-        <p className="text-xs text-gray-600 mt-2">{progress.message}</p>
+        <p className="text-xs text-muted-foreground mt-2">{progress.message}</p>
       )}
     </div>
   )

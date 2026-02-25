@@ -1,22 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Sparkles, ChevronRight, ChevronLeft, Building2, FileText, Target, TrendingUp, Upload, FileUp } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Loader2, ArrowLeft, ArrowRight, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { InsightsDisplay } from '@/features/hatch-admin/components/InsightsDisplay';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
 import type { CompanyDnaInput } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
+import {
+  analyzeCompany,
+  type AnalyzeCompanyResult,
+} from '@/features/hatch-admin/api/companyAnalyzer';
+import { CompanyBasicsStep } from './components/CompanyBasicsStep';
+import { ProductInfoStep } from './components/ProductInfoStep';
+import { ReviewProfileStep } from './components/ReviewProfileStep';
 
-const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
-const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
-const METHODOLOGIES = ['MEDDIC', 'Challenger Sale', 'SPIN Selling', 'Sandler', 'Solution Selling', 'Custom'];
+const TOTAL_STEPS = 3;
+
+const STEP_TITLES = [
+  { title: "What's your company called?", subtitle: 'This is the foundation of your Company DNA.' },
+  { title: 'What do you sell?', subtitle: 'Describe your product and value proposition.' },
+  { title: 'Review your profile', subtitle: 'AI has built your company profile. Review and edit before saving.' },
+];
+
+const LOADING_MESSAGES = [
+  'Analyzing your company...',
+  'Scraping website content...',
+  'Identifying your industry...',
+  'Building customer profile...',
+  'Generating sales insights...',
+  'Almost done...',
+];
+
+const slideVariants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? 300 : -300,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction: number) => ({
+    x: direction > 0 ? -300 : 300,
+    opacity: 0,
+  }),
+};
 
 const STEPS = [
   { key: 'basics', label: 'Basics', icon: Building2 },
@@ -30,13 +65,14 @@ export default function CompanyDnaPage() {
   const router = useRouter();
   const {
     companyDna,
+    hatchConfig,
     loading,
     saving,
-    generatingInsights,
     error,
     fetchCompanyDna,
+    fetchHatchConfig,
     saveCompanyDna,
-    generateInsights,
+    saveHatchConfig,
     clearError,
   } = useHatchAdminStore();
 
@@ -57,29 +93,54 @@ export default function CompanyDnaPage() {
     sales_methodology: '',
   });
 
+  // Step 3: AI analysis result (editable)
+  const [analysis, setAnalysis] = useState<AnalyzeCompanyResult | null>(null);
+
+  // Loading state for AI analysis
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [loadingMsgIndex, setLoadingMsgIndex] = useState(0);
+
+  // Fetch existing data on mount
   useEffect(() => {
     fetchCompanyDna();
-  }, [fetchCompanyDna]);
+    fetchHatchConfig();
+  }, [fetchCompanyDna, fetchHatchConfig]);
 
   useEffect(() => {
     if (companyDna) {
-      setForm({
-        company_name: companyDna.company_name || '',
-        industry: companyDna.industry || '',
-        company_size: companyDna.company_size || '',
-        company_one_pager: companyDna.company_one_pager || '',
-        company_description: companyDna.company_description || '',
-        company_website: companyDna.company_website || '',
-        prospect_roles: companyDna.prospect_roles || [],
-        icp_description: companyDna.icp_description || '',
-        prospect_company_size_range: companyDna.prospect_company_size_range || '',
-        sales_methodology: companyDna.sales_methodology || '',
-      });
+      setCompanyName(companyDna.company_name || '');
+      setWebsiteUrl(companyDna.company_website || '');
     }
   }, [companyDna]);
 
-  const updateField = (field: keyof CompanyDnaInput, value: string | string[]) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+  useEffect(() => {
+    if (hatchConfig) {
+      setProductDescription(hatchConfig.product_description || '');
+      setValueProposition(hatchConfig.core_value_proposition || '');
+    }
+  }, [hatchConfig]);
+
+  // Rotate loading messages during analysis
+  useEffect(() => {
+    if (!analyzing) return;
+    setLoadingMsgIndex(0);
+    const interval = setInterval(() => {
+      setLoadingMsgIndex((prev) =>
+        prev < LOADING_MESSAGES.length - 1 ? prev + 1 : prev
+      );
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [analyzing]);
+
+  const progressPercent = ((currentStep + 1) / TOTAL_STEPS) * 100;
+
+  const canProceedStep1 = companyName.trim().length > 0;
+
+  const goNext = () => {
+    if (currentStep >= TOTAL_STEPS - 1) return;
+    setDirection(1);
+    setCurrentStep((prev) => prev + 1);
   };
 
   const stepIndex = STEPS.findIndex((s) => s.key === step);
@@ -109,9 +170,32 @@ export default function CompanyDnaPage() {
     if (success) router.push('/hatch/admin/sales-outcomes');
   };
 
-  const handleGenerateInsights = async () => {
+  const handleSave = async () => {
+    if (!analysis || !companyName.trim()) return;
     clearError();
-    await generateInsights();
+
+    // Save Company DNA and Hatch Config in parallel
+    const [dnaSuccess, configSuccess] = await Promise.all([
+      saveCompanyDna({
+        company_name: companyName,
+        company_website: websiteUrl || undefined,
+        industry: analysis.industry || undefined,
+        company_description: analysis.company_description || undefined,
+        icp_description: analysis.icp_description || undefined,
+        prospect_roles: analysis.prospect_roles.length > 0 ? analysis.prospect_roles : undefined,
+        prospect_company_size_range: analysis.prospect_company_size_range || undefined,
+        sales_methodology: analysis.sales_methodology || undefined,
+      }),
+      saveHatchConfig({
+        product_description: productDescription || analysis.company_description || undefined,
+        core_value_proposition: analysis.core_value_proposition || undefined,
+        common_objections: analysis.common_objections.length > 0 ? analysis.common_objections : undefined,
+      }),
+    ]);
+
+    if (dnaSuccess && configSuccess) {
+      router.push('/hatch/admin/product-context');
+    }
   };
 
   if (loading && !companyDna) {
@@ -130,6 +214,8 @@ export default function CompanyDnaPage() {
           Define your company identity, ICP, and sales approach. You can save and resume anytime.
         </p>
       </div>
+    );
+  }
 
       {/* Stepper */}
       <nav aria-label="Progress" className="flex items-center gap-1">

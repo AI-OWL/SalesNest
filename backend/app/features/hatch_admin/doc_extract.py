@@ -57,6 +57,9 @@ def extract_text(filename: str, content: bytes, content_type: str) -> Optional[s
     lower = filename.lower()
     if lower.endswith(".pdf") or content_type == "application/pdf":
         return extract_text_from_pdf(content)
-    if lower.endswith(".docx") or content_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    if (
+        lower.endswith(".docx")
+        or content_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ):
         return extract_text_from_docx(content)
     return None

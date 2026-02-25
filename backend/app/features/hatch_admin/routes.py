@@ -10,8 +10,8 @@ from app.features.auth import AuthContext, require_admin
 
 from .ai_insights import HatchInsightsGenerator
 from .doc_extract import (
-    ALLOWED_EXTENSIONS,
     ALLOWED_CONTENT_TYPES,
+    ALLOWED_EXTENSIONS,
     MAX_FILE_SIZE_BYTES,
     extract_text,
 )

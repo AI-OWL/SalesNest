@@ -7,6 +7,7 @@ import { LayoutDashboard, Users, BookOpen, Settings } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { SetupProgressStrip } from '@/features/hatch-admin/components/SetupProgressStrip';
 import { cn } from '@/lib/utils';
 
 interface HatchAdminLayoutProps {
@@ -92,6 +93,11 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Setup progress strip (Stripe-style: only when incomplete) */}
+          <div className="max-w-6xl mx-auto px-6 pt-2">
+            <SetupProgressStrip />
           </div>
 
           {/* Main Content Area */}

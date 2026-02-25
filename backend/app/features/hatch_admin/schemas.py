@@ -51,6 +51,10 @@ class GenerateInsightsResponse(BaseModel):
     ai_insights: dict
 
 
+class UploadDocumentResponse(BaseModel):
+    extracted_text: str
+
+
 # --- Hatch Config ---
 
 VALID_SALES_OUTCOMES = [

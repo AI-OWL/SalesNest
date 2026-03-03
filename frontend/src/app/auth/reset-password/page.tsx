@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
+import { supabase } from '@/lib/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,17 +24,47 @@ export default function ResetPasswordPage() {
   const [sessionReady, setSessionReady] = useState(false);
   const [checking, setChecking] = useState(true);
 
-  // Wait for auth to initialize and check for a valid session
+  // Handle PKCE code exchange + initialization (runs once)
   useEffect(() => {
-    if (!initialized) {
-      initialize();
-      return;
+    let cancelled = false;
+
+    async function handleAuthSetup() {
+      // Check for PKCE auth code in URL (from password reset email link)
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+
+      if (code) {
+        // Clean URL to prevent code reuse on refresh
+        window.history.replaceState({}, '', window.location.pathname);
+
+        // Exchange the PKCE code for a session
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (cancelled) return;
+        if (error) {
+          console.error('Code exchange failed:', error);
+          // Fall through to initialize() which will confirm no session
+        }
+      }
+
+      // Initialize auth (will find session from exchange or from storage)
+      await initialize();
     }
+
+    if (!initialized) {
+      handleAuthSetup();
+    }
+
+    return () => { cancelled = true; };
+  }, [initialized, initialize]);
+
+  // React to auth state after initialization
+  useEffect(() => {
+    if (!initialized) return;
     if (user) {
       setSessionReady(true);
     }
     setChecking(false);
-  }, [initialized, user, initialize]);
+  }, [initialized, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

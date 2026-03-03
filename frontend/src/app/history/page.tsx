@@ -201,7 +201,7 @@ export default function HistoryPage() {
                           {/* Left: Session Info */}
                           <div className="flex items-center gap-4 flex-1">
                             <Avatar className="w-12 h-12 border-2 border-border">
-                              <AvatarFallback className="bg-gradient-primary text-white font-bold">
+                              <AvatarFallback className="bg-cyan-700 text-white font-bold">
                                 AI
                               </AvatarFallback>
                             </Avatar>

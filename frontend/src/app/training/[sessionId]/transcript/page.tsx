@@ -193,7 +193,7 @@ export default function TranscriptPage() {
                     }`}
                   >
                     {message.speaker === 'ai' && (
-                      <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center flex-shrink-0">
                         <Bot className="w-5 h-5 text-white" />
                       </div>
                     )}

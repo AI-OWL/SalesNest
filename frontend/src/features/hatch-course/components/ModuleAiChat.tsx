@@ -246,8 +246,8 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
         {messages.map((msg) => (
           <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : ''}`}>
             {msg.role === 'assistant' && (
-              <div className="shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                <Bot className="w-3.5 h-3.5 text-primary" />
+              <div className="shrink-0 w-7 h-7 rounded-full bg-violet-500/10 flex items-center justify-center">
+                <Bot className="w-3.5 h-3.5 text-violet-500" />
               </div>
             )}
             <div
@@ -301,8 +301,8 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
 
         {editingWithAi && (
           <div className="flex gap-2.5">
-            <div className="shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-              <Bot className="w-3.5 h-3.5 text-primary" />
+            <div className="shrink-0 w-7 h-7 rounded-full bg-violet-500/10 flex items-center justify-center">
+              <Bot className="w-3.5 h-3.5 text-violet-500" />
             </div>
             <div className="bg-card border border-border rounded-xl px-4 py-3 text-sm shadow-soft space-y-2">
               {editStreamPhase === 'thinking' && (

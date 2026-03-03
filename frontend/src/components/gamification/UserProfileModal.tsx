@@ -90,7 +90,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
             <DialogTitle className="text-2xl font-bold flex items-center gap-3">
               <Avatar className="h-12 w-12 border-2 border-primary">
                 <AvatarImage src={undefined} alt={userName} />
-                <AvatarFallback className="bg-gradient-primary text-white font-bold text-lg">
+                <AvatarFallback className="bg-cyan-700 text-white font-bold text-lg">
                   {initials}
                 </AvatarFallback>
               </Avatar>

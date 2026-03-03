@@ -83,6 +83,15 @@ export default function OnboardingPage() {
           <PathSelector onSelect={handlePathSelect} />
         </OnboardingContainer>
       </div>
+      <p className="text-center text-xs text-muted-foreground/60 pb-6">
+        Already have an account?{' '}
+        <button
+          onClick={() => router.push('/auth/login')}
+          className="underline hover:text-muted-foreground transition-colors"
+        >
+          Sign in
+        </button>
+      </p>
     </>
   );
 }

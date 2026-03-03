@@ -192,8 +192,8 @@ export function LeadRow({
 
       {/* NAME */}
       <div className="flex items-center gap-3">
-        <Avatar className="w-10 h-10 bg-primary">
-          <AvatarFallback className="bg-primary text-white font-semibold text-sm">
+        <Avatar className="w-10 h-10 bg-cyan-700">
+          <AvatarFallback className="bg-cyan-700 text-white font-semibold text-sm">
             {initials}
           </AvatarFallback>
         </Avatar>

@@ -171,12 +171,13 @@ export function Sidebar() {
                       className="rounded-full border border-border"
                   />
                   ) : (
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center border border-border overflow-hidden">
-                      <img
-                          src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nandini"
-                          alt="Avatar"
-                          className="w-full h-full object-cover"
-                      />
+                  <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center border border-border text-white font-semibold text-sm">
+                      {displayName
+                        .split(' ')
+                        .map((n: string) => n[0])
+                        .join('')
+                        .toUpperCase()
+                        .slice(0, 2)}
                   </div>
                   )}
 

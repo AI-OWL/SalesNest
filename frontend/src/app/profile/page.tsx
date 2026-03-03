@@ -163,7 +163,7 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-6">
                   <Avatar className="h-24 w-24 border-4 border-primary">
                     <AvatarImage src="" />
-                    <AvatarFallback className="bg-gradient-primary text-white text-2xl font-bold">
+                    <AvatarFallback className="bg-cyan-700 text-white text-2xl font-bold">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>

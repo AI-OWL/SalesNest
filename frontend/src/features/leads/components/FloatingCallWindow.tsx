@@ -308,7 +308,7 @@ export function FloatingCallWindow({
                 'w-16 h-16 border-2',
                 isAISpeaking ? 'border-primary' : 'border-border'
               )}>
-                <AvatarFallback className="bg-gradient-primary text-white text-lg font-bold">
+                <AvatarFallback className="bg-cyan-700 text-white text-lg font-bold">
                   {persona.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                 </AvatarFallback>
               </Avatar>
@@ -401,7 +401,7 @@ export function FloatingCallWindow({
         <div className="flex items-center justify-between px-3 py-2">
           <div className="flex items-center gap-2">
             <Avatar className="w-8 h-8">
-              <AvatarFallback className="bg-gradient-primary text-white text-xs font-bold">
+              <AvatarFallback className="bg-cyan-700 text-white text-xs font-bold">
                 {persona.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
               </AvatarFallback>
             </Avatar>

@@ -355,7 +355,7 @@ export default function TrainingSessionPage() {
         <div className="relative">
           {/* Speaking animation ring */}
           {isAISpeaking && (
-            <div className="absolute -inset-3 rounded-full bg-gradient-primary animate-speaking-ring" />
+            <div className="absolute -inset-3 rounded-full bg-cyan-700 animate-speaking-ring" />
           )}
 
           {/* Thinking ring */}
@@ -370,7 +370,7 @@ export default function TrainingSessionPage() {
             "w-40 h-40 md:w-52 md:h-52 border-4 shadow-elevated transition-all duration-300",
             isAISpeaking ? "border-primary shadow-glow" : "border-border"
           )}>
-            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-gradient-primary text-white">
+            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-cyan-700 text-white">
               {getInitials(personaName)}
             </AvatarFallback>
           </Avatar>

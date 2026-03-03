@@ -152,8 +152,8 @@ export function CallInterface({ lead, report, onEndCall }: CallInterfaceProps) {
           <Card className="mb-4">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <Avatar className="w-12 h-12 bg-gradient-primary">
-                  <AvatarFallback className="text-white font-bold">
+                <Avatar className="w-12 h-12 bg-cyan-700">
+                  <AvatarFallback className="bg-cyan-700 text-white font-bold">
                     {lead.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                   </AvatarFallback>
                 </Avatar>
@@ -247,8 +247,8 @@ export function CallInterface({ lead, report, onEndCall }: CallInterfaceProps) {
             <div className="relative mb-6">
               {isAISpeaking && (
                 <>
-                  <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
-                  <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
+                  <div className="absolute -inset-4 rounded-full bg-cyan-700 opacity-20 animate-ping" />
+                  <div className="absolute -inset-2 rounded-full bg-cyan-700 opacity-30 animate-pulse" />
                 </>
               )}
               {isAIThinking && !isAISpeaking && (
@@ -261,7 +261,7 @@ export function CallInterface({ lead, report, onEndCall }: CallInterfaceProps) {
                 'w-32 h-32 border-4 transition-all duration-300',
                 isAISpeaking ? 'border-primary shadow-glow' : 'border-border'
               )}>
-                <AvatarFallback className="bg-gradient-primary text-white text-3xl font-bold">
+                <AvatarFallback className="bg-cyan-700 text-white text-3xl font-bold">
                   {persona?.name?.split(' ').map(n => n[0]).join('') || 'AI'}
                 </AvatarFallback>
               </Avatar>

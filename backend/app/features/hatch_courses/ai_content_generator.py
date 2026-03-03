@@ -169,11 +169,14 @@ Return a single JSON object:
 MODULE STRUCTURE RULES (follow this order):
 1. Always start with exactly 1 "intro" block
 2. 1-3 "read" blocks with actionable sales content
-3. 1 "game_plan" block with 2-3 comparisons
-4. 1 "quiz" block with 2-4 scenario-based questions
-5. 1 "interactive_call" block
-6. 0-1 "reflection" blocks (include when the module benefits from self-assessment)
-7. Always end with exactly 1 "debrief" block
+3. 0-1 "key_takeaway" blocks after read (when a single idea deserves emphasis)
+4. 1 "game_plan" block with 2-3 comparisons
+5. 1 "quiz" block with 2-4 scenario-based questions
+6. 0-1 "quick_answer" blocks (timed reply to a prospect line)
+7. 1 "interactive_call" block
+8. 0-1 "flashcard" blocks (objection/response or term recall)
+9. 0-1 "icp_profile_highlight" or "signal_match" or "phrase_picker" (when intel/pattern practice fits)
+10. Always end with exactly 1 "debrief" block (reflection + commitment; use prompt/placeholder for the reflection part)
 
 CONTENT GUIDELINES:
 - Use the company's actual product, ICP, and objections in the content
@@ -184,7 +187,9 @@ CONTENT GUIDELINES:
 - The debrief consequenceEmail should describe a realistic outcome of the call
 - Each block's "content" must match the schema described in the catalog above"""
 
-    def _write_content_blocks(self, db, module: HatchModule, result: dict, company_context: str) -> None:
+    def _write_content_blocks(
+        self, db, module: HatchModule, result: dict, company_context: str
+    ) -> None:
         """Write parsed AI content blocks to the database (synchronous DB writes)."""
         blocks = result.get("blocks", [])
         for order, block_data in enumerate(blocks, start=1):

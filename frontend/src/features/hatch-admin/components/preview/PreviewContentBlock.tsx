@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BookOpen, MessageSquare, Phone } from 'lucide-react';
+import { BookOpen, MessageSquare, Phone, type LucideIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import type { ContentBlockPreview } from '@/features/hatch-admin/api';
@@ -10,21 +10,58 @@ interface PreviewContentBlockProps {
   block: ContentBlockPreview;
 }
 
+const BLOCK_ICONS: Record<string, LucideIcon> = {
+  reading: BookOpen,
+  inline_quiz: MessageSquare,
+  inline_call: Phone,
+  intro: BookOpen,
+  read: BookOpen,
+  key_takeaway: BookOpen,
+  game_plan: MessageSquare,
+  quiz: MessageSquare,
+  quick_answer: MessageSquare,
+  interactive_call: Phone,
+  flashcard: BookOpen,
+  icp_profile_highlight: BookOpen,
+  signal_match: MessageSquare,
+  phrase_picker: MessageSquare,
+  reflection: MessageSquare,
+  debrief: MessageSquare,
+  module_intro: BookOpen,
+  concept: BookOpen,
+  checkpoint: MessageSquare,
+  good_bad: MessageSquare,
+  roleplay: Phone,
+};
+
+const BLOCK_LABELS: Record<string, string> = {
+  reading: 'Reading',
+  inline_quiz: 'Quiz',
+  inline_call: 'Practice Call',
+  intro: 'Introduction',
+  read: 'Intel',
+  key_takeaway: 'Key Takeaway',
+  game_plan: 'Game Plan',
+  quiz: 'Checkpoint',
+  quick_answer: 'Quick Answer',
+  interactive_call: 'Practice Call',
+  flashcard: 'Flashcard',
+  icp_profile_highlight: 'ICP Profile',
+  signal_match: 'Signal Match',
+  phrase_picker: 'Phrase Picker',
+  reflection: 'Reflection',
+  debrief: 'Debrief',
+  module_intro: 'Introduction',
+  concept: 'Read',
+  checkpoint: 'Checkpoint',
+  good_bad: 'Game Plan',
+  roleplay: 'Practice Call',
+};
+
 export function PreviewContentBlock({ block }: PreviewContentBlockProps) {
   const content = block.content as Record<string, unknown> | null;
-
-  const blockIcon = {
-    reading: BookOpen,
-    inline_quiz: MessageSquare,
-    inline_call: Phone,
-  }[block.block_type];
-  const Icon = blockIcon || BookOpen;
-
-  const blockLabel = {
-    reading: 'Reading',
-    inline_quiz: 'Quiz',
-    inline_call: 'Practice Call',
-  }[block.block_type];
+  const Icon = BLOCK_ICONS[block.block_type] ?? BookOpen;
+  const blockLabel = BLOCK_LABELS[block.block_type] ?? block.block_type;
 
   return (
     <motion.div
@@ -55,8 +92,13 @@ export function PreviewContentBlock({ block }: PreviewContentBlockProps) {
       {block.block_type === 'inline_quiz' && (
         <QuizPreview content={content} />
       )}
-      {block.block_type === 'inline_call' && (
+      {(block.block_type === 'inline_call' || block.block_type === 'interactive_call' || block.block_type === 'roleplay') && (
         <CallPreview content={content} />
+      )}
+      {!['reading', 'inline_quiz', 'inline_call', 'interactive_call', 'roleplay'].includes(block.block_type) && (
+        <div className="text-sm text-muted-foreground italic">
+          {content && Object.keys(content).length > 0 ? 'Content configured.' : 'No content available.'}
+        </div>
       )}
     </motion.div>
   );

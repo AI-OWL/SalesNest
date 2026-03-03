@@ -23,14 +23,14 @@ export function ReadBlockCard({ block, isCompleted, onMarkComplete }: ReadBlockC
     <Card
       className={cn(
         'rounded-2xl border shadow-soft overflow-hidden',
-        isCompleted && 'border-violet-200 bg-card'
+        isCompleted && 'border-primary/30 bg-card'
       )}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-lg font-semibold text-foreground">{title}</h3>
           {isCompleted && (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-violet-600">
+            <span className="flex items-center gap-1.5 text-sm font-medium text-primary">
               <CheckCircle2 className="h-4 w-4" />
               Done
             </span>

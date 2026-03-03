@@ -1,365 +1,328 @@
-'use client';
-
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ChevronUp, BookOpen, Lightbulb, ChevronLeft, ChevronRight, User, AlertTriangle, Zap } from 'lucide-react';
-import type { ReadBlock as ReadBlockType } from '../../types';
-import { BlockCardHeader } from './BlockCardHeader';
-
+"use client";
+import { useState, useRef, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Lightbulb,
+  Target,
+  Handshake,
+  Clock,
+  CheckCheck,
+  ChevronDown,
+} from "lucide-react";
+import type { ReadBlock } from "../../types";
+import { cn } from "@/lib/utils";
+const CONCEPT_ICONS = [Lightbulb, Target, Handshake];
+function withBold(text: string, darkMode: boolean) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((p, i) =>
+    p.startsWith("**") && p.endsWith("**") ? (
+      <strong
+        key={i}
+        className={cn(
+          "font-semibold",
+          "text-foreground",
+        )}
+      >
+        {" "}
+        {p.slice(2, -2)}{" "}
+      </strong>
+    ) : (
+      <span key={i}>{p}</span>
+    ),
+  );
+}
 interface ReadBlockCardProps {
-  block: ReadBlockType;
+  block: ReadBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
+  darkMode?: boolean;
 }
-
-export function ReadBlockCard({ block, isCompleted, onMarkComplete }: ReadBlockCardProps) {
-  const [examplesOpen, setExamplesOpen] = useState(false);
-  const [conceptIndex, setConceptIndex] = useState(0);
-  const concepts = block.content.concepts ?? [];
-  const examples = block.content.examples ?? [];
-  const hasConcepts = concepts.length > 0;
-
+export function ReadBlockCard({
+  block,
+  isCompleted,
+  onMarkComplete,
+  darkMode = false,
+}: ReadBlockCardProps) {
+  const { body, concepts, paragraphs } = block.content;
+  const list = concepts ?? [];
+  const paras = paragraphs ?? [];
+  const hasList = list.length > 0;
+  const hasParas = paras.length > 0;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [readingProgress, setReadingProgress] = useState(0);
+  const [canScroll, setCanScroll] = useState(false);
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = el;
+      const max = scrollHeight - clientHeight;
+      setCanScroll(max > 2);
+      const pct =
+        max <= 0
+          ? scrollTop > 0
+            ? 100
+            : 0
+          : Math.min(100, Math.round((scrollTop / max) * 100));
+      setReadingProgress(pct);
+    };
+    onScroll();
+    const ro = new ResizeObserver(() => onScroll());
+    ro.observe(el);
+    el.addEventListener("scroll", onScroll);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [body, list.length, paras.length]);
   return (
-    <div className="space-y-7">
-      <BlockCardHeader
-        icon={<BookOpen className="w-5 h-5 text-primary" />}
-        title={block.title}
-        isCompleted={isCompleted}
-      />
-
-      {/* Body text in accent card */}
-      <div className="rounded-2xl p-6 bg-primary/5 border border-primary/10">
-        <p className="text-[15px] leading-[1.75] max-w-2xl text-muted-foreground">
-          {block.content.body}
-        </p>
-      </div>
-
-      {/* Prospect Dossier */}
-      {block.content.prospectDossier && (block.content.prospectDossier.name || block.content.prospectDossier.role || block.content.prospectDossier.company || block.content.prospectDossier.context) && (
-        <div className="rounded-2xl overflow-hidden shadow-xl border-[1.5px] border-primary/20">
-          {/* Gradient top bar */}
-          <div
-            className="h-1"
-            style={{ background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.6), hsl(var(--primary)))' }}
-          />
-
-          <div className="bg-card p-8 relative">
-            {/* Decorative gradient blob */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-primary/5 rounded-bl-full opacity-50" />
-
-            <div className="relative">
-              {/* Header */}
-              <div className="flex items-center gap-3 mb-6">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg"
-                  style={{
-                    background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)))',
-                  }}
-                >
-                  <User className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <h2 className="text-xl font-bold text-primary">PROSPECT INTEL</h2>
-              </div>
-
-              {/* Info Grid */}
-              <div className="grid grid-cols-2 gap-6">
-                {block.content.prospectDossier.name && (
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold uppercase tracking-wide text-primary">Name</label>
-                    <p className="text-lg font-bold text-foreground">{block.content.prospectDossier.name}</p>
-                  </div>
-                )}
-                {block.content.prospectDossier.role && (
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold uppercase tracking-wide text-primary">Role</label>
-                    <p className="text-lg font-bold text-foreground">{block.content.prospectDossier.role}</p>
-                  </div>
-                )}
-              </div>
-
-              {block.content.prospectDossier.company && (
-                <div className="mt-6 space-y-2">
-                  <label className="text-xs font-semibold uppercase tracking-wide text-primary">Company</label>
-                  <p className="text-lg font-bold text-foreground">{block.content.prospectDossier.company}</p>
-                </div>
-              )}
-
-              {block.content.prospectDossier.context && (
-                <div className="mt-6 p-4 rounded-xl bg-primary/5 border border-primary/10">
-                  <label className="text-xs font-semibold uppercase tracking-wide mb-2 block text-primary">Context</label>
-                  <p className="leading-relaxed text-muted-foreground">{block.content.prospectDossier.context}</p>
-                </div>
-              )}
-
-              <button className="mt-4 text-sm font-medium flex items-center gap-2 group transition-all hover:gap-3 text-primary">
-                <span>View full profile</span>
-                <ChevronRight className="w-4 h-4 transition-transform" />
-              </button>
-            </div>
-          </div>
-        </div>
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border",
+        "bg-card",
+        "shadow-none",
       )}
-
-      {/* Pain Signals */}
-      {block.content.painSignals && block.content.painSignals.length > 0 && (
-        <div className="rounded-2xl overflow-hidden shadow-xl border-[1.5px] border-accent/20">
-          <div
-            className="h-1"
-            style={{ background: 'linear-gradient(90deg, hsl(var(--accent)), hsl(var(--accent) / 0.6), hsl(var(--accent)))' }}
-          />
-
-          <div className="bg-card p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg"
-                style={{
-                  background: 'linear-gradient(135deg, hsl(var(--accent)), hsl(var(--accent) / 0.8))',
-                }}
-              >
-                <AlertTriangle className="w-6 h-6 text-accent-foreground" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-accent">PAIN SIGNALS</h2>
-                <p className="text-sm text-muted-foreground">Listen for these key indicators</p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {block.content.painSignals.map((signal, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="p-4 rounded-xl border-l-4 transition-all duration-300 cursor-pointer group hover:translate-x-2 bg-accent/5 border-accent"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 bg-accent">
-                      <Zap className="w-4 h-4 text-accent-foreground" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="leading-relaxed text-muted-foreground">
-                        <span className="font-semibold text-foreground">{signal}</span>
-                      </p>
-                      <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span className="inline-block px-2 py-1 bg-muted rounded text-xs font-medium text-muted-foreground">
-                          Dig deeper into this
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Pro Tip */}
-            <div className="mt-6 p-4 rounded-xl bg-primary/5 border border-primary/10">
-              <div className="flex items-start gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'hsl(var(--primary))' }}
-                >
-                  <Lightbulb className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div>
-                  <h4 className="font-semibold mb-1 text-primary">Pro Tip</h4>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Pain signals are invitations to go deeper. Don't just note them — explore the underlying business impact.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Concept Carousel */}
-      {hasConcepts && (
-        <div className="rounded-2xl shadow-lg overflow-hidden bg-card border border-border">
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">KEY CONCEPTS</h3>
-                <p className="text-lg font-bold mt-1 text-primary">{conceptIndex + 1}/{concepts.length}</p>
-              </div>
-            </div>
-
-            <div className="relative min-h-[180px]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={conceptIndex}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.3 }}
-                  className="p-6 rounded-2xl border-2 bg-primary/5 border-primary/20"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center"
-                      style={{
-                        background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))',
-                      }}
-                    >
-                      <Lightbulb className="w-6 h-6 text-primary-foreground" />
-                    </div>
-                    <h4 className="text-lg font-bold text-foreground">{concepts[conceptIndex]}</h4>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="flex items-center justify-between mt-6">
-                <NavBtn
-                  onClick={() => setConceptIndex(Math.max(0, conceptIndex - 1))}
-                  disabled={conceptIndex === 0}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </NavBtn>
-
-                <div className="flex gap-2">
-                  {concepts.map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setConceptIndex(i)}
-                      className="transition-all duration-300 rounded-full"
-                      style={{
-                        width: i === conceptIndex ? 32 : 8,
-                        height: 8,
-                        background: i === conceptIndex
-                          ? 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))'
-                          : 'hsl(var(--muted))',
-                      }}
-                    />
-                  ))}
-                </div>
-
-                <NavBtn
-                  onClick={() => setConceptIndex(Math.min(concepts.length - 1, conceptIndex + 1))}
-                  disabled={conceptIndex === concepts.length - 1}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </NavBtn>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Examples Accordion */}
-      {examples.length > 0 && (
-        <div className="rounded-2xl overflow-hidden border border-border bg-card">
-          <button
-            type="button"
-            onClick={() => setExamplesOpen(!examplesOpen)}
-            className="flex w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-primary/5"
-          >
-            <span className="flex items-center gap-2 font-bold text-foreground">
-              <Lightbulb className="w-4 h-4 text-primary" />
-              Examples
-            </span>
-            {examplesOpen ? <ChevronUp className="h-5 w-5 text-muted-foreground" /> : <ChevronDown className="h-5 w-5 text-muted-foreground" />}
-          </button>
-
-          <AnimatePresence>
-            {examplesOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="overflow-hidden"
-              >
-                <div className="px-6 pb-6 space-y-3">
-                  {examples.map((ex, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      className="flex items-start gap-3 p-4 rounded-xl bg-primary/5"
-                    >
-                      <span className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 bg-primary/10 text-primary">
-                        {i + 1}
-                      </span>
-                      <span className="text-sm leading-relaxed text-muted-foreground">{ex}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
-      {/* Key Takeaway - Gradient Card */}
-      {block.content.keyTakeaway && (
-        <div
-          className="rounded-2xl p-8 shadow-xl text-primary-foreground relative overflow-hidden"
-          style={{
-            background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)))',
-          }}
+    >
+      {" "}
+      {/* Scan-line animation — add to tailwind.config keyframes: scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } animation: { scan: 'scan 6s linear infinite' } */}{" "}
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />{" "}
+      {/* ── READING PROGRESS BAR ── */}{" "}
+      <div className="relative z-10 px-8 sm:px-10 pt-6 pb-4 border-b border-border/[0.06]">
+        {" "}
+        <div className="flex items-center justify-between mb-2.5">
+          {" "}
+          <div className="flex items-center gap-3">
+            {" "}
+            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-accent/80">
+              {" "}
+              Reading Progress{" "}
+            </span>{" "}
+            {(hasParas || hasList) && (
+              <span className="text-[10px] font-medium text-foreground">
+                {" "}
+                {hasParas
+                  ? `${paras.length} paragraph${paras.length !== 1 ? "s" : ""}`
+                  : `${list.length} concept${list.length !== 1 ? "s" : ""}`}{" "}
+              </span>
+            )}{" "}
+          </div>{" "}
+          <span className="text-[11px] font-bold tabular-nums text-accent">
+            {" "}
+            {readingProgress}%{" "}
+          </span>{" "}
+        </div>{" "}
+        {/* Track */}{" "}
+        <div className="relative h-1 w-full rounded-full bg-muted/[0.06] overflow-hidden">
+          {" "}
+          {/* Fill */}{" "}
+          <motion.div
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-accent to-accent/80"
+            initial={{ width: 0 }}
+            animate={{ width: `${readingProgress}%` }}
+            transition={{ type: "tween", duration: 0.35 }}
+          />{" "}
+          {/* Shimmer on fill */}{" "}
+          {readingProgress > 0 && (
+            <motion.div
+              className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-foreground/30 to-transparent"
+              animate={{ left: ["0%", "100%"] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
+            />
+          )}{" "}
+        </div>{" "}
+      </div>{" "}
+      {/* ── TITLE ── */}{" "}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="relative z-10 px-8 sm:px-10 pt-7 pb-1"
+      >
+        {" "}
+        <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-foreground mb-2">
+          {" "}
+          Concept{" "}
+        </p>{" "}
+        <h2
+          className="font-extrabold leading-[1.1] tracking-tight"
+          style={{ fontSize: "clamp(22px, 3vw, 32px)" }}
         >
-          <div className="flex items-start gap-4 relative z-10">
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{
-                background: 'rgba(255,255,255,0.2)',
-                backdropFilter: 'blur(10px)',
-              }}
-            >
-              <Lightbulb className="w-7 h-7 text-accent animate-pulse" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide mb-2 opacity-80">KEY TAKEAWAY</h3>
-              <p className="text-xl font-bold leading-relaxed">{block.content.keyTakeaway}</p>
-            </div>
-          </div>
-
-          {/* Decorative gradient orbs */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full opacity-20 blur-3xl" style={{ background: 'hsl(var(--accent))' }} />
-          <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full opacity-20 blur-3xl" style={{ background: 'hsl(var(--primary-hover))' }} />
-        </div>
-      )}
-
-      {!isCompleted && <CTAButton onClick={onMarkComplete} label="I understand — Continue" />}
-    </div>
-  );
-}
-
-/* Helper Components */
-
-function NavBtn({ onClick, disabled, children }: { onClick: () => void; disabled: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:scale-100 bg-primary/10 border-[1.5px] border-primary/20 text-primary disabled:bg-transparent disabled:border-transparent"
-    >
-      {children}
-    </button>
-  );
-}
-
-export function CTAButton({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full py-5 px-8 rounded-xl font-bold text-lg text-primary-foreground transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98] flex items-center justify-center gap-3 group relative overflow-hidden"
-      style={{
-        background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)))',
-        boxShadow: '0 4px 24px hsl(var(--primary) / 0.35), inset 0 1px 0 rgba(255,255,255,0.2)',
-      }}
-    >
-      {/* Shimmer effect */}
+          {" "}
+          <span className="text-foreground">{block.title}</span>{" "}
+        </h2>{" "}
+      </motion.div>{" "}
+      {/* ── SCROLLABLE BODY ── */}{" "}
       <div
-        className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"
-        style={{
-          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
-        }}
-      />
-      <span className="relative">{label}</span>
-      <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform relative" />
-    </button>
+        ref={contentRef}
+        className="relative z-10 px-8 sm:px-10 py-6 max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border hover:scrollbar-thumb-foreground/30"
+      >
+        {" "}
+        {/* Body copy */}{" "}
+        {body && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.35, delay: 0.05 }}
+            className="text-[14px] leading-[1.85] text-foreground mb-7"
+          >
+            {" "}
+            {withBold(body, darkMode)}{" "}
+          </motion.p>
+        )}{" "}
+        {/* Paragraphs (when content is paragraph-style) */}{" "}
+        {hasParas && (
+          <div className="flex flex-col gap-6">
+            {" "}
+            {paras.map((text, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.06 + i * 0.05 }}
+                className={cn(
+                  "relative pl-5 border-l-2 border-border/[0.08]",
+                  "text-[14px] leading-[1.85] text-foreground",
+                )}
+              >
+                {" "}
+                <span className="absolute left-0 top-0 -translate-x-1/2 w-2 h-2 rounded-full bg-accent/50" />{" "}
+                <span className="block">{withBold(text, darkMode)}</span>{" "}
+              </motion.div>
+            ))}{" "}
+          </div>
+        )}{" "}
+        {/* Concept list (when content is point-style) */}{" "}
+        {hasList && !hasParas && (
+          <ul className="flex flex-col gap-3">
+            {" "}
+            {list.map((item, i) => {
+              const Icon = CONCEPT_ICONS[i % CONCEPT_ICONS.length];
+              return (
+                <motion.li
+                  key={i}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35, delay: 0.08 + i * 0.06 }}
+                  className={cn(
+                    "group relative flex items-start gap-4 p-4 rounded-xl overflow-hidden",
+                    darkMode
+                      ? "border border-border/[0.06] bg-muted/[0.03]"
+                      : "border border-border bg-card/70",
+                    "transition-all duration-200",
+                    darkMode
+                      ? "hover:border-accent/30 hover:bg-accent/[0.05]"
+                      : "hover:border-border hover:bg-muted/40",
+                  )}
+                >
+                  {" "}
+                  <div className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full bg-accent/0 group-hover:bg-accent/60 transition-colors duration-200" />{" "}
+                  <div
+                    className={cn(
+                      "flex-shrink-0 w-10 h-10 rounded-lg",
+                      "flex items-center justify-center",
+                      "border border-border/10 bg-muted/[0.05]",
+                      "group-hover:border-accent/35 group-hover:bg-accent/[0.08]",
+                      "transition-all duration-200",
+                    )}
+                  >
+                    {" "}
+                    <Icon
+                      className="w-5 h-5 text-foreground group-hover:text-accent transition-colors duration-200"
+                      strokeWidth={1.5}
+                    />{" "}
+                  </div>{" "}
+                  <p
+                    className={cn(
+                      "flex-1 text-[14px] leading-[1.7] transition-colors duration-200 pt-0.5",
+                      darkMode
+                        ? "text-foreground group-hover:text-foreground"
+                        : "text-foreground group-hover:text-foreground",
+                    )}
+                  >
+                    {" "}
+                    {item}{" "}
+                  </p>{" "}
+                  <span className="flex-shrink-0 min-w-[28px] text-center text-[10px] font-bold tabular-nums py-1 px-1.5 rounded-md bg-muted/[0.06] text-foreground group-hover:text-accent/70 group-hover:bg-accent/10 transition-all duration-200">
+                    {" "}
+                    {String(i + 1).padStart(2, "0")}{" "}
+                  </span>{" "}
+                </motion.li>
+              );
+            })}{" "}
+          </ul>
+        )}{" "}
+        {/* Scroll hint when more content below */}{" "}
+        {canScroll && readingProgress < 100 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="sticky bottom-0 left-0 right-0 pt-4 pb-1 flex justify-center pointer-events-none"
+          >
+            {" "}
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+              {" "}
+              <ChevronDown
+                className="w-3.5 h-3.5 animate-bounce"
+                strokeWidth={2}
+              />{" "}
+              Scroll to see all{" "}
+            </span>{" "}
+          </motion.div>
+        )}{" "}
+        {!body && !hasParas && !hasList && (
+          <p className="text-[13px] text-foreground italic py-4">
+            No content in this concept.
+          </p>
+        )}{" "}
+      </div>{" "}
+      {/* ── FOOTER ── */}{" "}
+      <div className="relative z-10 px-8 sm:px-10 py-5 border-t border-border/[0.07] flex items-center justify-between gap-4">
+        {" "}
+        {/* Mark as Read CTA */}{" "}
+        <button
+          type="button"
+          onClick={onMarkComplete}
+          className={cn(
+            "group relative inline-flex items-center gap-2.5",
+            "px-6 py-2.5 rounded-full",
+            "text-[13px] font-bold",
+            "transition-all duration-200",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+            isCompleted
+              ? [
+                  "border-2 border-accent/50 bg-accent/[0.08] text-accent",
+                  "cursor-default pointer-events-none",
+                ]
+              : [
+                  "border-2 border-border bg-muted text-foreground",
+                  "hover:bg-muted/80 hover:border-border",
+                  "hover:shadow-none",
+                  "hover:-translate-y-0.5",
+                ],
+          )}
+        >
+          {" "}
+          <CheckCheck
+            className={cn(
+              "relative w-4 h-4",
+              isCompleted ? "text-accent" : "text-foreground",
+            )}
+            strokeWidth={2}
+          />{" "}
+          <span className="relative">
+            {" "}
+            {isCompleted ? "Marked as Read" : "Mark as Read"}{" "}
+          </span>{" "}
+        </button>{" "}
+        {/* Estimated time */}{" "}
+        <div className="flex items-center gap-1.5 text-foreground">
+          {" "}
+          <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />{" "}
+          <span className="text-[11px] font-medium">
+            Estimated time: 5 mins
+          </span>{" "}
+        </div>{" "}
+      </div>{" "}
+    </div>
   );
 }

@@ -8,6 +8,15 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ReadingBlockEditor } from './ReadingBlockEditor';
 import { QuizBlockEditor } from './QuizBlockEditor';
 import { CallBlockEditor } from './CallBlockEditor';
+import { IntroBlockEditor } from './IntroBlockEditor';
+import { ReadBlockEditor } from './ReadBlockEditor';
+import { GamePlanBlockEditor } from './GamePlanBlockEditor';
+import { KeyTakeawayBlockEditor } from './KeyTakeawayBlockEditor';
+import { QuickAnswerBlockEditor } from './QuickAnswerBlockEditor';
+import { FlashcardBlockEditor } from './FlashcardBlockEditor';
+import { IcpProfileHighlightBlockEditor } from './IcpProfileHighlightBlockEditor';
+import { SignalMatchBlockEditor } from './SignalMatchBlockEditor';
+import { PhrasePickerBlockEditor } from './PhrasePickerBlockEditor';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 
 interface ContentBlockEditorProps {
@@ -16,19 +25,42 @@ interface ContentBlockEditorProps {
   courseId: string;
 }
 
-const BLOCK_TYPE_LABELS: Record<ContentBlock['block_type'], string> = {
+const BLOCK_TYPE_LABELS: Record<string, string> = {
   reading: 'Reading',
   inline_quiz: 'Quiz',
   inline_call: 'Call Practice',
+  intro: 'Introduction',
+  read: 'Intel',
+  key_takeaway: 'Key Takeaway',
+  game_plan: 'Game Plan',
+  quiz: 'Checkpoint',
+  quick_answer: 'Quick Answer',
+  interactive_call: 'Call Practice',
+  flashcard: 'Flashcard',
+  icp_profile_highlight: 'ICP Profile',
+  signal_match: 'Signal Match',
+  phrase_picker: 'Phrase Picker',
+  reflection: 'Reflection',
+  debrief: 'Debrief',
 };
 
-const BLOCK_TYPE_VARIANTS: Record<
-  ContentBlock['block_type'],
-  'default' | 'secondary' | 'accent'
-> = {
+const BLOCK_TYPE_VARIANTS: Record<string, 'default' | 'secondary' | 'accent'> = {
   reading: 'default',
   inline_quiz: 'secondary',
   inline_call: 'accent',
+  intro: 'default',
+  read: 'default',
+  key_takeaway: 'secondary',
+  game_plan: 'secondary',
+  quiz: 'secondary',
+  quick_answer: 'secondary',
+  interactive_call: 'accent',
+  flashcard: 'secondary',
+  icp_profile_highlight: 'secondary',
+  signal_match: 'secondary',
+  phrase_picker: 'secondary',
+  reflection: 'default',
+  debrief: 'default',
 };
 
 export function ContentBlockEditor({
@@ -38,6 +70,7 @@ export function ContentBlockEditor({
 }: ContentBlockEditorProps) {
   const { updateContentBlock, deleteContentBlock } = useHatchCourseStore();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const blockType: string = (block as { block_type: string }).block_type;
 
   const handleUpdate = (content: any) => {
     updateContentBlock(moduleId, block.id, { content });
@@ -59,8 +92,8 @@ export function ContentBlockEditor({
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <Badge variant={BLOCK_TYPE_VARIANTS[block.block_type]}>
-            {BLOCK_TYPE_LABELS[block.block_type]}
+          <Badge variant={BLOCK_TYPE_VARIANTS[blockType] ?? 'default'}>
+            {BLOCK_TYPE_LABELS[blockType] ?? blockType}
           </Badge>
 
           <div className="flex items-center gap-2">
@@ -119,6 +152,69 @@ export function ContentBlockEditor({
               objectives: (block.content as any)?.objectives ?? [],
             }}
             onChange={handleUpdate}
+          />
+        )}
+
+        {blockType === 'intro' && (
+          <IntroBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'read' && (
+          <ReadBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'game_plan' && (
+          <GamePlanBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'key_takeaway' && (
+          <KeyTakeawayBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'quick_answer' && (
+          <QuickAnswerBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'flashcard' && (
+          <FlashcardBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'icp_profile_highlight' && (
+          <IcpProfileHighlightBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'signal_match' && (
+          <SignalMatchBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
+          />
+        )}
+
+        {blockType === 'phrase_picker' && (
+          <PhrasePickerBlockEditor
+            content={(block.content as Record<string, unknown>) ?? {}}
+            onChange={(c) => handleUpdate(c)}
           />
         )}
       </CardContent>

@@ -149,10 +149,15 @@ EDIT_TOOLS = [
                         "enum": [
                             "intro",
                             "read",
+                            "key_takeaway",
                             "game_plan",
                             "quiz",
+                            "quick_answer",
                             "interactive_call",
-                            "reflection",
+                            "flashcard",
+                            "icp_profile_highlight",
+                            "signal_match",
+                            "phrase_picker",
                             "debrief",
                         ],
                         "description": "Type of content block",
@@ -303,7 +308,9 @@ class EditAgent:
                     lines.append(f"     {m.description[:100]}...")
                 if m.content_blocks:
                     lines.append("     Blocks:")
-                    for pos, b in enumerate(sorted(m.content_blocks, key=lambda x: x.order_index), start=1):
+                    for pos, b in enumerate(
+                        sorted(m.content_blocks, key=lambda x: x.order_index), start=1
+                    ):
                         b_title = b.title or "(untitled)"
                         detail = self._block_detail(b)
                         lines.append(f"       Block #{pos}. [{b.block_type}] {b_title}{detail}")
@@ -368,7 +375,7 @@ class EditAgent:
             scenario = c.get("scenario", "")
             dur = c.get("duration_seconds", 0)
             snippet = scenario[:60] + "..." if len(scenario) > 60 else scenario
-            return f" — call scenario: \"{snippet}\" ({dur}s)" if scenario else ""
+            return f' — call scenario: "{snippet}" ({dur}s)' if scenario else ""
         elif bt == "read" or bt == "reading":
             body = c.get("body", c.get("markdown", ""))
             words = len(body.split()) if body else 0
@@ -380,7 +387,7 @@ class EditAgent:
         elif bt == "reflection":
             prompt = c.get("prompt", c.get("markdown", ""))
             snippet = prompt[:60] + "..." if len(prompt) > 60 else prompt
-            return f" — \"{snippet}\"" if prompt else ""
+            return f' — "{snippet}"' if prompt else ""
         elif bt == "debrief":
             email = c.get("consequenceEmail", c.get("markdown", ""))
             words = len(email.split()) if email else 0
@@ -422,9 +429,7 @@ class EditAgent:
         )
         if len(marker_items) >= 2:
             # Remove everything after the first marker from the question
-            first_marker = re.search(
-                r"(?:\([A-Za-z]\)|[A-Za-z][\.\)])\s", text
-            )
+            first_marker = re.search(r"(?:\([A-Za-z]\)|[A-Za-z][\.\)])\s", text)
             if first_marker:
                 question = text[: first_marker.start()].strip().rstrip(":")
                 items = [item.strip().rstrip(".") for item in marker_items]
@@ -438,9 +443,7 @@ class EditAgent:
             question_lines = []
             for line in lines:
                 stripped = line.strip()
-                if re.match(r"^[-–•*]\s+", stripped) or re.match(
-                    r"^\d+[\.\)]\s+", stripped
-                ):
+                if re.match(r"^[-–•*]\s+", stripped) or re.match(r"^\d+[\.\)]\s+", stripped):
                     cleaned = re.sub(r"^[-–•*\d\.\)]+\s+", "", stripped).rstrip(".")
                     if cleaned:
                         bullet_lines.append(cleaned)
@@ -567,27 +570,19 @@ After making changes, provide a brief summary of what you changed."""
 
                 # Check for clarifying question tool call
                 clarification_calls = [
-                    tc
-                    for tc in tool_calls
-                    if tc["function"]["name"] == "ask_clarifying_question"
+                    tc for tc in tool_calls if tc["function"]["name"] == "ask_clarifying_question"
                 ]
                 if clarification_calls:
-                    question_args = json.loads(
-                        clarification_calls[0]["function"]["arguments"]
-                    )
+                    question_args = json.loads(clarification_calls[0]["function"]["arguments"])
                     question_text = question_args.get("question", "Could you clarify?")
                     options = question_args.get("options")
                     allow_multiple = question_args.get("allow_multiple", False)
 
                     if not options:
-                        question_text, options = self._extract_inline_options(
-                            question_text
-                        )
+                        question_text, options = self._extract_inline_options(question_text)
 
                     service.append_message(self.course_id, "editing", "user", instruction)
-                    service.append_message(
-                        self.course_id, "editing", "assistant", question_text
-                    )
+                    service.append_message(self.course_id, "editing", "assistant", question_text)
 
                     yield {
                         "event_type": "clarification",
@@ -600,14 +595,10 @@ After making changes, provide a brief summary of what you changed."""
                 # Handle text-only response (no tool calls)
                 if not tool_calls and message.get("content"):
                     content_text = message["content"]
-                    cleaned_text, parsed_options = self._extract_inline_options(
-                        content_text
-                    )
+                    cleaned_text, parsed_options = self._extract_inline_options(content_text)
 
                     service.append_message(self.course_id, "editing", "user", instruction)
-                    service.append_message(
-                        self.course_id, "editing", "assistant", cleaned_text
-                    )
+                    service.append_message(self.course_id, "editing", "assistant", cleaned_text)
 
                     yield {
                         "event_type": "clarification",
@@ -761,14 +752,10 @@ After making changes, provide a brief summary of what you changed."""
 
                 # Check for clarifying question tool call
                 clarification_calls = [
-                    tc
-                    for tc in tool_calls
-                    if tc["function"]["name"] == "ask_clarifying_question"
+                    tc for tc in tool_calls if tc["function"]["name"] == "ask_clarifying_question"
                 ]
                 if clarification_calls:
-                    question_args = json.loads(
-                        clarification_calls[0]["function"]["arguments"]
-                    )
+                    question_args = json.loads(clarification_calls[0]["function"]["arguments"])
                     question_text = question_args.get("question", "Could you clarify?")
                     options = question_args.get("options")
                     allow_multiple = question_args.get("allow_multiple", False)
@@ -776,15 +763,11 @@ After making changes, provide a brief summary of what you changed."""
                     # Fallback: if the model embedded options in the question text
                     # instead of the options parameter, parse them out
                     if not options:
-                        question_text, options = self._extract_inline_options(
-                            question_text
-                        )
+                        question_text, options = self._extract_inline_options(question_text)
 
                     # Store exchange in editing conversation
                     service.append_message(self.course_id, "editing", "user", instruction)
-                    service.append_message(
-                        self.course_id, "editing", "assistant", question_text
-                    )
+                    service.append_message(self.course_id, "editing", "assistant", question_text)
 
                     updated_course = service.get_course(self.course_id)
                     return {
@@ -801,14 +784,10 @@ After making changes, provide a brief summary of what you changed."""
                     content_text = message["content"]
 
                     # Try to extract inline options from text response
-                    cleaned_text, parsed_options = self._extract_inline_options(
-                        content_text
-                    )
+                    cleaned_text, parsed_options = self._extract_inline_options(content_text)
 
                     service.append_message(self.course_id, "editing", "user", instruction)
-                    service.append_message(
-                        self.course_id, "editing", "assistant", cleaned_text
-                    )
+                    service.append_message(self.course_id, "editing", "assistant", cleaned_text)
 
                     updated_course = service.get_course(self.course_id)
                     return {
@@ -1045,9 +1024,7 @@ After making changes, provide a brief summary of what you changed."""
                     block_content = func_args.get("content")
                     if not isinstance(block_content, dict):
                         meta_keys = {"module_title", "block_type", "title", "position", "content"}
-                        block_content = {
-                            k: v for k, v in func_args.items() if k not in meta_keys
-                        }
+                        block_content = {k: v for k, v in func_args.items() if k not in meta_keys}
 
                     block = HatchModuleContentBlock(
                         module_id=module.id,
@@ -1100,15 +1077,23 @@ After making changes, provide a brief summary of what you changed."""
                 title = func_args["module_title"].lower()
                 module = module_by_title.get(title)
                 logger.info(f"[EDIT_BLOCK] func_args keys: {list(func_args.keys())}")
-                logger.info(f"[EDIT_BLOCK] func_args.content type: {type(func_args.get('content'))}")
-                logger.info(f"[EDIT_BLOCK] func_args.content: {json.dumps(func_args.get('content'), default=str)[:500]}")
+                logger.info(
+                    f"[EDIT_BLOCK] func_args.content type: {type(func_args.get('content'))}"
+                )
+                logger.info(
+                    f"[EDIT_BLOCK] func_args.content: {json.dumps(func_args.get('content'), default=str)[:500]}"
+                )
                 if module:
                     blocks = sorted(module.content_blocks or [], key=lambda x: x.order_index)
                     idx = func_args["block_order_index"] - 1  # convert 1-based to 0-based
                     if 0 <= idx < len(blocks):
                         block = blocks[idx]
-                        logger.info(f"[EDIT_BLOCK] block_type={block.block_type}, block_id={block.id}")
-                        logger.info(f"[EDIT_BLOCK] existing content keys: {list((block.content or {}).keys())}")
+                        logger.info(
+                            f"[EDIT_BLOCK] block_type={block.block_type}, block_id={block.id}"
+                        )
+                        logger.info(
+                            f"[EDIT_BLOCK] existing content keys: {list((block.content or {}).keys())}"
+                        )
                         # Extract content — handle models that flatten fields into args
                         new_content = func_args.get("content")
                         if not isinstance(new_content, dict):
@@ -1118,20 +1103,28 @@ After making changes, provide a brief summary of what you changed."""
                                 "content",
                                 "new_title",
                             }
-                            new_content = {
-                                k: v for k, v in func_args.items() if k not in meta_keys
-                            }
-                            logger.info(f"[EDIT_BLOCK] content was not dict, extracted keys: {list(new_content.keys())}")
-                        logger.info(f"[EDIT_BLOCK] new_content keys BEFORE normalize: {list(new_content.keys())}")
+                            new_content = {k: v for k, v in func_args.items() if k not in meta_keys}
+                            logger.info(
+                                f"[EDIT_BLOCK] content was not dict, extracted keys: {list(new_content.keys())}"
+                            )
+                        logger.info(
+                            f"[EDIT_BLOCK] new_content keys BEFORE normalize: {list(new_content.keys())}"
+                        )
                         if not new_content:
-                            logger.warning("[EDIT_BLOCK] AI sent empty content — no fields to merge!")
+                            logger.warning(
+                                "[EDIT_BLOCK] AI sent empty content — no fields to merge!"
+                            )
                             return {
                                 "action": "edit_content_block",
                                 "target": func_args["module_title"],
                                 "details": f"No content changes provided for block {func_args['block_order_index']} [{block.block_type}] in '{func_args['module_title']}' (AI omitted content field)",
                             }
                         # Normalize: if AI sent "markdown" but block type uses "body", map it
-                        if "markdown" in new_content and block.block_type in ("intro", "read", "reading"):
+                        if "markdown" in new_content and block.block_type in (
+                            "intro",
+                            "read",
+                            "reading",
+                        ):
                             if "body" not in new_content:
                                 new_content["body"] = new_content.pop("markdown")
                                 logger.info("[EDIT_BLOCK] normalized markdown -> body")
@@ -1139,12 +1132,16 @@ After making changes, provide a brief summary of what you changed."""
                             if "consequenceEmail" not in new_content:
                                 new_content["consequenceEmail"] = new_content.pop("markdown")
                                 logger.info("[EDIT_BLOCK] normalized markdown -> consequenceEmail")
-                        logger.info(f"[EDIT_BLOCK] new_content keys AFTER normalize: {list(new_content.keys())}")
+                        logger.info(
+                            f"[EDIT_BLOCK] new_content keys AFTER normalize: {list(new_content.keys())}"
+                        )
                         # Merge new content into existing
                         existing_content = block.content or {}
                         merged = {**existing_content, **new_content}
                         logger.info(f"[EDIT_BLOCK] merged content keys: {list(merged.keys())}")
-                        logger.info(f"[EDIT_BLOCK] merged 'body' preview: {str(merged.get('body', ''))[:200]}")
+                        logger.info(
+                            f"[EDIT_BLOCK] merged 'body' preview: {str(merged.get('body', ''))[:200]}"
+                        )
                         block.content = merged
                         if "new_title" in func_args:
                             block.title = func_args["new_title"]
@@ -1153,8 +1150,12 @@ After making changes, provide a brief summary of what you changed."""
 
                         flag_modified(block, "content")
                         db.flush()
-                        logger.info(f"[EDIT_BLOCK] flushed. block.content keys after flush: {list(block.content.keys())}")
-                        logger.info(f"[EDIT_BLOCK] block.content 'body' after flush: {str(block.content.get('body', ''))[:200]}")
+                        logger.info(
+                            f"[EDIT_BLOCK] flushed. block.content keys after flush: {list(block.content.keys())}"
+                        )
+                        logger.info(
+                            f"[EDIT_BLOCK] block.content 'body' after flush: {str(block.content.get('body', ''))[:200]}"
+                        )
                         return {
                             "action": "edit_content_block",
                             "target": func_args["module_title"],

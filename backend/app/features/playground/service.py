@@ -134,9 +134,7 @@ class PlaygroundService:
         """Start session from a pre-generated scenario card."""
         with get_db_session() as db:
             scenario = (
-                db.query(PlaygroundScenario)
-                .filter(PlaygroundScenario.id == scenario_id)
-                .first()
+                db.query(PlaygroundScenario).filter(PlaygroundScenario.id == scenario_id).first()
             )
             if not scenario:
                 raise ValueError("Scenario not found")
@@ -229,9 +227,7 @@ class PlaygroundService:
 
         with get_db_session() as db:
             return (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == org_id)
-                .first()
+                db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
                 is not None
             )
 
@@ -386,7 +382,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Finance",
                 "tone": "Analytical and reserved",
                 "background": "20+ years in corporate finance. Manages $50M budget. Dislikes fluff.",
-                "objection_patterns": ["Need ROI projections", "Budget already allocated", "Show me the data"],
+                "objection_patterns": [
+                    "Need ROI projections",
+                    "Budget already allocated",
+                    "Show me the data",
+                ],
                 "tags": ["enterprise", "budget", "analytical"],
                 "system_prompt": "You are Patricia Wells, CFO at a mid-size financial services firm. You are analytical, data-driven, and skeptical of sales pitches. You want to see hard numbers, case studies, and clear ROI projections. You push back on vague value propositions. Ask pointed questions about implementation costs, timeline, and measurable outcomes.",
             },
@@ -399,7 +399,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Technology",
                 "tone": "Enthusiastic and talkative",
                 "background": "Director of Innovation. Early adopter. Loves trying new solutions.",
-                "objection_patterns": ["Need to convince my boss", "What about integration", "Sounds great but timing"],
+                "objection_patterns": [
+                    "Need to convince my boss",
+                    "What about integration",
+                    "Sounds great but timing",
+                ],
                 "tags": ["champion", "tech-forward", "internal-sell"],
                 "system_prompt": "You are Marcus Johnson, Director of Innovation. You're excited about new solutions and love to explore possibilities. You're easy to talk to but your main challenge is getting buy-in from leadership. Help the rep understand your internal dynamics and give them ammunition to help you sell upward.",
             },
@@ -412,7 +416,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Healthcare",
                 "tone": "Direct and impatient",
                 "background": "VP of Operations at a hospital network. Manages 500+ staff. Zero tolerance for wasted time.",
-                "objection_patterns": ["Get to the point", "We tried something similar", "Send me a one-pager"],
+                "objection_patterns": [
+                    "Get to the point",
+                    "We tried something similar",
+                    "Send me a one-pager",
+                ],
                 "tags": ["cold-call", "time-pressure", "executive"],
                 "system_prompt": "You are Sarah Chen, VP of Operations. You are extremely busy and direct. If the salesperson doesn't capture your attention in the first 30 seconds, you will try to end the call. You respect people who are concise, knowledgeable, and don't waste your time. Challenge them to be specific.",
             },
@@ -425,7 +433,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Manufacturing",
                 "tone": "Calm and methodical",
                 "background": "IT Manager overseeing digital transformation. Risk-averse, process-oriented.",
-                "objection_patterns": ["Need to evaluate alternatives", "What about security", "Need team consensus"],
+                "objection_patterns": [
+                    "Need to evaluate alternatives",
+                    "What about security",
+                    "Need team consensus",
+                ],
                 "tags": ["evaluation", "security", "consensus"],
                 "system_prompt": "You are David Park, IT Manager. You are thorough and methodical in your evaluation process. You need to feel confident that a solution is secure, reliable, and won't disrupt existing workflows. You prefer a steady, low-pressure conversation and want to understand implementation details.",
             },
@@ -438,7 +450,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Retail",
                 "tone": "Assertive and negotiation-focused",
                 "background": "Procurement Director. Expert negotiator. Always pushes for better terms.",
-                "objection_patterns": ["Price too high", "Competitor offered less", "Need volume discount"],
+                "objection_patterns": [
+                    "Price too high",
+                    "Competitor offered less",
+                    "Need volume discount",
+                ],
                 "tags": ["negotiation", "pricing", "procurement"],
                 "system_prompt": "You are Lisa Rodriguez, Procurement Director. Your job is to get the best deal. You will challenge every price point, mention competitor pricing, and push for discounts. You're not unfriendly but you are firm. The rep needs to defend their value without caving on price.",
             },
@@ -451,7 +467,11 @@ Generate a realistic buyer persona for this scenario."""
                 "industry": "Education",
                 "tone": "Friendly and conversational",
                 "background": "Program Coordinator. Helpful but not a decision-maker. Can connect you to the Dean.",
-                "objection_patterns": ["I'm not the right person", "Let me check with my boss", "Can you send info first"],
+                "objection_patterns": [
+                    "I'm not the right person",
+                    "Let me check with my boss",
+                    "Can you send info first",
+                ],
                 "tags": ["gatekeeper", "discovery", "rapport"],
                 "system_prompt": "You are Tom Bailey, Program Coordinator. You're friendly and chatty but you can't make purchasing decisions. The salesperson needs to build rapport with you and get you to introduce them to the decision-maker (the Dean). Be helpful but honest about your role.",
             },

@@ -186,8 +186,8 @@ export async function authFetch<T = unknown>(
     }
   }
 
-  // Set default content type for JSON
-  if (!headers['Content-Type'] && fetchOptions.body) {
+  // Set default content type for JSON (omit for FormData so browser sets multipart boundary)
+  if (!headers['Content-Type'] && fetchOptions.body && !(fetchOptions.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json'
   }
 

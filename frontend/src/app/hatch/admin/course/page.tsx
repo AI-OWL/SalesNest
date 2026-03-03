@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Sparkles, Send, BookOpen, Loader2 } from 'lucide-react';
+import { Plus, Sparkles, Send, BookOpen, Loader2, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
@@ -177,6 +177,16 @@ export default function CourseOverviewPage() {
           {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
         </p>
         <div className="flex items-center gap-2">
+          {course.status === 'published' && (
+            <Button
+              variant="outline"
+              onClick={() => router.push('/hatch/learn')}
+              className="gap-2"
+            >
+              <GraduationCap className="h-4 w-4" />
+              Try as learner
+            </Button>
+          )}
           <Button onClick={() => handleAddModule(course.modules.length - 1)} disabled={saving} variant="outline">
             <Plus className="h-4 w-4 mr-2" />
             Add Module

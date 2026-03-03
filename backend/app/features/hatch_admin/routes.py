@@ -5,12 +5,18 @@ Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 import io
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app.features.auth import AuthContext, require_admin
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
+from .doc_extract import (
+    ALLOWED_CONTENT_TYPES,
+    ALLOWED_EXTENSIONS,
+    MAX_FILE_SIZE_BYTES,
+    extract_text,
+)
 from .schemas import (
     AnalyzeCompanyRequest,
     AnalyzeCompanyResponse,
@@ -24,6 +30,7 @@ from .schemas import (
     GenerateInsightsResponse,
     HatchConfigResponse,
     HatchConfigUpdate,
+    UploadDocumentResponse,
 )
 from .service import HatchAdminService
 
@@ -57,6 +64,38 @@ async def get_company_dna(
     if not dna:
         raise HTTPException(status_code=404, detail="Company DNA not found")
     return dna
+
+
+@router.post("/company-dna/upload-document", response_model=UploadDocumentResponse)
+async def upload_company_document(
+    file: UploadFile = File(...),
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Upload a company document (PDF or DOCX); extract text for Company DNA context."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No filename")
+    ext = "." + file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type. Use PDF or DOCX.",
+        )
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File too large. Max size is {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB.",
+        )
+    content_type = file.content_type or ""
+    if content_type and content_type not in ALLOWED_CONTENT_TYPES:
+        content_type = "application/octet-stream"
+    text = extract_text(file.filename, content, content_type)
+    if not text or not text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Could not extract text from this file. Try a different PDF or DOCX.",
+        )
+    return UploadDocumentResponse(extracted_text=text.strip())
 
 
 @router.post("/company-dna/generate-insights", response_model=GenerateInsightsResponse)

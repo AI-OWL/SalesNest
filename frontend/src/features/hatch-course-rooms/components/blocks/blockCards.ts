@@ -1,7 +1,12 @@
+export { DebriefBlockCard } from './DebriefBlockCard';
 export { IntroBlockCard } from './IntroBlockCard';
 export { ReadBlockCard } from './ReadBlockCard';
-export { GamePlanBlockCard } from './GamePlanBlockCard';
+export { KeyTakeawayCard } from './KeyTakeawayCard';
 export { QuizBlockCard } from './QuizBlockCard';
+export { QuickAnswerCard } from './QuickAnswerCard';
+export { GamePlanBlockCard } from './GamePlanBlockCard';
 export { InteractiveCallBlockCard } from './InteractiveCallBlockCard';
-export { ReflectionBlockCard } from './ReflectionBlockCard';
-export { DebriefBlockCard } from './DebriefBlockCard';
+export { FlashcardCard } from './FlashcardCard';
+export { IcpProfileHighlightCard } from './IcpProfileHighlightCard';
+export { SignalMatchCard } from './SignalMatchCard';
+export { PhrasePickerCard } from './PhrasePickerCard';

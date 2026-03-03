@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Lock, LogIn, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { getCallStatus } from '../progressStorage';
 import type { Course, Module } from '../types';
 import { useState, useMemo } from 'react';
@@ -125,18 +126,18 @@ function IsometricBuilding({
   const strokeLight = unlocked ? 'hsl(var(--hatch-primary) / 0.4)' : 'hsl(var(--hatch-building-stroke-locked) / 0.3)';
   const windowGlowActive = isGlowing || (unlocked && isHovered);
   const windowFill = unlocked ? 'hsl(var(--hatch-building-window-unlocked))' : 'hsl(var(--hatch-building-window-locked))';
-  const windowGlow = windowGlowActive ? 'hsl(48 96% 53% / 0.6)' : unlocked ? 'hsl(48 96% 53% / 0.15)' : 'transparent';
+  const windowGlow = windowGlowActive ? 'hsl(var(--accent) / 0.6)' : unlocked ? 'hsl(var(--accent) / 0.15)' : 'transparent';
   const doorFill = unlocked ? 'hsl(var(--hatch-building-door-unlocked))' : 'hsl(var(--hatch-building-door-locked))';
-  const doorHighlight = unlocked ? 'hsl(var(--hatch-building-window-unlocked))' : 'hsl(262 25% 55%)';
+  const doorHighlight = unlocked ? 'hsl(var(--hatch-building-window-unlocked))' : 'hsl(var(--muted-foreground))';
   const prefix = `${unlocked ? 'unlock' : 'lock'}-${variant}`;
 
   const shadowFilter = darkMode
-    ? 'none'
+    ? (unlocked && (isGlowing || isHovered) ? 'drop-shadow(0 0 16px hsl(var(--hatch-primary) / 0.5)) drop-shadow(0 0 32px hsl(var(--hatch-primary) / 0.25))' : 'none')
     : isGlowing
-      ? 'drop-shadow(0 0 20px hsl(var(--hatch-primary) / 0.7)) drop-shadow(0 0 40px hsl(var(--hatch-primary) / 0.4)) drop-shadow(0 8px 24px rgba(0,0,0,0.2))'
+      ? 'drop-shadow(0 0 20px hsl(var(--hatch-primary) / 0.7)) drop-shadow(0 0 40px hsl(var(--hatch-primary) / 0.4)) drop-shadow(0 8px 24px hsl(var(--foreground) / 0.2))'
       : isHovered
-        ? 'drop-shadow(0 12px 24px hsl(var(--hatch-primary) / 0.4)) drop-shadow(0 4px 8px rgba(0,0,0,0.15))'
-        : 'drop-shadow(0 8px 16px rgba(0,0,0,0.18)) drop-shadow(0 2px 4px rgba(0,0,0,0.1))';
+        ? 'drop-shadow(0 12px 24px hsl(var(--hatch-primary) / 0.4)) drop-shadow(0 4px 8px hsl(var(--foreground) / 0.15))'
+        : 'drop-shadow(0 8px 16px hsl(var(--foreground) / 0.18)) drop-shadow(0 2px 4px hsl(var(--foreground) / 0.1))';
 
   // Generate windows based on floor count
   const renderWindows = () => {
@@ -250,7 +251,7 @@ function IsometricBuilding({
       {/* Roof ridge highlight (top edge) */}
       <path 
         d={`M26 ${16 - (v.floors - 1) * 10} L44 ${12 - (v.floors - 1) * 10}`} 
-        stroke={unlocked ? 'hsl(0 0% 100% / 0.5)' : 'hsl(0 0% 100% / 0.25)'} 
+        stroke={unlocked ? 'hsl(var(--primary-foreground) / 0.5)' : 'hsl(var(--primary-foreground) / 0.25)'} 
         strokeWidth="0.8" 
         strokeLinecap="round" 
       />
@@ -284,8 +285,20 @@ const RoadSegment = ({ from, to, unlocked, completed, index, isHovered, darkMode
   const showDashedLine = unlocked && !completed;
   const showSolidCenterLine = completed;
 
+  const isRedPath = unlocked || completed;
   return (
     <g>
+      {/* Dark mode: red path glow behind the road (image-style glowing path) */}
+      {darkMode && isRedPath && (
+        <path
+          d={pathD}
+          fill="none"
+          stroke="hsl(var(--hatch-primary) / 0.35)"
+          strokeWidth={roadW + 24}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       {/* Hover glow effect */}
       {isHovered && unlocked && (
         <path 
@@ -478,7 +491,7 @@ export function LearningPathView({ course, onEnterModule, stepIdPrefix, darkMode
                   onMouseEnter={() => setHoveredModule(index)}
                   onMouseLeave={() => setHoveredModule(null)}
                 >
-                  {/* YOU ARE HERE — pink bubble in dark mode, purple capsule in light */}
+                  {/* YOU ARE HERE — dark: cream/beige bubble + red text; light: primary gradient */}
                   {showYouAreHere && (
                     <motion.div 
                       className="flex flex-col items-center gap-2 mb-2"
@@ -487,10 +500,10 @@ export function LearningPathView({ course, onEnterModule, stepIdPrefix, darkMode
                       transition={{ duration: 0.3 }}
                     >
                       <span
-                        className={`rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-lg animate-pulse ${
+                        className={`rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide shadow-lg ${
                           darkMode
-                            ? 'bg-[hsl(var(--hatch-you-are-here-pink))]'
-                            : 'bg-gradient-to-r from-[hsl(var(--hatch-you-here-light))] to-[hsl(var(--hatch-you-here-light-end))] shadow-purple-500/30'
+                            ? 'bg-accent/25 text-primary border border-primary/30'
+                            : 'text-white bg-gradient-to-r from-[hsl(var(--hatch-you-here-light))] to-[hsl(var(--hatch-you-here-light-end))] shadow-primary/30'
                         }`}
                       >
                         You are here
@@ -498,11 +511,7 @@ export function LearningPathView({ course, onEnterModule, stepIdPrefix, darkMode
                       <button
                         type="button"
                         onClick={() => onEnterModule(module.id)}
-                        className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-md transition-all ${
-                          darkMode
-                            ? 'bg-emerald-500 hover:bg-emerald-400'
-                            : 'bg-emerald-500 hover:bg-emerald-600 hover:shadow-lg'
-                        }`}
+                        className="flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-success-foreground bg-success hover:opacity-90 shadow-md transition-all"
                       >
                         <LogIn className="h-4 w-4" />
                         Enter
@@ -532,46 +541,46 @@ export function LearningPathView({ course, onEnterModule, stepIdPrefix, darkMode
                         <div
                           className={`absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-md border ${
                             darkMode
-                              ? 'bg-hatch-card-dark border-violet-800'
-                              : 'bg-white/95 border-slate-200'
+                              ? 'bg-background border-accent/50'
+                              : 'bg-card border-border'
                           }`}
                           aria-hidden
                         >
-                          <Lock className={`h-4 w-4 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`} />
+                          <Lock className={cn('h-4 w-4', darkMode ? 'text-accent' : 'text-muted-foreground')} />
                         </div>
                       )}
                     </div>
                     
-                    {/* Step capsule: dark = hatch-card/capsule vars, light = white/slate */}
+                    {/* Step capsule: dark = black pill + white text (image style); light = card/slate */}
                     <div
                       className={`rounded-full flex flex-row items-center justify-center gap-2 min-w-[200px] px-4 py-2.5 border transition-all ${
                         darkMode
                           ? completed
-                            ? 'bg-gradient-to-r from-[hsl(var(--hatch-primary))] to-[hsl(var(--hatch-primary-light))] border-violet-500 text-white'
+                            ? 'bg-primary border-primary text-primary-foreground'
                             : unlocked
-                              ? 'bg-hatch-card-dark border-violet-800 text-white hover:border-violet-600'
-                              : 'bg-hatch-step-capsule-locked border-violet-800 text-[hsl(var(--hatch-text-muted-dark))]'
+                              ? 'bg-background border-border text-foreground hover:border-primary/60'
+                              : 'bg-background/80 border-border text-muted-foreground'
                           : completed
-                            ? 'bg-gradient-to-r from-[hsl(var(--hatch-primary))] to-[hsl(var(--hatch-primary-light))] border-violet-400/50 text-white shadow-purple-500/25'
+                            ? 'bg-primary border-primary/50 text-primary-foreground shadow-primary/25'
                             : unlocked
-                              ? 'bg-white border-[hsl(var(--hatch-primary)/0.4)] text-slate-800 shadow-slate-200/80 hover:border-[hsl(var(--hatch-primary)/0.6)] hover:shadow-purple-200/50'
-                              : 'bg-slate-50 border-slate-200 text-slate-500'
+                              ? 'bg-card border-primary/40 text-foreground hover:border-primary/60'
+                              : 'bg-muted border-border text-muted-foreground'
                       }`}
                     >
-                      {completed && <Check className="h-4 w-4 shrink-0 text-emerald-300" strokeWidth={2.5} />}
+                      {completed && <Check className="h-4 w-4 shrink-0 text-primary-foreground" strokeWidth={2.5} />}
                       <div className="flex flex-col items-center gap-0.5">
                         <span
                           className={`text-[10px] font-bold uppercase tracking-wider ${
                             darkMode
-                              ? completed ? 'text-white/90' : unlocked ? 'text-violet-200' : 'text-[hsl(var(--hatch-text-muted-dark))]'
-                              : completed ? 'text-white/90' : unlocked ? 'text-[hsl(var(--hatch-primary))]' : 'text-slate-400'
+                              ? completed ? 'text-primary-foreground/90' : unlocked ? 'text-foreground' : 'text-muted-foreground'
+                              : completed ? 'text-primary-foreground/90' : unlocked ? 'text-primary' : 'text-muted-foreground'
                           }`}
                         >
                           STEP {index + 1}
                         </span>
                         <span
                           className={`text-sm font-semibold leading-tight line-clamp-2 text-center max-w-[180px] ${
-                            darkMode && !completed ? 'text-[hsl(var(--hatch-text-heading-dark))]' : ''
+                            darkMode ? (completed ? '' : 'text-foreground') : ''
                           }`}
                         >
                           {module.title}

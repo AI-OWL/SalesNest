@@ -68,22 +68,54 @@ interface BackendEnrollment {
 // ---------------------------------------------------------------------------
 
 const BLOCK_TYPE_MAP: Record<string, BlockType> = {
-  // New types pass through
-  intro: 'intro',
+  module_intro: 'intro',
   read: 'read',
+  concept: 'read',
+  key_takeaway: 'key_takeaway',
+  checkpoint: 'quiz',
+  quick_answer: 'quick_answer',
+  good_bad: 'game_plan',
+  roleplay: 'interactive_call',
+  flashcard: 'flashcard',
+  icp_profile_highlight: 'icp_profile_highlight',
+  signal_match: 'signal_match',
+  reflection: 'debrief',
+  intro: 'intro',
   game_plan: 'game_plan',
   quiz: 'quiz',
   interactive_call: 'interactive_call',
-  reflection: 'reflection',
   debrief: 'debrief',
-  // Legacy types map to new equivalents
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'interactive_call',
+  phrase_picker: 'phrase_picker',
 };
 
 function mapBlockType(raw: string): BlockType {
   return BLOCK_TYPE_MAP[raw] ?? 'read';
+}
+
+// ---------------------------------------------------------------------------
+// Snake_case → camelCase normalizer (API may return either)
+// ---------------------------------------------------------------------------
+
+function snakeToCamel(s: string): string {
+  return s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+/** Recursively normalize object keys from snake_case to camelCase so cards get expected shape. */
+function normalizeContentKeys(obj: unknown): unknown {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => normalizeContentKeys(item));
+  }
+  const record = obj as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    const camel = snakeToCamel(k);
+    out[camel] = normalizeContentKeys(v);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,20 +169,37 @@ function transformInlineCallContent(
   };
 }
 
+/** Transform backend game_plan content (comparisons / badReply/goodReply) to frontend (items / weakReply/strongReply). */
+function transformGamePlanContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  if ('items' in content && Array.isArray(content.items)) return content; // already frontend format
+  const comparisons = (content.comparisons as Array<Record<string, unknown>>) ?? [];
+  const items = comparisons.map((c) => ({
+    weakReply: (c.badReply as string) ?? (c.bad_reply as string) ?? '',
+    strongReply: (c.goodReply as string) ?? (c.good_reply as string) ?? '',
+    why: (c.why as string) ?? undefined,
+  }));
+  return { items };
+}
+
+/** New block types: normalize snake_case keys so frontend cards get camelCase. */
+function normalizeNewBlockContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  return normalizeContentKeys(content) as Record<string, unknown>;
+}
+
 function transformContent(
   blockType: BlockType,
   rawType: string,
   content: Record<string, unknown>
 ): Record<string, unknown> {
-  // If block was already a new type, pass through
-  if (rawType === (blockType as string) && rawType !== 'reading' && rawType !== 'inline_quiz' && rawType !== 'inline_call') {
-    return content;
-  }
-  // Legacy transforms
+  if (rawType === 'game_plan') return transformGamePlanContent(content);
   if (rawType === 'reading') return transformReadingContent(content);
   if (rawType === 'inline_quiz') return transformInlineQuizContent(content);
   if (rawType === 'inline_call') return transformInlineCallContent(content);
-  return content;
+  return normalizeNewBlockContent(content);
 }
 
 // ---------------------------------------------------------------------------
@@ -171,7 +220,7 @@ export function adaptBlock(backendBlock: BackendContentBlock): Block {
     id: backendBlock.id,
     title: backendBlock.title ?? `Block ${backendBlock.order_index}`,
     content,
-  } as Block;
+  } as unknown as Block;
 }
 
 /** Estimate difficulty from module position in course. */

@@ -1,114 +1,221 @@
 'use client';
 
-import { Sparkles, ChevronRight, Zap } from 'lucide-react';
-import type { IntroBlock as IntroBlockType } from '../../types';
-import { BlockCardHeader } from './BlockCardHeader';
+import { motion } from 'framer-motion';
+import { BookOpen, Headphones, PenLine, ChevronRight, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { IntroBlock } from '../../types';
 
 interface IntroBlockCardProps {
-  block: IntroBlockType;
+  block: IntroBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
+  darkMode?: boolean;
+  stepIndex?: number;
+  totalSteps?: number;
 }
 
-export function IntroBlockCard({ block, isCompleted, onMarkComplete }: IntroBlockCardProps) {
-  const { body, whatYoullDo } = block.content;
+const ACTIVITIES = [
+  { icon: BookOpen,   label: 'Read',     duration: '5 min'  },
+  { icon: Headphones, label: 'Listen',   duration: '8 min'  },
+  { icon: PenLine,    label: 'Practice', duration: '10 min' },
+] as const;
+
+export function IntroBlockCard({
+  block,
+  isCompleted,
+  onMarkComplete,
+  darkMode = false,
+  stepIndex,
+  totalSteps,
+}: IntroBlockCardProps) {
+  const { body } = block.content;
+  const showPill = stepIndex != null && totalSteps != null && totalSteps > 0;
 
   return (
-    <div className="space-y-7">
-      <BlockCardHeader
-        icon={<Sparkles className="w-5 h-5 text-primary" />}
-        title={block.title}
-        isCompleted={isCompleted}
-      />
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border',
+        'bg-card',
+        
+        'shadow-none',
+      )}
+    >
+      {/* Top edge red glow line */}
 
-      {/* Body text */}
-      <div className="rounded-2xl p-6 bg-primary/5 border border-primary/10">
-        <p className="text-[15px] leading-[1.75] max-w-2xl text-muted-foreground">
-          {body}
-        </p>
-      </div>
+      {/* Background radial glow */}
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[600px] h-72 bg-[radial-gradient(ellipse,hsl(var(--primary)/0.07)_0%,transparent_70%)] pointer-events-none" />
 
-      {whatYoullDo && whatYoullDo.length > 0 && (
-        <div className="rounded-2xl overflow-hidden max-w-2xl transition-all duration-300 hover:shadow-xl bg-card border-[1.5px] border-border shadow-lg">
-          {/* Gradient accent bar */}
-          <div
-            className="h-1.5"
-            style={{
-              background: 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.6), hsl(var(--primary)))',
-            }}
-          />
+      {/* Slow scan-line sweep — add to tailwind.config: keyframes: { scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } }, animation: { scan: 'scan 6s linear infinite' } */}
+      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
 
-          <div className="p-6">
-            {/* Section header with icon */}
-            <div className="flex items-center gap-2.5 mb-5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10 border border-primary/20">
-                <Zap className="w-4 h-4 text-primary" />
-              </div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-primary">
-                In this mission you'll
-              </p>
+      {/* ── Content ── */}
+      <div className="relative z-10 flex flex-col items-center text-center px-8 sm:px-12 py-6 sm:py-8">
+
+        {/* LESSON PILL + DOT TRACKER */}
+        {showPill && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="flex items-center gap-3 mb-3"
+          >
+            {/* Pill */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-accent/40 bg-accent/[0.08] text-accent">
+              <BookOpen className="w-3 h-3" strokeWidth={1.8} />
+              <span className="text-[10px] font-bold tracking-[0.18em] uppercase">
+                Lesson {stepIndex! + 1} of {totalSteps}
+              </span>
             </div>
 
-            <ul className="space-y-4">
-              {whatYoullDo.map((item, i) => (
-                <li
+            {/* Dot tracker */}
+            <div className="flex items-center gap-[5px] pl-3 border-l border-border">
+              {Array.from({ length: totalSteps! }).map((_, i) => (
+                <div
                   key={i}
-                  className="flex items-start gap-4 group"
-                  style={{
-                    animation: `fadeInUp 0.4s ease-out ${i * 0.1}s both`,
-                  }}
-                >
-                  <span className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold transition-all duration-200 group-hover:scale-110 bg-primary/10 text-primary border-[1.5px] border-primary/20 shadow-sm">
-                    {i + 1}
-                  </span>
-
-                  <span className="text-sm leading-[1.7] pt-1.5 flex-1 text-foreground">
-                    {item}
-                  </span>
-
-                  <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 mt-2 text-muted-foreground" />
-                </li>
+                  className={cn(
+                    'rounded-full transition-all duration-200',
+                    i < stepIndex!
+                      ? 'w-[5px] h-[5px] bg-accent/50'
+                      : i === stepIndex!
+                      ? 'w-[5px] h-[5px] bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.8)] scale-125'
+                      : 'w-[5px] h-[5px] bg-muted/30',
+                  )}
+                />
               ))}
-            </ul>
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
 
-      {!isCompleted && (
-        <button
-          type="button"
-          onClick={onMarkComplete}
-          className="w-full max-w-md py-4 px-8 rounded-xl font-bold text-base text-primary-foreground transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98] flex items-center justify-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 group relative overflow-hidden"
-          style={{
-            background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)))',
-            boxShadow: '0 4px 24px hsl(var(--primary) / 0.4), inset 0 1px 0 rgba(255,255,255,0.2)',
-          }}
+        {/* EYEBROW */}
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.07 }}
+          className="text-[11px] font-medium tracking-[0.14em] uppercase text-foreground mb-2"
         >
-          <div
-            className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"
+          Module 1 &nbsp;·&nbsp; Understanding Product
+        </motion.p>
+
+        {/* TITLE */}
+        <motion.h2
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.11 }}
+          className="font-extrabold leading-[1.08] tracking-tight mb-3"
+          style={{ fontSize: 'clamp(36px, 5vw, 58px)' }}
+        >
+          {/* Line 1 — white */}
+          <span className="block text-foreground">Know what</span>
+          {/* Line 2 — coral → red gradient matching screenshot */}
+          <span
+            className="block"
             style={{
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
+              background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35) 10%, hsl(var(--primary)) 90%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
             }}
-          />
+          >
+            you're selling.
+          </span>
+        </motion.h2>
 
-          <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform duration-200" />
-          <span className="relative">Start mission</span>
-          <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-200" />
-        </button>
-      )}
+        {/* DESCRIPTION */}
+        {body && (
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+            className="text-[15px] leading-[1.75] text-foreground max-w-[540px] mb-4"
+          >
+            {body}
+          </motion.p>
+        )}
 
-      <style jsx>{`
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
+        {/* ACTIVITY PILLS */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="flex flex-wrap items-center justify-center gap-3 mb-4"
+        >
+          {ACTIVITIES.map(({ icon: Icon, label, duration }) => (
+            <button
+              key={label}
+              type="button"
+              className={cn(
+                'group inline-flex items-center gap-2.5',
+                'px-5 py-3 rounded-full',
+                'border border-border bg-muted/10',
+                'text-sm font-semibold text-foreground',
+                'transition-all duration-200',
+                'hover:border-accent/35 hover:bg-accent/[0.06] hover:text-foreground',
+                'hover:-translate-y-0.5 hover:shadow-lg',
+              )}
+            >
+              <Icon
+                className="w-4 h-4 text-accent/70 group-hover:text-accent transition-colors"
+                strokeWidth={1.5}
+              />
+              <span>{label}</span>
+              <span className="text-[10px] font-medium text-foreground ml-0.5">{duration}</span>
+            </button>
+          ))}
+        </motion.div>
+
+        {/* DIVIDER */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.24 }}
+          className="w-full h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent mb-4"
+        />
+
+        {/* CTA ROW */}
+        {!isCompleted && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.28 }}
+            className="flex items-center gap-5"
+          >
+            {/* Begin learning — solid red button */}
+            <button
+              type="button"
+              onClick={onMarkComplete}
+              className={cn(
+                'group relative inline-flex items-center gap-3',
+                'px-8 py-3.5 rounded-full',
+                'bg-muted border-2 border-border',
+                'text-foreground text-[15px] font-bold',
+                'transition-all duration-200',
+                'hover:bg-muted/80 hover:border-border',
+                'hover:-translate-y-0.5',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+              )}
+            >
+              <span className="relative">Begin learning</span>
+              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-foreground/20 group-hover:bg-foreground/30 transition-all duration-200">
+                <ChevronRight
+                  className="w-3.5 h-3.5 text-foreground group-hover:translate-x-0.5 transition-transform duration-200"
+                  strokeWidth={2.5}
+                />
+              </span>
+            </button>
+
+            {/* Skip intro ghost */}
+            <button
+              type="button"
+              className="text-[13px] font-medium text-foreground hover:text-foreground transition-colors px-2 py-1"
+            >
+              Skip intro
+            </button>
+          </motion.div>
+        )}
+
+        
+
+      </div>
     </div>
   );
 }

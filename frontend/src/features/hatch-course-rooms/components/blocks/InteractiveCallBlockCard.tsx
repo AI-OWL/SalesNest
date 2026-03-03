@@ -3,11 +3,13 @@ import { useState } from "react";
 import { MessageCircle, User, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InteractiveCallBlock } from "../../types";
+import type { PhaseFlowActions } from "../../phaseFlow";
 interface InteractiveCallBlockCardProps {
   block: InteractiveCallBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
+  phaseFlowActions?: PhaseFlowActions;
 } /** Straight red line between You and Prospect. */
 function ConnectorLine() {
   return (
@@ -22,8 +24,13 @@ export function InteractiveCallBlockCard({
   isCompleted,
   onMarkComplete,
   darkMode = false,
+  phaseFlowActions,
 }: InteractiveCallBlockCardProps) {
   const [practiceDone, setPracticeDone] = useState(false);
+  const handleContinue = () => {
+    phaseFlowActions?.setCallQuality("ok");
+    onMarkComplete();
+  };
   const {
     scenario,
     prospectRole: contentProspectRole,
@@ -152,7 +159,7 @@ export function InteractiveCallBlockCard({
           ) : (
             <button
               type="button"
-              onClick={onMarkComplete}
+              onClick={handleContinue}
               className="w-full py-4 rounded-xl font-semibold text-base bg-success text-success-foreground hover:opacity-90 flex items-center justify-center gap-2"
             >
               {" "}

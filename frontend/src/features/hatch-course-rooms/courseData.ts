@@ -11,13 +11,16 @@
  */
 
 import type { Course } from './types';
-import { mockCourseSalesFundamentals } from './mockData';
+import { mockCourseSalesFundamentals, mockCourseDealSimulation } from './mockData';
 
 export function getCourse(courseId: string): Course {
+  if (courseId === mockCourseDealSimulation.id) {
+    return mockCourseDealSimulation;
+  }
   if (courseId === mockCourseSalesFundamentals.id) {
     return mockCourseSalesFundamentals;
   }
-  return mockCourseSalesFundamentals;
+  return mockCourseDealSimulation;
 }
 
 /**

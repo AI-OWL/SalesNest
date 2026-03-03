@@ -20,6 +20,7 @@ import {
   getBlockId,
   type Block,
 } from "../../types";
+import type { PhaseFlowState } from "../../phaseFlow";
 import { DebriefBlockCard }          from "./DebriefBlockCard";
 import { IntroBlockCard }             from "./IntroBlockCard";
 import { ReadBlockCard }              from "./ReadBlockCard";
@@ -80,6 +81,7 @@ function LockedBlockPlaceholder({ onGoPrevious }: { onGoPrevious: () => void }) 
 
 function RenderBlockCard({
   block, isCompleted, onMarkComplete, darkMode, stepIndex, totalSteps,
+  phaseFlowState, phaseFlowActions,
 }: {
   block: Block;
   isCompleted: boolean;
@@ -87,15 +89,17 @@ function RenderBlockCard({
   darkMode: boolean;
   stepIndex?: number;
   totalSteps?: number;
+  phaseFlowState?: PhaseFlowState;
+  phaseFlowActions?: import("../../phaseFlow").PhaseFlowActions;
 }) {
-  if (isDebriefBlock(block))             return <DebriefBlockCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isDebriefBlock(block))             return <DebriefBlockCard        block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} phaseFlowState={phaseFlowState} />;
   if (isIntroBlock(block))              return <IntroBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} stepIndex={stepIndex} totalSteps={totalSteps} />;
   if (isReadBlock(block))               return <ReadBlockCard            block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isKeyTakeawayBlock(block))         return <KeyTakeawayCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isQuizBlock(block))                return <QuizBlockCard          block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isQuickAnswerBlock(block))         return <QuickAnswerCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isGamePlanBlock(block))            return <GamePlanBlockCard       block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
-  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
+  if (isQuickAnswerBlock(block))         return <QuickAnswerCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} phaseFlowActions={phaseFlowActions} />;
+  if (isGamePlanBlock(block))            return <GamePlanBlockCard       block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} phaseFlowActions={phaseFlowActions} />;
+  if (isInteractiveCallBlock(block))     return <InteractiveCallBlockCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} phaseFlowActions={phaseFlowActions} />;
   if (isFlashcardBlock(block))           return <FlashcardCard           block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isIcpProfileHighlightBlock(block)) return <IcpProfileHighlightCard block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
   if (isSignalMatchBlock(block))         return <SignalMatchCard         block={block} isCompleted={isCompleted} onMarkComplete={onMarkComplete} darkMode={darkMode} />;
@@ -108,7 +112,7 @@ function RenderBlockCard({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function LessonRail({
-  blocks, viewingIndex, safeIndex, darkMode, onBack, onSelect,
+  blocks, viewingIndex, safeIndex, darkMode, onBack, onSelect, lockedIndices,
 }: {
   blocks: Block[];
   viewingIndex: number;
@@ -116,6 +120,7 @@ function LessonRail({
   darkMode: boolean;
   onBack?: () => void;
   onSelect: (i: number) => void;
+  lockedIndices?: Set<number>;
 }) {
   const railBodyRef  = useRef<HTMLDivElement>(null);
   const activeDotRef = useRef<HTMLDivElement | null>(null);
@@ -172,7 +177,7 @@ function LessonRail({
           {blocks.map((block, i) => {
             const isCurrent = i === viewingIndex;
             const isDone    = i < viewingIndex;
-            const isLocked  = i > safeIndex;
+            const isLocked  = lockedIndices ? lockedIndices.has(i) || i > safeIndex : i > safeIndex;
             const label     = getBlockType(block);
 
             return (
@@ -239,6 +244,10 @@ export interface BlockRendererProps {
   courseId: string;
   moduleId: string;
   darkMode?: boolean;
+  usePhaseFlow?: boolean;
+  lockedIndices?: Set<number>;
+  phaseFlowState?: PhaseFlowState;
+  phaseFlowActions?: import("../../phaseFlow").PhaseFlowActions;
 }
 
 export function BlockRenderer({
@@ -250,10 +259,13 @@ export function BlockRenderer({
   courseId,
   moduleId,
   darkMode = false,
+  usePhaseFlow = false,
+  lockedIndices,
+  phaseFlowState,
+  phaseFlowActions,
 }: BlockRendererProps) {
   const { setHideNav } = useHatchLearnTheme();
 
- 
   const [viewingIndex, setViewingIndex] = useState(currentBlockIndex);
   const blockScrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
@@ -356,6 +368,7 @@ export function BlockRenderer({
             darkMode={darkMode}
             onBack={onBack}
             onSelect={handleRailSelect}
+            lockedIndices={lockedIndices}
           />
         )}
 
@@ -388,7 +401,7 @@ export function BlockRenderer({
             {blocks.map((b, index) => {
               const blockId     = getBlockId(b);
               const isCompleted = completedBlockIds.has(blockId);
-              const isLocked    = index > safeIndex;
+              const isLocked    = lockedIndices ? lockedIndices.has(index) : index > safeIndex;
               const isFocus     = index === viewingIndex;
               const isUpcoming  = index === viewingIndex + 1;
               const isImmersive = isImmersiveBlock(b);
@@ -411,7 +424,6 @@ export function BlockRenderer({
                     }}
                     transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
                   >
-                    {/* Floor label */}
                     <div className="flex items-center gap-1.5 mb-2 text-muted-foreground">
                       <Building2 className="w-3.5 h-3.5 shrink-0 text-muted-foreground/80" strokeWidth={1.7} />
                       <span className="text-[12px] font-medium tracking-[0.01em]">
@@ -421,7 +433,7 @@ export function BlockRenderer({
 
                     <div className={cn("rounded-2xl transition-all duration-300", darkMode ? "hatch-blocks-flat" : "hatch-blocks-light")}>
                       {isLocked ? (
-                        <LockedBlockPlaceholder onGoPrevious={() => handleRailSelect(index - 1)} />
+                        <LockedBlockPlaceholder onGoPrevious={() => handleRailSelect(Math.max(0, index - 1))} />
                       ) : (
                         <RenderBlockCard
                           block={b}
@@ -430,6 +442,8 @@ export function BlockRenderer({
                           darkMode={darkMode}
                           stepIndex={index}
                           totalSteps={blocks.length}
+                          phaseFlowState={phaseFlowState}
+                          phaseFlowActions={phaseFlowActions}
                         />
                       )}
                     </div>

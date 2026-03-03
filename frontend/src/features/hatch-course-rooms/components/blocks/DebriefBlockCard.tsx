@@ -10,12 +10,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { DebriefBlock } from "../../types";
+import type { PhaseFlowState } from "../../phaseFlow";
 import { cn } from "@/lib/utils";
 export interface DebriefBlockCardProps {
   block: DebriefBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
+  phaseFlowState?: PhaseFlowState;
 }
 const DEFAULT_TIP =
   "Tip: Say your answer out loud first, then write it. e.g. I will state the one problem we solve before listing features.";
@@ -24,6 +26,7 @@ export function DebriefBlockCard({
   isCompleted,
   onMarkComplete,
   darkMode = false,
+  phaseFlowState,
 }: DebriefBlockCardProps) {
   const [value, setValue] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -32,6 +35,7 @@ export function DebriefBlockCard({
   const handleSubmit = () => {
     if (ready) setSubmitted(true);
   };
+  const hasPhaseState = phaseFlowState && (phaseFlowState.coldAttempt || phaseFlowState.callQuality || phaseFlowState.gamePlanLines.line1 || phaseFlowState.gamePlanLines.line2);
   const feedback = [
     {
       label: "Strength",
@@ -80,6 +84,19 @@ export function DebriefBlockCard({
             {block.title}{" "}
           </h2>{" "}
         </div>{" "}
+        {hasPhaseState && (
+          <div className={cn("rounded-xl border p-4 mb-6", darkMode ? "bg-muted/20 border-border" : "bg-muted/30 border-border")}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-3">Your journey</p>
+            <ul className="space-y-2 text-sm text-foreground">
+              {phaseFlowState.coldAttempt && <li><span className="text-muted-foreground">Cold attempt:</span> {phaseFlowState.coldAttempt.slice(0, 80)}{phaseFlowState.coldAttempt.length > 80 ? "…" : ""}</li>}
+              {phaseFlowState.coldScore > 0 && <li><span className="text-muted-foreground">Cold score:</span> {phaseFlowState.coldScore}/100</li>}
+              {phaseFlowState.callQuality && <li><span className="text-muted-foreground">Call quality:</span> {phaseFlowState.callQuality}</li>}
+              {(phaseFlowState.gamePlanLines.line1 || phaseFlowState.gamePlanLines.line2) && (
+                <li><span className="text-muted-foreground">Game plan:</span> {[phaseFlowState.gamePlanLines.line1, phaseFlowState.gamePlanLines.line2].filter(Boolean).join(" · ") || "—"}</li>
+              )}
+            </ul>
+          </div>
+        )}
         {/* Reflect label + question — red icon */}{" "}
         <div className="flex items-start gap-3 mb-5">
           {" "}

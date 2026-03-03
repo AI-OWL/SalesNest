@@ -642,6 +642,9 @@
 
 @layer base {
   :root {
+    /* ===== App font (home / hatch learn) ===== */
+    --font-app: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+
     /* ===== Core Canvas ===== */
     --background: 210 20% 98%;              /* #F9FAFB */
     --foreground: 224 71% 4%;               /* #111827 near-black */
@@ -692,6 +695,9 @@
     --border: 220 13% 91%;
     --border-strong: 220 13% 82%;
     --input: 220 13% 91%;
+
+    /* Screen flow (hatch course) shared */
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
     --ring: 0 84% 50%;
 
     /* ===== Gamification ===== */

@@ -5,15 +5,17 @@ import { motion } from 'framer-motion';
 import { Check, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { GamePlanBlock } from '../../types';
+import type { PhaseFlowActions } from '../../phaseFlow';
 
 interface GamePlanBlockCardProps {
   block: GamePlanBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
+  phaseFlowActions?: PhaseFlowActions;
 }
 
-export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode = false }: GamePlanBlockCardProps) {
+export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode = false, phaseFlowActions }: GamePlanBlockCardProps) {
   const items = block.content.items ?? [];
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -24,6 +26,10 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
 
   const handleNext = () => {
     if (isLast) {
+      phaseFlowActions?.setGamePlanLines({
+        line1: item.strongReply ?? '',
+        line2: items.length > 1 ? (items[items.length - 1]?.strongReply ?? '') : '',
+      });
       onMarkComplete();
     } else {
       setActiveIndex((i) => i + 1);

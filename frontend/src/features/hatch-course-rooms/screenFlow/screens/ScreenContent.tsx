@@ -1,0 +1,60 @@
+"use client";
+
+import type { Screen } from "../screenFlowTypes";
+import { IntroCard } from "./IntroCard";
+import { ReadCard } from "./ReadCard";
+import { MCQ } from "./MCQ";
+import { SoWhatMachine } from "./SoWhatMachine";
+import { PitchJudge } from "./PitchJudge";
+import { ProspectNewspaper } from "./ProspectNewspaper";
+import { SignalWireDecoder } from "./SignalWireDecoder";
+import { CallKillSimulator } from "./CallKillSimulator";
+import { ObjectionAutopsy } from "./ObjectionAutopsy";
+import { QualificationFunnel } from "./QualificationFunnel";
+import { LinkedInAutopsy } from "./LinkedInAutopsy";
+import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
+import { CompleteScreen } from "./CompleteScreen";
+
+export interface ScreenContentProps {
+  screen: Screen;
+  onStepComplete: () => void;
+  /** When user gets a wrong answer / fails an action — footer turns red with "Wrong". */
+  onWrong?: () => void;
+  /** When user clicks "Enter Building" on intro, advance to first block. */
+  onEnterBuilding?: () => void;
+  /** When on complete screen, called when user clicks continue (footer or in-screen). */
+  onContinue?: () => void;
+}
+
+export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding, onContinue }: ScreenContentProps) {
+  switch (screen.type) {
+    case "intro":
+      return <IntroCard screen={screen} onComplete={onStepComplete} onEnterBuilding={onEnterBuilding} />;
+    case "read":
+      return <ReadCard screen={screen} onComplete={onStepComplete} />;
+    case "quiz":
+      return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_so_what":
+      return <SoWhatMachine screen={screen} onComplete={onStepComplete} />;
+    case "activity_pitch_judge":
+      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_prospect_newspaper":
+      return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
+    case "activity_signal_decoder":
+      return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
+    case "activity_call_kill":
+      return <CallKillSimulator screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_objection_autopsy":
+      return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
+    case "activity_qualification_funnel":
+      return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_linkedin_autopsy":
+      return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
+    case "activity_discovery_call_scanner":
+      return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+    case "complete":
+      return <CompleteScreen screen={screen} onContinue={onContinue} />;
+    default:
+      return null;
+  }
+}

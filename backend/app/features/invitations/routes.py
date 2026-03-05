@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.features.auth.routes import get_current_user
 from app.models import Organization, Profile, TeamInvitation
@@ -30,8 +31,6 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-FRONTEND_URL = "http://localhost:3000"
 
 
 def _get_profile_with_role(db: Session, user_id: str, required_roles: list[str]) -> Profile:
@@ -123,7 +122,7 @@ async def create_invite_link(
     return InviteLinkResponse(
         id=link.id,
         token=link.token,
-        url=f"{FRONTEND_URL}/invite/{link.token}",
+        url=f"{settings.FRONTEND_URL}/invite/{link.token}",
         role=link.role,
         max_uses=link.max_uses,
         use_count=link.use_count,
@@ -179,7 +178,7 @@ async def list_invitations(
         InviteLinkResponse(
             id=lnk.id,
             token=lnk.token,
-            url=f"{FRONTEND_URL}/invite/{lnk.token}",
+            url=f"{settings.FRONTEND_URL}/invite/{lnk.token}",
             role=lnk.role,
             max_uses=lnk.max_uses,
             use_count=lnk.use_count,
@@ -264,7 +263,7 @@ async def accept_invitation(
 ):
     """Accept an invitation and join the organization."""
     user_id = str(current_user.id)
-    result = service.accept_invitation(db, token, user_id)
+    result = service.accept_invitation(db, token, UUID(user_id))
 
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])

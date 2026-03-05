@@ -5,6 +5,7 @@ export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const type = requestUrl.searchParams.get('type');
+  const redirect = requestUrl.searchParams.get('redirect');
   const origin = requestUrl.origin;
 
   if (code) {
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/auth/reset-password`);
   }
 
-  // URL to redirect to after sign in
-  return NextResponse.redirect(`${origin}/home`);
+  // Redirect to requested path (e.g. /invite/xxx) or home
+  const destination = redirect && redirect.startsWith('/') ? redirect : '/home';
+  return NextResponse.redirect(`${origin}${destination}`);
 }

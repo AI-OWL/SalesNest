@@ -261,8 +261,15 @@ class OpenAIRealtimeProvider(AIProvider):
 
         await self.websocket.send(json.dumps(event))
 
-        # Trigger response
-        await self.websocket.send(json.dumps({"type": "response.create"}))
+        # Trigger response with explicit audio modality
+        await self.websocket.send(
+            json.dumps(
+                {
+                    "type": "response.create",
+                    "response": {"modalities": ["text", "audio"]},
+                }
+            )
+        )
 
     async def receive_audio(self) -> AsyncIterator[Dict[str, Any]]:
         """

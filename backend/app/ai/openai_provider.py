@@ -431,15 +431,21 @@ class OpenAIRealtimeProvider(AIProvider):
         Background task to receive and process WebSocket messages.
         """
         if not self.websocket:
+            print("[OpenAI] _receive_loop: no websocket, exiting")
             return
 
+        print("[OpenAI] _receive_loop: started, waiting for events...")
         try:
             async for message in self.websocket:
                 event = json.loads(message)
                 await self._handle_event(event)
-        except websockets.exceptions.ConnectionClosed:
+        except websockets.exceptions.ConnectionClosed as e:
+            print(f"[OpenAI] _receive_loop: connection closed (code={e.code}, reason={e.reason!r})")
             self.is_connected = False
         except Exception as e:
+            print(f"[OpenAI] _receive_loop: unexpected error: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
             await self._audio_queue.put(
                 {
                     "type": "error",

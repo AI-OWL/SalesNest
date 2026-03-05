@@ -220,16 +220,22 @@ class SessionOrchestrator:
             await self._fire_greeting()
 
     async def _fire_greeting(self) -> None:
-        """Send the initial AI greeting via create_response (if provider supports it)."""
+        """Send the initial AI greeting by injecting a context item and triggering a response."""
         if self._greeting_triggered:
             return
         self._greeting_triggered = True
         try:
-            create_response = getattr(self.ai_provider, "create_response", None)
-            if callable(create_response):
-                print(f"[Session {self.session_id}] Firing initial greeting...")
-                await create_response()
+            send_text = getattr(self.ai_provider, "send_text", None)
+            if callable(send_text):
+                print(f"[Session {self.session_id}] Firing initial greeting via send_text...")
+                await send_text("[The prospect just picked up the phone. Greet them in character.]")
                 print(f"[Session {self.session_id}] Greeting triggered successfully")
+            else:
+                create_response = getattr(self.ai_provider, "create_response", None)
+                if callable(create_response):
+                    print(f"[Session {self.session_id}] Firing initial greeting via create_response...")
+                    await create_response()
+                    print(f"[Session {self.session_id}] Greeting triggered successfully")
         except Exception as e:
             print(f"[Session {self.session_id}] Greeting failed: {type(e).__name__}: {e}")
             import traceback

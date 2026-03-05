@@ -1,0 +1,20 @@
+{# emotion_instructions.j2 — Dispatches to correct emotion file #}
+{% if ctx.current_emotion == "skeptical" %}
+{% include "emotions/emotions/skeptical.j2" %}
+{% elif ctx.current_emotion == "curious" %}
+{% include "emotions/emotions/curious.j2" %}
+{% elif ctx.current_emotion == "enthusiastic" %}
+{% include "emotions/emotions/enthusiastic.j2" %}
+{% elif ctx.current_emotion == "frustrated" %}
+{% include "emotions/emotions/frustrated.j2" %}
+{% elif ctx.current_emotion == "businesslike" %}
+{% include "emotions/emotions/businesslike.j2" %}
+{% elif ctx.current_emotion == "friendly" %}
+{% include "emotions/emotions/friendly.j2" %}
+{% elif ctx.current_emotion == "confused" %}
+{% include "emotions/emotions/confused.j2" %}
+{% elif ctx.current_emotion == "tired" %}
+{% include "emotions/emotions/tired.j2" %}
+{% else %}
+{% include "emotions/emotions/neutral.j2" %}
+{% endif %}

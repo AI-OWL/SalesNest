@@ -2,6 +2,7 @@
 Training Session API Routes
 """
 
+import asyncio
 import base64
 import json
 from typing import List, Optional
@@ -218,6 +219,13 @@ async def voice_training_websocket(
                                 "metadata": response.get("metadata", {}),
                             }
                         )
+                    elif response_type == "prospect_hangup":
+                        # Prospect hung up — end session immediately
+                        print(f"[WS] Prospect hung up, ending session")
+                        summary = await orchestrator.end()
+                        summary["ended_by"] = "prospect"
+                        await websocket.send_json({"type": "session_ended", "data": summary})
+                        return
                     elif response_type == "error":
                         print(f"[WS] Sending error to client: {response['data']}")
                         await websocket.send_json({"type": "error", "message": response["data"]})
@@ -230,12 +238,14 @@ async def voice_training_websocket(
                 traceback.print_exc()
 
         # Start AI response task
-        import asyncio
-
         response_task = asyncio.create_task(send_ai_responses())
 
         # Main loop: receive audio from client
         while True:
+            # Check if session was ended by prospect hangup
+            if not orchestrator.is_active:
+                break
+
             try:
                 data = await websocket.receive_json()
 
@@ -246,6 +256,8 @@ async def voice_training_websocket(
                     audio_base64 = data.get("data", "")
                     if audio_base64:
                         audio_bytes = base64.b64decode(audio_base64)
+                        if not orchestrator.is_active:
+                            break
                         print(f"[WS] Received audio chunk: {len(audio_bytes)} bytes")
                         await orchestrator.process_user_audio(audio_bytes)
                     else:
@@ -281,6 +293,13 @@ async def voice_training_websocket(
                 except:
                     # Client already disconnected, ignore
                     pass
+
+        # Wait for response task to finish (e.g., sending session_ended after prospect hangup)
+        if response_task and not response_task.done():
+            try:
+                await asyncio.wait_for(response_task, timeout=10.0)
+            except (asyncio.TimeoutError, Exception):
+                pass
 
     except Exception as e:
         import traceback

@@ -37,6 +37,9 @@ export interface VoiceSessionState {
   // Session summary (after completion)
   sessionSummary: any | null;
 
+  // Prospect hangup state
+  prospectHungUp: boolean;
+
   // Actions
   connect: (sessionId: string, token: string) => void;
   startRinging: (sessionId: string, token: string) => void;
@@ -78,6 +81,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     isAISpeaking: false,
     transcript: [],
     sessionSummary: null,
+    prospectHungUp: false,
 
   /**
    * Connect to voice session WebSocket
@@ -106,6 +110,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       connectionError: null,
       sessionId,
       sessionSummary: null,  // Clear previous session summary
+      prospectHungUp: false,
       transcript: [],  // Clear previous transcript
       isAIThinking: false,
       isAISpeaking: false,
@@ -222,8 +227,16 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
             case 'session_ended':
               console.log('Session ended:', message.data);
-              set({ sessionSummary: message.data });
-              get().disconnect();
+              if (message.data?.ended_by === 'prospect') {
+                set({ prospectHungUp: true, sessionSummary: message.data });
+              } else {
+                set({ sessionSummary: message.data });
+              }
+              // Close WS directly — don't call disconnect() which clears
+              // sessionSummary. The redirect effect needs the summary to persist.
+              // onclose handler will clean up connection flags; disconnect()
+              // runs on page unmount to fully reset state.
+              ws.close();
               break;
 
             case 'error':
@@ -311,15 +324,20 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
     if (ws) {
       ws.close();
-      set({
-        ws: null,
-        isConnected: false,
-        isRinging: false,
-        isWsReady: false,
-        isAIThinking: false,
-        isAISpeaking: false,
-      });
     }
+
+    // Always reset state, even if ws was already null (e.g. after session_ended)
+    set({
+      ws: null,
+      isConnected: false,
+      isRinging: false,
+      isWsReady: false,
+      isAIThinking: false,
+      isAISpeaking: false,
+      sessionSummary: null,
+      prospectHungUp: false,
+      sessionId: null,
+    });
   },
 
   /**

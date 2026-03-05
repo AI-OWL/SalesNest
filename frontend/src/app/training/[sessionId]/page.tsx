@@ -34,6 +34,7 @@ export default function TrainingSessionPage() {
     isAISpeaking,
     personaName,
     sessionSummary,
+    prospectHungUp,
     connect,
     startRinging,
     confirmPickup,
@@ -193,12 +194,45 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Handle session end
+  // Play iPhone call-end sound
+  const hangupPlayedRef = useRef(false);
+  const playHangupTone = useCallback(() => {
+    if (hangupPlayedRef.current) return;
+    hangupPlayedRef.current = true;
+    try {
+      const audio = new Audio('/call-end.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
+    } catch {
+      // Audio may not be available
+    }
+  }, []);
+
+  // Handle prospect hangup — show hangup screen, play tone, then redirect after delay
   useEffect(() => {
-    if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
+    if (!prospectHungUp || !sessionSummary) return;
+    stopRecording();
+    clearQueue();
+    playHangupTone();
+    const timer = setTimeout(() => {
+      router.push(`/training/${sessionId}/results`);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [prospectHungUp, sessionSummary, sessionId, router, stopRecording, clearQueue, playHangupTone]);
+
+  // Handle session end — only redirect if the summary belongs to THIS session
+  const storeSessionId = useVoiceSessionStore((s) => s.sessionId);
+  useEffect(() => {
+    if (prospectHungUp) return; // Handled by prospect hangup effect
+    if (
+      sessionSummary &&
+      typeof sessionSummary === 'object' &&
+      Object.keys(sessionSummary).length > 0 &&
+      storeSessionId === sessionId
+    ) {
       router.push(`/training/${sessionId}/results`);
     }
-  }, [sessionSummary, sessionId, router]);
+  }, [sessionSummary, storeSessionId, sessionId, router, prospectHungUp]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -285,6 +319,25 @@ export default function TrainingSessionPage() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  // Show prospect hung up state
+  if (prospectHungUp && sessionSummary) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-8">
+        <div className="relative flex items-center justify-center">
+          <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center">
+            <Phone className="w-10 h-10 text-destructive" />
+          </div>
+        </div>
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">
+            {personaName || 'Prospect'} hung up
+          </h2>
+          <p className="text-muted-foreground">Analyzing your call...</p>
+        </div>
       </div>
     );
   }

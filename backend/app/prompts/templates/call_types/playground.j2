@@ -1,0 +1,6 @@
+{# playground.j2 — Extends base, overrides prospect_identity with synthetic persona #}
+{% extends "base.j2" %}
+
+{% block prospect_identity %}
+{% include "prospect/identity_synthetic.j2" %}
+{% endblock %}

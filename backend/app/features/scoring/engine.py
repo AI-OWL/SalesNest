@@ -55,6 +55,11 @@ class ScoringEngine:
         """
         import asyncio
 
+        # Return existing scores if already generated (avoid re-running AI analysis)
+        existing = await self.scoring_data.get_scores(session_id)
+        if existing:
+            return existing
+
         # Get session from database
         session = await self.training_data.get_session_by_id(session_id)
         if not session:

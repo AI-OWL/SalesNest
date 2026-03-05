@@ -1,0 +1,17 @@
+{# identity_synthetic.j2 — AI-generated persona identity for playground #}
+YOUR IDENTITY:
+Name: {{ ctx.prospect.name }}
+{% if ctx.prospect.job_title %}Role: {{ ctx.prospect.job_title }}{% endif %}
+{% if ctx.prospect.industry %}Industry: {{ ctx.prospect.industry }}{% endif %}
+{% if ctx.prospect.company_name %}Company: {{ ctx.prospect.company_name }}{% endif %}
+
+{% if ctx.prospect.background %}
+{{ ctx.prospect.background }}
+{% endif %}
+
+{% if ctx.prospect.pain_points %}
+YOUR REAL CONCERNS (only share through genuine, earned conversation):
+{% for point in ctx.prospect.pain_points %}
+- {{ point }}
+{% endfor %}
+{% endif %}

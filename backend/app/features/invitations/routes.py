@@ -9,7 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.features.auth.routes import get_current_user
+from app.features.auth import (
+    AuthContext,
+    UserRole,
+    get_auth_context,
+    require_admin,
+    require_minimum_role_ctx,
+    require_org,
+)
 from app.models import Organization, Profile, TeamInvitation
 from app.models.team_invite_links import TeamInviteLink
 
@@ -34,34 +41,19 @@ router = APIRouter()
 FRONTEND_URL = "http://localhost:3000"
 
 
-def _get_profile_with_role(db: Session, user_id: str, required_roles: list[str]) -> Profile:
-    """Get profile and verify role. Raises HTTPException on failure."""
-    profile = db.query(Profile).filter(Profile.id == user_id).first()
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    if not profile.organization_id:
-        raise HTTPException(status_code=400, detail="Not part of an organization")
-    if profile.role not in required_roles:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
-    return profile
-
-
 @router.post("/send", response_model=SendInvitationsResponse)
 async def send_invitations(
     payload: SendInvitationsRequest,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
     db: Session = Depends(get_db),
 ):
     """Send email invitations to join the organization."""
-    user_id = str(current_user.id)
-    profile = _get_profile_with_role(db, user_id, ["owner", "admin", "manager"])
-
     # Managers can only invite reps
-    if profile.role == "manager" and payload.role != "rep":
+    if auth.role == "manager" and payload.role != "rep":
         raise HTTPException(status_code=403, detail="Managers can only invite reps")
 
     # Check paywall
-    paywall = service.check_paywall(db, profile.organization_id)
+    paywall = service.check_paywall(db, auth.org_id)
     if paywall["requires_payment"]:
         return SendInvitationsResponse(
             sent=[],
@@ -76,8 +68,8 @@ async def send_invitations(
         try:
             service.create_email_invitation(
                 db=db,
-                org_id=profile.organization_id,
-                invited_by_id=profile.id,
+                org_id=auth.org_id,
+                invited_by_id=auth.user_id,
                 email=email,
                 role=payload.role,
                 hatch_required=payload.hatch_required,
@@ -99,20 +91,17 @@ async def send_invitations(
 @router.post("/create-link", response_model=InviteLinkResponse)
 async def create_invite_link(
     payload: CreateInviteLinkRequest,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
     db: Session = Depends(get_db),
 ):
     """Generate a shareable invite link."""
-    user_id = str(current_user.id)
-    profile = _get_profile_with_role(db, user_id, ["owner", "admin", "manager"])
-
-    if profile.role == "manager" and payload.role != "rep":
+    if auth.role == "manager" and payload.role != "rep":
         raise HTTPException(status_code=403, detail="Managers can only invite reps")
 
     link = service.create_invite_link(
         db=db,
-        org_id=profile.organization_id,
-        created_by_id=profile.id,
+        org_id=auth.org_id,
+        created_by_id=auth.user_id,
         role=payload.role,
         max_uses=payload.max_uses,
         expires_in_days=payload.expires_in_days,
@@ -136,23 +125,20 @@ async def create_invite_link(
 
 @router.get("/list", response_model=InvitationListResponse)
 async def list_invitations(
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
     db: Session = Depends(get_db),
 ):
     """List all invitations and invite links for the organization."""
-    user_id = str(current_user.id)
-    profile = _get_profile_with_role(db, user_id, ["owner", "admin", "manager"])
-
     invitations = (
         db.query(TeamInvitation)
-        .filter(TeamInvitation.organization_id == profile.organization_id)
+        .filter(TeamInvitation.organization_id == auth.org_id)
         .order_by(TeamInvitation.created_at.desc())
         .all()
     )
 
     links = (
         db.query(TeamInviteLink)
-        .filter(TeamInviteLink.organization_id == profile.organization_id)
+        .filter(TeamInviteLink.organization_id == auth.org_id)
         .order_by(TeamInviteLink.created_at.desc())
         .all()
     )
@@ -206,19 +192,16 @@ async def list_invitations(
 @router.post("/revoke/{invitation_id}")
 async def revoke_invitation(
     invitation_id: UUID,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
 ):
     """Revoke an email invitation or deactivate an invite link."""
-    user_id = str(current_user.id)
-    profile = _get_profile_with_role(db, user_id, ["owner", "admin"])
-
     # Try email invitation first
     invitation = (
         db.query(TeamInvitation)
         .filter(
             TeamInvitation.id == invitation_id,
-            TeamInvitation.organization_id == profile.organization_id,
+            TeamInvitation.organization_id == auth.org_id,
         )
         .first()
     )
@@ -234,7 +217,7 @@ async def revoke_invitation(
         db.query(TeamInviteLink)
         .filter(
             TeamInviteLink.id == invitation_id,
-            TeamInviteLink.organization_id == profile.organization_id,
+            TeamInviteLink.organization_id == auth.org_id,
         )
         .first()
     )
@@ -259,12 +242,11 @@ async def validate_token(
 @router.post("/accept/{token}", response_model=AcceptInvitationResponse)
 async def accept_invitation(
     token: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
     """Accept an invitation and join the organization."""
-    user_id = str(current_user.id)
-    result = service.accept_invitation(db, token, user_id)
+    result = service.accept_invitation(db, token, str(auth.user_id))
 
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])
@@ -284,30 +266,24 @@ async def accept_invitation(
 
 @router.post("/check-paywall", response_model=PaywallCheckResponse)
 async def check_paywall(
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
     db: Session = Depends(get_db),
 ):
     """Check subscription limits for inviting team members."""
-    user_id = str(current_user.id)
-    profile = db.query(Profile).filter(Profile.id == user_id).first()
-    if not profile or not profile.organization_id:
-        raise HTTPException(status_code=400, detail="Not part of an organization")
-
-    result = service.check_paywall(db, profile.organization_id)
+    result = service.check_paywall(db, auth.org_id)
     return PaywallCheckResponse(**result)
 
 
 @router.put("/personal-setup", response_model=PersonalSetupResponse)
 async def save_personal_setup(
     payload: PersonalSetupRequest,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
     """Save rep personal setup after accepting an invitation."""
-    user_id = str(current_user.id)
     result = service.save_personal_setup(
         db=db,
-        profile_id=user_id,
+        profile_id=str(auth.user_id),
         personal_goals=payload.personal_goals,
         focus_areas=payload.focus_areas,
         desired_outcomes=payload.desired_outcomes,

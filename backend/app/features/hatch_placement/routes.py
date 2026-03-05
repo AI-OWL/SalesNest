@@ -1,10 +1,9 @@
 """
 Hatch Placement Routes - Endpoints for placement assessment system.
 
-Follows the thin-route pattern from hatch_admin/routes.py:
-- Only uses Depends(get_current_user) for auth
-- Instantiates PlacementService() with no args per handler
-- Service manages its own DB sessions internally
+Uses AuthContext for auth:
+- Admin endpoints: require_admin()
+- Rep endpoints: require_org()
 """
 
 import logging
@@ -12,7 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.features.auth.dependencies import get_current_user
+from app.features.auth import AuthContext, require_admin, require_org
 from app.features.hatch_learning.call_integration import HatchCallIntegration
 
 from .ai_generator import PlacementAIGenerator
@@ -39,22 +38,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-# --- Helpers ---
-
-
-def _get_admin_org_id(user) -> UUID:
-    """Extract org_id from authenticated admin user."""
-    service = PlacementService()
-    profile = service.require_admin(str(user.id))
-    return profile.organization_id
-
-
-def _get_user_profile(user):
-    """Get user profile for rep endpoints."""
-    service = PlacementService()
-    return service.get_user_profile(str(user.id))
-
-
 # ------------------------------------------------------------------ #
 #  CONFIG ENDPOINTS (Admin)
 # ------------------------------------------------------------------ #
@@ -62,18 +45,15 @@ def _get_user_profile(user):
 
 @router.get("/config", response_model=PlacementConfigResponse)
 async def get_placement_config(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get placement config for the organization."""
     try:
-        org_id = _get_admin_org_id(user)
         service = PlacementService()
-        config = service.get_config(org_id)
+        config = service.get_config(auth.org_id)
         if not config:
             raise HTTPException(status_code=404, detail="Placement config not found")
         return config
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -81,31 +61,27 @@ async def get_placement_config(
 @router.post("/config", response_model=PlacementConfigResponse)
 async def upsert_placement_config(
     payload: PlacementConfigUpdateRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Create or update placement config."""
     try:
-        org_id = _get_admin_org_id(user)
         service = PlacementService()
-        config = service.upsert_config(org_id, payload.model_dump(exclude_none=True))
+        config = service.upsert_config(auth.org_id, payload.model_dump(exclude_none=True))
         return config
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/config/generate", response_model=PlacementConfigResponse)
 async def generate_placement_content(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """AI-generate quiz questions and call scenarios for placement."""
     try:
-        org_id = _get_admin_org_id(user)
         service = PlacementService()
 
         # Get config (must exist)
-        config = service.get_config(org_id)
+        config = service.get_config(auth.org_id)
         if not config:
             raise HTTPException(status_code=400, detail="Create placement config first")
 
@@ -130,7 +106,7 @@ async def generate_placement_content(
                 for m in modules
             ]
 
-            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == auth.org_id).first()
             company_context = {}
             if dna:
                 company_context = {
@@ -145,13 +121,13 @@ async def generate_placement_content(
         generator = PlacementAIGenerator()
         questions, scenarios = await generator.generate_all(module_data, company_context)
 
-        updated_config = service.set_generated_content(org_id, questions, scenarios)
+        updated_config = service.set_generated_content(auth.org_id, questions, scenarios)
         return updated_config
 
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Placement content generation failed: {e}")
         raise HTTPException(
@@ -162,16 +138,13 @@ async def generate_placement_content(
 @router.post("/config/never-skip", response_model=PlacementConfigResponse)
 async def set_never_skip_modules(
     payload: NeverSkipModulesRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Set modules that can never be skipped via placement."""
     try:
-        org_id = _get_admin_org_id(user)
         service = PlacementService()
-        config = service.set_never_skip_modules(org_id, payload.module_ids)
+        config = service.set_never_skip_modules(auth.org_id, payload.module_ids)
         return config
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -183,12 +156,12 @@ async def set_never_skip_modules(
 
 @router.get("/attempt", response_model=PlacementAttemptResponse)
 async def get_placement_attempt(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Get the current placement attempt for the authenticated user."""
     try:
         service = PlacementService()
-        attempt = service.get_attempt(str(user.id))
+        attempt = service.get_attempt(str(auth.user_id))
         if not attempt:
             raise HTTPException(status_code=404, detail="No placement attempt found")
         return attempt
@@ -199,12 +172,12 @@ async def get_placement_attempt(
 @router.post("/start", response_model=PlacementAttemptResponse)
 async def start_placement(
     payload: StartPlacementRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Start a placement assessment attempt."""
     try:
         service = PlacementService()
-        attempt = service.start_attempt(payload.enrollment_id, str(user.id))
+        attempt = service.start_attempt(payload.enrollment_id, str(auth.user_id))
         return attempt
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -215,17 +188,17 @@ async def start_placement(
 @router.post("/quiz/submit", response_model=QuizSubmitResponse)
 async def submit_quiz(
     payload: QuizSubmitRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Submit quiz answers for scoring."""
     try:
         # Get the user's current attempt
         service = PlacementService()
-        attempt = service.get_attempt(str(user.id))
+        attempt = service.get_attempt(str(auth.user_id))
         if not attempt:
             raise HTTPException(status_code=404, detail="No placement attempt found")
 
-        result = service.submit_quiz(str(attempt.id), payload.answers, str(user.id))
+        result = service.submit_quiz(str(attempt.id), payload.answers, str(auth.user_id))
         return result
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -236,12 +209,12 @@ async def submit_quiz(
 @router.post("/call/{scenario_index}/start", response_model=CallStartResponse)
 async def start_placement_call(
     scenario_index: int,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Start a placement call for a given scenario index."""
     try:
         service = PlacementService()
-        attempt = service.get_attempt(str(user.id))
+        attempt = service.get_attempt(str(auth.user_id))
         if not attempt:
             raise HTTPException(status_code=404, detail="No placement attempt found")
 
@@ -317,7 +290,7 @@ async def start_placement_call(
         # Create training session using the call integration bridge
         call_integration = HatchCallIntegration()
         training_session = call_integration.create_training_session(
-            user_id=str(user.id),
+            user_id=str(auth.user_id),
             persona_id=persona_id,
         )
 
@@ -354,12 +327,12 @@ async def start_placement_call(
 async def complete_placement_call(
     scenario_index: int,
     payload: CallCompleteRequest,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Record the result of a completed placement call."""
     try:
         service = PlacementService()
-        attempt = service.get_attempt(str(user.id))
+        attempt = service.get_attempt(str(auth.user_id))
         if not attempt:
             raise HTTPException(status_code=404, detail="No placement attempt found")
 
@@ -432,7 +405,7 @@ async def complete_placement_call(
             score=overall_score,
             objectives_met=objectives_met,
             module_scores=module_scores,
-            user_id=str(user.id),
+            user_id=str(auth.user_id),
         )
 
         return CallCompleteResponse(**result)
@@ -453,16 +426,16 @@ async def complete_placement_call(
 
 @router.post("/complete", response_model=PlacementCompleteResponse)
 async def complete_placement(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Finalize placement assessment: combine scores, determine module skips."""
     try:
         service = PlacementService()
-        attempt = service.get_attempt(str(user.id))
+        attempt = service.get_attempt(str(auth.user_id))
         if not attempt:
             raise HTTPException(status_code=404, detail="No placement attempt found")
 
-        result = service.complete_placement(str(attempt.id), str(user.id))
+        result = service.complete_placement(str(attempt.id), str(auth.user_id))
         return result
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -472,12 +445,12 @@ async def complete_placement(
 
 @router.get("/results", response_model=PlacementResultsResponse)
 async def get_placement_results(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """Get placement results for the authenticated user."""
     try:
         service = PlacementService()
-        results = service.get_results(str(user.id))
+        results = service.get_results(str(auth.user_id))
         if not results:
             raise HTTPException(status_code=404, detail="No placement results found")
         return results
@@ -492,14 +465,11 @@ async def get_placement_results(
 
 @router.get("/admin/results", response_model=AdminPlacementResultsResponse)
 async def get_admin_results(
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_admin()),
 ):
     """Get all placement results for the organization (admin only)."""
     try:
-        org_id = _get_admin_org_id(user)
         service = PlacementService()
-        return service.get_admin_results(org_id)
-    except PermissionError as e:
-        raise HTTPException(status_code=403, detail=str(e))
+        return service.get_admin_results(auth.org_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

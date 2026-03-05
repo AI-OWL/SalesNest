@@ -10,6 +10,7 @@ import {
   startPlaygroundSession,
   type PlaygroundScenario,
 } from '../api';
+import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
 
@@ -72,6 +73,7 @@ export function PlaygroundView() {
   const handleSelectScenario = async (scenarioId: string) => {
     const token = await getToken();
     if (!token) return;
+    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ scenario_id: scenarioId }, token);
     router.push(`/training/${result.session_id}`);
   };
@@ -79,6 +81,7 @@ export function PlaygroundView() {
   const handleCustomSubmit = async (prompt: string) => {
     const token = await getToken();
     if (!token) return;
+    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
     router.push(`/training/${result.session_id}`);
   };

@@ -1,123 +1,91 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Mail, Database, MessageSquare } from 'lucide-react';
-import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
-import { completeIndividualOnboarding } from '@/lib/onboardingComplete';
 import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
-import { IntegrationCard } from '../../components/IntegrationCard';
 import { Button } from '@/components/ui/button';
-
-const INTEGRATIONS = [
-  {
-    id: 'email',
-    name: 'Email',
-    description: 'Sync your email conversations',
-    icon: <Mail className="h-4 w-4" />,
-  },
-  {
-    id: 'crm',
-    name: 'CRM',
-    description: 'Connect Salesforce, HubSpot, etc.',
-    icon: <Database className="h-4 w-4" />,
-  },
-  {
-    id: 'slack',
-    name: 'Slack',
-    description: 'Get coaching tips in Slack',
-    icon: <MessageSquare className="h-4 w-4" />,
-  },
-];
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function IndividualStep4Page() {
   const router = useRouter();
-  const { user } = useAuthStore();
   const {
-    roleType,
-    industries,
-    outreachTypes,
-    improvementGoals,
-    integrations,
-    setIntegrations,
+    individualWhatSelling,
+    individualWhoYouSellTo,
+    individualCompanyWebsite,
+    setIndividualWhatSelling,
+    setIndividualWhoYouSellTo,
+    setIndividualCompanyWebsite,
   } = useOnboardingStore();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  function toggleIntegration(id: string) {
-    if (integrations.includes(id)) {
-      setIntegrations(integrations.filter((i) => i !== id));
-    } else {
-      setIntegrations([...integrations, id]);
-    }
-  }
-
-  async function handleComplete() {
-    if (!roleType) return;
-
-    // No user or anonymous user → must create account first
-    if (!user || user.is_anonymous) {
-      router.push('/onboarding/individual/signup');
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      await completeIndividualOnboarding({
-        role_type: roleType,
-        industries,
-        outreach_types: outreachTypes,
-        improvement_goals: improvementGoals,
-        integrations,
-        commitment_accepted: true,
-      });
-      router.replace('/home');
-    } catch (err: any) {
-      setError(err.message || 'Failed to complete onboarding');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const canContinue =
+    individualWhatSelling.trim().length >= 2 &&
+    individualWhoYouSellTo.trim().length >= 2;
 
   return (
     <>
       <OnboardingStepWrapper>
         <div className="space-y-4">
           <h2 className="text-xl font-bold text-foreground">
-            Connect your tools
+            Tell us about what you sell
           </h2>
           <p className="text-sm text-muted-foreground">
-            Optional — you can always set these up later.
+            This helps us create realistic practice scenarios tailored to your
+            world.
           </p>
-          {error && (
-            <p className="text-sm text-destructive">{error}</p>
-          )}
-          <div className="grid gap-3">
-            {INTEGRATIONS.map((integration) => (
-              <IntegrationCard
-                key={integration.id}
-                name={integration.name}
-                description={integration.description}
-                icon={integration.icon}
-                connected={integrations.includes(integration.id)}
-                onToggle={() => toggleIntegration(integration.id)}
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="what-selling" className="text-sm font-medium">
+                What do you sell?
+              </Label>
+              <Input
+                id="what-selling"
+                placeholder="e.g. CRM software, insurance plans, marketing services..."
+                value={individualWhatSelling}
+                onChange={(e) => setIndividualWhatSelling(e.target.value)}
+                className="h-11"
               />
-            ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="who-sell-to" className="text-sm font-medium">
+                Who do you sell to?
+              </Label>
+              <Input
+                id="who-sell-to"
+                placeholder="e.g. VP of Sales at mid-market SaaS companies..."
+                value={individualWhoYouSellTo}
+                onChange={(e) => setIndividualWhoYouSellTo(e.target.value)}
+                className="h-11"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="company-website"
+                className="text-sm font-medium text-muted-foreground"
+              >
+                Company website{' '}
+                <span className="text-xs">(optional — helps us personalize faster)</span>
+              </Label>
+              <Input
+                id="company-website"
+                placeholder="e.g. https://yourcompany.com"
+                value={individualCompanyWebsite}
+                onChange={(e) => setIndividualCompanyWebsite(e.target.value)}
+                className="h-11"
+              />
+            </div>
           </div>
+
           <Button
-            onClick={handleComplete}
-            disabled={loading}
+            onClick={() => router.push('/onboarding/individual/step-5')}
+            disabled={!canContinue}
             className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
             size="lg"
           >
-            {loading
-              ? 'Setting up your Nest...'
-              : integrations.length > 0
-                ? 'Continue'
-                : 'Skip for Now'}
+            Continue
           </Button>
         </div>
       </OnboardingStepWrapper>

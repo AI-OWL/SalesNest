@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from app.database import get_db_session
+from app.models.company_dna import CompanyDna
 from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
@@ -77,6 +78,20 @@ class OnboardingEngine:
             if profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
+            # Create Organization record for individual users so seller context
+            # pipeline works uniformly across individual and team accounts
+            organization = Organization(
+                id=uuid.uuid4(),
+                name=f"{profile.full_name or 'Individual'}'s Organization",
+                industry=payload.industries[0] if payload.industries else None,
+                what_selling=payload.what_selling,
+            )
+            if payload.company_website:
+                organization.settings = {"company_website": payload.company_website}
+            db.add(organization)
+            db.flush()
+
+            profile.organization_id = organization.id
             profile.onboarding_path = "individual"
             profile.account_type = "individual"
             profile.onboarding_completed = True
@@ -85,10 +100,19 @@ class OnboardingEngine:
                 "industries": payload.industries,
                 "outreach_types": payload.outreach_types,
                 "improvement_goals": payload.improvement_goals,
+                "what_selling": payload.what_selling,
+                "who_you_sell_to": payload.who_you_sell_to,
+                "company_website": payload.company_website,
                 "integrations": payload.integrations,
                 "commitment_accepted": payload.commitment_accepted,
             }
             db.flush()
+
+            # Queue background enrichment if website URL provided
+            if payload.company_website:
+                self._queue_website_enrichment(
+                    organization.id, payload.company_website, payload.who_you_sell_to
+                )
 
             return {
                 "success": True,
@@ -126,7 +150,7 @@ class OnboardingEngine:
 
             # Update profile
             profile.organization_id = organization.id
-            profile.role = "admin"
+            profile.role = "owner"
             profile.onboarding_path = "team"
             profile.account_type = "team"
             profile.onboarding_completed = True
@@ -160,11 +184,135 @@ class OnboardingEngine:
             db.flush()
 
             profile.organization_id = organization.id
-            profile.role = "admin"
+            profile.role = "owner"
             profile.onboarding_completed = True
             db.flush()
 
             return {"success": True}
+
+    def _queue_website_enrichment(
+        self, organization_id: uuid.UUID, website_url: str, who_you_sell_to: str
+    ) -> None:
+        """Queue a background AI enrichment job for the provided website URL.
+
+        Runs asynchronously — the user can start practicing immediately.
+        Creates/updates a CompanyDna record with enriched data.
+        """
+        import asyncio
+        import threading
+
+        def _run_enrichment():
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(
+                    self._enrich_from_website(organization_id, website_url, who_you_sell_to)
+                )
+            except Exception as e:
+                logger.error(f"Background website enrichment failed: {e}")
+            finally:
+                loop.close()
+
+        thread = threading.Thread(target=_run_enrichment, daemon=True)
+        thread.start()
+        logger.info(f"Queued website enrichment for org {organization_id}: {website_url}")
+
+    async def _enrich_from_website(
+        self, organization_id: uuid.UUID, website_url: str, who_you_sell_to: str
+    ) -> None:
+        """Fetch website content and use LLM to extract seller context."""
+        import json
+
+        import httpx
+
+        from app.config import settings
+        from app.models.company_dna import CompanyDna
+
+        # Normalize URL
+        url = website_url.strip()
+        if not url.startswith("http"):
+            url = f"https://{url}"
+
+        # Fetch website content
+        page_text = ""
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                resp = await client.get(url, headers={"User-Agent": "SalesNest/1.0"})
+                resp.raise_for_status()
+                from bs4 import BeautifulSoup
+
+                soup = BeautifulSoup(resp.text, "html.parser")
+                for tag in soup(["script", "style", "nav", "footer", "header"]):
+                    tag.decompose()
+                page_text = soup.get_text(separator=" ", strip=True)[:4000]
+        except Exception as e:
+            logger.warning(f"Failed to fetch website {url}: {e}")
+            page_text = f"(Could not fetch website: {url})"
+
+        # Use LLM to extract structured seller context
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "gpt-5-mini-2025-08-07",
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": (
+                                    "Extract company information from the website content. "
+                                    "Return JSON with keys: company_name (string), company_description (string, "
+                                    "2-3 sentences), product_description (string, what they sell), "
+                                    "icp_description (string, ideal customer profile), "
+                                    "prospect_roles (array of target buyer job titles), "
+                                    "common_objections (array of 3-5 likely sales objections buyers would have)"
+                                ),
+                            },
+                            {
+                                "role": "user",
+                                "content": (
+                                    f"Website content:\n{page_text}\n\n"
+                                    f"They sell to: {who_you_sell_to}"
+                                ),
+                            },
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
+                        "temperature": 0.3,
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                enriched = json.loads(data["choices"][0]["message"]["content"])
+        except Exception as e:
+            logger.error(f"LLM enrichment failed for org {organization_id}: {e}")
+            return
+
+        # Save to CompanyDna
+        with get_db_session() as db:
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
+            if not dna:
+                dna = CompanyDna(organization_id=organization_id)
+                db.add(dna)
+
+            dna.company_name = enriched.get("company_name", "")
+            dna.company_description = enriched.get("company_description", "")
+            dna.company_website = website_url
+            dna.icp_description = enriched.get("icp_description", who_you_sell_to)
+            dna.prospect_roles = enriched.get("prospect_roles", [])
+            dna.ai_generated_objections = enriched.get("common_objections", [])
+            dna.ai_insights = {"enrichment_source": "website", "enriched_at": str(datetime.utcnow())}
+            db.flush()
+
+        logger.info(f"Website enrichment complete for org {organization_id}")
 
     def reset_onboarding(self, user_id: str) -> dict:
         """Reset onboarding state for a user (useful for testing)."""

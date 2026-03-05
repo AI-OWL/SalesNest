@@ -1,6 +1,10 @@
 """
 Persona Prompt Generator
 
+DEPRECATED: This module is superseded by app.prompts.builder.PromptBuilder
+which uses Jinja2 templates for prompt generation. This file is kept for
+backward compatibility but new code should use PromptBuilder.
+
 Generates system prompts for AI personas based on DISC type and persona data.
 Ensures consistent, high-quality roleplay experiences.
 """

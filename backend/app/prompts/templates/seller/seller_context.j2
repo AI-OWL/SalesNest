@@ -1,0 +1,7 @@
+{# seller_context.j2 — What matters to you when evaluating any pitch #}
+{% if ctx.seller.common_objections %}
+THINGS THAT TYPICALLY CONCERN YOU ABOUT NEW VENDORS:
+{% for objection in ctx.seller.common_objections %}
+- {{ objection }}
+{% endfor %}
+{% endif %}

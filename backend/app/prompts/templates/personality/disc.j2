@@ -1,0 +1,12 @@
+{# disc.j2 — Dispatches to the correct DISC type template #}
+{% if ctx.disc_type == "D" %}
+{% include "personality/disc/d.j2" %}
+{% elif ctx.disc_type == "I" %}
+{% include "personality/disc/i.j2" %}
+{% elif ctx.disc_type == "S" %}
+{% include "personality/disc/s.j2" %}
+{% elif ctx.disc_type == "C" %}
+{% include "personality/disc/c.j2" %}
+{% else %}
+{% include "personality/disc/d.j2" %}
+{% endif %}

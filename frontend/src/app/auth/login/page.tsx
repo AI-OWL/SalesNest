@@ -9,7 +9,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +23,7 @@ function LoginPageContent() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('redirect');
   const message = searchParams.get('message');
-  const { signIn, signUp, user, initialize, initialized } = useAuthStore();
+  const { signIn, signUp, signInWithGoogle, signInWithSlack, user, initialize, initialized } = useAuthStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +37,8 @@ function LoginPageContent() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupName, setSignupName] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [slackLoading, setSlackLoading] = useState(false);
 
   // Initialize auth on mount
   useEffect(() => {
@@ -79,10 +81,30 @@ function LoginPageContent() {
     }
   };
 
+  const handleGoogleClick = async () => {
+    setGoogleLoading(true);
+    setError(null);
+    const { error } = await signInWithGoogle(redirectTo || undefined);
+    if (error) {
+      setError(error.message || 'Could not sign in with Google');
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleSlackClick = async () => {
+    setSlackLoading(true);
+    setError(null);
+    const { error } = await signInWithSlack(redirectTo || undefined);
+    if (error) {
+      setError(error.message || 'Could not sign in with Slack');
+      setSlackLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="h-screen overflow-hidden bg-background flex flex-col lg:flex-row">
       {/* Left Side - Branding & Product Preview */}
-      <div className="hidden lg:flex lg:w-[45%] bg-background p-10 flex-col justify-between relative overflow-hidden border-r border-border">
+      <div className="hidden lg:flex lg:w-[45%] lg:h-screen lg:flex-shrink-0 bg-background flex-col p-6 lg:p-8 relative overflow-hidden border-r border-border">
         {/* Grid pattern overlay */}
         <div className="absolute inset-0 pointer-events-none"
           style={{
@@ -91,12 +113,11 @@ function LoginPageContent() {
             mask: 'radial-gradient(ellipse 70% 50% at 50% 50%, black, transparent)',
             WebkitMask: 'radial-gradient(ellipse 70% 50% at 50% 50%, black, transparent)',
           }} />
-        {/* Decorative glow — teal accent only */}
         <div className="absolute -bottom-20 -right-20 w-[500px] h-[500px] rounded-full opacity-[0.07] pointer-events-none blur-3xl"
           style={{ background: 'radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%)' }} />
 
         {/* Logo + Hero */}
-        <div className="relative z-10">
+        <div className="relative z-10 flex-shrink-0">
           <p className="text-4xl font-bold mb-8"><span className="font-extrabold text-foreground">Sales</span><span className="font-medium text-primary">Nest</span></p>
           <h1 className="text-3xl font-bold text-foreground mb-2">
             Train smarter. <span className="text-primary">Close more.</span>
@@ -107,9 +128,8 @@ function LoginPageContent() {
         </div>
 
         {/* Browser-frame dashboard mockup */}
-        <div className="relative z-10 my-6 rounded-2xl border border-border shadow-elevated bg-card overflow-hidden">
-          {/* Browser chrome bar */}
-          <div className="flex items-center gap-2 px-4 py-2.5 bg-surface border-b border-border">
+        <div className="relative z-10 my-6 rounded-2xl border border-border shadow-elevated bg-card overflow-hidden flex-1 min-h-0 flex flex-col">
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-surface border-b border-border flex-shrink-0">
             <div className="flex gap-1.5">
               <div className="w-2.5 h-2.5 rounded-full bg-destructive/70" />
               <div className="w-2.5 h-2.5 rounded-full bg-warning/70" />
@@ -117,9 +137,7 @@ function LoginPageContent() {
             </div>
             <span className="text-[10px] text-muted-foreground ml-2 font-medium">SalesNest</span>
           </div>
-          {/* Dashboard content */}
-          <div className="p-4 space-y-3.5">
-            {/* Header */}
+          <div className="p-4 space-y-3.5 flex-1 min-h-0 overflow-auto">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-bold text-foreground">Welcome back, Alex</p>
@@ -135,7 +153,6 @@ function LoginPageContent() {
                 </div>
               </div>
             </div>
-            {/* XP Progress */}
             <div className="space-y-1">
               <div className="flex justify-between">
                 <span className="text-[9px] text-muted-foreground font-medium">Level Progress</span>
@@ -145,11 +162,8 @@ function LoginPageContent() {
                 <div className="h-full w-3/5 bg-accent rounded-full" />
               </div>
             </div>
-            {/* Two-column grid */}
             <div className="grid grid-cols-[1fr_140px] gap-3">
-              {/* Left */}
               <div className="space-y-3">
-                {/* Start Training */}
                 <div className="bg-primary rounded-lg p-3 flex items-center gap-2.5 shadow-btn-3d">
                   <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
                     <Play className="h-4 w-4 text-white fill-white" />
@@ -160,7 +174,6 @@ function LoginPageContent() {
                   </div>
                   <ChevronRight className="h-4 w-4 text-white/60 flex-shrink-0" />
                 </div>
-                {/* Recent Sessions */}
                 <div className="bg-surface rounded-lg p-3 space-y-2">
                   <p className="text-[10px] font-semibold text-foreground">Recent Sessions</p>
                   {[
@@ -183,9 +196,7 @@ function LoginPageContent() {
                   ))}
                 </div>
               </div>
-              {/* Right sidebar */}
               <div className="space-y-3">
-                {/* Streak Week */}
                 <div className="bg-surface rounded-lg p-2.5 space-y-1.5">
                   <div className="flex items-center gap-1">
                     <Flame className="h-3 w-3 text-streak" />
@@ -204,7 +215,6 @@ function LoginPageContent() {
                     ))}
                   </div>
                 </div>
-                {/* Quick Stats */}
                 <div className="bg-surface rounded-lg p-2.5 space-y-1.5">
                   <p className="text-[10px] font-semibold text-foreground">Quick Stats</p>
                   <div className="grid grid-cols-3 gap-1 text-center">
@@ -228,7 +238,7 @@ function LoginPageContent() {
         </div>
 
         {/* Stats bar */}
-        <div className="relative z-10 flex gap-6">
+        <div className="relative z-10 flex gap-6 flex-shrink-0 pt-2">
           <div>
             <p className="text-2xl font-bold text-primary">10K+</p>
             <p className="text-xs text-muted-foreground">Sessions completed</p>
@@ -245,8 +255,8 @@ function LoginPageContent() {
       </div>
 
       {/* Right Side - Auth Form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md">
+      <div className="flex-1 min-h-0 flex items-center justify-center p-4 lg:p-8 overflow-y-auto">
+        <div className="w-full max-w-md py-4">
           {/* Mobile Logo */}
           <div className="lg:hidden text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
@@ -273,26 +283,91 @@ function LoginPageContent() {
               <AlertDescription className="text-success">{message}</AlertDescription>
             </Alert>
           )}
+          {searchParams.get('error') && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertDescription>{searchParams.get('error')}</AlertDescription>
+            </Alert>
+          )}
 
           {/* Auth Card */}
           <Card variant="elevated" className="border border-border-strong">
-            <CardHeader className="text-center pb-2">
-              <div className="flex justify-center mb-3">
-                <div className="w-16 h-1 rounded-full bg-primary" />
-              </div>
-              <CardTitle className="text-2xl">Welcome</CardTitle>
-              <CardDescription>Sign in to your account or create a new one</CardDescription>
+            <CardHeader className="text-center pb-1">
+              <CardTitle className="text-xl font-semibold">Welcome</CardTitle>
+              <CardDescription className="text-muted-foreground text-sm">
+                Sign in with email or use Google or Slack
+              </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-5">
+              {!isLocalMode && (
+                <>
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-11 bg-white hover:bg-gray-50 text-gray-700 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-800 border border-gray-300 dark:border-gray-300 shadow-sm font-medium"
+                      size="lg"
+                      onClick={handleGoogleClick}
+                      disabled={googleLoading || loading}
+                    >
+                      {googleLoading ? (
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin text-gray-600" />
+                      ) : (
+                        <svg className="w-5 h-5 mr-3 flex-shrink-0" viewBox="0 0 24 24">
+                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                      )}
+                      {googleLoading ? 'Redirecting...' : 'Continue with Google'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-11 bg-white hover:bg-gray-50 text-gray-700 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-800 border border-gray-300 dark:border-gray-300 shadow-sm font-medium"
+                      size="lg"
+                      onClick={handleSlackClick}
+                      disabled={slackLoading || loading}
+                    >
+                      {slackLoading ? (
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin text-gray-600" />
+                      ) : (
+                        <svg className="w-5 h-5 mr-3 flex-shrink-0" viewBox="0 0 24 24">
+                          <path fill="#E01E5A" d="M5.042 15.165H2.522a2.528 2.528 0 0 1-2.52-2.523 2.527 2.527 0 0 1 2.52-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.521-2.523 2.526 2.526 0 0 1 2.521-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" />
+                        </svg>
+                      )}
+                      {slackLoading ? 'Redirecting...' : 'Continue with Slack'}
+                    </Button>
+                  </div>
+                  <div className="relative my-5">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t border-border" />
+                    </div>
+                    <div className="relative flex justify-center">
+                      <span className="bg-card px-3 text-xs text-muted-foreground">or with email</span>
+                    </div>
+                  </div>
+                </>
+              )}
               <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-6 bg-transparent p-0 h-auto gap-3">
-                  <TabsTrigger value="login" className="rounded-xl py-2.5 text-sm font-semibold bg-card shadow-card-3d data-[state=active]:shadow-card-3d data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=inactive]:opacity-60 hover:bg-card hover:opacity-100 transition-all duration-100 active:shadow-card-3d-active active:translate-y-[3px]">Login</TabsTrigger>
-                  <TabsTrigger value="signup" className="rounded-xl py-2.5 text-sm font-semibold bg-card shadow-card-3d data-[state=active]:shadow-card-3d data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=inactive]:opacity-60 hover:bg-card hover:opacity-100 transition-all duration-100 active:shadow-card-3d-active active:translate-y-[3px]">Sign Up</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 p-1 h-10 rounded-lg bg-muted/50 border border-border">
+                  <TabsTrigger
+                    value="login"
+                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                  >
+                    Sign in
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="signup"
+                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                  >
+                    Create account
+                  </TabsTrigger>
                 </TabsList>
 
                 {/* Login Tab */}
-                <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-5">
+                <TabsContent value="login" className="mt-5">
+                  <form onSubmit={handleLogin} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="login-email">Email</Label>
                       <Input
@@ -354,8 +429,8 @@ function LoginPageContent() {
                 </TabsContent>
 
                 {/* Signup Tab */}
-                <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-5">
+                <TabsContent value="signup" className="mt-5">
+                  <form onSubmit={handleSignup} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="signup-name">Full Name</Label>
                       <Input
@@ -432,7 +507,7 @@ function LoginPageContent() {
           </Card>
 
           {/* Footer */}
-          <p className="text-center text-xs text-muted-foreground mt-8">
+          <p className="text-center text-[11px] text-muted-foreground/90 mt-6">
             By continuing, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>

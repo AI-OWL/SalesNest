@@ -24,7 +24,9 @@ jobs:
       
       - name: Run build
         working-directory: ./frontend
-        run: npm run build
+        run: |
+          rm -rf .next
+          npm run build
 
   backend-check:
     name: Backend Check

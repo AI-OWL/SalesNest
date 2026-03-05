@@ -5,8 +5,9 @@ Authentication API Routes
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from jose import JWTError, jwt
+from sqlalchemy import text
 
 from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
@@ -21,11 +22,12 @@ router = APIRouter()
 class JWTUser:
     """Lightweight user object from a locally-decoded JWT."""
 
-    __slots__ = ("id", "email")
+    __slots__ = ("id", "email", "full_name")
 
-    def __init__(self, id: str, email: str):
+    def __init__(self, id: str, email: str, full_name: str = ""):
         self.id = id
         self.email = email
+        self.full_name = full_name or ""
 
 
 def ensure_default_lead_exists(user_id: str) -> None:
@@ -97,7 +99,9 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
         user_id = payload.get("sub")
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token: missing sub claim")
-        return JWTUser(id=user_id, email=payload.get("email", ""))
+        user_meta = payload.get("user_metadata") or {}
+        full_name = user_meta.get("full_name") or user_meta.get("name") or ""
+        return JWTUser(id=user_id, email=payload.get("email", ""), full_name=full_name)
     except JWTError as e:
         logger.error(f"[Auth] JWT decode failed: {e}")
         raise HTTPException(status_code=401, detail="Invalid or expired token")
@@ -201,23 +205,47 @@ async def sign_out(user=Depends(get_current_user)):
 
 @router.get("/me")
 async def get_me(user=Depends(get_current_user)):
-    """Get current user profile"""
-    # Ensure user has a default lead (creates John Doe if no leads exist)
-    ensure_default_lead_exists(str(user.id))
-
+    """Get current user profile. Creates profile if missing (e.g. OAuth first sign-in)."""
     from supabase import Client
 
     supabase: Client = get_supabase()
+    user_id = str(user.id)
 
     try:
-        profile = supabase.table("profiles").select("*").eq("id", user.id).single().execute()
-        return {
-            "id": user.id,
-            "email": user.email,
-            "profile": profile.data if profile.data else None,
-        }
-    except Exception as e:
-        return {"id": user.id, "email": user.email, "profile": None}
+        profile = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
+        profile_data = profile.data if profile.data else None
+    except Exception:
+        profile_data = None
+
+    # Create profile in DB if missing (e.g. Google OAuth first sign-in; Supabase creates auth user but not profile)
+    if not profile_data:
+        try:
+            with get_db_session() as db:
+                existing = db.query(Profile).filter(Profile.id == user_id).first()
+                if not existing:
+                    full_name = getattr(user, "full_name", None) or user.email or "User"
+                    new_profile = Profile(id=user_id, email=user.email or "", full_name=full_name)
+                    db.add(new_profile)
+                    db.commit()
+                    logger.info(f"[Auth] Created profile for OAuth user {user_id}")
+            # Re-fetch so response includes the new profile
+            try:
+                profile = (
+                    supabase.table("profiles").select("*").eq("id", user_id).single().execute()
+                )
+                profile_data = profile.data if profile.data else None
+            except Exception:
+                pass
+        except Exception as e:
+            logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
+
+    ensure_default_lead_exists(user_id)
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "profile": profile_data,
+    }
 
 
 @router.post("/convert-anonymous")
@@ -296,6 +324,39 @@ async def get_my_permissions(user=Depends(get_current_user)):
             "role": role,
             "permissions": [p[0] for p in permissions],
         }
+
+
+@router.get("/check-email")
+def check_email(email: Optional[str] = Query(None)):
+    """
+    Check if an account exists for the given email.
+    Used by the forgot-password flow to show "no account" and prompt signup.
+    No auth required. Returns { "exists": true/false }.
+    Uses auth.users (Supabase) when in supabase mode so result matches who can actually log in.
+    """
+    if not email or not email.strip():
+        return {"exists": False}
+    email_clean = email.strip().lower()
+    try:
+        with get_db_session() as db:
+            if settings.DB_MODE == "supabase":
+                try:
+                    # Source of truth for "can log in" is auth.users
+                    row = db.execute(
+                        text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
+                        {"email": email_clean},
+                    ).fetchone()
+                    return {"exists": row is not None}
+                except Exception as auth_err:
+                    logger.warning(
+                        f"[Auth] check-email auth.users query failed: {auth_err}, falling back to profiles"
+                    )
+            # Local mode or fallback: check profiles
+            profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
+            return {"exists": profile is not None}
+    except Exception as e:
+        logger.warning(f"[Auth] check-email failed: {e}")
+        return {"exists": False}
 
 
 @router.post("/register")

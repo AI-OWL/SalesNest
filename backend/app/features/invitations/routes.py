@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.features.auth import (
     AuthContext,
@@ -37,8 +38,6 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-FRONTEND_URL = "http://localhost:3000"
 
 
 @router.post("/send", response_model=SendInvitationsResponse)
@@ -112,7 +111,7 @@ async def create_invite_link(
     return InviteLinkResponse(
         id=link.id,
         token=link.token,
-        url=f"{FRONTEND_URL}/invite/{link.token}",
+        url=f"{settings.FRONTEND_URL}/invite/{link.token}",
         role=link.role,
         max_uses=link.max_uses,
         use_count=link.use_count,
@@ -165,7 +164,7 @@ async def list_invitations(
         InviteLinkResponse(
             id=lnk.id,
             token=lnk.token,
-            url=f"{FRONTEND_URL}/invite/{lnk.token}",
+            url=f"{settings.FRONTEND_URL}/invite/{lnk.token}",
             role=lnk.role,
             max_uses=lnk.max_uses,
             use_count=lnk.use_count,

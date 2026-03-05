@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
@@ -12,8 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Zap, Loader2, Trophy, Target, TrendingUp, Info, CheckCircle } from 'lucide-react';
 
-export default function ResetPasswordPage() {
+function ResetPasswordContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { updatePassword, signOut, initialize, initialized, user } = useAuthStore();
 
   const [password, setPassword] = useState('');
@@ -23,48 +24,52 @@ export default function ResetPasswordPage() {
   const [success, setSuccess] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [exchangeError, setExchangeError] = useState<string | null>(null);
+  const hasExchanged = useRef(false);
 
-  // Handle PKCE code exchange + initialization (runs once)
+  // 1) Initialize auth. 2) If URL has ?code= (from password reset email), exchange it for a session.
   useEffect(() => {
-    let cancelled = false;
+    if (isLocalMode) {
+      setChecking(false);
+      return;
+    }
 
-    async function handleAuthSetup() {
-      // Check for PKCE auth code in URL (from password reset email link)
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get('code');
+    const code = searchParams.get('code');
+    const type = searchParams.get('type');
 
-      if (code) {
-        // Clean URL to prevent code reuse on refresh
-        window.history.replaceState({}, '', window.location.pathname);
-
-        // Exchange the PKCE code for a session
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (cancelled) return;
-        if (error) {
-          console.error('Code exchange failed:', error);
-          // Fall through to initialize() which will confirm no session
-        }
+    const run = async () => {
+      if (!initialized) {
+        await initialize();
+        return;
       }
 
-      // Initialize auth (will find session from exchange or from storage)
-      await initialize();
-    }
+      // Recovery link from email: exchange code for session so we can call updateUser({ password })
+      if (code && type === 'recovery' && !hasExchanged.current) {
+        hasExchanged.current = true;
+        const { error: exchangeErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeErr) {
+          setExchangeError(exchangeErr.message || 'This reset link is invalid or has expired.');
+          setChecking(false);
+          return;
+        }
+        // Session is set; auth store will get it via onAuthStateChange. Clean URL without reload.
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        setSessionReady(true);
+        setChecking(false);
+        return;
+      }
 
-    if (!initialized) {
-      handleAuthSetup();
-    }
+      // No code: user may have landed here with an existing session (e.g. from callback redirect)
+      if (user) {
+        setSessionReady(true);
+      }
+      setChecking(false);
+    };
 
-    return () => { cancelled = true; };
-  }, [initialized, initialize]);
-
-  // React to auth state after initialization
-  useEffect(() => {
-    if (!initialized) return;
-    if (user) {
-      setSessionReady(true);
-    }
-    setChecking(false);
-  }, [initialized, user]);
+    run();
+  }, [initialized, user, initialize, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,9 +95,8 @@ export default function ResetPasswordPage() {
     } else {
       setSuccess(true);
       setLoading(false);
-      // Sign out and redirect to login with success message
       await signOut();
-      router.push('/auth/login?message=Password+updated+successfully');
+      router.push('/auth/login?message=Password+updated+successfully.+Sign+in+with+your+new+password.');
     }
   };
 
@@ -195,7 +199,7 @@ export default function ResetPasswordPage() {
                 <div className="text-center space-y-4">
                   <Alert variant="destructive">
                     <AlertDescription>
-                      No active session found. The reset link may have expired.
+                      {exchangeError || 'No active session found. The reset link may have expired.'}
                     </AlertDescription>
                   </Alert>
                   <Link
@@ -276,5 +280,13 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

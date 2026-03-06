@@ -11,12 +11,7 @@ from uuid import UUID
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from .context import (
-    PromptContext,
-    ProspectContext,
-    ScoutingReportContext,
-    SellerContext,
-)
+from .context import PromptContext, ProspectContext, ScoutingReportContext, SellerContext
 
 logger = logging.getLogger(__name__)
 
@@ -66,15 +61,9 @@ class PromptBuilder:
             if not org:
                 return None
 
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == organization_id)
-                .first()
-            )
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             hatch = (
-                db.query(HatchConfig)
-                .filter(HatchConfig.organization_id == organization_id)
-                .first()
+                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
 
             seller = SellerContext(

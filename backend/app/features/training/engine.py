@@ -207,13 +207,53 @@ class TrainingEngine:
             persona = self._build_generic_persona()
 
         # ═══════════════════════════════════════════════════════════
-        # Create orchestrator with available persona
+        # Resolve organization_id and call_type for seller context
+        # ═══════════════════════════════════════════════════════════
+        organization_id = None
+        call_type = "playground"
+        scouting_report_obj = None
+
+        try:
+            from app.database import get_db_session
+            from app.models import Profile
+
+            with get_db_session() as db:
+                profile = db.query(Profile).filter(Profile.id == session.user_id).first()
+                if profile and profile.organization_id:
+                    organization_id = profile.organization_id
+        except Exception as e:
+            print(f"Could not resolve organization_id: {e}")
+
+        # Determine call type from session metadata
+        metadata = getattr(session, "session_metadata", None) or {}
+        if isinstance(metadata, dict):
+            mode = metadata.get("mode", "")
+            if mode == "playground":
+                call_type = "playground"
+            elif session.lead_id:
+                call_type = "train_on_lead"
+
+        # Load scouting report for lead-based sessions
+        if session.lead_id and call_type == "train_on_lead":
+            try:
+                from app.features.leads.engine import LeadEngine
+
+                lead_engine = LeadEngine(token=self.token)
+                scouting_report_obj = await lead_engine.get_scouting_report(session.lead_id)
+            except Exception:
+                pass
+
+        # ═══════════════════════════════════════════════════════════
+        # Create orchestrator with available persona + seller context
         # ═══════════════════════════════════════════════════════════
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),
             persona=persona,
             openai_api_key=openai_api_key,
+            organization_id=organization_id,
+            call_type=call_type,
+            scouting_report=scouting_report_obj,
         )
 
         # Start session

@@ -427,7 +427,7 @@ class HatchLearningService:
                 return None
 
             block = data.get_content_block_by_id(block_id)
-            if not block or block.block_type != "inline_call":
+            if not block or block.block_type not in ("inline_call", "interactive_call"):
                 return None
 
             progress = data.get_module_progress(enrollment.id, module_id)
@@ -440,7 +440,12 @@ class HatchLearningService:
 
             # Extract call config from block content
             call_config = block.content if isinstance(block.content, dict) else {}
-            objectives = call_config.get("objectives", [])
+            objectives = (
+                call_config.get("objectives")
+                or call_config.get("coachingHints")
+                or call_config.get("coaching_hints")
+                or []
+            )
 
             # Create training session with enriched persona
             session_data = None

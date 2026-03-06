@@ -31,7 +31,10 @@ export function DebriefBlockCard({
   const [value, setValue] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const ready = value.trim().length > 10;
-  const tip = block.content.placeholder ?? DEFAULT_TIP;
+  const c = block.content;
+  const question =
+    c.commitmentPrompt ?? c.prompt ?? "What one thing will you do differently?";
+  const tip = c.commitmentPlaceholder ?? c.placeholder ?? DEFAULT_TIP;
   const handleSubmit = () => {
     if (ready) setSubmitted(true);
   };
@@ -117,7 +120,7 @@ export function DebriefBlockCard({
               Reflect
             </p>{" "}
             <p className="text-base leading-relaxed text-foreground">
-              {block.content.prompt}
+              {question}
             </p>{" "}
           </div>{" "}
         </div>{" "}
@@ -165,10 +168,8 @@ export function DebriefBlockCard({
               onClick={handleSubmit}
               disabled={!ready}
               className={cn(
-                "w-full py-4 px-6 rounded-full font-semibold text-base text-primary-foreground flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-                darkMode
-                  ? "bg-primary hover:opacity-95"
-                  : "bg-primary hover:opacity-90",
+                "w-full py-4 px-6 rounded-full font-semibold text-base text-foreground flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                "bg-muted border border-border hover:bg-muted/80",
               )}
             >
               {" "}
@@ -240,8 +241,7 @@ export function DebriefBlockCard({
             type="button"
             onClick={onMarkComplete}
             className={cn(
-              "mt-6 w-full py-4 px-6 rounded-full font-semibold text-base text-primary-foreground flex items-center justify-center",
-              darkMode ? "bg-primary " : "bg-primary hover:opacity-90",
+              "mt-6 w-full py-4 px-6 rounded-full font-semibold text-base text-foreground flex items-center justify-center bg-muted border border-border hover:bg-muted/80",
             )}
           >
             {" "}

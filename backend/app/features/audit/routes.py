@@ -7,8 +7,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.database import get_db_session
-from app.features.auth.dependencies import get_current_user
-from app.features.auth.rbac import require_admin_panel
+from app.features.auth import AuthContext, require_admin
 from app.models.audit_logs import AuditLog
 from app.models.profiles import Profile
 
@@ -21,18 +20,14 @@ router = APIRouter()
 async def get_audit_logs(
     page: int = 1,
     per_page: int = 50,
-    user: dict = Depends(require_admin_panel),
+    auth: AuthContext = Depends(require_admin()),
 ):
     with get_db_session() as db:
-        admin = db.query(Profile).filter(Profile.id == user["sub"]).first()
-        if not admin or not admin.organization_id:
-            raise HTTPException(status_code=403, detail="No organization")
-
         logs = (
             db.query(AuditLog)
             .filter(
                 AuditLog.actor_profile_id.in_(
-                    db.query(Profile.id).filter(Profile.organization_id == admin.organization_id)
+                    db.query(Profile.id).filter(Profile.organization_id == auth.org_id)
                 )
             )
             .order_by(AuditLog.created_at.desc())

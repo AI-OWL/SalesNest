@@ -21,6 +21,9 @@ export default function IndividualSignupPage() {
     industries,
     outreachTypes,
     improvementGoals,
+    individualWhatSelling,
+    individualWhoYouSellTo,
+    individualCompanyWebsite,
     integrations,
   } = useOnboardingStore();
 
@@ -47,6 +50,9 @@ export default function IndividualSignupPage() {
         industries,
         outreach_types: outreachTypes,
         improvement_goals: improvementGoals,
+        what_selling: individualWhatSelling,
+        who_you_sell_to: individualWhoYouSellTo,
+        company_website: individualCompanyWebsite || undefined,
         integrations,
         commitment_accepted: true,
       });

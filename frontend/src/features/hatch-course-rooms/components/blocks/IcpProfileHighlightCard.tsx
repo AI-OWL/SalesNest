@@ -205,7 +205,7 @@ export function IcpProfileHighlightCard({
                 'w-full sm:w-auto sm:min-w-[200px] py-3.5 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-all',
                 !submitted && selected.size === 0
                   ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                  : 'bg-primary text-primary-foreground hover:opacity-90 shadow-md'
+                  : 'bg-muted text-foreground border border-border hover:bg-muted/80'
               )}
             >
               <Check className="w-5 h-5 shrink-0" />

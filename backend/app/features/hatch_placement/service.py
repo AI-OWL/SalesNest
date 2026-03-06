@@ -35,32 +35,6 @@ logger = logging.getLogger(__name__)
 
 class PlacementService:
     # ------------------------------------------------------------------ #
-    #  AUTH HELPERS
-    # ------------------------------------------------------------------ #
-
-    def require_admin(self, user_id: str) -> Profile:
-        """Verify user is an admin. Returns profile."""
-        with get_db_session() as db:
-            profile = db.query(Profile).filter(Profile.id == user_id).first()
-            if not profile:
-                raise ValueError("Profile not found")
-            if profile.role not in ("admin",):
-                raise PermissionError("Only admins can manage placement configuration")
-            if not profile.organization_id:
-                raise ValueError("User has no organization")
-            return profile
-
-    def get_user_profile(self, user_id: str) -> Profile:
-        """Get a user's profile. Raises ValueError if not found."""
-        with get_db_session() as db:
-            profile = db.query(Profile).filter(Profile.id == user_id).first()
-            if not profile:
-                raise ValueError("Profile not found")
-            if not profile.organization_id:
-                raise ValueError("User has no organization")
-            return profile
-
-    # ------------------------------------------------------------------ #
     #  CONFIG
     # ------------------------------------------------------------------ #
 

@@ -1,6 +1,11 @@
 """
 Simple keyword-based emotion triggers.
 Maps user keywords to emotions and provides emotion instructions.
+
+NOTE: get_emotion_instructions() is DEPRECATED for prompt rendering.
+Emotion instructions are now rendered via Jinja2 templates in
+app/prompts/templates/emotions/. The keyword detection (check_keywords)
+is still used by EmotionalVoiceController.
 """
 
 # Emotion instructions that will be added to prompts

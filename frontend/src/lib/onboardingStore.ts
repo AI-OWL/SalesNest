@@ -14,6 +14,9 @@ interface OnboardingState {
   industries: string[];
   outreachTypes: string[];
   improvementGoals: string[];
+  individualWhatSelling: string;
+  individualWhoYouSellTo: string;
+  individualCompanyWebsite: string;
   integrations: string[];
 
   // Team path state
@@ -32,6 +35,9 @@ interface OnboardingState {
   setIndustries: (industries: string[]) => void;
   setOutreachTypes: (types: string[]) => void;
   setImprovementGoals: (goals: string[]) => void;
+  setIndividualWhatSelling: (value: string) => void;
+  setIndividualWhoYouSellTo: (value: string) => void;
+  setIndividualCompanyWebsite: (value: string) => void;
   setIntegrations: (integrations: string[]) => void;
   setOrganizationName: (name: string) => void;
   setIndustry: (industry: string) => void;
@@ -50,6 +56,9 @@ const initialState = {
   industries: [] as string[],
   outreachTypes: [] as string[],
   improvementGoals: [] as string[],
+  individualWhatSelling: '',
+  individualWhoYouSellTo: '',
+  individualCompanyWebsite: '',
   integrations: [] as string[],
   organizationName: '',
   industry: '',
@@ -69,6 +78,10 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setIndustries: (industries) => set({ industries }),
   setOutreachTypes: (outreachTypes) => set({ outreachTypes }),
   setImprovementGoals: (improvementGoals) => set({ improvementGoals }),
+  setIndividualWhatSelling: (individualWhatSelling) => set({ individualWhatSelling }),
+  setIndividualWhoYouSellTo: (individualWhoYouSellTo) => set({ individualWhoYouSellTo }),
+  setIndividualCompanyWebsite: (individualCompanyWebsite) =>
+    set({ individualCompanyWebsite }),
   setIntegrations: (integrations) => set({ integrations }),
   setOrganizationName: (organizationName) => set({ organizationName }),
   setIndustry: (industry) => set({ industry }),

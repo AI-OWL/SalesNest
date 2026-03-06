@@ -84,6 +84,10 @@ class GenerateInsightsResponse(BaseModel):
     ai_insights: dict
 
 
+class UploadDocumentResponse(BaseModel):
+    extracted_text: str
+
+
 # --- Hatch Config ---
 
 VALID_TRAINING_DURATIONS = ["fast_track", "standard", "deep_ramp"]

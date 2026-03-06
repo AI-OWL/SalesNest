@@ -11,7 +11,7 @@ from sqlalchemy import and_
 from sqlalchemy.orm import load_only
 
 from app.database import get_db_session
-from app.features.auth.routes import get_current_user
+from app.features.auth import AuthContext, require_admin, require_org
 from app.models import Profile, Skill, SkillScore
 
 from .data import HeatmapData
@@ -27,34 +27,21 @@ async def get_team_heatmap(
     role_id: Optional[str] = Query(None, description="Role filter (rep, manager, admin)"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """
     Get team heatmap data.
 
     Returns grid of reps x skills with scores, deltas, and sample sizes.
     """
-    # Check permissions (managers can see team data)
-    with get_db_session() as db:
-        user_profile = (
-            db.query(Profile)
-            .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
-            )
-            .filter(Profile.id == current_user.id)
-            .first()
-        )
-        if not user_profile:
-            raise HTTPException(status_code=404, detail="User profile not found")
+    # If team_id not provided, use user's organization
+    if not team_id:
+        team_id = str(auth.org_id)
 
-        # If team_id not provided, use user's organization
-        if not team_id and user_profile.organization_id:
-            team_id = str(user_profile.organization_id)
-
-        # If user is not manager/admin, only show their own data
-        if user_profile.role not in ["manager", "admin"]:
-            # For reps, redirect to individual heatmap
-            rep_id = str(current_user.id)
+    # If user is not manager/admin/owner, only show their own data
+    if not auth.is_admin and auth.role != "manager":
+        with get_db_session() as db:
+            rep_id = str(auth.user_id)
             data_layer = HeatmapData()
             result = data_layer.get_rep_heatmap(
                 db=db, rep_id=rep_id, start_date=start_date, end_date=end_date
@@ -64,12 +51,13 @@ async def get_team_heatmap(
             else:
                 return RepHeatmapResponse(
                     rep_id=rep_id,
-                    rep_name=user_profile.full_name or "Unknown",
+                    rep_name=auth.profile.full_name or "Unknown",
                     cells=[],
                     period_start=start_date or datetime.utcnow() - timedelta(days=30),
                     period_end=end_date or datetime.utcnow(),
                 )
 
+    with get_db_session() as db:
         data_layer = HeatmapData()
         cells = data_layer.get_team_heatmap(
             db=db,
@@ -97,7 +85,7 @@ async def get_rep_heatmap(
     rep_id: Optional[str] = Query(None, description="Rep ID (defaults to current user)"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """
     Get individual rep heatmap data.
@@ -105,25 +93,13 @@ async def get_rep_heatmap(
     Returns all skills for one rep with scores, deltas, trends, and contributors.
     """
     if not rep_id:
-        rep_id = str(current_user.id)
+        rep_id = str(auth.user_id)
 
-    # Check permissions
+    # Reps can only see their own data, managers/admins/owners can see team data
+    if auth.role == "salesrep" and rep_id != str(auth.user_id):
+        raise HTTPException(status_code=403, detail="Not authorized to view this rep's data")
+
     with get_db_session() as db:
-        user_profile = (
-            db.query(Profile)
-            .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
-            )
-            .filter(Profile.id == current_user.id)
-            .first()
-        )
-        if not user_profile:
-            raise HTTPException(status_code=404, detail="User profile not found")
-
-        # Reps can only see their own data, managers can see team data
-        if user_profile.role == "rep" and rep_id != str(current_user.id):
-            raise HTTPException(status_code=403, detail="Not authorized to view this rep's data")
-
         data_layer = HeatmapData()
         result = data_layer.get_rep_heatmap(
             db=db, rep_id=rep_id, start_date=start_date, end_date=end_date
@@ -133,7 +109,7 @@ async def get_rep_heatmap(
             # Return empty response if no data found (instead of 404)
             return RepHeatmapResponse(
                 rep_id=rep_id,
-                rep_name=user_profile.full_name or "Unknown",
+                rep_name=auth.profile.full_name or "Unknown",
                 cells=[],
                 period_start=start_date or datetime.utcnow() - timedelta(days=30),
                 period_end=end_date or datetime.utcnow(),
@@ -148,29 +124,18 @@ async def get_cell_detail(
     skill_id: str = Query(..., description="Skill ID"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(require_org()),
 ):
     """
     Get detailed cell data for drill-down.
 
     Returns timeseries, distribution, contributors, and top sessions.
     """
-    # Check permissions
+    # Reps can only see their own data
+    if auth.role == "salesrep" and rep_id != str(auth.user_id):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
     with get_db_session() as db:
-        user_profile = (
-            db.query(Profile)
-            .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
-            )
-            .filter(Profile.id == current_user.id)
-            .first()
-        )
-        if not user_profile:
-            raise HTTPException(status_code=404, detail="User profile not found")
-
-        if user_profile.role == "rep" and rep_id != str(current_user.id):
-            raise HTTPException(status_code=403, detail="Not authorized")
-
         data_layer = HeatmapData()
         result = data_layer.get_cell_detail(
             db=db,
@@ -187,24 +152,16 @@ async def get_cell_detail(
 
 
 @router.post("/recompute")
-async def recompute_scores(request: RecomputeRequest, current_user=Depends(get_current_user)):
+async def recompute_scores(
+    request: RecomputeRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
     """
     Trigger batch recomputation of skill scores.
 
-    Only admins can trigger recomputation.
+    Only admins/owners can trigger recomputation.
     """
     with get_db_session() as db:
-        user_profile = (
-            db.query(Profile)
-            .options(
-                load_only(Profile.id, Profile.full_name, Profile.organization_id, Profile.role)
-            )
-            .filter(Profile.id == current_user.id)
-            .first()
-        )
-        if not user_profile or user_profile.role != "admin":
-            raise HTTPException(status_code=403, detail="Admin access required")
-
         engine = HeatmapEngine()
         data_layer = HeatmapData()
         # Get reps to recompute

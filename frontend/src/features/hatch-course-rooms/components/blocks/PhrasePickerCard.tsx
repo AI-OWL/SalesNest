@@ -135,7 +135,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
       <button
         type="button"
         onClick={handleSubmit}
-        className="w-full max-w-md py-3.5 px-6 rounded-xl font-semibold text-base bg-primary text-primary-foreground hover:bg-primary-hover transition-colors"
+        className="w-full max-w-md py-3.5 px-6 rounded-xl font-semibold text-base bg-muted text-foreground border border-border hover:bg-muted/80 transition-colors"
       >
         {submitted ? 'Continue' : 'Check my choices'}
       </button>

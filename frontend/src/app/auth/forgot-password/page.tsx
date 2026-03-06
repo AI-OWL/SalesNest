@@ -8,22 +8,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Zap, Loader2, Trophy, Target, TrendingUp, ArrowLeft, Mail, Info } from 'lucide-react';
+import { Zap, Loader2, Trophy, Target, TrendingUp, ArrowLeft, Mail, Info, UserPlus } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
-  const { resetPasswordForEmail } = useAuthStore();
+  const { resetPasswordForEmail, checkEmailExists } = useAuthStore();
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [noAccountWithEmail, setNoAccountWithEmail] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setNoAccountWithEmail(false);
 
-    const { error } = await resetPasswordForEmail(email);
+    const emailTrimmed = email.trim();
+    const exists = await checkEmailExists(emailTrimmed);
+
+    if (!exists) {
+      setNoAccountWithEmail(true);
+      setLoading(false);
+      return;
+    }
+
+    const { error } = await resetPasswordForEmail(emailTrimmed);
 
     if (error) {
       setError(error.message || 'Failed to send reset email');
@@ -135,8 +146,36 @@ export default function ForgotPasswordPage() {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    We sent a password reset link to <strong>{email}</strong>.
-                    Check your email and click the link to reset your password.
+                    We sent a <strong>password reset link</strong> to <strong>{email}</strong>.
+                    Check your email and click the link to set a new password.
+                  </p>
+                </div>
+              ) : noAccountWithEmail ? (
+                <div className="text-center space-y-4">
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      There is no account associated with <strong>{email}</strong>. Please sign up to create an account.
+                    </AlertDescription>
+                  </Alert>
+                  <Button variant="gradient" className="w-full" size="lg" asChild>
+                    <Link href="/auth/login">
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      Sign up
+                    </Link>
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Already have an account?{' '}
+                    <Link href="/auth/login" className="text-primary hover:underline">
+                      Back to login
+                    </Link>
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={() => setNoAccountWithEmail(false)}
+                      className="text-primary hover:underline"
+                    >
+                      Try another email
+                    </button>
                   </p>
                 </div>
               ) : (

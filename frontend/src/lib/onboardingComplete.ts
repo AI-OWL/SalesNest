@@ -21,6 +21,9 @@ export interface CompleteIndividualPayload {
   industries: string[];
   outreach_types: string[];
   improvement_goals: string[];
+  what_selling: string;
+  who_you_sell_to: string;
+  company_website?: string;
   integrations: string[];
   commitment_accepted: boolean;
 }

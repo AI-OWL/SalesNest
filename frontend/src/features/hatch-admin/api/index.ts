@@ -4,7 +4,10 @@
  * Uses the authFetch pattern from frontend/src/lib/api/authFetch.ts
  */
 
-import { api } from '@/lib/api/authFetch';
+import { api, authFetch } from '@/lib/api/authFetch';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+import type { ContentBlockType } from '@/store/hatchCourseStore';
 
 // --- Types ---
 
@@ -123,7 +126,7 @@ export interface EnhancedDashboardData extends DashboardData {
 
 export interface ContentBlockPreview {
   id: string;
-  block_type: 'reading' | 'inline_quiz' | 'inline_call';
+  block_type: ContentBlockType;
   order_index: number;
   title: string | null;
   content: Record<string, unknown> | null;
@@ -179,6 +182,24 @@ export async function generateInsights() {
   return api.post<GenerateInsightsResult>(
     '/api/hatch/admin/company-dna/generate-insights'
   );
+}
+
+export interface UploadDocumentResult {
+  extracted_text: string;
+}
+
+/** Upload a company document (PDF or DOCX); returns extracted text for Company DNA. */
+export async function uploadCompanyDocument(
+  file: File
+): Promise<{ data: UploadDocumentResult | null; error: string | null }> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const endpoint = `${API_URL}/api/hatch/admin/company-dna/upload-document`;
+  const result = await authFetch<UploadDocumentResult>(endpoint, {
+    method: 'POST',
+    body: formData,
+  });
+  return { data: result.data, error: result.error };
 }
 
 export async function getHatchConfig() {

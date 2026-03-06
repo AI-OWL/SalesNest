@@ -4,6 +4,7 @@ Playground Service - Business logic for scenario generation and session creation
 
 import json
 import logging
+import random
 from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
@@ -23,11 +24,102 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+# Fixed archetype personas — one per DISC type, always available
+FIXED_ARCHETYPES = [
+    {
+        "title": "The Direct Decision Maker",
+        "name": "Victoria Kane",
+        "description": "C-suite exec with zero tolerance for fluff. Tests you in the first 15 seconds.",
+        "difficulty": "hard",
+        "disc_type": "D",
+        "industry": "Technology",
+        "tone": "Curt, results-driven, impatient",
+        "background": "CEO of a mid-market tech firm. 20 years in executive roles. Makes fast decisions and expects everyone else to keep up.",
+        "objection_patterns": [
+            "Get to the point",
+            "Why should I care?",
+            "Prove the ROI",
+            "We already have something",
+            "What makes you different?",
+        ],
+        "tags": ["archetype", "D-type", "executive"],
+        "system_prompt": "You are Victoria Kane, CEO of a mid-market technology company. You are direct, decisive, and have zero patience for fluff. When someone calls you, they have about 15 seconds to prove why you should keep listening. You interrupt people who ramble. You respect confidence and hate hedging. If someone wastes your time, you'll say 'I need to go' and mean it. If someone impresses you with brevity and substance, you'll give them 5 more minutes. You make decisions fast when value is clear.",
+        "is_archetype": True,
+        "sort_order": 0,
+    },
+    {
+        "title": "The Enthusiastic Champion",
+        "name": "Marcus Rivera",
+        "description": "Loves new ideas and easy to talk to, but can't commit — needs help selling internally.",
+        "difficulty": "medium",
+        "disc_type": "I",
+        "industry": "Marketing",
+        "tone": "Enthusiastic, talkative, relationship-focused",
+        "background": "Director of Marketing at a growing B2B company. Early adopter who loves exploring new tools. His challenge: getting his CFO and CTO to approve purchases.",
+        "objection_patterns": [
+            "Need to convince my boss",
+            "Sounds great but the timing...",
+            "My team might not go for this",
+            "Can you send me something I can share?",
+            "Last vendor we tried didn't work out",
+        ],
+        "tags": ["archetype", "I-type", "champion"],
+        "system_prompt": "You are Marcus Rivera, Director of Marketing. You genuinely enjoy talking to salespeople — you're curious, enthusiastic, and love hearing about new solutions. But you can't make purchasing decisions alone. Your CFO is skeptical and your CTO wants technical details. You need the salesperson to help you build an internal case. You'll say 'Sounds amazing!' but that doesn't mean you're buying. Pin you down on next steps or you'll ghost — not out of malice, but because you got busy.",
+        "is_archetype": True,
+        "sort_order": 1,
+    },
+    {
+        "title": "The Cautious Evaluator",
+        "name": "Linda Nakamura",
+        "description": "Risk-averse and methodical. Worried about team disruption. Needs reassurance, not pressure.",
+        "difficulty": "medium",
+        "disc_type": "S",
+        "industry": "Healthcare",
+        "tone": "Calm, polite, deliberate",
+        "background": "Operations Manager at a regional hospital network. Responsible for a team of 40. Has been burned by bad implementations before and is cautious about change.",
+        "objection_patterns": [
+            "My team is used to the current system",
+            "We tried something similar before and it didn't work",
+            "I need to talk to my team first",
+            "What kind of support do you offer?",
+            "Can we do a pilot first?",
+        ],
+        "tags": ["archetype", "S-type", "evaluator"],
+        "system_prompt": "You are Linda Nakamura, Operations Manager at a hospital network. You are caring, thoughtful, and deeply concerned about your team. You've been burned by rushed implementations before — one vendor promised easy setup and it took 6 months and disrupted patient care workflows. You won't make decisions alone. You need to feel confident the transition won't hurt your team. Pressure tactics make you shut down. But if someone shows patience, empathy, and a real understanding of healthcare operations, you'll open up about what keeps you up at night.",
+        "is_archetype": True,
+        "sort_order": 2,
+    },
+    {
+        "title": "The Analytical Skeptic",
+        "name": "Dr. Raj Patel",
+        "description": "Data-driven, demands evidence for every claim, compares everything systematically.",
+        "difficulty": "hard",
+        "disc_type": "C",
+        "industry": "Finance",
+        "tone": "Precise, methodical, skeptical",
+        "background": "VP of Risk & Analytics at a financial services firm. PhD in Applied Mathematics. Has a spreadsheet comparing every vendor he's ever evaluated.",
+        "objection_patterns": [
+            "Where did that number come from?",
+            "I need to see the methodology",
+            "How does this compare to [competitor]?",
+            "Can you send me the technical documentation?",
+            "Your case study doesn't match our scale",
+        ],
+        "tags": ["archetype", "C-type", "analytical"],
+        "system_prompt": "You are Dr. Raj Patel, VP of Risk & Analytics. You have a PhD and you think analytically about everything. When a salesperson makes a claim, you ask for the source. When they cite a number, you want the methodology. You have a spreadsheet comparing 4 vendors and you'll add this one if they earn it. You're not trying to be difficult — you genuinely need to make defensible decisions. Vague promises irritate you. Specificity and intellectual honesty earn your respect. If someone admits a limitation of their product honestly, you trust them more, not less.",
+        "is_archetype": True,
+        "sort_order": 3,
+    },
+]
+
 
 class PlaygroundService:
     def get_or_generate_scenarios(self, org_id: UUID) -> PlaygroundScenariosListResponse:
-        """Get existing scenarios or generate new ones if none exist."""
+        """Get existing scenarios, always including 4 fixed archetypes."""
+        archetype_responses = self._ensure_archetypes(org_id)
+
         with get_db_session() as db:
+            # Fetch AI-generated (non-archetype) scenarios
             scenarios = (
                 db.query(PlaygroundScenario)
                 .filter(
@@ -38,17 +130,80 @@ class PlaygroundService:
                 .all()
             )
 
-            if scenarios:
-                return PlaygroundScenariosListResponse(
-                    scenarios=[self._scenario_to_response(s) for s in scenarios],
-                    has_company_dna=self._has_company_dna(org_id),
-                )
+            ai_scenarios = []
+            for s in scenarios:
+                tags = s.tags or []
+                if "archetype" not in tags:
+                    ai_scenarios.append(self._scenario_to_response(s))
 
-        # No scenarios yet — return empty; generation happens async via generate endpoint
+        # Archetypes first, then AI-generated
+        all_scenarios = archetype_responses + ai_scenarios
+
         return PlaygroundScenariosListResponse(
-            scenarios=[],
+            scenarios=all_scenarios,
             has_company_dna=self._has_company_dna(org_id),
         )
+
+    def _ensure_archetypes(self, org_id: UUID) -> List[PlaygroundScenarioResponse]:
+        """Ensure the 4 fixed archetype personas exist for this org. Returns their responses."""
+        responses = []
+        with get_db_session() as db:
+            for archetype in FIXED_ARCHETYPES:
+                # Check if archetype already exists by title + org
+                existing = (
+                    db.query(PlaygroundScenario)
+                    .filter(
+                        PlaygroundScenario.organization_id == org_id,
+                        PlaygroundScenario.title == archetype["title"],
+                        PlaygroundScenario.is_active == True,
+                    )
+                    .first()
+                )
+
+                if existing:
+                    responses.append(self._scenario_to_response(existing))
+                    continue
+
+                # Create persona + scenario for this archetype
+                persona = Persona(
+                    name=archetype["name"],
+                    industry=archetype["industry"],
+                    disc_type=archetype["disc_type"],
+                    tone=archetype.get("tone"),
+                    objection_patterns=archetype.get("objection_patterns", []),
+                    background=archetype.get("background"),
+                    system_prompt=archetype["system_prompt"],
+                )
+                db.add(persona)
+                db.flush()
+
+                scenario = PlaygroundScenario(
+                    organization_id=org_id,
+                    persona_id=persona.id,
+                    title=archetype["title"],
+                    description=archetype.get("description", ""),
+                    difficulty=archetype.get("difficulty", "medium"),
+                    tags=archetype.get("tags", []),
+                    sort_order=archetype.get("sort_order", 0),
+                )
+                db.add(scenario)
+                db.flush()
+
+                responses.append(
+                    PlaygroundScenarioResponse(
+                        id=str(scenario.id),
+                        title=scenario.title,
+                        description=scenario.description,
+                        difficulty=scenario.difficulty,
+                        tags=scenario.tags or [],
+                        persona_name=persona.name,
+                        persona_disc_type=persona.disc_type,
+                        sort_order=scenario.sort_order,
+                        created_at=scenario.created_at,
+                    )
+                )
+
+        return responses
 
     async def generate_scenarios(self, org_id: UUID) -> PlaygroundScenariosListResponse:
         """Generate 6 scenario cards for an organization."""
@@ -245,7 +400,7 @@ class PlaygroundService:
         return "Generic B2B SaaS sales environment. The rep is practicing cold-call and discovery skills."
 
     async def _generate_scenario_personas(self, company_context: str) -> List[dict]:
-        """Generate 6 diverse buyer personas via OpenAI."""
+        """Generate 6 diverse buyer personas via OpenAI with fit_level variation."""
         system_prompt = """You are an expert at creating realistic buyer personas for sales training simulations.
 
 Generate exactly 6 diverse buyer personas for practice scenarios. Each persona should feel like a real person a salesperson might encounter.
@@ -256,6 +411,8 @@ Requirements:
 - Each persona needs a memorable, descriptive title (e.g. "The Skeptical CFO", "The Eager Champion")
 - Include specific objections relevant to the context
 - Make personas feel distinct — different industries, roles, personalities
+- IMPORTANT: 1 of the 6 personas should be a "poor fit" — someone who genuinely doesn't need the product. This teaches reps to recognize bad-fit signals and walk away gracefully.
+- 1 of the 6 should be a "partial fit" — interested in some aspects but has genuine gaps.
 
 Return JSON with key "personas" containing an array of 6 objects, each with:
 - title: catchy scenario title (string)
@@ -268,12 +425,15 @@ Return JSON with key "personas" containing an array of 6 objects, each with:
 - background: 2-3 sentence professional background (string)
 - objection_patterns: array of 3-5 short objection strings
 - tags: array of 2-3 relevant tags (e.g. ["cold-call", "enterprise", "budget"])
+- fit_level: "good", "partial", or "poor" (string) — most should be "good"
+- fit_gaps: array of strings (only for "partial" fit — what gaps exist)
+- disqualifying_reasons: array of strings (only for "poor" fit — why this is a bad fit)
 - system_prompt: detailed roleplay instructions (200-400 words) describing how this persona behaves in a sales call"""
 
         user_prompt = f"""Company/Training Context:
 {company_context}
 
-Generate 6 diverse buyer personas for sales practice. Make them realistic and challenging."""
+Generate 6 diverse buyer personas for sales practice. Make them realistic and challenging. Remember to include 1 poor fit and 1 partial fit to test the rep's ability to recognize mismatches."""
 
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:

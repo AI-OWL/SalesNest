@@ -12,3 +12,4 @@ from .context import (  # noqa: F401
     require_role_ctx,
 )
 from .dependencies import get_current_user  # noqa: F401
+from .rbac import UserRole  # noqa: F401

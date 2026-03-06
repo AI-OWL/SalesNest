@@ -158,8 +158,8 @@ export function ScoutingReportPanel({
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-border bg-surface">
         <div className="flex items-center gap-3">
-          <Avatar className={cn('w-12 h-12 border-2', discInfo?.bg || 'bg-gradient-primary')}>
-            <AvatarFallback className={cn('font-bold text-lg', discInfo?.bg || 'bg-gradient-primary', 'text-white')}>
+          <Avatar className={cn('w-12 h-12 border-2', discInfo?.bg || 'bg-cyan-700')}>
+            <AvatarFallback className={cn('font-bold text-lg', discInfo?.bg || 'bg-cyan-700', 'text-white')}>
               {getInitials(lead.full_name)}
             </AvatarFallback>
           </Avatar>
@@ -269,7 +269,7 @@ export function ScoutingReportPanel({
               <div className="divide-y divide-border">
                 <div className="py-4">
                   <h3 className="text-sm font-semibold text-foreground mb-2">Opening Strategy</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-foreground/80">
                     Start with a warm greeting and establish rapport. Reference recent company achievements.
                   </p>
                 </div>
@@ -277,15 +277,15 @@ export function ScoutingReportPanel({
                 <div className="py-4">
                   <h3 className="text-sm font-semibold text-foreground mb-2">Key Talking Points</h3>
                   <ul className="space-y-1.5">
-                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                    <li className="text-sm text-foreground/80 flex items-start gap-2">
                       <span className="text-primary shrink-0">•</span>
                       <span>Focus on ROI and cost savings</span>
                     </li>
-                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                    <li className="text-sm text-foreground/80 flex items-start gap-2">
                       <span className="text-primary shrink-0">•</span>
                       <span>Highlight integration capabilities</span>
                     </li>
-                    <li className="text-sm text-muted-foreground flex items-start gap-2">
+                    <li className="text-sm text-foreground/80 flex items-start gap-2">
                       <span className="text-primary shrink-0">•</span>
                       <span>Emphasize customer success stories</span>
                     </li>
@@ -571,7 +571,7 @@ export function ScoutingReportPanel({
                     </h3>
                     <ul className="space-y-1.5">
                       {report.conversation.ice_breakers.map((item, idx) => (
-                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <li key={idx} className="text-sm text-foreground/80 flex items-start gap-2">
                           <span className="text-primary shrink-0">•</span>
                           <span>{item}</span>
                         </li>
@@ -586,7 +586,7 @@ export function ScoutingReportPanel({
                     <h3 className="text-sm font-semibold text-warning mb-2">Potential Pain Points</h3>
                     <ul className="space-y-1.5">
                       {report.conversation.pain_points.map((item, idx) => (
-                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <li key={idx} className="text-sm text-foreground/80 flex items-start gap-2">
                           <span className="text-warning shrink-0">•</span>
                           <span>{item}</span>
                         </li>
@@ -601,7 +601,7 @@ export function ScoutingReportPanel({
                     <h3 className="text-sm font-semibold text-foreground mb-2">Communication Tips</h3>
                     <ol className="space-y-1.5">
                       {report.communication_tips.map((tip, idx) => (
-                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <li key={idx} className="text-sm text-foreground/80 flex items-start gap-2">
                           <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                             {idx + 1}
                           </span>
@@ -618,7 +618,7 @@ export function ScoutingReportPanel({
                     <h3 className="text-sm font-semibold text-foreground mb-2">Recent News</h3>
                     <ul className="space-y-1.5">
                       {report.conversation.recent_news.map((item, idx) => (
-                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <li key={idx} className="text-sm text-foreground/80 flex items-start gap-2">
                           <span className="text-muted-foreground shrink-0">•</span>
                           <span>{item}</span>
                         </li>
@@ -636,7 +636,7 @@ export function ScoutingReportPanel({
                     </h3>
                     <ul className="space-y-1.5">
                       {report.conversation.topics_to_avoid.map((item, idx) => (
-                        <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <li key={idx} className="text-sm text-foreground/80 flex items-start gap-2">
                           <span className="text-destructive shrink-0">•</span>
                           <span>{item}</span>
                         </li>
@@ -771,7 +771,10 @@ export function ScoutingReportPanel({
         {!report && !researchProgress?.isResearching ? (
           <Button
             onClick={onStartResearch}
-            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover gap-2"
+            className="w-full h-12 text-base font-semibold gap-2
+              shadow-btn-3d translate-y-0 transition-all duration-100
+              hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110
+              active:shadow-btn-3d-active active:translate-y-[3px]"
           >
             <Search className="w-5 h-5" />
             Run Research
@@ -779,7 +782,11 @@ export function ScoutingReportPanel({
         ) : (
           <Button
             onClick={onStartCall}
-            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary-hover"
+            className="w-full h-12 text-base font-semibold
+              shadow-btn-3d translate-y-0 transition-all duration-100
+              hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110
+              active:shadow-btn-3d-active active:translate-y-[3px]
+              disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0"
             disabled={researchProgress?.isResearching}
           >
             Start Call

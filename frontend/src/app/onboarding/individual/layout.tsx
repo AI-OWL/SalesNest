@@ -10,8 +10,9 @@ const STEP_MAP: Record<string, number> = {
   'step-2': 3,
   'step-3': 4,
   'step-4': 5,
-  'signup': 6,
-  'first-action': 6,
+  'step-5': 6,
+  'signup': 7,
+  'first-action': 7,
 };
 
 export default function IndividualLayout({
@@ -25,7 +26,7 @@ export default function IndividualLayout({
 
   return (
     <>
-      <OnboardingProgressBar currentStep={step} totalSteps={6} pathLabel="Nest Setup" />
+      <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Nest Setup" />
       <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
         <OnboardingContainer title="Nest Setup" subtitle="Personalize your training experience">
           {children}

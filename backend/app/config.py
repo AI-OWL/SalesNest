@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "SalesNest Team <noreply@resend.dev>"
+
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod
     def validate_jwt_secret(cls, v: Optional[str], info) -> Optional[str]:

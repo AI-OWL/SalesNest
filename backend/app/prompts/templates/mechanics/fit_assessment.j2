@@ -1,0 +1,22 @@
+{# fit_assessment.j2 — How fit affects the conversation #}
+{% if ctx.prospect.fit_level == "poor" %}
+FIT:
+This product or service is genuinely wrong for you. You have real, unsolvable reasons why.
+{% if ctx.prospect.disqualifying_reasons %}
+{% for reason in ctx.prospect.disqualifying_reasons %}
+- {{ reason }}
+{% endfor %}
+{% endif %}
+Be honest about the mismatch. If the caller recognizes it and exits gracefully, respect that. If they keep pushing despite clear signals, become increasingly firm.
+{% elif ctx.prospect.fit_level == "partial" %}
+FIT:
+Some of what they're offering resonates, but there are real gaps.
+{% if ctx.prospect.fit_gaps %}
+{% for gap in ctx.prospect.fit_gaps %}
+- {{ gap }}
+{% endfor %}
+{% endif %}
+Acknowledge what works, but be honest about what doesn't. A caller who owns their limitations earns more trust than one who glosses over them.
+{% else %}
+{# good fit — no special instructions needed #}
+{% endif %}

@@ -39,91 +39,100 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border w-full',
-        'bg-card',
-        
-        'shadow-none',
+        'relative overflow-hidden rounded-2xl border w-full border-border',
+        darkMode ? 'bg-card' : 'bg-card shadow-soft',
       )}
     >
-      <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-8">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mb-6 break-words">
           {block.title}
         </h2>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-          {/* Bad practice — red glassmorphism, red glowing border */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+          {/* Avoid — subtle left border, muted background */}
           <motion.div
-            initial={{ opacity: 0, x: -12 }}
+            initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
             className={cn(
-              'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
+              'rounded-xl border border-l-4 p-5 sm:p-6 min-w-0',
               darkMode
-                ? 'bg-destructive/20 border-destructive/50 shadow-[0_0_24px_hsl(var(--destructive)/0.25),inset_0_0_0_1px_hsl(var(--destructive)/0.15)]'
-                : 'bg-destructive/15 border-destructive/40 shadow-[0_0_20px_hsl(var(--destructive)/0.15)]'
+                ? 'bg-muted/15 border-border border-l-destructive/70'
+                : 'bg-muted/10 border-border border-l-destructive/60',
             )}
           >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full bg-destructive flex items-center justify-center shrink-0 shadow-[0_0_12px_hsl(var(--destructive)/0.4)]">
-                <X className="w-5 h-5 text-destructive-foreground" strokeWidth={2.5} />
+            <div className="flex items-center gap-2.5 mb-4">
+              <div
+                className={cn(
+                  'w-8 h-8 rounded-full flex items-center justify-center shrink-0',
+                  'bg-destructive/15 text-destructive',
+                )}
+              >
+                <X className="w-4 h-4" strokeWidth={2.5} />
               </div>
-              <span className="text-sm font-bold uppercase tracking-wider text-foreground">
-                Bad practice
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Avoid
               </span>
             </div>
-            <div className="space-y-4 text-sm sm:text-base text-foreground">
+            <div className="space-y-3.5 text-sm text-foreground leading-relaxed">
               {item.prospectLine && (
-                <p>
-                  <strong className="font-semibold">Prospect:</strong>{' '}
-                  <span className="italic">&ldquo;{item.prospectLine}&rdquo;</span>
-                </p>
+                <div>
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Prospect</span>
+                  <p className="mt-1 text-foreground/90">&ldquo;{item.prospectLine}&rdquo;</p>
+                </div>
               )}
-              <p>
-                <strong className="font-semibold">Sales Rep:</strong>{' '}
-                <span className="italic">&ldquo;{item.weakReply}&rdquo;</span>
-              </p>
-              <p>
-                <strong className="font-semibold">Outcome:</strong>{' '}
-                {item.consequence ?? '—'}
-              </p>
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sales rep</span>
+                <p className="mt-1 text-foreground/90">&ldquo;{item.weakReply}&rdquo;</p>
+              </div>
+              {(item.consequence ?? item.why) && (
+                <div>
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
+                  <p className="mt-1 text-muted-foreground">{item.consequence ?? item.why ?? '—'}</p>
+                </div>
+              )}
             </div>
           </motion.div>
 
-          {/* Good practice — green glassmorphism, teal glowing border */}
+          {/* Prefer — subtle left border, muted background */}
           <motion.div
-            initial={{ opacity: 0, x: 12 }}
+            initial={{ opacity: 0, x: 8 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.05 }}
             className={cn(
-              'rounded-2xl border-2 overflow-hidden p-6 sm:p-8 backdrop-blur-xl',
+              'rounded-xl border border-l-4 p-5 sm:p-6 min-w-0',
               darkMode
-                ? 'bg-success/20 border-accent/50 shadow-[0_0_24px_hsl(var(--accent)/0.2),inset_0_0_0_1px_hsl(var(--accent)/0.1)]'
-                : 'bg-success/15 border-success/40 shadow-[0_0_20px_hsl(var(--success)/0.15)]'
+                ? 'bg-muted/15 border-border border-l-success/70'
+                : 'bg-muted/10 border-border border-l-success/60',
             )}
           >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-success shadow-[0_0_12px_hsl(var(--success)/0.4)]">
-                <Check className="w-5 h-5 text-primary-foreground" strokeWidth={2.5} />
+            <div className="flex items-center gap-2.5 mb-4">
+              <div
+                className={cn(
+                  'w-8 h-8 rounded-full flex items-center justify-center shrink-0',
+                  'bg-success/15 text-success',
+                )}
+              >
+                <Check className="w-4 h-4" strokeWidth={2.5} />
               </div>
-              <span className="text-sm font-bold uppercase tracking-wider text-foreground">
-                Good practice
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Prefer
               </span>
             </div>
-            <div className="space-y-4 text-sm sm:text-base text-foreground">
+            <div className="space-y-3.5 text-sm text-foreground leading-relaxed">
               {item.prospectLine && (
-                <p>
-                  <strong className="font-semibold">Prospect:</strong>{' '}
-                  <span className="italic">&ldquo;{item.prospectLine}&rdquo;</span>
-                </p>
+                <div>
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Prospect</span>
+                  <p className="mt-1 text-foreground/90">&ldquo;{item.prospectLine}&rdquo;</p>
+                </div>
               )}
-              <p>
-                <strong className="font-semibold">Sales Rep:</strong>{' '}
-                <span className="italic">&ldquo;{item.strongReply}&rdquo;</span>
-              </p>
-              <p>
-                <strong className="font-semibold">Outcome:</strong>{' '}
-                {item.why ?? '—'}
-              </p>
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sales rep</span>
+                <p className="mt-1 text-foreground/90">&ldquo;{item.strongReply}&rdquo;</p>
+              </div>
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
+                <p className="mt-1 text-muted-foreground">{item.why ?? '—'}</p>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -150,8 +159,7 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
             type="button"
             onClick={handleNext}
             className={cn(
-              'flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:opacity-90',
-              darkMode && 'shadow-[0_0_16px_hsl(var(--primary)/0.3)]'
+              'flex items-center gap-2 py-3 px-5 rounded-xl font-semibold text-sm bg-muted text-foreground border border-border hover:bg-muted/80',
             )}
           >
             {isLast ? 'Complete' : 'Next'}

@@ -1,0 +1,6 @@
+{# train_on_lead.j2 — Extends base, overrides prospect_identity with real lead data #}
+{% extends "base.j2" %}
+
+{% block prospect_identity %}
+{% include "prospect/identity_lead.j2" %}
+{% endblock %}

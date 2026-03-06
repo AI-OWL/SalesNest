@@ -121,7 +121,7 @@ export function LeaderboardRow({
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <Avatar className="h-10 w-10 border-2 border-border">
           <AvatarImage src={avatar} alt={name} />
-          <AvatarFallback className="bg-gradient-primary text-white font-semibold">
+          <AvatarFallback className="bg-cyan-700 text-white font-semibold">
             {initials}
           </AvatarFallback>
         </Avatar>

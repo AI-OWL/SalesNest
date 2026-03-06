@@ -82,6 +82,8 @@ interface AuthState {
   awaitInitialized: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInWithGoogle: (redirectTo?: string) => Promise<{ error: any }>;
+  signInWithSlack: (redirectTo?: string) => Promise<{ error: any }>;
   signInAnonymously: () => Promise<{ error: any }>;
   convertAnonToReal: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
@@ -92,6 +94,7 @@ interface AuthState {
   fetchPermissions: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
+  checkEmailExists: (email: string) => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -348,7 +351,51 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-signInAnonymously: async () => {
+  signInWithGoogle: async (redirectTo?: string) => {
+    if (isLocalMode) {
+      return { error: new Error('Google sign-in is not available in local auth mode') };
+    }
+    try {
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+      const callbackUrl = `${baseUrl}/auth/callback`;
+      const params = new URLSearchParams();
+      if (redirectTo) params.set('redirect', redirectTo);
+      const redirectToUrl = params.toString() ? `${callbackUrl}?${params.toString()}` : callbackUrl;
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirectToUrl },
+      });
+      return { error: error ?? null };
+    } catch (error: any) {
+      console.error('Google sign-in error:', error);
+      return { error: error ?? null };
+    }
+  },
+
+  signInWithSlack: async (redirectTo?: string) => {
+    if (isLocalMode) {
+      return { error: new Error('Slack sign-in is not available in local auth mode') };
+    }
+    try {
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+      const callbackUrl = `${baseUrl}/auth/callback`;
+      const params = new URLSearchParams();
+      if (redirectTo) params.set('redirect', redirectTo);
+      const redirectToUrl = params.toString() ? `${callbackUrl}?${params.toString()}` : callbackUrl;
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'slack_oidc',
+        options: { redirectTo: redirectToUrl },
+      });
+      return { error: error ?? null };
+    } catch (error: any) {
+      console.error('Slack sign-in error:', error);
+      return { error: error ?? null };
+    }
+  },
+
+  signInAnonymously: async () => {
     // Local mode: mock anonymous user
     if (isLocalMode) {
       const anonUser = {
@@ -585,6 +632,21 @@ signInAnonymously: async () => {
       return { error };
     } catch (error: any) {
       return { error };
+    }
+  },
+
+  checkEmailExists: async (email: string): Promise<boolean> => {
+    if (isLocalMode) return true;
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    try {
+      const res = await fetch(
+        `${API_URL}/api/auth/check-email?email=${encodeURIComponent(email.trim())}`
+      );
+      if (!res.ok) return false;
+      const data = await res.json();
+      return data.exists === true;
+    } catch {
+      return false;
     }
   },
 

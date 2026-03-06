@@ -127,7 +127,7 @@ class OpenAIRealtimeProvider(AIProvider):
                     "voice": self.voice,
                     "input_audio_format": "pcm16",
                     "output_audio_format": "pcm16",
-                    "input_audio_transcription": {"model": "whisper-1"},
+                    "input_audio_transcription": {"model": "whisper-1", "language": "en"},
                     "turn_detection": {
                         "type": "server_vad",  # Server-side voice activity detection
                         "threshold": 0.5,
@@ -261,8 +261,15 @@ class OpenAIRealtimeProvider(AIProvider):
 
         await self.websocket.send(json.dumps(event))
 
-        # Trigger response
-        await self.websocket.send(json.dumps({"type": "response.create"}))
+        # Trigger response with explicit audio modality
+        await self.websocket.send(
+            json.dumps(
+                {
+                    "type": "response.create",
+                    "response": {"modalities": ["text", "audio"]},
+                }
+            )
+        )
 
     async def receive_audio(self) -> AsyncIterator[Dict[str, Any]]:
         """
@@ -431,15 +438,21 @@ class OpenAIRealtimeProvider(AIProvider):
         Background task to receive and process WebSocket messages.
         """
         if not self.websocket:
+            print("[OpenAI] _receive_loop: no websocket, exiting")
             return
 
+        print("[OpenAI] _receive_loop: started, waiting for events...")
         try:
             async for message in self.websocket:
                 event = json.loads(message)
                 await self._handle_event(event)
-        except websockets.exceptions.ConnectionClosed:
+        except websockets.exceptions.ConnectionClosed as e:
+            print(f"[OpenAI] _receive_loop: connection closed (code={e.code}, reason={e.reason!r})")
             self.is_connected = False
         except Exception as e:
+            print(f"[OpenAI] _receive_loop: unexpected error: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
             await self._audio_queue.put(
                 {
                     "type": "error",

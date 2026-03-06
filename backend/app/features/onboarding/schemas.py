@@ -39,6 +39,9 @@ class CompleteIndividualOnboardingPayload(BaseModel):
     improvement_goals: list[str] = Field(
         ..., min_length=1, description="Selected improvement goals"
     )
+    what_selling: str = Field(..., min_length=2, description="What the user sells")
+    who_you_sell_to: str = Field(..., min_length=2, description="Who the user sells to")
+    company_website: Optional[str] = Field(None, description="Optional company website URL")
     integrations: list[str] = Field(default_factory=list, description="Selected integrations")
     commitment_accepted: bool = Field(..., description="Whether user accepted the commitment")
 

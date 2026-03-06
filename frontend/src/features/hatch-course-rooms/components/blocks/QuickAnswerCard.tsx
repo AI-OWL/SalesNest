@@ -136,8 +136,8 @@ export function QuickAnswerCard({
             className={cn(
               "w-full py-4 px-6 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed",
               darkMode
-                ? "bg-primary text-primary-foreground hover:opacity-95 "
-                : "bg-primary text-primary-foreground hover:opacity-90",
+                ? "bg-muted border border-border text-foreground hover:bg-muted/80 "
+                : "bg-muted border border-border text-foreground hover:bg-muted/80",
             )}
           >
             {" "}
@@ -234,9 +234,7 @@ export function QuickAnswerCard({
                 onClick={onMarkComplete}
                 className={cn(
                   "w-full py-3.5 px-6 rounded-xl font-semibold text-base transition-all",
-                  darkMode
-                    ? "bg-primary border-2 border-primary text-primary-foreground hover:bg-primary/90 hover:border-primary/90 "
-                    : "bg-success text-success-foreground hover:opacity-90",
+                  "bg-muted text-foreground border border-border hover:bg-muted/80",
                 )}
               >
                 {" "}

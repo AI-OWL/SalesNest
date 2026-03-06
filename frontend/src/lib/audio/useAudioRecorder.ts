@@ -164,7 +164,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
       }));
       onError?.(error);
     }
-  }, [sampleRate, chunkDuration, onAudioData, onError]);
+  }, [sampleRate, chunkDuration, onAudioData, onError, onSpeechStart, speechStartThreshold]);
 
   /**
    * Simple resampler for Float32Array

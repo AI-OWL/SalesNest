@@ -433,13 +433,14 @@
   --hatch-node-fill-available: 0 0% 100% / 0.95;
   --hatch-node-label-muted: 215 20% 65%;
   --hatch-node-icon-available-dark: 215 25% 94%;
-  --hatch-road-edge: 262 28% 28%;
-  --hatch-road-shoulder: 262 22% 38%;
-  --hatch-road-surface: 262 28% 52%;
-  --hatch-road-center-line: 48 96% 53%;
-  --hatch-road-completed-edge: 174 76% 26%;
-  --hatch-road-completed-shoulder: 174 84% 32%;
-  --hatch-road-completed-surface: 174 72% 40%;
+  /* Road: active = primary red, completed = success green */
+  --hatch-road-edge: 0 70% 42%;
+  --hatch-road-shoulder: 0 75% 48%;
+  --hatch-road-surface: 0 84% 52%;
+  --hatch-road-center-line: 0 0% 100%;
+  --hatch-road-completed-edge: 152 60% 32%;
+  --hatch-road-completed-shoulder: 152 60% 38%;
+  --hatch-road-completed-surface: 152 55% 44%;
   --hatch-road-completed-center: 0 0% 100%;
   --hatch-road-dark-center: 0 0% 100%;
   --hatch-road-locked-edge: 215 20% 65%;
@@ -449,38 +450,38 @@
   --hatch-road-dark-edge: 0 0% 18%;
   --hatch-road-dark-shoulder: 0 0% 20%;
   --hatch-road-dark-surface: 0 0% 23%;
-  --hatch-road-dark-active-edge: 263 70% 40%;
-  --hatch-road-dark-active-shoulder: 263 67% 45%;
-  --hatch-road-dark-active-surface: 270 100% 50%;
-  --hatch-road-dark-active-center: 43 96% 56%;
-  --hatch-road-dark-cyan-edge: 187 80% 40%;
-  --hatch-road-dark-cyan-shoulder: 187 78% 38%;
-  --hatch-road-dark-cyan-surface: 187 100% 48%;
-  /* Building (isometric) — use in SVG via hsl(var(--hatch-building-*)) */
-  --hatch-building-stroke-unlocked: 263 67% 40%;
+  --hatch-road-dark-active-edge: 0 84% 42%;
+  --hatch-road-dark-active-shoulder: 0 84% 48%;
+  --hatch-road-dark-active-surface: 0 84% 54%;
+  --hatch-road-dark-active-center: 0 0% 100%;
+  --hatch-road-dark-cyan-edge: 152 60% 38%;
+  --hatch-road-dark-cyan-shoulder: 152 60% 42%;
+  --hatch-road-dark-cyan-surface: 152 55% 50%;
+  /* Building (isometric) — unlocked = primary red, locked = muted */
+  --hatch-building-stroke-unlocked: 0 84% 48%;
   --hatch-building-stroke-locked: 262 25% 42%;
-  --hatch-building-window-unlocked: 263 83% 58%;
+  --hatch-building-window-unlocked: 0 84% 56%;
   --hatch-building-window-locked: 262 25% 42%;
-  --hatch-building-door-unlocked: 263 67% 35%;
+  --hatch-building-door-unlocked: 0 84% 42%;
   --hatch-building-door-locked: 262 25% 38%;
-  --hatch-building-left-1: 262 30% 68%;
-  --hatch-building-left-2: 263 91% 67%;
-  --hatch-building-left-3: 263 90% 82%;
+  --hatch-building-left-1: 0 70% 58%;
+  --hatch-building-left-2: 0 84% 62%;
+  --hatch-building-left-3: 0 90% 78%;
   --hatch-building-left-locked-1: 262 25% 55%;
   --hatch-building-left-locked-2: 262 25% 62%;
   --hatch-building-left-locked-3: 262 30% 72%;
-  --hatch-building-right-1: 263 91% 67%;
-  --hatch-building-right-2: 263 95% 92%;
+  --hatch-building-right-1: 0 84% 62%;
+  --hatch-building-right-2: 0 92% 88%;
   --hatch-building-right-locked-1: 262 25% 62%;
   --hatch-building-right-locked-2: 262 35% 78%;
-  --hatch-building-roof-1: 263 83% 58%;
-  --hatch-building-roof-2: 263 91% 67%;
-  --hatch-building-roof-3: 263 95% 93%;
+  --hatch-building-roof-1: 0 84% 52%;
+  --hatch-building-roof-2: 0 84% 62%;
+  --hatch-building-roof-3: 0 92% 90%;
   --hatch-building-roof-locked-1: 262 25% 48%;
   --hatch-building-roof-locked-2: 262 25% 62%;
   --hatch-building-roof-locked-3: 262 35% 82%;
-  --hatch-you-here-light: 263 83% 58%;
-  --hatch-you-here-light-end: 263 91% 65%;
+  --hatch-you-here-light: 0 84% 56%;
+  --hatch-you-here-light-end: 0 84% 62%;
   --hatch-step-locked-dark: 262 18% 12%;
   --hatch-focus-ring: 263 83% 58%;
   --hatch-building-shadow: rgba(0, 0, 0, 0.14);
@@ -730,31 +731,31 @@
     /* ===== Radius ===== */
     --radius: 16px;
 
-    /* ===== Pipeline (journey road + buildings) ===== */
-    --pipeline-road-completed: 160 84% 39%;
-    --pipeline-road-active: 0 80% 64%;
-    --pipeline-road-locked: 220 13% 82%;
+    /* ===== Pipeline (journey road + buildings) — primary red, success green ===== */
+    --pipeline-road-completed: 152 60% 42%;
+    --pipeline-road-active: 0 84% 52%;
+    --pipeline-road-locked: 0 84% 38%;
     --pipeline-road-shadow: 0 0% 0%;
     --pipeline-road-shadow-opacity: 0.06;
     --pipeline-road-lane: 0 0% 100%;
     --pipeline-road-lane-opacity: 0.5;
-    --pipeline-building-completed-front: 160 84% 39%;
-    --pipeline-building-completed-side: 160 84% 35%;
-    --pipeline-building-completed-roof: 160 84% 45%;
-    --pipeline-building-completed-platform: 160 84% 39%;
-    --pipeline-building-completed-glow: 160 84% 45%;
-    --pipeline-building-active-front: 0 70% 50%;
-    --pipeline-building-active-side: 0 70% 45%;
-    --pipeline-building-active-roof: 0 80% 58%;
-    --pipeline-building-active-platform: 0 80% 64%;
-    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-completed-front: 152 60% 40%;
+    --pipeline-building-completed-side: 152 60% 35%;
+    --pipeline-building-completed-roof: 152 55% 48%;
+    --pipeline-building-completed-platform: 152 60% 42%;
+    --pipeline-building-completed-glow: 152 65% 50%;
+    --pipeline-building-active-front: 0 84% 50%;
+    --pipeline-building-active-side: 0 84% 44%;
+    --pipeline-building-active-roof: 0 84% 58%;
+    --pipeline-building-active-platform: 0 84% 54%;
+    --pipeline-building-active-glow: 0 84% 60%;
     --pipeline-building-locked-front: 220 13% 72%;
     --pipeline-building-locked-side: 220 13% 58%;
     --pipeline-building-locked-roof: 220 10% 82%;
     --pipeline-building-locked-platform: 220 12% 55%;
     --pipeline-building-win: 0 0% 100%;
-    --pipeline-building-win-opacity: 0.18;
-    --pipeline-building-win-lit-opacity: 0.3;
+    --pipeline-building-win-opacity: 0.22;
+    --pipeline-building-win-lit-opacity: 0.45;
     --pipeline-building-door-overlay: 0 0% 0%;
     --pipeline-building-door-overlay-opacity: 0.12;
   }
@@ -827,28 +828,28 @@
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
 
-    /* ===== Pipeline (dark) ===== */
-    --pipeline-road-completed: 160 84% 45%;
-    --pipeline-road-active: 0 90% 73%;
-    --pipeline-road-locked: 220 18% 18%;
+    /* ===== Pipeline (dark) — primary red, success green ===== */
+    --pipeline-road-completed: 152 60% 48%;
+    --pipeline-road-active: 0 84% 58%;
+    --pipeline-road-locked: 0 84% 24%;
     --pipeline-road-shadow-opacity: 0.4;
     --pipeline-road-lane-opacity: 0.3;
-    --pipeline-building-completed-front: 160 84% 39%;
-    --pipeline-building-completed-side: 160 84% 35%;
-    --pipeline-building-completed-roof: 160 84% 45%;
-    --pipeline-building-completed-platform: 160 84% 45%;
-    --pipeline-building-completed-glow: 160 84% 45%;
-    --pipeline-building-active-front: 0 80% 58%;
-    --pipeline-building-active-side: 0 70% 50%;
-    --pipeline-building-active-roof: 0 80% 65%;
-    --pipeline-building-active-platform: 0 80% 69%;
-    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-completed-front: 152 60% 44%;
+    --pipeline-building-completed-side: 152 60% 38%;
+    --pipeline-building-completed-roof: 152 55% 52%;
+    --pipeline-building-completed-platform: 152 60% 48%;
+    --pipeline-building-completed-glow: 152 65% 55%;
+    --pipeline-building-active-front: 0 84% 56%;
+    --pipeline-building-active-side: 0 84% 50%;
+    --pipeline-building-active-roof: 0 84% 62%;
+    --pipeline-building-active-platform: 0 84% 58%;
+    --pipeline-building-active-glow: 0 84% 65%;
     --pipeline-building-locked-front: 215 18% 28%;
     --pipeline-building-locked-side: 215 18% 22%;
     --pipeline-building-locked-roof: 215 14% 35%;
     --pipeline-building-locked-platform: 215 18% 22%;
-    --pipeline-building-win-opacity: 0.12;
-    --pipeline-building-win-lit-opacity: 0.4;
+    --pipeline-building-win-opacity: 0.2;
+    --pipeline-building-win-lit-opacity: 0.5;
     --pipeline-building-door-overlay-opacity: 0.15;
   }
 }

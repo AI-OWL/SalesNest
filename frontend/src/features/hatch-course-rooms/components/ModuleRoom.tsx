@@ -156,8 +156,7 @@ export function ModuleRoom({
   const screenFlow = useModuleFlow(module.id);
 
   useEffect(() => {
-    if (!screenFlow) return;
-    setHideNav(true);
+    if (screenFlow) setHideNav(true);
     return () => setHideNav(false);
   }, [screenFlow]);
 

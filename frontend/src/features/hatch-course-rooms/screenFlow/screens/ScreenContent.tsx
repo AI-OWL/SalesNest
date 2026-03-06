@@ -13,6 +13,10 @@ import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
 import { LinkedInAutopsy } from "./LinkedInAutopsy";
 import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
+import { ArenaIntro } from "./ArenaIntro";
+import { SituationBrief } from "./SituationBrief";
+import { ArenaCall } from "./ArenaCall";
+import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 
 export interface ScreenContentProps {
@@ -52,6 +56,21 @@ export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding
       return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_discovery_call_scanner":
       return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+    case "arena_intro":
+      return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
+    case "situation_brief":
+    case "situation_brief_2":
+      return (
+        <SituationBrief
+          screen={screen}
+          onComplete={onStepComplete}
+          onContinue={onContinue}
+        />
+      );
+    case "arena_call":
+      return <ArenaCall screen={screen} onComplete={onStepComplete} />;
+    case "arena_mentor":
+      return <ArenaMentor screen={screen} onComplete={onStepComplete} />;
     case "complete":
       return <CompleteScreen screen={screen} onContinue={onContinue} />;
     default:

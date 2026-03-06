@@ -21,6 +21,8 @@ export interface LessonShellProps {
   successFlash?: boolean;
   /** When true, show fail state on footer (red bar + Wrong). */
   failFlash?: boolean;
+  /** When true, top bar shows only Back + title (no step count, no progress bar). */
+  minimalHeader?: boolean;
   /** Optional right-side content for the top bar (e.g. theme toggle). */
   topBarRightAction?: React.ReactNode;
   children: ReactNode;
@@ -40,6 +42,7 @@ export function LessonShell({
   hideFooter = false,
   successFlash = false,
   failFlash = false,
+  minimalHeader = false,
   topBarRightAction,
   children,
   className,
@@ -57,10 +60,11 @@ export function LessonShell({
         onBack={onBack}
         title={screenTitle}
         rightAction={topBarRightAction}
+        minimal={minimalHeader}
       />
       <main
         className={cn(
-          "flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-muted/20",
+          "flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-muted/20",
           !hideFooter && "pb-[120px]"
         )}
       >

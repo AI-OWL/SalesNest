@@ -24,6 +24,11 @@ export type ScreenType =
   | "activity_qualification_funnel"
   | "activity_linkedin_autopsy"
   | "activity_discovery_call_scanner"
+  | "arena_intro"
+  | "situation_brief"
+  | "situation_brief_2"
+  | "arena_call"
+  | "arena_mentor"
   | "complete";
 
 // ---------------------------------------------------------------------------
@@ -261,6 +266,106 @@ export interface DiscoveryCallScannerScreen {
 }
 
 // ---------------------------------------------------------------------------
+// Arena: intro (Perfect Process Arena module)
+// ---------------------------------------------------------------------------
+
+export interface ArenaIntroScreen {
+  type: "arena_intro";
+  id: string;
+  payload: {
+    title: string;
+    body: string;
+    stages: Array<{ title: string; desc: string }>;
+    footer?: string;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Arena: situation brief (LinkedIn-DNA style intel)
+// ---------------------------------------------------------------------------
+
+export interface SituationBriefProfile {
+  url?: string;
+  companyBanner: string;
+  name: string;
+  headline: string;
+  location?: string;
+  connections?: string;
+  about: string;
+  post1: string;
+  post2: string;
+  experience: Array<{ role: string; company: string; period: string }>;
+  /** Optional for situation_brief_2 (incoming-call UX) */
+  stressLevel?: number;
+  windowSeconds?: number;
+  intelPills?: Array<{ emoji: string; label: string }>;
+}
+
+export interface SituationBriefScreen {
+  type: "situation_brief";
+  id: string;
+  payload: {
+    stageTitle: string;
+    stageIndex?: number;
+    profile?: SituationBriefProfile;
+  };
+}
+
+/** Dossier Drop variant: same payload as situation_brief, different UX (classified file, redactions, static photo). */
+export interface SituationBrief2Screen {
+  type: "situation_brief_2";
+  id: string;
+  payload: SituationBriefScreen["payload"];
+}
+
+// ---------------------------------------------------------------------------
+// Arena: practice call (voice bot placeholder)
+// ---------------------------------------------------------------------------
+
+export interface ArenaCallScreen {
+  type: "arena_call";
+  id: string;
+  payload: {
+    stageTitle: string;
+    /** Prospect name (must match situation_brief profile for consistency). */
+    prospectName?: string;
+    /** e.g. "VP Sales · TechFlow" */
+    prospectSubtitle?: string;
+    instruction?: string;
+    voicePlaceholder?: string;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Arena: AI mentor (debrief + grade)
+// ---------------------------------------------------------------------------
+
+export interface ArenaMentorTranscriptLine {
+  id: number;
+  speaker: "you" | "prospect";
+  text: string;
+  annotation?: { type: "win" | "miss"; text: string };
+}
+
+export interface ArenaMentorScreen {
+  type: "arena_mentor";
+  id: string;
+  payload: {
+    stageTitle: string;
+    debrief?: string;
+    isLastStage?: boolean;
+    passed?: boolean;
+    prospectName?: string;
+    prospectRole?: string;
+    prospectCompany?: string;
+    transcript?: ArenaMentorTranscriptLine[];
+    coachOpener?: string;
+    quickQuestions?: string[];
+    coachResponses?: Record<string, string>;
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Complete screen
 // ---------------------------------------------------------------------------
 
@@ -273,7 +378,7 @@ export interface CompleteScreen {
     title?: string;
     subtitle?: string;
     ctaLabel?: string;
-    accentColor?: "red" | "cyan";
+    accentColor?: "red" | "cyan" | "green";
   };
 }
 
@@ -294,6 +399,11 @@ export type Screen =
   | QualificationFunnelScreen
   | LinkedInAutopsyScreen
   | DiscoveryCallScannerScreen
+  | ArenaIntroScreen
+  | SituationBriefScreen
+  | SituationBrief2Screen
+  | ArenaCallScreen
+  | ArenaMentorScreen
   | CompleteScreen;
 
 /** Flow for one module. AI/API: return this shape to drive ScreenFlowRenderer. */

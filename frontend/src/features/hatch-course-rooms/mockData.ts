@@ -428,193 +428,24 @@ export const mockCourseSalesFundamentals: Course = {
       ],
     },
     {
-      id: 'mod-discovery',
-      title: 'Discovery',
-      description: 'Ask the right questions so they feel the pain and sell themselves. Collaborative, not pushy.',
-      difficulty: 'medium',
-      estMinutes: 12,
+      id: 'mod-perfect-process-arena',
+      title: 'Perfect Process Arena',
+      description: 'Immersive practice: scenario → voice call with AI prospect → AI mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
+      difficulty: 'hard',
+      estMinutes: 45,
       blocks: [
         {
           type: 'intro',
-          id: 'sf-m4-intro',
-          title: 'Welcome to Discovery',
+          id: 'arena-intro',
+          title: 'Perfect Process Arena',
           content: {
-            body: 'Discovery is where you ask questions that get the prospect emotionally driven — to feel the pain of their problem and see the need for a solution. Your job: listen, probe, and get them to sell themselves. It should feel collaborative, not like you’re selling at them.',
+            body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive AI mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [
-              'Learn how to ask questions that drive emotional buy-in',
-              'Make them viscerally feel the pain ("what happens if you don’t solve this?")',
-              'See good vs bad discovery replies',
-              'Match discovery signals to what they mean',
-              'Quick checkpoint and one commitment',
+              'Read the scenario for the current stage',
+              'Practice the call with a voice bot (AI prospect)',
+              'Get debrief and feedback from your AI mentor',
+              'Pass the stage to move on; repeat until you pass',
             ],
-          },
-        },
-        {
-          type: 'read',
-          id: 'sf-m4-concept',
-          title: 'Right questions and emotional buy-in',
-          content: {
-            body: 'The goal of discovery is to get them to sell themselves. Ask open-ended questions, probe toward consequence ("What happens if you don’t solve this?" "What would need to be true?"), and summarize back before you propose. Make the cost of inaction real so when you pitch, you’re attaching your solution to their words.',
-            concepts: [
-              'Open-ended: "What got you thinking about this?" "How’s that been weighing on you?"',
-              'Probe toward emotion and consequence: "What happens if nothing changes?" "What happens if you don’t sell?"',
-              'Summarize back before you propose: "So it sounds like the main pain is X. Is that right?"',
-              'Collaborative, not pushy — they name the problem; you attach your solution later.',
-            ],
-          },
-        },
-        {
-          type: 'key_takeaway',
-          id: 'sf-m4-takeaway',
-          title: 'One thing to remember',
-          content: {
-            headline: 'Key Takeaways: Module Summary',
-            body: 'Focus on the prospect\'s pain points, not just product features.',
-            points: [
-              'Focus on the prospect\'s pain points, not just product features.',
-              'Use active listening to uncover hidden objections.',
-              'Always **quantify** the value proposition with data/ROI.',
-              'Secure a **clear next step** on every call.',
-            ],
-          },
-        },
-        {
-          type: 'game_plan',
-          id: 'sf-m4-goodbad',
-          title: 'Good vs bad discovery',
-          content: {
-            items: [
-              {
-                weakReply: 'So what features are you looking for? How many seats do you need?',
-                strongReply: 'What got you thinking about this now? What happens if you don’t solve it?',
-                why: 'Open-ended questions and consequence get them emotionally driven. Feature questions feel like a pitch.',
-              },
-              {
-                weakReply: 'We can help with that. Let me show you our solution.',
-                strongReply: 'So it sounds like the main pain is X — is that right? What would need to be true for you to move on this?',
-                why: 'Summarize back and ask what would need to be true. Don’t pitch before they’ve named the problem.',
-              },
-            ],
-          },
-        },
-        {
-          type: 'signal_match',
-          id: 'sf-m4-signal-match',
-          title: 'Discovery: signals and what they mean',
-          content: {
-            instruction: 'Match what you might hear on a discovery call to what it often means. This helps you read the room and respond appropriately.',
-            pairs: [
-              { signal: 'They give short answers and don’t elaborate', meaning: 'Not fully engaged yet — ask open-ended, make it safe to share' },
-              { signal: 'They talk about what happens if nothing changes', meaning: 'Feeling the pain — good time to summarize and attach solution later' },
-              { signal: 'They ask "what would this cost?" before sharing context', meaning: 'Price sensitivity or gatekeeping — clarify need before numbers' },
-              { signal: 'They say "I need to think about it"', meaning: 'Unclear objection — probe: what part, who else, what would need to be true?' },
-              { signal: 'They repeat the problem in their own words', meaning: 'Owning the pain — they’re selling themselves; summarize and propose next step' },
-            ],
-          },
-        },
-        {
-          type: 'interactive_call',
-          id: 'sf-m4-roleplay',
-          title: 'Discovery practice',
-          content: {
-            scenario: 'You’re in the middle of a discovery call. Your goal: ask questions that surface their pain, timeline, and consequences. Don’t pitch yet.',
-            persona: 'VP Sales, mid-market SaaS',
-            coachingHints: [
-              'Start with one open-ended question about their current process or goal.',
-              'Summarize back before the next question.',
-              'Ask "What happens if you don’t solve this?" or "What would need to be true for you to move on this?"',
-            ],
-          },
-        },
-        {
-          type: 'debrief',
-          id: 'sf-m4-reflect',
-          title: 'One commitment',
-          content: {
-            prompt: 'What one discovery question will you use on your next call?',
-            placeholder: 'Tip: Say it out loud first. e.g. I will ask "What happens if nothing changes?" before proposing.',
-          },
-        },
-      ],
-    },
-    {
-      id: 'mod-closing',
-      title: 'Closing',
-      description: 'Resurface the pain they said, attach your product as the solution, one next step.',
-      difficulty: 'medium',
-      estMinutes: 10,
-      blocks: [
-        {
-          type: 'intro',
-          id: 'sf-m5-intro',
-          title: 'Welcome to Closing',
-          content: {
-            body: 'Closing isn’t about pressure. It’s bringing the pain point back in their words and attaching your product as the solution. "If I’m hearing you correctly, [pain]. Here’s how we’re gonna help you." Then one clear next step: what, who, by when.',
-            whatYoullDo: [
-              'Resurface the pain they already named',
-              'Attach your solution to that pain',
-              'Get one next step with owner and date',
-              'One commitment',
-            ],
-          },
-        },
-        {
-          type: 'read',
-          id: 'sf-m5-concept',
-          title: 'Resurface pain and attach your solution',
-          content: {
-            body: 'Sales at the higher level is solving problems the prospect didn’t know they had yet. In the close, bring that pain back in their words, then attach your product. "So you said [X] is the main issue. Here’s how we’re going to help you with that." Then one next step: what happens next, who does it, by when.',
-            concepts: [
-              'Resurface: "If I’m hearing you correctly, [pain]. Is that right?"',
-              'Attach: "Here’s how we help with that: [solution]. What do you think?"',
-              'Next step: one clear action, one owner, one date.',
-            ],
-          },
-        },
-        {
-          type: 'key_takeaway',
-          id: 'sf-m5-takeaway',
-          title: 'One thing to remember',
-          content: {
-            headline: 'Resurface the pain point and attach your product as the solution.',
-            body: 'Bring back what they said in their words. "Here’s how we’re gonna help you." Then one next step with owner and date. That’s the close.',
-          },
-        },
-        {
-          type: 'game_plan',
-          id: 'sf-m5-goodbad',
-          title: 'Good vs bad closes',
-          content: {
-            items: [
-              {
-                weakReply: 'So we’re good? I’ll send you a proposal and follow up.',
-                strongReply: 'So the main pain is [X]. Here’s how we’ll help: [one sentence]. Next step: I’ll send a one-pager by Thursday; you’ll review and we’ll talk Friday. Does that work?',
-                why: 'Clear pain + solution + next step with owner and date creates accountability.',
-              },
-            ],
-          },
-        },
-        {
-          type: 'interactive_call',
-          id: 'sf-m5-roleplay',
-          title: 'Practice: Close with next step',
-          content: {
-            scenario: 'Discovery is done. Resurface the pain they named, attach your solution in one sentence, then get one clear next step: what, who, by when.',
-            persona: 'VP Sales, agreeable, ready for next step',
-            coachingHints: [
-              '"If I’m hearing you correctly…" — use their words.',
-              'One sentence: how you help with that.',
-              'One next step with owner and date.',
-            ],
-          },
-        },
-        {
-          type: 'debrief',
-          id: 'sf-m5-reflect',
-          title: 'One commitment',
-          content: {
-            prompt: 'What one closing habit will you use on your next call?',
-            placeholder: 'Tip: Say it out loud first. e.g. I will always name the next step, owner, and date before I hang up.',
           },
         },
       ],

@@ -6,10 +6,7 @@ import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap } from 'lucid
 import { cn } from '@/lib/utils';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
-import { getSkillProgress } from '../skills';
-import { SkillWeb } from './SkillWeb';
 import { PipelineView } from './PipelineView';
-import { DailyMissionsCard } from './DailyMissionsCard';
 import type { Course } from '../types';
 
 export interface CourseRoomsOverviewProps {
@@ -40,7 +37,6 @@ export function CourseRoomsOverview({
   onClearJustCompleted,
 }: CourseRoomsOverviewProps) {
   const { darkMode } = useHatchLearnTheme();
-  const skillProgress = getSkillProgress(course, course.id);
   const completedModuleCount = course.modules.filter(
     (m) => getCallStatus(course.id, m.id) === 'success',
   ).length;
@@ -70,9 +66,10 @@ export function CourseRoomsOverview({
     return () => clearTimeout(timer);
   }, [nextStepIndex, justCompletedModuleId]);
 
-  const cardGlass = darkMode
-    ? 'bg-card/50 border-border backdrop-blur-md'
-    : 'bg-card/80 border-border backdrop-blur-sm shadow-sm';
+  // Subtle floating surfaces (used for pipeline shell only; header + stats are now lighter)
+  const panelShell = darkMode
+    ? 'bg-background/10 border-border/40 backdrop-blur-sm shadow-[0_18px_45px_rgba(0,0,0,0.55)]'
+    : 'bg-card/70 border-border/70 backdrop-blur-sm shadow-[0_24px_60px_rgba(15,23,42,0.16)]';
 
   const textPrimary = 'text-foreground';
   const textSecondary = 'text-muted-foreground';
@@ -87,24 +84,26 @@ export function CourseRoomsOverview({
   };
 
   return (
-    <div id={skillTreeRefId} className={cn(darkMode && 'dark', !darkMode && 'hatch-learn-light-mode')}>
-      <div className={cn('relative min-h-screen overflow-hidden', darkMode ? 'bg-background' : 'bg-hatch-learn-light')}>
-      {/* Gradient mesh (globals: --mesh-blob-*) */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
-        <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-        <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.4) 0%, transparent 70%)', filter: 'blur(70px)' }} />
-        <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.35) 0%, transparent 70%)', filter: 'blur(90px)' }} />
-        <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.3) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-        <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
-      </div>
+    <div id={skillTreeRefId} className={cn(darkMode && 'dark')}>
+      <div className={cn('relative min-h-screen overflow-hidden', 'bg-background')}>
+      {/* Gradient mesh (only in dark mode) */}
+      {darkMode && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
+          <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+          <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.4) 0%, transparent 70%)', filter: 'blur(70px)' }} />
+          <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.35) 0%, transparent 70%)', filter: 'blur(90px)' }} />
+          <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.3) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+          <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
+        </div>
+      )}
       <div className="relative z-10 max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6">
 
-        {/* ── Course Header ── */}
+        {/* ── Course Header (no heavy card; just content floating on background) ── */}
         <motion.header
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className={`rounded-2xl border p-4 sm:p-6 ${cardGlass}`}
+          className="px-1 sm:px-2 pb-2 sm:pb-3"
         >
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -128,8 +127,8 @@ export function CourseRoomsOverview({
             </div>
 
             <div className="flex items-center gap-3 flex-shrink-0 self-start sm:self-auto">
-              {/* Progress pill */}
-              <div className={`flex items-center gap-2 sm:gap-3 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 border ${cardGlass}`}>
+              {/* Progress pill — minimal, floating on background */}
+              <div className="flex items-center gap-2 sm:gap-3 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 bg-background/10 border border-border/40 backdrop-blur-sm">
                 <span className={`text-xs sm:text-sm font-semibold ${textPrimary}`}>
                   {courseProgressPercent}%
                 </span>
@@ -181,7 +180,7 @@ export function CourseRoomsOverview({
           )}
         </AnimatePresence>
 
-        {/* ── Stats Row ── */}
+        {/* ── Stats Row (soft floating chips instead of heavy cards) ── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           {[
             {
@@ -217,7 +216,7 @@ export function CourseRoomsOverview({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.1 + i * 0.08 }}
-                className={`rounded-xl sm:rounded-2xl border p-3 sm:p-5 ${cardGlass}`}
+                className="rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 bg-background/10 border border-border/40 backdrop-blur-sm"
               >
                 <div className="flex items-center gap-2 sm:gap-3">
                   <div
@@ -251,17 +250,17 @@ export function CourseRoomsOverview({
           })}
         </div>
 
-        {/* ── Main Content: Pipeline Hero + Sidebar ── */}
-        <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 items-start">
-          {/* Pipeline (hero — takes most space) */}
+        {/* ── Main Content: Pipeline Hero ── */}
+        <div className="flex flex-col gap-4 sm:gap-6 items-stretch">
+          {/* Pipeline (hero — no outer card, just header + path on background) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className={`flex-1 w-full rounded-xl sm:rounded-2xl border overflow-hidden min-w-0 ${darkMode ? 'bg-background border-border' : cardGlass}`}
+            className="flex-1 w-full min-w-0 space-y-2 sm:space-y-3"
           >
             {/* Pipeline section header */}
-            <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b border-border">
+            <div className="px-1 sm:px-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10">
                   <Target className={`w-4.5 h-4.5 ${accentText}`} />
@@ -272,56 +271,12 @@ export function CourseRoomsOverview({
                 </div>
               </div>
             </div>
-            {/* Subtle dot grid background */}
-            <div className="relative">
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  opacity: darkMode ? 0.06 : 0.04,
-                  backgroundImage: 'radial-gradient(circle at 1px 1px, hsl(var(--primary) / 0.5) 1px, transparent 0)',
-                  backgroundSize: '28px 28px',
-                }}
-              />
-              <div className="px-2 sm:px-4 overflow-x-hidden">
-                <PipelineView course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
-              </div>
+            {/* Pipeline path */}
+            <div className="px-0 sm:px-1 overflow-x-hidden">
+              <PipelineView course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
             </div>
           </motion.div>
 
-          {/* Sidebar: in dark mode hidden so only buildings + path (journey) show like reference */}
-          {!darkMode && (
-            <div className="w-full lg:w-[360px] flex-shrink-0 lg:sticky lg:top-6 flex flex-col gap-4 sm:gap-5 self-start">
-              {/* Skill Progress */}
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: 0.3 }}
-                className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}
-              >
-                <div className="flex items-center gap-2.5 sm:gap-3 mb-2">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-primary rounded-lg flex items-center justify-center shrink-0">
-                    <Target className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Skill Progress</h2>
-                    <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Progress across the web</p>
-                  </div>
-                </div>
-                <div className="min-h-[180px] sm:min-h-[240px] flex items-center justify-center py-1">
-                  <SkillWeb skills={skillProgress} useRelativeLayout darkMode={darkMode} />
-                </div>
-              </motion.div>
-
-              {/* Daily Missions */}
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: 0.4 }}
-              >
-                <DailyMissionsCard course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
-              </motion.div>
-            </div>
-          )}
         </div>
       </div>
       </div>

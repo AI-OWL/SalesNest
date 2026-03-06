@@ -2,7 +2,7 @@
  * Mock screen flows for Product, ICP, Objections modules (course room demo only).
  */
 
-import type { ModuleFlowConfig } from "./screenFlowTypes";
+import type { ArenaMentorScreen, ModuleFlowConfig, SituationBriefProfile } from "./screenFlowTypes";
 
 export const productFlow: ModuleFlowConfig = {
   moduleId: "mod-product",
@@ -755,17 +755,179 @@ export const objectionsFlow: ModuleFlowConfig = {
   ],
 };
 
+const arenaStages = [
+  { id: "opening", title: "Opening", debrief: "You kept the opening tight and asked an open-ended question. Next time, try to tie the outcome even more clearly to their role." },
+  { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy-in. Keep summarizing back before you propose.' },
+  { id: "objections", title: "Overcoming objections", debrief: 'Acknowledging first was strong. Remember: "What would need to be true?" often uncovers the real objection.' },
+  { id: "closing", title: "Closing", debrief: "Clear next step with owner and date. Well done. Keep the pain summary in their words." },
+];
+
+const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
+  {
+    stageTitle: "Opening",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      { id: 1, speaker: "you" as const, text: "Hey Marcus — why do good reps with great products still lose in the first minute?", annotation: { type: "win" as const, text: "Perfect opener. Challenge without pitching." } },
+      { id: 2, speaker: "prospect" as const, text: "Ha — yeah, that's exactly where it breaks for us." },
+      { id: 3, speaker: "you" as const, text: "Can I send you some details?", annotation: { type: "miss" as const, text: "❌ Soft close. Say 'Does Thursday at 2 work?' not 'Can I send details?'" } },
+    ],
+    coachOpener: "Two clean wins, two hard misses. You cracked his guard but didn't book the meeting. Ask me anything.",
+    quickQuestions: ["How should I have closed?", "Why did he say 'send it over'?", "What do I fix next round?"],
+    coachResponses: {
+      "How should I have closed?": "Right when he agreed — stop. Say: 'I have Thursday at 2 or Friday morning — which works?' He was warm.",
+    },
+    isLastStage: false,
+  },
+  {
+    stageTitle: "Discovery",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      { id: 1, speaker: "you" as const, text: "What happens if you don't fix pipeline by Q2?", annotation: { type: "win" as const, text: "Good consequence question." } },
+      { id: 2, speaker: "prospect" as const, text: "We're having a different conversation. Not one I want." },
+      { id: 3, speaker: "you" as const, text: "So the stakes are real. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe to uncover the real blocker." } },
+    ],
+    coachOpener: "You drove emotional buy-in and summarized back. One thing: tie the outcome to their role before you propose.",
+    quickQuestions: ["What did I do well?", "What should I do differently?", "How do I keep the momentum?"],
+    coachResponses: {
+      "What did I do well?": "You asked about consequence and didn't pitch too early. That's the right order.",
+    },
+    isLastStage: false,
+  },
+  {
+    stageTitle: "Overcoming objections",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      { id: 1, speaker: "prospect" as const, text: "We've looked at a few options already." },
+      { id: 2, speaker: "you" as const, text: "Which ones? What's been missing so far?", annotation: { type: "win" as const, text: "Clarifying before defending." } },
+      { id: 3, speaker: "you" as const, text: "I hear you. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe uncovers the real blocker." } },
+    ],
+    coachOpener: "Acknowledging first was strong. 'What would need to be true?' often uncovers budget, timing, or approval.",
+    quickQuestions: ["How do I handle 'send something'?", "What if they stay vague?", "When do I push for a meeting?"],
+    coachResponses: {
+      "How do I handle 'send something'?": "Never end on 'I'll send something.' Get a time or a no. Offer two specific times.",
+    },
+    isLastStage: false,
+  },
+  {
+    stageTitle: "Closing",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      { id: 1, speaker: "you" as const, text: "So the pain is real — pipeline by Q2. What if we had Thursday 2pm or Friday 9am?", annotation: { type: "win" as const, text: "Pain + clear next step." } },
+      { id: 2, speaker: "prospect" as const, text: "Thursday 2pm works." },
+      { id: 3, speaker: "you" as const, text: "Thursday at 2 — you're in. I'll send the invite. Good talking.", annotation: { type: "win" as const, text: "Owner and date. Clean close." } },
+    ],
+    coachOpener: "Clear next step with owner and date. Well done. Keep the pain summary in their words next time too.",
+    quickQuestions: ["What made that close work?", "How do I do this under pressure?", "What's next after the meeting?"],
+    coachResponses: {
+      "What made that close work?": "You resurfaced the pain, attached the solution, and asked for one clear next step. No wiggle room.",
+    },
+    isLastStage: true,
+  },
+];
+
+const arenaProspectProfile: SituationBriefProfile = {
+  url: "linkedin.com/in/marcus-webb-vpsales",
+  companyBanner: "TechFlow Inc.",
+  name: "Marcus Webb",
+  headline: "VP Sales at TechFlow · Mid-market SaaS",
+  location: "San Francisco Bay Area",
+  connections: "500+",
+  about:
+    "Why do good reps with great products still lose in the first minute of a call? I help teams fix the opener so the rest of the conversation actually lands.",
+  post1:
+    "Spent the last two days listening to 40 cold call recordings. Same opener problems every time: feature dump, no hook, no permission. The first 30 seconds decide the call.",
+  post2:
+    "Two quarters of missing number is two too many. If we don't fix pipeline by Q2, we're having a different conversation.",
+  experience: [
+    { role: "VP Sales", company: "TechFlow Inc.", period: "2021 – Present" },
+    { role: "Director of Sales", company: "ScaleRight", period: "2017 – 2021" },
+  ],
+  stressLevel: 68,
+  windowSeconds: 28,
+  intelPills: [
+    { emoji: "📅", label: "30s window" },
+    { emoji: "🎯", label: "Opener focus" },
+    { emoji: "🔥", label: "Pipeline pressure" },
+    { emoji: "⚡", label: "Q2 at risk" },
+  ],
+};
+
+export const arenaFlow: ModuleFlowConfig = {
+  moduleId: "mod-perfect-process-arena",
+  screens: [
+    {
+      type: "arena_intro",
+      id: "arena-intro",
+      payload: {
+        title: "Perfect Process Arena",
+        body: "Four stages. One call at a time. You'll get a situation brief, run a practice call with a voice bot, then receive AI mentor feedback. Pass each stage to advance.",
+        stages: [
+          { title: "Opening", desc: "Get their attention. One problem, one outcome, one open question." },
+          { title: "Discovery", desc: "Surface pain and consequence. Get them to name the problem." },
+          { title: "Overcoming objections", desc: "Acknowledge, clarify, reframe. No defensiveness." },
+          { title: "Closing", desc: "Resurface pain, attach solution, one clear next step." },
+        ],
+        footer: "After this intro you'll see a situation brief (like a live intel pull), then practice the call. Good luck.",
+      },
+    },
+    ...arenaStages.flatMap((stage, i) => [
+      {
+        type: "situation_brief" as const,
+        id: `arena-situation-${stage.id}`,
+        payload: { stageTitle: stage.title, stageIndex: i, profile: arenaProspectProfile },
+      },
+      {
+        type: "arena_call" as const,
+        id: `arena-call-${stage.id}`,
+        payload: {
+          stageTitle: stage.title,
+          prospectName: arenaProspectProfile.name,
+          prospectSubtitle: arenaProspectProfile.headline,
+        },
+      },
+      {
+        type: "arena_mentor" as const,
+        id: `arena-mentor-${stage.id}`,
+        payload: {
+          ...arenaMentorPayloads[i],
+          isLastStage: i === arenaStages.length - 1,
+          passed: true,
+        },
+      },
+    ]),
+    {
+      type: "complete",
+      id: "arena-complete",
+      payload: {
+        title: "Arena complete",
+        message: "You cleared all four stages. Brief → Call → Feedback.",
+        ctaLabel: "Back to map",
+        accentColor: "green",
+      },
+    },
+  ],
+};
+
 const flowsByModuleId: Record<string, ModuleFlowConfig> = {
   "mod-product": productFlow,
   "mod-icp": icpFlow,
   "mod-objections": objectionsFlow,
+  "mod-perfect-process-arena": arenaFlow,
 };
 
 export function getFlowForModule(moduleId: string): ModuleFlowConfig | null {
   return flowsByModuleId[moduleId] ?? null;
 }
 
-export const SCREEN_FLOW_MODULE_IDS = ["mod-product", "mod-icp", "mod-objections"] as const;
+export const SCREEN_FLOW_MODULE_IDS = ["mod-product", "mod-icp", "mod-objections", "mod-perfect-process-arena"] as const;
 
 export function isScreenFlowModule(moduleId: string): boolean {
   return SCREEN_FLOW_MODULE_IDS.includes(moduleId as (typeof SCREEN_FLOW_MODULE_IDS)[number]);

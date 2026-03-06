@@ -51,15 +51,18 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
       style={{
         flex: 1,
         minHeight: 0,
+        width: "100%",
+        height: "100%",
         display: "grid",
         gridTemplateColumns: "1fr 1fr",
+        gridTemplateRows: "1fr",
         position: "relative",
         overflow: "hidden",
       }}
-      className="max-sm:!grid-cols-1"
+      className="max-sm:!grid-cols-1 max-sm:!grid-rows-[auto_1fr]"
     >
 
-      {/* Left panel — building + entry CTA */}
+      {/* Left panel — building + entry CTA (fills grid cell) */}
       <div
         style={{
           position: "relative",
@@ -72,6 +75,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
           borderRight: "1px solid hsl(var(--border))",
           overflow: "hidden",
           minHeight: 0,
+          minWidth: 0,
         }}
       >
         {/* Atmospheric ground glow */}
@@ -215,7 +219,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
         </motion.button>
       </div>
 
-      {/* Right panel — mission briefing; reward pinned to bottom to avoid gap */}
+      {/* Right panel — mission briefing; reward pinned to bottom (fills grid cell) */}
       <div
         style={{
           padding: "48px 36px",
@@ -224,9 +228,9 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
           gap: 20,
           background: "hsl(var(--card))",
           minHeight: 0,
+          minWidth: 0,
           overflowY: "auto",
           overflowX: "hidden",
-          flex: 1,
         }}
       >
         <motion.div
@@ -244,7 +248,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
             gap: 8,
           }}
         >
-          <span style={{ color: "hsl(var(--destructive))", opacity: 0.6 }}>//</span>
+          <span style={{ color: "hsl(var(--destructive))", opacity: 0.6 }}>●</span>
           {floorLabel}
         </motion.div>
 

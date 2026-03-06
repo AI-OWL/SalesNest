@@ -6,7 +6,7 @@
  * Each Block: type (BlockType), id, title, content (shape depends on type).
  *
  * When connecting AI: replace getCourse to fetch from your API and return
- * the same Course shape. Buildings (PipelineView, LearningPathView) and
+ * the same Course shape. Buildings (PipelineView) and
  * BlockRenderer will work unchanged as long as the JSON matches these types.
  */
 

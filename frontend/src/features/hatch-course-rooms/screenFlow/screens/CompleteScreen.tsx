@@ -75,6 +75,7 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
   const accentColor = p.accentColor ?? "red";
 
   const isCyan = accentColor === "cyan";
+  const isSuccess = accentColor === "green";
 
   return (
     <motion.div
@@ -101,9 +102,11 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
           width: 400,
           height: 400,
           borderRadius: "50%",
-          background: isCyan
-            ? "radial-gradient(circle, hsl(var(--primary) / 0.12) 0%, transparent 70%)"
-            : "radial-gradient(circle, hsl(var(--destructive) / 0.15) 0%, transparent 70%)",
+          background: isSuccess
+            ? "radial-gradient(circle, hsl(var(--success) / 0.15) 0%, transparent 70%)"
+            : isCyan
+              ? "radial-gradient(circle, hsl(var(--primary) / 0.12) 0%, transparent 70%)"
+              : "radial-gradient(circle, hsl(var(--destructive) / 0.15) 0%, transparent 70%)",
           pointerEvents: "none",
         }}
       />
@@ -134,7 +137,7 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
             position: "absolute",
             inset: -10,
             borderRadius: 16,
-            border: `1px solid ${isCyan ? "hsl(var(--primary) / 0.3)" : "hsl(var(--destructive) / 0.3)"}`,
+            border: `1px solid ${isSuccess ? "hsl(var(--success) / 0.4)" : isCyan ? "hsl(var(--primary) / 0.3)" : "hsl(var(--destructive) / 0.3)"}`,
             animation: "glow-pulse 2s ease infinite",
             pointerEvents: "none",
           }}
@@ -178,7 +181,12 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4, duration: 0.4 }}
-        whileHover={{ y: -2, boxShadow: "0 0 24px hsl(var(--destructive) / 0.35)" }}
+        whileHover={{
+          y: -2,
+          boxShadow: isSuccess
+            ? "0 0 24px hsl(var(--success) / 0.35)"
+            : "0 0 24px hsl(var(--destructive) / 0.35)",
+        }}
         onClick={onContinue}
         style={{
           fontFamily: "var(--font-app)",
@@ -186,8 +194,8 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
           fontSize: "1rem",
           letterSpacing: "0.08em",
           textTransform: "uppercase",
-          background: "hsl(var(--destructive))",
-          color: "hsl(var(--destructive-foreground))",
+          background: isSuccess ? "hsl(var(--success))" : "hsl(var(--destructive))",
+          color: isSuccess ? "hsl(var(--success-foreground))" : "hsl(var(--destructive-foreground))",
           border: "none",
           borderRadius: 10,
           padding: "13px 30px",
@@ -195,7 +203,9 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
           display: "inline-flex",
           alignItems: "center",
           gap: 8,
-          boxShadow: "0 4px 20px hsl(var(--destructive) / 0.25), inset 0 1px 0 hsl(var(--destructive-foreground) / 0.1)",
+          boxShadow: isSuccess
+            ? "0 4px 20px hsl(var(--success) / 0.25), inset 0 1px 0 hsl(var(--success-foreground) / 0.1)"
+            : "0 4px 20px hsl(var(--destructive) / 0.25), inset 0 1px 0 hsl(var(--destructive-foreground) / 0.1)",
           transition: "all 0.15s",
           outline: "none",
         }}

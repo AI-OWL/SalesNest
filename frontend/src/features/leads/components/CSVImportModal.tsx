@@ -112,6 +112,16 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
     return mapping
   }
 
+  // Reset and close
+  const handleClose = useCallback(() => {
+    setStep('upload')
+    setFile(null)
+    setParsedData(null)
+    setColumnMapping({})
+    setError(null)
+    onClose()
+  }, [onClose])
+
   // Handle file selection
   const handleFile = useCallback(async (selectedFile: File) => {
     setError(null)
@@ -168,7 +178,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
       setFile(null)
       setImporting(false)
     }
-  }, [onImport])
+  }, [onImport, handleClose])
 
   // Handle drag events
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -196,16 +206,6 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
       }
     }
   }, [handleFile])
-
-  // Reset and close
-  const handleClose = () => {
-    setStep('upload')
-    setFile(null)
-    setParsedData(null)
-    setColumnMapping({})
-    setError(null)
-    onClose()
-  }
 
   if (!isOpen) return null
 

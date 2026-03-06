@@ -6,7 +6,7 @@ import { Plus, Trash2, GripVertical, Layers, Check } from 'lucide-react';
 import { IsometricBuilding } from '@/components/IsometricBuilding';
 import type { Module } from '@/store/hatchCourseStore';
 
-// Layout constants (matching LearningPathView proportions)
+// Layout constants
 const PLATFORM_SIZE = 140;
 const BUILDING_SIZE = 94;
 const BUILDING_RENDER_H = Math.round(BUILDING_SIZE * 1.2); // ~113

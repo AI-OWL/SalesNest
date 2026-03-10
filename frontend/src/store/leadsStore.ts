@@ -124,6 +124,7 @@ interface LeadsState {
   openImportModal: () => void
   closeImportModal: () => void
   clearError: () => void
+  reset: () => void
 }
 
 const defaultFilters: LeadsFilters = {
@@ -661,4 +662,28 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
 
   // Clear error
   clearError: () => set({ error: null, reportError: null }),
+
+  reset: () => {
+    set({
+      leads: [],
+      selectedLead: null,
+      scoutingReport: null,
+      practiceGrades: [],
+      selectedLeadIds: [],
+      loading: false,
+      loadingReport: false,
+      importing: false,
+      researchProgress: defaultResearchProgress,
+      error: null,
+      reportError: null,
+      filters: defaultFilters,
+      pagination: defaultPagination,
+      isPanelOpen: false,
+      isCallActive: false,
+      isImportModalOpen: false,
+      isPersonaSelectorOpen: false,
+      callSession: defaultCallSession,
+      grading: defaultGrading,
+    })
+  },
 }))

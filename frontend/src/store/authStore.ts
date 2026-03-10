@@ -64,6 +64,9 @@ const initPromise = new Promise<void>((resolve) => {
   initResolve = resolve;
 });
 
+let authStateChangeUnsubscribe: (() => void) | null = null;
+let initializing = false;
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -82,12 +85,12 @@ interface AuthState {
   awaitInitialized: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signInWithGoogle: (redirectTo?: string) => Promise<{ error: any }>;
+  signInWithGoogle: (redirectTo?: string, loginHint?: string) => Promise<{ error: any }>;
   signInWithSlack: (redirectTo?: string) => Promise<{ error: any }>;
   signInAnonymously: () => Promise<{ error: any }>;
   convertAnonToReal: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
-  signOut: () => Promise<void>;
+  signOut: (redirectTo?: string) => Promise<void>;
   getToken: () => Promise<string | null>;
   forceRefreshToken: () => Promise<string | null>;
   fetchProfile: () => Promise<void>;
@@ -180,22 +183,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initialize: async () => {
-    // Local mode: auto-login with mock user
+    if (initializing) return;
+    initializing = true;
+
     if (isLocalMode) {
       set({
         session: mockSession,
         user: mockUser,
-        profile:{ onboarding_completed: false },
+        profile: { onboarding_completed: false },
         loading: false,
         initialized: true,
       });
       if (initResolve) { initResolve(); initResolve = null; }
+      initializing = false;
       return;
     }
 
-    // Supabase mode: real auth
     try {
-      // Get initial session
+      if (authStateChangeUnsubscribe) {
+        authStateChangeUnsubscribe();
+        authStateChangeUnsubscribe = null;
+      }
+
       const { data: { session } } = await supabase.auth.getSession();
 
       set({
@@ -204,15 +213,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
       if (session?.user) {
-        // Profile must load before initialized is set (auth guards depend on it)
-        // Gamification init is handled by AppShell (lazy, only when needed)
         await get().fetchProfile();
       }
       set({ initialized: true });
       if (initResolve) { initResolve(); initResolve = null; }
 
-      // Listen for auth changes (skip re-fetch if profile already loaded for same user)
-      supabase.auth.onAuthStateChange(async(_event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
         set({
           session,
           user: session?.user ?? null,
@@ -227,10 +233,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           set({ profile: null, permissions: [] });
         }
       });
+      authStateChangeUnsubscribe = subscription.unsubscribe;
     } catch (error) {
       console.error('Error initializing auth:', error);
       set({ loading: false, initialized: true });
       if (initResolve) { initResolve(); initResolve = null; }
+    } finally {
+      initializing = false;
     }
   },
 
@@ -341,9 +350,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
 
-      // Fetch profile (gamification init is handled by AppShell)
-      get().fetchProfile().catch(err => console.error('Post-signin profile error:', err));
-
+      await get().fetchProfile();
       return { error: null };
     } catch (error: any) {
       console.error('Sign in error:', error);
@@ -351,7 +358,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signInWithGoogle: async (redirectTo?: string) => {
+  signInWithGoogle: async (redirectTo?: string, loginHint?: string) => {
     if (isLocalMode) {
       return { error: new Error('Google sign-in is not available in local auth mode') };
     }
@@ -362,9 +369,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (redirectTo) params.set('redirect', redirectTo);
       const redirectToUrl = params.toString() ? `${callbackUrl}?${params.toString()}` : callbackUrl;
 
+      const queryParams: Record<string, string> = { prompt: 'select_account' };
+      if (loginHint?.trim()) queryParams.login_hint = loginHint.trim();
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: redirectToUrl },
+        options: {
+          redirectTo: redirectToUrl,
+          queryParams,
+        },
       });
       return { error: error ?? null };
     } catch (error: any) {
@@ -546,68 +559,101 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async () => {
-  console.log('signOut function called');
-  
-  // Immediately set loading to true to prevent rendering issues
-  set({ loading: true });
-  
-  // Local mode: just clear state
-  if (isLocalMode) {
-    console.log(' Local mode - clearing state');
-    set({
-      session: null,
-      user: null,
-      profile: null,
-      loading: false,
-    });
-    console.log(' Local mode sign out complete');
-    
-    // Redirect to login
-    if (typeof window !== 'undefined') {
-      window.location.href = '/auth/login';
+  signOut: async (redirectTo?: string) => {
+    set({ loading: true });
+
+    const loginUrl =
+      typeof redirectTo === 'string' && redirectTo.startsWith('/') ? redirectTo : '/auth/login';
+
+    if (isLocalMode) {
+      set({
+        session: null,
+        user: null,
+        profile: null,
+        role: 'salesrep',
+        permissions: [],
+        loading: false,
+      });
+      if (typeof window !== 'undefined') {
+        try {
+          const { useGamificationStore } = await import('@/store/gamificationStore');
+          const { useLeadsStore } = await import('@/store/leadsStore');
+          const { useCRMStore } = await import('@/store/crmStore');
+          const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
+          const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
+          const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
+          const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
+          const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
+          const { useInvitationsStore } = await import('@/store/invitationsStore');
+          const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
+          useGamificationStore.getState().reset?.();
+          useLeadsStore.getState().reset?.();
+          useCRMStore.getState().reset?.();
+          useHatchAdminStore.getState().reset?.();
+          useHatchCourseStore.getState().reset?.();
+          useHatchCourseRoomsStore.getState().reset?.();
+          useHatchLearningStore.getState().reset?.();
+          useHatchPlacementStore.getState().reset?.();
+          useInvitationsStore.getState().reset?.();
+          useVoiceSessionStore.getState().reset?.();
+        } catch (_) { /* stores may not have reset */ }
+        window.location.href = loginUrl;
+      }
+      return;
     }
-    return;
-  }
 
-  // Supabase mode: real signout
-  try {
-    console.log(' Supabase mode - signing out');
-    
-    // Try to sign out from Supabase with a timeout
-    const signOutPromise = supabase.auth.signOut({ scope: 'global' });
-    const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Signout timeout')), 3000)
-    );
-    
-    await Promise.race([signOutPromise, timeoutPromise]).catch(err => {
-      console.warn(' Supabase signOut failed or timed out:', err);
-    });
+    try {
+      await Promise.race([
+        supabase.auth.signOut({ scope: 'local' }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 3000)),
+      ]).catch((err) => {
+        console.warn('Supabase signOut failed or timed out:', err);
+      });
+    } catch (error) {
+      console.error('Sign out error:', error);
+    } finally {
+      set({
+        session: null,
+        user: null,
+        profile: null,
+        role: 'salesrep',
+        permissions: [],
+        loading: true,
+      });
 
-  } catch (error) {
-    console.error('Sign out error:', error);
-  } finally {
-    // ALWAYS clear state and redirect
-    set({
-      session: null,
-      user: null,
-      profile: null,
-      loading: true,  // Keep loading true during redirect
-    });
+      if (typeof window !== 'undefined') {
+        const keysToRemove = Object.keys(localStorage).filter(
+          (key) => key.startsWith('sb-') || key.includes('supabase')
+        );
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
 
-    if (typeof window !== 'undefined') {
-      // Clear localStorage
-      const keysToRemove = Object.keys(localStorage).filter(
-        key => key.startsWith('sb-') || key.includes('supabase')
-      );
-      keysToRemove.forEach(key => localStorage.removeItem(key));
-      
-      console.log('Redirecting to login...');
-      // Use replace instead of href for cleaner redirect
-      window.location.replace('/auth/login');
+        try {
+          const { useGamificationStore } = await import('@/store/gamificationStore');
+          const { useLeadsStore } = await import('@/store/leadsStore');
+          const { useCRMStore } = await import('@/store/crmStore');
+          const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
+          const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
+          const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
+          const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
+          const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
+          const { useInvitationsStore } = await import('@/store/invitationsStore');
+          const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
+          useGamificationStore.getState().reset?.();
+          useLeadsStore.getState().reset?.();
+          useCRMStore.getState().reset?.();
+          useHatchAdminStore.getState().reset?.();
+          useHatchCourseStore.getState().reset?.();
+          useHatchCourseRoomsStore.getState().reset?.();
+          useHatchLearningStore.getState().reset?.();
+          useHatchPlacementStore.getState().reset?.();
+          useInvitationsStore.getState().reset?.();
+          useVoiceSessionStore.getState().reset?.();
+        } catch (_) { /* stores may not have reset */ }
+
+        window.location.replace(loginUrl);
+      }
     }
-  }
-},
+  },
      
   resetPasswordForEmail: async (email: string) => {
     if (isLocalMode) {

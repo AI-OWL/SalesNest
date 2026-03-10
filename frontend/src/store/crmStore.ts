@@ -59,6 +59,7 @@ interface CRMState {
   cancelSync: () => void
   clearError: () => void
   getConnection: (provider: CRMProvider) => CRMConnection | undefined
+  reset: () => void
 }
 
 // Store cancel function for active sync
@@ -264,5 +265,22 @@ export const useCRMStore = create<CRMState>((set, get) => ({
   // Helper to get connection by provider
   getConnection: (provider: CRMProvider) => {
     return get().connections.find((c) => c.provider === provider)
+  },
+
+  reset: () => {
+    if (syncCancelFn) {
+      syncCancelFn()
+      syncCancelFn = null
+    }
+    set({
+      providers: [],
+      connections: [],
+      loading: false,
+      connecting: null,
+      syncing: null,
+      syncProgress: null,
+      error: null,
+      oauthState: null,
+    })
   },
 }))

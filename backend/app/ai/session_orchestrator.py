@@ -233,12 +233,15 @@ class SessionOrchestrator:
             else:
                 create_response = getattr(self.ai_provider, "create_response", None)
                 if callable(create_response):
-                    print(f"[Session {self.session_id}] Firing initial greeting via create_response...")
+                    print(
+                        f"[Session {self.session_id}] Firing initial greeting via create_response..."
+                    )
                     await create_response()
                     print(f"[Session {self.session_id}] Greeting triggered successfully")
         except Exception as e:
             print(f"[Session {self.session_id}] Greeting failed: {type(e).__name__}: {e}")
             import traceback
+
             traceback.print_exc()
 
     async def trigger_first_response(self) -> None:

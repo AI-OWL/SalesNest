@@ -54,6 +54,7 @@ export interface VoiceSessionState {
   setAIThinking: (thinking: boolean) => void;
   setAISpeaking: (speaking: boolean) => void;
   setPersonaName: (name: string) => void;
+  reset: () => void;
 }
 
 const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
@@ -448,6 +449,30 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
    */
   setPersonaName: (name: string) => {
     set({ personaName: name });
+  },
+
+  reset: () => {
+    const state = get();
+    if (state.ws) {
+      try {
+        state.ws.close();
+      } catch (_) { /* ignore */ }
+    }
+    set({
+      isConnected: false,
+      isConnecting: false,
+      connectionError: null,
+      ws: null,
+      isRinging: false,
+      isWsReady: false,
+      sessionId: null,
+      personaName: null,
+      isAIThinking: false,
+      isAISpeaking: false,
+      transcript: [],
+      sessionSummary: null,
+      prospectHungUp: false,
+    });
   },
   });
 });

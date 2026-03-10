@@ -200,7 +200,7 @@ export function Sidebar() {
               <div className="flex items-center gap-1">
                 <ThemeToggle />
                 <button
-                    onClick={signOut}
+                    onClick={() => signOut()}
                     className="text-muted-foreground hover:text-foreground transition p-2"
                     title="Logout"
                 >

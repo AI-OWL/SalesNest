@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 # API call helper
 # ============================================================
 
+
 async def _call_llm(
     api_key: str,
     messages: List[Dict[str, str]],
@@ -48,6 +49,7 @@ async def _call_llm(
     semaphore: Optional[asyncio.Semaphore] = None,
 ) -> dict:
     """Make a single LLM API call. Returns parsed JSON."""
+
     async def _do_call():
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
@@ -206,13 +208,15 @@ async def plan_module_content(
         # Pad with generic briefs if too few
         while len(briefs) < len(block_flow):
             idx = len(briefs)
-            briefs.append({
-                "block_type": block_flow[idx],
-                "topic": f"Content for {block_flow[idx]} screen",
-                "key_points": [],
-            })
+            briefs.append(
+                {
+                    "block_type": block_flow[idx],
+                    "topic": f"Content for {block_flow[idx]} screen",
+                    "key_points": [],
+                }
+            )
         # Trim if too many
-        briefs = briefs[:len(block_flow)]
+        briefs = briefs[: len(block_flow)]
 
     return briefs
 
@@ -289,8 +293,15 @@ KEY POINTS TO COVER:
 def _get_placeholder(block_type: str, topic: str) -> dict:
     """Return a minimal valid placeholder for a screen type."""
     defaults = {
-        "intro": {"title": "Welcome", "body": f"Content pending: {topic}", "whatYoullDo": ["Coming soon"]},
-        "read": {"title": topic, "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}]},
+        "intro": {
+            "title": "Welcome",
+            "body": f"Content pending: {topic}",
+            "whatYoullDo": ["Coming soon"],
+        },
+        "read": {
+            "title": topic,
+            "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
+        },
         "quiz": {
             "question": f"Placeholder: {topic}",
             "options": ["Option A", "Option B", "Option C", "Option D"],
@@ -298,11 +309,18 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "feedbackRight": "Correct!",
             "feedbackWrong": "Not quite.",
         },
-        "complete": {"title": "Module Complete!", "message": "You've completed this module.", "accentColor": "green"},
+        "complete": {
+            "title": "Module Complete!",
+            "message": "You've completed this module.",
+            "accentColor": "green",
+        },
         "arena_intro": {
             "title": "Arena",
             "body": f"Content pending: {topic}",
-            "stages": [{"title": "Stage 1", "desc": "Coming soon"}, {"title": "Stage 2", "desc": "Coming soon"}],
+            "stages": [
+                {"title": "Stage 1", "desc": "Coming soon"},
+                {"title": "Stage 2", "desc": "Coming soon"},
+            ],
             "footer": "Content will be generated.",
         },
         "situation_brief": {
@@ -350,6 +368,7 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
 # ============================================================
 # MAIN GENERATOR CLASS
 # ============================================================
+
 
 class ContentGenerator:
     """
@@ -418,9 +437,7 @@ class ContentGenerator:
             "modules": generated_modules,
         }
 
-    async def _generate_module_content(
-        self, db, module: HatchModule, company_context: str
-    ) -> None:
+    async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
         """Generate all content for a single module using two-pass approach."""
 
         # Determine block flow
@@ -468,16 +485,16 @@ class ContentGenerator:
                 semaphore=semaphore,
             )
 
-            blocks_data.append({
-                "type": block_type,
-                "title": brief.get("topic", block_type),
-                "content": payload,
-            })
+            blocks_data.append(
+                {
+                    "type": block_type,
+                    "title": brief.get("topic", block_type),
+                    "content": payload,
+                }
+            )
 
             # Add to running context
-            preceding_parts.append(
-                f"Screen {idx+1} ({block_type}): {brief.get('topic', '')}"
-            )
+            preceding_parts.append(f"Screen {idx+1} ({block_type}): {brief.get('topic', '')}")
 
         # ── Write to DB ──
         # Clear existing blocks for this module
@@ -527,9 +544,7 @@ class ContentGenerator:
         # Default flow for modules without block_flow
         return ["intro", "read", "read", "quiz", "complete"]
 
-    async def _generate_milestone_config(
-        self, module: HatchModule, company_context: str
-    ) -> dict:
+    async def _generate_milestone_config(self, module: HatchModule, company_context: str) -> dict:
         """Generate milestone call configuration."""
         prompt = f"""Generate a milestone call scenario for a sales training module.
 
@@ -561,7 +576,10 @@ Return JSON:
             return await _call_llm(
                 api_key=self.api_key,
                 messages=[
-                    {"role": "system", "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON."},
+                    {
+                        "role": "system",
+                        "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
             )
@@ -576,9 +594,7 @@ Return JSON:
                 "max_attempts": 3,
             }
 
-    async def _generate_assessment_config(
-        self, module: HatchModule, company_context: str
-    ) -> dict:
+    async def _generate_assessment_config(self, module: HatchModule, company_context: str) -> dict:
         """Generate assessment quiz configuration."""
         prompt = f"""Generate an assessment quiz for a sales training module.
 
@@ -608,19 +624,24 @@ Generate 5-8 questions testing real understanding, not trivia."""
             return await _call_llm(
                 api_key=self.api_key,
                 messages=[
-                    {"role": "system", "content": "Generate assessment quiz questions. Return ONLY valid JSON."},
+                    {
+                        "role": "system",
+                        "content": "Generate assessment quiz questions. Return ONLY valid JSON.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
             )
         except Exception as e:
             logger.error(f"Assessment config generation failed: {e}")
             return {
-                "questions": [{
-                    "question": f"Placeholder question for {module.title}",
-                    "options": ["Option A", "Option B", "Option C", "Option D"],
-                    "correct_index": 0,
-                    "explanation": "Placeholder explanation",
-                }],
+                "questions": [
+                    {
+                        "question": f"Placeholder question for {module.title}",
+                        "options": ["Option A", "Option B", "Option C", "Option D"],
+                        "correct_index": 0,
+                        "explanation": "Placeholder explanation",
+                    }
+                ],
                 "pass_threshold": 0.8,
                 "max_attempts": 3,
             }

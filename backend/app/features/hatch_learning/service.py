@@ -62,26 +62,41 @@ class HatchLearningService:
                 archetype = getattr(m, "archetype", None)
                 arena_progress = None
                 if archetype == "arena" or (
-                    getattr(m, "block_flow", None) and len(m.block_flow) > 0 and m.block_flow[0] == "arena_intro"
+                    getattr(m, "block_flow", None)
+                    and len(m.block_flow) > 0
+                    and m.block_flow[0] == "arena_intro"
                 ):
                     if p and getattr(p, "arena_state", None):
                         ast = p.arena_state or {}
-                        stage_names = [("opening", "Opening"), ("discovery", "Discovery"), ("objections", "Overcoming Objections"), ("closing", "Closing/Offer")]
+                        stage_names = [
+                            ("opening", "Opening"),
+                            ("discovery", "Discovery"),
+                            ("objections", "Overcoming Objections"),
+                            ("closing", "Closing/Offer"),
+                        ]
                         stages_out = []
                         current = ast.get("current_stage", "opening")
                         stage_passed = ast.get("stage_passed") or {}
                         stage_scores = ast.get("stage_scores") or {}
                         for key, title in stage_names:
                             scores = stage_scores.get(key, [])
-                            best = max((s.get("score", 0) for s in scores), default=0) if scores else 0
-                            stages_out.append({
-                                "stage": key,
-                                "title": title,
-                                "status": "passed" if stage_passed.get(key) else ("current" if current == key else "locked"),
-                                "best_score": best,
-                                "attempts": len(scores),
-                                "passed": stage_passed.get(key, False),
-                            })
+                            best = (
+                                max((s.get("score", 0) for s in scores), default=0) if scores else 0
+                            )
+                            stages_out.append(
+                                {
+                                    "stage": key,
+                                    "title": title,
+                                    "status": (
+                                        "passed"
+                                        if stage_passed.get(key)
+                                        else ("current" if current == key else "locked")
+                                    ),
+                                    "best_score": best,
+                                    "attempts": len(scores),
+                                    "passed": stage_passed.get(key, False),
+                                }
+                            )
                         arena_progress = ArenaProgressSummary(
                             stages=stages_out,
                             total_sessions=ast.get("total_sessions", 0),

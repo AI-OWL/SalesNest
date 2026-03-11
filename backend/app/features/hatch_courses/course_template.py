@@ -131,12 +131,14 @@ def get_static_scaffolding(
         "modules": [],
     }
     for mod in STATIC_COURSE_TEMPLATE["modules"]:
-        out["modules"].append({
-            "title": mod["title"],
-            "description": mod["description"],
-            "content_types": mod["content_types"],
-            "has_milestone_call": mod["has_milestone_call"],
-            "has_assessment_quiz": mod["has_assessment_quiz"],
-            "archetype": mod.get("archetype"),
-        })
+        out["modules"].append(
+            {
+                "title": mod["title"],
+                "description": mod["description"],
+                "content_types": mod["content_types"],
+                "has_milestone_call": mod["has_milestone_call"],
+                "has_assessment_quiz": mod["has_assessment_quiz"],
+                "archetype": mod.get("archetype"),
+            }
+        )
     return out

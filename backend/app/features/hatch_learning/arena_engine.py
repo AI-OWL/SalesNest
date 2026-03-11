@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, ValidationError
 import httpx
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
 
@@ -148,7 +148,12 @@ def _stage_config(stage: CallStage) -> Dict[str, Any]:
             "title": "Discovery",
             "description": "Uncover pain, timeline, budget, decision process.",
             "duration_seconds": 300,
-            "skills_tested": ["open-ended questions", "active listening", "pain identification", "qualification"],
+            "skills_tested": [
+                "open-ended questions",
+                "active listening",
+                "pain identification",
+                "qualification",
+            ],
             "prospect_behavior": "Has real pain but won't volunteer details. Shares surface issues first. Rep needs to dig deeper with follow-ups. Gets annoyed if it feels like an interrogation.",
             "success_criteria": [
                 "3+ open-ended questions",
@@ -169,7 +174,12 @@ def _stage_config(stage: CallStage) -> Dict[str, Any]:
             "title": "Overcoming Objections",
             "description": "Handle pushback without getting defensive.",
             "duration_seconds": 240,
-            "skills_tested": ["acknowledgment", "reframing", "staying calm", "turning objections into questions"],
+            "skills_tested": [
+                "acknowledgment",
+                "reframing",
+                "staying calm",
+                "turning objections into questions",
+            ],
             "prospect_behavior": "Raises 2-3 objections (price, competitor, timing). Pushes harder if rep gets defensive. Softens if rep genuinely acknowledges concern.",
             "success_criteria": [
                 "Acknowledged before responding",
@@ -190,7 +200,12 @@ def _stage_config(stage: CallStage) -> Dict[str, Any]:
             "title": "Closing/Offer",
             "description": "Present the solution, create urgency, get commitment.",
             "duration_seconds": 300,
-            "skills_tested": ["solution presentation", "urgency creation", "asking for close", "next steps"],
+            "skills_tested": [
+                "solution presentation",
+                "urgency creation",
+                "asking for close",
+                "next steps",
+            ],
             "prospect_behavior": "Interested but non-committal. Agrees to next steps if rep ties solution to their pain, addresses concerns, proposes clear low-risk next step. Stalls if rep is too pushy or vague.",
             "success_criteria": [
                 "Connected solution to specific pain",
@@ -302,7 +317,10 @@ Return ONLY valid JSON, no markdown."""
             out = await _call_llm(
                 self.api_key,
                 [
-                    {"role": "system", "content": "You output only valid JSON. No markdown, no explanation."},
+                    {
+                        "role": "system",
+                        "content": "You output only valid JSON. No markdown, no explanation.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
             )
@@ -321,7 +339,10 @@ Return ONLY valid JSON, no markdown."""
                 objections=["Price is high", "We use a competitor", "Timeline is tight"],
                 decision_criteria="Clear ROI and fast time-to-value.",
                 personality="Direct, busy, skeptical until shown relevance.",
-                posts=["Looking for ways to cut our ramp time.", "Our team needs better discovery training."],
+                posts=[
+                    "Looking for ways to cut our ramp time.",
+                    "Our team needs better discovery training.",
+                ],
                 experience=[{"role": "VP Sales", "company": "TechFlow", "period": "2021-present"}],
             )
 
@@ -340,7 +361,9 @@ Return ONLY valid JSON, no markdown."""
         stage = CallStage(state.current_stage)
         attempt = state.current_stage_attempt
         config = _stage_config(stage)
-        prospect = ProspectPersona(**state.prospect) if state.prospect else await self._generate_prospect()
+        prospect = (
+            ProspectPersona(**state.prospect) if state.prospect else await self._generate_prospect()
+        )
 
         # On retry: generate a fresh scenario at the same difficulty.
         # Include the coach's feedback so the situation is contextually aware,
@@ -428,7 +451,9 @@ Return ONLY valid JSON with keys situation_brief, call_setup, bot_system_prompt.
             "situation_brief": out.get("situation_brief", {}),
             "call_setup": out.get("call_setup", {}),
             "bot_system_prompt": out.get("bot_system_prompt", ""),
-            "time_limit_seconds": config.get("duration_seconds", STAGE_DURATIONS.get(state.current_stage, 300)),
+            "time_limit_seconds": config.get(
+                "duration_seconds", STAGE_DURATIONS.get(state.current_stage, 300)
+            ),
             "stage": state.current_stage,
             "stage_title": config.get("title", state.current_stage),
             "attempt": attempt,
@@ -610,7 +635,7 @@ Instructions:
                     "You are now in a short text Q&A with the rep.\n"
                     "Answer their question in 2-4 sentences, referencing the specific call context above.\n"
                     "Be concrete and actionable.\n"
-                    "Return ONLY valid JSON: {\"answer\": \"your reply\"}"
+                    'Return ONLY valid JSON: {"answer": "your reply"}'
                 ),
             },
             {
@@ -703,14 +728,20 @@ Instructions:
             scores = state.stage_scores.get(sv, [])
             best = max((x.get("score", 0) for x in scores if x), default=0)
             config = _stage_config(s)
-            stages_out.append({
-                "stage": sv,
-                "title": config["title"],
-                "status": "passed" if passed else ("current" if state.current_stage == sv else "locked"),
-                "best_score": best,
-                "attempts": len(scores),
-                "passed": passed,
-            })
+            stages_out.append(
+                {
+                    "stage": sv,
+                    "title": config["title"],
+                    "status": (
+                        "passed"
+                        if passed
+                        else ("current" if state.current_stage == sv else "locked")
+                    ),
+                    "best_score": best,
+                    "attempts": len(scores),
+                    "passed": passed,
+                }
+            )
         return {
             "stages": stages_out,
             "total_sessions": state.total_sessions,

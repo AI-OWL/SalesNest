@@ -53,10 +53,24 @@ BLOCK_CATALOG = {
         "example": {
             "title": "What you're selling",
             "blocks": [
-                {"type": "paragraph", "content": "You need to know what you're selling inside and out."},
-                {"type": "steps", "steps": ["One clear audience", "One clear outcome", "One differentiator"]},
-                {"type": "rule", "ruleLabel": "Rule", "content": "One clear problem, one clear audience, one clear outcome."},
-                {"type": "example_pair", "good": "We help mid-market sales teams cut ramp time by 40%.", "bad": "We do sales training with AI."},
+                {
+                    "type": "paragraph",
+                    "content": "You need to know what you're selling inside and out.",
+                },
+                {
+                    "type": "steps",
+                    "steps": ["One clear audience", "One clear outcome", "One differentiator"],
+                },
+                {
+                    "type": "rule",
+                    "ruleLabel": "Rule",
+                    "content": "One clear problem, one clear audience, one clear outcome.",
+                },
+                {
+                    "type": "example_pair",
+                    "good": "We help mid-market sales teams cut ramp time by 40%.",
+                    "bad": "We do sales training with AI.",
+                },
             ],
         },
     },
@@ -77,7 +91,7 @@ BLOCK_CATALOG = {
             "Make distractors plausible — they should sound reasonable but miss the mark."
         ),
         "example": {
-            "question": 'A prospect says: "We\'ve looked at a few tools already." What\'s your best response?',
+            "question": "A prospect says: \"We've looked at a few tools already.\" What's your best response?",
             "options": [
                 "Our integrations are best-in-class. Let me show you.",
                 "Which tools have you looked at, and what's been missing so far?",
@@ -129,8 +143,18 @@ BLOCK_CATALOG = {
         ),
         "example": {
             "pitches": [
-                {"text": "Our platform has over 200 integrations.", "isStrong": False, "feedback": "Feature dump — doesn't connect to buyer's problem.", "tag": "Feature dump"},
-                {"text": "Most sales teams lose 3 weeks ramping new reps. We cut that to 5 days.", "isStrong": True, "feedback": "Leads with the pain, quantifies the outcome.", "tag": "Value-led"},
+                {
+                    "text": "Our platform has over 200 integrations.",
+                    "isStrong": False,
+                    "feedback": "Feature dump — doesn't connect to buyer's problem.",
+                    "tag": "Feature dump",
+                },
+                {
+                    "text": "Most sales teams lose 3 weeks ramping new reps. We cut that to 5 days.",
+                    "isStrong": True,
+                    "feedback": "Leads with the pain, quantifies the outcome.",
+                    "tag": "Value-led",
+                },
             ],
         },
     },
@@ -226,9 +250,21 @@ BLOCK_CATALOG = {
                 {
                     "prospect": "We're actually pretty happy with our current solution.",
                     "choices": [
-                        {"text": "I hear that a lot. But our platform is significantly better.", "correct": False, "why": "Dismissive of their satisfaction."},
-                        {"text": "That's great to hear. What's working well for you?", "correct": True, "why": "Acknowledges and opens discovery."},
-                        {"text": "What if I could show you a demo right now?", "correct": False, "why": "Pushing product before understanding needs."},
+                        {
+                            "text": "I hear that a lot. But our platform is significantly better.",
+                            "correct": False,
+                            "why": "Dismissive of their satisfaction.",
+                        },
+                        {
+                            "text": "That's great to hear. What's working well for you?",
+                            "correct": True,
+                            "why": "Acknowledges and opens discovery.",
+                        },
+                        {
+                            "text": "What if I could show you a demo right now?",
+                            "correct": False,
+                            "why": "Pushing product before understanding needs.",
+                        },
                     ],
                 },
             ],
@@ -261,12 +297,36 @@ BLOCK_CATALOG = {
         ),
         "example": {
             "transcript": [
-                {"speaker": "prospect", "text": "We like the product, but the price is a concern.", "timestamp": "0:30"},
-                {"speaker": "rep", "text": "I totally understand. Let me walk you through all our features to justify the cost.", "timestamp": "0:35"},
-                {"speaker": "prospect", "text": "Actually, I already know the features. It's the budget.", "timestamp": "0:50"},
-                {"speaker": "rep", "text": "Well, we're actually cheaper than most competitors...", "timestamp": "0:55"},
-                {"speaker": "prospect", "text": "That's not really the issue. We need to see ROI first.", "timestamp": "1:10"},
-                {"speaker": "rep", "text": "Let me send you our ROI calculator.", "timestamp": "1:15"},
+                {
+                    "speaker": "prospect",
+                    "text": "We like the product, but the price is a concern.",
+                    "timestamp": "0:30",
+                },
+                {
+                    "speaker": "rep",
+                    "text": "I totally understand. Let me walk you through all our features to justify the cost.",
+                    "timestamp": "0:35",
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "Actually, I already know the features. It's the budget.",
+                    "timestamp": "0:50",
+                },
+                {
+                    "speaker": "rep",
+                    "text": "Well, we're actually cheaper than most competitors...",
+                    "timestamp": "0:55",
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "That's not really the issue. We need to see ROI first.",
+                    "timestamp": "1:10",
+                },
+                {
+                    "speaker": "rep",
+                    "text": "Let me send you our ROI calculator.",
+                    "timestamp": "1:15",
+                },
             ],
             "killerLineIndex": 1,
             "verdict": {
@@ -339,11 +399,26 @@ BLOCK_CATALOG = {
         ),
         "example": {
             "profileSections": [
-                {"title": "Headline", "content": "VP Revenue Operations | Scaling B2B SaaS Sales Teams"},
-                {"title": "About", "content": "I lead RevOps for a 200-person SaaS company. Currently rebuilding our tech stack to support 3x growth."},
-                {"title": "Experience", "content": "VP RevOps at CloudScale (2022-present). Previously Director of Sales Ops at DataFlow."},
-                {"title": "Education", "content": "MBA, Stanford GSB. BS Computer Science, UC Berkeley."},
-                {"title": "Activity", "content": "Liked: '5 signs your sales team has outgrown their CRM'. Commented on a post about onboarding automation."},
+                {
+                    "title": "Headline",
+                    "content": "VP Revenue Operations | Scaling B2B SaaS Sales Teams",
+                },
+                {
+                    "title": "About",
+                    "content": "I lead RevOps for a 200-person SaaS company. Currently rebuilding our tech stack to support 3x growth.",
+                },
+                {
+                    "title": "Experience",
+                    "content": "VP RevOps at CloudScale (2022-present). Previously Director of Sales Ops at DataFlow.",
+                },
+                {
+                    "title": "Education",
+                    "content": "MBA, Stanford GSB. BS Computer Science, UC Berkeley.",
+                },
+                {
+                    "title": "Activity",
+                    "content": "Liked: '5 signs your sales team has outgrown their CRM'. Commented on a post about onboarding automation.",
+                },
             ],
             "signalIndices": [0, 1, 2, 4],
             "profileName": "Jamie Torres",
@@ -479,7 +554,9 @@ BLOCK_CATALOG = {
                 "about": "Need to make a decision by Friday. Board meeting next week.",
                 "post1": "Evaluating final two vendors for our sales enablement stack.",
                 "post2": "Our Q2 hiring class starts in 3 weeks — we need onboarding ready.",
-                "experience": [{"role": "VP Sales", "company": "CloudBase", "period": "2023 - Present"}],
+                "experience": [
+                    {"role": "VP Sales", "company": "CloudBase", "period": "2023 - Present"}
+                ],
                 "stressLevel": 4,
                 "windowSeconds": 120,
                 "intelPills": [

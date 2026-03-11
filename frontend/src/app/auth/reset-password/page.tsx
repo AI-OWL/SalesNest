@@ -95,8 +95,7 @@ function ResetPasswordContent() {
     } else {
       setSuccess(true);
       setLoading(false);
-      await signOut();
-      router.push('/auth/login?message=Password+updated+successfully.+Sign+in+with+your+new+password.');
+      await signOut('/auth/login?message=Password+updated+successfully.+Sign+in+with+your+new+password.');
     }
   };
 

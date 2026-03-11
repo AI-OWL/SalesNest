@@ -294,11 +294,7 @@ class OnboardingEngine:
 
         # Save to CompanyDna
         with get_db_session() as db:
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == organization_id)
-                .first()
-            )
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if not dna:
                 dna = CompanyDna(organization_id=organization_id)
                 db.add(dna)
@@ -309,7 +305,10 @@ class OnboardingEngine:
             dna.icp_description = enriched.get("icp_description", who_you_sell_to)
             dna.prospect_roles = enriched.get("prospect_roles", [])
             dna.ai_generated_objections = enriched.get("common_objections", [])
-            dna.ai_insights = {"enrichment_source": "website", "enriched_at": str(datetime.utcnow())}
+            dna.ai_insights = {
+                "enrichment_source": "website",
+                "enriched_at": str(datetime.utcnow()),
+            }
             db.flush()
 
         logger.info(f"Website enrichment complete for org {organization_id}")

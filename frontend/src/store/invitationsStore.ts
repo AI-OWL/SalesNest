@@ -49,6 +49,7 @@ interface InvitationsState {
   revokeInvitation: (id: string) => Promise<boolean>;
   checkPaywall: () => Promise<void>;
   clearError: () => void;
+  reset: () => void;
 }
 
 export const useInvitationsStore = create<InvitationsState>((set, get) => ({
@@ -153,4 +154,19 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () => {
+    set({
+      invitations: [],
+      inviteLinks: [],
+      paywallStatus: null,
+      totalInvitations: 0,
+      totalPending: 0,
+      totalAccepted: 0,
+      loading: false,
+      sending: false,
+      error: null,
+      initialized: false,
+    });
+  },
 }));

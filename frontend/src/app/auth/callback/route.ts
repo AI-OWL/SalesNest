@@ -1,15 +1,19 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
+  const origin = requestUrl.origin;
   const code = requestUrl.searchParams.get('code');
   const type = requestUrl.searchParams.get('type');
   const redirect = requestUrl.searchParams.get('redirect');
-  const origin = requestUrl.origin;
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('[Auth callback] Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY');
+    return NextResponse.redirect(`${origin}/auth/login?error=Server+configuration+error`);
+  }
 
   // Cookie store: exchangeCodeForSession will call setAll; we apply these to the response
   const cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[] = [];
@@ -43,8 +47,14 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  // Redirect to requested path (e.g. /invite/xxx) or home
-  const destination = redirect && redirect.startsWith('/') ? redirect : '/home';
+  // Redirect to requested path (e.g. /invite/xxx) or home (reject protocol-relative or absolute URLs)
+  const safeRedirect =
+    typeof redirect === 'string' &&
+    redirect.startsWith('/') &&
+    !redirect.startsWith('//')
+      ? redirect
+      : '/home';
+  const destination = safeRedirect;
   const res = NextResponse.redirect(`${origin}${destination}`);
   cookiesToSet.forEach((c) => res.cookies.set(c.name, c.value, (c.options as object) ?? {}));
   return res;

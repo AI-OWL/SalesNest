@@ -183,7 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initialize: async () => {
-    if (initializing) return;
+    if (initializing) return initPromise;
     initializing = true;
 
     if (isLocalMode) {
@@ -563,7 +563,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ loading: true });
 
     const loginUrl =
-      typeof redirectTo === 'string' && redirectTo.startsWith('/') ? redirectTo : '/auth/login';
+      typeof redirectTo === 'string' &&
+      redirectTo.startsWith('/') &&
+      !redirectTo.startsWith('//')
+        ? redirectTo
+        : '/auth/login';
 
     if (isLocalMode) {
       set({

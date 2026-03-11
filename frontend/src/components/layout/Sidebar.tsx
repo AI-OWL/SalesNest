@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -38,6 +38,10 @@ export function Sidebar() {
 
   const avatarUrl = user?.user_metadata?.avatar_url;
   const showAvatar = avatarUrl && !avatarError;
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   const displayName =
     user?.user_metadata?.full_name ||

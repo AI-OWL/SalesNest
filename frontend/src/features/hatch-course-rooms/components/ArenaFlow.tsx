@@ -164,10 +164,15 @@ export function ArenaFlow({
   }
 
   if (phase === 'situation_brief' && session) {
+    const brief = session.situation_brief as Record<string, unknown>;
     const screen: Screen = {
       id: 'arena-situation-brief',
       type: 'situation_brief',
-      payload: session.situation_brief as Record<string, unknown>,
+      payload: {
+        stageTitle: typeof brief?.stageTitle === 'string' ? brief.stageTitle : 'Situation Brief',
+        ...(typeof brief?.stageIndex === 'number' && { stageIndex: brief.stageIndex }),
+        ...(brief?.profile != null && { profile: brief.profile }),
+      } as import('../screenFlow/screenFlowTypes').SituationBriefScreen['payload'],
     };
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
@@ -204,10 +209,17 @@ export function ArenaFlow({
   }
 
   if (phase === 'call' && session) {
+    const setup = session.call_setup as Record<string, unknown>;
     const screen: Screen = {
       id: 'arena-call',
       type: 'arena_call',
-      payload: session.call_setup as Record<string, unknown>,
+      payload: {
+        stageTitle: typeof session.stage_title === 'string' ? session.stage_title : 'Call',
+        ...(typeof setup?.prospectName === 'string' && { prospectName: setup.prospectName }),
+        ...(typeof setup?.prospectSubtitle === 'string' && { prospectSubtitle: setup.prospectSubtitle }),
+        ...(typeof setup?.instruction === 'string' && { instruction: setup.instruction }),
+        ...(typeof setup?.voicePlaceholder === 'string' && { voicePlaceholder: setup.voicePlaceholder }),
+      } as import('../screenFlow/screenFlowTypes').ArenaCallScreen['payload'],
     };
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
@@ -226,17 +238,19 @@ export function ArenaFlow({
   }
 
   if (phase === 'mentor' && mentorConfig && grade) {
+    const stageTitle =
+      typeof mentorConfig.stageTitle === 'string' ? mentorConfig.stageTitle : 'Debrief';
     const screen: Screen = {
       id: 'arena-mentor',
       type: 'arena_mentor',
       payload: {
         ...mentorConfig,
-        stageTitle: mentorConfig.stageTitle ?? 'Debrief',
+        stageTitle,
         passed: grade.passed,
         score: grade.score,
         strengths: grade.strengths,
         weaknesses: grade.weaknesses,
-      } as Record<string, unknown>,
+      } as unknown as import('../screenFlow/screenFlowTypes').ArenaMentorScreen['payload'],
     };
     return (
       <div className="w-full px-4 py-6">

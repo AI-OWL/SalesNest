@@ -180,19 +180,18 @@ export function ContentBlockEditor({
   type PitchItem = { text: string; isStrong: boolean; feedback?: string; tag?: string };
   const [pitches, setPitches] = useState<PitchItem[]>(() => {
     const raw = getArray(blockContent as Record<string, unknown>, 'pitches') as unknown[];
-    const mapped = raw
-      .map((p) => {
-        const obj = (p ?? {}) as Record<string, unknown>;
-        const text = getString(obj, 'text');
-        if (!text) return null;
-        return {
-          text,
-          isStrong: Boolean(obj['isStrong']),
-          feedback: getString(obj, 'feedback'),
-          tag: getString(obj, 'tag'),
-        };
-      })
-      .filter((p): p is PitchItem => Boolean(p));
+    const withNulls = raw.map((p) => {
+      const obj = (p ?? {}) as Record<string, unknown>;
+      const text = getString(obj, 'text');
+      if (!text) return null;
+      return {
+        text,
+        isStrong: Boolean(obj['isStrong']),
+        feedback: getString(obj, 'feedback'),
+        tag: getString(obj, 'tag'),
+      } as PitchItem;
+    });
+    const mapped = withNulls.filter((p): p is PitchItem => p != null);
     return mapped.length ? mapped : [{ text: '', isStrong: true }];
   });
 
@@ -269,21 +268,20 @@ export function ContentBlockEditor({
   });
   const [qfProspects, setQfProspects] = useState<QfProspect[]>(() => {
     const raw = getArray(blockContent as Record<string, unknown>, 'prospects') as unknown[];
-    const mapped = raw
-      .map((p) => {
-        const obj = (p ?? {}) as Record<string, unknown>;
-        const displayName = getString(obj, 'displayName');
-        if (!displayName && !getString(obj, 'companySize')) return null;
-        return {
-          displayName,
-          companySize: getString(obj, 'companySize'),
-          techStack: getString(obj, 'techStack'),
-          teamStructure: getString(obj, 'teamStructure'),
-          correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
-          hint: getString(obj, 'hint') || undefined,
-        };
-      })
-      .filter((p): p is QfProspect => Boolean(p));
+    const withNulls = raw.map((p) => {
+      const obj = (p ?? {}) as Record<string, unknown>;
+      const displayName = getString(obj, 'displayName');
+      if (!displayName && !getString(obj, 'companySize')) return null;
+      return {
+        displayName,
+        companySize: getString(obj, 'companySize'),
+        techStack: getString(obj, 'techStack'),
+        teamStructure: getString(obj, 'teamStructure'),
+        correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
+        hint: getString(obj, 'hint') || undefined,
+      } as QfProspect;
+    });
+    const mapped = withNulls.filter((p): p is QfProspect => p != null);
     return mapped.length ? mapped : [{ displayName: '', companySize: '', techStack: '', teamStructure: '', correctVerdict: 'qualify' as const }];
   });
 

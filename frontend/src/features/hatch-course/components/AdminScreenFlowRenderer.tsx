@@ -197,6 +197,7 @@ export function AdminScreenFlowRenderer({
                     ? handleContinue
                     : undefined
                 }
+                moduleId={flow.moduleId}
               />
             )}
           </div>

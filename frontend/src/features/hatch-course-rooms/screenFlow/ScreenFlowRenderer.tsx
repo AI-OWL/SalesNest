@@ -197,6 +197,7 @@ export function ScreenFlowRenderer({
               onWrong={handleWrong}
               onEnterBuilding={isIntroScreen ? handleContinue : undefined}
               onContinue={isCompleteScreen || screen?.type === "situation_brief" || screen?.type === "situation_brief_2" ? handleContinue : undefined}
+              moduleId={flow.moduleId}
               />
             )}
           </div>

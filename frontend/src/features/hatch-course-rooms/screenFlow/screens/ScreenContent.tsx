@@ -28,9 +28,11 @@ export interface ScreenContentProps {
   onEnterBuilding?: () => void;
   /** When on complete screen, called when user clicks continue (footer or in-screen). */
   onContinue?: () => void;
+  /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
+  moduleId?: string;
 }
 
-export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding, onContinue }: ScreenContentProps) {
+export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding, onContinue, moduleId }: ScreenContentProps) {
   switch (screen.type) {
     case "intro":
       return <IntroCard screen={screen} onComplete={onStepComplete} onEnterBuilding={onEnterBuilding} />;
@@ -70,7 +72,7 @@ export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding
     case "arena_call":
       return <ArenaCall screen={screen} onComplete={onStepComplete} />;
     case "arena_mentor":
-      return <ArenaMentor screen={screen} onComplete={onStepComplete} />;
+      return <ArenaMentor screen={screen} onComplete={onStepComplete} moduleId={moduleId ?? ''} />;
     case "complete":
       return <CompleteScreen screen={screen} onContinue={onContinue} />;
     default:

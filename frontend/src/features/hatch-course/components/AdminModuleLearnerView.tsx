@@ -26,7 +26,7 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
   const router = useRouter();
   const { course, currentModule, updateContentBlock, saving } = useHatchCourseStore();
 
-  const module =
+  const moduleData =
     currentModule && currentModule.id === moduleId
       ? currentModule
       : course?.modules.find((m) => m.id === moduleId) ?? null;
@@ -36,8 +36,8 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
   const [editBody, setEditBody] = useState('');
 
   const flow: ModuleFlowConfig | null = useMemo(() => {
-    if (!module) return null;
-    const screens = [...(module.content_blocks ?? [])]
+    if (!moduleData) return null;
+    const screens = [...(moduleData.content_blocks ?? [])]
       .sort((a, b) => a.order_index - b.order_index)
       .map((cb) =>
         adaptBlock({
@@ -50,10 +50,10 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
       );
 
     return {
-      moduleId: module.id,
+      moduleId: moduleData.id,
       screens,
     };
-  }, [module]);
+  }, [moduleData]);
 
   // Sync local editing fields when the active screen changes
   useEffect(() => {
@@ -76,8 +76,8 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
   }, [activeScreen]);
 
   const handleSaveForActiveScreen = async () => {
-    if (!module || !activeScreen) return;
-    const block = module.content_blocks.find((b: ContentBlock) => b.id === activeScreen.id);
+    if (!moduleData || !activeScreen) return;
+    const block = moduleData.content_blocks.find((b: ContentBlock) => b.id === activeScreen.id);
     if (!block) return;
 
     const originalContent = (block.content ?? {}) as Record<string, any>;
@@ -113,7 +113,7 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
     await updateContentBlock(moduleId, block.id, { content });
   };
 
-  if (!module || !flow || flow.screens.length === 0) {
+  if (!moduleData || !flow || flow.screens.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-dashed border-border text-sm text-muted-foreground bg-card/40">
         This module has no blocks yet. Add blocks to see and edit the learner view.

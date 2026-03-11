@@ -210,11 +210,13 @@ export function ArenaFlow({
 
   if (phase === 'call' && session) {
     const setup = session.call_setup as Record<string, unknown>;
+    const timeLimitSeconds = typeof session.time_limit_seconds === 'number' ? session.time_limit_seconds : 180;
     const screen: Screen = {
       id: 'arena-call',
       type: 'arena_call',
       payload: {
         stageTitle: typeof session.stage_title === 'string' ? session.stage_title : 'Call',
+        timeLimitSeconds,
         ...(typeof setup?.prospectName === 'string' && { prospectName: setup.prospectName }),
         ...(typeof setup?.prospectSubtitle === 'string' && { prospectSubtitle: setup.prospectSubtitle }),
         ...(typeof setup?.instruction === 'string' && { instruction: setup.instruction }),

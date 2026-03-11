@@ -122,7 +122,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
         ref={arenaRef}
         style={{
           width: "100%",
-          maxWidth: 640,
+          maxWidth: 960,
           position: "relative",
           userSelect: "none",
           padding: 28,
@@ -130,8 +130,8 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
       >
         {/* canvas — bezier wire lines */}
         <canvas
-          ref={canvasRef}
-          style={{
+        ref={canvasRef}
+        style={{
             position: "absolute",
             top: 0, left: 0,
             width: "100%", height: "100%",
@@ -140,10 +140,10 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           }}
         />
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 100, position: "relative", zIndex: 1 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40, position: "relative", zIndex: 1, minWidth: 0 }}>
 
           {/* LEFT — signals */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <ColLabel text="// PROSPECT SIGNAL" />
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {signals.map((sig, i) => (
@@ -161,7 +161,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           </div>
 
           {/* RIGHT — meanings */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <ColLabel text="// WHAT IT MEANS" />
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {meanings.map((meaning, j) => (
@@ -255,6 +255,8 @@ const LeftNode = forwardRef<
         borderRadius: 10,
         transition: "border-color 0.2s, background 0.2s, color 0.2s",
         pointerEvents: isMatched ? "none" : "auto",
+        width: "100%",
+        overflowWrap: "break-word",
       }}
       onMouseEnter={(e) => {
         if (isMatched || isActive) return;
@@ -324,6 +326,8 @@ const RightNode = forwardRef<
         borderRadius: 10,
         transition: "border-color 0.2s, background 0.2s, color 0.2s",
         pointerEvents: isMatched ? "none" : "auto",
+        width: "100%",
+        overflowWrap: "break-word",
       }}
       onMouseEnter={(e) => {
         if (isMatched) return;

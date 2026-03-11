@@ -7,7 +7,8 @@ import type { QualificationFunnelScreen, QualificationFunnelProspect } from "../
 
 export interface QualificationFunnelProps {
   screen: QualificationFunnelScreen;
-  onComplete: () => void;
+  /** Called when round is done. Pass false when failed (score < threshold), true when passed. */
+  onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
 }
 
@@ -162,10 +163,11 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
 
   const prospect = prospects[idx];
   const done = idx >= prospects.length;
+  const passed = done && score >= 85;
 
   useEffect(() => {
-    if (done) onComplete();
-  }, [done, onComplete]);
+    if (done) onComplete(passed);
+  }, [done, passed, onComplete]);
 
   async function handleVerdict(choice: "qualify" | "disqualify") {
     if (busy || !prospect) return;
@@ -197,8 +199,6 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
       setIdx((i) => i + 1);
     }, 900);
   }
-
-  const passed = done && score >= 85;
 
   // ── Done screen ──────────────────────────────────────────────────────────
   if (done) {

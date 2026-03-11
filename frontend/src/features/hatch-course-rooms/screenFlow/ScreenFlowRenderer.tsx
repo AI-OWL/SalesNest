@@ -49,9 +49,15 @@ export function ScreenFlowRenderer({
     canContinueWithoutStep ||
     (isReadScreen && currentIndex > 0);
 
-  const handleStepComplete = useCallback(() => {
+  const handleStepComplete = useCallback((passed?: boolean) => {
     setStepComplete(true);
-    // No green bar / celebrations for read or intro blocks — only for activities/quizzes
+    // When step completes with an explicit fail (e.g. Qualification Funnel round fail), show red bar only
+    if (passed === false) {
+      setFailFlash(true);
+      setSuccessFlash(false);
+      return;
+    }
+    // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
     if (
       screen?.type !== "read" &&
       screen?.type !== "intro" &&
@@ -73,6 +79,7 @@ export function ScreenFlowRenderer({
 
   const handleContinue = useCallback(() => {
     setSuccessFlash(false);
+    setFailFlash(false);
     if (currentIndex >= total - 1) {
       onCompleteModule();
       return;

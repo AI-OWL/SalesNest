@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import type { QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
 
 export interface MCQProps {
   screen: QuizScreen;
-  onComplete: () => void;
+  /** Called when step is done. Pass false when user picked wrong (nav bar shows red). */
+  onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
 }
 
@@ -46,29 +47,29 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
     }));
   }, [rawOptions, correctIndex]);
 
-  // null = no answer yet, number = index chosen
+  // null = no answer yet; number = index chosen. Once wrong, we lock and show reveal (no retry).
   const [chosen, setChosen] = useState<number | null>(null);
-  const [wrongIdx, setWrongIdx] = useState<number | null>(null);
+  /** When set, user picked wrong: we show why wrong + correct answer + why correct, then Continue. */
+  const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
+
+  const answeredCorrect = chosen !== null && options[chosen].correct;
+  const answeredWrongReveal = wrongThenReveal !== null;
 
   function pick(idx: number) {
-    // Already answered correctly — ignore
-    if (chosen !== null && options[chosen].correct) return;
-    // Already chose this wrong one — ignore
-    if (idx === wrongIdx) return;
+    if (answeredCorrect || answeredWrongReveal) return;
 
     if (options[idx].correct) {
       setChosen(idx);
-      setWrongIdx(null);
-      onComplete();
+      onComplete(); // passed (green nav bar)
     } else {
-      setWrongIdx(idx);
+      setChosen(idx);
+      setWrongThenReveal(idx);
       onWrong?.();
-      // Clear the shake after 300 ms so it can re-trigger
-      setTimeout(() => setWrongIdx(null), 350);
+      onComplete(false); // failed: nav bar stays red, footer Continue still enabled
     }
   }
 
-  const answered = chosen !== null && options[chosen].correct;
+  const answered = answeredCorrect || answeredWrongReveal;
 
   return (
     <motion.div
@@ -117,26 +118,29 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
         }}
       >
         {options.map((opt: OptionItem, idx: number) => {
-          const isChosen  = chosen === idx;
-          const isCorrect = Boolean(isChosen && opt.correct);
-          const isWrong   = Boolean(wrongIdx === idx);
-          const isOff     = Boolean(answered && !isCorrect);
+          const isChosen = chosen === idx;
+          const isCorrectOption = Boolean(opt.correct);
+          const isCorrect = Boolean(isChosen && isCorrectOption);
+          const isWrong = Boolean(answeredWrongReveal && isChosen && !isCorrectOption);
+          const isRevealedCorrect = Boolean(answeredWrongReveal && isCorrectOption);
+          const isOff = Boolean(answered && !isCorrect && !isWrong && !isRevealedCorrect);
 
           return (
             <Option
               key={idx}
-              letter={String.fromCharCode(65 + idx)} // A, B, C, D
+              letter={String.fromCharCode(65 + idx)}
               text={opt.text}
-              isCorrect={isCorrect}
+              isCorrect={isCorrect || isRevealedCorrect}
               isWrong={isWrong}
               isOff={isOff}
+              disabled={answered}
               onClick={() => pick(idx)}
             />
           );
         })}
       </div>
 
-      {(chosen !== null && (feedbackRight || feedbackWrong)) && (
+      {answeredCorrect && feedbackRight && (
         <div
           style={{
             width: "100%",
@@ -144,19 +148,54 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
             marginTop: 8,
             padding: "14px 18px",
             borderRadius: 10,
-            background: answered && feedbackRight
-              ? "hsl(var(--success) / 0.1)"
-              : !answered && feedbackWrong
-              ? "hsl(var(--destructive) / 0.08)"
-              : "hsl(var(--muted) / 0.4)",
-            border: `1px solid ${answered && feedbackRight ? "hsl(var(--success) / 0.35)" : !answered && feedbackWrong ? "hsl(var(--destructive) / 0.25)" : "hsl(var(--border))"}`,
+            background: "hsl(var(--success) / 0.1)",
+            border: "1px solid hsl(var(--success) / 0.35)",
             fontSize: "0.875rem",
             lineHeight: 1.55,
-            color: answered && feedbackRight ? "hsl(var(--success))" : "hsl(var(--foreground) / 0.9)",
+            color: "hsl(var(--success))",
             fontFamily: "var(--font-app)",
           }}
         >
-          {answered && feedbackRight ? feedbackRight : !answered && feedbackWrong ? feedbackWrong : null}
+          {feedbackRight}
+        </div>
+      )}
+
+      {answeredWrongReveal && (
+        <div style={{ width: "100%", maxWidth: 520, marginTop: 8, display: "flex", flexDirection: "column", gap: 12 }}>
+          {feedbackWrong && (
+            <div
+              style={{
+                padding: "14px 18px",
+                borderRadius: 10,
+                background: "hsl(var(--destructive) / 0.08)",
+                border: "1px solid hsl(var(--destructive) / 0.25)",
+                fontSize: "0.875rem",
+                lineHeight: 1.55,
+                color: "hsl(var(--destructive))",
+                fontFamily: "var(--font-app)",
+              }}
+            >
+              <strong style={{ display: "block", marginBottom: 4 }}>Why that&apos;s wrong</strong>
+              {feedbackWrong}
+            </div>
+          )}
+          {feedbackRight && (
+            <div
+              style={{
+                padding: "14px 18px",
+                borderRadius: 10,
+                background: "hsl(var(--success) / 0.1)",
+                border: "1px solid hsl(var(--success) / 0.35)",
+                fontSize: "0.875rem",
+                lineHeight: 1.55,
+                color: "hsl(var(--success))",
+                fontFamily: "var(--font-app)",
+              }}
+            >
+              <strong style={{ display: "block", marginBottom: 4 }}>Why it&apos;s correct</strong>
+              {feedbackRight}
+            </div>
+          )}
         </div>
       )}
     </motion.div>
@@ -171,10 +210,11 @@ interface OptionProps {
   isCorrect: boolean;
   isWrong: boolean;
   isOff: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }
 
-function Option({ letter, text, isCorrect, isWrong, isOff, onClick }: OptionProps) {
+function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: OptionProps) {
   const borderColor = isCorrect
     ? "hsl(var(--success) / 0.5)"
     : isWrong
@@ -222,7 +262,7 @@ function Option({ letter, text, isCorrect, isWrong, isOff, onClick }: OptionProp
         borderRadius: 12,
         boxShadow: "0 1px 3px hsl(var(--foreground) / 0.06)",
         padding: "14px 18px",
-        cursor: isOff ? "default" : "pointer",
+        cursor: disabled || isOff ? "default" : "pointer",
         fontSize: "0.9rem",
         color: textColor,
         display: "flex",
@@ -232,7 +272,7 @@ function Option({ letter, text, isCorrect, isWrong, isOff, onClick }: OptionProp
         width: "100%",
         transition: "border-color 0.12s, background 0.12s, box-shadow 0.12s",
         opacity: isOff ? 0.4 : 1,
-        pointerEvents: isOff ? "none" : "auto",
+        pointerEvents: disabled || isOff ? "none" : "auto",
         fontFamily: "var(--font-app)",
         outline: "none",
         fontWeight: 400,

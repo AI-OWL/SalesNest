@@ -89,8 +89,10 @@ function Waveform({ speaking, colorVar, bars = 24 }: { speaking: boolean; colorV
   );
 }
 
+const DEFAULT_TIME_LIMIT_SECONDS = 60;
+
 export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
-  const { stageTitle, prospectName, prospectSubtitle } = screen.payload;
+  const { stageTitle, prospectName, prospectSubtitle, timeLimitSeconds = DEFAULT_TIME_LIMIT_SECONDS } = screen.payload;
   const stageIndex = ["opening", "discovery", "objections", "closing"].findIndex((s) =>
     stageTitle?.toLowerCase().includes(s)
   );
@@ -106,13 +108,28 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const simRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const remaining = Math.max(0, timeLimitSeconds - elapsed);
+
   const stopAll = () => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (simRef.current) clearTimeout(simRef.current);
   };
 
   useEffect(() => {
-    timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
+    timerRef.current = setInterval(() => {
+      setElapsed((e) => {
+        const next = e + 1;
+        if (next >= timeLimitSeconds) {
+          const id = timerRef.current;
+          if (id) {
+            clearInterval(id);
+            timerRef.current = null;
+          }
+          return timeLimitSeconds;
+        }
+        return next;
+      });
+    }, 1000);
     const cycle = () => {
       const pDur = 2000 + Math.random() * 3000;
       const uDur = 1500 + Math.random() * 2500;
@@ -131,7 +148,7 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
     };
     cycle();
     return () => stopAll();
-  }, []);
+  }, [timeLimitSeconds]);
 
   useEffect(() => {
     if (!callEnded) return;
@@ -140,8 +157,8 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
   }, [callEnded, onComplete]);
 
   const stageAccentVar = stage.accentVar;
-  const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
-  const s = String(elapsed % 60).padStart(2, "0");
+  const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const s = String(remaining % 60).padStart(2, "0");
 
   return (
     <motion.div

@@ -138,6 +138,22 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
   const [answeredMsgIds, setAnsweredMsgIds] = useState<Set<string>>(new Set());
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Allow other UI (e.g. block toolbar) to draft an instruction into the chat input
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ev = e as CustomEvent<{ text?: string }>;
+      const text = ev.detail?.text;
+      if (typeof text === 'string' && text.trim()) {
+        setInput(text);
+        // focus the chat input
+        const chatInput = document.querySelector<HTMLTextAreaElement>('[data-chat-input]');
+        chatInput?.focus();
+      }
+    };
+    window.addEventListener('hatch-ai-draft', handler as EventListener);
+    return () => window.removeEventListener('hatch-ai-draft', handler as EventListener);
+  }, []);
+
   // Auto-scroll to bottom when messages or streaming state change
   useEffect(() => {
     if (scrollRef.current) {

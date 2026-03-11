@@ -8,6 +8,8 @@ export interface CallKillSimulatorProps {
   screen: CallKillScreen;
   onComplete: () => void;
   onWrong?: () => void;
+  /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
+  showActivityPill?: boolean;
 }
 
 type Message = { type: "prospect" | "me"; text: string };
@@ -29,7 +31,7 @@ function buildScript(payload: CallKillScreen["payload"]): Step[] {
   }));
 }
 
-export function CallKillSimulator({ screen, onComplete, onWrong }: CallKillSimulatorProps) {
+export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPill = true }: CallKillSimulatorProps) {
   const payload = screen.payload;
   const script = useMemo(() => buildScript(payload), [screen]);
 
@@ -127,12 +129,9 @@ export function CallKillSimulator({ screen, onComplete, onWrong }: CallKillSimul
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 20px 32px", width: "100%" }}>
 
-      {/* Briefing card */}
+      {/* Briefing card (global ACTIVITY pill removed for cleaner UI) */}
       <div style={{ width: "100%", maxWidth: 560, background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, padding: "20px 24px", marginBottom: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-          <span style={{ background: "hsl(var(--destructive))", color: "hsl(var(--destructive-foreground))", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.1em", padding: "4px 10px", borderRadius: 6, fontFamily: fontApp }}>
-            ACTIVITY
-          </span>
           <h2 style={{ margin: 0, fontFamily: fontApp, fontWeight: 800, fontSize: "1.2rem", color: "hsl(var(--foreground))" }}>
             Call Kill Simulator
           </h2>

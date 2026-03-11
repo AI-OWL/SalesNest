@@ -14,18 +14,28 @@ export interface PitchJudgeProps {
 const fontApp = "var(--font-app)";
 
 export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
-  const { pitches } = screen.payload;
+  const rawPitches = screen.payload?.pitches;
+  const pitches = Array.isArray(rawPitches) ? rawPitches : [];
 
   const [idx,      setIdx]      = useState(0);
   const [correct,  setCorrect]  = useState(0);
   const [stamp,    setStamp]    = useState<"fire" | "weak" | null>(null);
   const [flyDir,   setFlyDir]   = useState<"fire" | "weak" | null>(null);
-  const [verdict,  setVerdict]  = useState<typeof pitches[0] | null>(null);
+  const [verdict,  setVerdict]  = useState<PitchJudgeScreen["payload"]["pitches"][number] | null>(null);
   const [scorePct, setScorePct] = useState(0);
   const [displayScorePct, setDisplayScorePct] = useState(0);
   const [done,     setDone]     = useState(false);
   const [busy,     setBusy]     = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const total = pitches.length;
+
+  // If no pitches are configured, just auto-complete this step gracefully
+  useEffect(() => {
+    if (total === 0) {
+      onComplete();
+    }
+  }, [total, onComplete]);
 
   // Count-up animation for score display
   useEffect(() => {
@@ -51,7 +61,7 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   function swipe(calledFire: boolean) {
-    if (busy || done) return;
+    if (busy || done || total === 0) return;
     setBusy(true);
     const pitch = pitches[idx];
 
@@ -70,7 +80,7 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
       setFlyDir(null);
       setBusy(false);
       const next = idx + 1;
-      if (next >= pitches.length) {
+      if (next >= total) {
         setDone(true);
         onComplete();
       } else {
@@ -80,7 +90,6 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
   }
 
   const pitch = pitches[idx];
-  const total = pitches.length;
 
   const cardBorder = stamp === "fire"
     ? "1px solid hsl(var(--accent) / 0.5)"

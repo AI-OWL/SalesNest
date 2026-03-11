@@ -7,6 +7,8 @@ import type { ReadScreen } from "../screenFlowTypes";
 export interface ReadCardProps {
   screen: ReadScreen;
   onComplete: () => void;
+  /** When false, hide the small READ/meta label above the title (used in admin preview). */
+  showSectionTag?: boolean;
 }
 
 type ReadBlock = ReadScreen["payload"]["blocks"][number];
@@ -16,7 +18,7 @@ const fontApp = "var(--font-app)";
 /**
  * ReadCard — Read block with title, body, steps, tactical cards (Avoid/Prefer), and directive.
  */
-export function ReadCard({ screen, onComplete }: ReadCardProps) {
+export function ReadCard({ screen, onComplete, showSectionTag = true }: ReadCardProps) {
   const { title, label, blocks, meta, typeTag } = screen.payload;
 
   useEffect(() => {
@@ -37,7 +39,8 @@ export function ReadCard({ screen, onComplete }: ReadCardProps) {
     return { contentBlocks: content, ruleBlock: rule };
   }, [blocks]);
 
-  const sectionTag = meta ?? label ?? typeTag;
+  // Section tag pill (READ / label) removed globally for a cleaner header in both admin and learner views.
+  const sectionTag = undefined;
 
   return (
     <motion.div

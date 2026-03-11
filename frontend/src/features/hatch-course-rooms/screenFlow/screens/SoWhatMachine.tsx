@@ -31,6 +31,8 @@ function TypingDots() {
 export interface SoWhatMachineProps {
   screen: SoWhatScreen;
   onComplete: () => void;
+  /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
+  showActivityPill?: boolean;
 }
 
 const LADDER_LEVELS = [
@@ -39,7 +41,7 @@ const LADDER_LEVELS = [
   { id: "core", pill: "CORE", placeholder: "The ultimate reason they'd pay for this..." },
 ] as const;
 
-export function SoWhatMachine({ screen, onComplete }: SoWhatMachineProps) {
+export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: SoWhatMachineProps) {
   const { featurePrompt, soWhatPrompts } = screen.payload;
   const prompts = (soWhatPrompts as [string, string, string]) ?? [
     "So what does that mean for the buyer?",
@@ -108,7 +110,7 @@ export function SoWhatMachine({ screen, onComplete }: SoWhatMachineProps) {
       }}
     >
       <div style={{ flex: 1, overflowY: "auto", padding: "24px 20px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-        {/* Top: Activity card — ACTIVITY pill, title, description, progress bar */}
+        {/* Top: Activity card — title, description, progress bar (global ACTIVITY pill removed for cleaner UI) */}
         <div style={{
           width: "100%",
           maxWidth: 560,
@@ -120,18 +122,6 @@ export function SoWhatMachine({ screen, onComplete }: SoWhatMachineProps) {
           boxShadow: "0 2px 12px hsl(var(--foreground) / 0.06)",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
-            <span style={{
-              background: "hsl(var(--destructive))",
-              color: "hsl(var(--destructive-foreground))",
-              fontSize: "0.65rem",
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              padding: "4px 10px",
-              borderRadius: 6,
-              fontFamily: fontApp,
-            }}>
-              ACTIVITY
-            </span>
             <h2 style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.2rem", color: "hsl(var(--foreground))", margin: 0 }}>
               The &quot;So What?&quot; Drill
             </h2>

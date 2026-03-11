@@ -24,6 +24,7 @@ export default function CourseOverviewPage() {
     fetchAllCourses,
     fetchCourseWithFallback,
     addModule,
+    updateModule,
     deleteModule,
     reorderModules,
     publishCourse,
@@ -188,6 +189,7 @@ export default function CourseOverviewPage() {
         onReorder={handleReorder}
         onAddModule={handleAddModule}
         onDeleteModule={handleDeleteModule}
+        onUpdateModule={(moduleId, data) => updateModule(course.id, moduleId, data)}
       />
 
       {/* Bottom Bar */}

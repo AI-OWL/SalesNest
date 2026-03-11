@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, GripVertical, Layers, Check } from 'lucide-react';
+import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X } from 'lucide-react';
 import { IsometricBuilding } from '@/features/hatch-course-rooms/components/PipelineView';
 import type { Module } from '@/store/hatchCourseStore';
 
@@ -122,6 +122,7 @@ interface AdminPipelineViewProps {
   onReorder: (items: { id: string; order_index: number }[]) => void;
   onAddModule: (afterIndex: number) => void;
   onDeleteModule: (moduleId: string) => void;
+  onUpdateModule: (moduleId: string, data: Partial<Pick<Module, 'title' | 'description' | 'is_required'>>) => void;
 }
 
 export function AdminPipelineView({
@@ -130,15 +131,32 @@ export function AdminPipelineView({
   onReorder,
   onAddModule,
   onDeleteModule,
+  onUpdateModule,
 }: AdminPipelineViewProps) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editRequired, setEditRequired] = useState(true);
 
   const sortedModules = useMemo(
     () => [...modules].sort((a, b) => a.order_index - b.order_index),
     [modules],
   );
+
+  const editingModule = useMemo(
+    () => (editingModuleId ? sortedModules.find((m) => m.id === editingModuleId) ?? null : null),
+    [editingModuleId, sortedModules],
+  );
+
+  useEffect(() => {
+    if (!editingModule) return;
+    setEditTitle(editingModule.title ?? '');
+    setEditDescription(editingModule.description ?? '');
+    setEditRequired(Boolean(editingModule.is_required));
+  }, [editingModule]);
 
   const positions = useMemo(() => getNodePositions(sortedModules.length), [sortedModules.length]);
   const { width: pathWidth, height: pathHeight } = useMemo(
@@ -195,6 +213,20 @@ export function AdminPipelineView({
     },
     [confirmDeleteId, onDeleteModule],
   );
+
+  const handleSaveEdit = useCallback(() => {
+    if (!editingModuleId) return;
+    onUpdateModule(editingModuleId, {
+      title: editTitle.trim() || 'Untitled Module',
+      description: editDescription.trim() ? editDescription.trim() : null,
+      is_required: editRequired,
+    });
+    setEditingModuleId(null);
+  }, [editingModuleId, onUpdateModule, editTitle, editDescription, editRequired]);
+
+  const handleCancelEdit = useCallback(() => {
+    setEditingModuleId(null);
+  }, []);
 
   if (sortedModules.length === 0) {
     return (
@@ -254,6 +286,7 @@ export function AdminPipelineView({
             const pos = positions[index];
             const isHovered = hoveredModule === index;
             const isDragging = dragIndex === index;
+            const isEditing = editingModuleId === module.id;
             const blockCount = module.content_blocks?.length ?? 0;
             const buildingVariant = STATUS_TO_VARIANT[module.status] ?? 'locked';
             const capsuleClass = CAPSULE_STYLES[module.status] ?? CAPSULE_STYLES.draft;
@@ -310,33 +343,148 @@ export function AdminPipelineView({
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
                       Module {index + 1}
                     </span>
-                    <span className="text-sm font-semibold leading-tight line-clamp-2 text-center max-w-[180px]">
-                      {module.title}
-                    </span>
+                    {!isEditing ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingModuleId(module.id);
+                        }}
+                        className="text-sm font-semibold leading-tight line-clamp-2 text-center max-w-[180px] hover:underline underline-offset-4"
+                        title="Click to edit title"
+                      >
+                        {module.title}
+                      </button>
+                    ) : (
+                      <input
+                        autoFocus
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveEdit();
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            handleCancelEdit();
+                          }
+                        }}
+                        onBlur={() => handleSaveEdit()}
+                        className="w-[220px] max-w-full rounded-lg border border-border bg-background/80 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        placeholder="Module title"
+                      />
+                    )}
+
+                    {/* Description (inline) */}
+                    {!isEditing ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingModuleId(module.id);
+                        }}
+                        className="mt-1 text-[10px] opacity-60 max-w-[220px] text-center line-clamp-2 hover:underline underline-offset-4"
+                        title="Click to edit description"
+                      >
+                        {module.description ? module.description : 'Add description'}
+                      </button>
+                    ) : (
+                      <textarea
+                        value={editDescription}
+                        onChange={(e) => setEditDescription(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            handleCancelEdit();
+                          }
+                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            handleSaveEdit();
+                          }
+                        }}
+                        className="mt-1 w-[260px] max-w-full rounded-lg border border-border bg-background/80 px-3 py-1.5 text-[10px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y"
+                        rows={2}
+                        placeholder="Description (optional)"
+                      />
+                    )}
+
+                    {isEditing ? (
+                      <label
+                        className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={editRequired}
+                          onChange={(e) => setEditRequired(e.target.checked)}
+                          className="h-3.5 w-3.5 accent-primary"
+                        />
+                        Required
+                      </label>
+                    ) : null}
+
                     <span className="text-[10px] opacity-50 mt-1">
                       {blockCount} block{blockCount !== 1 ? 's' : ''}
                     </span>
                   </div>
                 </motion.button>
 
-                {/* Delete button — appears on hover */}
-                {isHovered && (
+                {/* Actions — appear on hover */}
+                {isHovered && !isEditing && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <motion.button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingModuleId(module.id);
+                      }}
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all"
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      title="Edit module"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Edit
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteClick(module.id);
+                      }}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs transition-all ${
+                        confirmDeleteId === module.id
+                          ? 'bg-destructive text-destructive-foreground'
+                          : 'bg-card border border-border text-muted-foreground hover:text-destructive hover:border-destructive/30'
+                      }`}
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      title="Delete module"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      {confirmDeleteId === module.id ? 'Confirm' : 'Delete'}
+                    </motion.button>
+                  </div>
+                )}
+
+                {/* Cancel editing button */}
+                {isEditing && (
                   <motion.button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleDeleteClick(module.id);
+                      handleCancelEdit();
                     }}
-                    className={`mt-2 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs transition-all ${
-                      confirmDeleteId === module.id
-                        ? 'bg-destructive text-destructive-foreground'
-                        : 'bg-card border border-border text-muted-foreground hover:text-destructive hover:border-destructive/30'
-                    }`}
+                    className="mt-2 flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all"
                     initial={{ opacity: 0, y: -5 }}
                     animate={{ opacity: 1, y: 0 }}
+                    title="Cancel editing"
                   >
-                    <Trash2 className="w-3 h-3" />
-                    {confirmDeleteId === module.id ? 'Confirm' : 'Delete'}
+                    <X className="w-3 h-3" />
+                    Cancel
                   </motion.button>
                 )}
               </motion.div>

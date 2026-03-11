@@ -59,8 +59,13 @@ export function AdminScreenFlowRenderer({
     canContinueWithoutStep ||
     (isReadScreen && currentIndex > 0);
 
-  const handleStepComplete = useCallback(() => {
+  const handleStepComplete = useCallback((passed?: boolean) => {
     setStepComplete(true);
+    if (passed === false) {
+      setFailFlash(true);
+      setSuccessFlash(false);
+      return;
+    }
     if (
       screen?.type !== "read" &&
       screen?.type !== "intro" &&
@@ -82,6 +87,7 @@ export function AdminScreenFlowRenderer({
 
   const handleContinue = useCallback(() => {
     setSuccessFlash(false);
+    setFailFlash(false);
     if (currentIndex >= total - 1) {
       onCompleteModule();
       return;

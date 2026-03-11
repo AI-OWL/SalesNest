@@ -9,6 +9,8 @@ export interface IntroCardProps {
   onComplete: () => void;
   /** Called when user clicks Enter Building — use to advance to first block. */
   onEnterBuilding?: () => void;
+  /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
+  showModuleLabelBadge?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface IntroCardProps {
  */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
-export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProps) {
+export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabelBadge = true }: IntroCardProps) {
   const p = screen.payload;
   const moduleLabel = p.moduleLabel ?? p.subtitle ?? "";
   const title = p.title ?? "";
@@ -94,26 +96,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding }: IntroCardProp
           }}
         />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            fontFamily: fontApp,
-            fontSize: "0.65rem",
-            color: "hsl(var(--muted-foreground))",
-            background: accentBg,
-            border: `1px solid ${accentBorder}`,
-            padding: "6px 14px",
-            textTransform: "uppercase",
-            letterSpacing: "0.2em",
-            marginBottom: 10,
-          }}
-        >
-          {moduleLabel}
-        </motion.div>
+        {/* Module label pill removed for both admin and learner views to reduce visual noise */}
 
         {/* Building — custom SVG from payload or default icon */}
         <motion.div

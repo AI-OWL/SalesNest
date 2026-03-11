@@ -21,7 +21,8 @@ import { CompleteScreen } from "./CompleteScreen";
 
 export interface ScreenContentProps {
   screen: Screen;
-  onStepComplete: () => void;
+  /** Called when step is done. Activity screens (e.g. Qualification Funnel) may pass false when failed. */
+  onStepComplete: (passed?: boolean) => void;
   /** When user gets a wrong answer / fails an action — footer turns red with "Wrong". */
   onWrong?: () => void;
   /** When user clicks "Enter Building" on intro, advance to first block. */
@@ -30,18 +31,47 @@ export interface ScreenContentProps {
   onContinue?: () => void;
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
+  /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
+  variant?: "learner" | "admin";
 }
 
-export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding, onContinue, moduleId }: ScreenContentProps) {
+export function ScreenContent({
+  screen,
+  onStepComplete,
+  onWrong,
+  onEnterBuilding,
+  onContinue,
+  moduleId,
+  variant = "learner",
+}: ScreenContentProps) {
   switch (screen.type) {
     case "intro":
-      return <IntroCard screen={screen} onComplete={onStepComplete} onEnterBuilding={onEnterBuilding} />;
+      return (
+        <IntroCard
+          screen={screen}
+          onComplete={onStepComplete}
+          onEnterBuilding={onEnterBuilding}
+          showModuleLabelBadge={variant !== "admin"}
+        />
+      );
     case "read":
-      return <ReadCard screen={screen} onComplete={onStepComplete} />;
+      return (
+        <ReadCard
+          screen={screen}
+          onComplete={onStepComplete}
+          showSectionTag={variant !== "admin"}
+        />
+      );
     case "quiz":
       return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_so_what":
-      return <SoWhatMachine screen={screen} onComplete={onStepComplete} />;
+      return (
+        <SoWhatMachine
+          screen={screen}
+          onComplete={onStepComplete}
+          showActivityPill={variant !== "admin"}
+        />
+      );
     case "activity_pitch_judge":
       return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_prospect_newspaper":
@@ -49,7 +79,14 @@ export function ScreenContent({ screen, onStepComplete, onWrong, onEnterBuilding
     case "activity_signal_decoder":
       return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
     case "activity_call_kill":
-      return <CallKillSimulator screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return (
+        <CallKillSimulator
+          screen={screen}
+          onComplete={onStepComplete}
+          onWrong={onWrong}
+          showActivityPill={variant !== "admin"}
+        />
+      );
     case "activity_objection_autopsy":
       return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_qualification_funnel":

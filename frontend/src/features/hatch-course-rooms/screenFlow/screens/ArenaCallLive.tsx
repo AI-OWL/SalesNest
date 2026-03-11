@@ -99,8 +99,10 @@ function Waveform({ speaking, colorVar, bars = 24 }: { speaking: boolean; colorV
   );
 }
 
+const DEFAULT_TIME_LIMIT_SECONDS = 60;
+
 export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
-  const { stageTitle, prospectName, prospectSubtitle } = screen.payload;
+  const { stageTitle, prospectName, prospectSubtitle, timeLimitSeconds = DEFAULT_TIME_LIMIT_SECONDS } = screen.payload;
   const stageIndex = ["opening", "discovery", "objections", "closing"].findIndex((s) =>
     stageTitle?.toLowerCase().includes(s),
   );
@@ -113,6 +115,8 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
   const [userSpeaking, setUserSpeaking] = useState(false);
   const [callEnded, setCallEnded] = useState(false);
   const [starting, setStarting] = useState(false);
+  /** True once user clicks "Start call" — timer runs from then. */
+  const [timerStarted, setTimerStarted] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -154,22 +158,30 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
     return () => window.removeEventListener("ai-audio", handler);
   }, [queueAudio]);
 
-  // Timer management
+  const remaining = Math.max(0, timeLimitSeconds - elapsed);
+
+  // Countdown: runs from when user clicks "Start call"; at 0:00 auto-end call
   useEffect(() => {
-    if (isConnected && !callEnded) {
-      timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
-    }
+    if (!timerStarted || callEnded) return;
+    timerRef.current = setInterval(() => {
+      setElapsed((e) => {
+        const next = e + 1;
+        if (next >= timeLimitSeconds) return timeLimitSeconds;
+        return next;
+      });
+    }, 1000);
     return () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [isConnected, callEnded]);
+  }, [timerStarted, callEnded, timeLimitSeconds]);
 
-  // Start voice session lazily when user clicks start
+  // Start voice session when user clicks start; timer starts here
   const handleStartCall = useCallback(async () => {
     if (starting || isConnected) return;
+    setTimerStarted(true);
     setStarting(true);
     try {
       const token = await getToken();
@@ -199,6 +211,13 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
     clearQueue();
     endSession();
   }, [stopRecording, clearQueue, endSession]);
+
+  // Auto-end when countdown reaches 0
+  useEffect(() => {
+    if (remaining === 0 && timerStarted && !callEnded) {
+      handleEndCall();
+    }
+  }, [remaining, timerStarted, callEnded, handleEndCall]);
 
   // Start recording only after WebSocket is connected
   useEffect(() => {
@@ -230,8 +249,8 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
   }, [callEnded, sessionSummary, transcript, elapsed, onComplete, stopRecording, clearQueue, disconnect]);
 
   const stageAccentVar = stage.accentVar;
-  const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
-  const s = String(elapsed % 60).padStart(2, "0");
+  const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+  const s = String(remaining % 60).padStart(2, "0");
 
   return (
     <motion.div
@@ -331,7 +350,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
                 {m}:{s}
               </span>
               <span className="text-[9px] font-black tracking-widest text-success uppercase">
-                {isConnected ? "Live Session" : isConnecting || starting ? "Connecting..." : "Ready"}
+                {isConnected ? "Live Session" : timerStarted && (isConnecting || starting) ? "Connecting..." : "Ready"}
               </span>
             </div>
 

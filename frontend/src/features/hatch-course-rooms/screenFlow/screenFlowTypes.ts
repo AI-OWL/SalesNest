@@ -333,6 +333,8 @@ export interface ArenaCallScreen {
     prospectSubtitle?: string;
     instruction?: string;
     voicePlaceholder?: string;
+    /** Countdown length in seconds (e.g. 60 = 1 min). Timer shows 0:59, 0:58, … */
+    timeLimitSeconds?: number;
   };
 }
 

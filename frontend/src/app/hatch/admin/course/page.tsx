@@ -8,6 +8,7 @@ import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
+import { devSelfEnroll } from '@/features/hatch-admin/api';
 
 export default function CourseOverviewPage() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function CourseOverviewPage() {
   } = useHatchCourseStore();
 
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
 
   useEffect(() => {
     if (!initialized && !loading) {
@@ -84,6 +86,23 @@ export default function CourseOverviewPage() {
     const success = await publishCourse(course.id);
     if (success) {
       setShowPublishModal(false);
+    }
+  };
+
+  const handleTryAsLearner = async () => {
+    if (!course || enrolling) return;
+    setEnrolling(true);
+    try {
+      const result = await devSelfEnroll(course.id);
+      if (result.error || !result.data?.success) {
+        alert(result.error || result.data?.message || 'Failed to start learner view');
+        return;
+      }
+      router.push('/hatch/learn');
+    } catch {
+      alert('Failed to start learner view');
+    } finally {
+      setEnrolling(false);
     }
   };
 
@@ -180,11 +199,16 @@ export default function CourseOverviewPage() {
           {course.status === 'published' && (
             <Button
               variant="outline"
-              onClick={() => router.push('/hatch/learn')}
+              onClick={handleTryAsLearner}
               className="gap-2"
+              disabled={enrolling}
             >
-              <GraduationCap className="h-4 w-4" />
-              Try as learner
+              {enrolling ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <GraduationCap className="h-4 w-4" />
+              )}
+              {enrolling ? 'Preparing…' : 'Try as learner'}
             </Button>
           )}
           <Button onClick={() => handleAddModule(course.modules.length - 1)} disabled={saving} variant="outline">

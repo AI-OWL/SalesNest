@@ -78,7 +78,6 @@ export default function CourseRoomsDemoPage() {
         onBack={() => setSelectedModule(null)}
         onViewSkillTree={scrollToSkillTree}
         onCompleteModule={handleCompleteModule}
-        usePhaseFlow={selectedModule.id === "mod-product"}
       />
     );
   }

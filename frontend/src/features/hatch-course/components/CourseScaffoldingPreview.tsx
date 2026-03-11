@@ -27,9 +27,25 @@ const CONTENT_TYPE_CONFIG: Record<
   string,
   { label: string; icon: typeof BookOpen; variant: BadgeVariant }
 > = {
-  reading: { label: 'Reading', icon: BookOpen, variant: 'secondary' },
-  inline_quiz: { label: 'Quiz', icon: HelpCircle, variant: 'accent' },
-  inline_call: { label: 'Call', icon: Phone, variant: 'default' },
+  // ScreenFlow ScreenType values (module-level summary)
+  intro: { label: 'Intro', icon: BookOpen, variant: 'secondary' },
+  read: { label: 'Read', icon: BookOpen, variant: 'secondary' },
+  quiz: { label: 'Quiz', icon: HelpCircle, variant: 'accent' },
+  activity_so_what: { label: 'So What', icon: HelpCircle, variant: 'accent' },
+  activity_pitch_judge: { label: 'Pitch Judge', icon: HelpCircle, variant: 'accent' },
+  activity_prospect_newspaper: { label: 'Prospect News', icon: BookOpen, variant: 'secondary' },
+  activity_signal_decoder: { label: 'Signal Decoder', icon: HelpCircle, variant: 'accent' },
+  activity_call_kill: { label: 'Call Kill', icon: Phone, variant: 'default' },
+  activity_objection_autopsy: { label: 'Objection Autopsy', icon: BookOpen, variant: 'secondary' },
+  activity_qualification_funnel: { label: 'Qual Funnel', icon: HelpCircle, variant: 'accent' },
+  activity_linkedin_autopsy: { label: 'LinkedIn Autopsy', icon: BookOpen, variant: 'secondary' },
+  activity_discovery_call_scanner: { label: 'Call Scanner', icon: Phone, variant: 'default' },
+  arena_intro: { label: 'Arena Intro', icon: BookOpen, variant: 'secondary' },
+  situation_brief: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },
+  situation_brief_2: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },
+  arena_call: { label: 'Arena Call', icon: Phone, variant: 'default' },
+  arena_mentor: { label: 'Arena Mentor', icon: BookOpen, variant: 'secondary' },
+  complete: { label: 'Complete', icon: CheckCircle2, variant: 'success' },
 };
 
 type BadgeVariant =

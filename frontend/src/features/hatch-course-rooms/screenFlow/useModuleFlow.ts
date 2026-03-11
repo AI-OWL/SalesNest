@@ -1,16 +1,16 @@
 /**
- * Hook that provides the screen flow for a module.
- * Used by ModuleRoom to render ScreenFlowRenderer.
- *
- * Replace this implementation (or add useModuleFlowFromAI / useModuleFlowFromAPI)
- * to connect AI generation or real API: return ModuleFlowConfig with the same
- * shape (moduleId + screens: Screen[]). Each screen needs type, id, and payload
- * per screenFlowTypes.ts. Payload optional fields have fallbacks in the UI.
+ * Builds the screen flow for a module.
+ * Uses mock flows for demo modules (mod-product, mod-icp, etc.); otherwise uses module.blocks from API.
  */
-import { useMemo } from "react";
-import { getFlowForModule } from "./screenFlowMockData";
+import type { Module } from "../types";
 import type { ModuleFlowConfig } from "./screenFlowTypes";
+import { getFlowForModule } from "./screenFlowMockData";
 
-export function useModuleFlow(moduleId: string): ModuleFlowConfig | null {
-  return useMemo(() => getFlowForModule(moduleId), [moduleId]);
+export function useModuleFlow(module: Module): ModuleFlowConfig {
+  const mockFlow = getFlowForModule(module.id);
+  if (mockFlow) return mockFlow;
+  return {
+    moduleId: module.id,
+    screens: module.blocks,
+  };
 }

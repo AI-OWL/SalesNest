@@ -1,349 +1,629 @@
 """
-Block Registry - Single-source-of-truth catalog of all 7 block types
-for the Hatch Course Rooms content generation system.
+Screen Registry - Complete catalog of all 18 screen types for content generation.
+Each entry describes the payload schema for the frontend ScreenFlow screens.
 
-Each entry describes the block type so the AI content generator can
-produce structured output matching the frontend's expected schema.
+MUST stay in sync with frontend: types/screenflow.ts → ScreenType union
 """
 
 BLOCK_CATALOG = {
+    # ── INTRO ──────────────────────────────────────────────
     "intro": {
-        "description": "Welcome block introducing the mission. Sets context and lists what the learner will do.",
+        "description": "Module intro with title, body, and what you'll do bullets.",
         "content_schema": {
-            "body": "string — welcome/intro copy (1-3 paragraphs)",
-            "whatYoullDo": "string[] — 3-5 bullet points of what happens in this module",
+            "title": "string — module or mission title",
+            "body": "string — welcome copy (2-3 sentences)",
+            "whatYoullDo": "string[] — 3-5 bullet points previewing what happens in this module",
         },
         "generation_guidelines": (
             "Write a warm, concise welcome. Address the learner directly ('you'). "
-            "Keep body to 2-3 sentences. whatYoullDo bullets should preview each "
-            "upcoming block type without spoiling specifics."
+            "Keep body to 2-3 sentences. whatYoullDo bullets should preview each upcoming screen."
         ),
         "example": {
-            "body": "This mission is about running discovery calls that uncover needs and set clear next steps. You'll review a prospect brief, compare strong vs weak replies, answer scenario questions, then practice a short call.",
+            "title": "Understanding Product",
+            "body": "Before you pitch, you need to know your product inside and out.",
             "whatYoullDo": [
-                "Review the prospect dossier and pain signals (Intel)",
-                "Compare weak vs strong replies (Game Plan)",
-                "Answer scenario-based questions (Checkpoint)",
-                "Run a practice call with an AI prospect (The Call)",
-                "See what happened and commit to one next step (What Happened)",
+                "Read the core value prop and positioning",
+                "Answer a scenario-based quiz",
+                "Run a feature through the So What Machine",
+                "Judge real pitches in Pitch Judge",
             ],
         },
     },
+    # ── READ ───────────────────────────────────────────────
     "read": {
-        "description": "Intel / reading block with a prospect dossier, pain signals, concepts, and a key takeaway.",
+        "description": "Read screen with title and content blocks (paragraph, steps, rule, example_pair).",
         "content_schema": {
-            "body": "string — main reading content (2-4 paragraphs)",
-            "concepts": "string[] — 2-4 key concepts (optional)",
-            "examples": "string[] — real-world examples (optional)",
-            "keyTakeaway": "string — one-sentence takeaway (optional)",
-            "prospectDossier": "object { name, role, company, context } — prospect brief (optional)",
-            "painSignals": "string[] — signals to listen for in conversations (optional)",
+            "title": "string — section title",
+            "label": "string? — optional tag (e.g. 'Read', 'Key Concept')",
+            "blocks": (
+                "array of objects, each with:"
+                "\n  - type: 'paragraph' | 'rule' | 'steps' | 'example_pair'"
+                "\n  - content?: string (for paragraph and rule)"
+                "\n  - steps?: string[] (for steps)"
+                "\n  - good?: string, bad?: string (for example_pair)"
+                "\n  - ruleLabel?: string (for rule, e.g. 'Rule #1')"
+            ),
         },
         "generation_guidelines": (
-            "Write practical, actionable content. Use the company's actual product/ICP. "
-            "If the module involves a call scenario, include a prospectDossier and painSignals. "
-            "Concepts should be memorable one-liners. keyTakeaway is the single most important idea."
+            "Write practical, actionable sales content. Use 3-6 blocks. "
+            "Use paragraph for body text, steps for numbered processes, "
+            "example_pair for good/bad contrasts, rule for key takeaways. "
+            "Make content specific to the company's product and market."
         ),
         "example": {
-            "body": "Before the call, review who you're talking to and what to listen for. Discovery is about understanding their world first.",
-            "prospectDossier": {
-                "name": "Jordan Chen",
-                "role": "VP Sales",
-                "company": "Mid-market SaaS",
-                "context": "Busy, open to ideas but has looked at a few tools already.",
-            },
-            "painSignals": [
-                "Mentions \"we've looked at a few tools\" - dig into what's been missing.",
-                '"No time for another demo" - clarify impact of status quo.',
-            ],
-            "concepts": [
-                "Discovery is about understanding, not presenting.",
-                "Open-ended questions reveal true needs.",
-            ],
-            "keyTakeaway": "One idea per call: understand one clear need before offering a solution.",
-        },
-    },
-    "key_takeaway": {
-        "description": "Key takeaway block summarizing the single most important idea from the section.",
-        "content_schema": {
-            "headline": "string — short headline (e.g. 'The one idea')",
-            "body": "string — 1-2 sentences explaining the takeaway",
-            "points": "string[] — optional 2-4 bullet points reinforcing the idea",
-        },
-        "generation_guidelines": (
-            "Headline should be memorable. Body should be actionable. "
-            "Points can repeat or expand the headline in different words."
-        ),
-        "example": {
-            "headline": "One idea per call",
-            "body": "Understand one clear need before offering a solution. Don't pile on features.",
-            "points": [
-                "Discovery is about understanding, not presenting.",
-                "One clear need is better than five vague ones.",
+            "title": "What you're selling",
+            "blocks": [
+                {"type": "paragraph", "content": "You need to know what you're selling inside and out."},
+                {"type": "steps", "steps": ["One clear audience", "One clear outcome", "One differentiator"]},
+                {"type": "rule", "ruleLabel": "Rule", "content": "One clear problem, one clear audience, one clear outcome."},
+                {"type": "example_pair", "good": "We help mid-market sales teams cut ramp time by 40%.", "bad": "We do sales training with AI."},
             ],
         },
     },
-    "game_plan": {
-        "description": "Coach block showing good vs bad reply comparisons. Learner reveals the strong reply.",
-        "content_schema": {
-            "comparisons": "array of { badReply: string, goodReply: string, why: string } — 2-3 pairs",
-        },
-        "generation_guidelines": (
-            "Each comparison should contrast a common weak response with a strong alternative. "
-            "badReply is what a typical rep would say. goodReply is the better approach. "
-            "why explains the principle behind the improvement in 1-2 sentences."
-        ),
-        "example": {
-            "comparisons": [
-                {
-                    "badReply": "Our integrations are best-in-class. Let me show you.",
-                    "goodReply": "Which tools have you looked at, and what's been missing so far?",
-                    "why": "Asking what's been missing keeps the focus on their needs instead of your features.",
-                },
-                {
-                    "badReply": "We have a dedicated integration team.",
-                    "goodReply": "What would need to be true for an integration to work for your stack?",
-                    "why": "Invites them to name criteria instead of you defending your product.",
-                },
-            ],
-        },
-    },
+    # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
-        "description": "Checkpoint block with scenario-based multiple-choice questions.",
+        "description": "Quiz (MCQ) screen with a single scenario-based question.",
         "content_schema": {
-            "questions": "array of { scenario: string, options: string[], correctIndex: number, feedbackRight: string, feedbackWrong: string } — 2-4 questions",
+            "question": "string — the scenario or question",
+            "options": "string[] — 3-4 answer options",
+            "correctIndex": "number — 0-based index of the correct answer",
+            "feedbackRight": "string — feedback shown when correct",
+            "feedbackWrong": "string — feedback shown when wrong",
         },
         "generation_guidelines": (
-            "Each question starts with a realistic prospect quote or situation. "
-            "Provide 3-4 options. correctIndex is 0-based. "
-            "feedbackRight explains why it's good. feedbackWrong explains the common mistake. "
-            "Questions should test judgment, not trivia."
+            "Question should be a realistic prospect quote or sales situation. "
+            "Provide 3-4 options with exactly 1 correct. correctIndex is 0-based. "
+            "Test judgment and application, not trivia or memorization. "
+            "Make distractors plausible — they should sound reasonable but miss the mark."
         ),
         "example": {
-            "questions": [
+            "question": 'A prospect says: "We\'ve looked at a few tools already." What\'s your best response?',
+            "options": [
+                "Our integrations are best-in-class. Let me show you.",
+                "Which tools have you looked at, and what's been missing so far?",
+                "We have a dedicated integration team that handles everything.",
+            ],
+            "correctIndex": 1,
+            "feedbackRight": "Asking what's been missing keeps the focus on their needs and opens discovery.",
+            "feedbackWrong": "Leading with your product features can sound pitchy. Explore their experience first.",
+        },
+    },
+    # ── ACTIVITY: SO WHAT MACHINE ─────────────────────────
+    "activity_so_what": {
+        "description": "So What Machine: take a product feature through 3 levels of 'so what?' to reach real customer value.",
+        "content_schema": {
+            "featurePrompt": "string — prompt asking the learner to type a feature",
+            "soWhatPrompts": "[string, string, string] — 3 progressive 'so what' prompts (operational → strategic → core value)",
+        },
+        "generation_guidelines": (
+            "featurePrompt should ask the learner to type one specific feature of their product. "
+            "soWhatPrompts guide them from feature → benefit → business impact → core outcome. "
+            "Each level should push deeper. Make prompts specific to the company's product domain."
+        ),
+        "example": {
+            "featurePrompt": "Type one feature of your product.",
+            "soWhatPrompts": [
+                "So what does that mean for the buyer's daily workflow?",
+                "So what happens to their team if they don't have that?",
+                "So what's the one business outcome they actually care about?",
+            ],
+        },
+    },
+    # ── ACTIVITY: PITCH JUDGE ─────────────────────────────
+    "activity_pitch_judge": {
+        "description": "Pitch Judge: learner swipes through pitches and judges each as strong or weak.",
+        "content_schema": {
+            "pitches": (
+                "array of 4-5 objects, each with:"
+                "\n  - text: string — the pitch"
+                "\n  - isStrong: boolean — true if good pitch, false if weak"
+                "\n  - feedback?: string — why it's strong or weak"
+                "\n  - tag?: string — label like 'Feature dump', 'Value-led', 'Too vague'"
+                "\n  - verdict?: string — short verdict"
+            ),
+        },
+        "generation_guidelines": (
+            "Create 4-5 pitches. Mix strong and weak (at least 2 of each). "
+            "Pitches must reference the company's actual product and value props. "
+            "Tags categorize the pitch style. Feedback explains the reasoning."
+        ),
+        "example": {
+            "pitches": [
+                {"text": "Our platform has over 200 integrations.", "isStrong": False, "feedback": "Feature dump — doesn't connect to buyer's problem.", "tag": "Feature dump"},
+                {"text": "Most sales teams lose 3 weeks ramping new reps. We cut that to 5 days.", "isStrong": True, "feedback": "Leads with the pain, quantifies the outcome.", "tag": "Value-led"},
+            ],
+        },
+    },
+    # ── ACTIVITY: PROSPECT NEWSPAPER ─────────────────────
+    "activity_prospect_newspaper": {
+        "description": "Prospect Newspaper: learner spots buying signals in a wall of news headlines about a prospect account.",
+        "content_schema": {
+            "headlines": "string[] — 8-10 news headlines about a fictional company",
+            "signalIndices": "number[] — indices of headlines that are real buying signals",
+            "instruction": "string? — optional instruction text",
+            "accountName": "string? — company name for the headlines",
+            "accountMeta": "string? — company description (e.g. 'Series B SaaS, 200 employees')",
+        },
+        "generation_guidelines": (
+            "Create 8-10 realistic news headlines about a fictional prospect company. "
+            "4-5 should be genuine buying signals (new funding, leadership change, expansion, tech migration, hiring spree). "
+            "The rest should be noise (awards, CSR, industry news). "
+            "signalIndices points to the buying signal headlines (0-based). "
+            "Account should fit the company's actual ICP."
+        ),
+        "example": {
+            "headlines": [
+                "TechFlow Raises $40M Series C to Expand Enterprise Sales",
+                "TechFlow Named 'Best Place to Work' by Glassdoor",
+                "TechFlow Hires New VP of Revenue Operations",
+                "TechFlow Sponsors Annual AI Summit",
+                "TechFlow Reports 3x YoY Growth in Mid-Market Segment",
+                "TechFlow Launches New CSR Initiative",
+                "TechFlow Migrating CRM to Salesforce Enterprise",
+                "TechFlow CEO Speaks at Industry Conference",
+            ],
+            "signalIndices": [0, 2, 4, 6],
+            "accountName": "TechFlow",
+            "accountMeta": "Series C SaaS · 350 employees · Sales automation",
+        },
+    },
+    # ── ACTIVITY: SIGNAL DECODER ─────────────────────────
+    "activity_signal_decoder": {
+        "description": "Signal Wire Decoder: match what the prospect said to what they actually meant.",
+        "content_schema": {
+            "signals": "string[] — 5-6 things a prospect might say",
+            "meanings": "string[] — 5-6 real meanings (shuffled, not aligned with signals)",
+            "pairs": "number[][] — array of [signalIndex, meaningIndex] correct matches",
+        },
+        "generation_guidelines": (
+            "Create 5-6 prospect statements and their hidden meanings. "
+            "Signals are things prospects say in calls. Meanings decode the real intent. "
+            "IMPORTANT: Shuffle the meanings array so indices don't match signals 1:1. "
+            "pairs maps each signal to its correct meaning. "
+            "Use realistic sales conversation language."
+        ),
+        "example": {
+            "signals": [
+                "We're just exploring options right now.",
+                "Can you send me some materials?",
+                "We'd need to get buy-in from the team.",
+                "What's your timeline for implementation?",
+                "We had a bad experience with a similar tool.",
+            ],
+            "meanings": [
+                "They're actively evaluating and might have a timeline.",
+                "There's a specific past objection you need to address.",
+                "They're trying to end the call politely.",
+                "They're seriously interested and thinking about logistics.",
+                "There are multiple stakeholders — map the buying committee.",
+            ],
+            "pairs": [[0, 0], [1, 2], [2, 4], [3, 3], [4, 1]],
+        },
+    },
+    # ── ACTIVITY: CALL KILL ───────────────────────────────
+    "activity_call_kill": {
+        "description": "Call Kill Simulator: branching call scenario where the learner picks responses to a prospect's messages.",
+        "content_schema": {
+            "script": (
+                "array of 3-4 rounds, each with:"
+                "\n  - prospect: string — what the prospect says"
+                "\n  - choices: array of { text: string, correct: boolean, why?: string }"
+                "\n  Each round has 3 choices with exactly 1 correct."
+            ),
+            "contactName": "string? — prospect's name",
+            "contactTitle": "string? — prospect's job title",
+            "contactCompany": "string? — prospect's company",
+        },
+        "generation_guidelines": (
+            "Create a 3-4 round branching conversation. Each round: prospect speaks, rep picks a response. "
+            "Exactly 1 choice per round is correct. Wrong choices should be plausible but flawed "
+            "(too aggressive, too passive, feature-dumping, etc.). "
+            "The 'why' field explains the reasoning. "
+            "Scenario should involve a realistic objection or negotiation moment for this product."
+        ),
+        "example": {
+            "script": [
                 {
-                    "scenario": 'Prospect says: "We\'ve looked at a few tools already."',
-                    "options": [
-                        "Our integrations are best-in-class. Let me show you.",
-                        "Which tools have you looked at, and what's been missing so far?",
-                        "We have a dedicated integration team.",
-                        "I'll send you our integration docs.",
+                    "prospect": "We're actually pretty happy with our current solution.",
+                    "choices": [
+                        {"text": "I hear that a lot. But our platform is significantly better.", "correct": False, "why": "Dismissive of their satisfaction."},
+                        {"text": "That's great to hear. What's working well for you?", "correct": True, "why": "Acknowledges and opens discovery."},
+                        {"text": "What if I could show you a demo right now?", "correct": False, "why": "Pushing product before understanding needs."},
                     ],
-                    "correctIndex": 1,
-                    "feedbackRight": "Asking what's been missing keeps the focus on their needs.",
-                    "feedbackWrong": "Leading with your product can sound pitchy. Explore their experience first.",
                 },
             ],
+            "contactName": "Sarah Chen",
+            "contactTitle": "VP Sales",
+            "contactCompany": "TechFlow Inc.",
         },
     },
-    "quick_answer": {
-        "description": "Timed scenario where the learner types or says a short response to a prospect quote.",
+    # ── ACTIVITY: OBJECTION AUTOPSY ──────────────────────
+    "activity_objection_autopsy": {
+        "description": "Objection Autopsy: analyze a failed call transcript and identify the killer mistake.",
         "content_schema": {
-            "scenario": "string — prospect quote or situation (1-2 sentences)",
-            "instruction": "string — what the learner should do (optional)",
-            "criteria": "string[] — optional 2-3 criteria for a good answer",
-            "exampleGood": "string — example of a strong response (optional)",
-            "placeholder": "string — placeholder for the input (optional)",
-            "timeLimitSeconds": "number — countdown in seconds, e.g. 15 (optional)",
+            "transcript": (
+                "array of 6-8 objects, each with:"
+                "\n  - speaker: 'rep' | 'prospect'"
+                "\n  - text: string — what they said"
+                "\n  - timestamp?: string — e.g. '0:45'"
+            ),
+            "killerLineIndex": "number — 0-based index of the line where the rep made the critical mistake",
+            "verdict": "object — { finding: string, fix: string }",
+            "caseLabel": "string? — case title (e.g. 'Case #1: The Price Panic')",
+            "caseSub": "string? — subtitle",
         },
         "generation_guidelines": (
-            "Scenario should be a realistic prospect line. "
-            "instruction can say e.g. 'Type your reply in the box.' "
-            "exampleGood helps learners without giving the answer away."
+            "Create a 6-8 line transcript of a realistic failed sales call. "
+            "One line (killerLineIndex) is where the rep made the critical mistake. "
+            "The mistake should be a common sales error: panicking on price, talking over the prospect, "
+            "not listening, getting defensive, feature-dumping after an objection, etc. "
+            "verdict.finding explains what went wrong. verdict.fix explains what they should have done."
         ),
         "example": {
-            "scenario": 'Prospect says: "This is more than we planned to spend."',
-            "instruction": "What would you say? Type your reply.",
-            "criteria": ["Acknowledge the concern", "Reframe to value"],
-            "exampleGood": "I hear you. What would need to be true for the ROI to make sense for you?",
-            "timeLimitSeconds": 30,
-        },
-    },
-    "interactive_call": {
-        "description": "Practice call block where the learner talks to an AI prospect.",
-        "content_schema": {
-            "scenario": "string — brief scenario description (1-2 sentences)",
-            "persona": "string — who the prospect is (role, company type)",
-            "emotion": "string — prospect mood: 'skeptical' | 'curious' | 'rushed' | 'neutral'",
-            "phases": "string[] — call phases from: 'discovery', 'pitch', 'objection', 'close'",
-            "coachingHints": "string[] — 3-5 coaching hints shown during the call",
-        },
-        "generation_guidelines": (
-            "Scenario should set up a realistic 10-15 minute call. "
-            "Persona should match the module's prospect dossier if one exists. "
-            "Choose an emotion that creates a realistic challenge. "
-            "coachingHints should guide the learner without giving away exact words."
-        ),
-        "example": {
-            "scenario": "You're on a 15-minute call with Jordan (VP Sales). They said they're open to ideas.",
-            "persona": "VP Sales, mid-market SaaS",
-            "emotion": "curious",
-            "phases": ["discovery", "pitch", "objection", "close"],
-            "coachingHints": [
-                "Start with one open-ended question about their current process.",
-                "After they answer, summarize back before asking the next question.",
-                "If they mention competitors, ask what's been missing so far.",
+            "transcript": [
+                {"speaker": "prospect", "text": "We like the product, but the price is a concern.", "timestamp": "0:30"},
+                {"speaker": "rep", "text": "I totally understand. Let me walk you through all our features to justify the cost.", "timestamp": "0:35"},
+                {"speaker": "prospect", "text": "Actually, I already know the features. It's the budget.", "timestamp": "0:50"},
+                {"speaker": "rep", "text": "Well, we're actually cheaper than most competitors...", "timestamp": "0:55"},
+                {"speaker": "prospect", "text": "That's not really the issue. We need to see ROI first.", "timestamp": "1:10"},
+                {"speaker": "rep", "text": "Let me send you our ROI calculator.", "timestamp": "1:15"},
             ],
-        },
-    },
-    "flashcard": {
-        "description": "Flashcard block with front/back pairs for quick recall (e.g. objection → response).",
-        "content_schema": {
-            "cards": "array of { front: string, back: string } — 3-6 cards",
-            "tip": "string — optional tip shown after cards (e.g. 'Practice saying the response out loud.')",
-        },
-        "generation_guidelines": (
-            "front is the cue (objection, term, or question). back is the answer or response. "
-            "Keep each side to 1-2 sentences. Use the company's real objections and language."
-        ),
-        "example": {
-            "cards": [
-                {
-                    "front": "Prospect: 'We've looked at a few tools already.'",
-                    "back": "Which tools, and what's been missing so far?",
-                },
-                {
-                    "front": "Prospect: 'No time for another demo.'",
-                    "back": "What would need to be true for 15 minutes to be worth it?",
-                },
-            ],
-            "tip": "Practice saying the response out loud.",
-        },
-    },
-    "icp_profile_highlight": {
-        "description": "ICP profile block: learner identifies key points from a prospect brief.",
-        "content_schema": {
-            "instruction": "string — what the learner should do (e.g. 'Select the key points you see.')",
-            "profile": "object { name?, role?, company?, quote?, bullets? } — prospect brief",
-            "keyPointOptions": "string[] — 4-6 options (mix of correct and distractors)",
-            "suggestedKeys": "string[] — optional expert key points shown after Continue",
-        },
-        "generation_guidelines": (
-            "Profile should match the module's prospect. keyPointOptions should include 2-3 real "
-            "insights and 2-3 plausible distractors. suggestedKeys can match the best options."
-        ),
-        "example": {
-            "instruction": "Which of these are key points to use in the call? Select all that apply.",
-            "profile": {
-                "name": "Jordan",
-                "role": "VP Sales",
-                "company": "Mid-market SaaS",
-                "bullets": ["Looked at 3 tools", "Wants ROI clarity"],
+            "killerLineIndex": 1,
+            "verdict": {
+                "finding": "Rep panicked on price and started feature-dumping instead of exploring the budget concern.",
+                "fix": "Ask: 'When you say the price is a concern, what are you comparing it to?' — understand the objection before responding.",
             },
-            "keyPointOptions": [
-                "Wants ROI clarity",
-                "Has looked at 3 tools",
-                "Likes demos",
-                "Needs technical sign-off",
-            ],
-            "suggestedKeys": ["Wants ROI clarity", "Has looked at 3 tools"],
+            "caseLabel": "Case #1: The Price Panic",
         },
     },
-    "signal_match": {
-        "description": "Pattern match: learner matches prospect signals to their meaning.",
+    # ── ACTIVITY: QUALIFICATION FUNNEL ───────────────────
+    "activity_qualification_funnel": {
+        "description": "Qualification Funnel: learner qualifies or disqualifies prospect profiles based on ICP criteria.",
         "content_schema": {
-            "instruction": "string — what the learner should do",
-            "pairs": "array of { signal: string, meaning: string } — 3-5 pairs (signal = quote/symptom, meaning = interpretation)",
+            "prospects": (
+                "array of 4-5 objects, each with:"
+                "\n  - displayName: string"
+                "\n  - companySize: string (e.g. '50-200')"
+                "\n  - techStack: string (e.g. 'Salesforce, HubSpot')"
+                "\n  - teamStructure: string (e.g. 'VP Sales + 8 reps')"
+                "\n  - correctVerdict: 'qualify' | 'disqualify'"
+                "\n  - hint?: string — reasoning hint"
+            ),
+            "instruction": "string? — optional instruction text",
         },
         "generation_guidelines": (
-            "signal is a quote or observable (e.g. 'Mentions budget twice'). "
-            "meaning is what it implies (e.g. 'Price sensitivity'). Pairs should be practical for sales."
+            "Create 4-5 prospect profiles. Mix qualifiers and disqualifiers (at least 2 of each). "
+            "Profiles should match or mismatch the company's actual ICP criteria. "
+            "Include edge cases that make the learner think. "
+            "hint explains why they qualify or don't."
         ),
         "example": {
-            "instruction": "Match each signal to what it likely means.",
-            "pairs": [
+            "prospects": [
                 {
-                    "signal": "We've looked at a few tools already.",
-                    "meaning": "Has had disappointing experiences",
+                    "displayName": "Jordan Chen",
+                    "companySize": "50-200",
+                    "techStack": "Salesforce, HubSpot, Gong",
+                    "teamStructure": "VP Sales, 8 reps, 2 SDRs",
+                    "correctVerdict": "qualify",
+                    "hint": "Right size, right tech stack, dedicated sales leadership.",
                 },
-                {"signal": "I need to loop in my team.", "meaning": "Not sole decision-maker"},
+                {
+                    "displayName": "Alex Rivera",
+                    "companySize": "5-10",
+                    "techStack": "Google Sheets",
+                    "teamStructure": "Founder does all sales",
+                    "correctVerdict": "disqualify",
+                    "hint": "Too small, no sales infrastructure, no budget.",
+                },
             ],
         },
     },
-    "phrase_picker": {
-        "description": "Multi-select: which phrases would you say? Learner selects all that apply.",
+    # ── ACTIVITY: LINKEDIN AUTOPSY ───────────────────────
+    "activity_linkedin_autopsy": {
+        "description": "LinkedIn Autopsy: analyze a prospect's LinkedIn profile and tag the ICP signals.",
         "content_schema": {
-            "scenario": "string — prospect quote or situation",
-            "instruction": "string — e.g. 'Which would you say? Select all that apply.' (optional)",
-            "phrases": "string[] — 4-6 phrase options",
-            "correctIndices": "number[] — 0-based indices of good phrases",
-            "feedbackRight": "string — optional feedback when correct",
-            "feedbackWrong": "string — optional feedback when wrong",
+            "profileSections": (
+                "array of 5-7 objects, each with:"
+                "\n  - title?: string — section name (e.g. 'Headline', 'About', 'Experience')"
+                "\n  - content: string — section text"
+            ),
+            "signalIndices": "number[] — indices of sections containing ICP signals (0-based)",
+            "profileName": "string? — prospect name",
+            "profileHeadline": "string? — LinkedIn headline",
         },
         "generation_guidelines": (
-            "phrases should mix strong and weak replies. correctIndices list the indices of acceptable "
-            "phrases. At least one should be correct; 1-2 distractors are typical."
+            "Create a realistic LinkedIn profile with 5-7 sections. "
+            "3-4 sections should contain ICP signals (right role, right company size, relevant tech, buying intent). "
+            "Others should be noise (education, volunteering, generic about text). "
+            "signalIndices points to sections with signals."
         ),
         "example": {
-            "scenario": "Prospect says: 'This is more than we planned to spend.'",
-            "instruction": "Which of these would you say? Select all that apply.",
-            "phrases": [
-                "Our ROI typically pays back in 6 months.",
-                "What would need to be true for the investment to make sense?",
-                "We can discount if you sign today.",
-                "I hear you. What's driving the budget concern?",
+            "profileSections": [
+                {"title": "Headline", "content": "VP Revenue Operations | Scaling B2B SaaS Sales Teams"},
+                {"title": "About", "content": "I lead RevOps for a 200-person SaaS company. Currently rebuilding our tech stack to support 3x growth."},
+                {"title": "Experience", "content": "VP RevOps at CloudScale (2022-present). Previously Director of Sales Ops at DataFlow."},
+                {"title": "Education", "content": "MBA, Stanford GSB. BS Computer Science, UC Berkeley."},
+                {"title": "Activity", "content": "Liked: '5 signs your sales team has outgrown their CRM'. Commented on a post about onboarding automation."},
             ],
-            "correctIndices": [1, 3],
-            "feedbackRight": "Acknowledging and exploring is stronger than pitching or discounting.",
-            "feedbackWrong": "Avoid leading with ROI or discount. Explore their concern first.",
+            "signalIndices": [0, 1, 2, 4],
+            "profileName": "Jamie Torres",
+            "profileHeadline": "VP Revenue Operations | Scaling B2B SaaS Sales Teams",
         },
     },
-    "reflection": {
-        "description": "Short open-ended reflection prompt where the learner writes a brief response.",
+    # ── ACTIVITY: DISCOVERY CALL SCANNER ─────────────────
+    "activity_discovery_call_scanner": {
+        "description": "Discovery Call Scanner: highlight sentences in a call transcript that reveal ICP/buying signals.",
         "content_schema": {
-            "prompt": "string — the reflection question",
-            "placeholder": "string — example answer shown as placeholder text",
+            "transcript": "string[] — 12-15 sentences from a discovery call",
+            "signalSentenceIndices": "number[] — indices of sentences containing buying/ICP signals (0-based)",
+            "instruction": "string? — optional instruction",
+            "callTitle": "string? — title for the call (e.g. 'Discovery Call: Sarah @ TechFlow')",
         },
         "generation_guidelines": (
-            "Ask one specific, actionable question. "
-            "The placeholder should show a concrete example answer. "
-            "Focus on what the learner will do differently, not what they learned."
+            "Create a 12-15 sentence call transcript between a rep and prospect. "
+            "4-5 sentences should contain key signals: budget mentions, timeline urgency, "
+            "pain points, decision-maker involvement, tech stack mentions, competitor dissatisfaction. "
+            "Rest is normal conversation (introductions, small talk, logistics). "
+            "signalSentenceIndices points to the signal sentences."
         ),
         "example": {
-            "prompt": "What one thing will you do differently on your next discovery call?",
-            "placeholder": "e.g. I will ask one more 'what's been missing?' before mentioning our product.",
+            "transcript": [
+                "Hey Sarah, thanks for taking the time today.",
+                "Of course, happy to chat.",
+                "So tell me a bit about your current setup.",
+                "We're using Salesforce and a bunch of spreadsheets for onboarding.",
+                "Our new reps take about 6 weeks to ramp right now.",
+                "That's pretty standard. What's driving the urgency to change?",
+                "Our CEO wants us at 3 weeks by Q3.",
+                "Got it. And who else is involved in this decision?",
+                "Me, our CRO, and the Head of Enablement.",
+                "Perfect. What's your budget range for a solution like this?",
+                "We've allocated about $50K for this quarter.",
+                "Great. Let me walk you through how we might help.",
+            ],
+            "signalSentenceIndices": [4, 6, 8, 10],
+            "callTitle": "Discovery Call: Sarah @ TechFlow",
         },
     },
-    "debrief": {
-        "description": "What-happened block showing a consequence email, skill scores, and a commitment prompt.",
+    # ── ARENA: INTRO ─────────────────────────────────────
+    "arena_intro": {
+        "description": "Arena introduction: sets up the practice arena with stages the learner will go through.",
         "content_schema": {
-            "consequenceEmail": "string — narrative of what the prospect took away from the call (2-3 sentences)",
-            "skillScores": "object { skillName: number } — skill scores out of 100 (optional, 2-4 skills)",
-            "commitmentPrompt": "string — prompt for a real-world commitment",
-            "commitmentPlaceholder": "string — example commitment shown as placeholder",
+            "title": "string — arena title",
+            "body": "string — 2-3 sentences describing the challenge",
+            "stages": "array of { title: string, desc: string } — 2-3 stages",
+            "footer": "string? — motivational footer text",
         },
         "generation_guidelines": (
-            "consequenceEmail should read like a brief internal summary of what happened. "
-            "Include a concrete next step that resulted from the call. "
-            "skillScores should reflect the module's focus skills (e.g. listening, discovery, value_framing). "
-            "commitmentPrompt should ask for one specific, doable action."
+            "Make it feel like entering a challenge arena. "
+            "Stages should be: Research/Intel → Practice Call → Debrief (2-3 stages). "
+            "Body should set the stakes. Footer should motivate."
         ),
         "example": {
-            "consequenceEmail": "Jordan left the call with a clear next step: you'll send a short proposal that ties your solution to the two pains they named. They agreed to review by Friday and loop in their technical lead.",
-            "skillScores": {"listening": 85, "discovery": 78, "value_framing": 72},
-            "commitmentPrompt": "What one thing will you do differently on your next discovery call?",
-            "commitmentPlaceholder": "e.g. I will ask one more 'what's been missing?' before mentioning our product.",
+            "title": "The Perfect Process Arena",
+            "body": "Time to put it all together. You'll research a real prospect, run a discovery call, then close the deal.",
+            "stages": [
+                {"title": "Intel Gathering", "desc": "Research your prospect before the call."},
+                {"title": "Discovery Call", "desc": "Run a full discovery conversation."},
+                {"title": "The Close", "desc": "Navigate to a commitment."},
+            ],
+            "footer": "Your AI mentor will debrief you after each stage.",
+        },
+    },
+    # ── SITUATION BRIEF ──────────────────────────────────
+    "situation_brief": {
+        "description": "Situation Brief: LinkedIn-style prospect intel dossier for pre-call research.",
+        "content_schema": {
+            "stageTitle": "string — stage label (e.g. 'Stage 1: Intel')",
+            "stageIndex": "number? — 0-based stage index",
+            "profile": (
+                "object with:"
+                "\n  - name: string"
+                "\n  - headline: string — LinkedIn headline"
+                "\n  - location?: string"
+                "\n  - connections?: string"
+                "\n  - about: string — LinkedIn about section"
+                "\n  - post1: string — recent LinkedIn post"
+                "\n  - post2: string — another recent post"
+                "\n  - experience: array of { role, company, period }"
+            ),
+        },
+        "generation_guidelines": (
+            "Create a realistic prospect profile with LinkedIn-style info. "
+            "Posts should contain subtle buying signals. "
+            "Experience should show they're a decision maker in the ICP. "
+            "About section should reveal pain points or initiatives."
+        ),
+        "example": {
+            "stageTitle": "Stage 1: Research Your Prospect",
+            "stageIndex": 0,
+            "profile": {
+                "name": "Rachel Kim",
+                "headline": "VP Sales | Building the next-gen revenue team at CloudBase",
+                "location": "San Francisco, CA",
+                "about": "Leading a 40-person sales org through rapid growth. Obsessed with rep productivity and cutting ramp time.",
+                "post1": "Just lost another deal because our new reps weren't ready. We need to fix onboarding ASAP.",
+                "post2": "Excited to share: we're tripling our SDR team this quarter. Big hiring push ahead.",
+                "experience": [
+                    {"role": "VP Sales", "company": "CloudBase", "period": "2023 - Present"},
+                    {"role": "Director of Sales", "company": "DataSync", "period": "2020 - 2023"},
+                ],
+            },
+        },
+    },
+    # ── SITUATION BRIEF 2 (Dossier Drop) ─────────────────
+    "situation_brief_2": {
+        "description": "Dossier Drop: urgent closing-scenario intel brief with stress indicators.",
+        "content_schema": {
+            "stageTitle": "string — stage label",
+            "stageIndex": "number?",
+            "profile": (
+                "Same as situation_brief profile, plus:"
+                "\n  - stressLevel?: number (1-5) — urgency indicator"
+                "\n  - windowSeconds?: number — time pressure"
+                "\n  - intelPills?: array of { emoji: string, label: string } — quick intel tags"
+            ),
+        },
+        "generation_guidelines": (
+            "Same as situation_brief but for a closing scenario. "
+            "Add urgency: stressLevel (1-5), windowSeconds, intelPills. "
+            "Posts should show decision pressure. "
+            "Profile should reveal what's needed to close."
+        ),
+        "example": {
+            "stageTitle": "Stage 3: Closing Intel",
+            "stageIndex": 2,
+            "profile": {
+                "name": "Rachel Kim",
+                "headline": "VP Sales | CloudBase",
+                "about": "Need to make a decision by Friday. Board meeting next week.",
+                "post1": "Evaluating final two vendors for our sales enablement stack.",
+                "post2": "Our Q2 hiring class starts in 3 weeks — we need onboarding ready.",
+                "experience": [{"role": "VP Sales", "company": "CloudBase", "period": "2023 - Present"}],
+                "stressLevel": 4,
+                "windowSeconds": 120,
+                "intelPills": [
+                    {"emoji": "⏰", "label": "Board meeting Friday"},
+                    {"emoji": "🏁", "label": "Final 2 vendors"},
+                    {"emoji": "👥", "label": "22 new hires starting Q2"},
+                ],
+            },
+        },
+    },
+    # ── ARENA CALL ───────────────────────────────────────
+    "arena_call": {
+        "description": "Arena Call: setup screen before a practice voice call with an AI prospect.",
+        "content_schema": {
+            "stageTitle": "string — stage label (e.g. 'Stage 2: Discovery Call')",
+            "prospectName": "string? — name of the prospect",
+            "prospectSubtitle": "string? — e.g. 'VP Sales · CloudBase'",
+            "instruction": "string? — what the rep should try to accomplish",
+        },
+        "generation_guidelines": (
+            "Set the scene for the practice call. "
+            "instruction should give the rep a clear objective (e.g. 'Uncover their top 3 pain points'). "
+            "Prospect details should match the situation_brief profile for consistency."
+        ),
+        "example": {
+            "stageTitle": "Stage 2: Discovery Call",
+            "prospectName": "Rachel Kim",
+            "prospectSubtitle": "VP Sales · CloudBase",
+            "instruction": "Run a discovery call. Your goal: uncover their top pain points, understand their timeline, and identify other stakeholders.",
+        },
+    },
+    # ── ARENA MENTOR ─────────────────────────────────────
+    "arena_mentor": {
+        "description": "Arena Mentor: AI coach debrief after a practice call.",
+        "content_schema": {
+            "stageTitle": "string — stage label",
+            "debrief": "string? — coach's opening debrief text",
+            "isLastStage": "boolean? — true if this is the final debrief",
+            "passed": "boolean? — whether the rep passed (set after call, can be null in template)",
+            "prospectName": "string? — prospect name for reference",
+            "prospectRole": "string? — prospect's role",
+            "prospectCompany": "string? — prospect's company",
+            "coachOpener": "string? — coach's opening line",
+            "quickQuestions": "string[]? — suggested follow-up questions the rep can ask the coach",
+        },
+        "generation_guidelines": (
+            "Create a coach debrief template. coachOpener should be warm but direct. "
+            "quickQuestions should be 3-4 things a rep might ask after the call "
+            "(e.g. 'What should I have asked differently?', 'How was my closing attempt?'). "
+            "debrief is populated dynamically after the actual call, but provide a template."
+        ),
+        "example": {
+            "stageTitle": "Stage 2: Debrief",
+            "coachOpener": "Good effort. Let's break down what happened on that call.",
+            "prospectName": "Rachel Kim",
+            "prospectRole": "VP Sales",
+            "prospectCompany": "CloudBase",
+            "quickQuestions": [
+                "What should I have asked differently?",
+                "Did I talk too much?",
+                "How was my discovery flow?",
+                "What buying signals did I miss?",
+            ],
+        },
+    },
+    # ── COMPLETE ─────────────────────────────────────────
+    "complete": {
+        "description": "Module completion celebration screen.",
+        "content_schema": {
+            "title": "string? — completion title",
+            "subtitle": "string? — subtitle",
+            "message": "string? — completion message",
+            "accentColor": "string? — 'green' | 'cyan' | 'red'",
+        },
+        "generation_guidelines": (
+            "Brief, celebratory completion message. Reference what they learned. "
+            "Tease what's coming next if applicable. Keep it to 1-2 sentences."
+        ),
+        "example": {
+            "title": "Module Complete!",
+            "message": "You've built the foundation. Next up: understanding your ideal customer.",
+            "accentColor": "green",
         },
     },
 }
 
 
 def build_block_catalog_prompt() -> str:
-    """Format the block registry into prompt-injectable text for the AI content generator."""
-    lines = ["BLOCK TYPE CATALOG", "=" * 60, ""]
+    """Format the full screen registry into prompt text for the AI content generator."""
+    lines = ["SCREEN TYPE CATALOG", "=" * 60, ""]
     lines.append(
         "You must produce a JSON object with a single key 'blocks' containing an array "
         "of block objects. Each block has: { type, title, content }."
     )
+    lines.append("content becomes the screen payload. Match the schema below EXACTLY.")
     lines.append("")
 
     for block_type, entry in BLOCK_CATALOG.items():
         lines.append(f"--- {block_type.upper()} ---")
         lines.append(f"Description: {entry['description']}")
-        lines.append("Content schema:")
-        for field, desc in entry["content_schema"].items():
-            lines.append(f"  - {field}: {desc}")
+        lines.append("Content schema (payload):")
+        schema = entry["content_schema"]
+        if isinstance(schema, dict):
+            for field, desc in schema.items():
+                lines.append(f"  - {field}: {desc}")
         lines.append(f"Guidelines: {entry['generation_guidelines']}")
         lines.append("")
 
     return "\n".join(lines)
+
+
+def get_block_prompt(block_type: str) -> dict:
+    """Get the catalog entry for a specific block type. Returns empty dict if not found."""
+    return BLOCK_CATALOG.get(block_type, {})
+
+
+def build_single_block_prompt(block_type: str) -> str:
+    """Build a focused prompt for generating a single block type's content."""
+    entry = BLOCK_CATALOG.get(block_type)
+    if not entry:
+        return f"Generate content for a '{block_type}' screen. Return valid JSON matching the expected payload."
+
+    lines = [
+        f"Generate content for a '{block_type}' screen.",
+        f"Description: {entry['description']}",
+        "",
+        "PAYLOAD SCHEMA:",
+    ]
+
+    schema = entry["content_schema"]
+    if isinstance(schema, dict):
+        for field, desc in schema.items():
+            lines.append(f"  - {field}: {desc}")
+
+    lines.append("")
+    lines.append(f"GUIDELINES: {entry['generation_guidelines']}")
+    lines.append("")
+    lines.append("EXAMPLE PAYLOAD:")
+    lines.append(json.dumps(entry.get("example", {}), indent=2))
+    lines.append("")
+    lines.append("Return ONLY the JSON payload object. No wrapping, no explanation.")
+
+    return "\n".join(lines)
+
+
+# Need json for build_single_block_prompt
+import json

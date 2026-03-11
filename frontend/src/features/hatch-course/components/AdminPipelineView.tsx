@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Trash2, GripVertical, Layers, Check } from 'lucide-react';
-import { IsometricBuilding } from '@/components/IsometricBuilding';
+import { IsometricBuilding } from '@/features/hatch-course-rooms/components/PipelineView';
 import type { Module } from '@/store/hatchCourseStore';
 
 // Layout constants
@@ -289,6 +289,7 @@ export function AdminPipelineView({
                     <IsometricBuilding
                       variant={buildingVariant}
                       size={BUILDING_SIZE}
+                      index={index}
                     />
                     {/* Ready puck — green checkmark badge to the left of the building */}
                     {module.status === 'ready' && (

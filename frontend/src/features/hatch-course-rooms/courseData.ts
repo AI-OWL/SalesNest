@@ -15,12 +15,12 @@ import { mockCourseSalesFundamentals, mockCourseDealSimulation } from './mockDat
 
 export function getCourse(courseId: string): Course {
   if (courseId === mockCourseDealSimulation.id) {
-    return mockCourseDealSimulation;
+    return mockCourseDealSimulation as Course;
   }
   if (courseId === mockCourseSalesFundamentals.id) {
-    return mockCourseSalesFundamentals;
+    return mockCourseSalesFundamentals as Course;
   }
-  return mockCourseDealSimulation;
+  return mockCourseDealSimulation as Course;
 }
 
 /**

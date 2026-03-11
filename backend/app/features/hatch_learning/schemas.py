@@ -26,6 +26,14 @@ class ContentBlockResponse(BaseModel):
 # --- Module Schemas ---
 
 
+class ArenaProgressSummary(BaseModel):
+    stages: list[dict] = []
+    total_sessions: int = 0
+    graduated: bool = False
+    current_stage: Optional[str] = None
+    current_stage_attempt: Optional[int] = None
+
+
 class ModuleSummary(BaseModel):
     id: UUID
     title: str
@@ -38,6 +46,8 @@ class ModuleSummary(BaseModel):
     progress_status: str = "not_started"
     blocks_completed: int = 0
     blocks_total: int = 0
+    archetype: Optional[str] = None
+    arena_progress: Optional[ArenaProgressSummary] = None
 
     class Config:
         from_attributes = True
@@ -51,6 +61,8 @@ class ModuleDetailResponse(BaseModel):
     is_required: bool
     has_milestone_call: bool
     has_assessment_quiz: bool
+    block_flow: Optional[list[str]] = None
+    archetype: Optional[str] = None
     milestone_call_config: Optional[dict] = None
     assessment_quiz_config: Optional[dict] = None
     content_blocks: list[ContentBlockResponse] = []
@@ -188,3 +200,71 @@ class BlockCompleteResponse(BaseModel):
 class DevResetResponse(BaseModel):
     success: bool
     message: str
+
+
+# --- Arena (Module 4) ---
+
+
+class ArenaStartResponse(BaseModel):
+    session: dict  # situation_brief, call_setup, time_limit_seconds, stage, stage_title, attempt
+    prospect_preview: dict  # name, role, company, headline
+    progress: dict  # stages, total_sessions, graduated, current_stage, current_stage_attempt
+
+
+class ArenaSessionResponse(BaseModel):
+    situation_brief: dict
+    call_setup: dict
+    time_limit_seconds: int
+    stage: str
+    stage_title: str
+    attempt: int
+    progress: dict
+
+
+class TranscriptEntry(BaseModel):
+    speaker: str
+    text: str
+    timestamp: Optional[str] = None
+
+
+class ArenaCallCompleteRequest(BaseModel):
+    rep_transcript: list[dict] = Field(default_factory=list)
+    bot_transcript: list[dict] = Field(default_factory=list)
+    duration_seconds: int = 0
+
+
+class ArenaCallCompleteResponse(BaseModel):
+    grade: dict  # score, passed, strengths, weaknesses, specific_moments, feedback_for_next_attempt
+    mentor_config: dict
+
+
+class ArenaMentorCompleteRequest(BaseModel):
+    mentor_transcript_summary: Optional[str] = None
+
+
+class ArenaMentorCompleteResponse(BaseModel):
+    action: str  # retry | advance | graduated | forced_advance | terminate
+    next_session: Optional[dict] = None
+    progress: dict
+    graduated: bool
+
+
+class ArenaMentorChatRequest(BaseModel):
+    """Single-turn mentor chat question from the learner."""
+
+    question: str = Field(..., min_length=1)
+
+
+class ArenaMentorChatResponse(BaseModel):
+    """Single-turn mentor chat answer from the AI mentor."""
+
+    answer: str
+
+
+class ArenaProgressResponse(BaseModel):
+    stages: list[dict]
+    total_sessions: int
+    graduated: bool
+    prospect: Optional[dict] = None
+    current_stage: Optional[str] = None
+    current_stage_attempt: Optional[int] = None

@@ -1,14 +1,15 @@
 /**
  * Mock Course / Module / Block data for Hatch Course Rooms UI.
+ * Demo uses screenFlowMockData flows; this data is fallback. Blocks use legacy shape.
  */
 
-import type { Course, Block } from './types';
+import type { Course } from './types';
 
 // ---------------------------------------------------------------------------
 // Sales Fundamentals
 // ---------------------------------------------------------------------------
 
-export const mockCourseSalesFundamentals: Course = {
+export const mockCourseSalesFundamentals = {
   id: 'course-sales-fundamentals',
   title: 'Sales Fundamentals',
   description: 'Understand your product and ICP (read), handle objections, then discovery and closing. Learn by section of the call.',
@@ -451,7 +452,7 @@ export const mockCourseSalesFundamentals: Course = {
       ],
     },
   ],
-};
+} as unknown as Course;
 
 // ---------------------------------------------------------------------------
 // Deal simulation: one evolving deal (TechFlow Inc, Jordan Chen) across 5 stages
@@ -461,7 +462,7 @@ const DEAL_COMPANY = 'TechFlow Inc';
 const DEAL_PROSPECT = 'Jordan Chen';
 const DEAL_CONTEXT = 'VP Sales at TechFlow (mid-market SaaS, 350 employees). Rolled out a new CRM 18 months ago; adoption is uneven. Looking for ways to improve pipeline visibility without another big implementation.';
 
-export const mockCourseDealSimulation: Course = {
+export const mockCourseDealSimulation = {
   id: 'course-deal-simulation',
   title: 'The TechFlow Deal',
   description: 'One deal, five phases. Create discomfort → deliver insight → apply → perform under pressure → lock learning. Progressive reveal; all mock data.',
@@ -1496,4 +1497,4 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
   ],
-};
+} as unknown as Course;

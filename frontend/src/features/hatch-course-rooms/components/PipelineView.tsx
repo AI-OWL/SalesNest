@@ -11,6 +11,7 @@ import { motion } from 'framer-motion';
 /* ─────────────────────────────────────────────
    BUILDING SHAPES — 4 architecturally distinct
    All use the same CSS variable tokens for color.
+   Exported IsometricBuilding is reused by admin pipeline view.
    ───────────────────────────────────────────── */
 
 /** Shared color tokens derived from variant */
@@ -438,7 +439,7 @@ function BuildingD({ variant, size }: { variant: 'completed'|'active'|'locked'; 
 }
 
 /* Dispatcher — picks building shape by index, applies variant colors */
-function IsometricBuilding({
+export function IsometricBuilding({
   variant,
   size = 100,
   index = 0,

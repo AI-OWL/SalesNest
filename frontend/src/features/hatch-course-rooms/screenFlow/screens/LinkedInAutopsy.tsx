@@ -295,8 +295,22 @@ function SignalRow({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
-  const { profileSections, signalIndices, instruction, profileName, profileHeadline } =
-    screen.payload;
+  const {
+    profileSections: rawProfileSections,
+    signalIndices: rawSignalIndices,
+    instruction,
+    profileName,
+    profileHeadline,
+  } = screen.payload ?? {};
+
+  const profileSections =
+    Array.isArray(rawProfileSections) && rawProfileSections.length > 0
+      ? (rawProfileSections as { title?: string; content: string }[])
+      : [];
+  const signalIndices =
+    Array.isArray(rawSignalIndices) && rawSignalIndices.length > 0
+      ? (rawSignalIndices as number[])
+      : [];
 
   const items = useMemo(() => buildTaggableItems(profileSections), [profileSections]);
   const signalSet = useMemo(() => new Set(signalIndices), [signalIndices]);

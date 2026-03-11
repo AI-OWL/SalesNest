@@ -23,5 +23,9 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "src/features/hatch-course-rooms/components/blocks",
+    "src/features/hatch-course-rooms/phaseFlow.ts"
+  ]
 }

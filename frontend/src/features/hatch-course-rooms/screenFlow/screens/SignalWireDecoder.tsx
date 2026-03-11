@@ -13,7 +13,10 @@ export interface SignalWireDecoderProps {
 const fontApp = "var(--font-app)";
 
 export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps) {
-  const { signals, meanings, pairs } = screen.payload;
+  const payload = screen?.payload;
+  const signals = Array.isArray(payload?.signals) ? payload.signals : [];
+  const meanings = Array.isArray(payload?.meanings) ? payload.meanings : [];
+  const pairs = Array.isArray(payload?.pairs) ? payload.pairs : [];
 
   const [leftSelected, setLeftSelected] = useState<number | null>(null);
   const [matches,      setMatches]      = useState<Map<number, number>>(new Map());
@@ -24,7 +27,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
   const leftRefs  = useRef<(HTMLDivElement | null)[]>([]);
   const rightRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const pairSet    = useMemo(() => new Set(pairs.map(([a, b]) => `${a}-${b}`)), [pairs]);
+  const pairSet = useMemo(() => new Set(pairs.map(([a, b]) => `${a}-${b}`)), [pairs]);
   const isCorrect  = (s: number, m: number) => pairSet.has(`${s}-${m}`);
   const allMatched = pairs.length > 0 && matches.size === pairs.length;
 

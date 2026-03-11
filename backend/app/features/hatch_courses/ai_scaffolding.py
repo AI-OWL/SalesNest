@@ -247,33 +247,62 @@ Return ONLY valid JSON. No extra text."""
             elif msg["role"] == "assistant":
                 conversation_text += f"Agent: {msg['content']}\n"
 
-        framework_text = json.dumps(SALES_FRAMEWORK, indent=2)
-
         system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
-based on a proven sales training framework, customized with the company's actual data.
+using a FIXED 6-MODULE LAYOUT, customized with the company's actual data.
 
-DEFAULT 8-MODULE FRAMEWORK (customize titles and descriptions with company-specific details):
-{framework_text}
+You MUST produce EXACTLY these 6 modules, in this order, with these titles.
+You MAY only adjust the descriptions to fit the company and the admin conversation.
+You MUST keep the title strings exactly as written below.
 
-ADAPTATION RULES based on training_duration in the company context:
-- "fast_track": Merge related modules into 5-6 total (e.g., combine Pain Points with Discovery)
-- "standard": Keep the full 8-module structure (7-8 modules)
-- "deep_ramp": Expand modules into sub-topics for 9-12 total (e.g., split Discovery into separate modules)
+FIXED MODULE LAYOUT:
+1) "Understanding the Product"
+   - Focus: What the product actually does for the buyer and why it wins; turn features into outcomes and judge strong vs weak pitches.
+   - Example content flow: intro → read → quiz → activity_so_what → read → quiz → activity_pitch_judge → complete
+2) "Who the Buyer Is"
+   - Focus: ICP firmographics, qualification and disqualification.
+   - Example content flow: intro → read → quiz → activity_qualification_funnel → read → quiz → activity_qualification_funnel → complete
+3) "Reading the Buyer"
+   - Focus: Buying signals and LinkedIn / activity research.
+   - Example content flow: intro → read → quiz → activity_signal_decoder → read → quiz → activity_linkedin_autopsy → read → quiz → activity_signal_decoder → complete
+4) "Understanding Objections"
+   - Focus: Types of objections and frameworks for breaking them down.
+   - Example content flow: intro → read → quiz → activity_objection_autopsy → read → quiz → activity_objection_autopsy → complete
+5) "Handling Objections Live"
+   - Focus: Live objection handling under pressure in call scenarios.
+   - Example content flow: intro → read → quiz → activity_call_kill → read → quiz → activity_objection_autopsy → quiz → activity_call_kill → complete
+6) "Perfect Process Arena"
+   - Focus: Full simulated call arena.
+   - content_types must be ["arena_intro"] for this module.
 
-If no training_duration is specified, default to "standard".
+You MUST return 6 modules in this exact order with these exact title strings.
+Do NOT add, remove, or rename modules. Only customize descriptions and content_types.
 
-CUSTOMIZATION INSTRUCTIONS:
-- Replace generic titles with company-specific ones (e.g., "Product Knowledge" → "Mastering [Product Name]")
-- Use the company's actual product name, real objections, ICP details, and value proposition in descriptions
-- Incorporate insights from the admin conversation (new hire challenges, existing materials)
-- Keep has_milestone_call and has_assessment_quiz flags from the framework unless adaptation requires changes
+Module screen types (for the content_types array) MUST be chosen from the frontend ScreenType union:
+- "intro"
+- "read"
+- "quiz"
+- "activity_so_what"
+- "activity_pitch_judge"
+- "activity_prospect_newspaper"
+- "activity_signal_decoder"
+- "activity_call_kill"
+- "activity_objection_autopsy"
+- "activity_qualification_funnel"
+- "activity_linkedin_autopsy"
+- "activity_discovery_call_scanner"
+- "arena_intro"
+- "situation_brief"
+- "situation_brief_2"
+- "arena_call"
+- "arena_mentor"
+- "complete"
 
-Module content types (for the content_types array):
-- "reading": Text/markdown content blocks
-- "inline_quiz": Quiz questions embedded within the lesson
-- "inline_call": Short AI practice call snippets
-- Milestone calls: Set has_milestone_call=true (standalone pass/fail AI call scenarios)
-- Assessment quizzes: Set has_assessment_quiz=true (standalone multi-question quizzes)
+For each module, content_types should be a short list of screen types you expect to use in that module
+following the example flows above (e.g. ["intro", "read", "quiz", "activity_so_what", "complete"]).
+
+- Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
+- Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
+- For module 7 "Arena", set has_milestone_call=false and has_assessment_quiz=false.
 
 Return ONLY valid JSON matching this exact schema:
 {{
@@ -281,16 +310,44 @@ Return ONLY valid JSON matching this exact schema:
     "description": "2-3 sentence course description",
     "modules": [
         {{
-            "title": "Module title",
+            "title": "Understanding the Product",
             "description": "Module description (2-3 sentences)",
-            "content_types": ["reading", "inline_quiz", "inline_call"],
+            "content_types": ["intro", "read", "quiz", "activity_so_what", "activity_pitch_judge", "complete"],
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }},
+        {{
+            "title": "Who the Buyer Is",
+            "description": "Module description (2-3 sentences)",
+            "content_types": ["intro", "read", "quiz", "activity_qualification_funnel", "complete"],
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }},
+        {{
+            "title": "Reading the Buyer",
+            "description": "Module description (2-3 sentences)",
+            "content_types": ["intro", "read", "quiz", "activity_signal_decoder", "activity_linkedin_autopsy", "complete"],
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }},
+        {{
+            "title": "Understanding Objections",
+            "description": "Module description (2-3 sentences)",
+            "content_types": ["intro", "read", "quiz", "activity_objection_autopsy", "complete"],
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }},
+        {{
+            "title": "Perfect Process Arena",
+            "description": "Module description (2-3 sentences)",
+            "content_types": ["arena_intro"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
         }}
     ]
 }}
 
-Every module should have at least reading + one interactive element."""
+Every module should have at least one "read" screen plus at least one interactive screen (e.g. "quiz" or an "activity_*" type)."""
 
         user_prompt = f"""COMPANY CONTEXT:
 {company_context}

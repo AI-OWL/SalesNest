@@ -152,7 +152,7 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function QualificationFunnel({ screen, onComplete, onWrong }: QualificationFunnelProps) {
-  const { prospects, instruction, initialScore = INITIAL_SCORE } = screen.payload;
+  const { prospects = [], instruction, initialScore = INITIAL_SCORE } = screen.payload ?? {};
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(initialScore);
   const [verdict, setVerdict] = useState<"qualify" | "disqualify" | null>(null);

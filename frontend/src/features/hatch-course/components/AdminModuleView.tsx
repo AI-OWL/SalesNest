@@ -21,38 +21,29 @@ import { BlockPreview } from './BlockPreview';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { ModuleAiChat } from './ModuleAiChat';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
+import { AdminModuleLearnerView } from './AdminModuleLearnerView';
 
-// Block types for the add-block picker
+// Screen types for the add-block picker (matches screenFlowTypes.ts + block_registry)
 const ADD_BLOCK_TYPES = [
   { type: 'intro', label: 'Introduction' },
-  { type: 'read', label: 'Intel / Reading' },
-  { type: 'key_takeaway', label: 'Key Takeaway' },
-  { type: 'game_plan', label: 'Game Plan' },
-  { type: 'quiz', label: 'Checkpoint / Quiz' },
-  { type: 'quick_answer', label: 'Quick Answer' },
-  { type: 'interactive_call', label: 'Call Practice' },
-  { type: 'flashcard', label: 'Flashcard' },
-  { type: 'icp_profile_highlight', label: 'ICP Profile' },
-  { type: 'signal_match', label: 'Signal Match' },
-  { type: 'phrase_picker', label: 'Phrase Picker' },
-  { type: 'debrief', label: 'Debrief' },
+  { type: 'read', label: 'Read' },
+  { type: 'quiz', label: 'Quiz' },
+  { type: 'activity_so_what', label: 'So What' },
+  { type: 'activity_pitch_judge', label: 'Pitch Judge' },
+  { type: 'activity_prospect_newspaper', label: 'Prospect Newspaper' },
+  { type: 'activity_signal_decoder', label: 'Signal Decoder' },
+  { type: 'activity_call_kill', label: 'Call Kill' },
+  { type: 'activity_objection_autopsy', label: 'Objection Autopsy' },
+  { type: 'activity_qualification_funnel', label: 'Qualification Funnel' },
+  { type: 'activity_linkedin_autopsy', label: 'LinkedIn Autopsy' },
+  { type: 'activity_discovery_call_scanner', label: 'Discovery Call Scanner' },
+  { type: 'arena_intro', label: 'Arena Intro' },
+  { type: 'situation_brief', label: 'Situation Brief' },
+  { type: 'situation_brief_2', label: 'Situation Brief 2 (Dossier)' },
+  { type: 'arena_call', label: 'Arena Call' },
+  { type: 'arena_mentor', label: 'Arena Mentor' },
+  { type: 'complete', label: 'Complete' },
 ] as const;
-
-// Map frontend block types to backend block_type values
-const BLOCK_TYPE_TO_BACKEND: Record<string, string> = {
-  intro: 'intro',
-  read: 'read',
-  key_takeaway: 'key_takeaway',
-  game_plan: 'game_plan',
-  quiz: 'quiz',
-  quick_answer: 'quick_answer',
-  interactive_call: 'interactive_call',
-  flashcard: 'flashcard',
-  icp_profile_highlight: 'icp_profile_highlight',
-  signal_match: 'signal_match',
-  phrase_picker: 'phrase_picker',
-  debrief: 'debrief',
-};
 
 interface AdminModuleViewProps {
   moduleId: string;
@@ -210,9 +201,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
   const handleAddBlock = useCallback(
     async (blockType: string, afterIndex: number) => {
-      const backendType = BLOCK_TYPE_TO_BACKEND[blockType] ?? blockType;
       await addContentBlock(moduleId, {
-        block_type: backendType,
+        block_type: blockType,
         order_index: afterIndex + 1,
         content: {},
       });
@@ -320,9 +310,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
           </div>
 
           {/* Version history panel (collapsible) */}
-          {showHistory && (
-            <VersionHistoryPanel courseId={courseId} moduleId={moduleId} />
-          )}
+          {showHistory && <VersionHistoryPanel courseId={courseId} moduleId={moduleId} />}
 
           {/* Block list */}
           {adaptedBlocks.length === 0 && (

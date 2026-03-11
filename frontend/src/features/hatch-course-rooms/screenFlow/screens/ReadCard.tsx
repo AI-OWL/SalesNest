@@ -26,7 +26,8 @@ export function ReadCard({ screen, onComplete }: ReadCardProps) {
   const { contentBlocks, ruleBlock } = useMemo(() => {
     const content: ReadBlock[] = [];
     let rule: ReadBlock | null = null;
-    for (const b of blocks) {
+    const blockList = Array.isArray(blocks) ? blocks : [];
+    for (const b of blockList) {
       if (b.type === "rule" && (b.ruleLabel || b.content)) {
         rule = b;
       } else {

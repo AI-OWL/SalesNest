@@ -59,6 +59,8 @@ interface BackendModuleDetail {
   }>;
   progress_status: string;
   blocks_completed: string[];
+  block_flow?: string[] | null;
+  archetype?: string | null;
 }
 
 // ---------------------------------------------------------------------------

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { arenaMentorChat } from "@/features/hatch-learning/api";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface TranscriptLine {
@@ -32,18 +33,22 @@ export interface ArenaMentorDebriefProps {
   };
   onGoAgain: () => void;
   onNext: () => void;
+  moduleId: string;
 }
 
 export function ArenaMentor({
   screen,
+  moduleId,
   onComplete,
 }: {
   screen: { payload: ArenaMentorDebriefProps["screen"]["payload"] };
+  moduleId: string;
   onComplete: () => void;
 }) {
   return (
     <ArenaMentorDebrief
       screen={screen as ArenaMentorDebriefProps["screen"]}
+      moduleId={moduleId}
       onGoAgain={onComplete}
       onNext={onComplete}
     />
@@ -55,6 +60,7 @@ export function ArenaMentorDebrief({
   screen,
   onGoAgain,
   onNext,
+  moduleId,
 }: ArenaMentorDebriefProps) {
   const p = screen?.payload ?? {};
   const stageTitle = p.stageTitle ?? "Stage";
@@ -62,6 +68,8 @@ export function ArenaMentorDebrief({
   const prospectRole = p.prospectRole ?? "";
   const prospectCompany = p.prospectCompany ?? "";
   const transcript: TranscriptLine[] = Array.isArray(p.transcript) ? p.transcript : [];
+  const score = typeof (p as any).score === "number" ? (p as any).score as number : undefined;
+  const passed = typeof (p as any).passed === "boolean" ? (p as any).passed as boolean : undefined;
   const coachOpener = p.coachOpener ?? p.debrief ?? "Analysis complete. How would you like to proceed?";
   const quickQuestions: string[] = Array.isArray(p.quickQuestions) ? p.quickQuestions : ["Breakdown the miss", "How should I have closed?", "Next stage prep"];
   const coachResponses: Record<string, string> = p.coachResponses && typeof p.coachResponses === "object" ? p.coachResponses : {};
@@ -70,6 +78,7 @@ export function ArenaMentorDebrief({
   const [chatMessages, setChatMessages] = useState<{ role: "coach" | "you"; text: string }[]>([]);
   const [inputVal, setInputVal] = useState("");
   const [mentorTyping, setMentorTyping] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
@@ -83,22 +92,31 @@ export function ArenaMentorDebrief({
     }
   }, [chatMessages, mentorTyping]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     if (!text.trim()) return;
     setInputVal("");
+    setChatError(null);
     setChatMessages((prev) => [...prev, { role: "you", text }]);
     setMentorTyping(true);
-    
-    setTimeout(() => {
+
+    try {
+      const result = await arenaMentorChat(moduleId, text);
+      if (result.error || !result.data) {
+        setChatError(result.error ?? "Mentor is unavailable right now.");
+      } else {
+        const answer = result.data.answer || coachResponses[text] || "Focus on the calendar lock. Every call ends with a time or a no.";
+        setChatMessages((prev) => [...prev, { role: "coach", text: answer }]);
+      }
+    } catch {
+      setChatError("Mentor is unavailable right now.");
+    } finally {
       setMentorTyping(false);
-      const response = coachResponses[text] || "Focus on the calendar lock. Every call ends with a time or a no.";
-      setChatMessages((prev) => [...prev, { role: "coach", text: response }]);
-    }, 1200);
+    }
   };
 
   return (
     <div
-      className="relative flex items-center justify-center min-h-[85vh] w-full p-4 overflow-hidden"
+      className="relative flex items-center justify-center w-full p-6"
       style={{ fontFamily: "var(--font-app)", color: "hsl(var(--foreground))" }}
     >
       {/* Immersive ambient background — matches brief/call */}
@@ -113,9 +131,9 @@ export function ArenaMentorDebrief({
           `,
         }}
       />
-      <div className="relative z-10 grid grid-cols-[340px_1fr] gap-5 w-full max-w-[1100px] h-[85vh] min-h-0">
+      <div className="relative z-10 grid grid-cols-[340px_1fr] gap-5 w-full max-w-[1100px] h-[560px]">
         {/* ── LEFT: Call transcript — glass ── */}
-        <div className="flex flex-col bg-card/50 backdrop-blur-md border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
+        <div className="flex flex-col h-full min-h-0 bg-card/50 backdrop-blur-md border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
           <div className="text-[10px] font-black tracking-widest text-primary uppercase mb-2">
             Call transcript
           </div>
@@ -148,7 +166,7 @@ export function ArenaMentorDebrief({
         </div>
 
         {/* ── RIGHT: AI Mentor chat — glass ── */}
-        <div className="flex flex-col p-6 bg-card/40 backdrop-blur-md border border-border/50 relative rounded-2xl shadow-sm">
+        <div className="flex flex-col h-full min-h-0 p-6 bg-card/40 backdrop-blur-md border border-border/50 relative rounded-2xl shadow-sm">
           <div className="flex items-center gap-4 mb-8">
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.9, 1, 0.9] }}
@@ -159,11 +177,28 @@ export function ArenaMentorDebrief({
             </motion.div>
             <div>
               <h2 className="text-xl font-bold m-0 leading-tight text-foreground">AI Mentor · {stageTitle}</h2>
-              <span className="text-[9px] tracking-widest text-primary font-black uppercase">Ask about any moment</span>
+              {typeof score === "number" && (
+                <div className="mt-1 flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest",
+                      passed ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"
+                    )}
+                  >
+                    {passed ? "Passed" : "Needs work"}
+                  </span>
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    {Math.round(score)} / 100
+                  </span>
+                </div>
+              )}
+              <span className="text-[9px] tracking-widest text-primary font-black uppercase">
+                Ask about any moment
+              </span>
             </div>
           </div>
 
-          <div ref={chatScrollRef} className="flex-1 overflow-y-auto space-y-5 mb-8 pr-2 custom-scrollbar">
+          <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto space-y-5 mb-8 pr-2 custom-scrollbar">
             {chatMessages.map((msg, i) => (
               <motion.div
                 key={i}

@@ -1,4 +1,4 @@
 export { CourseRoomsOverview } from './CourseRoomsOverview';
 export { ModuleRoom } from './ModuleRoom';
-export { BlockRenderer } from './blocks';
+export { ArenaFlow } from './ArenaFlow';
 export { SkillWeb, SKILL_WEB_VIEWBOX, SKILL_WEB_NODE_POSITIONS } from './SkillWeb';

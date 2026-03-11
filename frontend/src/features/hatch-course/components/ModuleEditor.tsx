@@ -82,7 +82,9 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
     setStatus((prev) => (prev === 'ready' ? 'draft' : 'ready'));
   };
 
-  const handleAddBlock = async (blockType: 'reading' | 'inline_quiz' | 'inline_call') => {
+  const handleAddBlock = async (
+    blockType: 'intro' | 'read' | 'quiz' | 'interactive_call',
+  ) => {
     const nextIndex = currentModule?.content_blocks?.length ?? 0;
     await addContentBlock(moduleId, {
       block_type: blockType,
@@ -192,16 +194,25 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleAddBlock('reading')}
+            onClick={() => handleAddBlock('intro')}
             disabled={saving}
           >
             <BookOpen className="w-4 h-4" />
-            Add Reading Block
+            Add Intro Block
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleAddBlock('inline_quiz')}
+            onClick={() => handleAddBlock('read')}
+            disabled={saving}
+          >
+            <HelpCircle className="w-4 h-4" />
+            Add Read Block
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleAddBlock('quiz')}
             disabled={saving}
           >
             <HelpCircle className="w-4 h-4" />
@@ -210,11 +221,11 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleAddBlock('inline_call')}
+            onClick={() => handleAddBlock('interactive_call')}
             disabled={saving}
           >
             <Phone className="w-4 h-4" />
-            Add Call Block
+            Add Practice Call
           </Button>
         </div>
       </div>

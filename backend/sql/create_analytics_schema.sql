@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS analytics.block_engagement (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id UUID NOT NULL REFERENCES analytics.learning_sessions(id) ON DELETE CASCADE,
     block_id UUID NOT NULL REFERENCES hatch_module_content_blocks(id) ON DELETE CASCADE,
-    block_type VARCHAR(20) NOT NULL,  -- reading, inline_quiz, inline_call
+    block_type VARCHAR(64) NOT NULL,
     first_viewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     total_view_time_seconds INTEGER DEFAULT 0,
     max_scroll_depth_percent FLOAT DEFAULT 0.0,  -- 0.0 to 1.0

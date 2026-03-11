@@ -131,10 +131,9 @@ function Block({ block }: { block: ReadBlock }) {
 
   if (block.type === "paragraph" && block.content) {
     return (
-      <p
-        style={{ marginBottom: gap }}
-        dangerouslySetInnerHTML={{ __html: block.content }}
-      />
+      <p style={{ marginBottom: gap }}>
+        {block.content}
+      </p>
     );
   }
 
@@ -187,7 +186,7 @@ function Block({ block }: { block: ReadBlock }) {
               >
                 {String(j + 1).padStart(2, "0")}.
               </span>
-              <span dangerouslySetInnerHTML={{ __html: step }} />
+              <span>{step}</span>
             </li>
           ))}
         </ul>

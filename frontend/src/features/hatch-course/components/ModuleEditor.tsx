@@ -83,7 +83,7 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
   };
 
   const handleAddBlock = async (
-    blockType: 'intro' | 'read' | 'quiz' | 'interactive_call',
+    blockType: 'intro' | 'read' | 'quiz' | 'arena_call',
   ) => {
     const nextIndex = currentModule?.content_blocks?.length ?? 0;
     await addContentBlock(moduleId, {
@@ -221,7 +221,7 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleAddBlock('interactive_call')}
+            onClick={() => handleAddBlock('arena_call')}
             disabled={saving}
           >
             <Phone className="w-4 h-4" />

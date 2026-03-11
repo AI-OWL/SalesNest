@@ -302,7 +302,7 @@ following the example flows above (e.g. ["intro", "read", "quiz", "activity_so_w
 
 - Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
 - Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
-- For module 7 "Arena", set has_milestone_call=false and has_assessment_quiz=false.
+- For module 6 "Perfect Process Arena", set has_milestone_call=false and has_assessment_quiz=false.
 
 Return ONLY valid JSON matching this exact schema:
 {{
@@ -334,6 +334,13 @@ Return ONLY valid JSON matching this exact schema:
             "title": "Understanding Objections",
             "description": "Module description (2-3 sentences)",
             "content_types": ["intro", "read", "quiz", "activity_objection_autopsy", "complete"],
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }},
+        {{
+            "title": "Handling Objections Live",
+            "description": "Module description (2-3 sentences)",
+            "content_types": ["intro", "read", "quiz", "activity_call_kill", "complete"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
         }},

@@ -324,7 +324,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabel
 
 interface ObjectiveRowProps {
   num: string;   // "01"
-  text: string;  // may contain <strong> tags — render as HTML
+  text: string;
   tag: string;   // "READ + QUIZ"
 }
 
@@ -407,8 +407,9 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
             lineHeight: 1.5,
             color: "hsl(var(--foreground))",
           }}
-          dangerouslySetInnerHTML={{ __html: text }}
-        />
+        >
+          {text}
+        </div>
         <span
           style={{
             marginTop: 4,

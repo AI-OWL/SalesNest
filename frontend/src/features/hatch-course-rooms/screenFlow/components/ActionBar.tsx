@@ -40,7 +40,7 @@ export function ActionBar({
   return (
     <footer
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-[100] relative",
+        "fixed bottom-0 left-0 right-0 z-[100]",
         "flex items-center justify-end gap-3",
         "px-5 sm:px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]",
         "backdrop-blur-md border-t shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",

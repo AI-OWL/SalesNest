@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ export interface TopProgressProps {
   onBack: () => void;
   title?: string;
   /** Optional right-side content (e.g. theme toggle when this is the only nav). */
-  rightAction?: React.ReactNode;
+  rightAction?: ReactNode;
   /** When true, hide step count and progress bar — immersive mode (e.g. arena). */
   minimal?: boolean;
   className?: string;

@@ -27,7 +27,7 @@ class ContentBlockResponse(BaseModel):
 
 
 class ArenaProgressSummary(BaseModel):
-    stages: list[dict] = []
+    stages: list[dict] = Field(default_factory=list)
     total_sessions: int = 0
     graduated: bool = False
     current_stage: Optional[str] = None
@@ -65,9 +65,9 @@ class ModuleDetailResponse(BaseModel):
     archetype: Optional[str] = None
     milestone_call_config: Optional[dict] = None
     assessment_quiz_config: Optional[dict] = None
-    content_blocks: list[ContentBlockResponse] = []
+    content_blocks: list[ContentBlockResponse] = Field(default_factory=list)
     progress_status: str = "not_started"
-    blocks_completed: list[str] = []
+    blocks_completed: list[str] = Field(default_factory=list)
     milestone_call_passed: Optional[bool] = None
     milestone_call_score: Optional[float] = None
     milestone_call_attempts: int = 0
@@ -94,7 +94,7 @@ class EnrollmentResponse(BaseModel):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     graduated_at: Optional[datetime] = None
-    modules: list[ModuleSummary] = []
+    modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0
@@ -135,7 +135,7 @@ class CallStartResponse(BaseModel):
     training_session_id: Optional[UUID] = None
     ws_url: Optional[str] = None
     persona_name: Optional[str] = None
-    objectives: list[str] = []
+    objectives: list[str] = Field(default_factory=list)
 
 
 class CallCompleteRequest(BaseModel):
@@ -170,7 +170,7 @@ class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
     course_title: str
     status: str
-    modules: list[ModuleSummary] = []
+    modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0

@@ -21,6 +21,7 @@ export type ContentBlockType =
   | 'reading'
   | 'inline_quiz'
   | 'inline_call'
+  | 'arena_call'
   | 'intro'
   | 'read'
   | 'key_takeaway'

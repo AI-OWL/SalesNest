@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { TopProgress } from "./TopProgress";
 import { ActionBar } from "./ActionBar";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export interface LessonShellProps {
   /** When true, top bar shows only Back + title (no step count, no progress bar). */
   minimalHeader?: boolean;
   /** Optional right-side content for the top bar (e.g. theme toggle). */
-  topBarRightAction?: React.ReactNode;
+  topBarRightAction?: ReactNode;
   children: ReactNode;
   className?: string;
 }

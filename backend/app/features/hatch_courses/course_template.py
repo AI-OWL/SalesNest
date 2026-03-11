@@ -1,5 +1,5 @@
 """
-Static course template: 4 defined modules with fixed block flows.
+Static course template: 6 defined modules with fixed block flows.
 
 Structure is fixed; content is personalized by AI when generating.
 """

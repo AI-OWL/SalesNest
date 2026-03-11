@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X } from 'lucide-react';
 import { IsometricBuilding } from '@/features/hatch-course-rooms/components/PipelineView';
@@ -140,6 +140,7 @@ export function AdminPipelineView({
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editRequired, setEditRequired] = useState(true);
+  const cancelNextSaveRef = useRef(false);
 
   const sortedModules = useMemo(
     () => [...modules].sort((a, b) => a.order_index - b.order_index),
@@ -215,6 +216,10 @@ export function AdminPipelineView({
   );
 
   const handleSaveEdit = useCallback(() => {
+    if (cancelNextSaveRef.current) {
+      cancelNextSaveRef.current = false;
+      return;
+    }
     if (!editingModuleId) return;
     onUpdateModule(editingModuleId, {
       title: editTitle.trim() || 'Untitled Module',
@@ -225,6 +230,7 @@ export function AdminPipelineView({
   }, [editingModuleId, onUpdateModule, editTitle, editDescription, editRequired]);
 
   const handleCancelEdit = useCallback(() => {
+    cancelNextSaveRef.current = true;
     setEditingModuleId(null);
   }, []);
 

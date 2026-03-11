@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Data-driven screen flow for Product, ICP, Objections modules.
  * Each screen: Read | Quiz | Activity (SoWhat, PitchJudge, etc.) | Complete.
@@ -48,7 +50,7 @@ export interface IntroScreenPayload {
   objectives?: Array<{ num: string; text: string; tag: string }>;
   reward?: { icon: string; label: string; text: string };
   accentColor?: "red" | "cyan";
-  buildingSvg?: React.ReactNode;
+  buildingSvg?: ReactNode;
   onEnter?: () => void;
 }
 

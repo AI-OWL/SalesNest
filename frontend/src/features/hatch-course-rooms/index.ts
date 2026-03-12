@@ -1,7 +1,6 @@
 export {
   CourseRoomsOverview,
   ModuleRoom,
-  BlockRenderer,
   SkillWeb,
   SKILL_WEB_VIEWBOX,
   SKILL_WEB_NODE_POSITIONS,

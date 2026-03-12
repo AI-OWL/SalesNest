@@ -1,0 +1,235 @@
+"use client";
+
+import { useState, useCallback, useEffect } from "react";
+import { Moon, Sun, ChevronLeft } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
+import { LessonShell } from "./components/LessonShell";
+import { ScreenContent } from "./screens/ScreenContent";
+import { ArenaIntro } from "./screens/ArenaIntro";
+import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
+
+export interface ScreenFlowRendererProps {
+  flow: ModuleFlowConfig;
+  onBack: () => void;
+  onCompleteModule: () => void;
+}
+
+export function ScreenFlowRenderer({
+  flow,
+  onBack,
+  onCompleteModule,
+}: ScreenFlowRendererProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [stepComplete, setStepComplete] = useState(false);
+  const [successFlash, setSuccessFlash] = useState(false);
+  const [failFlash, setFailFlash] = useState(false);
+
+  const screens = flow.screens;
+  const total = screens.length;
+  const screen = screens[currentIndex];
+  const isCompleteScreen = screen?.type === "complete";
+  const isReadScreen = screen?.type === "read";
+  const isIntroScreen = screen?.type === "intro";
+  const isArenaIntroScreen = screen?.type === "arena_intro";
+  const isArenaScreen =
+    isArenaIntroScreen ||
+    screen?.type === "situation_brief" ||
+    screen?.type === "situation_brief_2" ||
+    screen?.type === "arena_call" ||
+    screen?.type === "arena_mentor";
+  const canContinueWithoutStep =
+    screen?.type === "arena_intro" ||
+    screen?.type === "arena_call" ||
+    screen?.type === "arena_mentor";
+  const canContinue =
+    stepComplete ||
+    isCompleteScreen ||
+    isIntroScreen ||
+    canContinueWithoutStep ||
+    (isReadScreen && currentIndex > 0);
+
+  const handleStepComplete = useCallback((passed?: boolean) => {
+    setStepComplete(true);
+    // When step completes with an explicit fail (e.g. Qualification Funnel round fail), show red bar only
+    if (passed === false) {
+      setFailFlash(true);
+      setSuccessFlash(false);
+      return;
+    }
+    // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
+    if (
+      screen?.type !== "read" &&
+      screen?.type !== "intro" &&
+      screen?.type !== "arena_intro" &&
+      screen?.type !== "situation_brief" &&
+      screen?.type !== "situation_brief_2" &&
+      screen?.type !== "arena_call" &&
+      screen?.type !== "arena_mentor"
+    ) {
+      setSuccessFlash(true);
+      setFailFlash(false);
+    }
+  }, [screen?.type]);
+
+  const handleWrong = useCallback(() => {
+    setFailFlash(true);
+    setSuccessFlash(false);
+  }, []);
+
+  const handleContinue = useCallback(() => {
+    setSuccessFlash(false);
+    setFailFlash(false);
+    if (currentIndex >= total - 1) {
+      onCompleteModule();
+      return;
+    }
+    setCurrentIndex((i) => i + 1);
+    setStepComplete(false);
+  }, [currentIndex, total, onCompleteModule]);
+
+  // Clear success flash after 2.5s so bar returns to normal
+  useEffect(() => {
+    if (!successFlash) return;
+    const t = setTimeout(() => setSuccessFlash(false), 2500);
+    return () => clearTimeout(t);
+  }, [successFlash]);
+
+  // Clear fail flash after 2.5s so bar returns to normal
+  useEffect(() => {
+    if (!failFlash) return;
+    const t = setTimeout(() => setFailFlash(false), 2500);
+    return () => clearTimeout(t);
+  }, [failFlash]);
+
+  const handleStepBack = useCallback(() => {
+    if (currentIndex <= 0) return;
+    setCurrentIndex((i) => i - 1);
+    setStepComplete(false);
+  }, [currentIndex]);
+
+  const screenTitle = getScreenTitle(screen);
+  const { darkMode, toggleDarkMode } = useHatchLearnTheme();
+  const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
+  const isArenaExperienceScreen =
+    screen?.type === "situation_brief" ||
+    screen?.type === "situation_brief_2" ||
+    screen?.type === "arena_call" ||
+    screen?.type === "arena_mentor" ||
+    screen?.type === "complete";
+  const minimalHeader = isArenaFlow && isArenaExperienceScreen;
+
+  // Arena intro: full-screen only (no nav, no footer), with arena building and Enter CTA
+  if (isArenaIntroScreen && screen && screen.type === "arena_intro") {
+    return (
+      <div className="fixed inset-0 z-30 flex flex-col h-[100dvh] w-full bg-background overflow-hidden">
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute top-4 left-4 z-20 flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+          aria-label="Back to map"
+        >
+          <ChevronLeft className="w-5 h-5" />
+          Back
+        </button>
+        <div className="flex-1 min-h-0 flex flex-col">
+          <ArenaIntro
+            screen={screen}
+            onComplete={() => {}}
+            onEnterArena={handleContinue}
+            fullScreen
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const themeToggle = (
+    <button
+      type="button"
+      onClick={toggleDarkMode}
+      className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-muted transition-colors"
+      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
+  );
+
+  return (
+    <LessonShell
+      currentIndex={currentIndex}
+      totalScreens={total}
+      screenTitle={screenTitle}
+      onBack={onBack}
+      onContinue={handleContinue}
+      onStepBack={currentIndex > 0 ? handleStepBack : undefined}
+      continueDisabled={!canContinue}
+      showBackButton={currentIndex > 0}
+      hideFooter={(isIntroScreen && !isArenaIntroScreen) || screen?.type === "situation_brief" || screen?.type === "situation_brief_2"}
+      successFlash={successFlash}
+      failFlash={failFlash}
+      minimalHeader={minimalHeader}
+      topBarRightAction={themeToggle}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -12 }}
+          transition={{ duration: 0.2 }}
+          className={
+            isIntroScreen
+              ? "w-full min-h-0 flex flex-col flex-1"
+              : screen?.type === "arena_mentor"
+                ? "w-full min-h-0 flex flex-col flex-1"
+                : "w-full min-h-0 flex flex-col"
+          }
+        >
+          <div
+            className={
+              screen?.type === "arena_mentor"
+                ? "w-full flex-1 flex flex-col min-h-0"
+                : isIntroScreen
+                  ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                  : isArenaScreen && !isArenaIntroScreen
+                    ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                    : undefined
+            }
+          >
+            {screen && (
+              <ScreenContent
+              screen={screen}
+              onStepComplete={handleStepComplete}
+              onWrong={handleWrong}
+              onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+              onContinue={isCompleteScreen || screen?.type === "situation_brief" || screen?.type === "situation_brief_2" ? handleContinue : undefined}
+              moduleId={flow.moduleId}
+              />
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </LessonShell>
+  );
+}
+
+function getScreenTitle(screen: Screen | undefined): string | undefined {
+  if (!screen) return undefined;
+  if (screen.type === "intro") return screen.payload.title;
+  if (screen.type === "arena_intro") return screen.payload.title;
+  if (screen.type === "situation_brief")
+    return `Situation brief · ${screen.payload.stageTitle}`;
+  if (screen.type === "situation_brief_2")
+    return `Situation brief · ${screen.payload.stageTitle}`;
+  if (screen.type === "read") return screen.payload.title;
+  if (screen.type === "quiz") return "Quiz";
+  if (screen.type === "complete") return "Complete";
+  if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
+  if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
+  if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
+  if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
+    return (screen.payload as { title?: string }).title;
+  }
+  return undefined;
+}

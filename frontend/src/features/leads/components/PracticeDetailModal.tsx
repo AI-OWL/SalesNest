@@ -7,7 +7,7 @@
  * including scores, objection breakdown, feedback, and transcript
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { PracticeSessionDetail } from '@/types'
 import { getPracticeSessionDetail } from '@/features/training/api'
 import { Button } from '@/components/ui/button'
@@ -84,13 +84,7 @@ export function PracticeDetailModal({
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<PracticeSessionDetail | null>(null)
 
-  useEffect(() => {
-    if (isOpen && sessionId) {
-      loadDetail()
-    }
-  }, [isOpen, sessionId])
-
-  const loadDetail = async () => {
+  const loadDetail = useCallback(async () => {
     if (!sessionId) return
 
     setLoading(true)
@@ -104,7 +98,13 @@ export function PracticeDetailModal({
     } finally {
       setLoading(false)
     }
-  }
+  }, [sessionId, token])
+
+  useEffect(() => {
+    if (isOpen && sessionId) {
+      loadDetail()
+    }
+  }, [isOpen, sessionId, loadDetail])
 
   if (!isOpen) return null
 

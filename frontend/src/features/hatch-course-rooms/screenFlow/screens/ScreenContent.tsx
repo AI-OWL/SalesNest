@@ -1,0 +1,118 @@
+"use client";
+
+import type { Screen } from "../screenFlowTypes";
+import { IntroCard } from "./IntroCard";
+import { ReadCard } from "./ReadCard";
+import { MCQ } from "./MCQ";
+import { SoWhatMachine } from "./SoWhatMachine";
+import { PitchJudge } from "./PitchJudge";
+import { ProspectNewspaper } from "./ProspectNewspaper";
+import { SignalWireDecoder } from "./SignalWireDecoder";
+import { CallKillSimulator } from "./CallKillSimulator";
+import { ObjectionAutopsy } from "./ObjectionAutopsy";
+import { QualificationFunnel } from "./QualificationFunnel";
+import { LinkedInAutopsy } from "./LinkedInAutopsy";
+import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
+import { ArenaIntro } from "./ArenaIntro";
+import { SituationBrief } from "./SituationBrief";
+import { ArenaCall } from "./ArenaCall";
+import { ArenaMentor } from "./ArenaMentor";
+import { CompleteScreen } from "./CompleteScreen";
+
+export interface ScreenContentProps {
+  screen: Screen;
+  /** Called when step is done. Activity screens (e.g. Qualification Funnel) may pass false when failed. */
+  onStepComplete: (passed?: boolean) => void;
+  /** When user gets a wrong answer / fails an action — footer turns red with "Wrong". */
+  onWrong?: () => void;
+  /** When user clicks "Enter Building" on intro, advance to first block. */
+  onEnterBuilding?: () => void;
+  /** When on complete screen, called when user clicks continue (footer or in-screen). */
+  onContinue?: () => void;
+  /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
+  moduleId?: string;
+  /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
+  variant?: "learner" | "admin";
+}
+
+export function ScreenContent({
+  screen,
+  onStepComplete,
+  onWrong,
+  onEnterBuilding,
+  onContinue,
+  moduleId,
+  variant = "learner",
+}: ScreenContentProps) {
+  switch (screen.type) {
+    case "intro":
+      return (
+        <IntroCard
+          screen={screen}
+          onComplete={onStepComplete}
+          onEnterBuilding={onEnterBuilding}
+          showModuleLabelBadge={variant !== "admin"}
+        />
+      );
+    case "read":
+      return (
+        <ReadCard
+          screen={screen}
+          onComplete={onStepComplete}
+          showSectionTag={variant !== "admin"}
+        />
+      );
+    case "quiz":
+      return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_so_what":
+      return (
+        <SoWhatMachine
+          screen={screen}
+          onComplete={onStepComplete}
+          showActivityPill={variant !== "admin"}
+        />
+      );
+    case "activity_pitch_judge":
+      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_prospect_newspaper":
+      return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
+    case "activity_signal_decoder":
+      return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
+    case "activity_call_kill":
+      return (
+        <CallKillSimulator
+          screen={screen}
+          onComplete={onStepComplete}
+          onWrong={onWrong}
+          showActivityPill={variant !== "admin"}
+        />
+      );
+    case "activity_objection_autopsy":
+      return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
+    case "activity_qualification_funnel":
+      return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_linkedin_autopsy":
+      return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
+    case "activity_discovery_call_scanner":
+      return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+    case "arena_intro":
+      return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
+    case "situation_brief":
+    case "situation_brief_2":
+      return (
+        <SituationBrief
+          screen={screen}
+          onComplete={onStepComplete}
+          onContinue={onContinue}
+        />
+      );
+    case "arena_call":
+      return <ArenaCall screen={screen} onComplete={onStepComplete} />;
+    case "arena_mentor":
+      return <ArenaMentor screen={screen} onComplete={onStepComplete} moduleId={moduleId ?? ''} />;
+    case "complete":
+      return <CompleteScreen screen={screen} onContinue={onContinue} />;
+    default:
+      return null;
+  }
+}

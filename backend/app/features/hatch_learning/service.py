@@ -18,6 +18,7 @@ from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from .call_integration import HatchCallIntegration
 from .data import HatchLearningData
 from .schemas import (
+    ArenaProgressSummary,
     BlockCompleteResponse,
     CallCompleteResponse,
     CallStartResponse,
@@ -58,6 +59,54 @@ class HatchLearningService:
                 if progress_status == "completed":
                     completed_count += 1
 
+                archetype = getattr(m, "archetype", None)
+                arena_progress = None
+                if archetype == "arena" or (
+                    getattr(m, "block_flow", None)
+                    and len(m.block_flow) > 0
+                    and m.block_flow[0] == "arena_intro"
+                ):
+                    if p and getattr(p, "arena_state", None):
+                        ast = p.arena_state or {}
+                        stage_names = [
+                            ("opening", "Opening"),
+                            ("discovery", "Discovery"),
+                            ("objections", "Overcoming Objections"),
+                            ("closing", "Closing/Offer"),
+                        ]
+                        stages_out = []
+                        current = ast.get("current_stage", "opening")
+                        stage_passed = ast.get("stage_passed") or {}
+                        stage_scores = ast.get("stage_scores") or {}
+                        for key, title in stage_names:
+                            scores = stage_scores.get(key, [])
+                            best = (
+                                max((s.get("score", 0) for s in scores), default=0) if scores else 0
+                            )
+                            stages_out.append(
+                                {
+                                    "stage": key,
+                                    "title": title,
+                                    "status": (
+                                        "passed"
+                                        if stage_passed.get(key)
+                                        else ("current" if current == key else "locked")
+                                    ),
+                                    "best_score": best,
+                                    "attempts": len(scores),
+                                    "passed": stage_passed.get(key, False),
+                                }
+                            )
+                        arena_progress = ArenaProgressSummary(
+                            stages=stages_out,
+                            total_sessions=ast.get("total_sessions", 0),
+                            graduated=ast.get("status") == "graduated",
+                            current_stage=ast.get("current_stage"),
+                            current_stage_attempt=ast.get("current_stage_attempt"),
+                        )
+                    else:
+                        arena_progress = ArenaProgressSummary()
+
                 module_summaries.append(
                     ModuleSummary(
                         id=m.id,
@@ -71,6 +120,8 @@ class HatchLearningService:
                         progress_status=progress_status,
                         blocks_completed=blocks_completed,
                         blocks_total=blocks_total,
+                        archetype=archetype,
+                        arena_progress=arena_progress,
                     )
                 )
 
@@ -133,6 +184,8 @@ class HatchLearningService:
                 is_required=module.is_required,
                 has_milestone_call=module.has_milestone_call,
                 has_assessment_quiz=module.has_assessment_quiz,
+                block_flow=getattr(module, "block_flow", None),
+                archetype=getattr(module, "archetype", None),
                 milestone_call_config=module.milestone_call_config,
                 assessment_quiz_config=module.assessment_quiz_config,
                 content_blocks=blocks,

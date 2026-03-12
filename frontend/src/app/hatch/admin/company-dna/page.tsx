@@ -124,7 +124,7 @@ export default function CompanyDnaPage() {
   const handleSaveAndContinue = async () => {
     clearError();
     const success = await handleSave();
-    if (success) router.push('/hatch/admin/sales-outcomes');
+    if (success) router.push('/hatch/admin/product-context');
   };
 
   const handleGenerateInsights = async () => {

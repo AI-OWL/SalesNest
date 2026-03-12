@@ -491,6 +491,7 @@
   --hatch-skill-card-shadow: 0 8px 32px rgba(var(--hatch-glow-primary-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
 }
 
+
 .bg-hatch-learn-light {
   background: linear-gradient(
     165deg,
@@ -642,6 +643,9 @@
 
 @layer base {
   :root {
+    /* ===== App font (home / hatch learn) ===== */
+    --font-app: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+
     /* ===== Core Canvas ===== */
     --background: 210 20% 98%;              /* #F9FAFB */
     --foreground: 224 71% 4%;               /* #111827 near-black */
@@ -692,6 +696,9 @@
     --border: 220 13% 91%;
     --border-strong: 220 13% 82%;
     --input: 220 13% 91%;
+
+    /* Screen flow (hatch course) shared */
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
     --ring: 0 84% 50%;
 
     /* ===== Gamification ===== */
@@ -724,34 +731,34 @@
     /* ===== Radius ===== */
     --radius: 16px;
 
-    /* ===== Pipeline (journey road + buildings) ===== */
-    --pipeline-road-completed: 160 84% 39%;
-    --pipeline-road-active: 0 80% 64%;
-    --pipeline-road-locked: 220 13% 82%;
-    --pipeline-road-shadow: 0 0% 0%;
-    --pipeline-road-shadow-opacity: 0.06;
-    --pipeline-road-lane: 0 0% 100%;
-    --pipeline-road-lane-opacity: 0.5;
-    --pipeline-building-completed-front: 160 84% 39%;
-    --pipeline-building-completed-side: 160 84% 35%;
-    --pipeline-building-completed-roof: 160 84% 45%;
-    --pipeline-building-completed-platform: 160 84% 39%;
-    --pipeline-building-completed-glow: 160 84% 45%;
-    --pipeline-building-active-front: 0 70% 50%;
-    --pipeline-building-active-side: 0 70% 45%;
-    --pipeline-building-active-roof: 0 80% 58%;
-    --pipeline-building-active-platform: 0 80% 64%;
-    --pipeline-building-active-glow: 0 80% 69%;
-    --pipeline-building-locked-front: 220 13% 72%;
-    --pipeline-building-locked-side: 220 13% 58%;
-    --pipeline-building-locked-roof: 220 10% 82%;
-    --pipeline-building-locked-platform: 220 12% 55%;
-    --pipeline-building-win: 0 0% 100%;
-    --pipeline-building-win-opacity: 0.18;
-    --pipeline-building-win-lit-opacity: 0.3;
-    --pipeline-building-door-overlay: 0 0% 0%;
-    --pipeline-building-door-overlay-opacity: 0.12;
-  }
+        /* ===== Pipeline (journey road + buildings) ===== */
+        --pipeline-road-completed: 160 84% 39%;
+        --pipeline-road-active: 0 80% 64%;
+        --pipeline-road-locked: 220 13% 82%;
+        --pipeline-road-shadow: 0 0% 0%;
+        --pipeline-road-shadow-opacity: 0.06;
+        --pipeline-road-lane: 0 0% 100%;
+        --pipeline-road-lane-opacity: 0.5;
+        --pipeline-building-completed-front: 160 84% 39%;
+        --pipeline-building-completed-side: 160 84% 35%;
+        --pipeline-building-completed-roof: 160 84% 45%;
+        --pipeline-building-completed-platform: 160 84% 39%;
+        --pipeline-building-completed-glow: 160 84% 45%;
+        --pipeline-building-active-front: 0 70% 50%;
+        --pipeline-building-active-side: 0 70% 45%;
+        --pipeline-building-active-roof: 0 80% 58%;
+        --pipeline-building-active-platform: 0 80% 64%;
+        --pipeline-building-active-glow: 0 80% 69%;
+        --pipeline-building-locked-front: 220 13% 72%;
+        --pipeline-building-locked-side: 220 13% 58%;
+        --pipeline-building-locked-roof: 220 10% 82%;
+        --pipeline-building-locked-platform: 220 12% 55%;
+        --pipeline-building-win: 0 0% 100%;
+        --pipeline-building-win-opacity: 0.18;
+        --pipeline-building-win-lit-opacity: 0.3;
+        --pipeline-building-door-overlay: 0 0% 0%;
+        --pipeline-building-door-overlay-opacity: 0.12;
+      }
 
   /* ===== DARK MODE ===== */
   .dark {
@@ -821,28 +828,29 @@
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
 
-    /* ===== Pipeline (dark) ===== */
-    --pipeline-road-completed: 160 84% 45%;
-    --pipeline-road-active: 0 90% 73%;
-    --pipeline-road-locked: 220 18% 18%;
-    --pipeline-road-shadow-opacity: 0.4;
-    --pipeline-road-lane-opacity: 0.3;
-    --pipeline-building-completed-front: 160 84% 39%;
-    --pipeline-building-completed-side: 160 84% 35%;
-    --pipeline-building-completed-roof: 160 84% 45%;
-    --pipeline-building-completed-platform: 160 84% 45%;
-    --pipeline-building-completed-glow: 160 84% 45%;
-    --pipeline-building-active-front: 0 80% 58%;
-    --pipeline-building-active-side: 0 70% 50%;
-    --pipeline-building-active-roof: 0 80% 65%;
-    --pipeline-building-active-platform: 0 80% 69%;
-    --pipeline-building-active-glow: 0 80% 69%;
-    --pipeline-building-locked-front: 215 18% 28%;
-    --pipeline-building-locked-side: 215 18% 22%;
-    --pipeline-building-locked-roof: 215 14% 35%;
-    --pipeline-building-locked-platform: 215 18% 22%;
-    --pipeline-building-win-opacity: 0.12;
-    --pipeline-building-win-lit-opacity: 0.4;
-    --pipeline-building-door-overlay-opacity: 0.15;
+    /* ===== Pipeline (dark) — primary red, success green ===== */
+     /* ===== Pipeline (dark) ===== */
+     --pipeline-road-completed: 160 84% 45%;
+     --pipeline-road-active: 0 90% 73%;
+     --pipeline-road-locked: 220 18% 18%;
+     --pipeline-road-shadow-opacity: 0.4;
+     --pipeline-road-lane-opacity: 0.3;
+     --pipeline-building-completed-front: 160 84% 39%;
+     --pipeline-building-completed-side: 160 84% 35%;
+     --pipeline-building-completed-roof: 160 84% 45%;
+     --pipeline-building-completed-platform: 160 84% 45%;
+     --pipeline-building-completed-glow: 160 84% 45%;
+     --pipeline-building-active-front: 0 80% 58%;
+     --pipeline-building-active-side: 0 70% 50%;
+     --pipeline-building-active-roof: 0 80% 65%;
+     --pipeline-building-active-platform: 0 80% 69%;
+     --pipeline-building-active-glow: 0 80% 69%;
+     --pipeline-building-locked-front: 215 18% 28%;
+     --pipeline-building-locked-side: 215 18% 22%;
+     --pipeline-building-locked-roof: 215 14% 35%;
+     --pipeline-building-locked-platform: 215 18% 22%;
+     --pipeline-building-win-opacity: 0.12;
+     --pipeline-building-win-lit-opacity: 0.4;
+     --pipeline-building-door-overlay-opacity: 0.15;
   }
 }

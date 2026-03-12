@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS hatch_modules (
 CREATE TABLE IF NOT EXISTS hatch_module_content_blocks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     module_id UUID NOT NULL REFERENCES hatch_modules(id) ON DELETE CASCADE,
-    block_type VARCHAR(20) NOT NULL,
+    block_type VARCHAR(64) NOT NULL,
     order_index INTEGER NOT NULL DEFAULT 0,
     title VARCHAR(255),
     content JSONB,

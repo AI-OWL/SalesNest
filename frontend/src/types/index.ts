@@ -127,7 +127,7 @@ export interface PracticeSessionDetail {
 
 export interface CreateTrainingSessionInput {
   user_id: string
-  persona_id: string
+  persona_id?: string
   session_type: 'voice' | 'text'
   lead_id?: string
 }

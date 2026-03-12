@@ -1,64 +1,61 @@
 /**
  * Mock Course / Module / Block data for Hatch Course Rooms UI.
+ * Demo uses screenFlowMockData flows; this data is fallback. Blocks use legacy shape.
  */
 
-import type { Course, Block } from './types';
+import type { Course } from './types';
 
 // ---------------------------------------------------------------------------
 // Sales Fundamentals
 // ---------------------------------------------------------------------------
 
-export const mockCourseSalesFundamentals: Course = {
+export const mockCourseSalesFundamentals = {
   id: 'course-sales-fundamentals',
   title: 'Sales Fundamentals',
-  description: 'Understand your product and ICP (read), get your pitch and opener down, handle objections, then discovery and closing. Learn by section of the call.',
+  description: 'Understand your product and ICP (read), handle objections, then discovery and closing. Learn by section of the call.',
   modules: [
     {
       id: 'mod-product',
       title: 'Understanding Product',
-      description: 'What you sell, who it’s for, and how it’s different. Read, say it back, then lock it in.',
+      description: 'What you sell, who it’s for, and how it’s different. Five-phase flow: cold attempt → insight → apply → perform → lock.',
       difficulty: 'easy',
-      estMinutes: 18,
+      estMinutes: 22,
       blocks: [
         {
           type: 'intro',
           id: 'sf-m1-intro',
-          title: 'Welcome to Understanding Product',
+          title: 'Mission: Understanding Product',
           content: {
-            body: 'Before you pitch, you need to know your product inside and out: what problem it solves, for whom, and how it’s different. This module is read-first — then you’ll say it in your own words and lock it in with flashcards.',
+            body: 'Before you pitch, you need to know your product inside and out: what problem it solves, for whom, and how it’s different. You’ll make a cold attempt first (no teaching yet), then get insight, apply it, perform under pressure, and lock your plan.',
             whatYoullDo: [
-              'Read what you’re selling and who it’s for',
-              'Lock in one clear outcome and differentiator',
-              'Say it back in your own words (practice out loud)',
-              'Drill with flashcards so it sticks',
-              'Quick checkpoint and one commitment',
+              'Cold attempt: your pitch before any teaching',
+              'Learn with flashcards, then key takeaway',
+              'Match prospect signals to what they mean; pick the right phrases',
+              'Roleplay your pitch',
+              'Save your game plan and reflect',
             ],
           },
         },
         {
-          type: 'read',
-          id: 'sf-m1-concept',
-          title: 'What you’re selling',
+          type: 'quick_answer',
+          id: 'sf-m1-cold',
+          title: 'Cold attempt (before teaching)',
           content: {
-            body: 'You need to know what you’re selling inside and out: what problem it solves, for whom, and how it’s different. This is the foundation every rep should have before the first call.',
-            paragraphs: [
-              "What problem does your product solve? Who is it for — by role, company size, and industry? Getting clear on this before you pitch means you can tailor your opening and avoid generic talk that loses attention.",
-              "What's the main outcome or result your buyer gets? **One clear outcome** is easier to remember than a list. If you say \"we help everyone with five different things,\" the prospect won't remember any of it.",
-              "How is your solution different from doing nothing, or from using alternatives? This is your differentiator. It should be specific enough that a competitor couldn't say the same thing word-for-word.",
-            ],
+            scenario: 'Without reading any tips yet, write what you’d say when someone asks "What do you sell?": one problem you solve, for whom, and one outcome. This is your baseline.',
+            placeholder: 'e.g. We help [role] at [company size] solve [problem] so they can [outcome]...',
+            criteria: ['One clear problem', 'One clear audience', 'One clear outcome'],
           },
         },
         {
-          type: 'read',
-          id: 'sf-m1-concept-2',
-          title: 'Who it’s for and the one outcome',
+          type: 'flashcard',
+          id: 'sf-m1-flashcards',
+          title: 'Lock it in',
           content: {
-            body: 'Before you pitch, lock in one clear audience and one clear result. If you say "we help everyone" or list five outcomes, the prospect won’t remember any of it. One problem, one who, one outcome — then your differentiator.',
-            concepts: [
-              'One clear audience: "We help [role] at [company type]."',
-              'One clear outcome: "So they can [result]."',
-              'One differentiator: "We’re different because [reason]."',
-              'Use cases and proof come after they’re hooked on the problem.',
+            tip: 'See all cards to unlock the key takeaway. Say the answer out loud before you flip.',
+            cards: [
+              { front: 'What one problem does your product solve?', back: 'State it in one sentence. Example: "We help sales teams get new reps productive faster."' },
+              { front: 'What’s the one outcome or result you deliver?', back: 'One sentence. Example: "Reps get consistent onboarding and can practice with AI before live calls."' },
+              { front: 'What makes you different from doing nothing (or from alternatives)?', back: 'One sentence. Example: "Training is built around their actual product and their real objections."' },
             ],
           },
         },
@@ -72,52 +69,34 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
-          type: 'quick_answer',
-          id: 'sf-m1-sayitback',
-          title: 'Say it back',
+          type: 'signal_match',
+          id: 'sf-m1-signal',
+          title: 'Match prospect signal to meaning',
           content: {
-            scenario: 'In your own words, state what you sell: the one problem you solve, for whom, and the one outcome. This is your elevator pitch.',
-            instruction: 'Tip: Say it out loud first (as if you’re on a call), then write it here. Less typing, more speaking — that’s how reps learn.',
-            criteria: [
-              'One clear problem',
-              'One clear audience (who it’s for)',
-              'One clear outcome or result',
-            ],
-            placeholder: 'e.g. We help [role] at [company size] solve [problem] so they can [outcome]. We’re different because [differentiator].',
-            exampleGood: 'We help sales leaders at mid-market companies get new reps productive faster. They get consistent onboarding and practice with AI roleplay so they don’t mess up with real leads. We’re different because the training is built around their actual product and objections.',
-          },
-        },
-        {
-          type: 'flashcard',
-          id: 'sf-m1-flashcards',
-          title: 'Lock it in',
-          content: {
-            tip: 'Practice saying the answer out loud before you flip the card. Flashcards work best when you speak, not just read.',
-            cards: [
-              { front: 'What one problem does your product solve?', back: 'State it in one sentence. Example: "We help sales teams get new reps productive faster."' },
-              { front: 'What’s the one outcome or result you deliver?', back: 'One sentence. Example: "Reps get consistent onboarding and can practice with AI before live calls."' },
-              { front: 'What makes you different from doing nothing (or from alternatives)?', back: 'One sentence. Example: "Training is built around their actual product and their real objections."' },
+            instruction: 'Match what the prospect says or signals to what it often means.',
+            pairs: [
+              { signal: '"We’ve looked at a few tools already"', meaning: 'Comparing options — ask what’s been missing so far' },
+              { signal: '"What does this cost?" before context', meaning: 'Price sensitivity or gatekeeping — clarify need before numbers' },
+              { signal: '"Tell me more about your product"', meaning: 'Open to value — give one problem, one outcome, one differentiator' },
             ],
           },
         },
         {
-          type: 'quiz',
-          id: 'sf-m1-check',
-          title: 'Checkpoint',
+          type: 'phrase_picker',
+          id: 'sf-m1-phrase',
+          title: 'Which phrases would you say?',
           content: {
-            questions: [
-              {
-                scenario: 'A prospect says: "We’ve looked at a few tools already." What’s the best next move?',
-                options: [
-                  'Tell them your product is best-in-class.',
-                  'Ask which tools they’ve looked at and what’s been missing so far.',
-                  'Send them a comparison sheet.',
-                ],
-                correctIndex: 1,
-                feedbackRight: 'Exploring what’s been missing keeps the focus on their needs.',
-                feedbackWrong: 'Leading with your product can sound pitchy. Explore their experience first.',
-              },
+            scenario: 'Prospect says: "We’ve looked at a few tools already."',
+            instruction: 'Select all the phrases you’d use. (There may be more than one good option.)',
+            phrases: [
+              'Our product is best-in-class for your use case.',
+              'Which tools have you looked at, and what’s been missing so far?',
+              'What would need to be true for one of those to be the right fit?',
+              'I’ll send you a comparison sheet.',
             ],
+            correctIndices: [1, 2],
+            feedbackRight: 'Exploring what’s been missing keeps the focus on their needs.',
+            feedbackWrong: 'Leading with "best-in-class" or sending materials can sound pitchy. Explore first.',
           },
         },
         {
@@ -135,12 +114,32 @@ export const mockCourseSalesFundamentals: Course = {
           },
         },
         {
+          type: 'game_plan',
+          id: 'sf-m1-gameplan',
+          title: 'Your game plan',
+          content: {
+            items: [
+              {
+                weakReply: 'We help companies save time. Let me tell you how.',
+                strongReply: 'We help [role] [outcome]. Do you have 15 minutes to see if that’s relevant for you right now?',
+                why: 'One sentence value + ask for permission. No pitch before they say yes.',
+              },
+              {
+                prospectLine: '"What do you sell?"',
+                weakReply: 'We have AI, roleplay, and analytics — want a demo?',
+                strongReply: 'We help [role] get [one outcome]. We’re different because [differentiator]. What’s going on with [their area] for you right now?',
+                why: 'One problem, one outcome, one differentiator — then one question about them.',
+              },
+            ],
+          },
+        },
+        {
           type: 'debrief',
           id: 'sf-m1-reflect',
           title: 'One commitment',
           content: {
-            prompt: 'What one thing will you do differently when you talk about your product on your next call?',
-            placeholder: 'Tip: Say your answer out loud first, then write it. e.g. I will state the one problem we solve before listing features.',
+            prompt: 'What one thing will you do differently when you talk about your product on your next call? Your cold attempt, call quality, and game plan are above — use them to reflect.',
+            placeholder: 'e.g. I will state the one problem we solve before listing features.',
           },
         },
       ],
@@ -279,97 +278,6 @@ export const mockCourseSalesFundamentals: Course = {
           content: {
             prompt: 'What one ICP-related question will you use on your next call?',
             placeholder: 'Tip: Say it out loud first. e.g. I will ask "What’s been missing so far?" before positioning our product.',
-          },
-        },
-      ],
-    },
-    {
-      id: 'mod-pitch-opener',
-      title: 'Pitch / Opener',
-      description: 'Get your intro down: who you are, why you’re calling, ask for permission, one question to gauge interest.',
-      difficulty: 'easy',
-      estMinutes: 10,
-      blocks: [
-        {
-          type: 'intro',
-          id: 'sf-m2b-intro',
-          title: 'Welcome to Pitch & Opener',
-          content: {
-            body: 'Before discovery or objections, you need to open the call. State who you are and why you’re calling, ask for a short window (e.g. 15 minutes), and one question to gauge interest. No pitch yet — get permission first.',
-            whatYoullDo: [
-              'Learn what makes a strong opener',
-              'See good vs bad openers',
-              'Practice your opener (say it out loud)',
-              'Roleplay: open a call',
-              'One commitment',
-            ],
-          },
-        },
-        {
-          type: 'read',
-          id: 'sf-m2b-concept',
-          title: 'What makes a strong opener',
-          content: {
-            body: 'The opener is: who you are, why you’re calling, and ask for permission. Then one open-ended question to see if it’s relevant. Don’t pitch features yet — get them to say "yes" to a short conversation first.',
-            concepts: [
-              'One sentence: who you are and what you help with',
-              'Ask for 10–15 minutes to see if it’s relevant',
-              'One question about their situation or goal',
-              'If they’re not interested, respect it and move on',
-            ],
-          },
-        },
-        {
-          type: 'game_plan',
-          id: 'sf-m2b-goodbad',
-          title: 'Good vs bad openers',
-          content: {
-            items: [
-              {
-                weakReply: 'Hi, I’m with [Company]. We help companies save time. Let me tell you how.',
-                strongReply: 'Hi, I’m [Name] from [Company]. We help [role] [outcome]. Do you have 15 minutes to see if that’s relevant for you right now?',
-                why: 'Permission + one sentence. No pitch before they say yes.',
-              },
-              {
-                weakReply: 'We have a limited-time offer. I’d love to get you on a demo.',
-                strongReply: 'What’s going on with [relevant area] for you right now — is that a priority or more of a back-burner?',
-                why: 'One question about their world gauges interest without pressure.',
-              },
-            ],
-          },
-        },
-        {
-          type: 'quick_answer',
-          id: 'sf-m2b-sayit',
-          title: 'Say your opener out loud',
-          content: {
-            scenario: 'In one or two sentences, write what you’d say to open a call: who you are, why you’re calling, and ask for 15 minutes. Tip: Say it out loud first — less typing, more speaking.',
-            placeholder: 'e.g. Hi, I’m [Name] from [Company]. We help [role] [outcome]. Do you have 15 minutes to see if that’s relevant for you?',
-            instruction: 'Type what you’d say (after saying it out loud):',
-            exampleGood: 'Hi, I’m Sam from Acme. We help sales leaders get new reps productive faster. Do you have 15 minutes to see if that’s relevant for you right now?',
-          },
-        },
-        {
-          type: 'interactive_call',
-          id: 'sf-m2b-roleplay',
-          title: 'Practice: Open the call',
-          content: {
-            scenario: 'You’re opening a cold call. State who you are, why you’re calling, and ask for 15 minutes. Then one question to gauge interest. Don’t pitch yet.',
-            persona: 'Neutral prospect, has 15 minutes',
-            coachingHints: [
-              'One sentence: who you are and what you help with.',
-              'Ask for 15 minutes to see if it’s relevant.',
-              'One open-ended question about their situation.',
-            ],
-          },
-        },
-        {
-          type: 'debrief',
-          id: 'sf-m2b-reflect',
-          title: 'One commitment',
-          content: {
-            prompt: 'What one opener habit will you use on your next call?',
-            placeholder: 'e.g. I will ask for 15 minutes before I say anything about our product.',
           },
         },
       ],
@@ -521,193 +429,171 @@ export const mockCourseSalesFundamentals: Course = {
       ],
     },
     {
-      id: 'mod-discovery',
-      title: 'Discovery',
-      description: 'Ask the right questions so they feel the pain and sell themselves. Collaborative, not pushy.',
-      difficulty: 'medium',
-      estMinutes: 12,
+      id: 'mod-perfect-process-arena',
+      title: 'Perfect Process Arena',
+      description: 'Immersive practice: scenario → voice call with AI prospect → AI mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
+      difficulty: 'hard',
+      estMinutes: 45,
       blocks: [
         {
           type: 'intro',
-          id: 'sf-m4-intro',
-          title: 'Welcome to Discovery',
+          id: 'arena-intro',
+          title: 'Perfect Process Arena',
           content: {
-            body: 'Discovery is where you ask questions that get the prospect emotionally driven — to feel the pain of their problem and see the need for a solution. Your job: listen, probe, and get them to sell themselves. It should feel collaborative, not like you’re selling at them.',
+            body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive AI mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [
-              'Learn how to ask questions that drive emotional buy-in',
-              'Make them viscerally feel the pain ("what happens if you don’t solve this?")',
-              'See good vs bad discovery replies',
-              'Match discovery signals to what they mean',
-              'Quick checkpoint and one commitment',
+              'Read the scenario for the current stage',
+              'Practice the call with a voice bot (AI prospect)',
+              'Get debrief and feedback from your AI mentor',
+              'Pass the stage to move on; repeat until you pass',
             ],
-          },
-        },
-        {
-          type: 'read',
-          id: 'sf-m4-concept',
-          title: 'Right questions and emotional buy-in',
-          content: {
-            body: 'The goal of discovery is to get them to sell themselves. Ask open-ended questions, probe toward consequence ("What happens if you don’t solve this?" "What would need to be true?"), and summarize back before you propose. Make the cost of inaction real so when you pitch, you’re attaching your solution to their words.',
-            concepts: [
-              'Open-ended: "What got you thinking about this?" "How’s that been weighing on you?"',
-              'Probe toward emotion and consequence: "What happens if nothing changes?" "What happens if you don’t sell?"',
-              'Summarize back before you propose: "So it sounds like the main pain is X. Is that right?"',
-              'Collaborative, not pushy — they name the problem; you attach your solution later.',
-            ],
-          },
-        },
-        {
-          type: 'key_takeaway',
-          id: 'sf-m4-takeaway',
-          title: 'One thing to remember',
-          content: {
-            headline: 'Key Takeaways: Module Summary',
-            body: 'Focus on the prospect\'s pain points, not just product features.',
-            points: [
-              'Focus on the prospect\'s pain points, not just product features.',
-              'Use active listening to uncover hidden objections.',
-              'Always **quantify** the value proposition with data/ROI.',
-              'Secure a **clear next step** on every call.',
-            ],
-          },
-        },
-        {
-          type: 'game_plan',
-          id: 'sf-m4-goodbad',
-          title: 'Good vs bad discovery',
-          content: {
-            items: [
-              {
-                weakReply: 'So what features are you looking for? How many seats do you need?',
-                strongReply: 'What got you thinking about this now? What happens if you don’t solve it?',
-                why: 'Open-ended questions and consequence get them emotionally driven. Feature questions feel like a pitch.',
-              },
-              {
-                weakReply: 'We can help with that. Let me show you our solution.',
-                strongReply: 'So it sounds like the main pain is X — is that right? What would need to be true for you to move on this?',
-                why: 'Summarize back and ask what would need to be true. Don’t pitch before they’ve named the problem.',
-              },
-            ],
-          },
-        },
-        {
-          type: 'signal_match',
-          id: 'sf-m4-signal-match',
-          title: 'Discovery: signals and what they mean',
-          content: {
-            instruction: 'Match what you might hear on a discovery call to what it often means. This helps you read the room and respond appropriately.',
-            pairs: [
-              { signal: 'They give short answers and don’t elaborate', meaning: 'Not fully engaged yet — ask open-ended, make it safe to share' },
-              { signal: 'They talk about what happens if nothing changes', meaning: 'Feeling the pain — good time to summarize and attach solution later' },
-              { signal: 'They ask "what would this cost?" before sharing context', meaning: 'Price sensitivity or gatekeeping — clarify need before numbers' },
-              { signal: 'They say "I need to think about it"', meaning: 'Unclear objection — probe: what part, who else, what would need to be true?' },
-              { signal: 'They repeat the problem in their own words', meaning: 'Owning the pain — they’re selling themselves; summarize and propose next step' },
-            ],
-          },
-        },
-        {
-          type: 'interactive_call',
-          id: 'sf-m4-roleplay',
-          title: 'Discovery practice',
-          content: {
-            scenario: 'You’re in the middle of a discovery call. Your goal: ask questions that surface their pain, timeline, and consequences. Don’t pitch yet.',
-            persona: 'VP Sales, mid-market SaaS',
-            coachingHints: [
-              'Start with one open-ended question about their current process or goal.',
-              'Summarize back before the next question.',
-              'Ask "What happens if you don’t solve this?" or "What would need to be true for you to move on this?"',
-            ],
-          },
-        },
-        {
-          type: 'debrief',
-          id: 'sf-m4-reflect',
-          title: 'One commitment',
-          content: {
-            prompt: 'What one discovery question will you use on your next call?',
-            placeholder: 'Tip: Say it out loud first. e.g. I will ask "What happens if nothing changes?" before proposing.',
           },
         },
       ],
     },
+  ],
+} as unknown as Course;
+
+// ---------------------------------------------------------------------------
+// Deal simulation: one evolving deal (TechFlow Inc, Jordan Chen) across 5 stages
+// ---------------------------------------------------------------------------
+
+const DEAL_COMPANY = 'TechFlow Inc';
+const DEAL_PROSPECT = 'Jordan Chen';
+const DEAL_CONTEXT = 'VP Sales at TechFlow (mid-market SaaS, 350 employees). Rolled out a new CRM 18 months ago; adoption is uneven. Looking for ways to improve pipeline visibility without another big implementation.';
+
+export const mockCourseDealSimulation = {
+  id: 'course-deal-simulation',
+  title: 'The TechFlow Deal',
+  description: 'One deal, five phases. Create discomfort → deliver insight → apply → perform under pressure → lock learning. Progressive reveal; all mock data.',
+  modules: [
     {
-      id: 'mod-closing',
-      title: 'Closing',
-      description: 'Resurface the pain they said, attach your product as the solution, one next step.',
+      id: 'ds-phase-flow',
+      title: 'The TechFlow Deal',
+      description: 'Phase 1–5: intro + cold attempt → flashcards + takeaway → signal match + phrase picker → roleplay → game plan + debrief.',
       difficulty: 'medium',
-      estMinutes: 10,
+      estMinutes: 35,
       blocks: [
         {
           type: 'intro',
-          id: 'sf-m5-intro',
-          title: 'Welcome to Closing',
+          id: 'ds-pf-intro',
+          title: 'Mission: The TechFlow deal',
           content: {
-            body: 'Closing isn’t about pressure. It’s bringing the pain point back in their words and attaching your product as the solution. "If I’m hearing you correctly, [pain]. Here’s how we’re gonna help you." Then one clear next step: what, who, by when.',
+            body: `Your mission: one deal from first touch to close. Prospect: ${DEAL_PROSPECT}, VP Sales at ${DEAL_COMPANY}. ${DEAL_CONTEXT}. You'll make a cold attempt first (no teaching yet), then get insight, apply it, perform under pressure, and lock your plan.`,
             whatYoullDo: [
-              'Resurface the pain they already named',
-              'Attach your solution to that pain',
-              'Get one next step with owner and date',
-              'One commitment',
+              'Cold attempt: your pitch before any teaching',
+              'Learn with flashcards, then key takeaway',
+              'Match pain to capability; pick the right phrases',
+              'Roleplay the call',
+              'Save your game plan and reflect',
             ],
           },
         },
         {
-          type: 'read',
-          id: 'sf-m5-concept',
-          title: 'Resurface pain and attach your solution',
+          type: 'quick_answer',
+          id: 'ds-pf-cold',
+          title: 'Cold attempt (before teaching)',
           content: {
-            body: 'Sales at the higher level is solving problems the prospect didn’t know they had yet. In the close, bring that pain back in their words, then attach your product. "So you said [X] is the main issue. Here’s how we’re going to help you with that." Then one next step: what happens next, who does it, by when.',
-            concepts: [
-              'Resurface: "If I’m hearing you correctly, [pain]. Is that right?"',
-              'Attach: "Here’s how we help with that: [solution]. What do you think?"',
-              'Next step: one clear action, one owner, one date.',
+            scenario: `Without reading any tips yet, write what you'd say to ${DEAL_PROSPECT} at ${DEAL_COMPANY}: one problem you solve, one outcome, why they fit. This is your baseline.`,
+            placeholder: 'e.g. We help sales leaders get new reps productive and improve pipeline visibility...',
+            criteria: ['One problem', 'One outcome', 'Why this account'],
+          },
+        },
+        {
+          type: 'flashcard',
+          id: 'ds-pf-flash',
+          title: 'Lock it in',
+          content: {
+            tip: 'See all cards to unlock the key takeaway. Say the answer out loud before you flip.',
+            cards: [
+              { front: 'What one problem does your product solve for TechFlow?', back: 'Uneven CRM adoption and pipeline visibility — reps need to get productive faster.' },
+              { front: 'What\'s the one outcome you deliver?', back: 'Consistent onboarding and AI roleplay so they don\'t mess up with real leads.' },
+              { front: 'What makes you different from doing nothing (or alternatives)?', back: 'Training built around their actual product and their real objections.' },
             ],
           },
         },
         {
           type: 'key_takeaway',
-          id: 'sf-m5-takeaway',
+          id: 'ds-pf-takeaway',
           title: 'One thing to remember',
           content: {
-            headline: 'Resurface the pain point and attach your product as the solution.',
-            body: 'Bring back what they said in their words. "Here’s how we’re gonna help you." Then one next step with owner and date. That’s the close.',
+            headline: 'One problem, one outcome, one differentiator — and why TechFlow fits.',
+            body: `Before you roleplay with ${DEAL_PROSPECT}, you should be able to say it in one sentence.`,
+          },
+        },
+        {
+          type: 'signal_match',
+          id: 'ds-pf-signal',
+          title: 'Match pain to capability',
+          content: {
+            instruction: 'Match what the prospect says or signals to what it often means.',
+            pairs: [
+              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in — ask what would need to be true' },
+              { signal: '"We\'ve tried something like this before"', meaning: 'Past failure or skepticism — explore what went wrong' },
+              { signal: 'Asks about implementation time', meaning: 'Evaluating feasibility — address how, not just what' },
+            ],
+          },
+        },
+        {
+          type: 'phrase_picker',
+          id: 'ds-pf-phrase',
+          title: 'Which phrases would you say?',
+          content: {
+            scenario: `Jordan says: "We need to think about it."`,
+            instruction: 'Select all the phrases you\'d use. (There may be more than one good option.)',
+            phrases: [
+              'No problem — I\'ll send some info and follow up next week.',
+              'What part would you want to think about?',
+              'Is there a specific part you\'re unsure about, or who else you\'d want to loop in?',
+              'Our trial is 14 days so you can try before committing.',
+            ],
+            correctIndices: [1, 2],
+            feedbackRight: 'Probing uncovers the real objection instead of leaving it vague.',
+            feedbackWrong: 'Sending info or pushing trial doesn\'t address what they\'re actually unsure about.',
+          },
+        },
+        {
+          type: 'interactive_call',
+          id: 'ds-pf-call',
+          title: 'Perform under pressure',
+          content: {
+            scenario: `You're on the call with ${DEAL_PROSPECT}. Say your pitch, then handle: "This is more than we planned to spend." Use acknowledge, clarify, reframe.`,
+            persona: `${DEAL_PROSPECT}, VP Sales, budget-conscious`,
+            coachingHints: [
+              'One sentence: problem, outcome, differentiator.',
+              'Acknowledge: "I hear you." Clarify: "What would need to be true for this to fit your plan?"',
+            ],
           },
         },
         {
           type: 'game_plan',
-          id: 'sf-m5-goodbad',
-          title: 'Good vs bad closes',
+          id: 'ds-pf-gameplan',
+          title: 'Your game plan',
           content: {
             items: [
               {
-                weakReply: 'So we’re good? I’ll send you a proposal and follow up.',
-                strongReply: 'So the main pain is [X]. Here’s how we’ll help: [one sentence]. Next step: I’ll send a one-pager by Thursday; you’ll review and we’ll talk Friday. Does that work?',
-                why: 'Clear pain + solution + next step with owner and date creates accountability.',
+                prospectLine: 'This is more than we planned to spend.',
+                weakReply: 'We\'re worth every penny. Our ROI is 3x.',
+                consequence: 'They shut down.',
+                strongReply: 'What would need to be true for this to fit your budget or approval process?',
+                why: 'Asking uncovers whether it\'s value, timing, or authority.',
+              },
+              {
+                prospectLine: 'We need to think about it.',
+                weakReply: 'No problem — I\'ll send some info and follow up.',
+                strongReply: 'What part would you want to think about? Is there a specific part or who else you\'d want to loop in?',
+                why: 'Probe instead of leaving it vague.',
               },
             ],
           },
         },
         {
-          type: 'interactive_call',
-          id: 'sf-m5-roleplay',
-          title: 'Practice: Close with next step',
-          content: {
-            scenario: 'Discovery is done. Resurface the pain they named, attach your solution in one sentence, then get one clear next step: what, who, by when.',
-            persona: 'VP Sales, agreeable, ready for next step',
-            coachingHints: [
-              '"If I’m hearing you correctly…" — use their words.',
-              'One sentence: how you help with that.',
-              'One next step with owner and date.',
-            ],
-          },
-        },
-        {
           type: 'debrief',
-          id: 'sf-m5-reflect',
-          title: 'One commitment',
+          id: 'ds-pf-debrief',
+          title: 'Lock learning',
           content: {
-            prompt: 'What one closing habit will you use on your next call?',
-            placeholder: 'Tip: Say it out loud first. e.g. I will always name the next step, owner, and date before I hang up.',
+            prompt: 'What one thing will you do differently on your next call with this account? Your cold attempt, call quality, and game plan are above — use them to reflect.',
+            placeholder: 'e.g. I will ask "What would need to be true?" before giving price or ROI.',
           },
         },
       ],
@@ -1611,4 +1497,4 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
   ],
-};
+} as unknown as Course;

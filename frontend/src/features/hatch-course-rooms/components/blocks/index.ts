@@ -1,4 +1,3 @@
-export { BlockRenderer } from './BlockRenderer';
 export {
   DebriefBlockCard,
   IntroBlockCard,

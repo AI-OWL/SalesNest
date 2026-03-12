@@ -49,35 +49,6 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   }, [sampleRate]);
 
   /**
-   * Add audio chunk to playback queue
-   */
-  const queueAudio = useCallback(async (base64Audio: string) => {
-    try {
-      if (!audioContextRef.current) {
-        throw new Error('AudioContext not initialized');
-      }
-
-      // Convert base64 PCM16 to AudioBuffer
-      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
-
-      // Add to queue
-      audioQueueRef.current.push(audioBuffer);
-
-      setState((prev) => ({ ...prev, queueLength: audioQueueRef.current.length }));
-
-      // Start playback if not already playing
-      if (!isPlayingRef.current) {
-        playNextInQueue();
-      }
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to queue audio');
-      console.error('Audio queue error:', error);
-      setState((prev) => ({ ...prev, error: error.message }));
-      onError?.(error);
-    }
-  }, [sampleRate, onError]);
-
-  /**
    * Play next audio chunk in queue
    */
   const playNextInQueue = useCallback(() => {
@@ -121,6 +92,35 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
       onPlaybackStart?.();
     }
   }, [onPlaybackStart, onPlaybackEnd]);
+
+  /**
+   * Add audio chunk to playback queue
+   */
+  const queueAudio = useCallback(async (base64Audio: string) => {
+    try {
+      if (!audioContextRef.current) {
+        throw new Error('AudioContext not initialized');
+      }
+
+      // Convert base64 PCM16 to AudioBuffer
+      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
+
+      // Add to queue
+      audioQueueRef.current.push(audioBuffer);
+
+      setState((prev) => ({ ...prev, queueLength: audioQueueRef.current.length }));
+
+      // Start playback if not already playing
+      if (!isPlayingRef.current) {
+        playNextInQueue();
+      }
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error('Failed to queue audio');
+      console.error('Audio queue error:', error);
+      setState((prev) => ({ ...prev, error: error.message }));
+      onError?.(error);
+    }
+  }, [sampleRate, onError, playNextInQueue]);
 
   /**
    * Clear playback queue and stop current playback

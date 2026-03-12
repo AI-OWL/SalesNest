@@ -198,21 +198,28 @@ async def approve_scaffolding(
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
 
-    from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
+    use_static = payload is None or getattr(payload, "use_static_template", True)
+    if use_static:
+        from app.features.hatch_courses.course_template import get_static_scaffolding
 
-    agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
-    scaffolding = agent.get_latest_scaffolding()
-    if not scaffolding:
-        raise HTTPException(
-            status_code=400,
-            detail="No scaffolding found. Complete the wizard first.",
+        scaffolding = get_static_scaffolding(
+            course_title=payload.title if payload else None,
+            course_description=payload.description if payload else None,
         )
+    else:
+        from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
-    # Apply optional overrides
-    if payload and payload.title:
-        scaffolding["title"] = payload.title
-    if payload and payload.description:
-        scaffolding["description"] = payload.description
+        agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
+        scaffolding = agent.get_latest_scaffolding()
+        if not scaffolding:
+            raise HTTPException(
+                status_code=400,
+                detail="No scaffolding found. Complete the wizard first.",
+            )
+        if payload and payload.title:
+            scaffolding["title"] = payload.title
+        if payload and payload.description:
+            scaffolding["description"] = payload.description
 
     result = service.create_modules_from_scaffolding(UUID(course_id), auth.org_id, scaffolding)
     return result

@@ -21,6 +21,7 @@ export type ContentBlockType =
   | 'reading'
   | 'inline_quiz'
   | 'inline_call'
+  | 'arena_call'
   | 'intro'
   | 'read'
   | 'key_takeaway'
@@ -580,7 +581,24 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      set({ currentModule: result.data, saving: false });
+      if (!result.data) {
+        set({ saving: false });
+        return false;
+      }
+      const updated = result.data;
+      set((state) => {
+        const updatedCourse = state.course
+          ? {
+              ...state.course,
+              modules: state.course.modules.map((m) => (m.id === updated.id ? updated : m)),
+            }
+          : state.course;
+        return {
+          course: updatedCourse,
+          currentModule: state.currentModule?.id === updated.id ? updated : state.currentModule,
+          saving: false,
+        };
+      });
       return true;
     } catch {
       set({ error: 'Failed to update module', saving: false });

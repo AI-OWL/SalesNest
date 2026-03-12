@@ -59,19 +59,9 @@ export function ReadingBlockEditor({
       ) : (
         <div className="min-h-[200px] rounded-lg border-2 border-border bg-surface-alt px-4 py-3">
           {content.markdown.trim() ? (
-            <div
-              className="prose prose-sm max-w-none text-foreground prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-a:text-primary"
-              dangerouslySetInnerHTML={{
-                __html: content.markdown
-                  .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-                  .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-                  .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-                  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                  .replace(/\*(.+?)\*/g, '<em>$1</em>')
-                  .replace(/`(.+?)`/g, '<code>$1</code>')
-                  .replace(/\n/g, '<br />'),
-              }}
-            />
+            <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+              {content.markdown}
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground italic">
               Nothing to preview yet.

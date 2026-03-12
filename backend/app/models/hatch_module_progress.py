@@ -43,6 +43,10 @@ class HatchModuleProgress(Base):
     # True if this module was skipped via placement assessment
     placed_out = Column(Boolean, nullable=False, default=False)
 
+    # Module 4 arena: persistent state (ArenaState as JSONB)
+    arena_state = Column(JSONB, nullable=True)
+    arena_state_version = Column(Integer, nullable=False, default=0)
+
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)

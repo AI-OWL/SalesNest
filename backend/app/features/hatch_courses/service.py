@@ -761,6 +761,9 @@ class HatchCourseService:
                 course.description = scaffolding.get("description", "")
 
                 for idx, mod_data in enumerate(scaffolding.get("modules", [])):
+                    block_flow = mod_data.get("content_types")
+                    if block_flow is not None and not isinstance(block_flow, list):
+                        block_flow = None
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],
@@ -769,6 +772,8 @@ class HatchCourseService:
                         is_required=True,
                         has_milestone_call=mod_data.get("has_milestone_call", False),
                         has_assessment_quiz=mod_data.get("has_assessment_quiz", False),
+                        block_flow=block_flow,
+                        archetype=mod_data.get("archetype"),
                         status="draft",
                     )
                     db.add(module)
@@ -865,6 +870,8 @@ class HatchCourseService:
             "is_required": module.is_required,
             "has_milestone_call": module.has_milestone_call,
             "has_assessment_quiz": module.has_assessment_quiz,
+            "block_flow": getattr(module, "block_flow", None),
+            "archetype": getattr(module, "archetype", None),
             "milestone_call_config": module.milestone_call_config,
             "assessment_quiz_config": module.assessment_quiz_config,
             "status": module.status,

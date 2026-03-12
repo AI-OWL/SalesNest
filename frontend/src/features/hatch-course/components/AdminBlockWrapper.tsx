@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pencil, Trash2, ChevronUp, ChevronDown, X } from 'lucide-react';
+import { Pencil, Trash2, X, Sparkles, Plus } from 'lucide-react';
 
 interface AdminBlockWrapperProps {
   blockId: string;
@@ -15,27 +15,31 @@ interface AdminBlockWrapperProps {
   onMoveDown: () => void;
   isEditing: boolean;
   onCancelEdit: () => void;
+  onAiEdit?: () => void;
+  onAddBelow?: () => void;
   children: React.ReactNode;
   editPanel?: React.ReactNode;
 }
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
-  read: 'Intel',
-  reading: 'Reading',
-  key_takeaway: 'Key Takeaway',
-  game_plan: 'Game Plan',
-  quiz: 'Checkpoint',
-  inline_quiz: 'Quiz',
-  quick_answer: 'Quick Answer',
-  interactive_call: 'Call Practice',
-  inline_call: 'Call Practice',
-  flashcard: 'Flashcard',
-  icp_profile_highlight: 'ICP Profile',
-  signal_match: 'Signal Match',
-  phrase_picker: 'Phrase Picker',
-  reflection: 'Reflection',
-  debrief: 'Debrief',
+  read: 'Read',
+  quiz: 'Quiz',
+  complete: 'Complete',
+  activity_so_what: 'So What',
+  activity_pitch_judge: 'Pitch Judge',
+  activity_prospect_newspaper: 'Prospect Newspaper',
+  activity_signal_decoder: 'Signal Decoder',
+  activity_call_kill: 'Call Kill',
+  activity_objection_autopsy: 'Objection Autopsy',
+  activity_qualification_funnel: 'Qualification Funnel',
+  activity_linkedin_autopsy: 'LinkedIn Autopsy',
+  activity_discovery_call_scanner: 'Discovery Call Scanner',
+  arena_intro: 'Arena Intro',
+  situation_brief: 'Situation Brief',
+  situation_brief_2: 'Situation Brief 2',
+  arena_call: 'Arena Call',
+  arena_mentor: 'Arena Mentor',
 };
 
 export function AdminBlockWrapper({
@@ -49,6 +53,8 @@ export function AdminBlockWrapper({
   onMoveDown,
   isEditing,
   onCancelEdit,
+  onAiEdit,
+  onAddBelow,
   children,
   editPanel,
 }: AdminBlockWrapperProps) {
@@ -85,60 +91,61 @@ export function AdminBlockWrapper({
         className={`relative rounded-2xl border-2 transition-all duration-200 ${
           isEditing
             ? 'border-primary shadow-lg shadow-primary/10'
-            : isHovered
-              ? 'border-primary/30 shadow-md'
-              : 'border-transparent'
+            : 'border-transparent'
         }`}
+        onClick={() => {
+          if (!isEditing) onEdit();
+        }}
       >
-        {/* Floating toolbar — top right */}
+        {/* Floating mini toolbar — only in edit mode */}
         <AnimatePresence>
-          {isHovered && !isEditing && (
+          {isEditing && (
             <motion.div
-              initial={{ opacity: 0, y: -5 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              className="absolute -top-3 right-3 z-20 flex items-center gap-1 rounded-lg border border-border bg-card shadow-elevated px-1 py-1"
+              exit={{ opacity: 0, y: -8 }}
+              className="absolute -top-4 left-4 z-30 flex items-center gap-1 rounded-xl border border-border bg-card shadow-elevated px-1.5 py-1"
+              onClick={(e) => e.stopPropagation()}
             >
-              {!isFirst && (
-                <button
-                  type="button"
-                  onClick={onMoveUp}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                  title="Move up"
-                >
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {!isLast && (
-                <button
-                  type="button"
-                  onClick={onMoveDown}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                  title="Move down"
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <div className="w-px h-4 bg-border mx-0.5" />
               <button
                 type="button"
-                onClick={onEdit}
-                className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-                title="Edit block"
+                onClick={onCancelEdit}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                title="Close edit mode"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Pencil className="w-3 h-3" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={onAiEdit}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
+                title="Draft an AI edit instruction"
+              >
+                <Sparkles className="w-3 h-3" />
+                AI edit
               </button>
               <button
                 type="button"
                 onClick={handleDelete}
-                className={`p-1.5 rounded-md transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs transition-colors ${
                   confirmDelete
-                    ? 'text-destructive-foreground bg-destructive'
+                    ? 'bg-destructive text-destructive-foreground'
                     : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10'
                 }`}
-                title={confirmDelete ? 'Click again to confirm' : 'Delete block'}
+                title={confirmDelete ? 'Click again to confirm' : 'Remove block'}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3 h-3" />
+                Remove
+              </button>
+              <button
+                type="button"
+                onClick={onAddBelow}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                title="Add block below"
+              >
+                <Plus className="w-3 h-3" />
+                Add below
               </button>
             </motion.div>
           )}
@@ -148,18 +155,6 @@ export function AdminBlockWrapper({
         <div className="p-5">
           {children}
         </div>
-
-        {/* Close edit button when editing */}
-        {isEditing && (
-          <button
-            type="button"
-            onClick={onCancelEdit}
-            className="absolute -top-3 right-3 z-20 p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground shadow-sm transition-colors"
-            title="Close editor"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       {/* Inline editor panel — expands below preview */}
@@ -176,6 +171,14 @@ export function AdminBlockWrapper({
                 <span className="text-sm font-semibold text-foreground">
                   Edit {BLOCK_TYPE_LABELS[blockType] ?? 'Block'}
                 </span>
+                <button
+                  type="button"
+                  onClick={onCancelEdit}
+                  className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground shadow-sm transition-colors"
+                  title="Close editor"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
               {editPanel}
             </div>

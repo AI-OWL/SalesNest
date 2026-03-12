@@ -10,9 +10,12 @@ env/
 ENV/
 .venv/
 
-# Environment variables
-
-
+# Environment variables (do not commit secrets)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
 # Next.js
 .next/
 out/

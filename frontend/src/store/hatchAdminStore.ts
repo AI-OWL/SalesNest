@@ -63,6 +63,7 @@ interface HatchAdminState {
   generateCurriculum: () => Promise<boolean>;
 
   clearError: () => void;
+  reset: () => void;
 }
 
 export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
@@ -259,4 +260,22 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () => {
+    set({
+      companyDna: null,
+      hatchConfig: null,
+      checklist: null,
+      dashboard: null,
+      enhancedDashboard: null,
+      coursePreview: null,
+      loading: false,
+      saving: false,
+      generatingInsights: false,
+      generatingCurriculum: false,
+      initialized: false,
+      loadingCoursePreview: false,
+      error: null,
+    });
+  },
 }));

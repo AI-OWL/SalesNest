@@ -294,7 +294,7 @@ function LoginPageContent() {
             <CardHeader className="text-center pb-1">
               <CardTitle className="text-xl font-semibold">Welcome</CardTitle>
               <CardDescription className="text-muted-foreground text-sm">
-                Sign in with email or use Google or Slack
+                Sign in or create an account with Google, Slack, or email
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">

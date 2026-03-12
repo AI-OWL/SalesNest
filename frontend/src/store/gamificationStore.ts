@@ -40,6 +40,7 @@ interface GamificationState {
   refresh: () => Promise<void>
   refreshLeaderboard: () => Promise<void>
   refreshAchievements: () => Promise<void>
+  reset: () => void
 }
 
 export const useGamificationStore = create<GamificationState>((set, get) => ({
@@ -217,6 +218,21 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
     } catch {
       // non-fatal
     }
+  },
+
+  reset: () => {
+    set({
+      summary: null,
+      previousSummary: null,
+      xpSeries: [],
+      achievements: [],
+      leaderboard: [],
+      loading: false,
+      initialized: false,
+      error: null,
+      xpNotifications: [],
+      streakAnimation: null,
+    })
   },
 }))
 

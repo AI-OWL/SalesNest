@@ -67,9 +67,7 @@ async def get_session_scores(session_id: str, auth: AuthContext = Depends(get_au
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
-async def get_lead_practice_grades(
-    lead_id: str, auth: AuthContext = Depends(get_auth_context)
-):
+async def get_lead_practice_grades(lead_id: str, auth: AuthContext = Depends(get_auth_context)):
     """
     Get all practice grades for a specific lead.
 

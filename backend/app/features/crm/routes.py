@@ -243,9 +243,7 @@ async def connect_with_api_key(
     engine = get_engine()
 
     try:
-        connection = await engine.connect_with_api_key(
-            auth.org_id, provider, request_body.api_key
-        )
+        connection = await engine.connect_with_api_key(auth.org_id, provider, request_body.api_key)
         return connection
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -290,9 +288,7 @@ async def sync_leads(
     async def event_generator():
         """Generate SSE events for sync progress."""
         try:
-            async for event in engine.sync_leads(
-                auth.org_id, auth.user_id, provider, limit
-            ):
+            async for event in engine.sync_leads(auth.org_id, auth.user_id, provider, limit):
                 # Format as SSE
                 data = json.dumps(event.model_dump(), default=str)
                 yield f"data: {data}\n\n"

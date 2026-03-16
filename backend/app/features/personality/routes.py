@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.features.auth.routes import get_current_user
+from app.features.auth import AuthContext, get_auth_context
 
 from .dto import PersonalityProfileResponse
 from .engine import PersonalityEngine, get_enrichment_worker
@@ -21,7 +21,7 @@ router = APIRouter()
 @router.get("/leads/{lead_id}/personality", response_model=PersonalityProfileResponse)
 async def get_personality_profile(
     lead_id: UUID,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """
     Get personality profile for a lead.
@@ -40,7 +40,7 @@ async def get_personality_profile(
 @router.post("/leads/{lead_id}/personality/enrich")
 async def trigger_enrichment(
     lead_id: UUID,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """
     Manually trigger personality enrichment for a lead.
@@ -64,7 +64,7 @@ async def trigger_enrichment(
 @router.post("/personality/process-pending")
 async def process_pending_leads(
     limit: int = 10,
-    user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """
     Manually trigger processing of pending lead enrichments.

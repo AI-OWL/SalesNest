@@ -23,15 +23,12 @@ router = APIRouter()
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
 async def list_training_sessions(
-    user_id: Optional[str] = None,
     auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user"""
+    """List training sessions for the authenticated user"""
     engine = TrainingEngine(token=token)
-    # If user_id not provided, use current user
-    if not user_id:
-        user_id = str(auth.user_id)
+    user_id = str(auth.user_id)
     return await engine.list_sessions(user_id)
 
 

@@ -55,24 +55,18 @@ export function CallLoadingModal({
     .toUpperCase()
 
   // 1. Connect WS when modal opens
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isOpen) return
 
-    
-
     if (sessionId && token) {
-      
       connect(sessionId, token)
     } else {
       console.error(' [CallModal] Missing Session ID or Token!')
     }
 
     return () => {
-     
-      if (isRecording) {
-       
-        stopRecording()
-      }
+      // Recording cleanup is handled in dedicated effects below
       disconnect()
     }
   }, [isOpen, sessionId, token, connect, disconnect])

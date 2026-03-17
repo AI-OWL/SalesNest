@@ -244,6 +244,17 @@ export {
 
 // --- Dev Tools ---
 
+export async function devSelfEnroll(courseId?: string) {
+  const query = courseId ? `?course_id=${courseId}` : '';
+  return api.post<{
+    success: boolean;
+    message: string;
+    enrollment_id: string;
+    course_id: string;
+    course_title: string;
+  }>(`/api/hatch/admin/dev/self-enroll${query}`);
+}
+
 export async function devResetFull(includeCompanyDna: boolean = false) {
   return api.post<{ success: boolean; message: string }>(
     `/api/hatch/admin/dev/reset-full?include_company_dna=${includeCompanyDna}`

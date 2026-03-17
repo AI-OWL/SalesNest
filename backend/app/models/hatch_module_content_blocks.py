@@ -22,7 +22,8 @@ class HatchModuleContentBlock(Base):
         nullable=False,
         index=True,
     )
-    block_type = Column(String(20), nullable=False)  # reading, inline_quiz, inline_call
+    # Block type string; allow longer screen-type names (e.g. activity_qualification_funnel)
+    block_type = Column(String(64), nullable=False)
     order_index = Column(Integer, nullable=False, default=0)
     title = Column(String(255), nullable=True)
     content = Column(JSONB, nullable=True)

@@ -6,18 +6,21 @@
  * Each Block: type (BlockType), id, title, content (shape depends on type).
  *
  * When connecting AI: replace getCourse to fetch from your API and return
- * the same Course shape. Buildings (PipelineView, LearningPathView) and
+ * the same Course shape. Buildings (PipelineView) and
  * BlockRenderer will work unchanged as long as the JSON matches these types.
  */
 
 import type { Course } from './types';
-import { mockCourseSalesFundamentals } from './mockData';
+import { mockCourseSalesFundamentals, mockCourseDealSimulation } from './mockData';
 
 export function getCourse(courseId: string): Course {
-  if (courseId === mockCourseSalesFundamentals.id) {
-    return mockCourseSalesFundamentals;
+  if (courseId === mockCourseDealSimulation.id) {
+    return mockCourseDealSimulation as Course;
   }
-  return mockCourseSalesFundamentals;
+  if (courseId === mockCourseSalesFundamentals.id) {
+    return mockCourseSalesFundamentals as Course;
+  }
+  return mockCourseDealSimulation as Course;
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { GraduationCap, TreePine } from "lucide-react";
 import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { cn } from "@/lib/utils";
@@ -13,19 +13,19 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { BlockRenderer } from "./blocks";
-import {
-  getCompletedBlocks,
-  getModuleProgress,
-  setCallStatus,
-} from "../progressStorage";
-import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
+import { setCallStatus } from "../progressStorage";
 import {
   getSkillsForModule,
   getImprovementLine,
   SKILL_CONFIG,
 } from "../skills";
-import { getBlockId, type Module } from "../types";
+import type { Module } from "../types";
+import { useModuleFlow, ScreenFlowRenderer } from "../screenFlow";
+import { ArenaFlow } from "./ArenaFlow";
+
+function isArenaModule(module: Module): boolean {
+  return module.archetype === "arena" || (Array.isArray(module.block_flow) && module.block_flow[0] === "arena_intro");
+}
 
 export interface ModuleRoomProps {
   courseId: string;
@@ -42,63 +42,57 @@ export function ModuleRoom({
   onCompleteModule,
   onViewSkillTree,
 }: ModuleRoomProps) {
-  const { darkMode } = useHatchLearnTheme();
-  const completeBlockFromStore = useHatchCourseRoomsStore((s) => s.completeBlock);
-  const [completedBlockIds, setCompletedBlockIds] = useState<Set<string>>(
-    new Set(),
-  );
+  const { setHideNav } = useHatchLearnTheme();
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
 
+  const flow = useModuleFlow(module);
+
   useEffect(() => {
-    setCompletedBlockIds(getCompletedBlocks(courseId, module.id));
-  }, [courseId, module.id]);
+    setHideNav(true);
+    return () => setHideNav(false);
+  }, [setHideNav]);
 
-  const progress = getModuleProgress(courseId, module.id, module.blocks.length);
-
-  const currentBlockIndex = useMemo(() => {
-    const idx = module.blocks.findIndex(
-      (b) => !completedBlockIds.has(getBlockId(b)),
-    );
-    return idx >= 0 ? idx : module.blocks.length - 1;
-  }, [module.blocks, completedBlockIds]);
-
-  const skillsEarnedInMission = useMemo(
-    () => getSkillsForModule(module.id, module.title),
-    [module.id, module.title],
-  );
+  const skillsEarnedInMission = getSkillsForModule(module.id, module.title);
   const improvementLine = getImprovementLine(skillsEarnedInMission);
 
-  const handleBlockComplete = (blockId: string) => {
-    completeBlockFromStore(blockId);
-    setCompletedBlockIds((prev) => {
-      const next = new Set(prev).add(blockId);
-      const total = module.blocks.length;
-      if (total > 0 && next.size >= total) {
-        setShowCompleteDialog(true);
-      }
-      return next;
-    });
+  const handleCompleteModule = () => {
+    setCallStatus(courseId, module.id, "success");
+    setShowCompleteDialog(true);
   };
+
+  const handleNextMission = () => {
+    setShowCompleteDialog(false);
+    setCallStatus(courseId, module.id, "success");
+    if (onCompleteModule) onCompleteModule(module.id);
+    else onBack();
+  };
+
+  if (isArenaModule(module)) {
+    return (
+      <ArenaFlow
+        moduleId={module.id}
+        moduleTitle={module.title}
+        onBack={onBack}
+        onCompleteModule={() => {
+          handleCompleteModule();
+        }}
+      />
+    );
+  }
 
   return (
     <>
-      {/* BlockRenderer handles all layout — floor overview + full-screen block focus */}
-      <BlockRenderer
-        blocks={module.blocks}
-        currentBlockIndex={currentBlockIndex}
-        completedBlockIds={completedBlockIds}
-        onBlockComplete={handleBlockComplete}
+      <ScreenFlowRenderer
+        key={module.id}
+        flow={flow}
         onBack={onBack}
-        courseId={courseId}
-        moduleId={module.id}
-        darkMode={darkMode}
+        onCompleteModule={handleCompleteModule}
       />
 
-      {/* Module Complete Dialog — earned skill + next mission */}
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
         <DialogContent
           className={cn(
-            "course-complete-modal rounded-2xl max-w-md z-[400] border",
+            "course-complete-modal rounded-2xl max-w-md z-[400] border border-border",
           )}
         >
           <DialogHeader>
@@ -113,7 +107,7 @@ export function ModuleRoom({
               {skillsEarnedInMission.map((skillId) => (
                 <li
                   key={skillId}
-                  className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium"
+                  className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
                 >
                   <span className="text-primary">+1</span>
                   {SKILL_CONFIG[skillId].label}
@@ -131,7 +125,7 @@ export function ModuleRoom({
             {onViewSkillTree && (
               <Button
                 variant="outline"
-                className="course-complete-skilltree-btn w-full sm:w-auto gap-2 rounded-xl"
+                className="w-full sm:w-auto gap-2 rounded-xl"
                 onClick={() => {
                   setShowCompleteDialog(false);
                   setCallStatus(courseId, module.id, "success");
@@ -144,15 +138,7 @@ export function ModuleRoom({
             )}
             <Button
               className="w-full sm:w-auto rounded-xl"
-              onClick={() => {
-                setShowCompleteDialog(false);
-                setCallStatus(courseId, module.id, "success");
-                if (onCompleteModule) {
-                  onCompleteModule(module.id);
-                } else {
-                  onBack();
-                }
-              }}
+              onClick={handleNextMission}
             >
               Next mission
             </Button>

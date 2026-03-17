@@ -21,6 +21,7 @@ const BLOCK_ICONS: Record<string, LucideIcon> = {
   quiz: MessageSquare,
   quick_answer: MessageSquare,
   interactive_call: Phone,
+  arena_call: Phone,
   flashcard: BookOpen,
   icp_profile_highlight: BookOpen,
   signal_match: MessageSquare,
@@ -45,6 +46,7 @@ const BLOCK_LABELS: Record<string, string> = {
   quiz: 'Checkpoint',
   quick_answer: 'Quick Answer',
   interactive_call: 'Practice Call',
+  arena_call: 'Practice Call',
   flashcard: 'Flashcard',
   icp_profile_highlight: 'ICP Profile',
   signal_match: 'Signal Match',
@@ -92,10 +94,10 @@ export function PreviewContentBlock({ block }: PreviewContentBlockProps) {
       {block.block_type === 'inline_quiz' && (
         <QuizPreview content={content} />
       )}
-      {(block.block_type === 'inline_call' || block.block_type === 'interactive_call' || block.block_type === 'roleplay') && (
+      {(block.block_type === 'inline_call' || block.block_type === 'interactive_call' || block.block_type === 'arena_call' || block.block_type === 'roleplay') && (
         <CallPreview content={content} />
       )}
-      {!['reading', 'inline_quiz', 'inline_call', 'interactive_call', 'roleplay'].includes(block.block_type) && (
+      {!['reading', 'inline_quiz', 'inline_call', 'interactive_call', 'arena_call', 'roleplay'].includes(block.block_type) && (
         <div className="text-sm text-muted-foreground italic">
           {content && Object.keys(content).length > 0 ? 'Content configured.' : 'No content available.'}
         </div>
@@ -105,18 +107,8 @@ export function PreviewContentBlock({ block }: PreviewContentBlockProps) {
 }
 
 function ReadingPreview({ content }: { content: Record<string, unknown> | null }) {
-  const htmlContent = content?.html as string | undefined;
   const markdownContent = content?.markdown as string | undefined;
   const textContent = content?.text as string | undefined;
-
-  if (htmlContent) {
-    return (
-      <div
-        className="prose prose-sm max-w-none text-foreground prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-a:text-primary"
-        dangerouslySetInnerHTML={{ __html: htmlContent }}
-      />
-    );
-  }
 
   if (markdownContent) {
     return (

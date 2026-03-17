@@ -14,14 +14,14 @@ SalesNest helps sales teams practice realistic conversations with AI-powered buy
 - TailwindCSS
 - Zustand (state management)
 - Supabase Auth
-- Deployed on **Vercel**
+- Deployed on **AWS** (EC2 + ECR)
 
 ### Backend
 - FastAPI (Python 3.11+)
 - SQLAlchemy ORM
 - Supabase PostgreSQL
 - OpenAI Realtime API (voice)
-- Deployed on **Render**
+- Deployed on **AWS** (EC2 + ECR)
 
 ### Database
 - Supabase PostgreSQL
@@ -232,19 +232,19 @@ Always run `./ci-check.sh` locally first to catch these issues before pushing.
 
 ## Production Deployment
 
-### Vercel (Frontend)
+### AWS (Frontend & Backend)
 
-Environment variables:
+Deployment is handled by the **Deploy** workflow (`.github/workflows/deploy.yml`) on push to `main`: Docker images are built, pushed to ECR, and deployed to EC2 via SSM.
+
+**Frontend** (e.g. in your ALB/EC2 env or build-time):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-NEXT_PUBLIC_API_URL=https://your-backend.onrender.com
-NEXT_PUBLIC_WS_URL=wss://your-backend.onrender.com
+NEXT_PUBLIC_API_URL=https://your-backend-api.example.com
+NEXT_PUBLIC_WS_URL=wss://your-backend-api.example.com
 ```
 
-### Render (Backend)
-
-Environment variables:
+**Backend** (e.g. EC2/ECS env):
 ```
 DATABASE_URL=postgresql://...
 SUPABASE_URL=https://xxx.supabase.co
@@ -252,7 +252,7 @@ SUPABASE_ANON_KEY=eyJ...
 SUPABASE_SERVICE_ROLE_KEY=eyJ...
 OPENAI_API_KEY=sk-...
 CREDENTIALS_ENCRYPTION_KEY=...
-FRONTEND_URL=https://your-frontend.vercel.app
+FRONTEND_URL=https://your-frontend.example.com
 ```
 
 ### Supabase

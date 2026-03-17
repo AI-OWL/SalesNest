@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -16,7 +17,6 @@ import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
-import Image from 'next/image';
 
 const navItems = [
   { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
@@ -34,6 +34,14 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut, role } = useAuthStore();
+  const [avatarError, setAvatarError] = useState(false);
+
+  const avatarUrl = user?.user_metadata?.avatar_url;
+  const showAvatar = avatarUrl && !avatarError;
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   const displayName =
     user?.user_metadata?.full_name ||
@@ -162,13 +170,15 @@ export function Sidebar() {
             {/* ================= USER PROFILE ================= */}
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-3 min-w-0">
-                  {user?.user_metadata?.avatar_url ? (
-                  <Image
-                      src={user.user_metadata.avatar_url}
+                  {showAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- external SSO avatars (Slack, Google) avoid next/image host config
+                  <img
+                      src={avatarUrl}
                       alt={displayName}
                       width={40}
                       height={40}
-                      className="rounded-full border border-border"
+                      className="rounded-full border border-border w-10 h-10 object-cover"
+                      onError={() => setAvatarError(true)}
                   />
                   ) : (
                   <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center border border-border text-white font-semibold text-sm">
@@ -194,7 +204,7 @@ export function Sidebar() {
               <div className="flex items-center gap-1">
                 <ThemeToggle />
                 <button
-                    onClick={signOut}
+                    onClick={() => signOut()}
                     className="text-muted-foreground hover:text-foreground transition p-2"
                     title="Logout"
                 >

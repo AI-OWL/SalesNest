@@ -60,23 +60,25 @@ class AssessmentQuizConfig(BaseModel):
 
 
 BLOCK_TYPE_LITERAL = Literal[
+    # Screen types (from screenFlowTypes)
     "intro",
     "read",
-    "key_takeaway",
-    "game_plan",
     "quiz",
-    "quick_answer",
-    "interactive_call",
-    "flashcard",
-    "icp_profile_highlight",
-    "signal_match",
-    "phrase_picker",
-    "reflection",
-    "debrief",
-    # Legacy types (backward compat)
-    "reading",
-    "inline_quiz",
-    "inline_call",
+    "complete",
+    "activity_so_what",
+    "activity_pitch_judge",
+    "activity_prospect_newspaper",
+    "activity_signal_decoder",
+    "activity_call_kill",
+    "activity_objection_autopsy",
+    "activity_qualification_funnel",
+    "activity_linkedin_autopsy",
+    "activity_discovery_call_scanner",
+    "arena_intro",
+    "situation_brief",
+    "situation_brief_2",
+    "arena_call",
+    "arena_mentor",
 ]
 
 
@@ -261,6 +263,7 @@ class ApproveScaffoldingRequest(BaseModel):
 
     title: Optional[str] = None
     description: Optional[str] = None
+    use_static_template: Optional[bool] = True  # Default: use 4-module static template
 
 
 # ============================================================

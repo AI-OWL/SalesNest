@@ -3,13 +3,28 @@ Hatch Learning Routes - Rep-facing endpoints for the Hatch learning flow
 """
 
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.config import settings
+from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.hatch_courses.context_builder import build_company_context
 
+from .arena_engine import ArenaOrchestrator, ArenaState, StageScore
+from .data import HatchLearningData
 from .schemas import (
+    ArenaCallCompleteRequest,
+    ArenaCallCompleteResponse,
+    ArenaMentorChatRequest,
+    ArenaMentorChatResponse,
+    ArenaMentorCompleteRequest,
+    ArenaMentorCompleteResponse,
+    ArenaProgressResponse,
+    ArenaSessionResponse,
+    ArenaStartResponse,
     AssessmentQuizSubmitRequest,
     BlockCompleteResponse,
     CallCompleteRequest,
@@ -29,6 +44,13 @@ from .service import HatchLearningService
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _is_arena_module(module) -> bool:
+    if getattr(module, "archetype", None) == "arena":
+        return True
+    bf = getattr(module, "block_flow", None) or []
+    return isinstance(bf, list) and len(bf) > 0 and bf[0] == "arena_intro"
 
 
 # --- Enrollment ---
@@ -253,6 +275,326 @@ async def graduate(user=Depends(get_current_user)):
     if not result.success:
         raise HTTPException(status_code=400, detail=result.message)
     return result
+
+
+# --- Arena (Module 4) ---
+
+
+@router.post(
+    "/modules/{module_id}/arena/start",
+    response_model=ArenaStartResponse,
+)
+async def arena_start(module_id: UUID, user=Depends(get_current_user)):
+    """Start or resume the arena. Returns first session (situation_brief + call_setup) and progress."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    enrollment_id = None
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        enrollment_id = enrollment.id
+        module = data.get_module_by_id(module_id)
+        if not module or module.course_id != enrollment.course_id:
+            raise HTTPException(status_code=404, detail="Module not found")
+        if not _is_arena_module(module):
+            raise HTTPException(status_code=400, detail="Module is not an arena module")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress:
+            progress = data.create_module_progress(enrollment.id, module_id)
+        profile = data.get_profile(str(user.id))
+        org_id = profile.organization_id if profile else None
+        if not org_id:
+            raise HTTPException(status_code=400, detail="User has no organization")
+    company_context = build_company_context(org_id)
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        progress = data.get_module_progress(enrollment_id, module_id)
+        existing = (progress.arena_state or {}) if progress else {}
+        state_dict = dict(existing) if isinstance(existing, dict) else {}
+
+    if state_dict and state_dict.get("status") == "active" and state_dict.get("session_history"):
+        state = ArenaState(**state_dict)
+        progress_data = orchestrator.get_progress(state)
+        # Resume existing arena: generate a fresh scenario for the current stage/attempt
+        # using the same difficulty level. No extra feedback context on first resume.
+        session = await orchestrator._generate_session(state)
+        prospect_preview = {
+            "name": state.prospect.get("name", ""),
+            "role": state.prospect.get("role", ""),
+            "company": state.prospect.get("company", ""),
+            "headline": state.prospect.get("headline", ""),
+        }
+        return ArenaStartResponse(
+            session=session,
+            prospect_preview=prospect_preview,
+            progress=progress_data,
+        )
+
+    state, session_payloads = await orchestrator.start_arena(str(module_id), str(user.id))
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        progress = data.get_module_progress(enrollment_id, module_id)
+        progress.arena_state = state.model_dump()
+        progress.arena_state_version = (progress.arena_state_version or 0) + 1
+        progress.status = "in_progress"
+        db.flush()
+
+    prospect_preview = {
+        "name": state.prospect.get("name", ""),
+        "role": state.prospect.get("role", ""),
+        "company": state.prospect.get("company", ""),
+        "headline": state.prospect.get("headline", ""),
+    }
+    progress_data = orchestrator.get_progress(state)
+    return ArenaStartResponse(
+        session=session_payloads,
+        prospect_preview=prospect_preview,
+        progress=progress_data,
+    )
+
+
+@router.get(
+    "/modules/{module_id}/arena/session",
+    response_model=ArenaSessionResponse,
+)
+async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
+    """Get current arena session screens (situation_brief + call_setup)."""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        module = data.get_module_by_id(module_id)
+        if not module or not _is_arena_module(module):
+            raise HTTPException(status_code=404, detail="Module not found")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress or not progress.arena_state:
+            raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
+        state_dict = progress.arena_state
+        profile = data.get_profile(str(user.id))
+        org_id = profile.organization_id if profile else None
+    state = ArenaState(**state_dict)
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    company_context = build_company_context(org_id) if org_id else ""
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+    last_record = state.session_history[-1] if state.session_history else None
+    weaknesses = None
+    feedback = None
+    if last_record and last_record.get("grade"):
+        g = last_record["grade"]
+        weaknesses = g.get("weaknesses", [])
+        feedback = g.get("feedback_for_next_attempt", "")
+    # Generate next session, including coach feedback so scenario stays contextually aware.
+    session_payloads = await orchestrator._generate_session(state, feedback)
+    progress_data = orchestrator.get_progress(state)
+    return ArenaSessionResponse(
+        situation_brief=session_payloads.get("situation_brief", {}),
+        call_setup=session_payloads.get("call_setup", {}),
+        time_limit_seconds=session_payloads.get("time_limit_seconds", 300),
+        stage=session_payloads.get("stage", ""),
+        stage_title=session_payloads.get("stage_title", ""),
+        attempt=session_payloads.get("attempt", 1),
+        progress=progress_data,
+    )
+
+
+@router.post(
+    "/modules/{module_id}/arena/call-complete",
+    response_model=ArenaCallCompleteResponse,
+)
+async def arena_call_complete(
+    module_id: UUID,
+    payload: ArenaCallCompleteRequest,
+    user=Depends(get_current_user),
+):
+    """Submit call transcript and get grade + mentor config."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress or not progress.arena_state:
+            raise HTTPException(status_code=404, detail="No active arena")
+        state_dict = dict(progress.arena_state)
+        profile = data.get_profile(str(user.id))
+        org_id = profile.organization_id if profile else None
+    state = ArenaState(**state_dict)
+    company_context = build_company_context(org_id) if org_id else ""
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+
+    score = await orchestrator.grade_call(
+        state,
+        state.current_stage,
+        state.current_stage_attempt,
+        payload.rep_transcript,
+        payload.bot_transcript,
+        payload.duration_seconds,
+    )
+    state.stage_scores.setdefault(state.current_stage, []).append(score.model_dump())
+    state.total_sessions += 1
+    state.total_time_seconds += payload.duration_seconds
+    record = {
+        "session_number": state.total_sessions,
+        "stage": state.current_stage,
+        "attempt_for_stage": state.current_stage_attempt,
+        "scenario_brief": {},
+        "rep_transcript": payload.rep_transcript,
+        "bot_transcript": payload.bot_transcript,
+        "grade": score.model_dump(),
+        "duration_seconds": payload.duration_seconds,
+    }
+    state.session_history.append(record)
+
+    next_action = "retry"
+    if score.passed:
+        next_action = "advance"
+    mentor_config = orchestrator.get_mentor_config(state, score, score.passed, next_action)
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if progress:
+            progress.arena_state = state.model_dump()
+            progress.arena_state_version = (progress.arena_state_version or 0) + 1
+            db.flush()
+
+    return ArenaCallCompleteResponse(
+        grade=score.model_dump(),
+        mentor_config=mentor_config,
+    )
+
+
+@router.post(
+    "/modules/{module_id}/arena/mentor-complete",
+    response_model=ArenaMentorCompleteResponse,
+)
+async def arena_mentor_complete(
+    module_id: UUID,
+    payload: ArenaMentorCompleteRequest,
+    user=Depends(get_current_user),
+):
+    """After mentor debrief: decide retry / advance / graduated / terminate."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    enrollment_id = None
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        enrollment_id = enrollment.id
+        progress = data.get_module_progress(enrollment_id, module_id)
+        if not progress or not progress.arena_state:
+            raise HTTPException(status_code=404, detail="No active arena")
+        state_dict = dict(progress.arena_state)
+    state = ArenaState(**state_dict)
+    last_record = state.session_history[-1] if state.session_history else {}
+    grade_data = last_record.get("grade", {})
+    passed = grade_data.get("passed", False)
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        profile = data.get_profile(str(user.id))
+        org_id = profile.organization_id if profile else None
+    company_context = build_company_context(org_id) if org_id else ""
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+    result = orchestrator.after_mentor(state, passed, payload.mentor_transcript_summary)
+    state_update = result.get("state_update", {})
+    for k, v in state_update.items():
+        setattr(state, k, v)
+    if result.get("action") == "retry" and result.get("next_session") == "generate":
+        next_session = await orchestrator._generate_session(
+            state,
+            last_record.get("grade", {}).get("feedback_for_next_attempt"),
+        )
+        result = {**result, "next_session": next_session}
+    else:
+        result = {**result, "next_session": None}
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        progress = data.get_module_progress(enrollment_id, module_id)
+        progress.arena_state = state.model_dump()
+        progress.arena_state_version = (progress.arena_state_version or 0) + 1
+        if result.get("graduated"):
+            progress.status = "completed"
+            progress.completed_at = datetime.now(timezone.utc)
+        db.flush()
+
+    return ArenaMentorCompleteResponse(
+        action=result["action"],
+        next_session=result.get("next_session"),
+        progress=orchestrator.get_progress(state),
+        graduated=result.get("graduated", False),
+    )
+
+
+@router.post(
+    "/modules/{module_id}/arena/mentor-chat",
+    response_model=ArenaMentorChatResponse,
+)
+async def arena_mentor_chat(
+    module_id: UUID,
+    payload: ArenaMentorChatRequest,
+    user=Depends(get_current_user),
+):
+    """Single-turn mentor chat: answer a follow-up question about the last arena call."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress or not progress.arena_state:
+            raise HTTPException(status_code=404, detail="No active arena")
+        state_dict = dict(progress.arena_state)
+        profile = data.get_profile(str(user.id))
+        org_id = profile.organization_id if profile else None
+    state = ArenaState(**state_dict)
+    last_record = state.session_history[-1] if state.session_history else {}
+    grade_data = last_record.get("grade", {})
+
+    company_context = build_company_context(org_id) if org_id else ""
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+    answer = await orchestrator.mentor_chat(state, grade_data, payload.question)
+    return ArenaMentorChatResponse(answer=answer)
+
+
+@router.get(
+    "/modules/{module_id}/arena/progress",
+    response_model=ArenaProgressResponse,
+)
+async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
+    """Get arena progress (stages, scores, current position)."""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress or not progress.arena_state:
+            raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
+        state_dict = progress.arena_state
+    state = ArenaState(**state_dict)
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        profile = data.get_profile(str(user.id))
+    company_context = build_company_context(profile.organization_id) if profile else ""
+    orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
+    progress_data = orchestrator.get_progress(state)
+    return ArenaProgressResponse(
+        stages=progress_data["stages"],
+        total_sessions=progress_data["total_sessions"],
+        graduated=progress_data["graduated"],
+        prospect=progress_data.get("prospect"),
+        current_stage=progress_data.get("current_stage"),
+        current_stage_attempt=progress_data.get("current_stage_attempt"),
+    )
 
 
 # --- Dev Reset ---

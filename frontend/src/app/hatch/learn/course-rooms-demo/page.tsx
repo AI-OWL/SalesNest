@@ -16,7 +16,7 @@ const DEMO_COURSE_ID = "course-sales-fundamentals";
 
 /**
  * Demo page for the Course → Module Rooms → Blocks UI.
- * Course content comes from getCourse(); swap to API/AI in courseData.ts.
+ * Understanding Product module uses 5-phase flow; other modules use linear block flow.
  */
 export default function CourseRoomsDemoPage() {
   const { darkMode } = useHatchLearnTheme();

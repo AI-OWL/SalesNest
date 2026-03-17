@@ -452,6 +452,7 @@ class OpenAIRealtimeProvider(AIProvider):
         except Exception as e:
             print(f"[OpenAI] _receive_loop: unexpected error: {type(e).__name__}: {e}")
             import traceback
+
             traceback.print_exc()
             await self._audio_queue.put(
                 {

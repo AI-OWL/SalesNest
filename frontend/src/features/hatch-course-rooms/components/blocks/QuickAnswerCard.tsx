@@ -17,17 +17,21 @@ function withTealBold(text: string) {
     ),
   );
 }
+import type { PhaseFlowActions } from "../../phaseFlow";
+
 interface QuickAnswerCardProps {
   block: QuickAnswerBlock;
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
+  phaseFlowActions?: PhaseFlowActions;
 }
 export function QuickAnswerCard({
   block,
   isCompleted,
   onMarkComplete,
   darkMode = false,
+  phaseFlowActions,
 }: QuickAnswerCardProps) {
   const { scenario, placeholder, exampleGood, instruction } = block.content;
   const minLength = 15;
@@ -42,6 +46,8 @@ export function QuickAnswerCard({
   const isReady = charCount >= minLength;
   const handleSubmit = async () => {
     if (!isReady) return;
+    phaseFlowActions?.setColdAttempt(answer);
+    phaseFlowActions?.setColdScore(wordCount >= 20 ? 70 : wordCount >= 10 ? 50 : 30);
     setIsSubmitting(true);
     setTimeout(() => {
       setFeedback({

@@ -219,3 +219,98 @@ export async function graduate() {
 export async function devResetProgress() {
   return api.post<DevResetResult>('/api/hatch/learn/dev/reset');
 }
+
+// --- Arena (Module 4) ---
+
+export interface ArenaStartResponse {
+  session: {
+    situation_brief: Record<string, unknown>;
+    call_setup: Record<string, unknown>;
+    time_limit_seconds: number;
+    stage: string;
+    stage_title: string;
+    attempt: number;
+  };
+  prospect_preview: { name: string; role: string; company: string; headline: string };
+  progress: {
+    stages: Array<{ stage: string; title: string; status: string; best_score: number; attempts: number; passed: boolean }>;
+    total_sessions: number;
+    graduated: boolean;
+    current_stage?: string;
+    current_stage_attempt?: number;
+  };
+}
+
+export interface ArenaCallCompleteResponse {
+  grade: {
+    score: number;
+    passed: boolean;
+    strengths: string[];
+    weaknesses: string[];
+    specific_moments: unknown[];
+    feedback_for_next_attempt: string;
+  };
+  mentor_config: Record<string, unknown>;
+}
+
+export interface ArenaMentorCompleteResponse {
+  action: 'retry' | 'advance' | 'graduated' | 'forced_advance' | 'terminate';
+  next_session: Record<string, unknown> | null;
+  progress: ArenaStartResponse['progress'];
+  graduated: boolean;
+}
+
+export async function arenaStart(moduleId: string) {
+  return api.post<ArenaStartResponse>(`/api/hatch/learn/modules/${moduleId}/arena/start`);
+}
+
+export async function arenaGetSession(moduleId: string) {
+  return api.get<{
+    situation_brief: Record<string, unknown>;
+    call_setup: Record<string, unknown>;
+    time_limit_seconds: number;
+    stage: string;
+    stage_title: string;
+    attempt: number;
+    progress: ArenaStartResponse['progress'];
+  }>(`/api/hatch/learn/modules/${moduleId}/arena/session`);
+}
+
+export async function arenaCallComplete(
+  moduleId: string,
+  data: { rep_transcript: unknown[]; bot_transcript: unknown[]; duration_seconds: number }
+) {
+  return api.post<ArenaCallCompleteResponse>(
+    `/api/hatch/learn/modules/${moduleId}/arena/call-complete`,
+    data
+  );
+}
+
+export async function arenaMentorComplete(moduleId: string, data?: { mentor_transcript_summary?: string }) {
+  return api.post<ArenaMentorCompleteResponse>(
+    `/api/hatch/learn/modules/${moduleId}/arena/mentor-complete`,
+    data ?? {}
+  );
+}
+
+export async function arenaProgress(moduleId: string) {
+  return api.get<{
+    stages: ArenaStartResponse['progress']['stages'];
+    total_sessions: number;
+    graduated: boolean;
+    prospect?: Record<string, unknown>;
+    current_stage?: string;
+    current_stage_attempt?: number;
+  }>(`/api/hatch/learn/modules/${moduleId}/arena/progress`);
+}
+
+export interface ArenaMentorChatResponse {
+  answer: string;
+}
+
+export async function arenaMentorChat(moduleId: string, question: string) {
+  return api.post<ArenaMentorChatResponse>(
+    `/api/hatch/learn/modules/${moduleId}/arena/mentor-chat`,
+    { question }
+  );
+}

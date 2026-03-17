@@ -137,9 +137,17 @@ const config: Config = {
 			'waveform-3': 'waveform-3 0.8s ease-in-out infinite',
 			'waveform-4': 'waveform-4 1.1s ease-in-out infinite',
 			'waveform-5': 'waveform-5 0.9s ease-in-out infinite',
-			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite'
+			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite',
+			'shake': 'shake 0.4s ease-in-out'
 		},
 		keyframes: {
+			'shake': {
+				'0%, 100%': { transform: 'translateX(0)' },
+				'20%': { transform: 'translateX(-6px)' },
+				'40%': { transform: 'translateX(6px)' },
+				'60%': { transform: 'translateX(-4px)' },
+				'80%': { transform: 'translateX(4px)' }
+			},
 			'pulse-glow': {
 				'0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.4)' },
 				'50%': { boxShadow: '0 0 30px hsl(var(--primary) / 0.6)' }

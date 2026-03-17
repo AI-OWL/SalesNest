@@ -75,7 +75,8 @@ data "aws_iam_policy_document" "deploy" {
       "ssm:SendCommand"
     ]
     resources = [
-      "arn:aws:ec2:${var.aws_region}:${local.account_id}:instance/*"
+      "arn:aws:ec2:${var.aws_region}:${local.account_id}:instance/*",
+      "arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript"
     ]
   }
   statement {

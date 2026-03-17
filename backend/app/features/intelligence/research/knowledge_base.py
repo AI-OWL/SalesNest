@@ -87,10 +87,15 @@ class KnowledgeBase:
         detail leak into the final report.
         """
         key_l = (key or "").lower()
-        if category in (KnowledgeCategory.CONTACT, KnowledgeCategory.SOCIAL, KnowledgeCategory.EDUCATION):
+        if category in (
+            KnowledgeCategory.CONTACT,
+            KnowledgeCategory.SOCIAL,
+            KnowledgeCategory.EDUCATION,
+        ):
             return True
         if category == KnowledgeCategory.PROFESSIONAL and any(
-            s in key_l for s in ("company", "employer", "role", "title", "linkedin", "email", "location")
+            s in key_l
+            for s in ("company", "employer", "role", "title", "linkedin", "email", "location")
         ):
             return True
         return False

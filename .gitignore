@@ -49,6 +49,12 @@ yarn-error.log*
 coverage/
 .nyc_output/
 
+# Terraform (do not commit state or backend config with bucket name)
+backend.hcl
+*.tfstate
+*.tfstate.*
+.terraform/
+
 # Misc
 .turbo/
 

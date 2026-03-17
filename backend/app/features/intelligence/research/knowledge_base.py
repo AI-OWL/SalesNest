@@ -78,11 +78,49 @@ class KnowledgeBase:
         }
         self._seen: Set[str] = set()
 
+    @staticmethod
+    def _is_identity_sensitive(category: KnowledgeCategory, key: str) -> bool:
+        """
+        Identity-sensitive facts should not be treated as confirmed unless sourced.
+
+        We keep this conservative: better to down-rank than to let an unsourced identity
+        detail leak into the final report.
+        """
+        key_l = (key or "").lower()
+        if category in (KnowledgeCategory.CONTACT, KnowledgeCategory.SOCIAL, KnowledgeCategory.EDUCATION):
+            return True
+        if category == KnowledgeCategory.PROFESSIONAL and any(
+            s in key_l for s in ("company", "employer", "role", "title", "linkedin", "email", "location")
+        ):
+            return True
+        return False
+
+    @staticmethod
+    def _tag_value(value: Any, tag: str) -> Any:
+        """Prefix string values with a safety tag; stringify non-strings."""
+        if value is None:
+            return f"{tag} None"
+        if isinstance(value, str):
+            v = value.strip()
+            return v if v.startswith(tag) else f"{tag} {v}"
+        return f"{tag} {value}"
+
     def add(self, entry: KnowledgeEntry) -> bool:
         """Add a knowledge entry, handling deduplication and confidence boosting"""
         cat = (
             KnowledgeCategory(entry.category) if isinstance(entry.category, str) else entry.category
         )
+
+        # ------------------------------------------------------------------
+        # Anti-hallucination guard:
+        # If an identity-sensitive fact has no source_url, tag + down-rank it.
+        # This prevents synthesis from treating unsourced identity claims as truth.
+        # ------------------------------------------------------------------
+        if self._is_identity_sensitive(cat, entry.key) and not entry.source_url:
+            entry.value = self._tag_value(entry.value, "[UNSOURCED]")
+            entry.confidence = min(entry.confidence, 0.55)
+            entry.source_type = SourceType.INFERENCE
+
         existing = self._find_existing(cat, entry.key, entry.value)
 
         if existing:

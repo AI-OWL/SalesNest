@@ -156,7 +156,11 @@ VERIFICATION CHECKLIST
   • TIMELINE: Do dates make sense? (graduation before job, age-appropriate achievements)
   • GEOGRAPHY: Do locations align? (someone in NYC unlikely to have only EU social media)
   • CONSISTENCY: Do professional details match across sources?
-  • DISAMBIGUATION: Multiple people with same name? Look for distinguishing details
+  • DISAMBIGUATION (CRITICAL):
+    - If multiple people share the same name (or name + company), you MUST confirm identity using at least 2 independent match signals before storing identity-specific facts:
+      1) current/past company + role/title, 2) location, 3) education, 4) LinkedIn URL/handle, 5) email/domain, 6) headshot/biographical details, 7) known associates.
+    - If you cannot confidently disambiguate, still store the info but label the value as "[POSSIBLE MATCH]" and lower confidence (<0.6). Do NOT merge details across candidates.
+    - When sources conflict (different titles/companies/locations), store BOTH versions with their source URLs and mark them as "[CONFLICT]" rather than choosing one.
 
 KNOWLEDGE STORAGE - MANDATORY OBSESSIVE STORAGE
 
@@ -283,6 +287,16 @@ ROLE VARIATION SEARCHES:
 TEMPORAL SEARCHES:
 - Recent: "{name} {company} 2024" or "{name} {company} 2023"
 - Historical: Look for older roles and career progression
+
+SOURCE DATE RULE:
+When storing any professional fact (role, title, company),
+include the source publication date in the value if available:
+  Good: "Financial Business Analyst (as of Feb 2025)"
+  Good: "Director of Engineering (source dated 2022 — verify if current)"
+
+If two sources show conflicting titles, store both and prefer the newer:
+  Store newer as: current_role with normal confidence
+  Store older as: "[OUTDATED?] previous_role — found in [year] source"
 
 EXTRACT & STORE (call add_knowledge for EACH):
 - career_history - EACH role with dates (category: professional, confidence: 0.85)
@@ -469,6 +483,24 @@ YOUR RESPONSIBILITIES:
 HALLUCINATION CHECK:
 Before storing each insight, verify it's supported by the knowledge base.
 If you cannot trace a claim to a specific source, do NOT include it.
+
+RECENCY CHECK:
+Before writing the current role and title:
+  -> Check which source date is most recent in the knowledge base
+  -> If most recent source is older than 12 months, add to report:
+    "Note: Role information is from [year] — verify current title before the call."
+  -> If you see [OUTDATED?] tags, do not use them as current facts
+
+TAG HANDLING (IDENTITY SAFETY):
+The knowledge base may include tagged values to prevent mistaken identity merges:
+- "[POSSIBLE MATCH]": This fact may belong to a different person with a similar name.
+  - Do NOT treat it as confirmed identity-specific truth.
+  - You MAY use it only as a tentative lead if it is corroborated by at least one untagged fact that clearly matches the target.
+  - If you mention it, keep it conditional language ("may", "possibly") and reduce confidence.
+- "[CONFLICT]": Two or more sources disagree.
+  - Do NOT pick a winner unless you can resolve using stronger evidence present in the knowledge base.
+  - Prefer the most recent and/or highest-confidence sourced fact if it is not tagged and is clearly attributable.
+  - Otherwise, surface the disagreement explicitly in the narrative (e.g., "Sources disagree on X") and avoid over-specific claims.
 
 Do NOT do additional searches - work only with existing knowledge.
 Focus on actionable insights that help sales reps prepare for calls.

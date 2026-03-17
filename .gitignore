@@ -54,6 +54,7 @@ backend.hcl
 *.tfstate
 *.tfstate.*
 .terraform/
+terraform.tfvars
 
 # Misc
 .turbo/

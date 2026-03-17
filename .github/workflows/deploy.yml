@@ -1,17 +1,11 @@
 # ------------------------------------------------------------------------------
-# Deploy on merge to main: build Docker images, push to ECR, update EC2 via SSM.
-# Requires: AWS credentials (OIDC or AWS_ACCESS_KEY_ID), ECR repo URLs, EC2 instance IDs.
-#
-# For frontend and backend to communicate on AWS, set in repo Settings → Variables and secrets:
-#   Variables: API_PUBLIC_URL (e.g. https://api.yourdomain.com), FRONTEND_PUBLIC_URL (e.g. https://app.yourdomain.com),
-#              NEXT_PUBLIC_SUPABASE_URL (Supabase project URL)
-#   Secrets:   NEXT_PUBLIC_SUPABASE_ANON_KEY (Supabase anon key, for frontend build)
+# Manual deploy only: build Docker images, push to ECR, update EC2 via SSM.
+# Normal deploy runs inside the main "Pipeline" workflow on push to main (one flow).
+# Use this workflow for manual re-deploy without a code push.
 # ------------------------------------------------------------------------------
-name: Deploy
+name: Deploy (manual)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 env:
@@ -85,6 +79,9 @@ jobs:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
     needs: build-and-push
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Configure AWS
         uses: aws-actions/configure-aws-credentials@v4
@@ -105,6 +102,9 @@ jobs:
     name: Deploy Frontend to EC2
     runs-on: ubuntu-latest
     needs: build-and-push
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Configure AWS
         uses: aws-actions/configure-aws-credentials@v4

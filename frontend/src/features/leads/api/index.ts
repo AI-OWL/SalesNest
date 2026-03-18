@@ -200,7 +200,6 @@ export async function startResearch(
       console.log('  ' + agent + ' (' + agentTotal + ' calls):  ' + summary)
     }
     console.log('---')
-  
   }
   // --------------------------------------------------------------------------
 

@@ -324,11 +324,7 @@ Do NOT search — work only with existing knowledge.
 
         template = templates.get(agent_type.lower(), cls.LINKEDIN_AGENT)
 
-        kb_section = (
-            f"\n\nEXISTING KNOWLEDGE:\n{knowledge_summary}"
-            if knowledge_summary
-            else ""
-        )
+        kb_section = f"\n\nEXISTING KNOWLEDGE:\n{knowledge_summary}" if knowledge_summary else ""
         base = cls.SUB_AGENT_BASE.format(knowledge_summary=kb_section)
 
         if not company and context:
@@ -340,9 +336,7 @@ Do NOT search — work only with existing knowledge.
         specific = template.format(
             name=name,
             context=f"Context: {context}" if context else "",
-            knowledge_summary=(
-                knowledge_summary if "synthesis" in agent_type.lower() else ""
-            ),
+            knowledge_summary=(knowledge_summary if "synthesis" in agent_type.lower() else ""),
             company=company or "[company]",
             industry="[industry]",
         )
@@ -358,9 +352,12 @@ Do NOT search — work only with existing knowledge.
                     break
 
         if linkedin_url and agent_type.lower() in (
-            "career", "career_agent",
-            "personality", "personality_agent",
-            "linkedin", "linkedin_agent",
+            "career",
+            "career_agent",
+            "personality",
+            "personality_agent",
+            "linkedin",
+            "linkedin_agent",
         ):
             linkedin_preamble = (
                 f"\n\nLINKEDIN PROVIDED: {linkedin_url}\n"
@@ -371,9 +368,9 @@ Do NOT search — work only with existing knowledge.
                 "  - Skills, location, headline\n"
                 "\n"
                 "STEP 2: If view_page() returns empty/blocked, try:\n"
-                "  - search(\"{name} site:linkedin.com\")\n"
-                "  - search(\"{name} {company} resume\")\n"
-                "  - search(\"{name} {company} experience education\")\n"
+                '  - search("{name} site:linkedin.com")\n'
+                '  - search("{name} {company} resume")\n'
+                '  - search("{name} {company} experience education")\n'
                 "\n"
                 "LinkedIn is GROUND TRUTH. Search results showing different\n"
                 "education or roles than LinkedIn = different person, don't store.\n"

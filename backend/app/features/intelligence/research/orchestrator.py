@@ -863,9 +863,15 @@ class ResearchOrchestrator:
                     # FM-8 FIX: Detect career history keys so the scorer
                     # doesn't penalize company mismatch for past roles.
                     _career_history_keys = {
-                        "career_history", "past_roles", "past_role",
-                        "previous_role", "previous_company", "former_role",
-                        "former_company", "job_history", "work_history",
+                        "career_history",
+                        "past_roles",
+                        "past_role",
+                        "previous_role",
+                        "previous_company",
+                        "former_role",
+                        "former_company",
+                        "job_history",
+                        "work_history",
                     }
                     is_career_history = (
                         key in _career_history_keys
@@ -921,7 +927,8 @@ class ResearchOrchestrator:
                             # We have a confirmed LinkedIn but this education isn't from it
                             existing_edu = self.knowledge_base.get_all("education")
                             has_confirmed_edu = any(
-                                e.source_url and self.candidate_scorer._is_confirmed_url(e.source_url)
+                                e.source_url
+                                and self.candidate_scorer._is_confirmed_url(e.source_url)
                                 for e in existing_edu
                             )
                             if has_confirmed_edu:
@@ -1045,9 +1052,7 @@ class ResearchOrchestrator:
 
         # FM-2 FIX: Include disambiguation metadata in report
         if self.candidate_scorer and self.candidate_scorer.disambiguation_warnings:
-            report["disambiguation_warnings"] = (
-                self.candidate_scorer.disambiguation_warnings
-            )
+            report["disambiguation_warnings"] = self.candidate_scorer.disambiguation_warnings
 
         return report
 

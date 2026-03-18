@@ -216,9 +216,7 @@ class CandidateScorer:
         is_rejected = score < MatchResult.REJECT_THRESHOLD
         is_ambiguous = not is_match and not is_rejected
 
-        adjusted_confidence = (
-            original_confidence if is_match else original_confidence * score
-        )
+        adjusted_confidence = original_confidence if is_match else original_confidence * score
 
         result = MatchResult(
             score=score,

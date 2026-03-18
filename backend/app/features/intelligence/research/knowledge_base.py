@@ -63,30 +63,22 @@ class KnowledgeBase:
 
     def add(self, entry: KnowledgeEntry) -> bool:
         cat = (
-            KnowledgeCategory(entry.category)
-            if isinstance(entry.category, str)
-            else entry.category
+            KnowledgeCategory(entry.category) if isinstance(entry.category, str) else entry.category
         )
         existing = self._find_existing(cat, entry.key, entry.value)
 
         if existing:
             old_conf = existing.confidence
             same_source = (
-                existing.source_url
-                and entry.source_url
-                and existing.source_url == entry.source_url
+                existing.source_url and entry.source_url and existing.source_url == entry.source_url
             )
-            same_agent = (
-                existing.agent and entry.agent and existing.agent == entry.agent
-            )
+            same_agent = existing.agent and entry.agent and existing.agent == entry.agent
             if same_source or same_agent:
                 boost = entry.confidence * 0.05
             else:
                 boost = entry.confidence * 0.2
             existing.confidence = min(0.95, existing.confidence + boost)
-            logger.debug(
-                f"Boosted {entry.key}: {old_conf:.0%} -> {existing.confidence:.0%}"
-            )
+            logger.debug(f"Boosted {entry.key}: {old_conf:.0%} -> {existing.confidence:.0%}")
             return True
 
         self._entries[cat].append(entry)
@@ -160,9 +152,7 @@ class KnowledgeBase:
             if entries:
                 lines.append(f"\n## {cat.value.title()}")
                 for entry in sorted(entries, key=lambda e: -e.confidence):
-                    lines.append(
-                        f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]"
-                    )
+                    lines.append(f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]")
         return "\n".join(lines)
 
     def to_structured_report(self) -> Dict[str, Any]:
@@ -173,17 +163,11 @@ class KnowledgeBase:
             return entry.value if entry else None
 
         def get_all_values(cat: str, key: str) -> List[Any]:
-            entries = [
-                e for e in self._entries[KnowledgeCategory(cat)] if e.key == key
-            ]
+            entries = [e for e in self._entries[KnowledgeCategory(cat)] if e.key == key]
             return [e.value for e in sorted(entries, key=lambda e: -e.confidence)]
 
         def get_values_by_prefix(cat: str, prefix: str) -> List[Any]:
-            entries = [
-                e
-                for e in self._entries[KnowledgeCategory(cat)]
-                if e.key.startswith(prefix)
-            ]
+            entries = [e for e in self._entries[KnowledgeCategory(cat)] if e.key.startswith(prefix)]
             return [e.value for e in sorted(entries, key=lambda e: -e.confidence)]
 
         # Debug log
@@ -193,9 +177,7 @@ class KnowledgeBase:
             if entries:
                 logger.info(f"  {cat.value}:")
                 for e in entries:
-                    val_preview = (
-                        e.value[:100] if isinstance(e.value, str) else str(e.value)
-                    )
+                    val_preview = e.value[:100] if isinstance(e.value, str) else str(e.value)
                     logger.info(f"    - {e.key}: {val_preview}")
 
         # ── Skills ───────────────────────────────────────────────────────
@@ -243,7 +225,7 @@ class KnowledgeBase:
                     )
 
         # ── Education ────────────────────────────────────────────────────
-      
+
         education = []
         seen_edu = set()
         for entry in self._entries[KnowledgeCategory.EDUCATION]:
@@ -292,9 +274,9 @@ class KnowledgeBase:
         disc_value = disc_entry.value if disc_entry else None
         disc_confidence = disc_entry.confidence if disc_entry else 0.0
 
-        comm_tips = get_values_by_prefix(
-            "personality", "communication_tip"
-        ) + get_all_values("personality", "communication_tips")
+        comm_tips = get_values_by_prefix("personality", "communication_tip") + get_all_values(
+            "personality", "communication_tips"
+        )
 
         ice_breakers = (
             get_values_by_prefix("personality", "ice_breaker")
@@ -308,9 +290,7 @@ class KnowledgeBase:
             + get_values_by_prefix("interests", "hobby")
         )
 
-        values = get_all_values("personality", "value") + get_all_values(
-            "personality", "values"
-        )
+        values = get_all_values("personality", "value") + get_all_values("personality", "values")
 
         evidence = (
             get_all_values("personality", "evidence")
@@ -322,9 +302,7 @@ class KnowledgeBase:
             "predicted_disc_type": disc_value,
             "disc_confidence": disc_confidence,
             "communication_style": get_best("personality", "communication_style"),
-            "decision_making_style": get_best(
-                "personality", "decision_making_style"
-            )
+            "decision_making_style": get_best("personality", "decision_making_style")
             or get_best("personality", "decision_style"),
             "values": list(set(values)),
             "interests": list(set(interests)),
@@ -334,9 +312,7 @@ class KnowledgeBase:
         # ── News ─────────────────────────────────────────────────────────
         news_mentions = []
         for entry in self._entries[KnowledgeCategory.NEWS]:
-            news_mentions.append(
-                entry.value if isinstance(entry.value, str) else str(entry.value)
-            )
+            news_mentions.append(entry.value if isinstance(entry.value, str) else str(entry.value))
 
         # ── Pain points ──────────────────────────────────────────────────
         pain_points = []
@@ -383,9 +359,7 @@ class KnowledgeBase:
         # ── Confidence ───────────────────────────────────────────────────
         all_entries = self.all_entries()
         avg_confidence = (
-            sum(e.confidence for e in all_entries) / len(all_entries)
-            if all_entries
-            else 0
+            sum(e.confidence for e in all_entries) / len(all_entries) if all_entries else 0
         )
         report_conf = self.get("personality", "report_confidence")
         if report_conf:

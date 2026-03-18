@@ -482,7 +482,11 @@ export function ScoutingReportPanel({
                     <div className="space-y-1">
                       {report.professional.education.map((edu, idx) => (
                         <p key={idx} className="text-sm text-muted-foreground">
-                          {edu.degree} — {edu.school} {edu.year && `(${edu.year})`}
+                          {edu.description?.trim()
+                            ? edu.description
+                            : `${edu.degree || ''}${edu.degree && edu.school ? ' — ' : ''}${edu.school || ''}${
+                                edu.year ? ` (${edu.year})` : ''
+                              }`.trim()}
                         </p>
                       ))}
                     </div>

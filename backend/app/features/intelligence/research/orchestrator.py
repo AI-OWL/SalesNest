@@ -7,11 +7,17 @@ Ported from PeopleFinderAI with full function calling implementation:
 - Supports multi-step tool execution (up to 100 steps per agent)
 - Streams progress events including tool calls and results
 - Maintains structured knowledge base
+
+FM-2 FIX (production): Minimal LinkedIn identity gate.
+If a LinkedIn profile URL is provided as input, only `add_knowledge()` entries
+whose `source_url` is that SAME LinkedIn profile (linkedin.com/in/...) are allowed.
+Other LinkedIn profiles are blocked. Non-LinkedIn sources pass through unchanged.
 """
 
 import asyncio
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -169,6 +175,8 @@ class ResearchOrchestrator:
         self.knowledge_base = KnowledgeBase()
         self.plan: Optional[ResearchPlan] = None
         self._cache = get_cache()
+        # FM-2 FIX (production): confirmed LinkedIn profile (if provided as input)
+        self._confirmed_linkedin_url: Optional[str] = None
 
     async def research(
         self,
@@ -194,6 +202,11 @@ class ResearchOrchestrator:
             ResearchEvent objects for SSE streaming
         """
         context = self._build_context(company, email, linkedin_url)
+
+        # FM-2 FIX (production): store confirmed LinkedIn profile URL if provided
+        self._confirmed_linkedin_url = (
+            self._normalize_linkedin_profile_url(linkedin_url) if linkedin_url else None
+        )
 
         # Step 0: Seed knowledge base with known lead data
         self._seed_knowledge_base(
@@ -421,7 +434,9 @@ class ResearchOrchestrator:
                 logger.info(f"Running single agent: {ready[0].name if ready else 'none'}")
 
             # Determine max steps based on mode
-            agent_max_steps = 12 if mode == "light" else MAX_STEPS
+            agent_max_steps = (
+                getattr(settings, "light_mode_max_steps", 20) if mode == "light" else MAX_STEPS
+            )
 
             # Run ready agents in parallel
             if len(ready) == 1:
@@ -784,6 +799,23 @@ class ResearchOrchestrator:
 
                 logger.info(f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}...")
 
+                # ─── FM-2 FIX (production): LinkedIn-vs-LinkedIn identity gate ────
+                # If the user provided a LinkedIn profile URL, ONLY allow knowledge
+                # sourced from that same linkedin.com/in/... profile. Block facts
+                # sourced from other LinkedIn profiles. Non-LinkedIn sources pass.
+                if source_url and self._confirmed_linkedin_url:
+                    src_profile = self._normalize_linkedin_profile_url(source_url)
+                    if src_profile and src_profile != self._confirmed_linkedin_url:
+                        logger.warning(
+                            f"[{agent_name}] BLOCKED: Different LinkedIn profile source_url "
+                            f"(confirmed={self._confirmed_linkedin_url}, got={src_profile})"
+                        )
+                        return (
+                            "BLOCKED: This fact is sourced from a different LinkedIn profile "
+                            "than the confirmed target profile."
+                        )
+                # ─── END FM-2 FIX ────────────────────────────────────────────────
+
                 # Add to knowledge base
                 self.knowledge_base.add_simple(
                     category=category,
@@ -879,7 +911,31 @@ class ResearchOrchestrator:
 
     def get_report(self) -> Dict[str, Any]:
         """Get the final structured scouting report"""
-        return self.knowledge_base.to_structured_report()
+        report = self.knowledge_base.to_structured_report()
+
+        return report
+
+    def _normalize_linkedin_profile_url(self, url: Optional[str]) -> Optional[str]:
+        """
+        Normalize a LinkedIn profile URL for equality checks.
+        Returns a normalized `linkedin.com/in/<handle>` URL if `url` is a profile,
+        otherwise returns None.
+        """
+        if not url:
+            return None
+        u = url.strip().lower()
+        # Drop scheme (http/https) and common subdomains (www., in., de., etc.)
+        u = re.sub(r"^https?://", "", u)
+        u = re.sub(r"^([a-z]{2,3}\.)?linkedin\.com/", "linkedin.com/", u)
+        u = u.split("?")[0].rstrip("/")
+        if u.startswith("linkedin.com/in/"):
+            # Keep only up to the handle segment to avoid /details/ etc.
+            parts = u.split("/")
+            if len(parts) >= 3:
+                handle = parts[2]
+                if handle:
+                    return f"linkedin.com/in/{handle}"
+        return None
 
     def get_knowledge_base(self) -> KnowledgeBase:
         """Get the knowledge base"""

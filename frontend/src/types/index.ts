@@ -202,6 +202,7 @@ export interface EducationEntry {
   degree?: string
   field?: string
   year?: string
+  description?: string
   source_url?: string
 }
 

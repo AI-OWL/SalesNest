@@ -142,6 +142,7 @@ class EducationEntry(BaseModel):
     degree: Optional[str] = None
     field: Optional[str] = None
     year: Optional[str] = None
+    description: Optional[str] = None
     source_url: Optional[str] = None
 
 

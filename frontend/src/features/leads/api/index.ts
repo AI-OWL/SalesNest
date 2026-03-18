@@ -14,14 +14,12 @@ import type {
 } from '@/types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const DEBUG_SSE_LOGS = process.env.NODE_ENV !== 'production'
 
 interface FetchOptions {
   token: string
 }
 
-/**
- * Get paginated list of leads
- */
 export async function getLeads(
   options: FetchOptions & {
     page?: number
@@ -30,94 +28,41 @@ export async function getLeads(
   }
 ): Promise<LeadListResponse> {
   const { token, page = 1, perPage = 20, status } = options
-
-  const params = new URLSearchParams({
-    page: String(page),
-    per_page: String(perPage),
-  })
-
-  if (status) {
-    params.append('status', status)
-  }
-
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
+  if (status) params.append('status', status)
   const response = await fetch(`${API_URL}/api/intelligence/leads?${params}`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch leads')
-  }
-
+  if (!response.ok) throw new Error('Failed to fetch leads')
   return response.json()
 }
 
-/**
- * Get a single lead by ID
- */
-export async function getLead(
-  leadId: string,
-  options: FetchOptions
-): Promise<Lead> {
+export async function getLead(leadId: string, options: FetchOptions): Promise<Lead> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch lead')
-  }
-
+  if (!response.ok) throw new Error('Failed to fetch lead')
   return response.json()
 }
 
-/**
- * Create a new lead
- */
-export async function createLead(
-  data: LeadCreate,
-  options: FetchOptions
-): Promise<Lead> {
+export async function createLead(data: LeadCreate, options: FetchOptions): Promise<Lead> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads`, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to create lead')
-  }
-
+  if (!response.ok) throw new Error('Failed to create lead')
   return response.json()
 }
 
-/**
- * Create multiple leads from CSV import
- */
 export async function createLeadsBulk(
   leads: LeadCreate[],
   options: FetchOptions
 ): Promise<BulkLeadResponse> {
   const { token } = options
-
-  // Import leads one by one and track success/failure
-  const results: BulkLeadResponse = {
-    created: 0,
-    failed: 0,
-    errors: [],
-  }
-
+  const results: BulkLeadResponse = { created: 0, failed: 0, errors: [] }
   for (let i = 0; i < leads.length; i++) {
     try {
       await createLead({ ...leads[i], source: 'csv_import' }, { token })
@@ -130,66 +75,38 @@ export async function createLeadsBulk(
       })
     }
   }
-
   return results
 }
 
-/**
- * Update an existing lead
- */
 export async function updateLead(
   leadId: string,
   data: Partial<LeadCreate>,
   options: FetchOptions
 ): Promise<Lead> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}`, {
     method: 'PATCH',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to update lead')
-  }
-
+  if (!response.ok) throw new Error('Failed to update lead')
   return response.json()
 }
 
-/**
- * Delete a lead
- */
-export async function deleteLead(
-  leadId: string,
-  options: FetchOptions
-): Promise<void> {
+export async function deleteLead(leadId: string, options: FetchOptions): Promise<void> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}`, {
     method: 'DELETE',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-    },
+    headers: { 'Authorization': `Bearer ${token}` },
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete lead')
-  }
+  if (!response.ok) throw new Error('Failed to delete lead')
 }
 
-/**
- * Delete multiple leads
- */
 export async function deleteLeadsBulk(
   leadIds: string[],
   options: FetchOptions
 ): Promise<{ deleted: number; failed: number }> {
   const results = { deleted: 0, failed: 0 }
-
   for (const leadId of leadIds) {
     try {
       await deleteLead(leadId, options)
@@ -198,39 +115,24 @@ export async function deleteLeadsBulk(
       results.failed++
     }
   }
-
   return results
 }
 
-/**
- * Get the scouting report for a lead
- */
 export async function getScoutingReport(
   leadId: string,
   options: FetchOptions
 ): Promise<ScoutingReport> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/report`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-
   if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error('No scouting report available. Run research first.')
-    }
+    if (response.status === 404) throw new Error('No scouting report available. Run research first.')
     throw new Error('Failed to fetch scouting report')
   }
-
   return response.json()
 }
 
-/**
- * Research progress event from SSE stream
- */
 export interface ResearchProgressEvent {
   type: string
   agent?: string
@@ -240,11 +142,10 @@ export interface ResearchProgressEvent {
 }
 
 /**
- * Start AI research on a lead and stream progress events
+ * Start AI research on a lead and stream progress events.
  *
- * @param leadId - The lead ID to research
- * @param options - Fetch options including token and callbacks
- * @returns Promise that resolves when research completes
+ * Built-in metrics collector — prints a summary to the browser console on completion.
+ * Open DevTools > Console after each run to see the metrics block.
  */
 export async function startResearch(
   leadId: string,
@@ -256,6 +157,52 @@ export async function startResearch(
   }
 ): Promise<void> {
   const { token, mode = 'light', onProgress, onComplete, onError } = options
+
+  // --------------------------------------------------------------------------
+  // Metrics collector
+  // Tracks: time, confidence, all API call counts by agent and tool type
+  // --------------------------------------------------------------------------
+  const metrics = {
+    leadId,
+    mode,
+    startTime: Date.now(),
+    toolCalls: {} as Record<string, Record<string, number>>,
+    totalExternalCalls: 0,  // search + view_page only
+    confidence: 0,
+  }
+
+  function recordToolCall(agent: string, tool: string) {
+    if (!metrics.toolCalls[agent]) metrics.toolCalls[agent] = {}
+    metrics.toolCalls[agent][tool] = (metrics.toolCalls[agent][tool] || 0) + 1
+    if (tool === 'search' || tool === 'view_page') metrics.totalExternalCalls++
+  }
+
+  function printMetrics() {
+    const elapsed = (Date.now() - metrics.startTime) / 1000
+
+    // Sum every tool call across every agent
+    const totalAllCalls = Object.values(metrics.toolCalls)
+      .flatMap(tools => Object.values(tools))
+      .reduce((sum, count) => sum + count, 0)
+
+    console.log('=== RESEARCH METRICS ===')
+    console.log('Lead ID :', metrics.leadId)
+    console.log('Mode    :', metrics.mode)
+    console.log('---')
+    console.log('Time            :', elapsed.toFixed(1) + 's')
+    console.log('Confidence      :', (metrics.confidence * 100).toFixed(0) + '%')
+    console.log('Total API calls :', totalAllCalls, '(all tool calls across all agents)')
+    console.log('External calls  :', metrics.totalExternalCalls, '(search + view_page — real network requests)')
+    console.log('---')
+    console.log('Breakdown by agent:')
+    for (const [agent, tools] of Object.entries(metrics.toolCalls)) {
+      const agentTotal = Object.values(tools).reduce((s, c) => s + c, 0)
+      const summary = Object.entries(tools).map(([t, c]) => t + 'x' + c).join(', ')
+      console.log('  ' + agent + ' (' + agentTotal + ' calls):  ' + summary)
+    }
+    console.log('---')
+  }
+  // --------------------------------------------------------------------------
 
   console.log('[API] Starting research fetch for lead:', leadId)
 
@@ -277,7 +224,6 @@ export async function startResearch(
     throw new Error(error)
   }
 
-  // Read SSE stream
   console.log('[API] Response body:', response.body)
   const reader = response.body?.getReader()
   if (!reader) {
@@ -287,33 +233,41 @@ export async function startResearch(
     throw new Error(error)
   }
 
-  console.log('[API] Got reader, starting to read stream')
+  if (DEBUG_SSE_LOGS) {
+    console.log('[API] Got reader, starting to read stream')
+  }
   const decoder = new TextDecoder()
   let buffer = ''
 
   try {
     while (true) {
-      console.log('[API] Waiting for next chunk...')
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Waiting for next chunk...')
+      }
       const { done, value } = await reader.read()
-      console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
+      }
 
       if (done) {
-        console.log('[API] Stream done')
+        if (DEBUG_SSE_LOGS) {
+          console.log('[API] Stream done')
+        }
         break
       }
 
       buffer += decoder.decode(value, { stream: true })
-      console.log('[API] Buffer now:', buffer.substring(0, 200))
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Buffer now:', buffer.substring(0, 200))
+      }
 
-      // Process complete SSE messages
       const lines = buffer.split('\n')
-      buffer = lines.pop() || '' // Keep incomplete line in buffer
+      buffer = lines.pop() || ''
 
       for (const line of lines) {
         if (line.startsWith('data: ')) {
           try {
             const rawData = JSON.parse(line.slice(6))
-            // Backend sends event_type, frontend expects type - normalize it
             const data: ResearchProgressEvent = {
               type: rawData.event_type || rawData.type,
               agent: rawData.agent_name || rawData.agent,
@@ -321,17 +275,52 @@ export async function startResearch(
               data: rawData.data,
               timestamp: rawData.timestamp,
             }
-            console.log('SSE event received:', data.type, data.message)
+            if (DEBUG_SSE_LOGS) {
+              console.log('SSE event received:', data.type, data.message)
+            }
 
-            // Call appropriate callback
             if (data.type === 'complete') {
-              console.log('Research complete event received')
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research complete event received')
+              }
+              // Try all likely locations for confidence so we don't silently fall back to 0
+              const rawConfidence =
+                rawData.data?.confidence ??
+                rawData.data?.confidence_score ??
+                rawData.confidence ??
+                rawData.confidence_score ??
+                rawData.data?.metrics?.confidence ??
+                rawData.data?.metrics?.confidence_score
+
+              if (typeof rawConfidence === 'number') {
+                metrics.confidence = rawConfidence
+              } else if (typeof rawConfidence === 'string') {
+                const parsed = Number.parseFloat(rawConfidence)
+                if (!Number.isNaN(parsed)) {
+                  // If backend returns 0–100, normalize to 0–1
+                  metrics.confidence = parsed > 1 ? parsed / 100 : parsed
+                }
+              }
+
+              if (metrics.confidence === 0) {
+                console.warn('[Metrics] Confidence is 0 — raw complete payload:', rawData)
+              }
+
+              printMetrics()
               onComplete?.(data)
             } else if (data.type === 'error') {
-              console.log('Research error event received:', data.message)
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research error event received:', data.message)
+              }
+              printMetrics()
               onError?.(data.message || 'Research failed')
             } else {
-              console.log('Research progress event:', data.type, data.agent, data.message)
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research progress event:', data.type, data.agent, data.message)
+              }
+              if (data.type === 'tool_call' && data.agent && data.data?.toolName) {
+                recordToolCall(data.agent, data.data.toolName as string)
+              }
               onProgress?.(data)
             }
           } catch (e) {
@@ -345,9 +334,6 @@ export async function startResearch(
   }
 }
 
-/**
- * Get research status for a lead
- */
 export async function getResearchStatus(
   leadId: string,
   options: FetchOptions
@@ -360,75 +346,37 @@ export async function getResearchStatus(
   agents_total: number
 }> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/research/status`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to get research status')
-  }
-
+  if (!response.ok) throw new Error('Failed to get research status')
   return response.json()
 }
 
-/**
- * Delete scouting report to allow re-research
- */
-export async function deleteScoutingReport(
-  leadId: string,
-  options: FetchOptions
-): Promise<void> {
+export async function deleteScoutingReport(leadId: string, options: FetchOptions): Promise<void> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/report`, {
     method: 'DELETE',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-    },
+    headers: { 'Authorization': `Bearer ${token}` },
   })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete scouting report')
-  }
+  if (!response.ok) throw new Error('Failed to delete scouting report')
 }
 
-/**
- * Get practice grades for a lead
- */
 export async function getLeadPracticeGrades(
   leadId: string,
   options: FetchOptions
 ): Promise<any[]> {
   const { token } = options
-
   const response = await fetch(`${API_URL}/api/scoring/leads/${leadId}/practice-grades`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-
   if (!response.ok) {
-    if (response.status === 404) {
-      return [] // No practice sessions yet
-    }
+    if (response.status === 404) return []
     throw new Error('Failed to fetch practice grades')
   }
-
   return response.json()
 }
 
-/**
- * Generate persona from lead using scouting report and Big 5 personality analysis
- * 
- * @param leadId - The lead ID to generate persona from
- * @param options - Options including token, whether to use scouting report, and LLM provider
- * @returns Generated persona with 16 personality type
- */
 export async function generatePersonaFromLead(
   leadId: string,
   options: FetchOptions & {
@@ -454,27 +402,17 @@ export async function generatePersonaFromLead(
   source_lead_id: string
 }> {
   const { token, useScoutingReport = true, llmProvider = 'openai' } = options
-
   const params = new URLSearchParams({
     use_scouting_report: String(useScoutingReport),
     llm_provider: llmProvider,
   })
-
-  const response = await fetch(
-    `${API_URL}/api/personas/from-lead/${leadId}?${params}`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    }
-  )
-
+  const response = await fetch(`${API_URL}/api/personas/from-lead/${leadId}?${params}`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+  })
   if (!response.ok) {
     const errorText = await response.text()
     throw new Error(`Failed to generate persona: ${errorText}`)
   }
-
   return response.json()
 }

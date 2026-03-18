@@ -434,7 +434,9 @@ class ResearchOrchestrator:
                 logger.info(f"Running single agent: {ready[0].name if ready else 'none'}")
 
             # Determine max steps based on mode
-            agent_max_steps = 20 if mode == "light" else MAX_STEPS
+            agent_max_steps = (
+                getattr(settings, "light_mode_max_steps", 20) if mode == "light" else MAX_STEPS
+            )
 
             # Run ready agents in parallel
             if len(ready) == 1:

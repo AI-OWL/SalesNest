@@ -14,6 +14,7 @@ import type {
 } from '@/types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const DEBUG_SSE_LOGS = process.env.NODE_ENV !== 'production'
 
 interface FetchOptions {
   token: string
@@ -232,23 +233,33 @@ export async function startResearch(
     throw new Error(error)
   }
 
-  console.log('[API] Got reader, starting to read stream')
+  if (DEBUG_SSE_LOGS) {
+    console.log('[API] Got reader, starting to read stream')
+  }
   const decoder = new TextDecoder()
   let buffer = ''
 
   try {
     while (true) {
-      console.log('[API] Waiting for next chunk...')
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Waiting for next chunk...')
+      }
       const { done, value } = await reader.read()
-      console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
+      }
 
       if (done) {
-        console.log('[API] Stream done')
+        if (DEBUG_SSE_LOGS) {
+          console.log('[API] Stream done')
+        }
         break
       }
 
       buffer += decoder.decode(value, { stream: true })
-      console.log('[API] Buffer now:', buffer.substring(0, 200))
+      if (DEBUG_SSE_LOGS) {
+        console.log('[API] Buffer now:', buffer.substring(0, 200))
+      }
 
       const lines = buffer.split('\n')
       buffer = lines.pop() || ''
@@ -264,10 +275,14 @@ export async function startResearch(
               data: rawData.data,
               timestamp: rawData.timestamp,
             }
-            console.log('SSE event received:', data.type, data.message)
+            if (DEBUG_SSE_LOGS) {
+              console.log('SSE event received:', data.type, data.message)
+            }
 
             if (data.type === 'complete') {
-              console.log('Research complete event received')
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research complete event received')
+              }
               // Try all likely locations for confidence so we don't silently fall back to 0
               const rawConfidence =
                 rawData.data?.confidence ??
@@ -294,11 +309,15 @@ export async function startResearch(
               printMetrics()
               onComplete?.(data)
             } else if (data.type === 'error') {
-              console.log('Research error event received:', data.message)
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research error event received:', data.message)
+              }
               printMetrics()
               onError?.(data.message || 'Research failed')
             } else {
-              console.log('Research progress event:', data.type, data.agent, data.message)
+              if (DEBUG_SSE_LOGS) {
+                console.log('Research progress event:', data.type, data.agent, data.message)
+              }
               if (data.type === 'tool_call' && data.agent && data.data?.toolName) {
                 recordToolCall(data.agent, data.data.toolName as string)
               }

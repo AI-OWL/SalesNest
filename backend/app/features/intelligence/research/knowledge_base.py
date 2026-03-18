@@ -194,31 +194,51 @@ class KnowledgeBase:
         career_history = []
         for entry in self._entries[KnowledgeCategory.PROFESSIONAL]:
             key_lower = entry.key.lower()
+
+            # Keys that represent full career-history records (role + company + dates)
+            role_like_keys = {
+                "career_history",
+                "past_roles",
+                "past_role",
+                "previous_role",
+                "former_role",
+                "job_history",
+                "work_history",
+                "job_title",
+                "job_titles",
+            }
+            # Keys that are primarily company names, not titles
+            company_only_keys = {
+                "previous_company",
+                "former_company",
+            }
+
             is_career = (
-                key_lower
-                in (
-                    "career_history",
-                    "past_roles",
-                    "past_role",
-                    "previous_role",
-                    "previous_company",
-                    "former_role",
-                    "former_company",
-                    "job_history",
-                    "work_history",
-                    "job_title",
-                    "job_titles",
-                )
+                key_lower in role_like_keys
+                or key_lower in company_only_keys
                 or key_lower.startswith("role_")
                 or key_lower.startswith("position_")
                 or key_lower.startswith("past_")
                 or key_lower.startswith("former_")
                 or key_lower.startswith("previous_")
             )
-            if is_career:
-                if isinstance(entry.value, dict):
-                    career_history.append(entry.value)
-                elif isinstance(entry.value, str):
+
+            if not is_career:
+                continue
+
+            if isinstance(entry.value, dict):
+                career_history.append(entry.value)
+            elif isinstance(entry.value, str):
+                if key_lower in company_only_keys:
+                    # Treat string value as company, no explicit title
+                    career_history.append(
+                        {
+                            "title": None,
+                            "company": entry.value,
+                            "source_url": entry.source_url,
+                        }
+                    )
+                else:
                     career_history.append(
                         {
                             "title": entry.value,

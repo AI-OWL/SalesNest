@@ -924,7 +924,9 @@ class ResearchOrchestrator:
         if not url:
             return None
         u = url.strip().lower()
-        u = re.sub(r"^https?://(www\.)?", "", u)
+        # Drop scheme (http/https) and common subdomains (www., in., de., etc.)
+        u = re.sub(r"^https?://", "", u)
+        u = re.sub(r"^([a-z]{2,3}\.)?linkedin\.com/", "linkedin.com/", u)
         u = u.split("?")[0].rstrip("/")
         if u.startswith("linkedin.com/in/"):
             # Keep only up to the handle segment to avoid /details/ etc.

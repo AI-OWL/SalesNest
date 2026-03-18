@@ -24,7 +24,7 @@ REQUEST_TIMEOUT = 30.0
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
 # Domains requiring Jina.ai proxy
-JINA_DOMAINS = ["twitter.com", "x.com", "linkedin.com", "facebook.com"]
+JINA_DOMAINS = ["twitter.com", "x.com", "linkedin.com", "facebook.com", "rocketreach.co", "zoominfo.com", "apollo.io", "theorg.com"]
 
 
 class WebScraper:
@@ -108,15 +108,49 @@ class WebScraper:
 
     async def _fetch_via_jina(self, url: str) -> str:
         """Fetch via Jina.ai reader API for protected sites"""
-        clean_url = re.sub(r"^https?://", "", url)
-        jina_url = f"https://r.jina.ai/{clean_url}"
+        # Jina expects the full original URL including scheme as part of the path.
+        # Example: https://r.jina.ai/https://www.linkedin.com/in/someone
+        jina_url = f"https://r.jina.ai/{url}"
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.get(jina_url, headers={"User-Agent": USER_AGENT})
+            jina_timeout = max(self.timeout, 45.0)  # LinkedIn via proxies can be slow
+            jina_headers = {
+                "User-Agent": USER_AGENT,
+                "X-Return-Format": "text",
+                "Accept": "text/plain",
+            }
+            async with httpx.AsyncClient(timeout=jina_timeout) as client:
+                response = await client.get(
+                    jina_url,
+                    headers=jina_headers,
+                )
 
                 if response.status_code == 200:
-                    return response.text[:MAX_CONTENT_CHARS]
+                    text = response.text or ""
+                    stripped = text.strip()
+
+                    # Detect Jina/LinkedIn failure patterns masquerading as success.
+                    failure_indicators = [
+                        "Target URL returned error",
+                        "not yet fully loaded",
+                        "authwall",
+                    ]
+                    lower_text = stripped.lower()
+                    looks_like_login_wall = "linkedin" in lower_text and "sign in" in lower_text
+                    too_short = len(stripped) < 200
+                    has_indicator = any(indicator.lower() in lower_text for indicator in failure_indicators)
+
+                    if has_indicator or looks_like_login_wall or too_short:
+                        logger.warning(
+                            f"Jina returned unusable content for LinkedIn URL {url} "
+                            f"(blocked, authwall, or too short)."
+                        )
+                        return (
+                            "LinkedIn profile could not be accessed (blocked or requires login). "
+                            "Use web search fallback queries to find this person's information."
+                        )
+
+                    return stripped[:MAX_CONTENT_CHARS]
                 else:
                     logger.warning(f"Jina returned {response.status_code} for {url}")
                     return f"Error: Could not fetch protected page (status {response.status_code})"

@@ -40,6 +40,7 @@ import {
   Globe,
   Clock,
   Award,
+  GraduationCap,
 } from 'lucide-react'
 import { PracticeDetailModal } from './PracticeDetailModal'
 import { cn } from '@/lib/utils'
@@ -77,6 +78,109 @@ function extractDISCLetter(discDescription?: string): DISCType | null {
   if (upper.includes('STEADY')) return 'S'
   if (upper.includes('CONSCIENTIOUS') || upper.includes('COMPLIANT')) return 'C'
   return null
+}
+
+function isNotFoundString(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  return value.trim().toUpperCase() === 'NOT_FOUND'
+}
+
+function parseCareerEntry(job: any): {
+  role: string
+  company: string | null
+  dates: string | null
+} {
+  // If already structured with separate fields
+  if (job?.company && job?.title && typeof job.title === 'string' && !job.title.includes(' at ')) {
+    const dates = job.start_date
+      ? job.end_date
+        ? `${job.start_date} – ${job.end_date}`
+        : String(job.start_date)
+      : null
+    return { role: job.title, company: job.company, dates }
+  }
+
+  const text = job?.title || job?.description || ''
+  const safeText = typeof text === 'string' ? text : String(text || '')
+  if (safeText.trim().toUpperCase() === 'NOT_FOUND') {
+    return { role: '', company: job?.company ?? null, dates: null }
+  }
+
+  // Try to extract "Role at Company, Dates" pattern
+  const atMatch = safeText.match(/^(.+?)\s+at\s+(.+?)(?:,\s*(.+))?$/i)
+  if (atMatch) {
+    return {
+      role: atMatch[1].trim(),
+      company: atMatch[2].trim(),
+      dates: atMatch[3]?.trim() || null,
+    }
+  }
+
+  // Try "Role @ Company, Dates" pattern
+  const atSymMatch = safeText.match(/^(.+?)\s*@\s*(.+?)(?:,\s*(.+))?$/i)
+  if (atSymMatch) {
+    return {
+      role: atSymMatch[1].trim(),
+      company: atSymMatch[2].trim(),
+      dates: atSymMatch[3]?.trim() || null,
+    }
+  }
+
+  // Fallback: show whole string as role
+  const dates = job?.start_date
+    ? job?.end_date
+      ? `${job.start_date} – ${job.end_date}`
+      : String(job.start_date)
+    : null
+
+  return {
+    role: safeText,
+    company: job?.company ?? null,
+    dates,
+  }
+}
+
+function parseEducationEntry(edu: any): {
+  degree: string
+  school: string | null
+  dates: string | null
+} {
+  const text = edu?.description || ''
+  const safeText = typeof text === 'string' ? text : String(text || '')
+  if (safeText.trim().toUpperCase() === 'NOT_FOUND') {
+    return { degree: '', school: null, dates: null }
+  }
+
+  // If already has structured fields
+  if (edu?.degree && edu?.school) {
+    return {
+      degree: String(edu.degree),
+      school: String(edu.school),
+      dates: edu.year ? String(edu.year) : null,
+    }
+  }
+
+  const parts = safeText.split(/,\s*/)
+  if (parts.length >= 3) {
+    const lastPart = parts[parts.length - 1].trim()
+    const hasYear = /\d{4}/.test(lastPart)
+    if (hasYear) {
+      const dates = lastPart
+      const school = parts[parts.length - 2].trim()
+      const degree = parts.slice(0, parts.length - 2).join(', ').trim()
+      return { degree, school, dates }
+    }
+  }
+
+  if (parts.length === 2) {
+    const hasYear = /\d{4}/.test(parts[1])
+    if (hasYear) {
+      return { degree: parts[0].trim(), school: null, dates: parts[1].trim() }
+    }
+    return { degree: parts[0].trim(), school: parts[1].trim(), dates: null }
+  }
+
+  return { degree: safeText, school: null, dates: null }
 }
 
 // DISC type styling
@@ -133,6 +237,7 @@ export function ScoutingReportPanel({
   const [sourcesExpanded, setSourcesExpanded] = useState(false)
   const [evidenceExpanded, setEvidenceExpanded] = useState(false)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  const [showAllCareer, setShowAllCareer] = useState(false)
 
   const getInitials = (name: string) => {
     return name
@@ -435,11 +540,17 @@ export function ScoutingReportPanel({
                 )}
 
                 {/* Career Timeline */}
-                {(report.professional.current_role || report.professional.career_history.length > 0) && (
+                {((report.professional.current_role &&
+                  !isNotFoundString(report.professional.current_role)) ||
+                  report.professional.career_history.some((job: any) => {
+                    const parsed = parseCareerEntry(job)
+                    return parsed.role && parsed.role.trim().length > 0
+                  })) && (
                   <div className="py-4">
                     <h3 className="text-sm font-semibold text-foreground mb-2">Career</h3>
                     <div className="space-y-2">
-                      {report.professional.current_role && (
+                      {report.professional.current_role &&
+                        !isNotFoundString(report.professional.current_role) && (
                         <div className="flex items-start gap-2">
                           <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
                           <div>
@@ -455,40 +566,94 @@ export function ScoutingReportPanel({
                           </div>
                         </div>
                       )}
-                      {report.professional.career_history.slice(0, 3).map((job, idx) => (
-                        <div key={idx} className="flex items-start gap-2">
-                          <div className="w-2 h-2 rounded-full bg-border mt-1.5 shrink-0" />
-                          <div>
-                            <p className="text-sm text-foreground">
-                              {job.title}
-                              {job.company && <span className="text-muted-foreground"> @ {job.company}</span>}
-                            </p>
-                            {job.start_date && (
-                              <p className="text-xs text-muted-foreground">
-                                {job.start_date} – {job.end_date || 'Present'}
-                              </p>
+                      {(() => {
+                        const history = report.professional.career_history || []
+                        const defaultLimit = 5
+                        const parsed = history.map((job: any) => parseCareerEntry(job))
+                        const renderable = parsed
+                          .map((p: any, idx: number) => ({ parsed: p, idx }))
+                          .filter(x => x.parsed.role && x.parsed.role.trim().length > 0)
+                        const visible = showAllCareer
+                          ? renderable
+                          : renderable.slice(0, defaultLimit)
+                        return (
+                          <>
+                            {visible.map((item: any) => {
+                              const parsed = item.parsed
+                              return (
+                                <div key={item.idx} className="flex items-start gap-2">
+                                  <div className="w-2 h-2 rounded-full bg-border mt-1.5 shrink-0" />
+                                  <div>
+                                    <p className="text-sm font-medium text-foreground">
+                                      {parsed.role}
+                                      {parsed.company && (
+                                        <span className="text-muted-foreground"> @ {parsed.company}</span>
+                                      )}
+                                    </p>
+                                    {parsed.dates && (
+                                      <p className="text-xs text-muted-foreground">{parsed.dates}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                            {renderable.length > defaultLimit && (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setShowAllCareer(v => !v)}
+                                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  {showAllCareer ? 'Show less' : `Show more (${renderable.length - defaultLimit} more)`}
+                                </button>
+                              </div>
                             )}
-                          </div>
-                        </div>
-                      ))}
+                          </>
+                        )
+                      })()}
                     </div>
                   </div>
                 )}
 
                 {/* Education */}
-                {report.professional.education.length > 0 && (
+                {report.professional.education.some((edu: any) => {
+                  const parsed = parseEducationEntry(edu)
+                  return parsed.degree && parsed.degree.trim().length > 0
+                }) && (
                   <div className="py-4">
                     <h3 className="text-sm font-semibold text-foreground mb-2">Education</h3>
-                    <div className="space-y-1">
-                      {report.professional.education.map((edu, idx) => (
-                        <p key={idx} className="text-sm text-muted-foreground">
-                          {edu.description?.trim()
-                            ? edu.description
-                            : `${edu.degree || ''}${edu.degree && edu.school ? ' — ' : ''}${edu.school || ''}${
-                                edu.year ? ` (${edu.year})` : ''
-                              }`.trim()}
-                        </p>
-                      ))}
+                    <div className="space-y-2">
+                      {(() => {
+                        const education = report.professional.education || []
+                        const parsed = education.map((edu: any) => parseEducationEntry(edu))
+                        const renderable = parsed
+                          .map((p: any, idx: number) => ({ parsed: p, idx }))
+                          .filter(x => x.parsed.degree && x.parsed.degree.trim().length > 0)
+
+                        return renderable.map((item: any) => {
+                          const parsed = item.parsed
+                          return (
+                            <div key={item.idx} className="flex items-start gap-2">
+                              <div className="w-2 h-2 rounded-full bg-border mt-1.5 shrink-0" />
+                              <div>
+                                <p className="text-sm font-medium text-foreground">{parsed.degree}</p>
+                                {parsed.school && (
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <GraduationCap className="w-3 h-3 shrink-0" />
+                                    <span>
+                                      {parsed.school}
+                                      {parsed.dates ? ` • ${parsed.dates}` : ''}
+                                    </span>
+                                  </p>
+                                )}
+                                {!parsed.school && parsed.dates && (
+                                  <p className="text-xs text-muted-foreground">{parsed.dates}</p>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })
+                      })()}
                     </div>
                   </div>
                 )}

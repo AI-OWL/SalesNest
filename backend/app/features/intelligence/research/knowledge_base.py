@@ -46,6 +46,7 @@ class KnowledgeEntry(BaseModel):
     source_type: SourceType = SourceType.INFERENCE
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     agent: Optional[str] = None
+    gate_note: Optional[str] = None
 
     class Config:
         use_enum_values = True
@@ -95,6 +96,7 @@ class KnowledgeBase:
         source_url: Optional[str] = None,
         source_type: str = "inference",
         agent: Optional[str] = None,
+        gate_note: Optional[str] = None,
     ) -> bool:
         entry = KnowledgeEntry(
             category=KnowledgeCategory(category),
@@ -104,6 +106,7 @@ class KnowledgeBase:
             source_url=source_url,
             source_type=SourceType(source_type),
             agent=agent,
+            gate_note=gate_note,
         )
         return self.add(entry)
 
@@ -155,7 +158,15 @@ class KnowledgeBase:
             if entries:
                 lines.append(f"\n## {cat.value.title()}")
                 for entry in sorted(entries, key=lambda e: -e.confidence):
-                    lines.append(f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]")
+                    if entry.gate_note:
+                        lines.append(
+                            f"  - {entry.key}: {entry.value} "
+                            f"[{entry.confidence:.0%}, note: {entry.gate_note}]"
+                        )
+                    else:
+                        lines.append(
+                            f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]"
+                        )
         return "\n".join(lines)
 
     def to_structured_report(self) -> Dict[str, Any]:
@@ -388,6 +399,20 @@ class KnowledgeBase:
 
         sources = list(set(e.source_url for e in all_entries if e.source_url))
 
+        # Section-level confidence and data gaps
+        section_confidence: Dict[str, float] = {}
+        data_gaps: List[str] = []
+        for cat in KnowledgeCategory:
+            entries = self._entries[cat]
+            if not entries:
+                section_confidence[cat.value] = 0.0
+                data_gaps.append(cat.value)
+                continue
+            avg_cat_conf = sum(e.confidence for e in entries) / len(entries)
+            section_confidence[cat.value] = avg_cat_conf
+            if avg_cat_conf < 0.4:
+                data_gaps.append(cat.value)
+
         return {
             "professional_background": professional,
             "personality_profile": personality,
@@ -398,6 +423,8 @@ class KnowledgeBase:
             "communication_tips": comm_tips[:5],
             "confidence_score": round(avg_confidence, 2),
             "data_sources": sources,
+            "section_confidence": section_confidence,
+            "data_gaps": data_gaps,
         }
 
     def __len__(self) -> int:

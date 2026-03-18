@@ -29,6 +29,8 @@ from app.config import settings
 
 from ..cache import get_cache
 from ..search import fetch_page, search
+from .identity_card import IdentityCard, build_identity_card, _normalize_linkedin_profile_url
+from .identity_gate import GateResult, check_identity
 from .knowledge_base import KnowledgeBase
 from .prompts import ResearchPrompts
 
@@ -175,8 +177,8 @@ class ResearchOrchestrator:
         self.knowledge_base = KnowledgeBase()
         self.plan: Optional[ResearchPlan] = None
         self._cache = get_cache()
-        # FM-2 FIX (production): confirmed LinkedIn profile (if provided as input)
-        self._confirmed_linkedin_url: Optional[str] = None
+        self.identity_card: Optional[IdentityCard] = None
+        self._quarantine_log: List[Dict[str, Any]] = []
 
     async def research(
         self,
@@ -186,6 +188,7 @@ class ResearchOrchestrator:
         linkedin_url: Optional[str] = None,
         mode: str = "light",
         job_title: Optional[str] = None,
+        website: Optional[str] = None,
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Execute research on a lead, yielding events for streaming.
@@ -201,11 +204,16 @@ class ResearchOrchestrator:
         Yields:
             ResearchEvent objects for SSE streaming
         """
-        context = self._build_context(company, email, linkedin_url)
+        context = self._build_context(company, email, linkedin_url, website)
 
-        # FM-2 FIX (production): store confirmed LinkedIn profile URL if provided
-        self._confirmed_linkedin_url = (
-            self._normalize_linkedin_profile_url(linkedin_url) if linkedin_url else None
+        # Build identity card once per research run
+        self.identity_card = build_identity_card(
+            name=name,
+            company=company,
+            email=email,
+            linkedin_url=linkedin_url,
+            job_title=job_title,
+            website=website,
         )
 
         # Step 0: Seed knowledge base with known lead data
@@ -219,7 +227,7 @@ class ResearchOrchestrator:
         # Step 1: Build hardcoded plan (skip Gemini orchestrator call)
         yield ResearchEvent("plan_start", message="Creating research plan...")
 
-        self.plan = self._build_plan(mode=mode, has_linkedin=bool(linkedin_url))
+        self.plan = self._build_plan(mode=mode)
 
         for agent in self.plan.agents:
             logger.info(f"Plan agent: {agent.name}, depends_on: {agent.depends_on}")
@@ -233,6 +241,7 @@ class ResearchOrchestrator:
                     for a in self.plan.agents
                 ],
                 "mode": mode,
+                "research_path": getattr(self.identity_card, "research_path", None),
             },
         )
 
@@ -248,7 +257,11 @@ class ResearchOrchestrator:
         )
 
     def _build_context(
-        self, company: Optional[str], email: Optional[str], linkedin_url: Optional[str]
+        self,
+        company: Optional[str],
+        email: Optional[str],
+        linkedin_url: Optional[str],
+        website: Optional[str],
     ) -> str:
         """Build context string from provided info"""
         parts = []
@@ -258,6 +271,8 @@ class ResearchOrchestrator:
             parts.append(f"Email: {email}")
         if linkedin_url:
             parts.append(f"LinkedIn: {linkedin_url}")
+        if website:
+            parts.append(f"Website: {website}")
         return "\n".join(parts)
 
     def _seed_knowledge_base(
@@ -323,55 +338,126 @@ class ResearchOrchestrator:
                 agent="seed",
             )
 
-    def _build_plan(self, mode: str, has_linkedin: bool) -> ResearchPlan:
-        """Build a hardcoded research plan based on mode, skipping the Gemini orchestrator call."""
-        if mode == "deep":
-            agents = [
-                AgentTask(
-                    name="career_agent",
-                    focus="Career history, achievements, company context",
-                    prompt="Research career and professional background",
-                    depends_on=[],
-                ),
-                AgentTask(
-                    name="personality_agent",
-                    focus="Communication style, DISC type, social presence",
-                    prompt="Analyze personality and communication patterns",
-                    depends_on=[],
-                ),
-                AgentTask(
-                    name="news_agent",
-                    focus="Recent news, publications, speaking engagements",
-                    prompt="Find recent news and public presence",
-                    depends_on=[],
-                ),
-                AgentTask(
-                    name="synthesis_agent",
-                    focus="Compile findings into actionable scouting report",
-                    prompt="Synthesize all research into final report",
-                    depends_on=["career_agent", "personality_agent", "news_agent"],
-                ),
-            ]
-            summary = (
-                "Deep research: career + personality + news agents in parallel, then synthesis"
-            )
+    def _build_plan(self, mode: str) -> ResearchPlan:
+        """Build a hardcoded research plan based on mode and research path."""
+        research_path = getattr(self.identity_card, "research_path", "B")
+
+        agents: List[AgentTask] = []
+        summary: str
+
+        if research_path == "A":
+            # Path A: LinkedIn already known, no discovery step.
+            if mode == "deep":
+                agents = [
+                    AgentTask(
+                        name="career_agent",
+                        focus="Career history, achievements, company context",
+                        prompt="Research career and professional background",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="personality_agent",
+                        focus="Communication style, DISC type, social presence",
+                        prompt="Analyze personality and communication patterns",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="news_agent",
+                        focus="Recent news, publications, speaking engagements",
+                        prompt="Find recent news and public presence",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="synthesis_agent",
+                        focus="Compile findings into actionable scouting report",
+                        prompt="Synthesize all research into final report",
+                        depends_on=["career_agent", "personality_agent", "news_agent"],
+                    ),
+                ]
+                summary = (
+                    "Path A (LinkedIn known), deep mode: career + personality + news agents "
+                    "in parallel, then synthesis"
+                )
+            else:
+                agents = [
+                    AgentTask(
+                        name="career_agent",
+                        focus="Career history, company, LinkedIn profile",
+                        prompt="Research career and professional background",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="synthesis_agent",
+                        focus="Compile findings into scouting report with inferred DISC",
+                        prompt="Synthesize research into final report",
+                        depends_on=["career_agent"],
+                    ),
+                ]
+                summary = "Path A (LinkedIn known), light mode: career agent then synthesis"
         else:
-            # Light mode
-            agents = [
-                AgentTask(
-                    name="career_agent",
-                    focus="Career history, company, LinkedIn profile",
-                    prompt="Research career and professional background",
-                    depends_on=[],
-                ),
-                AgentTask(
-                    name="synthesis_agent",
-                    focus="Compile findings into scouting report with inferred DISC",
-                    prompt="Synthesize research into final report",
-                    depends_on=["career_agent"],
-                ),
-            ]
-            summary = "Light research: career agent then synthesis"
+            # Path B: No confirmed LinkedIn, run discovery first.
+            if mode == "deep":
+                agents = [
+                    AgentTask(
+                        name="linkedin_discovery_agent",
+                        focus="Find and verify the correct LinkedIn profile for the lead",
+                        prompt="Discover the correct LinkedIn URL for this lead",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="career_agent",
+                        focus="Career history, achievements, company context",
+                        prompt="Research career and professional background",
+                        depends_on=["linkedin_discovery_agent"],
+                    ),
+                    AgentTask(
+                        name="personality_agent",
+                        focus="Communication style, DISC type, social presence",
+                        prompt="Analyze personality and communication patterns",
+                        depends_on=["linkedin_discovery_agent"],
+                    ),
+                    AgentTask(
+                        name="news_agent",
+                        focus="Recent news, publications, speaking engagements",
+                        prompt="Find recent news and public presence",
+                        depends_on=["linkedin_discovery_agent"],
+                    ),
+                    AgentTask(
+                        name="synthesis_agent",
+                        focus="Compile findings into actionable scouting report",
+                        prompt="Synthesize all research into final report",
+                        depends_on=["career_agent", "personality_agent", "news_agent"],
+                    ),
+                ]
+                summary = (
+                    "Path B (no LinkedIn), deep mode: LinkedIn discovery, then career + "
+                    "personality + news, then synthesis"
+                )
+            else:
+                agents = [
+                    AgentTask(
+                        name="linkedin_discovery_agent",
+                        focus="Find and verify the correct LinkedIn profile for the lead",
+                        prompt="Discover the correct LinkedIn URL for this lead",
+                        depends_on=[],
+                    ),
+                    AgentTask(
+                        name="career_agent",
+                        focus="Career history, company, LinkedIn profile",
+                        prompt="Research career and professional background",
+                        depends_on=["linkedin_discovery_agent"],
+                    ),
+                    AgentTask(
+                        name="synthesis_agent",
+                        focus="Compile findings into scouting report with inferred DISC",
+                        prompt="Synthesize research into final report",
+                        depends_on=["career_agent"],
+                    ),
+                ]
+                summary = (
+                    "Path B (no LinkedIn), light mode: LinkedIn discovery, then career agent, "
+                    "then synthesis"
+                )
 
         return ResearchPlan(summary=summary, agents=agents)
 
@@ -508,6 +594,17 @@ class ResearchOrchestrator:
 
             agent.status = "completed"
 
+            # Handle LinkedIn discovery success: if the discovery agent found a usable URL,
+            # promote the IdentityCard to Path A so subsequent agents can treat it as anchored.
+            if agent.name == "linkedin_discovery_agent" and self.identity_card:
+                linkedin_entry = self.knowledge_base.get("social", "linkedin_url")
+                if linkedin_entry and linkedin_entry.value and linkedin_entry.value != "NOT_FOUND":
+                    self.identity_card.promote_to_path_a(str(linkedin_entry.value))
+                    logger.info(
+                        "Promoted IdentityCard to Path A based on discovered LinkedIn: %s",
+                        linkedin_entry.value,
+                    )
+
             # Add agent's accumulated knowledge summary to the knowledge base for next agent
             self.knowledge_base.add_simple(
                 category="other",
@@ -575,6 +672,7 @@ class ResearchOrchestrator:
             name,
             knowledge_summary=self.knowledge_base.to_summary(),
             context=context,
+            identity_block=self.identity_card.to_prompt_block() if self.identity_card else "",
         )
 
         # Initialize conversation history
@@ -778,6 +876,30 @@ class ResearchOrchestrator:
                 # Fetch the page
                 content = await fetch_page(url)
 
+                confirmed_linkedin = (
+                    self.identity_card
+                    and self.identity_card.linkedin_handle
+                    and _normalize_linkedin_profile_url(url)
+                    == self.identity_card.linkedin_handle
+                )
+
+                if confirmed_linkedin:
+                    lowered = content.lower() if isinstance(content, str) else ""
+                    looks_failed = (
+                        not content
+                        or "could not be accessed" in lowered
+                        or "requires login" in lowered
+                        or "authwall" in lowered
+                        or ("sign in" in lowered and "linkedin" in lowered)
+                        or lowered.startswith("error:")
+                    )
+                    if looks_failed:
+                        logger.warning(
+                            "Confirmed LinkedIn blocked — relaxing LinkedIn-only gate"
+                        )
+                        self.identity_card.downgrade_to_path_b()
+                        self.identity_card.linkedin_accessible = False
+
                 if not content:
                     return "Failed to fetch page or page is empty."
 
@@ -799,24 +921,59 @@ class ResearchOrchestrator:
 
                 logger.info(f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}...")
 
-                # ─── FM-2 FIX (production): LinkedIn-vs-LinkedIn identity gate ────
-                # If the user provided a LinkedIn profile URL, ONLY allow knowledge
-                # sourced from that same linkedin.com/in/... profile. Block facts
-                # sourced from other LinkedIn profiles. Non-LinkedIn sources pass.
-                if source_url and self._confirmed_linkedin_url:
-                    src_profile = self._normalize_linkedin_profile_url(source_url)
-                    if src_profile and src_profile != self._confirmed_linkedin_url:
+                gate_note: Optional[str] = None
+                if self.identity_card:
+                    gate_result: GateResult = check_identity(
+                        card=self.identity_card,
+                        category=category,
+                        key=key,
+                        value=value,
+                        confidence=confidence,
+                        source_url=source_url,
+                        agent_name=agent_name,
+                    )
+
+                    if gate_result.action == "block":
                         logger.warning(
-                            f"[{agent_name}] BLOCKED: Different LinkedIn profile source_url "
-                            f"(confirmed={self._confirmed_linkedin_url}, got={src_profile})"
+                            "[%s] BLOCKED by identity gate: %s/%s from %s (%s)",
+                            agent_name,
+                            category,
+                            key,
+                            source_url,
+                            gate_result.reason,
+                        )
+                        self._quarantine_log.append(
+                            {
+                                "agent": agent_name,
+                                "category": category,
+                                "key": key,
+                                "value_preview": value[:200],
+                                "source_url": source_url,
+                                "reason": gate_result.reason,
+                                "timestamp": datetime.utcnow().isoformat(),
+                            }
                         )
                         return (
-                            "BLOCKED: This fact is sourced from a different LinkedIn profile "
-                            "than the confirmed target profile."
+                            "BLOCKED: this fact does not match the lead's identity anchors."
                         )
-                # ─── END FM-2 FIX ────────────────────────────────────────────────
 
-                # Add to knowledge base
+                    if gate_result.action == "downgrade":
+                        old_conf = confidence
+                        confidence = max(0.3, confidence - gate_result.confidence_penalty)
+                        gate_note = gate_result.reason
+                        logger.info(
+                            "[%s] Identity gate downgrade for %s/%s: %.2f -> %.2f (%s)",
+                            agent_name,
+                            category,
+                            key,
+                            old_conf,
+                            confidence,
+                            gate_result.reason,
+                        )
+                    else:
+                        gate_note = None
+
+                # Add to knowledge base (possibly downgraded, with gate_note)
                 self.knowledge_base.add_simple(
                     category=category,
                     key=key,
@@ -824,6 +981,7 @@ class ResearchOrchestrator:
                     confidence=confidence,
                     source_url=source_url,
                     agent=agent_name,
+                    gate_note=gate_note,
                 )
 
                 return f"Stored: {category}/{key}"
@@ -915,28 +1073,11 @@ class ResearchOrchestrator:
 
         return report
 
-    def _normalize_linkedin_profile_url(self, url: Optional[str]) -> Optional[str]:
-        """
-        Normalize a LinkedIn profile URL for equality checks.
-        Returns a normalized `linkedin.com/in/<handle>` URL if `url` is a profile,
-        otherwise returns None.
-        """
-        if not url:
-            return None
-        u = url.strip().lower()
-        # Drop scheme (http/https) and common subdomains (www., in., de., etc.)
-        u = re.sub(r"^https?://", "", u)
-        u = re.sub(r"^([a-z]{2,3}\.)?linkedin\.com/", "linkedin.com/", u)
-        u = u.split("?")[0].rstrip("/")
-        if u.startswith("linkedin.com/in/"):
-            # Keep only up to the handle segment to avoid /details/ etc.
-            parts = u.split("/")
-            if len(parts) >= 3:
-                handle = parts[2]
-                if handle:
-                    return f"linkedin.com/in/{handle}"
-        return None
+    def get_quarantine_log(self) -> List[Dict[str, Any]]:
+        """Return facts blocked by the identity gate."""
+        return list(self._quarantine_log)
 
     def get_knowledge_base(self) -> KnowledgeBase:
         """Get the knowledge base"""
         return self.knowledge_base
+

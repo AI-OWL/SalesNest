@@ -125,7 +125,10 @@ class KnowledgeBase:
     def get(self, category: str, key: str) -> Optional[KnowledgeEntry]:
         cat = KnowledgeCategory(category)
         entries = [e for e in self._entries[cat] if e.key == key]
-        return max(entries, key=lambda e: e.confidence) if entries else None
+        if not entries:
+            return None
+        # Prefer higher confidence; break ties with most recent timestamp
+        return max(entries, key=lambda e: (e.confidence, e.timestamp))
 
     def get_all(self, category: str) -> List[KnowledgeEntry]:
         return list(self._entries[KnowledgeCategory(category)])
@@ -225,14 +228,12 @@ class KnowledgeBase:
                     )
 
         # ── Education ────────────────────────────────────────────────────
-
+        # Simple pass-through, dedup by exact lowercase value only.
         education = []
         seen_edu = set()
         for entry in self._entries[KnowledgeCategory.EDUCATION]:
             val = str(entry.value).strip() if entry.value else ""
             if not val:
-                continue
-            if entry.confidence <= 0.3:
                 continue
             dedup = val.lower().strip()
             if dedup in seen_edu:

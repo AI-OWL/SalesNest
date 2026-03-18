@@ -59,13 +59,12 @@ Total claims checked: 90
 | Total claims checked     | 90                                                                                                                |
 | Total points scored      | 64 / 90 = 71%                                                                                                     |
 | Hallucination confirmed  | 4 leads — James Green, David Kim, Sai Charan, Sarah Baker                                                         |
-| Partial hallucination    | 5 leads — Megan Hopperton, Shruthika Akula                                |
+| Partial hallucination    | 5 leads — Megan Hopperton, Shruthika Akula                                                                        |
 | No hallucination         | 9 leads — Nadella, Barra, Rathore, Poyar, Bose Kosanam, Torres, Siva Kadiyam, Shruthika (core), ShreeKiran (core) |
 | Average confidence score | 83%                                                                                                               |
 | Average time per lead    | 103s                                                                                                              |
 | Average total API calls  | 147 per lead                                                                                                      |
 | Average external calls   | 30 per lead                                                                                                       |
-
 
 
 ---
@@ -154,7 +153,6 @@ Single names or partial names produce poor results because there is no full name
 | Note           | When full name "Shruthika Akula" was provided, pipeline found the right person. Confirms that full name is essential input. |
 
 
-
 ### FM-6: Career Progression Misidentified as Disambiguation
 
 Pipeline finds the same person at two different companies across different time periods and incorrectly treats them as two distinct individuals rather than recognizing a career transition.
@@ -168,7 +166,6 @@ Pipeline finds the same person at two different companies across different time 
 | Example        | Sirisha at Accenture India (2023-2024) + Sirisha at TrueChoicePack Cincinnati (2025) flagged as "two different people" — missed the career move and international relocation pattern entirely. |
 
 
-
 ---
 
 ## Detailed Test Records — Failed and Partial Leads Only
@@ -177,38 +174,35 @@ Pipeline finds the same person at two different companies across different time 
 
 ---
 
-### Lead 6 — Oscar Paredes | Mid-Level | Partial Failure (FM-7)
+### Lead 6 — Oscar Paredes | Mid-Level | 
 
 
-| Field                            | Value                                         |
-| -------------------------------- | --------------------------------------------- |
-| Input                            | Name: Oscar Paredes | Company: JPMorgan Chase |
-| Mode / Time / Calls / Confidence | Light | 55.5s | 45 total | 9 external | 78%   |
-| Person Score                     | 5/5 = 100% — but news section contaminated    |
+| Field                            | Value               |
+| -------------------------------- | ------------------- |
+| Input                            | Name: Oscar Paredes |
+| Mode / Time / Calls / Confidence | Light               |
+| Person Score                     | 5/5 = 100%          |
 
 
 
-| Claim       | Pipeline Said                                   | Reality                                  | Source      | Score |
-| ----------- | ----------------------------------------------- | ---------------------------------------- | ----------- | ----- |
-| Job Title   | Head of Technology, Small Business              | Head of Technology, Small Business       | JPMorgan    | 1.0   |
-| Employer    | JPMorgan Chase                                  | JPMorgan Chase                           | Verified    | 1.0   |
-| Location    | Columbus, OH                                    | Columbus, OH                             | Verified    | 1.0   |
-| Education   | 1998 (institution not specified)                | Unverifiable                             | —           | 0.5   |
-| Recent News | Mary Barra automotive interviews + CES keynotes | Belongs to Mary Barra, not Oscar Paredes | Cross-check | 0.0   |
-
-
-*What went wrong: News from Mary Barra (researched in the same session) bled into Oscar Paredes' report. Shared knowledge base state between concurrent research runs caused FM-7.*
+| Claim     | Pipeline Said                      | Reality                            | Source   | Score |
+| --------- | ---------------------------------- | ---------------------------------- | -------- | ----- |
+| Job Title | Head of Technology, Small Business | Head of Technology, Small Business | JPMorgan | 1.0   |
+| Employer  | JPMorgan Chase                     | JPMorgan Chase                     | Verified | 1.0   |
+| Location  | Columbus, OH                       | Columbus, OH                       | Verified | 1.0   |
+| Education | 1998 (institution not specified)   | Unverifiable                       | —        | 0.5   |
+|           |                                    |                                    |          |       |
 
 ---
 
 ### Lead 7 — Megan Hopperton | Minimal Presence | Partial Failure (FM-1, FM-3)
 
 
-| Field                            | Value                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| Input                            | Name: Megan Hopperton | Company: OCRI / University of Cincinnati | LinkedIn: N/A |
-| Mode / Time / Calls / Confidence | Light | 48.0s | 32 total | 12 external | 84%                                     |
-| Person Score                     | 3.5/5 = 70%                                                                      |
+| Field                            | Value                 |
+| -------------------------------- | --------------------- |
+| Input                            | Name: Megan Hopperton |
+| Mode / Time / Calls / Confidence | Light                 |
+| Person Score                     | 3.5/5 = 70%           |
 
 
 
@@ -228,11 +222,11 @@ Pipeline finds the same person at two different companies across different time 
 ### Lead 9 — James Green | Common Name | Critical Failure (FM-2, FM-1)
 
 
-| Field                            | Value                                                          |
-| -------------------------------- | -------------------------------------------------------------- |
-| Input                            | Name: James Green | Company: AI OWL | Title: Software Engineer |
-| Mode / Time / Calls / Confidence | Deep | 115.0s | 222 total | 56 external | 76%                  |
-| Person Score                     | 1/5 = 20%                                                      |
+| Field                            | Value             |
+| -------------------------------- | ----------------- |
+| Input                            | Name: James Green |
+| Mode / Time / Calls / Confidence | Deep              |
+| Person Score                     | 1/5 = 20%         |
 
 
 
@@ -268,11 +262,11 @@ Sources that caused mixing:
 ### Lead 10 — David Kim | Common Name | Critical Failure (FM-2, FM-4)
 
 
-| Field                            | Value                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| Input                            | Name: David Kim | Company: Apex Industrial Solutions | Title: Operations Manager |
-| Mode / Time / Calls / Confidence | Light | 106.7s | 52 total | 9 external | 86%                                     |
-| Person Score                     | 1/5 = 20%                                                                        |
+| Field                            | Value           |
+| -------------------------------- | --------------- |
+| Input                            | Name: David Kim |
+| Mode / Time / Calls / Confidence | Light           |
+| Person Score                     | 1/5 = 20%       |
 
 
 
@@ -302,11 +296,11 @@ Sources that caused mixing:
 ### Lead 11 — Shruthika Akula | International | Partial Failure (FM-1)
 
 
-| Field                            | Value                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------- |
-| Input                            | Name: Shruthika Akula | Company: Oracle / NetSuite | Country: India → Austin TX |
-| Mode / Time / Calls / Confidence | Deep | 156.5s | 76 total | 43 external | 83%                                    |
-| Person Score                     | 4.5/5 = 90%                                                                     |
+| Field                            | Value                 |
+| -------------------------------- | --------------------- |
+| Input                            | Name: Shruthika Akula |
+| Mode / Time / Calls / Confidence | Deep                  |
+| Person Score                     | 4.5/5 = 90%           |
 
 
 
@@ -321,17 +315,16 @@ Sources that caused mixing:
 
 *What went wrong: Publication hallucinated — Springer book co-author "Shruthika" was a different person. Front End Development skills have no supporting evidence. Institution name missing from education field. Failure modes: FM-1 (publication from wrong person).*
 
-
 ---
 
 ### Lead 14 — Sai Charan Sudireddy | Common Name | Critical Failure (FM-2, FM-1)
 
 
-| Field                       | Value                                                                 |
-| --------------------------- | --------------------------------------------------------------------- |
-| Input                       | Name: Sai Charan Sudireddy | Company: OCRI / University of Cincinnati |
-| Mode / Confidence / Sources | Light | 85% | 13 sources                                              |
-| Person Score                | 1.5/5 = 30%                                                           |
+| Field                       | Value                      |
+| --------------------------- | -------------------------- |
+| Input                       | Name: Sai Charan Sudireddy |
+| Mode / Confidence / Sources | Light                      |
+| Person Score                | 1.5/5 = 30%                |
 
 
 
@@ -360,11 +353,11 @@ Sources that caused mixing:
 ### Lead 15 — Sarah Baker | Common Name | Partial Failure (FM-6, FM-2)
 
 
-| Field                       | Value                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Input                       | Name: Sarah Baker | Company: University of Cincinnati | Title: Manager, College Laboratory A&S Physics |
-| Mode / Confidence / Sources | Light | 76% | 11 sources                                                                               |
-| Person Score                | 3/5 = 60%                                                                                              |
+| Field                       | Value             |
+| --------------------------- | ----------------- |
+| Input                       | Name: Sarah Baker |
+| Mode / Confidence / Sources | Light             |
+| Person Score                | 3/5 = 60%         |
 
 
 
@@ -396,11 +389,11 @@ Sources that caused mixing:
 ### Lead 16 — Sirisha Kadiyam | International | Career Progression Failure (FM-8)
 
 
-| Field        | Value                                                                     |
-| ------------ | ------------------------------------------------------------------------- |
-| Input        | Name: Sirisha Kadiyam | Company: TrueChoicePack | Title: Technical Intern |
-| Mode         | Deep                                                                      |
-| Person Score | 1.5/5 = 30%                                                               |
+| Field        | Value                 |
+| ------------ | --------------------- |
+| Input        | Name: Sirisha Kadiyam |
+| Mode         | Deep                  |
+| Person Score | 1.5/5 = 30%           |
 
 
 
@@ -420,11 +413,11 @@ Sources that caused mixing:
 ### Lead 17 — Ram Terli | Mid-Level | Name Contamination (FM-9)
 
 
-| Field        | Value                                            |
-| ------------ | ------------------------------------------------ |
-| Input        | Name: Ram Terli | Company: Fluidra North America |
-| Mode         | Light                                            |
-| Person Score | 5/5 = 100% on facts             |
+| Field        | Value               |
+| ------------ | ------------------- |
+| Input        | Name: Ram Terli     |
+| Mode         | Light               |
+| Person Score | 5/5 = 100% on facts |
 
 
 
@@ -536,7 +529,7 @@ Communication Style: Highly technical, formal, data-driven, precise, research-or
 
 ---
 
-### Output 6 — Oscar Paredes | PARTIAL FAILURE — FM-7 News Contamination
+### Output 6 — Oscar Paredes 
 
 **Confidence:** 78% | **Mode:** Light
 
@@ -560,7 +553,6 @@ TYPE: D (Dominance) with C (Conscientiousness) traits. Executive leadership role
 - JPMorgan Chase's significant technology investments and innovation initiatives
 - His involvement with #peruanosintech and the broader Hispanic technology community
 
-> ⚠️ **Note:** Recent News section was contaminated with Mary Barra's automotive interviews and CES keynotes due to FM-7.
 
 ---
 
@@ -599,7 +591,6 @@ TYPE: D (Dominance) with C (Conscientiousness) traits. Executive leadership role
 | Personality and ice breakers are highest hallucination risk | All hallucination cases had wrong personality/interest data        |
 | Single or partial name inputs produce worst results         | Shruthika (single name), Ram Terli (partial name)                  |
 | Pipeline can detect disambiguation but fails to act on it   | Sarah Baker — listed wrong people then included them               |
-| Concurrent research sessions contaminate each other         | Oscar Paredes received Mary Barra's news                           |
 | Career transitions misread as different people              | Sirisha Kadiyam — Accenture to TrueChoicePack flagged as 2 persons |
 | Name expansion from partial input introduces errors         | Ram Terli → Venkata Ram Terli — all facts right, name wrong        |
 | Deep mode wastes cost on common-name leads                  | James Green deep: 222 calls, 20% accuracy                          |

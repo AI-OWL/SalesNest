@@ -98,6 +98,9 @@ STORAGE RULES:
   • Do NOT store the same fact multiple times with different phrasings
   • If you can't find data, store "NOT_FOUND" rather than guess
 
+IF YOU DETECT AMBIGUITY (multiple similar candidates), STORE A WARNING:
+  add_knowledge("other", "disambiguation_warning", "Found 3 LinkedIn profiles; using <confirmed> because ...", 0.9, source_url)
+
 CONFIDENCE: 0.9+ official source, 0.7-0.9 secondary, 0.5-0.7 inferred
 
 {knowledge_summary}
@@ -168,8 +171,19 @@ SEARCH PROGRESSION:
 1. "{name} {company}" - current company association
 2. "{name} career" - general career info
 3. "{name} appointed" OR "{name} joins" - job changes
-4. "{name} promoted" - career advancement
+4. "{name} promoted" OR "{name} named" - promotions and title changes
 5. "{company} team" OR "{company} leadership" - company page
+
+RECENCY CHECK (DO THIS BEFORE FINALIZING current_role):
+After finding a job title, ALWAYS do at least one search for recent changes:
+  - search("{name} {company} 2025") or the current year
+  - search("{name} promoted {company}")
+
+If you find a MORE RECENT title from a newer source, store the newer title
+as current_role with confidence 0.95. Move the older title to past_role.
+
+People get promoted. LinkedIn profiles can lag behind news articles by months.
+Always check recent sources before assuming the first title you find is current.
 
 EXTRACT & STORE using these EXACT add_knowledge calls:
 

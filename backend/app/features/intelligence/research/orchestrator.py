@@ -8,18 +8,16 @@ Ported from PeopleFinderAI with full function calling implementation:
 - Streams progress events including tool calls and results
 - Maintains structured knowledge base
 
-FM-2 FIX: Added CandidateScorer integration to prevent wrong-person data
-from entering the knowledge base. Every add_knowledge() call for identity-
-sensitive categories is now scored against the target before storage.
-
-FM-8 FIX: Career history keys (past_role, career_history, etc.) are detected
-and passed to the scorer with is_career_history=True so that company mismatch
-for past roles is not penalized as a disambiguation failure.
+FM-2 FIX (production): Minimal LinkedIn identity gate.
+If a LinkedIn profile URL is provided as input, only `add_knowledge()` entries
+whose `source_url` is that SAME LinkedIn profile (linkedin.com/in/...) are allowed.
+Other LinkedIn profiles are blocked. Non-LinkedIn sources pass through unchanged.
 """
 
 import asyncio
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -31,7 +29,6 @@ from app.config import settings
 
 from ..cache import get_cache
 from ..search import fetch_page, search
-from .candidate_scorer import CandidateScorer
 from .knowledge_base import KnowledgeBase
 from .prompts import ResearchPrompts
 
@@ -40,19 +37,6 @@ logger = logging.getLogger(__name__)
 # Maximum number of tool call steps per agent (prevents infinite loops)
 # 30 steps gives agents enough room to search, view pages, and add knowledge
 MAX_STEPS = 30
-
-# Categories where disambiguation scoring is applied.
-# These are identity-sensitive: wrong-person data here destroys the report.
-# Categories like "other" and "company" (general industry info) are exempt.
-DISAMBIGUATED_CATEGORIES = {
-    "professional",
-    "education",
-    "social",
-    "contact",
-    "news",
-    "personality",
-    "interests",
-}
 
 
 @dataclass
@@ -191,8 +175,8 @@ class ResearchOrchestrator:
         self.knowledge_base = KnowledgeBase()
         self.plan: Optional[ResearchPlan] = None
         self._cache = get_cache()
-        # FM-2 FIX: Candidate scorer for disambiguation
-        self.candidate_scorer: Optional[CandidateScorer] = None
+        # FM-2 FIX (production): confirmed LinkedIn profile (if provided as input)
+        self._confirmed_linkedin_url: Optional[str] = None
 
     async def research(
         self,
@@ -219,24 +203,10 @@ class ResearchOrchestrator:
         """
         context = self._build_context(company, email, linkedin_url)
 
-        # FM-2 FIX: Initialize candidate scorer with all available anchors
-        self.candidate_scorer = CandidateScorer(
-            target_name=name,
-            anchors={
-                k: v
-                for k, v in {
-                    "company": company,
-                    "linkedin_url": linkedin_url,
-                    "email": email,
-                    "job_title": job_title,
-                }.items()
-                if v  # Only include non-None anchors
-            },
+        # FM-2 FIX (production): store confirmed LinkedIn profile URL if provided
+        self._confirmed_linkedin_url = (
+            self._normalize_linkedin_profile_url(linkedin_url) if linkedin_url else None
         )
-
-        # Confirm LinkedIn URL so data from it passes disambiguation at full confidence
-        if linkedin_url:
-            self.candidate_scorer.confirm_identity(source_url=linkedin_url)
 
         # Step 0: Seed knowledge base with known lead data
         self._seed_knowledge_base(
@@ -270,17 +240,11 @@ class ResearchOrchestrator:
         async for event in self._execute_agents_parallel(name, context, mode):
             yield event
 
-        # Step 3: Complete — include disambiguation stats
-        disambiguation_data = {"entries": len(self.knowledge_base)}
-        if self.candidate_scorer and self.candidate_scorer.disambiguation_warnings:
-            disambiguation_data["disambiguation_warnings"] = (
-                self.candidate_scorer.disambiguation_warnings
-            )
-
+        # Step 3: Complete
         yield ResearchEvent(
             "complete",
             message="Research complete",
-            data=disambiguation_data,
+            data={"entries": len(self.knowledge_base)},
         )
 
     def _build_context(
@@ -833,125 +797,22 @@ class ResearchOrchestrator:
 
                 logger.info(f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}...")
 
-                # ─── FM-2 FIX: Disambiguation scoring gate ───────────────
-                # Score identity-sensitive facts against the target before
-                # allowing them into the knowledge base. This prevents the
-                # "3 different James Greens merged" failure mode.
-                #
-                # How it works:
-                # 1. For identity-sensitive categories, extract company/name
-                #    hints from the key+value being stored
-                # 2. Score them against our anchors (company, LinkedIn, etc.)
-                # 3. REJECT if clearly wrong person (score < 0.3)
-                # 4. REDUCE confidence if ambiguous (0.3 <= score < 0.6)
-                # 5. PASS through if matching (score >= 0.6)
-                #
-                # Categories like "company" and "other" are exempt because
-                # they contain general info (industry data, agent status)
-                # that isn't identity-specific.
-                if self.candidate_scorer and category in DISAMBIGUATED_CATEGORIES:
-                    # Extract company signal from the value being stored
-                    company_signal = None
-                    if key in (
-                        "current_company",
-                        "company",
-                        "employer",
-                        "company_name",
-                    ):
-                        company_signal = value
-
-                    # FM-8 FIX: Detect career history keys so the scorer
-                    # doesn't penalize company mismatch for past roles.
-                    _career_history_keys = {
-                        "career_history",
-                        "past_roles",
-                        "past_role",
-                        "previous_role",
-                        "previous_company",
-                        "former_role",
-                        "former_company",
-                        "job_history",
-                        "work_history",
-                    }
-                    is_career_history = (
-                        key in _career_history_keys
-                        or key.startswith("role_")
-                        or key.startswith("position_")
-                        or key.startswith("past_")
-                        or key.startswith("former_")
-                    )
-
-                    match_result = self.candidate_scorer.score_fact(
-                        company_found=company_signal,
-                        source_url=source_url,
-                        original_confidence=confidence,
-                        is_career_history=is_career_history,
-                    )
-
-                    # Only block/reduce when we actually have anchors to score against.
-                    # With zero anchors (no company, no LinkedIn), everything scores
-                    # 0.5 (ambiguous) which would kill all data in light mode.
-                    has_anchors = bool(self.candidate_scorer.anchors)
-
-                    if match_result.is_rejected and has_anchors:
+                # ─── FM-2 FIX (production): LinkedIn-vs-LinkedIn identity gate ────
+                # If the user provided a LinkedIn profile URL, ONLY allow knowledge
+                # sourced from that same linkedin.com/in/... profile. Block facts
+                # sourced from other LinkedIn profiles. Non-LinkedIn sources pass.
+                if source_url and self._confirmed_linkedin_url:
+                    src_profile = self._normalize_linkedin_profile_url(source_url)
+                    if src_profile and src_profile != self._confirmed_linkedin_url:
                         logger.warning(
-                            f"[{agent_name}] DISAMBIGUATION BLOCKED: {category}/{key} "
-                            f"score={match_result.score:.2f}, "
-                            f"reasons={match_result.reasons}"
+                            f"[{agent_name}] BLOCKED: Different LinkedIn profile source_url "
+                            f"(confirmed={self._confirmed_linkedin_url}, got={src_profile})"
                         )
                         return (
-                            f"BLOCKED by disambiguation: This fact was rejected "
-                            f"(score={match_result.score:.2f}). "
-                            f"Reasons: {'; '.join(match_result.reasons)}. "
-                            f"This may belong to a different person with the same name. "
-                            f"Please verify this information matches the TARGET person "
-                            f"before trying again."
+                            "BLOCKED: This fact is sourced from a different LinkedIn profile "
+                            "than the confirmed target profile."
                         )
-
-                    if match_result.is_ambiguous and has_anchors:
-                        old_conf = confidence
-                        confidence = match_result.adjusted_confidence
-                        logger.info(
-                            f"[{agent_name}] Disambiguation reduced confidence for "
-                            f"{category}/{key}: {old_conf:.2f} → {confidence:.2f} "
-                            f"(ambiguous match, score={match_result.score:.2f})"
-                        )
-
-                    # Education cap: only apply when we have a confirmed LinkedIn
-                    # to compare against. Without confirmed source, capping all
-                    # education to 0.3 kills all education data in light mode.
-                    if category == "education" and not match_result.is_match:
-                        if source_url and self.candidate_scorer._is_confirmed_url(source_url):
-                            pass  # From confirmed LinkedIn — trust it
-                        elif has_anchors and self.candidate_scorer._confirmed_urls:
-                            # We have a confirmed LinkedIn but this education isn't from it
-                            existing_edu = self.knowledge_base.get_all("education")
-                            has_confirmed_edu = any(
-                                e.source_url
-                                and self.candidate_scorer._is_confirmed_url(e.source_url)
-                                for e in existing_edu
-                            )
-                            if has_confirmed_edu:
-                                logger.warning(
-                                    f"[{agent_name}] BLOCKED education from unconfirmed source "
-                                    f"(already have confirmed education): {value[:80]}"
-                                )
-                                return (
-                                    f"BLOCKED: Education already exists from confirmed LinkedIn. "
-                                    f"This education data may be from a different person."
-                                )
-                            else:
-                                old_conf = confidence
-                                confidence = min(confidence, 0.3)
-                                if old_conf != confidence:
-                                    logger.info(
-                                        f"[{agent_name}] Education from unconfirmed source, "
-                                        f"capped confidence: {old_conf:.2f} → {confidence:.2f}"
-                                    )
-                        # else: no confirmed URLs at all — let education through at
-                        # whatever confidence the agent assigned. This is the light
-                        # mode case where no LinkedIn URL was provided.
-                # ─── END FM-2 FIX ────────────────────────────────────────
+                # ─── END FM-2 FIX ────────────────────────────────────────────────
 
                 # Add to knowledge base
                 self.knowledge_base.add_simple(
@@ -1050,11 +911,27 @@ class ResearchOrchestrator:
         """Get the final structured scouting report"""
         report = self.knowledge_base.to_structured_report()
 
-        # FM-2 FIX: Include disambiguation metadata in report
-        if self.candidate_scorer and self.candidate_scorer.disambiguation_warnings:
-            report["disambiguation_warnings"] = self.candidate_scorer.disambiguation_warnings
-
         return report
+
+    def _normalize_linkedin_profile_url(self, url: Optional[str]) -> Optional[str]:
+        """
+        Normalize a LinkedIn profile URL for equality checks.
+        Returns a normalized `linkedin.com/in/<handle>` URL if `url` is a profile,
+        otherwise returns None.
+        """
+        if not url:
+            return None
+        u = url.strip().lower()
+        u = re.sub(r"^https?://(www\.)?", "", u)
+        u = u.split("?")[0].rstrip("/")
+        if u.startswith("linkedin.com/in/"):
+            # Keep only up to the handle segment to avoid /details/ etc.
+            parts = u.split("/")
+            if len(parts) >= 3:
+                handle = parts[2]
+                if handle:
+                    return f"linkedin.com/in/{handle}"
+        return None
 
     def get_knowledge_base(self) -> KnowledgeBase:
         """Get the knowledge base"""

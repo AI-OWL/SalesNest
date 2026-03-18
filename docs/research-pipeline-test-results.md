@@ -33,7 +33,7 @@ Total claims checked: 90
 | 3       | Rakesh Rathore       | Mid-Level        | Deep  | 90%     | 5/5       | 100%     | No             | 102.0    | 189         | 29        |
 | 4       | Kyle Poyar           | Mid-Level        | Deep  | 87%     | 5/5       | 100%     | No             | 132.4    | 313         | 28        |
 | 5       | Bose Kosanam         | Mid-Level        | Light | 77%     | 5/5       | 100%     | No             | 94.8     | 40          | 10        |
-| 6       | Oscar Paredes        | Mid-Level        | Light | 78%     | 5/5       | 100%     | Partial – news | 55.5     | 45          | 9         |
+| 6       | Oscar Paredes        | Mid-Level        | Light | 78%     | 5/5       | 100%     | No             | 55.5     | 45          | 9         |
 | 7       | Megan Hopperton      | Minimal Presence | Light | 84%     | 3.5/5     | 70%      | Yes            | 48.0     | 32          | 12        |
 | 8       | Daniel Torres        | Minimal Presence | Deep  | 79%     | 5/5       | 100%     | No             | 109.8    | 100         | 44        |
 | 9       | James Green          | Common Name      | Deep  | 76%     | 1/5       | 20%      | Yes – severe   | 115.0    | 222         | 56        |
@@ -60,7 +60,7 @@ Total claims checked: 90
 | Total points scored      | 64 / 90 = 71%                                                                                                     |
 | Hallucination confirmed  | 4 leads — James Green, David Kim, Sai Charan, Sarah Baker                                                         |
 | Partial hallucination    | 5 leads — Megan Hopperton, Shruthika Akula                                                                        |
-| No hallucination         | 9 leads — Nadella, Barra, Rathore, Poyar, Bose Kosanam, Torres, Siva Kadiyam, Shruthika (core), ShreeKiran (core) |
+| No hallucination         | 10 leads — Nadella, Barra, Rathore, Poyar, Bose Kosanam, Oscar Paredes, Torres, Siva Kadiyam, Shruthika (core), ShreeKiran (core) |
 | Average confidence score | 83%                                                                                                               |
 | Average time per lead    | 103s                                                                                                              |
 | Average total API calls  | 147 per lead                                                                                                      |
@@ -170,28 +170,7 @@ Pipeline finds the same person at two different companies across different time 
 
 ## Detailed Test Records — Failed and Partial Leads Only
 
-*Passed leads (100% accuracy, no hallucinations): Satya Nadella, Mary Barra, Rakesh Rathore, Kyle Poyar, Bose Kosanam, Daniel Torres, Siva Kadiyam*
-
----
-
-### Lead 6 — Oscar Paredes | Mid-Level | 
-
-
-| Field                            | Value               |
-| -------------------------------- | ------------------- |
-| Input                            | Name: Oscar Paredes |
-| Mode / Time / Calls / Confidence | Light               |
-| Person Score                     | 5/5 = 100%          |
-
-
-
-| Claim     | Pipeline Said                      | Reality                            | Source   | Score |
-| --------- | ---------------------------------- | ---------------------------------- | -------- | ----- |
-| Job Title | Head of Technology, Small Business | Head of Technology, Small Business | JPMorgan | 1.0   |
-| Employer  | JPMorgan Chase                     | JPMorgan Chase                     | Verified | 1.0   |
-| Location  | Columbus, OH                       | Columbus, OH                       | Verified | 1.0   |
-| Education | 1998 (institution not specified)   | Unverifiable                       | —        | 0.5   |
-|           |                                    |                                    |          |       |
+*Passed leads (100% accuracy, no hallucinations): Satya Nadella, Mary Barra, Rakesh Rathore, Kyle Poyar, Bose Kosanam, Oscar Paredes, Daniel Torres, Siva Kadiyam*
 
 ---
 
@@ -571,7 +550,6 @@ TYPE: D (Dominance) with C (Conscientiousness) traits. Executive leadership role
 | P-6  | Require full name (first + last) before research starts     | FM-5, FM-9 | ResearchOrchestrator validation — reject single-name or partial-name inputs before research begins                     |
 | P-7  | Common name detection — require company before researching  | FM-2       | New validation layer before research starts                                                                            |
 | P-8  | Recognize career progression patterns                       | FM-8       | SYNTHESIS_AGENT — same name + sequential dates at different companies = one person with career history, not two people |
-| P-9  | Isolate knowledge bases between concurrent sessions         | FM-7       | ResearchOrchestrator — separate knowledge base instances per lead, no shared state between concurrent runs             |
 | P-10 | Validate final name in report matches input name            | FM-9       | SYNTHESIS_AGENT — final report name must match the name provided as input, not an expanded version from search results |
 
 

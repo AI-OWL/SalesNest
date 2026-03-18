@@ -33,6 +33,8 @@ class UserGamification(Base):
     streak_current = Column(Integer, nullable=False, default=0)
     streak_longest = Column(Integer, nullable=False, default=0)
     last_login_date = Column(Date, nullable=True)
+    # Snapchat-style: streak breaks if no activity in 24h. Add column if missing: ALTER TABLE user_gamification ADD COLUMN last_activity_at TIMESTAMPTZ;
+    last_activity_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

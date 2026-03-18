@@ -9,22 +9,26 @@ the AI's response.
 """
 
 import re
-from typing import Literal, Optional
+from typing import Literal
 
 # Comprehensive list of acknowledgment patterns
 # These are words/phrases that indicate the user is listening, not interrupting
 ACKNOWLEDGMENT_PATTERNS = [
-    # Simple sounds
-    r"^hmm\s*$",
-    r"^hm\s*$",
+    # Simple sounds (including common spellings)
+    r"^hmm+\s*$",
+    r"^hm+\s*$",
+    r"^hum+\s*$",
+    r"^humm+\s*$",
     r"^ha\s*$",
     r"^ah\s*$",
     r"^uh\s*$",
-    r"^um\s*$",
+    r"^um+\s*$",
     r"^oh\s*$",
+    r"^mm\s*$",
+    r"^mhm\s*$",
     # Common acknowledgments
     r"^(uh-?huh|uh huh)\s*$",
-    r"^(mhm|mm-?hmm)\s*$",
+    r"^(mhm|mm-?hmm|mmm)\s*$",
     r"^(yeah|yep|yup)\s*$",
     r"^(okay|ok|k)\s*$",
     r"^(right|right right)\s*$",

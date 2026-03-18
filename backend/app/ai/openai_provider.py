@@ -81,6 +81,8 @@ class OpenAIRealtimeProvider(AIProvider):
         self._pending_speech_started: bool = False
         self._pending_speech_started_at: Optional[datetime] = None
         self._pending_interruption_task: Optional[asyncio.Task] = None
+        # Fallback: trigger response when user transcript arrives but server_vad didn't create one
+        self._response_create_fallback_task: Optional[asyncio.Task] = None
 
     async def connect(
         self,
@@ -116,7 +118,7 @@ class OpenAIRealtimeProvider(AIProvider):
             print(f"[OpenAI] Connecting to: {url}")
             self.websocket = await websockets.connect(url, additional_headers=headers)
             self.is_connected = True
-            print(f"[OpenAI] WebSocket connected successfully")
+            print("[OpenAI] WebSocket connected successfully")
 
             # Configure session with system prompt and voice
             session_config = {
@@ -129,22 +131,23 @@ class OpenAIRealtimeProvider(AIProvider):
                     "output_audio_format": "pcm16",
                     "input_audio_transcription": {"model": "whisper-1", "language": "en"},
                     "turn_detection": {
-                        "type": "server_vad",  # Server-side voice activity detection
+                        "type": "server_vad",
                         "threshold": 0.5,
-                        # Tighten turn detection to reduce perceived latency / TTFB.
-                        # (We still keep enough padding to avoid clipping first syllables.)
                         "prefix_padding_ms": 200,
-                        "silence_duration_ms": 250,
-                        "create_response": True,  # Automatically create response when speech stops
+                        # Longer silence before responding: avoids responding to noise and reduces
+                        # bot speaking over user or from background. Call lasts as long as user speaks.
+                        "silence_duration_ms": 550,
+                        "create_response": True,
                     },
                     "temperature": kwargs.get("temperature", 0.8),
-                    "max_response_output_tokens": kwargs.get("max_tokens", 4096),
+                    # Shorter max tokens so the bot gives short turns (1–3 sentences), not monologues.
+                    "max_response_output_tokens": kwargs.get("max_tokens", 256),
                 },
             }
 
-            print(f"[OpenAI] Sending session configuration...")
+            print("[OpenAI] Sending session configuration...")
             await self.websocket.send(json.dumps(session_config))
-            print(f"[OpenAI] Session configured, starting receive loop...")
+            print("[OpenAI] Session configured, starting receive loop...")
 
             # Start receiving responses in background
             self._receive_task = asyncio.create_task(self._receive_loop())
@@ -204,7 +207,7 @@ class OpenAIRealtimeProvider(AIProvider):
 
         event = {"type": "input_audio_buffer.commit"}
 
-        print(f"[OpenAI] Manually committing audio buffer")
+        print("[OpenAI] Manually committing audio buffer")
         await self.websocket.send(json.dumps(event))
 
     async def create_response(self) -> None:
@@ -217,8 +220,64 @@ class OpenAIRealtimeProvider(AIProvider):
 
         event = {"type": "response.create"}
 
-        print(f"[OpenAI] Manually triggering response")
+        print("[OpenAI] Manually triggering response")
         await self.websocket.send(json.dumps(event))
+
+    def _cancel_response_create_fallback(self) -> None:
+        """Cancel any scheduled fallback response.create (e.g. server already created one)."""
+        if self._response_create_fallback_task:
+            self._response_create_fallback_task.cancel()
+            self._response_create_fallback_task = None
+
+    def _is_substantial_user_speech(self, transcript: str) -> bool:
+        """True if transcript looks like real speech (2+ words), not noise or backchannel only."""
+        if not transcript or not transcript.strip():
+            return False
+        words = [w for w in transcript.strip().split() if len(w) > 1]
+        if len(words) < 2:
+            return False
+        backchannels = {
+            "um",
+            "uh",
+            "hmm",
+            "hm",
+            "yeah",
+            "yes",
+            "no",
+            "ok",
+            "okay",
+            "mhmm",
+            "mm",
+            "ah",
+        }
+        if len(words) <= 2 and all(w.lower() in backchannels for w in words):
+            return False
+        return True
+
+    def _schedule_response_create_fallback(self, transcript: str = "") -> None:
+        """
+        If server_vad doesn't create a response after real user speech, trigger response.create.
+        Only runs when transcript is substantial (avoids bot speaking from noise/echo).
+        """
+        if not self._is_substantial_user_speech(transcript):
+            return
+        self._cancel_response_create_fallback()
+
+        async def _fallback_create_response() -> None:
+            try:
+                await asyncio.sleep(2.0)  # Give server_vad time first; avoid dual answers
+                if not self.is_connected or not self.websocket:
+                    return
+                if self._is_speaking:
+                    return  # Server already started a response
+                print("[OpenAI] Fallback: triggering response.create after user transcript")
+                await self.websocket.send(json.dumps({"type": "response.create"}))
+            except asyncio.CancelledError:
+                pass
+            finally:
+                self._response_create_fallback_task = None
+
+        self._response_create_fallback_task = asyncio.create_task(_fallback_create_response())
 
     async def update_instructions(self, instructions: str) -> None:
         """
@@ -304,6 +363,7 @@ class OpenAIRealtimeProvider(AIProvider):
         if not self.is_connected or not self.websocket:
             return
 
+        self._cancel_response_create_fallback()
         event = {"type": "response.cancel"}
 
         await self.websocket.send(json.dumps(event))
@@ -551,9 +611,12 @@ class OpenAIRealtimeProvider(AIProvider):
                         },
                     }
                 )
+                # Fallback only when user said something substantial (avoids bot speaking from noise/echo).
+                self._schedule_response_create_fallback(transcript)
 
         # Response done
         elif event_type == "response.done":
+            self._cancel_response_create_fallback()
             # Mark end of response; keep last TTFB for metrics
             self._last_response_time = datetime.now()
             self._is_speaking = False
@@ -578,7 +641,7 @@ class OpenAIRealtimeProvider(AIProvider):
 
         # Input audio buffer events
         elif event_type == "input_audio_buffer.speech_started":
-            print(f"[OpenAI] Speech started detected by VAD")
+            print("[OpenAI] Speech started detected by VAD")
             # Smart barge-in: analyze if this is a real interruption or just acknowledgment
             if self._is_speaking and not self._barge_in_sent_for_response:
                 self._pending_speech_started = True
@@ -592,7 +655,7 @@ class OpenAIRealtimeProvider(AIProvider):
                 )
 
         elif event_type == "input_audio_buffer.speech_stopped":
-            print(f"[OpenAI] Speech stopped detected by VAD")
+            print("[OpenAI] Speech stopped detected by VAD")
             # If speech stopped and we haven't analyzed yet, clear pending flag
             # (user might have just made a sound without speaking)
             if self._pending_speech_started and not self._barge_in_sent_for_response:
@@ -609,7 +672,7 @@ class OpenAIRealtimeProvider(AIProvider):
                         self._pending_interruption_task = None
 
         elif event_type == "input_audio_buffer.committed":
-            print(f"[OpenAI] Audio buffer committed")
+            print("[OpenAI] Audio buffer committed")
 
         # Conversation events
         elif event_type == "conversation.item.done":
@@ -638,11 +701,13 @@ class OpenAIRealtimeProvider(AIProvider):
                             },
                         }
                     )
+                    self._schedule_response_create_fallback(transcript or "")
         elif event_type == "conversation.item.created":
             print(f"[OpenAI] Conversation item created: {event.get('item', {}).get('type')}")
 
         # Response events
         elif event_type == "response.created":
+            self._cancel_response_create_fallback()
             print(f"[OpenAI] Response created: {event.get('response', {}).get('id')}")
             self._response_created_at = datetime.now()
             self._barge_in_sent_for_response = False

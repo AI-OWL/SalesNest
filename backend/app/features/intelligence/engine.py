@@ -11,10 +11,9 @@ Orchestrates:
 import asyncio
 import logging
 from datetime import datetime
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, Optional
 from uuid import UUID
 
-from .cache import get_cache
 from .data import IntelligenceData
 from .dto import (
     EnrichmentStatus,
@@ -26,7 +25,7 @@ from .dto import (
     ResearchStatusResponse,
     ScoutingReportResponse,
 )
-from .research import KnowledgeBase, ResearchOrchestrator
+from .research import ResearchOrchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -194,7 +193,7 @@ class IntelligenceEngine:
         start_time = datetime.utcnow()
 
         try:
-            logger.info(f"=== Creating orchestrator.research() generator ===")
+            logger.info("=== Creating orchestrator.research() generator ===")
             # Run research
             async for event in orchestrator.research(
                 name=lead.full_name,

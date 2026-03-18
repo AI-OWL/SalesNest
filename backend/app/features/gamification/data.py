@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import case, func
+from sqlalchemy import func
 
 from app.database import get_db_session
 from app.models import (

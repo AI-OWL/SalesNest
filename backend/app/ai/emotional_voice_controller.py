@@ -9,7 +9,7 @@ Allows dynamic switching of bot emotions during conversation based on:
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 from typing import Dict, List, Literal, Optional
 

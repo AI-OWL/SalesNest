@@ -6,7 +6,7 @@ Handles CRUD for leads, scouting reports, and research cache.
 
 import logging
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 
 from app.database import get_db_session
@@ -96,7 +96,7 @@ class IntelligenceData:
             print(f"🔍 [DATA] Lead ID type: {type(lead_id)}")
 
             with get_db_session() as db:
-                print(f"🔍 [DATA] DB session created")
+                print("🔍 [DATA] DB session created")
                 lead = db.query(Lead).filter(Lead.id == lead_id).first()
                 print(f"🔍 [DATA] Query result: {lead}")
 
@@ -104,7 +104,7 @@ class IntelligenceData:
                     print(f"🔍 [DATA] Lead found: {lead.first_name} {lead.last_name}")
                     return self._lead_to_response(lead)
                 else:
-                    print(f"❌ [DATA] Lead NOT found in database")
+                    print("❌ [DATA] Lead NOT found in database")
                     return None
         except Exception as e:
             logger.error(f"Error getting lead {lead_id}: {e}")
@@ -137,7 +137,7 @@ class IntelligenceData:
                 leads = query.order_by(Lead.created_at.desc()).offset(offset).limit(per_page).all()
 
                 return {
-                    "leads": [self._lead_to_response(l) for l in leads],
+                    "leads": [self._lead_to_response(lead) for lead in leads],
                     "total": total,
                     "page": page,
                     "per_page": per_page,

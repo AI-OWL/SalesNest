@@ -387,9 +387,11 @@ async def complete_placement_call(
 
         # Score the call
         scorer = PlacementCallScorer()
-        overall_score, objectives_met, module_scores = await scorer.score_placement_call(
-            transcript_text, scenario, module_data
-        )
+        (
+            overall_score,
+            objectives_met,
+            module_scores,
+        ) = await scorer.score_placement_call(transcript_text, scenario, module_data)
 
         # Mark the training session as completed
         call_integration = HatchCallIntegration()

@@ -5,40 +5,19 @@ Manages training session state, coordinates between frontend WebSocket,
 AI provider, and database. Handles real-time transcript storage and audio recording.
 """
 
-import asyncio
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
 from app.features.storage import StorageEngine
-from app.prompts import PromptBuilder, PromptContext
 
 from .base import AIProvider
 from .emotion_keyword import get_emotion_instructions
 from .emotional_voice_controller import EmotionalVoiceController, get_scenario_rules
 from .openai_provider import OpenAIRealtimeProvider
 from .prompt_generator import PersonaPromptGenerator
-
-# Prospect hangup detection
-_HANGUP_PHRASES = [
-    "have a good",
-    "take care",
-    "gotta go",
-    "got to go",
-    "need to run",
-    "need to go",
-    "good luck",
-    "bye",
-    "goodbye",
-    "nice talking",
-    "thanks for calling",
-    "appreciate the call",
-    "not interested",
-    "have a nice day",
-]
-_MAX_HANGUP_LENGTH = 80
 
 
 class TranscriptEntry:
@@ -82,9 +61,6 @@ class SessionOrchestrator:
         user_id: UUID,
         persona: PersonaResponse,
         openai_api_key: str,
-        organization_id: Optional[UUID] = None,
-        call_type: str = "playground",
-        scouting_report=None,
     ):
         """
         Initialize session orchestrator.
@@ -94,17 +70,11 @@ class SessionOrchestrator:
             user_id: UUID of the user
             persona: Persona to roleplay
             openai_api_key: OpenAI API key for Realtime API
-            organization_id: Optional org ID for seller context
-            call_type: "train_on_lead" or "playground"
-            scouting_report: Optional scouting report for lead-based sessions
         """
         self.session_id = session_id
         self.user_id = user_id
         self.persona = persona
         self.openai_api_key = openai_api_key
-        self.organization_id = organization_id
-        self.call_type = call_type
-        self.scouting_report = scouting_report
 
         # AI Provider
         self.ai_provider: AIProvider = OpenAIRealtimeProvider(openai_api_key)
@@ -131,29 +101,20 @@ class SessionOrchestrator:
         self.user_word_count = 0
         self.assistant_word_count = 0
 
-        # Prompt builder + stored context for emotion re-renders
-        self._prompt_builder = PromptBuilder()
-        self._prompt_context: Optional[PromptContext] = None
-
         # Emotion triggers for conversational flow (set in start())
         self._base_system_prompt: Optional[str] = None
         self._emotion_controller: Optional[EmotionalVoiceController] = None
-        self._greeting_triggered: bool = False
-        self._prospect_hung_up: bool = False
 
-    async def start(
-        self,
-        scenario: Optional[str] = None,
-        voice: Optional[str] = None,
-        defer_greeting: bool = False,
-    ) -> None:
+        # Idle timeout: after 30s no user speech, trigger goodbye then end
+        self.idle_goodbye_requested: bool = False
+
+    async def start(self, scenario: Optional[str] = None, voice: Optional[str] = None) -> None:
         """
         Start the training session and connect to AI.
 
         Args:
             scenario: Optional specific scenario context
             voice: Optional voice override
-            defer_greeting: If True, skip the initial AI greeting (used for ringing flow)
         """
         if self.is_active:
             raise RuntimeError("Session already active")
@@ -161,49 +122,24 @@ class SessionOrchestrator:
         self.is_active = True
         self.start_time = datetime.now()
 
-        # Build PromptContext for template rendering
-        disc_type = getattr(self.persona, "disc_type", "D") or "D"
-        personality_type_16 = getattr(self.persona, "personality_type_16", None)
-
-        # Build seller context from organization if available
-        seller_ctx = None
-        if self.organization_id:
-            try:
-                seller_ctx = PromptBuilder.build_seller_context(self.organization_id)
-            except Exception as e:
-                print(f"[Session {self.session_id}] Could not load seller context: {e}")
-
-        # Build prospect + scouting contexts
-        prospect_ctx = PromptBuilder.build_prospect_from_persona(self.persona)
-        scouting_ctx = PromptBuilder.build_scouting_context(self.scouting_report)
-
-        self._prompt_context = PromptContext(
-            call_type=self.call_type,
-            prospect=prospect_ctx,
-            disc_type=disc_type,
-            personality_type_16=personality_type_16,
-            seller=seller_ctx,
-            scouting_report=scouting_ctx,
-            current_emotion="neutral",
-            scenario=scenario,
+        # Base system prompt (emotion instructions appended dynamically)
+        self._base_system_prompt = PersonaPromptGenerator.generate_prompt(
+            self.persona, scenario=scenario
         )
-
-        # Render system prompt via Jinja2 templates
-        self._base_system_prompt = self._prompt_builder.render(self._prompt_context)
 
         # Emotion controller: keyword, time-based, and sentiment triggers
         scenario_rules = get_scenario_rules(scenario) if scenario else []
         self._emotion_controller = EmotionalVoiceController(
-            disc_type=disc_type,
+            disc_type=self.persona.disc_type,
             session_start_time=self.start_time,
             custom_rules=scenario_rules if scenario_rules else None,
         )
         print(
-            f"[Session {self.session_id}] [Emotion] Controller active DISC={disc_type} "
+            f"[Session {self.session_id}] [Emotion] Controller active DISC={self.persona.disc_type} "
             "(emotion will update on each user message; look for [Emotion] and User said: in logs)"
         )
-        # The emotion is already embedded in the template render, so use the full prompt directly
-        system_prompt = self._base_system_prompt
+        initial_emotion = get_emotion_instructions("neutral")
+        system_prompt = f"{self._base_system_prompt}\n\n{initial_emotion}"
 
         # Connect to AI provider
         await self.ai_provider.connect(
@@ -214,39 +150,14 @@ class SessionOrchestrator:
         await self._update_session_status("in_progress")
 
         # Proactively start the conversation (bot speaks first) so the user doesn't have to say "hi"
-        # When defer_greeting is True (playground ringing flow), skip this — it will be
-        # triggered later via trigger_first_response() after the user "picks up".
-        if not defer_greeting:
-            await self._fire_greeting()
-
-    async def _fire_greeting(self) -> None:
-        """Send the initial AI greeting by injecting a context item and triggering a response."""
-        if self._greeting_triggered:
-            return
-        self._greeting_triggered = True
+        # Not all providers support an explicit create_response, so we duck-type.
         try:
-            send_text = getattr(self.ai_provider, "send_text", None)
-            if callable(send_text):
-                print(f"[Session {self.session_id}] Firing initial greeting via send_text...")
-                await send_text("[The prospect just picked up the phone. Greet them in character.]")
-                print(f"[Session {self.session_id}] Greeting triggered successfully")
-            else:
-                create_response = getattr(self.ai_provider, "create_response", None)
-                if callable(create_response):
-                    print(
-                        f"[Session {self.session_id}] Firing initial greeting via create_response..."
-                    )
-                    await create_response()
-                    print(f"[Session {self.session_id}] Greeting triggered successfully")
-        except Exception as e:
-            print(f"[Session {self.session_id}] Greeting failed: {type(e).__name__}: {e}")
-            import traceback
-
-            traceback.print_exc()
-
-    async def trigger_first_response(self) -> None:
-        """Trigger the AI's first greeting. Called when user picks up (ringing flow)."""
-        await self._fire_greeting()
+            create_response = getattr(self.ai_provider, "create_response", None)
+            if callable(create_response):
+                await create_response()
+        except Exception:
+            # If this fails, the call will still proceed normally after user speaks.
+            pass
 
     async def process_user_audio(self, audio_chunk: bytes) -> None:
         """
@@ -283,23 +194,39 @@ class SessionOrchestrator:
 
             yield response
 
-            # After yielding the response, check if prospect hung up
-            if self._prospect_hung_up:
-                yield {"type": "prospect_hangup"}
-                return
-
     async def interrupt(self) -> None:
         """
         Interrupt the AI's current response.
         """
         await self.ai_provider.interrupt()
 
-    def _check_prospect_hangup(self, text: str) -> bool:
-        """Check if the assistant's message is a natural call-ending goodbye."""
-        if len(text) > _MAX_HANGUP_LENGTH:
-            return False
-        text_lower = text.lower().strip()
-        return any(phrase in text_lower for phrase in _HANGUP_PHRASES)
+    async def trigger_silence_nudge(self) -> None:
+        """
+        User has been silent for a few seconds (e.g. listening). Have the bot say a brief
+        check-in so the conversation continues without requiring the user to speak first.
+        """
+        if not self.is_active:
+            return
+        nudge_prompt = (
+            "The user has been silent for a few seconds—they may be listening. "
+            "Say one very short check-in in your personality (e.g. 'Does that make sense?' "
+            "or 'Any questions so far?' or 'Want me to go on?') then stop and wait."
+        )
+        await self.ai_provider.send_text(nudge_prompt)
+
+    async def trigger_idle_goodbye(self) -> None:
+        """
+        User has been silent for 30s. Ask the AI to say a brief goodbye, then the caller
+        should wait for response_complete and call end().
+        """
+        if not self.is_active or self.idle_goodbye_requested:
+            return
+        self.idle_goodbye_requested = True
+        goodbye_prompt = (
+            "The user has not spoken for 30 seconds. Say a brief, friendly goodbye in one short sentence, "
+            "e.g. 'Thanks for your time—talk to you later!' or 'I'll let you go. Goodbye!', then stop."
+        )
+        await self.ai_provider.send_text(goodbye_prompt)
 
     async def end(self) -> Dict[str, Any]:
         """
@@ -457,7 +384,7 @@ class SessionOrchestrator:
                 user_text = self.current_user_text.strip()
 
                 # Emotion triggers: check user input and update bot tone for next response
-                if self._emotion_controller and self._prompt_context:
+                if self._emotion_controller and self._base_system_prompt:
                     progress = min(100, (self.turn_count + 1) * 5)
                     current_before = self._emotion_controller.current_emotion
                     new_emotion = self._emotion_controller.check_emotion_change(
@@ -469,10 +396,8 @@ class SessionOrchestrator:
                     )
                     if new_emotion:
                         self._emotion_controller.update_emotion(new_emotion, "trigger")
-                        # Re-render full prompt with updated emotion via Jinja2
-                        updated_prompt = self._prompt_builder.render_emotion_update(
-                            self._prompt_context, new_emotion
-                        )
+                        emotion_instructions = get_emotion_instructions(new_emotion)
+                        updated_prompt = f"{self._base_system_prompt}\n\n{emotion_instructions}"
                         update_fn = getattr(self.ai_provider, "update_instructions", None)
                         if callable(update_fn):
                             await update_fn(updated_prompt)
@@ -506,14 +431,6 @@ class SessionOrchestrator:
                 print(
                     f"[Session {self.session_id}] Assistant said: {self.current_assistant_text[:50]}..."
                 )
-
-                # Check if prospect is hanging up
-                if self._check_prospect_hangup(entry.content):
-                    self._prospect_hung_up = True
-                    print(
-                        f"[Session {self.session_id}] Prospect hangup detected: {entry.content[:50]}"
-                    )
-
                 self.current_assistant_text = ""
 
         # Save to database periodically (every 4 complete turns)

@@ -4,7 +4,6 @@ Storage Data Layer
 Handles file I/O for both local filesystem and Supabase Storage.
 """
 
-import os
 from pathlib import Path
 from typing import Optional
 

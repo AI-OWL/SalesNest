@@ -79,8 +79,8 @@ Generate a JSON object with this exact structure:
 }}
 
 Generate 8-12 objections covering multiple categories.
-Make everything specific to their industry ({dna_data.get('industry', 'technology')})
-and ICP ({dna_data.get('icp_description', 'not specified')})."""
+Make everything specific to their industry ({dna_data.get("industry", "technology")})
+and ICP ({dna_data.get("icp_description", "not specified")})."""
 
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:

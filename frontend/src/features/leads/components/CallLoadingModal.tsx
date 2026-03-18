@@ -22,7 +22,7 @@ interface CallLoadingModalProps {
   leadName: string
   leadRole: string
   leadCompany: string
-  onClose: () => void
+  onClose: (sessionId?: string) => void
 }
 
 export function CallLoadingModal({
@@ -96,14 +96,9 @@ export function CallLoadingModal({
   const handleAudioData = useCallback(
     (base64Audio: string) => {
       // Log every ~5 seconds to avoid spamming
-      if (Math.random() < 0.05) { 
-          console.log(` [CallModal] Audio chunk captured (${base64Audio.length} bytes)`) 
-      }
 
       if (!isMuted && isConnected) {
         sendAudio(base64Audio)
-      } else if (isMuted) {
-        console.log(' [CallModal] Audio ignored (Muted)')
       }
     },
     [isMuted, isConnected, sendAudio]
@@ -197,17 +192,12 @@ export function CallLoadingModal({
     
     // 4. Wait for WebSocket cleanup
     await new Promise(resolve => setTimeout(resolve, 100))
-    console.log(' [CallModal] Waited 100ms for WebSocket cleanup')
-    
-    // 5. Call parent's onClose
-    console.log(' [CallModal] Cleanup complete, calling onClose()')
-    onClose()
+
+    // 5. Call parent's onClose with sessionId so parent can navigate to results
+    onClose(sessionId)
   }
 
-  const toggleMute = () => {
-    console.log(isMuted ? '🎙️ [CallModal] Unmuting' : '🔇 [CallModal] Muting')
-    setIsMuted((v) => !v)
-  }
+  const toggleMute = () => setIsMuted((v) => !v)
 
   if (!isOpen) return null
 

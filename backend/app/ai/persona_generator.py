@@ -279,7 +279,7 @@ Example format:
 
             # Contains dicts - extract text
             if any(isinstance(o, dict) for o in objections):
-                logger.warning(f"⚠️ Objections contain dicts, extracting...")
+                logger.warning("⚠️ Objections contain dicts, extracting...")
                 extracted = []
                 for item in objections:
                     if isinstance(item, dict):
@@ -312,7 +312,7 @@ Example format:
                     return default
 
             # Mixed types - convert all to strings
-            logger.warning(f"⚠️ Mixed types in objections, converting...")
+            logger.warning("⚠️ Mixed types in objections, converting...")
             converted = []
             for item in objections:
                 if isinstance(item, str) and item.strip():
@@ -326,7 +326,7 @@ Example format:
 
         # Handle string
         if isinstance(objections, str):
-            logger.warning(f"⚠️ Objections is a string, splitting...")
+            logger.warning("⚠️ Objections is a string, splitting...")
             import re
 
             parts = re.split(r"[,;\n|]", objections)

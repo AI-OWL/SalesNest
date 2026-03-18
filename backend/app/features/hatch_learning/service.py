@@ -10,9 +10,7 @@ from uuid import UUID
 from app.database import get_db_session
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
-from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 
 from .call_integration import HatchCallIntegration

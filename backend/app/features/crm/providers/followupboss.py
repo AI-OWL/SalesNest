@@ -121,7 +121,7 @@ class FollowUpBossProvider(CRMProvider):
         """
         try:
             headers = self._get_auth_headers(credentials)
-            logger.info(f"Validating Follow Up Boss credentials...")
+            logger.info("Validating Follow Up Boss credentials...")
 
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.get(
@@ -204,7 +204,6 @@ class FollowUpBossProvider(CRMProvider):
                     # Extract primary email/phone from arrays
                     emails = person.get("emails", [])
                     phones = person.get("phones", [])
-                    addresses = person.get("addresses", [])
 
                     primary_email = emails[0].get("value") if emails else None
                     primary_phone = phones[0].get("value") if phones else None

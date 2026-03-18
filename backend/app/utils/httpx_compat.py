@@ -8,8 +8,6 @@ from __future__ import annotations
 import inspect
 from typing import Any
 
-import httpx
-
 
 def ensure_proxy_keyword_support() -> None:
     """

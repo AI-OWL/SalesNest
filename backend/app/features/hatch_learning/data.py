@@ -9,7 +9,6 @@ from uuid import UUID
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.hatch_call_attempts import HatchCallAttempt
-from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress

@@ -13,9 +13,7 @@ from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
-from app.models.hatch_modules import HatchModule
 from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
@@ -214,7 +212,7 @@ class HatchAdminService:
             course = (
                 db.query(HatchCourse)
                 .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(HatchCourse.is_active)
                 .first()
             )
             has_course = course is not None and len(course.modules) > 0
@@ -305,7 +303,7 @@ class HatchAdminService:
             course = (
                 db.query(HatchCourse)
                 .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(HatchCourse.is_active)
                 .first()
             )
 
@@ -382,7 +380,7 @@ class HatchAdminService:
             course = (
                 db.query(HatchCourse)
                 .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(HatchCourse.is_active)
                 .first()
             )
 
@@ -472,7 +470,7 @@ class HatchAdminService:
             active_course = (
                 db.query(HatchCourse)
                 .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(HatchCourse.is_active)
                 .first()
             )
             if active_course:
@@ -529,7 +527,7 @@ class HatchAdminService:
             active_course = (
                 db.query(HatchCourse)
                 .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(HatchCourse.is_active)
                 .first()
             )
             if active_course:
@@ -574,7 +572,7 @@ class HatchAdminService:
                 course = (
                     db.query(HatchCourse)
                     .filter(HatchCourse.organization_id == organization_id)
-                    .filter((HatchCourse.is_active == True) | (HatchCourse.status == "published"))
+                    .filter((HatchCourse.is_active) | (HatchCourse.status == "published"))
                     .order_by(HatchCourse.created_at.desc())
                     .first()
                 )

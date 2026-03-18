@@ -10,7 +10,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from app.database import get_db_session
-from app.models import CRMConnection, Lead, Organization
+from app.models import CRMConnection, Lead
 
 from .dto import ConnectionStatus, CRMConnectionResponse, SyncStatus
 from .encryption import decrypt_credentials, encrypt_credentials

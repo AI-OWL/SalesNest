@@ -10,10 +10,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models import Organization, Profile, RepPersonalSetup, Subscription, TeamInvitation
 from app.models.team_invite_links import TeamInviteLink
-from app.services.email_service import send_invite_email
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +22,7 @@ PLAN_LIMITS = {
     "enterprise": 50,
 }
 
-INVITE_EXPIRY_DAYS = 7
+FRONTEND_URL = "http://localhost:3000"
 
 
 def generate_invite_token() -> str:
@@ -53,6 +51,7 @@ def create_email_invitation(
     if existing:
         existing.status = "revoked"
 
+    token = generate_invite_token()
     invitation = TeamInvitation(
         organization_id=org_id,
         invited_by_id=invited_by_id,
@@ -62,22 +61,20 @@ def create_email_invitation(
         invite_token=token,
         invite_type="email",
         hatch_required=hatch_required,
-        expires_at=datetime.utcnow() + timedelta(days=INVITE_EXPIRY_DAYS),
+        expires_at=datetime.utcnow() + timedelta(days=7),
     )
     db.add(invitation)
     db.flush()
 
+    # Log the invite email (dev mode)
     inviter = db.query(Profile).filter(Profile.id == invited_by_id).first()
     org = db.query(Organization).filter(Organization.id == org_id).first()
-    invite_url = f"{settings.FRONTEND_URL}/invite/{token}"
-    send_invite_email(
+    _log_invite_email(
         to_email=email,
         inviter_name=inviter.full_name if inviter else "Unknown",
         org_name=org.name if org else "Unknown",
-        invite_url=invite_url,
+        token=token,
         role=role,
-        expiry_days=INVITE_EXPIRY_DAYS,
-        hatch_required=hatch_required,
     )
 
     return invitation
@@ -288,3 +285,19 @@ def save_personal_setup(
         "profile_id": profile_id,
         "setup_completed": True,
     }
+
+
+def _log_invite_email(
+    to_email: str, inviter_name: str, org_name: str, token: str, role: str
+) -> None:
+    """Dev mode: log invitation email to console."""
+    invite_url = f"{FRONTEND_URL}/invite/{token}"
+    logger.info(
+        f"\n{'=' * 60}\n"
+        f"INVITE EMAIL (dev mode - not actually sent)\n"
+        f"To: {to_email}\n"
+        f"From: {inviter_name} at {org_name}\n"
+        f"Role: {role}\n"
+        f"Accept URL: {invite_url}\n"
+        f"{'=' * 60}"
+    )

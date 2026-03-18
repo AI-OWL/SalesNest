@@ -4,14 +4,12 @@ Skill Heatmap Data Layer (Database Operations)
 
 import uuid
 from datetime import datetime, timedelta
-from decimal import Decimal
 from statistics import mean, stdev
 from typing import Dict, List, Optional
 
-from sqlalchemy import and_, desc, func, or_
+from sqlalchemy import and_, desc
 from sqlalchemy.orm import Session, load_only
 
-from app.database import get_db_session
 from app.models import (
     AIAnalysis,
     ManagerFeedback,

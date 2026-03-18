@@ -14,7 +14,7 @@ from app.config import settings
 from app.services.personality_analysis import enrich_lead_personality
 
 from .data import PersonalityData
-from .dto import BigFiveScores, EnrichmentStatus, PersonalityProfileCreate, PersonalityProfileUpdate
+from .dto import BigFiveScores, EnrichmentStatus, PersonalityProfileUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +105,7 @@ class PersonalityEngine:
                 )
 
                 # Get or create profile (for storing results)
-                profile = await self.data.get_or_create_profile(lead_id)
+                await self.data.get_or_create_profile(lead_id)
 
                 # Update profile with results
                 update_data = PersonalityProfileUpdate(

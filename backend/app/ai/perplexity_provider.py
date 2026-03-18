@@ -101,6 +101,6 @@ class PerplexityProvider:
             persona_data = json.loads(content)
             return persona_data
 
-        except (json.JSONDecodeError, KeyError, AttributeError, ValueError) as e:
+        except (json.JSONDecodeError, KeyError, AttributeError, ValueError):
             # If parsing fails, return None
             return None

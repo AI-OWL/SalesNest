@@ -67,7 +67,7 @@ Use a 0.0 to 1.0 scale where:
 
         user_prompt = f"""Score this placement assessment call.
 
-SCENARIO: {scenario.get('title', 'Sales Call')}
+SCENARIO: {scenario.get("title", "Sales Call")}
 COMPETENCY: {competency}
 
 OBJECTIVES TO EVALUATE:

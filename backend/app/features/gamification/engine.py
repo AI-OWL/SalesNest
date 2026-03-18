@@ -10,7 +10,7 @@ Rules:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timezone
 from typing import Dict, List, Tuple
 
 from app.database import get_db_session
@@ -89,37 +89,38 @@ class GamificationEngine:
         db.refresh(row)
         return row
 
+    def _update_streak_and_activity(self, stats: UserGamification, now: datetime) -> None:
+        """Snapchat-style: streak continues only if activity within 24h of last_activity_at."""
+        last_at = stats.last_activity_at
+        if last_at is None:
+            stats.streak_current = 1
+        elif (now - last_at).total_seconds() > 24 * 3600:
+            stats.streak_current = 1
+        else:
+            stats.streak_current = int(stats.streak_current or 0) + 1
+        stats.last_activity_at = now
+        stats.streak_longest = max(int(stats.streak_longest or 0), int(stats.streak_current or 0))
+
     def register_login(self, user_id: str, login_xp: int = 10) -> Dict:
         """
-        Award XP once per day and maintain streak.
+        Award XP once per day and maintain streak (24h Snapchat-style).
         """
         today = date.today()
+        now = datetime.now(timezone.utc)
 
         with get_db_session() as db:
-            # Query or create stats within this session to avoid DetachedInstanceError
             stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             if not stats:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
                 db.flush()
 
-            # Access last_login_date while still in session
             last = stats.last_login_date
-
-            # Update streak based on last_login_date
             if last == today:
-                # Already processed today, ensure XP event exists too (idempotent)
                 pass
-            elif last and last == today - timedelta(days=1):
-                stats.streak_current = int(stats.streak_current or 0) + 1
-                stats.last_login_date = today
             else:
-                stats.streak_current = 1
+                self._update_streak_and_activity(stats, now)
                 stats.last_login_date = today
-
-            stats.streak_longest = max(
-                int(stats.streak_longest or 0), int(stats.streak_current or 0)
-            )
             db.commit()
 
         # Idempotent daily login XP
@@ -135,12 +136,12 @@ class GamificationEngine:
         )
 
         # Recompute totals/level from ledger
-        updated = self._recompute_and_persist_level(user_id)
+        self._recompute_and_persist_level(user_id)
 
         # Evaluate achievements (may award additional XP)
         unlocked = self.evaluate_achievements(user_id)
         if unlocked:
-            updated = self._recompute_and_persist_level(user_id)
+            self._recompute_and_persist_level(user_id)
 
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
@@ -176,7 +177,7 @@ class GamificationEngine:
 
     def award_training_xp_from_score(self, session_id: str) -> Dict:
         """
-        Award XP based on a session's overall score.
+        Award XP based on a session's overall score. Updates 24h streak.
         Idempotent per session_id.
         """
         with get_db_session() as db:
@@ -201,6 +202,16 @@ class GamificationEngine:
             xp_amount=xp_amount,
             metadata={"overall_score": overall},
         )
+
+        now = datetime.now(timezone.utc)
+        with get_db_session() as db:
+            stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            if not stats:
+                stats = UserGamification(user_id=user_id)
+                db.add(stats)
+                db.flush()
+            self._update_streak_and_activity(stats, now)
+            db.commit()
 
         updated = self._recompute_and_persist_level(user_id)
         unlocked = self.evaluate_achievements(user_id)
@@ -293,7 +304,7 @@ class GamificationEngine:
             else:
                 continue
 
-            urow = self.data.upsert_user_achievement_progress(
+            self.data.upsert_user_achievement_progress(
                 user_id,
                 ach["id"],
                 progress=progress,

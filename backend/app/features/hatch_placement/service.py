@@ -7,7 +7,7 @@ No constructor args — each method opens its own DB session.
 
 import logging
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from uuid import UUID
 
 from app.database import get_db_session

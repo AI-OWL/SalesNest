@@ -44,6 +44,9 @@ class GamificationSummary(BaseModel):
     streak_current: int
     streak_longest: int
     last_login_date: Optional[date] = None
+    streak_ends_at: Optional[str] = (
+        None  # ISO datetime; streak expires if no activity by then (24h window)
+    )
 
     total_sessions: int = 0
     average_score: int = 0

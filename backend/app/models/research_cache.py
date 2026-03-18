@@ -5,7 +5,7 @@ Research Cache Model - Maps to research_cache table for caching search/scrape re
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from . import Base

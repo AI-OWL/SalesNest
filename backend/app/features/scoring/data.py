@@ -2,7 +2,6 @@
 Scoring Data Layer (Database Operations using SQLAlchemy)
 """
 
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from app.database import get_db_session
@@ -112,7 +111,6 @@ class ScoringData:
                     # Get XP data from gamification system
                     try:
                         from app.features.gamification.data import GamificationData
-                        from app.features.gamification.engine import GamificationEngine
 
                         session = (
                             db.query(TrainingSession)

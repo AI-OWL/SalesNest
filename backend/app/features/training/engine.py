@@ -51,7 +51,7 @@ class TrainingEngine:
             if session.lead_id:
                 # Case 1: "Train on Leads" mode - try to generate persona from lead
                 print(f" No persona_id provided for session with lead {session.lead_id}")
-                print(f" Attempting to generate persona from lead...")
+                print(" Attempting to generate persona from lead...")
 
                 try:
                     persona = await self._generate_persona_from_lead(session.lead_id)
@@ -59,16 +59,16 @@ class TrainingEngine:
                         session.persona_id = persona.id
                         print(f" Successfully generated persona: {persona.id}")
                     else:
-                        print(f" Persona generation returned None")
-                        print(f"ℹ Session will be created without persona")
+                        print(" Persona generation returned None")
+                        print("ℹ Session will be created without persona")
 
                 except Exception as e:
                     print(f" Persona generation failed: {e}")
-                    print(f"ℹ Session will be created without persona")
+                    print("ℹ Session will be created without persona")
                     # Continue without persona - that's OK now!
             else:
                 # Case 2: "AI Practice" mode - no lead, no persona needed
-                print(f"ℹ Creating session without persona or lead (AI Practice mode)")
+                print("ℹ Creating session without persona or lead (AI Practice mode)")
 
         # ═══════════════════════════════════════════════════════════
         # Validate persona if provided
@@ -87,7 +87,7 @@ class TrainingEngine:
         # ═══════════════════════════════════════════════════════════
         # Create session in database
         # ═══════════════════════════════════════════════════════════
-        print(f" Creating session:")
+        print(" Creating session:")
         print(f"   - user_id: {session.user_id}")
         print(f"   - persona_id: {session.persona_id or 'None'}")
         print(f"   - lead_id: {session.lead_id or 'None'}")
@@ -121,7 +121,7 @@ class TrainingEngine:
                 lead_id=lead_id, use_scouting_report=True
             )
 
-            print(f" Persona generated successfully")
+            print(" Persona generated successfully")
             return persona
 
         except Exception as e:
@@ -158,7 +158,6 @@ class TrainingEngine:
         openai_api_key: str,
         scenario: Optional[str] = None,
         voice: Optional[str] = None,
-        defer_greeting: bool = False,
     ) -> Optional[SessionOrchestrator]:
         """
         Start a voice training session with AI.
@@ -194,7 +193,7 @@ class TrainingEngine:
             else:
                 print(f" Persona {session.persona_id} not found - will use fallback")
         else:
-            print(f"Session has no persona - will use fallback")
+            print("Session has no persona - will use fallback")
 
         # If no persona, try to build one from lead data
         if not persona and session.lead_id:
@@ -203,61 +202,26 @@ class TrainingEngine:
 
         # If still no persona, use generic defaults
         if not persona:
-            print(f" No persona or lead data - using generic defaults")
+            print(" No persona or lead data - using generic defaults")
             persona = self._build_generic_persona()
 
         # ═══════════════════════════════════════════════════════════
-        # Resolve organization_id and call_type for seller context
-        # ═══════════════════════════════════════════════════════════
-        organization_id = None
-        call_type = "playground"
-        scouting_report_obj = None
-
-        try:
-            from app.database import get_db_session
-            from app.models import Profile
-
-            with get_db_session() as db:
-                profile = db.query(Profile).filter(Profile.id == session.user_id).first()
-                if profile and profile.organization_id:
-                    organization_id = profile.organization_id
-        except Exception as e:
-            print(f"Could not resolve organization_id: {e}")
-
-        # Determine call type from session metadata
-        metadata = getattr(session, "session_metadata", None) or {}
-        if isinstance(metadata, dict):
-            mode = metadata.get("mode", "")
-            if mode == "playground":
-                call_type = "playground"
-            elif session.lead_id:
-                call_type = "train_on_lead"
-
-        # Load scouting report for lead-based sessions
-        if session.lead_id and call_type == "train_on_lead":
-            try:
-                from app.features.leads.engine import LeadEngine
-
-                lead_engine = LeadEngine(token=self.token)
-                scouting_report_obj = await lead_engine.get_scouting_report(session.lead_id)
-            except Exception:
-                pass
-
-        # ═══════════════════════════════════════════════════════════
-        # Create orchestrator with available persona + seller context
+        # Create orchestrator with available persona
         # ═══════════════════════════════════════════════════════════
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),
             persona=persona,
             openai_api_key=openai_api_key,
-            organization_id=organization_id,
-            call_type=call_type,
-            scouting_report=scouting_report_obj,
         )
 
+        # Voice modulation by personality: D=alloy, I=shimmer, S=echo, C=alloy
+        disc = getattr(persona, "disc_type", None) or "D"
+        voice_by_disc = {"D": "alloy", "I": "shimmer", "S": "echo", "C": "alloy"}
+        session_voice = voice or voice_by_disc.get(str(disc).upper(), "shimmer")
+
         # Start session
-        await orchestrator.start(scenario=scenario, voice=voice, defer_greeting=defer_greeting)
+        await orchestrator.start(scenario=scenario, voice=session_voice)
 
         # Store in active sessions
         self.active_sessions[session_id] = orchestrator
@@ -325,7 +289,7 @@ class TrainingEngine:
                 ),
             }
 
-            print(f"Built fallback persona from lead data")
+            print("Built fallback persona from lead data")
             return fallback_persona
 
         except Exception as e:

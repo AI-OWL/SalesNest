@@ -10,7 +10,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.config import settings
@@ -24,12 +24,11 @@ from .dto import (
     MessageResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
-    SyncProgressEvent,
     SyncStatusResponse,
 )
 from .engine import CRMEngine
 from .providers import get_provider_ids
-from .providers.base import AuthType, CRMAuthError, CRMProviderError
+from .providers.base import CRMAuthError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

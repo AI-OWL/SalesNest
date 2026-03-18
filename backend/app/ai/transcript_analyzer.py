@@ -123,11 +123,11 @@ Respond in JSON format only:
         basic_metrics = self._calculate_basic_metrics(transcript)
 
         # Build analysis prompt
-        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
+        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {"Dominant" if persona_disc_type == "D" else "Influential" if persona_disc_type == "I" else "Steady" if persona_disc_type == "S" else "Conscientious"})
 
-Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
-Turn Count: {basic_metrics['turn_count']} exchanges
-Duration: {basic_metrics.get('duration_seconds', 0)} seconds
+Talk Time: User {basic_metrics["user_word_count"]} words, AI {basic_metrics["ai_word_count"]} words
+Turn Count: {basic_metrics["turn_count"]} exchanges
+Duration: {basic_metrics.get("duration_seconds", 0)} seconds
 
 Transcript:
 {formatted_transcript}
@@ -233,7 +233,6 @@ Analyze this sales conversation and provide scores."""
         # Simple heuristic-based scoring
         total_words = basic_metrics["total_words"]
         user_words = basic_metrics["user_word_count"]
-        ai_words = basic_metrics["ai_word_count"]
 
         # Talk/listen ratio score (ideal is 40/60)
         user_ratio = (user_words / total_words * 100) if total_words > 0 else 50
@@ -255,7 +254,7 @@ Analyze this sales conversation and provide scores."""
             },
             "strengths": [
                 "Completed the training session",
-                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges',
+                f"Maintained conversation with {basic_metrics['turn_count']} exchanges",
             ],
             "improvements": [
                 "Practice more to improve scores",

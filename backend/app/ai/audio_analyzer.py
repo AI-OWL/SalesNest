@@ -7,7 +7,7 @@ filler words, and overall vocal performance.
 
 import base64
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from openai import AsyncOpenAI
 

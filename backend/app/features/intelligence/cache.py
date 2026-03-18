@@ -10,8 +10,6 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, Optional, TypeVar
 
-from app.config import settings
-
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")

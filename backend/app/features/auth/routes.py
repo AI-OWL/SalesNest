@@ -5,11 +5,8 @@ Authentication API Routes
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from jose import JWTError, jwt
-from sqlalchemy import text
+from fastapi import APIRouter, Depends, Header, HTTPException
 
-from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
 
@@ -17,17 +14,6 @@ from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-
-class JWTUser:
-    """Lightweight user object from a locally-decoded JWT."""
-
-    __slots__ = ("id", "email", "full_name")
-
-    def __init__(self, id: str, email: str, full_name: str = ""):
-        self.id = id
-        self.email = email
-        self.full_name = full_name or ""
 
 
 def ensure_default_lead_exists(user_id: str) -> None:
@@ -61,7 +47,9 @@ def ensure_default_lead_exists(user_id: str) -> None:
         logger.error(f"Error creating default lead for user {user_id}: {e}")
 
 
-async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
+async def get_token(
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+) -> str:
     """
     Dependency to extract JWT token from Authorization header.
     """
@@ -75,36 +63,46 @@ async def get_token(authorization: Optional[str] = Header(None, alias="Authoriza
             logger.warning(f"[Auth] Invalid authentication scheme: {scheme}")
             raise HTTPException(status_code=401, detail="Invalid authentication scheme")
 
+        # Debug logging
+        logger.info(f"[Auth] Token received: {token[:20]}... (length: {len(token)})")
         return token
-    except ValueError as e:
+    except ValueError:
         logger.warning(
             f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}"
         )
         raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
 
-async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
+async def get_current_user(
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+):
     """
     Dependency to get current authenticated user from JWT token.
-    Decodes the JWT locally using the Supabase JWT secret (no network call).
     """
     token = await get_token(authorization)
 
-    jwt_secret = settings.SUPABASE_JWT_SECRET
-    if not jwt_secret:
-        raise HTTPException(status_code=500, detail="JWT secret not configured")
+    from supabase import Client
+
+    from app.database import get_supabase_admin
+
+    # Debug: log token info
+    logger.info(f"[Auth] Token length: {len(token) if token else 0}")
+    logger.info(f"[Auth] Token starts with: {token[:20] if token else 'None'}...")
+
+    # Use admin client (service role key) to validate user tokens
+    supabase_admin: Client = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
 
     try:
-        payload = jwt.decode(token, jwt_secret, algorithms=["HS256"], audience="authenticated")
-        user_id = payload.get("sub")
-        if not user_id:
-            raise HTTPException(status_code=401, detail="Invalid token: missing sub claim")
-        user_meta = payload.get("user_metadata") or {}
-        full_name = user_meta.get("full_name") or user_meta.get("name") or ""
-        return JWTUser(id=user_id, email=payload.get("email", ""), full_name=full_name)
-    except JWTError as e:
-        logger.error(f"[Auth] JWT decode failed: {e}")
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        user_response = supabase_admin.auth.get_user(token)
+        if not user_response.user:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        logger.info(f"[Auth] User validated: {user_response.user.id}")
+        return user_response.user
+    except Exception as e:
+        logger.error(f"[Auth] Validation failed: {str(e)}")
+        raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
 
 
 @router.post("/signup", response_model=AuthResponse)
@@ -205,47 +203,23 @@ async def sign_out(user=Depends(get_current_user)):
 
 @router.get("/me")
 async def get_me(user=Depends(get_current_user)):
-    """Get current user profile. Creates profile if missing (e.g. OAuth first sign-in)."""
+    """Get current user profile"""
+    # Ensure user has a default lead (creates John Doe if no leads exist)
+    ensure_default_lead_exists(str(user.id))
+
     from supabase import Client
 
     supabase: Client = get_supabase()
-    user_id = str(user.id)
 
     try:
-        profile = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
-        profile_data = profile.data if profile.data else None
+        profile = supabase.table("profiles").select("*").eq("id", user.id).single().execute()
+        return {
+            "id": user.id,
+            "email": user.email,
+            "profile": profile.data if profile.data else None,
+        }
     except Exception:
-        profile_data = None
-
-    # Create profile in DB if missing (e.g. Google OAuth first sign-in; Supabase creates auth user but not profile)
-    if not profile_data:
-        try:
-            with get_db_session() as db:
-                existing = db.query(Profile).filter(Profile.id == user_id).first()
-                if not existing:
-                    full_name = getattr(user, "full_name", None) or user.email or "User"
-                    new_profile = Profile(id=user_id, email=user.email or "", full_name=full_name)
-                    db.add(new_profile)
-                    db.commit()
-                    logger.info(f"[Auth] Created profile for OAuth user {user_id}")
-            # Re-fetch so response includes the new profile
-            try:
-                profile = (
-                    supabase.table("profiles").select("*").eq("id", user_id).single().execute()
-                )
-                profile_data = profile.data if profile.data else None
-            except Exception:
-                pass
-        except Exception as e:
-            logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
-
-    ensure_default_lead_exists(user_id)
-
-    return {
-        "id": user.id,
-        "email": user.email,
-        "profile": profile_data,
-    }
+        return {"id": user.id, "email": user.email, "profile": None}
 
 
 @router.post("/convert-anonymous")
@@ -324,39 +298,6 @@ async def get_my_permissions(user=Depends(get_current_user)):
             "role": role,
             "permissions": [p[0] for p in permissions],
         }
-
-
-@router.get("/check-email")
-def check_email(email: Optional[str] = Query(None)):
-    """
-    Check if an account exists for the given email.
-    Used by the forgot-password flow to show "no account" and prompt signup.
-    No auth required. Returns { "exists": true/false }.
-    Uses auth.users (Supabase) when in supabase mode so result matches who can actually log in.
-    """
-    if not email or not email.strip():
-        return {"exists": False}
-    email_clean = email.strip().lower()
-    try:
-        with get_db_session() as db:
-            if settings.DB_MODE == "supabase":
-                try:
-                    # Source of truth for "can log in" is auth.users
-                    row = db.execute(
-                        text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
-                        {"email": email_clean},
-                    ).fetchone()
-                    return {"exists": row is not None}
-                except Exception as auth_err:
-                    logger.warning(
-                        f"[Auth] check-email auth.users query failed: {auth_err}, falling back to profiles"
-                    )
-            # Local mode or fallback: check profiles
-            profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
-            return {"exists": profile is not None}
-    except Exception as e:
-        logger.warning(f"[Auth] check-email failed: {e}")
-        return {"exists": False}
 
 
 @router.post("/register")

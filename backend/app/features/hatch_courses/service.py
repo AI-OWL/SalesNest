@@ -230,7 +230,7 @@ class HatchCourseService:
                 db.query(Profile)
                 .filter(
                     Profile.organization_id == course.organization_id,
-                    Profile.hatch_required == True,
+                    Profile.hatch_required,
                 )
                 .all()
             )

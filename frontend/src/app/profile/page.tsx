@@ -101,6 +101,13 @@ export default function ProfilePage() {
     .slice(0, 2)
     .toUpperCase() || 'SN';
 
+  const avatarSrc = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
+  const gender = (user?.user_metadata?.gender as string)?.toLowerCase();
+  const defaultAvatarUrl =
+    !avatarSrc && user?.id
+      ? `https://api.dicebear.com/7.x/avataaars-neutral/svg?seed=${encodeURIComponent(String(user.id) + (gender === 'female' ? '-f' : '-m'))}`
+      : '';
+
   // Calculate rank from leaderboard - use entry rank if available, otherwise calculate from position
   const userRankEntry = leaderboard.find(entry => entry.user_id === user?.id);
   const userRank = userRankEntry?.rank || (leaderboard.length > 0 && userRankEntry 
@@ -162,8 +169,8 @@ export default function ProfilePage() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-6">
                   <Avatar className="h-24 w-24 border-4 border-primary">
-                    <AvatarImage src="" />
-                    <AvatarFallback className="bg-cyan-700 text-white text-2xl font-bold">
+                    <AvatarImage src={avatarSrc || defaultAvatarUrl} alt="" />
+                    <AvatarFallback className="bg-gradient-primary text-white text-2xl font-bold">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
@@ -178,7 +185,7 @@ export default function ProfilePage() {
                       <StreakBadge days={summary?.streak_current || 0} size="lg" showLabel />
                       {userRank && userRank > 0 && (
                         <Badge variant="outline" className="gap-2">
-                          <Trophy className="w-4 h-4 text-mastery" />
+                          <Trophy className="w-4 h-4 text-warning" />
                           Rank #{userRank}
                         </Badge>
                       )}
@@ -226,7 +233,7 @@ export default function ProfilePage() {
             <Card>
               <CardContent className="pt-6">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-mastery mb-1">
+                  <div className="text-3xl font-bold text-warning mb-1">
                     {summary?.average_score || 0}
                   </div>
                   <div className="text-sm text-muted-foreground">Avg Score</div>

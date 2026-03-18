@@ -1,384 +1,36 @@
 """
-Content Generator v2 - Two-pass generation for higher quality content.
+Content Generator - Generates module content (reading, quizzes, call scenarios)
+using GPT-5-mini with reasoning_effort: "minimal" for cost-effective bulk generation.
 
-Pass 1 (Planner): Given module topic + block flow + product context,
-        generate a content outline — one sentence per screen describing
-        what that specific screen should cover.
-
-Pass 2 (Generator): For each screen, focused call with:
-        - That screen type's specific schema + guidelines + example
-        - The planner's brief for that screen
-        - Product context
-        → Produces one high-quality payload per call
-
-This replaces the single-prompt approach that stuffed the entire catalog
-into one call and generated all blocks at once.
-
-Uses GPT-5-mini with reasoning_effort: "minimal" for cost-effective generation.
 Uses Company DNA for realistic, org-specific content.
 Follows stateless pattern with get_db_session() per method.
 """
 
-import asyncio
 import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Optional
 from uuid import UUID
 
 import httpx
 
 from app.config import settings
 from app.database import get_db_session
+from app.models.company_dna import CompanyDna
+from app.models.hatch_config import HatchConfig
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 
-from .block_registry import build_single_block_prompt, get_block_prompt
-from .context_builder import build_company_context
-
 logger = logging.getLogger(__name__)
-
-# ============================================================
-# API call helper
-# ============================================================
-
-
-async def _call_llm(
-    api_key: str,
-    messages: List[Dict[str, str]],
-    model: str = "gpt-5-mini-2025-08-07",
-    semaphore: Optional[asyncio.Semaphore] = None,
-) -> dict:
-    """Make a single LLM API call. Returns parsed JSON."""
-
-    async def _do_call():
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                    "reasoning_effort": "minimal",
-                },
-            )
-            response.raise_for_status()
-            data = response.json()
-            content = data["choices"][0]["message"]["content"]
-            return json.loads(content)
-
-    if semaphore:
-        async with semaphore:
-            return await _do_call()
-    return await _do_call()
-
-
-# ============================================================
-# PASS 1: PLANNER
-# ============================================================
-
-PLANNER_SYSTEM_PROMPT = """You are a sales training curriculum planner.
-Given a module topic, its block flow (ordered screen types), an optional module purpose,
-and company context, generate a content brief for each screen.
-
-Return JSON:
-{
-    "briefs": [
-        {
-            "block_type": "intro",
-            "topic": "One sentence describing what this specific screen should cover",
-            "key_points": ["point 1", "point 2"]
-        },
-        ...
-    ]
-}
-
-Rules:
-- One entry per screen in the block flow, in order
-- topic: a specific, actionable description (NOT generic like "introduction to the module")
-- key_points: 2-3 specific things this screen should teach or test
-- Use the company's actual product, ICP, and objections — not generic examples
-- For quiz screens, specify what scenario or concept to test
-- For activity screens, specify the specific product feature, objection, or prospect to use
-- Each screen should build on the previous ones — don't repeat content
-- When a block type appears multiple times in a module, use the MODULE PURPOSE (if provided)
-  to distinguish them (e.g. first attempt is simpler or raw, second is harder or informed
-  by earlier reads/quizzes).
-"""
-
-
-MODULE_PURPOSES: Dict[str, str] = {
-    "Understanding the Product": (
-        "Goal: Rep stops leading with features and starts leading with customer value, while being able to explain why the product wins.\n"
-        "- activity_so_what: first pass is a raw attempt — rep pushes 'so what?' on a product feature to find real buyer value.\n"
-        "- Quiz: buyer says 'interesting, but so what?' or 'how are you different from X?' — test which response lands and differentiates well.\n"
-        "- activity_pitch_judge: judge 4–5 pitches, mark strong or weak and why, focusing on value-led, differentiated pitches rather than feature dumps."
-    ),
-    "Who the Buyer Is": (
-        "Goal: Rep can quickly spot good fit vs bad fit and explain why.\n"
-        "- First activity_qualification_funnel: easy batch — clear fits and clear misfits, build pattern recognition.\n"
-        "- Quiz: borderline prospect — what's the one question that decides fit?\n"
-        "- Second activity_qualification_funnel: harder batch — borderline fits, ambiguous signals."
-    ),
-    "Reading the Buyer": (
-        "Goal: Rep can extract real intent from what a prospect says and from their digital footprint.\n"
-        "- First activity_signal_decoder: match what prospects say to what they actually mean — straightforward set.\n"
-        "- activity_linkedin_autopsy: interactive LinkedIn profile — tag lines that are real ICP or buying signals.\n"
-        "- Quiz: prospect's LinkedIn shows X, they say Y — infer what it means.\n"
-        "- Second activity_signal_decoder: harder set — more ambiguous statements, subtler intent signals."
-    ),
-    "Understanding Objections": (
-        "Goal: Rep understands what objections really mean and has a repeatable framework.\n"
-        "- First quiz: scenario 'we don't have budget right now' — identify what type of objection it really is.\n"
-        "- First activity_objection_autopsy: post-mortem on a failed call — find the killer mistake.\n"
-        "- Second quiz: rep uses the framework — choose the correct reframe.\n"
-        "- Second activity_objection_autopsy: same failed call — rewrite the bad moment using the "
-        "acknowledge→explore→reframe framework."
-    ),
-    "Handling Objections Live": (
-        "Goal: Rep can stay composed and make the right call in real time when a conversation goes wrong.\n"
-        "- Quiz: call is going sideways — choose the response that keeps it alive.\n"
-        "- First activity_call_kill: branching simulator, call going off the rails, raw attempt.\n"
-        "- activity_objection_autopsy: dissect the hardest moment from a call that was killed.\n"
-        "- Second activity_call_kill: new scenario, harder branching, apply the recovery moves."
-    ),
-}
-
-
-async def plan_module_content(
-    api_key: str,
-    module_title: str,
-    module_description: str,
-    block_flow: List[str],
-    company_context: str,
-) -> List[Dict[str, Any]]:
-    """
-    Pass 1: Generate a content brief for each screen in the module.
-    Returns list of {block_type, topic, key_points} dicts.
-    """
-    flow_list = "\n".join(f"  {i+1}. {bt}" for i, bt in enumerate(block_flow))
-
-    module_purpose = MODULE_PURPOSES.get(module_title)
-
-    user_lines: List[str] = [
-        f"MODULE: {module_title}",
-        f"DESCRIPTION: {module_description or 'No description provided.'}",
-        "",
-    ]
-    if module_purpose:
-        user_lines.extend(
-            [
-                "MODULE PURPOSE (guides difficulty and focus per screen):",
-                module_purpose,
-                "",
-            ]
-        )
-    user_lines.extend(
-        [
-            "BLOCK FLOW (generate a brief for each, in order):",
-            flow_list,
-            "",
-            "COMPANY CONTEXT:",
-            company_context,
-            "",
-            "Generate the content briefs.",
-        ]
-    )
-    user_prompt = "\n".join(user_lines)
-
-    result = await _call_llm(
-        api_key=api_key,
-        messages=[
-            {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-
-    briefs = result.get("briefs", [])
-
-    # Validate we got one brief per block
-    if len(briefs) != len(block_flow):
-        logger.warning(
-            f"Planner returned {len(briefs)} briefs for {len(block_flow)} blocks. "
-            f"Padding or trimming."
-        )
-        # Pad with generic briefs if too few
-        while len(briefs) < len(block_flow):
-            idx = len(briefs)
-            briefs.append(
-                {
-                    "block_type": block_flow[idx],
-                    "topic": f"Content for {block_flow[idx]} screen",
-                    "key_points": [],
-                }
-            )
-        # Trim if too many
-        briefs = briefs[: len(block_flow)]
-
-    return briefs
-
-
-# ============================================================
-# PASS 2: PER-SCREEN GENERATOR
-# ============================================================
-
-SCREEN_SYSTEM_PROMPT = """You are a sales training content creator for Hatch,
-a gamified sales onboarding platform.
-
-You generate content for ONE specific screen type. Follow the schema exactly.
-Use the company context to make content specific and realistic.
-
-Rules:
-- Return ONLY valid JSON matching the payload schema
-- No markdown backticks, no explanation, just the JSON object
-- Content must be specific to the company's product, not generic
-- Use realistic names, companies, and scenarios
-"""
-
-
-async def generate_single_screen(
-    api_key: str,
-    block_type: str,
-    brief: Dict[str, Any],
-    company_context: str,
-    module_title: str,
-    preceding_context: str = "",
-    semaphore: Optional[asyncio.Semaphore] = None,
-) -> Dict[str, Any]:
-    """
-    Pass 2: Generate content for a single screen.
-    Returns the payload dict.
-    """
-    # Get the focused prompt for this specific screen type
-    screen_prompt = build_single_block_prompt(block_type)
-
-    topic = brief.get("topic", f"Content for {block_type}")
-    key_points = brief.get("key_points", [])
-    kp_text = "\n".join(f"  - {kp}" for kp in key_points) if key_points else "  (none specified)"
-
-    user_prompt = f"""COMPANY CONTEXT:
-{company_context}
-
-MODULE: {module_title}
-
-THIS SCREEN'S PURPOSE:
-{topic}
-
-KEY POINTS TO COVER:
-{kp_text}
-
-{f"WHAT CAME BEFORE IN THIS MODULE:{chr(10)}{preceding_context}" if preceding_context else "This is the first screen in the module."}
-
-{screen_prompt}"""
-
-    try:
-        result = await _call_llm(
-            api_key=api_key,
-            messages=[
-                {"role": "system", "content": SCREEN_SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
-            ],
-            semaphore=semaphore,
-        )
-        return result
-    except Exception as e:
-        logger.error(f"Failed to generate {block_type}: {e}")
-        # Return minimal placeholder
-        return _get_placeholder(block_type, topic)
-
-
-def _get_placeholder(block_type: str, topic: str) -> dict:
-    """Return a minimal valid placeholder for a screen type."""
-    defaults = {
-        "intro": {
-            "title": "Welcome",
-            "body": f"Content pending: {topic}",
-            "whatYoullDo": ["Coming soon"],
-        },
-        "read": {
-            "title": topic,
-            "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
-        },
-        "quiz": {
-            "question": f"Placeholder: {topic}",
-            "options": ["Option A", "Option B", "Option C", "Option D"],
-            "correctIndex": 0,
-            "feedbackRight": "Correct!",
-            "feedbackWrong": "Not quite.",
-        },
-        "complete": {
-            "title": "Module Complete!",
-            "message": "You've completed this module.",
-            "accentColor": "green",
-        },
-        "arena_intro": {
-            "title": "Arena",
-            "body": f"Content pending: {topic}",
-            "stages": [
-                {"title": "Stage 1", "desc": "Coming soon"},
-                {"title": "Stage 2", "desc": "Coming soon"},
-            ],
-            "footer": "Content will be generated.",
-        },
-        "situation_brief": {
-            "stageTitle": "Intel",
-            "stageIndex": 0,
-            "profile": {
-                "name": "Prospect",
-                "headline": "Content pending",
-                "about": f"Content pending: {topic}",
-                "post1": "",
-                "post2": "",
-                "experience": [],
-            },
-        },
-        "situation_brief_2": {
-            "stageTitle": "Closing Intel",
-            "stageIndex": 0,
-            "profile": {
-                "name": "Prospect",
-                "headline": "Content pending",
-                "about": f"Content pending: {topic}",
-                "post1": "",
-                "post2": "",
-                "experience": [],
-            },
-        },
-        "arena_call": {
-            "stageTitle": "Practice Call",
-            "prospectName": "Prospect",
-            "prospectSubtitle": "Content pending",
-            "instruction": f"Content pending: {topic}",
-        },
-        "arena_mentor": {
-            "stageTitle": "Debrief",
-            "coachOpener": "Content pending.",
-            "prospectName": "Prospect",
-            "prospectRole": "",
-            "prospectCompany": "",
-            "quickQuestions": ["What could I improve?", "What did I miss?"],
-        },
-    }
-    return defaults.get(block_type, {"placeholder": True, "topic": topic})
-
-
-# ============================================================
-# MAIN GENERATOR CLASS
-# ============================================================
 
 
 class ContentGenerator:
     """
-    Two-pass content generator for course modules.
-
-    Pass 1: Plan — generate a content brief for each screen
-    Pass 2: Generate — create each screen's content individually
-
-    For modules with block_flow: uses the defined flow
-    For modules without: falls back to default flow
+    Generates actual content for course modules:
+    - Reading blocks (markdown)
+    - Inline quiz questions
+    - Inline call scenario configs
+    - Milestone call configs
+    - Assessment quiz configs
     """
 
     def __init__(self, course_id: UUID, organization_id: UUID):
@@ -389,11 +41,51 @@ class ContentGenerator:
             raise ValueError("OPENAI_API_KEY not configured")
 
     def _get_company_context(self) -> str:
-        """Build company context from DNA."""
-        return build_company_context(self.organization_id)
+        """Build company context."""
+        with get_db_session() as db:
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == self.organization_id)
+                .first()
+            )
+            config = (
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == self.organization_id)
+                .first()
+            )
+
+            parts = []
+            if dna:
+                parts.append(f"COMPANY: {dna.company_name}")
+                if dna.industry:
+                    parts.append(f"INDUSTRY: {dna.industry}")
+                if dna.company_description:
+                    parts.append(f"DESCRIPTION: {dna.company_description}")
+                if dna.icp_description:
+                    parts.append(f"ICP: {dna.icp_description}")
+                if dna.prospect_roles:
+                    parts.append(f"PROSPECT ROLES: {', '.join(dna.prospect_roles)}")
+                if dna.sales_methodology:
+                    parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
+                if dna.ai_generated_objections:
+                    objs = [o.get("objection", "") for o in dna.ai_generated_objections]
+                    parts.append(f"OBJECTIONS: {'; '.join(objs)}")
+
+            if config:
+                if config.product_description:
+                    parts.append(f"PRODUCT: {config.product_description}")
+                if config.core_value_proposition:
+                    parts.append(f"VALUE PROP: {config.core_value_proposition}")
+                if config.common_objections:
+                    parts.append(f"COMMON OBJECTIONS: {', '.join(config.common_objections)}")
+                if config.common_buying_scenarios:
+                    parts.append(f"BUYING SCENARIOS: {', '.join(config.common_buying_scenarios)}")
+
+            return "\n".join(parts) if parts else "No company context available."
 
     async def generate_content(self, module_id: Optional[UUID] = None) -> dict:
-        """Generate content for all modules or a specific module."""
+        """Generate content for all modules or a specific module.
+        Returns GenerateContentResponse-shaped dict."""
         from app.features.hatch_courses.service import HatchCourseService
 
         company_context = self._get_company_context()
@@ -412,23 +104,15 @@ class ContentGenerator:
                     .all()
                 )
 
-            # Snapshot before regenerating
-            service = HatchCourseService()
-            for m in modules:
-                if m.content_blocks:
-                    try:
-                        service.create_snapshot(m.id, trigger="content_regeneration")
-                    except Exception as e:
-                        logger.warning(f"Failed to snapshot module: {e}")
-
-            # Generate each module
             for module in modules:
                 await self._generate_module_content(db, module, company_context)
                 module.status = "ready"
 
             db.flush()
 
+            # Serialize the modules for response
             for module in modules:
+                # Refresh content blocks
                 db.refresh(module)
                 generated_modules.append(HatchCourseService._serialize_module(module))
 
@@ -438,121 +122,164 @@ class ContentGenerator:
         }
 
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
-        """Generate all content for a single module using two-pass approach."""
+        """Generate all content blocks for a single module."""
+        system_prompt = f"""You are a sales training content creator. Generate training content
+for a module in a new hire onboarding course.
 
-        # Determine block flow
-        block_flow = self._get_block_flow(module)
+COMPANY CONTEXT:
+{company_context}
 
-        logger.info(
-            f"Generating module '{module.title}' with {len(block_flow)} screens: "
-            f"{', '.join(block_flow)}"
-        )
+MODULE: {module.title}
+DESCRIPTION: {module.description or "No description"}
 
-        # ── PASS 1: Plan ──
-        logger.info(f"Pass 1: Planning content for '{module.title}'")
-        briefs = await plan_module_content(
-            api_key=self.api_key,
-            module_title=module.title,
-            module_description=module.description or "",
-            block_flow=block_flow,
-            company_context=company_context,
-        )
+Generate content as JSON with this schema:
+{{
+    "reading_blocks": [
+        {{"markdown": "## Section Title\\n\\nParagraph text here.\\n\\n### Subsection\\n\\n- Bullet point 1\\n- Bullet point 2\\n\\n**Bold text** for emphasis."}}
+    ],
+    "inline_quizzes": [
+        {{
+            "question": "Question text",
+            "options": ["A", "B", "C", "D"],
+            "correct_index": 0,
+            "explanation": "Why this answer is correct"
+        }}
+    ],
+    "inline_calls": [
+        {{
+            "scenario": "Brief scenario description",
+            "persona_config": {{
+                "name": "Persona Name",
+                "role": "Their Title",
+                "disc_type": "D|I|S|C",
+                "industry": "Industry",
+                "company_type": "Company type",
+                "background": "Brief background",
+                "objection_patterns": ["Objection 1"]
+            }},
+            "duration_seconds": 120,
+            "objectives": ["Objective 1", "Objective 2"]
+        }}
+    ]
+}}
 
-        # ── PASS 2: Generate each screen ──
-        logger.info(f"Pass 2: Generating {len(block_flow)} screens for '{module.title}'")
+Guidelines:
+- Generate 2-4 reading blocks with real, actionable sales training content
+- Generate 2-3 inline quizzes that test comprehension
+- Generate 1-2 inline call scenarios relevant to the module topic
+- Reading content should be 200-400 words per block
+- Quiz questions should have 4 options with clear correct answers
+- Call scenarios should be realistic and achievable in 2 minutes
+- Use the company's actual product, ICP, and objections in the content
+- Make content specific and practical, not generic
 
-        # Use semaphore to limit concurrent API calls (avoid rate limits)
-        semaphore = asyncio.Semaphore(3)
-        preceding_parts = []
+IMPORTANT - Reading block markdown formatting:
+- Use ## for main section headers
+- Use ### for subsection headers
+- Use **bold** for key terms and emphasis
+- Use bullet lists with - for lists of items
+- Use numbered lists with 1. 2. 3. for sequential steps
+- Include proper line breaks between sections (\\n\\n)
+- Structure content with clear visual hierarchy"""
 
-        # Generate screens — some can be parallel, but we do sequential
-        # for context chaining (each screen knows what came before)
-        # OPTIMIZATION: batch non-dependent screens in parallel later
-        blocks_data = []
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "gpt-5-mini-2025-08-07",
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {
+                                "role": "user",
+                                "content": f"Generate content for the module: {module.title}",
+                            },
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                content = data["choices"][0]["message"]["content"]
+                result = json.loads(content)
 
-        for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
-            preceding = "\n".join(preceding_parts[-3:])  # last 3 for context
+                # Create content blocks from the generated content
+                order = 0
 
-            logger.info(f"  Screen {idx+1}/{len(block_flow)}: {block_type}")
+                for reading in result.get("reading_blocks", []):
+                    order += 1
+                    block = HatchModuleContentBlock(
+                        module_id=module.id,
+                        block_type="reading",
+                        order_index=order,
+                        content={"markdown": reading.get("markdown", "")},
+                    )
+                    db.add(block)
 
-            payload = await generate_single_screen(
-                api_key=self.api_key,
-                block_type=block_type,
-                brief=brief,
-                company_context=company_context,
-                module_title=module.title,
-                preceding_context=preceding,
-                semaphore=semaphore,
-            )
+                for quiz in result.get("inline_quizzes", []):
+                    order += 1
+                    block = HatchModuleContentBlock(
+                        module_id=module.id,
+                        block_type="inline_quiz",
+                        order_index=order,
+                        content={
+                            "question": quiz.get("question", ""),
+                            "options": quiz.get("options", []),
+                            "correct_index": quiz.get("correct_index", 0),
+                            "explanation": quiz.get("explanation", ""),
+                        },
+                    )
+                    db.add(block)
 
-            blocks_data.append(
-                {
-                    "type": block_type,
-                    "title": brief.get("topic", block_type),
-                    "content": payload,
-                }
-            )
+                for call in result.get("inline_calls", []):
+                    order += 1
+                    block = HatchModuleContentBlock(
+                        module_id=module.id,
+                        block_type="inline_call",
+                        order_index=order,
+                        content={
+                            "scenario": call.get("scenario", ""),
+                            "persona_config": call.get("persona_config", {}),
+                            "duration_seconds": call.get("duration_seconds", 120),
+                            "objectives": call.get("objectives", []),
+                        },
+                    )
+                    db.add(block)
 
-            # Add to running context
-            preceding_parts.append(f"Screen {idx+1} ({block_type}): {brief.get('topic', '')}")
+                db.flush()
 
-        # ── Write to DB ──
-        # Clear existing blocks for this module
-        db.query(HatchModuleContentBlock).filter(
-            HatchModuleContentBlock.module_id == module.id
-        ).delete()
-        db.flush()
+                # Generate milestone call config if flagged
+                if module.has_milestone_call:
+                    module.milestone_call_config = await self._generate_milestone_config(
+                        module, company_context
+                    )
 
-        for order, block_data in enumerate(blocks_data, start=1):
-            block = HatchModuleContentBlock(
-                module_id=module.id,
-                block_type=block_data["type"],
-                order_index=order,
-                title=block_data.get("title"),
-                content=block_data.get("content", {}),
-            )
-            db.add(block)
+                # Generate assessment quiz config if flagged
+                if module.has_assessment_quiz:
+                    module.assessment_quiz_config = await self._generate_assessment_config(
+                        module, company_context
+                    )
 
-        db.flush()
+                db.flush()
 
-        # Generate milestone + assessment if needed
-        tasks = []
-        if module.has_milestone_call:
-            tasks.append(self._generate_milestone_config(module, company_context))
-        if module.has_assessment_quiz:
-            tasks.append(self._generate_assessment_config(module, company_context))
-
-        if tasks:
-            results = await asyncio.gather(*tasks)
-            idx = 0
-            if module.has_milestone_call:
-                module.milestone_call_config = results[idx]
-                idx += 1
-            if module.has_assessment_quiz:
-                module.assessment_quiz_config = results[idx]
-
-        db.flush()
-        logger.info(f"Module '{module.title}' generation complete.")
-
-    def _get_block_flow(self, module: HatchModule) -> List[str]:
-        """Get the block flow for a module. Falls back to default if not defined."""
-        if getattr(module, "block_flow", None):
-            flow = module.block_flow
-            if isinstance(flow, list) and len(flow) > 0:
-                return flow
-
-        # Default flow for modules without block_flow
-        return ["intro", "read", "read", "quiz", "complete"]
+        except Exception as e:
+            logger.error(f"Content generation failed for module {module.title}: {e}")
+            raise
 
     async def _generate_milestone_config(self, module: HatchModule, company_context: str) -> dict:
-        """Generate milestone call configuration."""
+        """Generate milestone call configuration for a module."""
         prompt = f"""Generate a milestone call scenario for a sales training module.
 
 COMPANY CONTEXT:
 {company_context}
 
 MODULE: {module.title}
-DESCRIPTION: {module.description or ''}
+DESCRIPTION: {module.description or ""}
 
 Return JSON:
 {{
@@ -567,27 +294,44 @@ Return JSON:
         "objection_patterns": ["Objection 1", "Objection 2"]
     }},
     "objectives": ["Objective 1", "Objective 2", "Objective 3"],
-    "pass_criteria": "Description of what the rep must demonstrate",
+    "pass_criteria": "Description of what the rep must demonstrate to pass",
     "duration_seconds": 300,
     "max_attempts": 3
 }}"""
 
         try:
-            return await _call_llm(
-                api_key=self.api_key,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON.",
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
                     },
-                    {"role": "user", "content": prompt},
-                ],
-            )
+                    json={
+                        "model": "gpt-5-mini-2025-08-07",
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                return json.loads(data["choices"][0]["message"]["content"])
         except Exception as e:
             logger.error(f"Milestone config generation failed: {e}")
             return {
                 "scenario": f"Practice scenario for {module.title}",
-                "persona_config": {"name": "Alex Chen", "role": "VP Sales", "disc_type": "D"},
+                "persona_config": {
+                    "name": "Alex Chen",
+                    "role": "VP Sales",
+                    "disc_type": "D",
+                },
                 "objectives": ["Demonstrate key skills from this module"],
                 "pass_criteria": "Complete the call addressing the main objectives",
                 "duration_seconds": 300,
@@ -595,14 +339,14 @@ Return JSON:
             }
 
     async def _generate_assessment_config(self, module: HatchModule, company_context: str) -> dict:
-        """Generate assessment quiz configuration."""
+        """Generate assessment quiz configuration for a module."""
         prompt = f"""Generate an assessment quiz for a sales training module.
 
 COMPANY CONTEXT:
 {company_context}
 
 MODULE: {module.title}
-DESCRIPTION: {module.description or ''}
+DESCRIPTION: {module.description or ""}
 
 Return JSON:
 {{
@@ -618,26 +362,44 @@ Return JSON:
     "max_attempts": 3
 }}
 
-Generate 5-8 questions testing real understanding, not trivia."""
+Generate 5-8 questions that test real understanding, not trivia."""
 
         try:
-            return await _call_llm(
-                api_key=self.api_key,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "Generate assessment quiz questions. Return ONLY valid JSON.",
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
                     },
-                    {"role": "user", "content": prompt},
-                ],
-            )
+                    json={
+                        "model": "gpt-5-mini-2025-08-07",
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "Generate assessment quiz questions. Return ONLY valid JSON.",
+                            },
+                            {"role": "user", "content": prompt},
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "reasoning_effort": "minimal",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                return json.loads(data["choices"][0]["message"]["content"])
         except Exception as e:
             logger.error(f"Assessment config generation failed: {e}")
             return {
                 "questions": [
                     {
                         "question": f"Placeholder question for {module.title}",
-                        "options": ["Option A", "Option B", "Option C", "Option D"],
+                        "options": [
+                            "Option A",
+                            "Option B",
+                            "Option C",
+                            "Option D",
+                        ],
                         "correct_index": 0,
                         "explanation": "Placeholder explanation",
                     }

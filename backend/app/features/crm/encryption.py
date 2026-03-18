@@ -5,7 +5,6 @@ Uses Fernet symmetric encryption for storing OAuth tokens and API keys securely.
 Credentials are stored as base64-encoded text strings in the database.
 """
 
-import base64
 import json
 import logging
 from typing import Optional

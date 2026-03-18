@@ -203,7 +203,7 @@ class KnowledgeBase:
             ]
 
         # Debug: log what we have
-        logger.info(f"=== Knowledge base contents for report generation ===")
+        logger.info("=== Knowledge base contents for report generation ===")
         for cat in KnowledgeCategory:
             entries = self._entries[cat]
             if entries:

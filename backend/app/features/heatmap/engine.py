@@ -5,24 +5,13 @@ Implements normalization, weighted aggregation, decay weights, and trend calcula
 """
 
 import math
-from collections import defaultdict
 from datetime import datetime, timedelta
-from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import and_, desc, func
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
-from app.database import get_db_session
-from app.models import (
-    AIAnalysis,
-    ManagerFeedback,
-    Profile,
-    SessionScore,
-    Skill,
-    SkillScore,
-    TrainingSession,
-)
+from app.models import AIAnalysis, ManagerFeedback, SessionScore, SkillScore, TrainingSession
 
 
 class HeatmapEngine:

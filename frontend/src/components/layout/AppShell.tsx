@@ -1,18 +1,38 @@
 'use client';
 
 import * as React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
+import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
+import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <Sidebar />
+  const { user } = useAuthStore();
+  const { initialize, initialized, summary } = useGamificationStore();
+  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const initRef = useRef(false);
 
-      {/* Main content - Changed to allow scrolling */}
+  useEffect(() => {
+    if (!user || initialized || initRef.current) return;
+    initRef.current = true;
+    initialize();
+  }, [user, initialized, initialize]);
+
+  return (
+    <div className="min-h-screen bg-neutral-100 flex">
+      <Sidebar />
       <main className="flex-1 pl-[260px] overflow-y-auto">
         {children}
       </main>
+      {initialized && summary && (
+        <StreakEndingModal
+          streakEndsAt={summary.streak_ends_at ?? null}
+          streakCurrent={summary.streak_current ?? 0}
+          open={streakModalOpen}
+          onOpenChange={setStreakModalOpen}
+        />
+      )}
     </div>
   );
 }

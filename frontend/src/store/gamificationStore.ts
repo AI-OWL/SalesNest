@@ -2,11 +2,14 @@ import { create } from "zustand"
 import { gamificationApi, type GamificationSummary, type AchievementItem, type LeaderboardEntry, type XpTimeseriesPoint } from "@/features/gamification/api"
 import { useAuthStore } from "@/store/authStore"
 
-// Simple logger for development
 const logger = {
-  warn: (msg: string, ...args: any[]) => console.warn(`[GamificationStore] ${msg}`, ...args),
-  error: (msg: string, ...args: any[]) => console.error(`[GamificationStore] ${msg}`, ...args),
-  info: (msg: string, ...args: any[]) => console.log(`[GamificationStore] ${msg}`, ...args),
+  warn: (_msg: string, ..._args: unknown[]) => {},
+  error: (msg: string, ...args: unknown[]) => {
+    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+      console.error(`[GamificationStore] ${msg}`, ...args);
+    }
+  },
+  info: (_msg: string, ..._args: unknown[]) => {},
 }
 
 interface XPNotification {

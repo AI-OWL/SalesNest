@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.config import settings
 from app.database import get_db_session
 from app.features.auth.routes import get_current_user
-from app.models import Lead, Persona, SessionScore, SessionTranscript, TrainingSession
+from app.models import TrainingSession
 
 from .dto import (
     GetScoresResponse,

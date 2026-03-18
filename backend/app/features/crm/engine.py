@@ -8,7 +8,7 @@ Handles OAuth flows, sync operations, and lead management.
 import logging
 import secrets
 from datetime import datetime
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, Optional
 from uuid import UUID
 
 from .data import CRMData
@@ -22,8 +22,8 @@ from .dto import (
     SyncStatus,
     SyncStatusResponse,
 )
-from .providers import get_provider, get_provider_ids, list_providers
-from .providers.base import AuthType, CRMAuthError, CRMCredentials, CRMProvider, CRMProviderError
+from .providers import get_provider, list_providers
+from .providers.base import AuthType, CRMAuthError, CRMCredentials, CRMProviderError
 
 logger = logging.getLogger(__name__)
 

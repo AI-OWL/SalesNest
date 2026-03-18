@@ -17,37 +17,37 @@ logging.getLogger("app").setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 # IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
-from app.utils.httpx_compat import ensure_proxy_keyword_support
+from app.utils.httpx_compat import ensure_proxy_keyword_support  # noqa: E402
 
 ensure_proxy_keyword_support()
 
-from fastapi import FastAPI, Request, status
-from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402
 
-from app.config import settings
-from app.features.admin import routes as admin_routes
-from app.features.audit import routes as audit_routes
-from app.features.auth import routes as auth_routes
-from app.features.crm import routes as crm_routes
-from app.features.gamification import routes as gamification_routes
-from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
-from app.features.hatch_admin import routes as hatch_admin_routes
-from app.features.hatch_courses import routes as hatch_courses_routes
-from app.features.hatch_learning import routes as hatch_learning_routes
-from app.features.hatch_placement import routes as hatch_placement_routes
-from app.features.health import routes as health_routes
-from app.features.heatmap import routes as heatmap_routes
-from app.features.intelligence import routes as intelligence_routes
-from app.features.invitations import routes as invitation_routes
-from app.features.onboarding import routes as onboarding_routes
-from app.features.personality import routes as personality_routes
-from app.features.personas import routes as persona_routes
-from app.features.playground import routes as playground_routes
-from app.features.scoring import routes as scoring_routes
-from app.features.training import routes as training_routes
+from app.config import settings  # noqa: E402
+from app.features.admin import routes as admin_routes  # noqa: E402
+from app.features.notifications import routes as notification_routes
+from app.features.settings import routes as settings_routes
+from app.features.audit import routes as audit_routes  # noqa: E402
+from app.features.auth import routes as auth_routes  # noqa: E402
+from app.features.crm import routes as crm_routes  # noqa: E402
+from app.features.gamification import routes as gamification_routes  # noqa: E402
+from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes  # noqa: E402
+from app.features.hatch_admin import routes as hatch_admin_routes  # noqa: E402
+from app.features.hatch_courses import routes as hatch_courses_routes  # noqa: E402
+from app.features.hatch_learning import routes as hatch_learning_routes  # noqa: E402
+from app.features.hatch_placement import routes as hatch_placement_routes  # noqa: E402
+from app.features.health import routes as health_routes  # noqa: E402
+from app.features.heatmap import routes as heatmap_routes  # noqa: E402
+from app.features.intelligence import routes as intelligence_routes  # noqa: E402
+from app.features.invitations import routes as invitation_routes  # noqa: E402
+from app.features.onboarding import routes as onboarding_routes  # noqa: E402
+from app.features.personality import routes as personality_routes  # noqa: E402
+from app.features.personas import routes as persona_routes  # noqa: E402
+from app.features.scoring import routes as scoring_routes  # noqa: E402
+from app.features.training import routes as training_routes  # noqa: E402
 
 app = FastAPI(
     title="SalesNest API",
@@ -171,10 +171,31 @@ app.include_router(
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
 )
-app.include_router(
-    playground_routes.router,
-    prefix="/api/playground",
-    tags=["Playground"],
-)
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+
+# ── Settings + Notifications routes ──────────────────────────────────────────
+app.include_router(notification_routes.router, prefix="/api/notifications", tags=["Notifications"])
+app.include_router(settings_routes.router, prefix="/api/settings", tags=["Settings"])
+
+# ── Voice Agent (Human-Parity Real-Time Voice) ────────────────────────────────
+try:
+    from voice.router import router as voice_router
+    app.include_router(voice_router)
+    import os
+    static_dir = os.path.join(os.path.dirname(__file__), "frontend", "static")
+    if os.path.isdir(static_dir):
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/static", StaticFiles(directory=static_dir), name="static")
+    logger.info("Voice agent router registered at /voice")
+except Exception as _voice_exc:
+    logger.warning(f"Voice router not loaded (missing deps?): {_voice_exc}")
+
+# ── Voice Agent Compatibility Router ─────────────────────────────────────────
+# Speaks the same WS protocol as voiceSessionStore — connects /api/voice/agent/ws/{session_id}
+try:
+    from voice.compat_router import router as voice_compat_router
+    app.include_router(voice_compat_router)
+    logger.info("Voice agent compatibility router registered at /api/voice/agent/ws/{session_id}")
+except Exception as _compat_exc:
+    logger.warning(f"Voice compat router not loaded: {_compat_exc}")

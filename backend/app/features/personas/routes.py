@@ -2,29 +2,21 @@
 Personas API Routes
 """
 
-from typing import List, Optional, Union
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.features.auth.routes import get_current_user
 
+from .dto import PersonaCreate, PersonaResearchRequest, PersonaResponse, PersonaUpdate
+from .engine import PersonaEngine
+
+router = APIRouter()
+
 
 def get_user_id(user) -> str:
     """Helper to extract user ID from user object"""
     return str(user.id)
-
-
-from .dto import (
-    PersonaCreate,
-    PersonaResearchErrorResponse,
-    PersonaResearchRequest,
-    PersonaResearchResponse,
-    PersonaResponse,
-    PersonaUpdate,
-)
-from .engine import PersonaEngine
-
-router = APIRouter()
 
 
 @router.get("/", response_model=List[PersonaResponse])
@@ -84,7 +76,8 @@ async def get_persona(
 
 @router.post("/", response_model=PersonaResponse)
 async def create_persona(
-    persona: PersonaCreate, user=Depends(get_current_user)  # Requires authentication
+    persona: PersonaCreate,
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Create a new persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -124,7 +117,7 @@ async def update_persona(
 async def generate_persona_from_lead(
     lead_id: str,
     use_scouting_report: bool = Query(True, description="Use scouting report data if available"),
-    llm_provider: str = Query("openai", description="LLM provider: 'openai' or 'gemini'"),
+    llm_provider: str = Query("gemini", description="LLM provider: 'gemini' (faster) or 'openai'"),
     user=Depends(get_current_user),  # Requires authentication
 ):
     """Generate a persona from a lead using LLM-based personality analysis"""

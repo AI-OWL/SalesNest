@@ -20,7 +20,8 @@ SalesNest helps sales teams practice realistic conversations with AI-powered buy
 - FastAPI (Python 3.11+)
 - SQLAlchemy ORM
 - Supabase PostgreSQL
-- OpenAI Realtime API (voice)
+- Voice: human-parity agent (Deepgram + GPT + OpenAI TTS) or legacy OpenAI Realtime
+- Docker image includes **PyTorch + Silero VAD** (matches local)
 - Deployed on **AWS** (EC2 + ECR)
 
 ### Database
@@ -39,6 +40,8 @@ SalesNest helps sales teams practice realistic conversations with AI-powered buy
 │   │   ├── lib/             # Utilities (audio, supabase client)
 │   │   └── types/           # TypeScript types
 │   └── ...
+├── docker-compose.yml        # Full stack (backend + frontend) with voice parity
+├── docs/DOCKER.md            # Docker & EC2 env-file notes
 ├── backend/                  # FastAPI application
 │   ├── app/
 │   │   ├── features/        # Feature modules
@@ -135,6 +138,22 @@ cd backend
 source venv/bin/activate
 uvicorn main:app --reload
 ```
+
+### Docker (same stack as local — voice + PyTorch VAD)
+
+- **Backend image** installs `requirements.txt`, **PyTorch CPU**, and **pre-caches Silero VAD** (see `backend/Dockerfile`).
+- **Frontend image** defaults to **`NEXT_PUBLIC_VOICE_ENGINE=human_agent`** (same as local `.env.local`).
+
+```bash
+# 1) backend/.env — copy from .env.example and fill all secrets (incl. DEEPGRAM_API_KEY)
+# 2) Export Supabase for the frontend build, then:
+export NEXT_PUBLIC_SUPABASE_URL="https://xxx.supabase.co"
+export NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJ..."
+docker compose up --build
+```
+
+- App: **http://localhost:3000** · API: **http://localhost:8000**
+- Production EC2: pass **`--env-file`** with the same keys as `backend/.env` (not only `FRONTEND_URL`). See **[docs/DOCKER.md](docs/DOCKER.md)**.
 
 ## Developer Workflow
 

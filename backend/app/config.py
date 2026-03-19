@@ -53,6 +53,25 @@ class Settings(BaseSettings):
     CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
     RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days
 
+    # Redis / Cache
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_MAX_CONNECTIONS: int = 50
+    REDIS_SOCKET_CONNECT_TIMEOUT: int = 5
+
+    # Celery
+    CELERY_BROKER_URL: Optional[str] = None
+    CELERY_RESULT_BACKEND: Optional[str] = None
+    CELERY_WORKER_CONCURRENCY: int = 4
+    CELERY_TASK_TIME_LIMIT_SEC: int = 600
+    CELERY_TASK_SOFT_TIME_LIMIT_SEC: int = 540
+    CELERY_RESULT_EXPIRES_SEC: int = 3600
+
+    # DB Pooling
+    DB_POOL_MIN_SIZE: int = 5
+    DB_POOL_MAX_SIZE: int = 20
+    DB_POOL_MAX_OVERFLOW: int = 20
+    DB_POOL_TIMEOUT_SEC: int = 30
+
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
 

@@ -90,12 +90,27 @@ class GamificationEngine:
         return row
 
     def _update_streak_and_activity(self, stats: UserGamification, now: datetime) -> None:
-        """Snapchat-style: streak continues only if activity within 24h of last_activity_at."""
+        """Snapchat-style: streak continues only if activity within 24h of last_activity_at.
+        Checks for streak freeze from the shop before breaking the streak.
+        """
         last_at = stats.last_activity_at
         if last_at is None:
             stats.streak_current = 1
         elif (now - last_at).total_seconds() > 24 * 3600:
-            stats.streak_current = 1
+            # Streak would break — check for freeze
+            user_id = str(stats.user_id)
+            freeze_used = False
+            try:
+                from app.features.shop.routes import consume_streak_freeze
+                freeze_used = consume_streak_freeze(user_id)
+            except Exception:
+                freeze_used = False
+
+            if freeze_used:
+                # Maintain streak — freeze absorbed the miss
+                pass
+            else:
+                stats.streak_current = 1
         else:
             stats.streak_current = int(stats.streak_current or 0) + 1
         stats.last_activity_at = now
@@ -179,6 +194,7 @@ class GamificationEngine:
         """
         Award XP based on a session's overall score. Updates 24h streak.
         Idempotent per session_id.
+        Applies XP booster multiplier if active.
         """
         with get_db_session() as db:
             session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
@@ -190,8 +206,17 @@ class GamificationEngine:
             overall = int(float(score.overall_score or 0)) if score else 0
 
         # Mirror frontend display logic: round(overall * 0.75)
-        xp_amount = max(0, int(round(overall * 0.75)))
-        xp_amount = min(xp_amount, 150)  # hard cap to prevent runaway
+        base_xp = max(0, int(round(overall * 0.75)))
+        base_xp = min(base_xp, 150)  # hard cap to prevent runaway
+
+        # Apply XP booster multiplier from shop
+        try:
+            from app.features.shop.routes import get_xp_multiplier
+            multiplier = get_xp_multiplier(user_id)
+        except Exception:
+            multiplier = 1.0
+
+        xp_amount = int(round(base_xp * multiplier))
 
         created, _ = self.data.upsert_xp_event(
             user_id=user_id,
@@ -218,8 +243,12 @@ class GamificationEngine:
         if unlocked:
             updated = self._recompute_and_persist_level(user_id)
 
+        bonus_xp = xp_amount - base_xp if multiplier > 1.0 else 0
         return {
             "xp_awarded": xp_amount if created else 0,
+            "base_xp": base_xp,
+            "multiplier": multiplier,
+            "bonus_xp": bonus_xp,
             "overall_score": overall,
             "level": int(updated.level),
             "xp_total": int(updated.xp_total),

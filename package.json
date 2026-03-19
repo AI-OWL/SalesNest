@@ -9,10 +9,10 @@
   "scripts": {
     "dev": "npm run dev:backend & npm run dev:frontend",
     "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd backend && source venv/bin/activate && uvicorn main:app --reload",
+    "dev:backend": "cd backend && bash run_dev.sh",
     "build:frontend": "cd frontend && npm run build",
     "install:all": "npm install && cd frontend && npm install",
-    "install:backend": "cd backend && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt",
+    "install:backend": "(test -d venv || python3 -m venv venv) && ./venv/bin/pip install -r backend/requirements.txt",
     "setup": "npm run install:all && npm run install:backend"
   }
 }

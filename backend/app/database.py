@@ -63,8 +63,12 @@ engine = create_engine(
     DATABASE_URL,
     echo=False,  # Disable SQL query logging (too verbose)
     pool_pre_ping=True,  # Verify connections before using
-    pool_size=5,
-    max_overflow=10,
+    pool_size=settings.DB_POOL_MIN_SIZE,
+    max_overflow=max(
+        settings.DB_POOL_MAX_OVERFLOW,
+        settings.DB_POOL_MAX_SIZE - settings.DB_POOL_MIN_SIZE,
+    ),
+    pool_timeout=settings.DB_POOL_TIMEOUT_SEC,
 )
 
 Base = declarative_base()

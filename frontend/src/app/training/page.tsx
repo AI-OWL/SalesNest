@@ -1,12 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { PlaygroundView } from '@/features/playground/components';
 import {
-  ArrowLeft,
   Target,
   Brain,
   Zap,
@@ -21,47 +18,54 @@ import {
   BarChart3,
 } from 'lucide-react';
 
-type Mode = null | 'playground';
-
 export default function TrainingHubPage() {
   const router = useRouter();
-  const [selectedMode, setSelectedMode] = useState<Mode>(null);
 
   return (
     <ProtectedRoute>
       <AppShell>
         <div className="p-8 max-w-6xl mx-auto space-y-6">
 
-          {selectedMode === 'playground' ? (
             <>
-              {/* Playground header with back */}
+            {/* Header */}
               <div className="mb-2">
-                <button
-                  onClick={() => setSelectedMode(null)}
-                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back to Training
-                </button>
                 <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                  AI Practice
+                  Training Hub
                 </h1>
                 <p className="text-muted-foreground mt-1">
-                  Pick a scenario and jump into a call
+                  Choose how you want to practice today
                 </p>
               </div>
-              <PlaygroundView />
-            </>
-          ) : (
-            <>
-              {/* Header */}
-              <div className="mb-2">
-                <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                  Choose Your Training Mode
-                </h1>
-                <p className="text-muted-foreground mt-1">
-                  Pick how you want to practice
+
+              {/* Quick Start */}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+                  Quick Start — What do you want to practice?
                 </p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: 'Cold calls', query: 'cold_call' },
+                    { label: 'Objection handling', query: 'objections' },
+                    { label: 'Enterprise closing', query: 'enterprise_closing' },
+                    { label: 'Discovery calls', query: 'discovery' },
+                    { label: 'Demo pitch', query: 'demo' },
+                  ].map(({ label, query }) => (
+                    <button
+                      key={query}
+                      onClick={() => router.push(`/ai-practice?scenario=${query}`)}
+                      className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
+                      style={{
+                        borderColor: 'var(--sn-border-md)',
+                        background: 'var(--sn-bg-elevated)',
+                        color: 'var(--sn-text-2)',
+                      }}
+                      onMouseOver={e => { e.currentTarget.style.background = 'var(--sn-bg-hover)'; e.currentTarget.style.color = 'var(--sn-text-1)' }}
+                      onMouseOut={e => { e.currentTarget.style.background = 'var(--sn-bg-elevated)'; e.currentTarget.style.color = 'var(--sn-text-2)' }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Two-card selection */}
@@ -144,7 +148,7 @@ export default function TrainingHubPage() {
                   </div>
 
                   <button
-                    onClick={() => setSelectedMode('playground')}
+                    onClick={() => router.push('/ai-practice')}
                     className="w-full bg-primary rounded-xl py-3.5 text-white font-bold text-sm flex items-center justify-center gap-2
                       shadow-btn-3d transition-all duration-100 hover:brightness-110
                       active:shadow-btn-3d-active active:translate-y-[3px]"
@@ -207,7 +211,6 @@ export default function TrainingHubPage() {
                 </div>
               </div>
             </>
-          )}
         </div>
       </AppShell>
     </ProtectedRoute>

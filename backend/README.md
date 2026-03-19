@@ -21,12 +21,32 @@ cp .env.example .env
 # Edit .env with your configuration
 ```
 
-4. Run the development server:
+4. Run the development server (from `backend/`):
+
 ```bash
-uvicorn main:app --reload
+# Recommended if you use conda + project venv (avoids wrong torch / missing torchaudio):
+./run_dev.sh
+
+# Or, with venv activated:
+python -m uvicorn main:app --reload
 ```
 
 API will be available at http://localhost:8000
+
+## Docker
+
+Production image matches local voice setup:
+
+- `pip install -r requirements.txt`
+- **PyTorch + torchaudio** (CPU)
+- **Silero VAD** downloaded at build time (`scripts/docker_preload_vad.py`)
+
+```bash
+docker build -t salesnest-backend .
+docker run --rm -p 8000:8000 --env-file .env salesnest-backend
+```
+
+Use the **same `.env` as local** (OpenAI, Deepgram, Supabase DB, JWT secret, etc.). See repo root **`docs/DOCKER.md`**.
 
 ## API Documentation
 

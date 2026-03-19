@@ -148,9 +148,15 @@ async def generate_persona_from_lead(
         )
 
         return persona
+    except HTTPException:
+        raise
     except ValueError as e:
+        import logging
+        logging.getLogger(__name__).error(f"[Persona] ValueError for lead {lead_id}: {e}")
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"[Persona] Unexpected error for lead {lead_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to generate persona: {str(e)}")
 
 

@@ -53,15 +53,13 @@ resource "aws_security_group" "backend" {
       description     = "From ALB"
     }
   }
-  dynamic "ingress" {
-    for_each = var.use_alb ? [] : [1]
-    content {
-      from_port   = var.backend_port
-      to_port     = var.backend_port
-      protocol    = "tcp"
-      cidr_blocks = var.allowed_ingress_cidrs
-      description = "Direct (no ALB)"
-    }
+  # Allow direct access to backend port (EC2 IP:8000) when no ALB or for dev access
+  ingress {
+    from_port   = var.backend_port
+    to_port     = var.backend_port
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_ingress_cidrs
+    description = "Direct (EC2 IP or no ALB)"
   }
 
   ingress {
@@ -103,15 +101,13 @@ resource "aws_security_group" "frontend" {
       description     = "From ALB"
     }
   }
-  dynamic "ingress" {
-    for_each = var.use_alb ? [] : [1]
-    content {
-      from_port   = var.frontend_port
-      to_port     = var.frontend_port
-      protocol    = "tcp"
-      cidr_blocks = var.allowed_ingress_cidrs
-      description = "Direct (no ALB)"
-    }
+  # Allow direct access to frontend port (EC2 IP:3000) when no ALB or for dev access
+  ingress {
+    from_port   = var.frontend_port
+    to_port     = var.frontend_port
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_ingress_cidrs
+    description = "Direct (EC2 IP or no ALB)"
   }
 
   ingress {

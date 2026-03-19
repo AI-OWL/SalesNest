@@ -160,20 +160,44 @@ class PersonaGeneratorService:
             f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
         )
 
+        # Step 8: Build a robust system prompt (never blank — Pydantic requires min_length=1)
+        raw_system_prompt = persona_attrs.get("system_prompt") or ""
+        if not raw_system_prompt.strip():
+            lead_name = lead.full_name or f"{lead.first_name or ''} {lead.last_name or ''}".strip() or "the prospect"
+            raw_system_prompt = (
+                f"You are {lead_name}, a {lead.job_title or 'professional'} at "
+                f"{lead.company_name or 'a company'}. "
+                f"Your personality type is {personality_type_16} ({persona_cluster}). "
+                "Engage realistically in a sales conversation. Raise natural objections that "
+                "match your personality and position. Be conversational but challenging."
+            )
+            logger.warning(
+                f"LLM returned empty system_prompt for {lead_name}; using fallback."
+            )
+
+        # Ensure objection_patterns is always a list
+        raw_objections = persona_attrs.get("objection_patterns", [])
+        if not isinstance(raw_objections, list):
+            raw_objections = []
+
         # Step 8: Create persona
-        persona_create = PersonaCreate(
-            name=persona_name,
-            industry=lead.company_name or "General",  # Use company as industry proxy
-            disc_type=disc_type,
-            background=persona_attrs.get("background", ""),
-            tone=persona_attrs.get("tone", ""),
-            objection_patterns=persona_attrs.get("objection_patterns", []),
-            system_prompt=persona_attrs.get("system_prompt", ""),
-        )
+        try:
+            persona_create = PersonaCreate(
+                name=persona_name,
+                industry=lead.company_name or "General",
+                disc_type=disc_type,
+                background=persona_attrs.get("background") or "",
+                tone=persona_attrs.get("tone") or "",
+                objection_patterns=raw_objections,
+                system_prompt=raw_system_prompt.strip(),
+            )
+        except Exception as validation_err:
+            logger.error(f"PersonaCreate validation failed: {validation_err}")
+            raise ValueError(f"Persona validation error: {validation_err}") from validation_err
 
         created = await self.persona_data.create_persona(persona_create)
         if not created:
-            raise ValueError("Failed to create persona")
+            raise ValueError("Failed to persist persona — check database connection and Supabase admin key")
 
         # Step 9: Update persona with Big 5 and 16 personality type
         # We need to update the database directly since PersonaUpdate might not include these fields yet

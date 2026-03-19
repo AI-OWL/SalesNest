@@ -1,0 +1,42 @@
+# Local / staging: same behaviour as local dev (human-parity voice + full API)
+#
+# Usage:
+#   cp backend/.env.example backend/.env   # fill OPENAI, DEEPGRAM, Supabase DB, JWT, …
+#   cp compose.env.example compose.env     # fill Supabase + optional overrides
+#   docker compose --env-file compose.env up --build
+#
+# Or export NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your shell.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_VOICE_ENGINE: ${NEXT_PUBLIC_VOICE_ENGINE:-human_agent}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy

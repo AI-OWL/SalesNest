@@ -20,9 +20,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, initialized, initialize]);
 
   return (
-    <div className="min-h-screen bg-neutral-100 flex">
+    <div className="min-h-screen bg-background flex">
       <Sidebar />
-      <main className="flex-1 pl-[260px] overflow-y-auto">
+      <main className="flex-1 overflow-y-auto bg-background min-w-0">
         {children}
       </main>
       {initialized && summary && (

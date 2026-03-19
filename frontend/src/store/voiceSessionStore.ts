@@ -59,6 +59,27 @@ export interface VoiceSessionState {
 
 const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
+/**
+ * Voice engine selector.
+ *
+ * Set NEXT_PUBLIC_VOICE_ENGINE=human_agent in .env.local to route ALL voice
+ * calls through the new human-parity voice agent instead of the original
+ * OpenAI Realtime-based engine.
+ *
+ * "openai_realtime"  (default) → /api/training/voice/{sessionId}
+ * "human_agent"                → /api/voice/agent/ws/{sessionId}
+ */
+// Default to the new human-parity voice agent since the legacy openai_realtime WS endpoint
+// may not be present in all environments.
+const VOICE_ENGINE = process.env.NEXT_PUBLIC_VOICE_ENGINE || 'human_agent';
+
+function buildVoiceWsUrl(sessionId: string): string {
+  if (VOICE_ENGINE === 'human_agent') {
+    return `${WS_BASE_URL}/api/voice/agent/ws/${sessionId}`;
+  }
+  return `${WS_BASE_URL}/api/training/voice/${sessionId}`;
+}
+
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
   // Internal (non-reactive) audio suppression window used to drop any trailing AI audio
   // after an interrupt/barge-in so playback halts immediately.
@@ -120,7 +141,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     try {
       // Create WebSocket connection without token in URL (security improvement)
       // Token will be sent as first message after connection
-      const wsUrl = `${WS_BASE_URL}/api/training/voice/${sessionId}`;
+      const wsUrl = buildVoiceWsUrl(sessionId);
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 

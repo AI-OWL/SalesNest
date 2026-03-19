@@ -5,7 +5,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { pcm16Base64ToAudioBuffer } from './pcm-converter';
+import { pcm16Base64ToFloat32 } from './pcm-converter';
 
 export interface AudioPlaybackOptions {
   sampleRate?: number; // Sample rate (default: 24000)
@@ -35,109 +35,134 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   });
 
   const audioContextRef = useRef<AudioContext | null>(null);
-  const audioQueueRef = useRef<AudioBuffer[]>([]);
-  const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const isPlayingRef = useRef(false);
+  const nextStartTimeRef = useRef(0);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const compressorRef = useRef<DynamicsCompressorNode | null>(null);
+  const queueCountRef = useRef(0);
+  const endTimerRef = useRef<number | null>(null);
 
   // Initialize AudioContext
   useEffect(() => {
-    audioContextRef.current = new AudioContext({ sampleRate });
+    const ctx = new AudioContext({ sampleRate });
+    const gain = ctx.createGain();
+    // Slight attenuation prevents clipping/click harshness on chunk boundaries.
+    gain.gain.value = 0.92;
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -18;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 2.5;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.08;
+
+    gain.connect(compressor);
+    compressor.connect(ctx.destination);
+
+    audioContextRef.current = ctx;
+    gainNodeRef.current = gain;
+    compressorRef.current = compressor;
 
     return () => {
+      if (endTimerRef.current) {
+        window.clearTimeout(endTimerRef.current);
+        endTimerRef.current = null;
+      }
       audioContextRef.current?.close();
     };
   }, [sampleRate]);
-
-  /**
-   * Play next audio chunk in queue
-   */
-  const playNextInQueue = useCallback(() => {
-    const audioContext = audioContextRef.current;
-
-    if (!audioContext || audioQueueRef.current.length === 0) {
-      // Queue empty, stop playback
-      isPlayingRef.current = false;
-      setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
-      onPlaybackEnd?.();
-      return;
-    }
-
-    // Get next chunk from queue
-    const audioBuffer = audioQueueRef.current.shift()!;
-
-    // Create source
-    const source = audioContext.createBufferSource();
-    source.buffer = audioBuffer;
-    source.connect(audioContext.destination);
-
-    currentSourceRef.current = source;
-    isPlayingRef.current = true;
-
-    setState((prev) => ({
-      ...prev,
-      isPlaying: true,
-      queueLength: audioQueueRef.current.length,
-    }));
-
-    // Play next chunk when this one ends
-    source.onended = () => {
-      playNextInQueue();
-    };
-
-    // Start playback
-    source.start(0);
-
-    // Notify listeners
-    if (audioQueueRef.current.length === 0) {
-      onPlaybackStart?.();
-    }
-  }, [onPlaybackStart, onPlaybackEnd]);
 
   /**
    * Add audio chunk to playback queue
    */
   const queueAudio = useCallback(async (base64Audio: string) => {
     try {
-      if (!audioContextRef.current) {
+      const audioContext = audioContextRef.current;
+      const gainNode = gainNodeRef.current;
+      if (!audioContext || !gainNode) {
         throw new Error('AudioContext not initialized');
       }
 
-      // Convert base64 PCM16 to AudioBuffer
-      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
-
-      // Add to queue
-      audioQueueRef.current.push(audioBuffer);
-
-      setState((prev) => ({ ...prev, queueLength: audioQueueRef.current.length }));
-
-      // Start playback if not already playing
-      if (!isPlayingRef.current) {
-        playNextInQueue();
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
       }
+
+      const float32 = pcm16Base64ToFloat32(base64Audio);
+      const audioBuffer = audioContext.createBuffer(1, float32.length, sampleRate);
+      audioBuffer.copyToChannel(float32, 0);
+
+      const source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(gainNode);
+
+      const now = audioContext.currentTime;
+      const scheduledStart = Math.max(now + 0.008, nextStartTimeRef.current);
+      source.start(scheduledStart);
+      nextStartTimeRef.current = scheduledStart + audioBuffer.duration;
+
+      activeSourcesRef.current.push(source);
+      queueCountRef.current += 1;
+
+      if (!isPlayingRef.current) {
+        isPlayingRef.current = true;
+        onPlaybackStart?.();
+      }
+
+      setState((prev) => ({
+        ...prev,
+        isPlaying: true,
+        queueLength: queueCountRef.current,
+      }));
+
+      source.onended = () => {
+        activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+        queueCountRef.current = Math.max(0, queueCountRef.current - 1);
+
+        if (queueCountRef.current === 0) {
+          if (endTimerRef.current) {
+            window.clearTimeout(endTimerRef.current);
+          }
+          // Tiny settle delay avoids rapid false stop/start flips.
+          endTimerRef.current = window.setTimeout(() => {
+            isPlayingRef.current = false;
+            setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
+            onPlaybackEnd?.();
+            endTimerRef.current = null;
+          }, 30);
+        } else {
+          setState((prev) => ({ ...prev, queueLength: queueCountRef.current }));
+        }
+      };
     } catch (err) {
       const error = err instanceof Error ? err : new Error('Failed to queue audio');
       console.error('Audio queue error:', error);
       setState((prev) => ({ ...prev, error: error.message }));
       onError?.(error);
     }
-  }, [sampleRate, onError, playNextInQueue]);
+  }, [sampleRate, onError, onPlaybackStart, onPlaybackEnd]);
 
   /**
    * Clear playback queue and stop current playback
    */
   const clearQueue = useCallback(() => {
-    // Stop current playback
-    if (currentSourceRef.current) {
+    if (endTimerRef.current) {
+      window.clearTimeout(endTimerRef.current);
+      endTimerRef.current = null;
+    }
+
+    // Stop all scheduled/current sources to halt immediately on barge-in.
+    for (const source of activeSourcesRef.current) {
       try {
-        currentSourceRef.current.stop();
+        source.stop();
       } catch (e) {
         // Ignore errors from stopping
       }
-      currentSourceRef.current = null;
     }
+    activeSourcesRef.current = [];
 
-    // Clear queue
-    audioQueueRef.current = [];
+    queueCountRef.current = 0;
+    nextStartTimeRef.current = 0;
     isPlayingRef.current = false;
 
     setState({
@@ -157,14 +182,17 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
       if (!audioContextRef.current) {
         throw new Error('AudioContext not initialized');
       }
-
-      // Convert base64 PCM16 to AudioBuffer
-      const audioBuffer = await pcm16Base64ToAudioBuffer(base64Audio, sampleRate);
+      if (audioContextRef.current.state === 'suspended') {
+        await audioContextRef.current.resume();
+      }
+      const float32 = pcm16Base64ToFloat32(base64Audio);
+      const audioBuffer = audioContextRef.current.createBuffer(1, float32.length, sampleRate);
+      audioBuffer.copyToChannel(float32, 0);
 
       // Create and play source immediately
       const source = audioContextRef.current.createBufferSource();
       source.buffer = audioBuffer;
-      source.connect(audioContextRef.current.destination);
+      source.connect(gainNodeRef.current || audioContextRef.current.destination);
 
       currentSourceRef.current = source;
 

@@ -48,6 +48,12 @@ from app.features.personality import routes as personality_routes  # noqa: E402
 from app.features.personas import routes as persona_routes  # noqa: E402
 from app.features.scoring import routes as scoring_routes  # noqa: E402
 from app.features.training import routes as training_routes  # noqa: E402
+from app.features.skill_radar import routes as skill_radar_routes  # noqa: E402
+from app.features.emotion import routes as emotion_routes  # noqa: E402
+from app.features.coach import routes as coach_routes  # noqa: E402
+from app.features.daily_challenge import routes as daily_challenge_routes  # noqa: E402
+from app.features.shop import routes as shop_routes  # noqa: E402
+from app.features.certifications import routes as cert_routes  # noqa: E402
 
 app = FastAPI(
     title="SalesNest API",
@@ -173,6 +179,14 @@ app.include_router(
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+
+# ── Skill Radar + Emotion Heatmap ─────────────────────────────────────────────
+app.include_router(skill_radar_routes.router, prefix="/api/analytics", tags=["Skill Radar"])
+app.include_router(emotion_routes.router, prefix="/api", tags=["Emotion Heatmap"])
+app.include_router(coach_routes.router, prefix="/api", tags=["AI Coach Chat"])
+app.include_router(daily_challenge_routes.router, prefix="/api", tags=["Daily Challenge"])
+app.include_router(shop_routes.router, prefix="/api", tags=["Power-Up Shop"])
+app.include_router(cert_routes.router, prefix="/api", tags=["Certifications"])
 
 # ── Settings + Notifications routes ──────────────────────────────────────────
 app.include_router(notification_routes.router, prefix="/api/notifications", tags=["Notifications"])

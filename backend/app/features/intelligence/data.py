@@ -6,7 +6,7 @@ Handles CRUD for leads, scouting reports, and research cache.
 
 import logging
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from app.database import get_db_session

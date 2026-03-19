@@ -134,6 +134,18 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
 }
 
 /**
+ * Convert PCM16 base64 to Float32 samples without creating AudioContext.
+ *
+ * @param base64 - Base64 encoded PCM16 mono audio
+ * @returns Float32Array in range [-1.0, 1.0]
+ */
+export function pcm16Base64ToFloat32(base64: string): Float32Array {
+  const arrayBuffer = base64ToArrayBuffer(base64);
+  const pcm16 = new Int16Array(arrayBuffer);
+  return pcm16ToFloat32(pcm16);
+}
+
+/**
  * Full pipeline: MediaStream audio chunk → PCM16 base64
  *
  * @param audioBlob - Audio blob from MediaRecorder

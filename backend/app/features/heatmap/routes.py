@@ -12,7 +12,6 @@ from sqlalchemy.orm import load_only
 
 from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin, require_org
-from app.features.auth.rbac import UserRole, has_minimum_role
 from app.models import Profile, Skill, SkillScore
 
 from .data import HeatmapData
@@ -39,8 +38,8 @@ async def get_team_heatmap(
     if not team_id:
         team_id = str(auth.org_id)
 
-    # If user is not manager or above, only show their own data
-    if not has_minimum_role(auth.role, UserRole.MANAGER):
+    # If user is not manager/admin/owner, only show their own data
+    if not auth.is_admin and auth.role != "manager":
         with get_db_session() as db:
             rep_id = str(auth.user_id)
             data_layer = HeatmapData()
@@ -96,8 +95,8 @@ async def get_rep_heatmap(
     if not rep_id:
         rep_id = str(auth.user_id)
 
-    # Reps can only see their own data; manager+ can view any rep in org
-    if not has_minimum_role(auth.role, UserRole.MANAGER) and rep_id != str(auth.user_id):
+    # Reps can only see their own data, managers/admins/owners can see team data
+    if auth.role == "salesrep" and rep_id != str(auth.user_id):
         raise HTTPException(status_code=403, detail="Not authorized to view this rep's data")
 
     with get_db_session() as db:
@@ -132,8 +131,8 @@ async def get_cell_detail(
 
     Returns timeseries, distribution, contributors, and top sessions.
     """
-    # Reps can only see their own data; manager+ can view any rep in org
-    if not has_minimum_role(auth.role, UserRole.MANAGER) and rep_id != str(auth.user_id):
+    # Reps can only see their own data
+    if auth.role == "salesrep" and rep_id != str(auth.user_id):
         raise HTTPException(status_code=403, detail="Not authorized")
 
     with get_db_session() as db:

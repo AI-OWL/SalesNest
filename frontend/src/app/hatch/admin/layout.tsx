@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { LayoutDashboard, Users, BookOpen, Settings } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { RoleGuard } from '@/components/auth/RoleGuard';
+import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { SetupProgressStrip } from '@/features/hatch-admin/components/SetupProgressStrip';
 import { cn } from '@/lib/utils';
@@ -49,7 +49,7 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
 
   return (
     <ProtectedRoute>
-      <RoleGuard role="admin" fallbackPath="/home">
+      <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
         <AppShell>
         <div className="min-h-screen ">
           {/* Top Navigation Bar */}
@@ -106,7 +106,7 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
           </main>
         </div>
         </AppShell>
-      </RoleGuard>
+      </RoleProtectedRoute>
     </ProtectedRoute>
   );
 }

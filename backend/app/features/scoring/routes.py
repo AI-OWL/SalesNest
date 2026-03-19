@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import settings
 from app.database import get_db_session
-from app.features.auth import AuthContext, get_auth_context
+from app.features.auth.routes import get_current_user
 from app.models import Lead, Persona, SessionScore, SessionTranscript, TrainingSession
 
 from .dto import (
@@ -27,7 +27,7 @@ router = APIRouter()
 
 
 @router.post("/sessions/{session_id}/score", response_model=SessionScoreResponse)
-async def score_session(session_id: str, auth: AuthContext = Depends(get_auth_context)):
+async def score_session(session_id: str, current_user=Depends(get_current_user)):
     """
     Analyze a training session and generate performance scores.
 
@@ -49,7 +49,7 @@ async def score_session(session_id: str, auth: AuthContext = Depends(get_auth_co
 
 
 @router.get("/sessions/{session_id}/scores", response_model=GetScoresResponse)
-async def get_session_scores(session_id: str, auth: AuthContext = Depends(get_auth_context)):
+async def get_session_scores(session_id: str, current_user=Depends(get_current_user)):
     """
     Get existing scores for a session.
 
@@ -67,7 +67,7 @@ async def get_session_scores(session_id: str, auth: AuthContext = Depends(get_au
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
-async def get_lead_practice_grades(lead_id: str, auth: AuthContext = Depends(get_auth_context)):
+async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_current_user)):
     """
     Get all practice grades for a specific lead.
 
@@ -123,9 +123,7 @@ async def get_lead_practice_grades(lead_id: str, auth: AuthContext = Depends(get
 
 
 @router.get("/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse)
-async def get_practice_session_detail(
-    session_id: str, auth: AuthContext = Depends(get_auth_context)
-):
+async def get_practice_session_detail(session_id: str, current_user=Depends(get_current_user)):
     """
     Get full details of a practice session including transcript, scores, and feedback.
     """

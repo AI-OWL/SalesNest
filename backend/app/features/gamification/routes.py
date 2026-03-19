@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func
 
 from app.database import get_db_session
-from app.features.auth import AuthContext, get_auth_context
+from app.features.auth.routes import get_current_user
 from app.models import TrainingSession, XpEvent
 
 from .data import GamificationData
@@ -51,7 +51,7 @@ async def login_info():
 
 
 @router.post("/login", response_model=GamificationSummary)
-async def register_login(auth: AuthContext = Depends(get_auth_context)):
+async def register_login(current_user=Depends(get_current_user)):
     """
     Register a login (awards daily login XP + updates streak).
     Idempotent per day.
@@ -62,8 +62,8 @@ async def register_login(auth: AuthContext = Depends(get_auth_context)):
     """
     try:
         engine = GamificationEngine()
-        login_result = engine.register_login(str(auth.user_id))
-        summary = await get_my_gamification(auth=auth)
+        login_result = engine.register_login(str(current_user.id))
+        summary = await get_my_gamification(current_user=current_user)
         # Include XP awarded info for frontend notifications
         summary.xp_awarded = login_result.get("xp_awarded", 0)
         return summary
@@ -71,17 +71,17 @@ async def register_login(auth: AuthContext = Depends(get_auth_context)):
         import traceback
 
         logger.error(
-            f"Error in register_login for user {auth.user_id}: {str(e)}\n{traceback.format_exc()}"
+            f"Error in register_login for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
         )
         raise
 
 
 @router.get("/me", response_model=GamificationSummary)
-async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
+async def get_my_gamification(current_user=Depends(get_current_user)):
     engine = GamificationEngine()
     # Recompute level and get fresh stats within a session
     with get_db_session() as db:
-        stats = engine._recompute_and_persist_level(str(auth.user_id), db=db)
+        stats = engine._recompute_and_persist_level(str(current_user.id), db=db)
         # Access all attributes while still in session to avoid DetachedInstanceError
         xp_total = int(stats.xp_total or 0)
         level = int(stats.level or 1)
@@ -92,10 +92,10 @@ async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
         last_login_date = stats.last_login_date
 
     data = GamificationData()
-    training_stats = data.get_training_stats(str(auth.user_id))
-    rank = data.get_user_rank_by_xp(str(auth.user_id))
+    training_stats = data.get_training_stats(str(current_user.id))
+    rank = data.get_user_rank_by_xp(str(current_user.id))
     return GamificationSummary(
-        user_id=str(auth.user_id),
+        user_id=str(current_user.id),
         xp_total=xp_total,
         level=level,
         xp_in_level=xp_in_level,
@@ -113,25 +113,25 @@ async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
 async def get_xp_timeseries(
     days: int = Query(30, ge=7, le=365),
-    auth: AuthContext = Depends(get_auth_context),
+    current_user=Depends(get_current_user),
 ):
     data = GamificationData()
-    points = data.xp_timeseries(str(auth.user_id), days=days)
+    points = data.xp_timeseries(str(current_user.id), days=days)
     # Convert day (date) to ISO string format
     return [XpTimeseriesPoint(date=p["day"].isoformat(), xp=p["xp"]) for p in points]
 
 
 @router.get("/achievements", response_model=List[AchievementItem])
-async def list_achievements(auth: AuthContext = Depends(get_auth_context)):
+async def list_achievements(current_user=Depends(get_current_user)):
     """Get user achievements with progress"""
     try:
         # Refresh progress/unlocks based on latest user state
         engine = GamificationEngine()
-        engine.evaluate_achievements(str(auth.user_id))
+        engine.evaluate_achievements(str(current_user.id))
 
         data = GamificationData()
         data.ensure_default_achievements()
-        rows = data.get_achievements_for_user(str(auth.user_id))
+        rows = data.get_achievements_for_user(str(current_user.id))
         out: List[AchievementItem] = []
         for item in rows:
             ach = item["achievement"]  # Now a dict, not SQLAlchemy object
@@ -157,7 +157,7 @@ async def list_achievements(auth: AuthContext = Depends(get_auth_context)):
         import traceback
 
         logger.error(
-            f"Error in list_achievements for user {auth.user_id}: {str(e)}\n{traceback.format_exc()}"
+            f"Error in list_achievements for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
         )
         raise
 
@@ -166,7 +166,7 @@ async def list_achievements(auth: AuthContext = Depends(get_auth_context)):
 async def get_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
-    auth: AuthContext = Depends(get_auth_context),
+    current_user=Depends(get_current_user),
 ):
     """
     Get leaderboard with all users ranked by XP.
@@ -174,7 +174,7 @@ async def get_leaderboard(
     Ensures the current user is always included even if not in top results.
     """
     data = GamificationData()
-    current_user_id = str(auth.user_id)
+    current_user_id = str(current_user.id)
 
     # Get a larger limit to ensure we include all users
     rows = data.list_leaderboard(limit=limit)
@@ -225,7 +225,7 @@ async def get_leaderboard(
 @router.get("/user/{user_id}", response_model=GamificationSummary)
 async def get_user_profile(
     user_id: str,
-    auth: AuthContext = Depends(get_auth_context),
+    current_user=Depends(get_current_user),
 ):
     """
     Get another user's gamification profile.
@@ -267,7 +267,7 @@ async def get_user_profile(
 @router.get("/user/{user_id}/achievements", response_model=List[AchievementItem])
 async def get_user_achievements(
     user_id: str,
-    auth: AuthContext = Depends(get_auth_context),
+    current_user=Depends(get_current_user),
 ):
     """Get another user's achievements"""
     try:
@@ -310,7 +310,7 @@ async def get_user_achievements(
 @router.get("/activity", response_model=UserActivityResponse)
 async def get_user_activity(
     days: int = Query(365, ge=30, le=365),
-    auth: AuthContext = Depends(get_auth_context),
+    current_user=Depends(get_current_user),
 ):
     """
     Get user activity data for heatmap (daily login + training sessions with duration).
@@ -320,7 +320,7 @@ async def get_user_activity(
     start_date = end_date - timedelta(days=days)
 
     with get_db_session() as db:
-        user_id = str(auth.user_id)
+        user_id = str(current_user.id)
 
         # Get daily login activity (from xp_events with event_type='login')
         login_events = (

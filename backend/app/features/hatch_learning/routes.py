@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import settings
 from app.database import get_db_session
-from app.features.auth import AuthContext, get_auth_context
+from app.features.auth.dependencies import get_current_user
 from app.features.hatch_courses.context_builder import build_company_context
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore
@@ -57,10 +57,10 @@ def _is_arena_module(module) -> bool:
 
 
 @router.get("/enrollment", response_model=EnrollmentResponse)
-async def get_enrollment(auth: AuthContext = Depends(get_auth_context)):
+async def get_enrollment(user=Depends(get_current_user)):
     """Get the current user's active Hatch enrollment with course overview."""
     service = HatchLearningService()
-    result = service.get_enrollment(str(auth.user_id))
+    result = service.get_enrollment(str(user.id))
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
@@ -70,20 +70,20 @@ async def get_enrollment(auth: AuthContext = Depends(get_auth_context)):
 
 
 @router.get("/modules/{module_id}", response_model=ModuleDetailResponse)
-async def get_module(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def get_module(module_id: UUID, user=Depends(get_current_user)):
     """Get module detail with content blocks and progress."""
     service = HatchLearningService()
-    result = service.get_module_detail(str(auth.user_id), module_id)
+    result = service.get_module_detail(str(user.id), module_id)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found")
     return result
 
 
 @router.post("/modules/{module_id}/start", response_model=ModuleDetailResponse)
-async def start_module(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def start_module(module_id: UUID, user=Depends(get_current_user)):
     """Start a module, creating progress record if needed."""
     service = HatchLearningService()
-    result = service.start_module(str(auth.user_id), module_id)
+    result = service.start_module(str(user.id), module_id)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no enrollment")
     return result
@@ -93,10 +93,10 @@ async def start_module(module_id: UUID, auth: AuthContext = Depends(get_auth_con
 
 
 @router.post("/blocks/{block_id}/complete", response_model=BlockCompleteResponse)
-async def complete_block(block_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def complete_block(block_id: UUID, user=Depends(get_current_user)):
     """Mark a content block as completed (reading, etc.)."""
     service = HatchLearningService()
-    result = service.complete_block(str(auth.user_id), block_id)
+    result = service.complete_block(str(user.id), block_id)
     if not result:
         raise HTTPException(status_code=404, detail="Block not found or no enrollment")
     return result
@@ -113,11 +113,11 @@ async def submit_inline_quiz(
     module_id: UUID,
     block_id: UUID,
     payload: InlineQuizSubmitRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Submit answers for an inline quiz block."""
     service = HatchLearningService()
-    result = service.submit_inline_quiz(str(auth.user_id), module_id, block_id, payload.answers)
+    result = service.submit_inline_quiz(str(user.id), module_id, block_id, payload.answers)
     if not result:
         raise HTTPException(status_code=404, detail="Quiz block not found or no enrollment")
     return result
@@ -133,11 +133,11 @@ async def submit_inline_quiz(
 async def submit_assessment_quiz(
     module_id: UUID,
     payload: AssessmentQuizSubmitRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Submit answers for the module assessment quiz."""
     service = HatchLearningService()
-    result = service.submit_assessment_quiz(str(auth.user_id), module_id, payload.answers)
+    result = service.submit_assessment_quiz(str(user.id), module_id, payload.answers)
     if not result:
         raise HTTPException(status_code=404, detail="Assessment not found or no enrollment")
     return result
@@ -152,11 +152,11 @@ async def submit_assessment_quiz(
 )
 async def start_milestone_call(
     module_id: UUID,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Start a milestone call for a module."""
     service = HatchLearningService()
-    result = service.start_milestone_call(str(auth.user_id), module_id)
+    result = service.start_milestone_call(str(user.id), module_id)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no milestone call")
     return result
@@ -169,12 +169,12 @@ async def start_milestone_call(
 async def complete_milestone_call(
     module_id: UUID,
     payload: CallCompleteRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Complete a milestone call with results."""
     service = HatchLearningService()
     result = service.complete_milestone_call(
-        str(auth.user_id),
+        str(user.id),
         module_id,
         score=payload.score,
         objectives_met=payload.objectives_met,
@@ -195,11 +195,11 @@ async def complete_milestone_call(
 async def start_inline_call(
     module_id: UUID,
     block_id: UUID,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Start an inline call for a specific block."""
     service = HatchLearningService()
-    result = service.start_inline_call(str(auth.user_id), module_id, block_id)
+    result = service.start_inline_call(str(user.id), module_id, block_id)
     if not result:
         raise HTTPException(status_code=404, detail="Call block not found or no enrollment")
     return result
@@ -213,12 +213,12 @@ async def complete_inline_call(
     module_id: UUID,
     block_id: UUID,
     payload: CallCompleteRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Complete an inline call with results."""
     service = HatchLearningService()
     result = service.complete_inline_call(
-        str(auth.user_id),
+        str(user.id),
         module_id,
         block_id,
         score=payload.score,
@@ -239,11 +239,11 @@ async def complete_inline_call(
 )
 async def complete_module(
     module_id: UUID,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Mark a module as completed."""
     service = HatchLearningService()
-    result = service.complete_module(str(auth.user_id), module_id)
+    result = service.complete_module(str(user.id), module_id)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no enrollment")
     return result
@@ -253,10 +253,10 @@ async def complete_module(
 
 
 @router.get("/progress", response_model=ProgressOverviewResponse)
-async def get_progress(auth: AuthContext = Depends(get_auth_context)):
+async def get_progress(user=Depends(get_current_user)):
     """Get overall learning progress."""
     service = HatchLearningService()
-    result = service.get_progress(str(auth.user_id))
+    result = service.get_progress(str(user.id))
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
@@ -266,10 +266,10 @@ async def get_progress(auth: AuthContext = Depends(get_auth_context)):
 
 
 @router.post("/graduate", response_model=GraduateResponse)
-async def graduate(auth: AuthContext = Depends(get_auth_context)):
+async def graduate(user=Depends(get_current_user)):
     """Graduate from the Hatch program."""
     service = HatchLearningService()
-    result = service.graduate(str(auth.user_id))
+    result = service.graduate(str(user.id))
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     if not result.success:
@@ -284,13 +284,13 @@ async def graduate(auth: AuthContext = Depends(get_auth_context)):
     "/modules/{module_id}/arena/start",
     response_model=ArenaStartResponse,
 )
-async def arena_start(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def arena_start(module_id: UUID, user=Depends(get_current_user)):
     """Start or resume the arena. Returns first session (situation_brief + call_setup) and progress."""
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     enrollment_id = None
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         enrollment_id = enrollment.id
@@ -302,7 +302,7 @@ async def arena_start(module_id: UUID, auth: AuthContext = Depends(get_auth_cont
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress:
             progress = data.create_module_progress(enrollment.id, module_id)
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
         if not org_id:
             raise HTTPException(status_code=400, detail="User has no organization")
@@ -333,7 +333,7 @@ async def arena_start(module_id: UUID, auth: AuthContext = Depends(get_auth_cont
             progress=progress_data,
         )
 
-    state, session_payloads = await orchestrator.start_arena(str(module_id), str(auth.user_id))
+    state, session_payloads = await orchestrator.start_arena(str(module_id), str(user.id))
     with get_db_session() as db:
         data = HatchLearningData(db)
         progress = data.get_module_progress(enrollment_id, module_id)
@@ -360,11 +360,11 @@ async def arena_start(module_id: UUID, auth: AuthContext = Depends(get_auth_cont
     "/modules/{module_id}/arena/session",
     response_model=ArenaSessionResponse,
 )
-async def arena_get_session(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
     """Get current arena session screens (situation_brief + call_setup)."""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         module = data.get_module_by_id(module_id)
@@ -374,7 +374,7 @@ async def arena_get_session(module_id: UUID, auth: AuthContext = Depends(get_aut
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
         state_dict = progress.arena_state
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
     state = ArenaState(**state_dict)
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
@@ -408,20 +408,20 @@ async def arena_get_session(module_id: UUID, auth: AuthContext = Depends(get_aut
 async def arena_call_complete(
     module_id: UUID,
     payload: ArenaCallCompleteRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Submit call transcript and get grade + mentor config."""
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena")
         state_dict = dict(progress.arena_state)
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
     state = ArenaState(**state_dict)
     company_context = build_company_context(org_id) if org_id else ""
@@ -457,7 +457,7 @@ async def arena_call_complete(
 
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         progress = data.get_module_progress(enrollment.id, module_id)
         if progress:
             progress.arena_state = state.model_dump()
@@ -477,14 +477,14 @@ async def arena_call_complete(
 async def arena_mentor_complete(
     module_id: UUID,
     payload: ArenaMentorCompleteRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """After mentor debrief: decide retry / advance / graduated / terminate."""
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     enrollment_id = None
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         enrollment_id = enrollment.id
@@ -498,7 +498,7 @@ async def arena_mentor_complete(
     passed = grade_data.get("passed", False)
     with get_db_session() as db:
         data = HatchLearningData(db)
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
@@ -539,20 +539,20 @@ async def arena_mentor_complete(
 async def arena_mentor_chat(
     module_id: UUID,
     payload: ArenaMentorChatRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Single-turn mentor chat: answer a follow-up question about the last arena call."""
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena")
         state_dict = dict(progress.arena_state)
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
     state = ArenaState(**state_dict)
     last_record = state.session_history[-1] if state.session_history else {}
@@ -568,11 +568,11 @@ async def arena_mentor_chat(
     "/modules/{module_id}/arena/progress",
     response_model=ArenaProgressResponse,
 )
-async def arena_progress(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
+async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
     """Get arena progress (stages, scores, current position)."""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(auth.user_id))
+        enrollment = data.get_active_enrollment(str(user.id))
         if not enrollment:
             raise HTTPException(status_code=404, detail="No active enrollment found")
         progress = data.get_module_progress(enrollment.id, module_id)
@@ -583,7 +583,7 @@ async def arena_progress(module_id: UUID, auth: AuthContext = Depends(get_auth_c
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        profile = data.get_profile(str(auth.user_id))
+        profile = data.get_profile(str(user.id))
     company_context = build_company_context(profile.organization_id) if profile else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
     progress_data = orchestrator.get_progress(state)
@@ -601,10 +601,10 @@ async def arena_progress(module_id: UUID, auth: AuthContext = Depends(get_auth_c
 
 
 @router.post("/dev/reset", response_model=DevResetResponse)
-async def reset_hatch_progress(auth: AuthContext = Depends(get_auth_context)):
+async def reset_hatch_progress(user=Depends(get_current_user)):
     """DEV ONLY: Reset all Hatch progress for testing."""
     service = HatchLearningService()
-    success = service.reset_hatch_progress(str(auth.user_id))
+    success = service.reset_hatch_progress(str(user.id))
     if not success:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return DevResetResponse(success=True, message="Hatch progress reset successfully")

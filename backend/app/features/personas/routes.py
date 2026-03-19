@@ -6,7 +6,13 @@ from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.features.auth import AuthContext, get_auth_context
+from app.features.auth.routes import get_current_user
+
+
+def get_user_id(user) -> str:
+    """Helper to extract user ID from user object"""
+    return str(user.id)
+
 
 from .dto import (
     PersonaCreate,
@@ -33,7 +39,7 @@ async def list_personas(
         None, description="Filter by 16 personality type (e.g., ENTJ-A, INFP-T)"
     ),
     industry: Optional[str] = Query(None, description="Filter by industry"),
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """List all personas with optional filters"""
     engine = PersonaEngine()
@@ -49,7 +55,7 @@ async def list_personas(
 @router.get("/random", response_model=PersonaResponse)
 async def get_random_persona(
     disc_type: Optional[str] = Query(None, description="Filter by DISC type"),
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Get a random active persona"""
     engine = PersonaEngine()
@@ -64,7 +70,7 @@ async def get_random_persona(
 @router.get("/{persona_id}", response_model=PersonaResponse)
 async def get_persona(
     persona_id: str,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
 ):
     """Get a specific persona by ID"""
     engine = PersonaEngine()
@@ -78,8 +84,7 @@ async def get_persona(
 
 @router.post("/", response_model=PersonaResponse)
 async def create_persona(
-    persona: PersonaCreate,
-    auth: AuthContext = Depends(get_auth_context),
+    persona: PersonaCreate, user=Depends(get_current_user)  # Requires authentication
 ):
     """Create a new persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -99,7 +104,7 @@ async def create_persona(
 async def update_persona(
     persona_id: str,
     updates: PersonaUpdate,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Update an existing persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -120,7 +125,7 @@ async def generate_persona_from_lead(
     lead_id: str,
     use_scouting_report: bool = Query(True, description="Use scouting report data if available"),
     llm_provider: str = Query("openai", description="LLM provider: 'openai' or 'gemini'"),
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Generate a persona from a lead using LLM-based personality analysis"""
     from uuid import UUID
@@ -129,7 +134,7 @@ async def generate_persona_from_lead(
 
     try:
         lead_uuid = UUID(lead_id)
-        user_uuid = auth.user_id
+        user_uuid = UUID(str(get_user_id(user)))
 
         # Verify lead ownership
         from app.features.intelligence.data import IntelligenceData
@@ -162,7 +167,7 @@ async def delete_persona(
     hard_delete: bool = Query(
         False, description="If true, permanently deletes. Otherwise, deactivates."
     ),
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """Delete a persona (admin only)"""
     engine = PersonaEngine(use_admin=True)
@@ -188,7 +193,7 @@ Response → Parsed and returned to frontend
 @router.post("/research")
 async def research_persona(
     request: PersonaResearchRequest,
-    auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),  # Requires authentication
 ):
     """
     Research a person using Perplexity AI web scraping

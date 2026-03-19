@@ -14,7 +14,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app.config import settings
-from app.features.auth import AuthContext, require_org
+from app.features.auth.routes import get_current_user
 
 from .dto import (
     APIKeyConnectRequest,
@@ -46,6 +46,30 @@ def get_engine() -> CRMEngine:
     return _engine_instance
 
 
+def get_organization_id(user) -> UUID:
+    """
+    Get organization ID from user context.
+
+    For now, we'll use a default organization or the user's org.
+    In production, this should come from the user's session.
+    """
+    # Handle both dict and object (MockUser) types
+    if hasattr(user, "organization_id"):
+        org_id = user.organization_id
+    elif isinstance(user, dict):
+        org_id = user.get("organization_id")
+    else:
+        org_id = getattr(user, "organization_id", None)
+
+    if org_id:
+        return UUID(org_id) if isinstance(org_id, str) else org_id
+
+    # Fallback: use user ID as org ID (single-tenant mode)
+    # In production, you'd want proper organization management
+    user_id = user.id if hasattr(user, "id") else user.get("id")
+    return UUID(user_id) if isinstance(user_id, str) else user_id
+
+
 # ============================================================================
 # REQUEST/RESPONSE MODELS
 # ============================================================================
@@ -64,7 +88,9 @@ class UpdateConnectionSettingsRequest(BaseModel):
 
 
 @router.get("/providers", response_model=CRMProvidersResponse)
-async def list_providers(auth: AuthContext = Depends(require_org())):
+async def list_providers(
+    user=Depends(get_current_user),
+):
     """
     List all available CRM providers.
 
@@ -80,18 +106,21 @@ async def list_providers(auth: AuthContext = Depends(require_org())):
 
 
 @router.get("/connections", response_model=CRMConnectionListResponse)
-async def list_connections(auth: AuthContext = Depends(require_org())):
+async def list_connections(
+    user=Depends(get_current_user),
+):
     """
     List all CRM connections for the organization.
     """
     engine = get_engine()
-    return await engine.list_connections(auth.org_id)
+    org_id = get_organization_id(user)
+    return await engine.list_connections(org_id)
 
 
 @router.get("/connections/{provider}", response_model=CRMConnectionResponse)
 async def get_connection(
     provider: str,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Get a specific CRM connection.
@@ -100,7 +129,8 @@ async def get_connection(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
-    connection = await engine.get_connection(auth.org_id, provider)
+    org_id = get_organization_id(user)
+    connection = await engine.get_connection(org_id, provider)
 
     if not connection:
         raise HTTPException(status_code=404, detail="Connection not found")
@@ -112,7 +142,7 @@ async def get_connection(
 async def update_connection_settings(
     provider: str,
     settings_update: UpdateConnectionSettingsRequest,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Update connection settings (auto-sync, frequency, etc.)
@@ -121,10 +151,11 @@ async def update_connection_settings(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
+    org_id = get_organization_id(user)
 
     try:
         connection = await engine.update_connection_settings(
-            auth.org_id,
+            org_id,
             provider,
             settings_update.auto_sync_enabled,
             settings_update.sync_frequency,
@@ -142,7 +173,7 @@ async def update_connection_settings(
 @router.delete("/connections/{provider}", response_model=MessageResponse)
 async def disconnect(
     provider: str,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Disconnect a CRM integration.
@@ -151,7 +182,8 @@ async def disconnect(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
-    success = await engine.disconnect(auth.org_id, provider)
+    org_id = get_organization_id(user)
+    success = await engine.disconnect(org_id, provider)
 
     if not success:
         raise HTTPException(status_code=404, detail="Connection not found")
@@ -168,7 +200,7 @@ async def disconnect(
 async def get_oauth_url(
     provider: str,
     request: Request,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Get OAuth authorization URL for a provider.
@@ -179,13 +211,14 @@ async def get_oauth_url(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
+    org_id = get_organization_id(user)
 
     # Build redirect URI for OAuth callback
     # Use dedicated callback routes for OAuth providers (they don't like query params)
     redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
 
     try:
-        return await engine.get_oauth_url(auth.org_id, provider, redirect_uri)
+        return await engine.get_oauth_url(org_id, provider, redirect_uri)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -195,7 +228,7 @@ async def oauth_callback(
     provider: str,
     callback: OAuthCallbackRequest,
     request: Request,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Handle OAuth callback and exchange code for tokens.
@@ -230,7 +263,7 @@ async def oauth_callback(
 async def connect_with_api_key(
     provider: str,
     request_body: APIKeyConnectRequest,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Connect to a CRM using API key authentication.
@@ -241,9 +274,10 @@ async def connect_with_api_key(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
+    org_id = get_organization_id(user)
 
     try:
-        connection = await engine.connect_with_api_key(auth.org_id, provider, request_body.api_key)
+        connection = await engine.connect_with_api_key(org_id, provider, request_body.api_key)
         return connection
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -257,7 +291,7 @@ async def connect_with_api_key(
 @router.get("/connections/{provider}/sync/status", response_model=SyncStatusResponse)
 async def get_sync_status(
     provider: str,
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Get the current sync status for a connection.
@@ -266,14 +300,15 @@ async def get_sync_status(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
-    return await engine.get_sync_status(auth.org_id, provider)
+    org_id = get_organization_id(user)
+    return await engine.get_sync_status(org_id, provider)
 
 
 @router.get("/connections/{provider}/sync")
 async def sync_leads(
     provider: str,
     limit: Optional[int] = Query(None, description="Maximum leads to sync"),
-    auth: AuthContext = Depends(require_org()),
+    user=Depends(get_current_user),
 ):
     """
     Trigger a lead sync from the CRM.
@@ -284,11 +319,14 @@ async def sync_leads(
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
+    org_id = get_organization_id(user)
+    raw_user_id = user.id if hasattr(user, "id") else user.get("id")
+    user_id = UUID(raw_user_id) if isinstance(raw_user_id, str) else raw_user_id
 
     async def event_generator():
         """Generate SSE events for sync progress."""
         try:
-            async for event in engine.sync_leads(auth.org_id, auth.user_id, provider, limit):
+            async for event in engine.sync_leads(org_id, user_id, provider, limit):
                 # Format as SSE
                 data = json.dumps(event.model_dump(), default=str)
                 yield f"data: {data}\n\n"

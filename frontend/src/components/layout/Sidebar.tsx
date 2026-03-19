@@ -33,7 +33,7 @@ const hatchNavItems = [
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, signOut, role } = useAuthStore();
+  const { user, signOut, role, profile } = useAuthStore();
   const [avatarError, setAvatarError] = useState(false);
 
   const avatarUrl = user?.user_metadata?.avatar_url;
@@ -196,7 +196,7 @@ export function Sidebar() {
                         {displayName}
                     </p>
                     <p className="text-xs text-muted-foreground font-medium">
-                        Sales
+                        {profile?.role ? String(profile.role).charAt(0).toUpperCase() + String(profile.role).slice(1) : role ? String(role).charAt(0).toUpperCase() + String(role).slice(1) : '—'}
                     </p>
                   </div>
               </div>

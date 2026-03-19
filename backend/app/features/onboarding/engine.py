@@ -94,6 +94,7 @@ class OnboardingEngine:
             profile.organization_id = organization.id
             profile.onboarding_path = "individual"
             profile.account_type = "individual"
+            profile.role = "manager" if payload.role_type == "manager" else "salesrep"
             profile.onboarding_completed = True
             profile.onboarding_data = {
                 "role_type": payload.role_type,

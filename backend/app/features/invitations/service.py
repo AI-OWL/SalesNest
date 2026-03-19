@@ -53,6 +53,7 @@ def create_email_invitation(
     if existing:
         existing.status = "revoked"
 
+    token = generate_invite_token()
     invitation = TeamInvitation(
         organization_id=org_id,
         invited_by_id=invited_by_id,

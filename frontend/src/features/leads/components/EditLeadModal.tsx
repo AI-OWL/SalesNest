@@ -22,11 +22,60 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
     linkedinUrl: lead.linkedin_url || '',
   })
   const [isSaving, setIsSaving] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   if (!isOpen) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const nextErrors: Record<string, string> = {}
+
+    // Email validation (optional)
+    const email = formData.email.trim()
+    if (email) {
+      const atIndex = email.indexOf('@')
+      const local = atIndex >= 0 ? email.slice(0, atIndex).trim() : ''
+      const domain = atIndex >= 0 ? email.slice(atIndex + 1).trim().toLowerCase() : ''
+
+      const typoMap: Record<string, string> = {
+        'gmil.com': 'gmail.com',
+        'gmal.com': 'gmail.com',
+        'gm.com': 'gmail.com',
+        'yaho.com': 'yahoo.com',
+        'hotmal.com': 'hotmail.com',
+        'outloo.com': 'outlook.com',
+        'outlok.com': 'outlook.com',
+      }
+
+      const typoTarget = domain ? typoMap[domain] : undefined
+      const domainParts = domain ? domain.split('.').filter(Boolean) : []
+      const domainIsValidParts = domainParts.length >= 2
+
+      const hasValidAtWithTextAround = atIndex > 0 && atIndex < email.length - 1 && !!local && !!domain
+      const hasDotInDomain = domain.includes('.')
+      const isValidEmailFormat = hasValidAtWithTextAround && hasDotInDomain && domainIsValidParts
+
+      if (typoTarget) {
+        nextErrors.email = `Did you mean ${typoTarget}?`
+      } else if (!isValidEmailFormat) {
+        nextErrors.email = 'Please enter a valid email address'
+      }
+    }
+
+    // LinkedIn validation (optional)
+    const linkedinUrl = formData.linkedinUrl.trim()
+    if (linkedinUrl) {
+      if (!linkedinUrl.includes('linkedin.com/in/')) {
+        nextErrors.linkedinUrl =
+          'Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/username)'
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
+      return
+    }
+
     setIsSaving(true)
 
     const nameParts = formData.fullName.trim().split(' ')
@@ -61,13 +110,21 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
             <X className="w-6 h-6" />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-8">
+        <form onSubmit={handleSubmit} className="p-8" noValidate>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             <div className="space-y-2">
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Full Name</label>
               <Input
                 value={formData.fullName}
-                onChange={e => setFormData({ ...formData, fullName: e.target.value })}
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, fullName: value })
+                  setErrors(prev => {
+                    if (!prev.fullName) return prev
+                    const { fullName: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
@@ -76,7 +133,15 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Company</label>
               <Input
                 value={formData.companyName}
-                onChange={e => setFormData({ ...formData, companyName: e.target.value })}
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, companyName: value })
+                  setErrors(prev => {
+                    if (!prev.companyName) return prev
+                    const { companyName: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
@@ -85,7 +150,15 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Role</label>
               <Input
                 value={formData.jobTitle}
-                onChange={e => setFormData({ ...formData, jobTitle: e.target.value })}
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, jobTitle: value })
+                  setErrors(prev => {
+                    if (!prev.jobTitle) return prev
+                    const { jobTitle: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
@@ -93,15 +166,35 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Email</label>
               <Input
                 value={formData.email}
-                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                type="text"
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, email: value })
+                  setErrors(prev => {
+                    if (!prev.email) return prev
+                    const { email: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
               />
+              {errors.email && (
+                <p className="text-xs text-destructive mt-1">{errors.email}</p>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Phone</label>
               <Input
                 value={formData.phone}
-                onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, phone: value })
+                  setErrors(prev => {
+                    if (!prev.phone) return prev
+                    const { phone: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
               />
             </div>
@@ -109,9 +202,20 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">LinkedIn URL</label>
               <Input
                 value={formData.linkedinUrl}
-                onChange={e => setFormData({ ...formData, linkedinUrl: e.target.value })}
+                onChange={e => {
+                  const value = e.target.value
+                  setFormData({ ...formData, linkedinUrl: value })
+                  setErrors(prev => {
+                    if (!prev.linkedinUrl) return prev
+                    const { linkedinUrl: _, ...rest } = prev
+                    return rest
+                  })
+                }}
                 className="h-11 border-border focus:border-primary focus:ring-primary"
               />
+              {errors.linkedinUrl && (
+                <p className="text-xs text-destructive mt-1">{errors.linkedinUrl}</p>
+              )}
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-border">

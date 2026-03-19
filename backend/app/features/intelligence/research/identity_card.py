@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Set
 from urllib.parse import urlparse
 
-
 # Personal email domains that should NOT be used for company matching
 PERSONAL_EMAIL_DOMAINS: Set[str] = {
     "gmail.com",
@@ -332,4 +331,3 @@ def build_identity_card(
         name_variants=variants,
         research_path=research_path,
     )
-

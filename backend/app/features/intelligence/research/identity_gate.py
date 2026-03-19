@@ -1,6 +1,6 @@
+import re
 from dataclasses import dataclass
 from typing import Optional
-
 from urllib.parse import urlparse
 
 from .identity_card import IdentityCard, _normalize_linkedin_profile_url
@@ -20,6 +20,7 @@ NEUTRAL_DOMAINS = {
     "x.com",
     "facebook.com",
     "github.com",
+    "github.io",
     "medium.com",
     "substack.com",
     "youtube.com",
@@ -122,8 +123,7 @@ def check_identity(
                 value_lower = (value or "").lower()
                 company_anchor_match = card.company_matches(value)
                 job_title_anchor_match = (
-                    bool(card.job_title)
-                    and card.job_title.lower() in value_lower
+                    bool(card.job_title) and card.job_title.lower() in value_lower
                 )
 
                 if company_anchor_match or job_title_anchor_match:
@@ -186,6 +186,38 @@ def check_identity(
             confidence_penalty=0.1,
         )
 
+    # Check — Neutral domain content plausibility (SOFT DOWNGRADE).
+    # Prevents same-name collisions when the lead's company isn't referenced
+    # in social/blog/professional profile text coming from neutral domains.
+    if (
+        source_domain
+        and source_domain in NEUTRAL_DOMAINS
+        and card.company_name
+        and cat in {"personality", "interests", "professional"}
+        # `current_role` is typically stored as a job title only (no company text),
+        # while the lead's company is stored separately in `current_company`.
+        and key_lower not in {"skill", "interest", "current_role"}
+    ):
+        # Fast path: company mention anywhere in the stored value text.
+        mentions_company = card.company_matches(value)
+
+        # If the value is a long snippet, also check smaller segments where a
+        # company name is more likely to appear as a coherent phrase.
+        if not mentions_company and value:
+            for chunk in re.split(r"[-–—|/,:;()\[\]\n]+", value):
+                if len(chunk) < 3:
+                    continue
+                if card.company_matches(chunk):
+                    mentions_company = True
+                    break
+
+        if not mentions_company:
+            return GateResult(
+                action="downgrade",
+                reason="neutral source, company not mentioned in content",
+                confidence_penalty=0.15,
+            )
+
     # Check 5 — Aggregator source (SOFT DOWNGRADE).
     if source_domain and source_domain in AGGREGATOR_DOMAINS:
         return GateResult(
@@ -213,5 +245,3 @@ def check_identity(
 
     # Check 8 — Default allow.
     return GateResult(action="allow", reason="No identity conflicts detected")
-
-

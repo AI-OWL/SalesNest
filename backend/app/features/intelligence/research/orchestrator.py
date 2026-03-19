@@ -29,7 +29,7 @@ from app.config import settings
 
 from ..cache import get_cache
 from ..search import fetch_page, search
-from .identity_card import IdentityCard, build_identity_card, _normalize_linkedin_profile_url
+from .identity_card import IdentityCard, _normalize_linkedin_profile_url, build_identity_card
 from .identity_gate import GateResult, check_identity
 from .knowledge_base import KnowledgeBase
 from .prompts import ResearchPrompts
@@ -879,8 +879,7 @@ class ResearchOrchestrator:
                 confirmed_linkedin = (
                     self.identity_card
                     and self.identity_card.linkedin_handle
-                    and _normalize_linkedin_profile_url(url)
-                    == self.identity_card.linkedin_handle
+                    and _normalize_linkedin_profile_url(url) == self.identity_card.linkedin_handle
                 )
 
                 if confirmed_linkedin:
@@ -894,9 +893,7 @@ class ResearchOrchestrator:
                         or lowered.startswith("error:")
                     )
                     if looks_failed:
-                        logger.warning(
-                            "Confirmed LinkedIn blocked — relaxing LinkedIn-only gate"
-                        )
+                        logger.warning("Confirmed LinkedIn blocked — relaxing LinkedIn-only gate")
                         self.identity_card.downgrade_to_path_b()
                         self.identity_card.linkedin_accessible = False
 
@@ -953,9 +950,7 @@ class ResearchOrchestrator:
                                 "timestamp": datetime.utcnow().isoformat(),
                             }
                         )
-                        return (
-                            "BLOCKED: this fact does not match the lead's identity anchors."
-                        )
+                        return "BLOCKED: this fact does not match the lead's identity anchors."
 
                     if gate_result.action == "downgrade":
                         old_conf = confidence
@@ -1080,4 +1075,3 @@ class ResearchOrchestrator:
     def get_knowledge_base(self) -> KnowledgeBase:
         """Get the knowledge base"""
         return self.knowledge_base
-

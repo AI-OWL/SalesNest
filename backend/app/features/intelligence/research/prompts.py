@@ -116,11 +116,38 @@ CONFIDENCE: 0.9+ official source, 0.7-0.9 secondary, 0.5-0.7 inferred
 
     LINKEDIN_DISCOVERY_AGENT = """TASK: Discover the correct LinkedIn profile URL for this lead.
 
-Your ONLY job is to find and verify the right linkedin.com/in/... profile.
-You MUST NOT store any other facts (no roles, education, skills, personality, etc.).
+Your primary job is to find and verify the right linkedin.com/in/... profile.
+You may also extract snippet evidence (headline, location, skills, current company/role)
+and store it with confidence 0.75 to support downstream enrichment.
 
 TARGET: {name}
 {context}
+
+SEARCH SNIPPET EXTRACTION (do this BEFORE trying view_page on any URL):
+When search results include a LinkedIn profile, the snippet often contains
+headline, company, location, and sometimes skills — even when the full page
+is blocked.
+
+When you see a LinkedIn URL in search results:
+1. FIRST extract everything visible in the search snippet:
+   - Store linkedin_url from the result URL
+   - Store headline if visible in snippet
+   - Store location if visible in snippet
+   - Store any skills mentioned in snippet (one add_knowledge call per skill)
+   - Store current company/role if visible in snippet
+2. THEN try view_page() on the URL for full details (optional)
+3. If view_page() fails, you still have the snippet data
+
+Search snippets are a legitimate data source.
+Use confidence 0.75 for snippet-extracted data.
+
+When storing snippet fields, use:
+  add_knowledge("social", "linkedin_url", "<linkedin_url>", 0.75, source_url)
+  add_knowledge("professional", "headline", "<headline>", 0.75, source_url)
+  add_knowledge("contact", "location", "<location>", 0.75, source_url)
+  add_knowledge("professional", "skill", "<skill>", 0.75, source_url)
+  add_knowledge("professional", "current_company", "<company>", 0.75, source_url)
+  add_knowledge("professional", "current_role", "<role>", 0.75, source_url)
 
 SEARCH STRATEGY:
 - Use combinations of name, company, title, and email domain with site:linkedin.com.
@@ -155,18 +182,14 @@ IF DIRECT LINKEDIN ACCESS FAILS (blocked, empty, or 'could not be accessed'):
     - Google often shows LinkedIn headline, company, and location in snippets
       even when the full page is blocked. Use these snippets to identify the right profile.
 
-SNIPPET COMPLETENESS (for verification only — you still only store linkedin_url / discovery notes):
-CAREER — Prefer candidates whose snippet includes title + company + dates.
+SNIPPET COMPLETENESS (for verification only):
+CAREER — Prefer candidates whose snippet includes title + company.
   WRONG: "Morgan Stanley" (company only)
   WRONG: "... at Amdocs" (missing title)
-  RIGHT: "Senior Associate at Morgan Stanley, 2022 - 2023"
-  RIGHT: "Software Engineer at Amdocs, 2021 - 2022"
+  RIGHT: "Senior Associate at Morgan Stanley"
 
-EDUCATION — Prefer candidates whose snippet indicates degree type + field + school + dates.
-  WRONG: "Bachelor of Technology" (missing field/school/dates)
-  WRONG: "BTech, 2015-2019" (missing field+school)
-  RIGHT: "Bachelor of Technology - BTech in Electronics and Communication Engineering, Sardar Vallabhbhai National Institute of Technology Surat, 2015 - 2019"
-  RIGHT: "Master of Engineering - MEng in Computer Science, University of Cincinnati, 2024"
+EDUCATION — If snippet includes degree type/field/school/dates, keep it in mind for verification,
+but do NOT guess education from incomplete snippets.
 
 If the snippet is too incomplete, continue searching; do NOT guess.
 
@@ -186,9 +209,9 @@ OUTCOMES:
     add_knowledge("other", "linkedin_discovery_failed", "No matching LinkedIn profile found after exhaustive search", 0.9, None)
 
 CRITICAL:
-- Do NOT store career history, education, skills, personality, or any other data.
-- Only store the LinkedIn URL and discovery/disambiguation notes.
-- You are a scout, not a researcher.
+- Do NOT store career history or education from snippets.
+- It is allowed to store snippet evidence for: headline, location, skills, current company/role (confidence 0.75).
+- You are a scout, not a researcher for education/career history.
 """
 
     LINKEDIN_AGENT = """TASK: Find and analyze LinkedIn profile for sales intelligence.
@@ -258,11 +281,35 @@ Minimum 5 searches before concluding.
 TARGET: {name}
 {context}
 
+SEARCH SNIPPET EXTRACTION (do this BEFORE trying view_page on any URL):
+When search results include a LinkedIn profile, the snippet often contains
+headline, company, location, and sometimes skills — even when the full page
+is blocked.
+
+When you see a LinkedIn URL in search results:
+1. FIRST extract everything visible in the search snippet:
+   - Store linkedin_url from the result URL
+   - Store headline if visible in snippet
+   - Store location if visible in snippet
+   - Store any skills mentioned in snippet (one add_knowledge call per skill)
+   - Store current company/role if visible in snippet
+2. THEN try view_page() on the URL for full details
+3. If view_page() fails, you still have the snippet data
+
+Search snippets are a legitimate data source.
+Use confidence 0.75 for snippet-extracted data.
+
 DISAMBIGUATION — DO THIS FIRST:
 
 1. If LinkedIn URL provided → fetch with view_page() FIRST. Extract ALL roles and ALL education.
 2. IF LINKEDIN SCRAPE FAILS (returns error, empty, or 'could not be accessed'):
    LinkedIn blocks automated access frequently. Do NOT give up.
+
+   STEP 0 - Try Google's cached version:
+     - search("cache:linkedin.com/in/<handle>")
+     - or search("{name} linkedin cached")
+     - Google's cache often has the full LinkedIn page content
+     - If you find a cached version, extract ALL data from it
 
    STEP 1 - Try aggregator sites (they cache LinkedIn data):
      - search("{name} site:rocketreach.co")
@@ -300,6 +347,18 @@ SEARCH PROGRESSION:
 3. "{name} appointed" OR "{name} joins" - job changes
 4. "{name} promoted" OR "{name} named" - promotions and title changes
 5. "{company} team" OR "{company} leadership" - company page
+
+ADDITIONAL SEARCH QUERIES for richer data:
+When you have the person's name and company, also try:
+- search('{name} {company} data engineering') or relevant field terms
+- search('{name} {company} interests hobbies')
+- search('{name} {company} skills expertise')  
+- search('{name} {company} presentation talk')
+- search('{name} site:<company_domain>') if company domain is known
+
+Also try searching for the person's FULL headline if you found it 
+in any source. Headlines often contain specializations and keywords 
+that lead to more detailed pages about the person.
 
 RECENCY CHECK (DO THIS BEFORE FINALIZING current_role):
 After finding a job title, ALWAYS do at least one search for recent changes:
@@ -407,6 +466,16 @@ TARGET: {name}
 
 DISAMBIGUATION: Verify social profiles belong to TARGET by checking company/location in bio.
 
+CRITICAL: Before storing ANY data from a social profile (GitHub, Twitter, blog, Medium), verify the profile belongs to the TARGET by checking:
+- Does the profile bio/about mention the same company as the IdentityCard?
+- Does the location match?
+- Does the professional focus align with the IdentityCard job title?
+
+A GitHub profile for 'Lakshman' doing ML projects is NOT necessarily
+the same person as 'Lakshman Terli, Intern at Mitsubishi Automotive'.
+If you cannot verify the social profile belongs to the target, 
+do NOT store data from it. Store a disambiguation_warning instead.
+
 DISC FRAMEWORK:
 D (Dominant): Direct, results-focused. Sales: be direct, focus on results.
 I (Influential): Enthusiastic, social. Sales: build rapport, be enthusiastic.
@@ -442,10 +511,33 @@ RESPONSIBILITIES:
 
 0. DISAMBIGUATION & IDENTITY CHECK (FIRST)
    - Check for "disambiguation_warning" entries in the knowledge base.
-   - If warnings exist, explicitly note in the executive summary that identity
-     verification was limited and some facts may be lower confidence.
+   - If warnings exist, use them to adjust confidence, but do NOT mention
+     disambiguation or identity verification challenges in the user-facing summary.
    - Roles at different companies with shared signals = career move, include both.
    - Previous employers are NOT topics to avoid.
+
+WRITING STYLE RULES:
+   - NEVER mention what you could not find. Only present what you DID find.
+   - NEVER write 'could not be found', 'not available', 'inaccessible', 
+     'limited verification', 'not readily available', or similar phrases.
+   - NEVER mention LinkedIn being blocked or inaccessible.
+   - NEVER mention disambiguation warnings or identity verification 
+     challenges in the summary shown to users.
+   - If you only have basic info (role + company), write a confident 
+     summary with what you have. Example: '<Name> is a <Role> at 
+     <Company>, a <industry> company.' Then add any available context 
+     about the company.
+   - Focus on what IS known, not what ISN'T.
+   - If data is thin, keep the summary short and confident rather than 
+     long and apologetic.
+
+NOT_FOUND HANDLING:
+   NEVER create any entry with 'NOT_FOUND' as the value.
+   If a knowledge base entry has value 'NOT_FOUND', skip it entirely.
+   Do NOT include NOT_FOUND in any output.
+   If you have no news to report, do not create news entries at all.
+   If you have no ice breakers, do not create ice breaker entries.
+   Only create entries for information that was actually found.
 
 1. EXECUTIVE SUMMARY (2-3 sentences)
    add_knowledge("personality", "executive_summary", "...", 0.9)
@@ -474,7 +566,8 @@ RESPONSIBILITIES:
 CONFIDENCE-BASED INCLUSION RULES:
 - Every fact in the knowledge base has a confidence score. Use it.
 - Confidence >= 0.7: include in the report as normal.
-- Confidence 0.5–0.7: include but clearly note as unverified / limited source.
+- Confidence 0.5–0.7: include but use cautious phrasing (e.g., 'reported'/'appears')
+  without describing verification limits.
 - Confidence < 0.5: omit from the report.
 - If a fact has a gate_note like "aggregator source" or "domain mismatch", you may briefly
   mention this as context when relevant (e.g., "based on third-party aggregator data").

@@ -24,6 +24,7 @@ interface LeadFormData {
 export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) {
   const [showSuccess, setShowSuccess] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [formData, setFormData] = useState<LeadFormData>({
     firstName: '',
     lastName: '',
@@ -41,17 +42,75 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
   ) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
+    setErrors(prev => {
+      if (!prev[name]) return prev
+      const { [name]: _, ...rest } = prev
+      return rest
+    })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const nextErrors: Record<string, string> = {}
+
+    const firstName = formData.firstName.trim()
+    if (!firstName) {
+      nextErrors.firstName = 'Please enter a first name.'
+    }
+
+    // Email validation (optional)
+    const email = formData.email.trim()
+    if (email) {
+      const atIndex = email.indexOf('@')
+      const local = atIndex >= 0 ? email.slice(0, atIndex).trim() : ''
+      const domain = atIndex >= 0 ? email.slice(atIndex + 1).trim().toLowerCase() : ''
+
+      const typoMap: Record<string, string> = {
+        'gmil.com': 'gmail.com',
+        'gmal.com': 'gmail.com',
+        'gm.com': 'gmail.com',
+        'yaho.com': 'yahoo.com',
+        'hotmal.com': 'hotmail.com',
+        'outloo.com': 'outlook.com',
+        'outlok.com': 'outlook.com',
+      }
+
+      const typoTarget = domain ? typoMap[domain] : undefined
+      const domainParts = domain ? domain.split('.').filter(Boolean) : []
+      const domainIsValidParts = domainParts.length >= 2
+
+      const hasValidAtWithTextAround = atIndex > 0 && atIndex < email.length - 1 && !!local && !!domain
+      const hasDotInDomain = domain.includes('.')
+      const isValidEmailFormat = hasValidAtWithTextAround && hasDotInDomain && domainIsValidParts
+
+      if (typoTarget) {
+        nextErrors.email = `Did you mean ${typoTarget}?`
+      } else if (!isValidEmailFormat) {
+        nextErrors.email = 'Please enter a valid email address'
+      }
+    }
+
+    // LinkedIn validation (optional)
+    const linkedinUrl = formData.linkedinUrl.trim()
+    if (linkedinUrl) {
+      if (!linkedinUrl.includes('linkedin.com/in/')) {
+        nextErrors.linkedinUrl =
+          'Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/username)'
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
       const leadData: any = {
-        first_name: formData.firstName,
+        first_name: formData.firstName.trim(),
         last_name: formData.lastName,
-        email: formData.email,
+        email: formData.email.trim() || undefined,
         source: 'manual',
       }
 
@@ -67,6 +126,7 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
       setTimeout(() => {
         setShowSuccess(false)
         setIsSubmitting(false)
+        setErrors({})
         setFormData({
           firstName: '',
           lastName: '',
@@ -150,7 +210,7 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-8">
+        <form onSubmit={handleSubmit} className="p-8" noValidate>
           {/* Generate with AI Button */}
           <button
             type="button"
@@ -179,8 +239,10 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 onChange={handleChange}
                 placeholder="Enter name"
                 className="h-11 border-border focus:border-primary focus:ring-primary"
-                required
               />
+              {errors.firstName && (
+                <p className="text-xs text-destructive mt-1">{errors.firstName}</p>
+              )}
             </div>
 
             {/* Last Name */}
@@ -205,14 +267,16 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 Email
               </label>
               <Input
-                type="email"
+                type="text"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="Enter email"
                 className="h-11 border-border focus:border-primary focus:ring-primary"
-                required
               />
+              {errors.email && (
+                <p className="text-xs text-destructive mt-1">{errors.email}</p>
+              )}
             </div>
 
             {/* Phone */}
@@ -273,6 +337,9 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
                 placeholder="Enter url"
                 className="h-11 border-border focus:border-primary focus:ring-primary"
               />
+              {errors.linkedinUrl && (
+                <p className="text-xs text-destructive mt-1">{errors.linkedinUrl}</p>
+              )}
             </div>
           </div>
 

@@ -341,65 +341,20 @@ export function ScoutingReportPanel({
 
 
 
-       {/* No Report - Show Mock Profile with Tabs */}
-        {!loading && !error && !report && !researchProgress?.isResearching && (
-          <Tabs defaultValue="profile" className="w-full h-full flex flex-col">
-            <div className="px-4 pt-4 border-b border-border">
-              <TabsList className="w-full grid grid-cols-2">
-                <TabsTrigger value="profile">Profile</TabsTrigger>
-                <TabsTrigger value="playbook">Playbook</TabsTrigger>
-              </TabsList>
+      {/* No Report - Empty State */}
+      {!loading && !error && !report && !researchProgress?.isResearching && (
+        <div className="flex-1 overflow-auto p-4">
+          <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+              <Search className="w-8 h-8 text-primary" />
             </div>
-
-            {/* Profile Tab - Mock Content */}
-            <TabsContent value="profile" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
-              <div className="divide-y divide-border">
-                {/* Summary */}
-                <div className="py-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Summary</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor 
-                    incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud 
-                    exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure 
-                    dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. 
-                    Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt 
-                    mollit anim id est laborum.
-                  </p>
-                </div>
-              </div>
-            </TabsContent>
-
-            {/* Playbook Tab - Mock Content */}
-            <TabsContent value="playbook" className="flex-1 overflow-auto p-4 space-y-0 mt-0">
-              <div className="divide-y divide-border">
-                <div className="py-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Opening Strategy</h3>
-                  <p className="text-sm text-foreground/80">
-                    Start with a warm greeting and establish rapport. Reference recent company achievements.
-                  </p>
-                </div>
-                
-                <div className="py-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Key Talking Points</h3>
-                  <ul className="space-y-1.5">
-                    <li className="text-sm text-foreground/80 flex items-start gap-2">
-                      <span className="text-primary shrink-0">•</span>
-                      <span>Focus on ROI and cost savings</span>
-                    </li>
-                    <li className="text-sm text-foreground/80 flex items-start gap-2">
-                      <span className="text-primary shrink-0">•</span>
-                      <span>Highlight integration capabilities</span>
-                    </li>
-                    <li className="text-sm text-foreground/80 flex items-start gap-2">
-                      <span className="text-primary shrink-0">•</span>
-                      <span>Emphasize customer success stories</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </TabsContent>
-          </Tabs>
-        )}
+            <h3 className="text-lg font-bold text-foreground">No research yet</h3>
+            <p className="text-sm text-muted-foreground max-w-md">
+              Click Run Research below to generate a scouting report for this lead.
+            </p>
+          </div>
+        </div>
+      )}
 
         {/* Full Report - 3 Tab Layout */}
         {!loading && !error && report && (

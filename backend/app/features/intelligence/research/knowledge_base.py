@@ -164,9 +164,7 @@ class KnowledgeBase:
                             f"[{entry.confidence:.0%}, note: {entry.gate_note}]"
                         )
                     else:
-                        lines.append(
-                            f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]"
-                        )
+                        lines.append(f"  - {entry.key}: {entry.value} [{entry.confidence:.0%}]")
         return "\n".join(lines)
 
     def to_structured_report(self) -> Dict[str, Any]:

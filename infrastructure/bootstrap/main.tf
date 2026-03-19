@@ -22,9 +22,9 @@ resource "aws_s3_bucket" "terraform_state" {
   bucket = var.state_bucket_name
 
   tags = {
-    Name        = var.state_bucket_name
-    Purpose     = "Terraform state"
-    ManagedBy   = "terraform-bootstrap"
+    Name      = var.state_bucket_name
+    Purpose   = "Terraform state"
+    ManagedBy = "terraform-bootstrap"
   }
 }
 
@@ -50,9 +50,9 @@ resource "aws_s3_bucket_public_access_block" "terraform_state" {
   bucket = aws_s3_bucket.terraform_state.id
 
   block_public_acls       = true
-  block_public_policy      = true
-  ignore_public_acls       = true
-  restrict_public_buckets  = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }
 
 resource "aws_dynamodb_table" "terraform_locks" {

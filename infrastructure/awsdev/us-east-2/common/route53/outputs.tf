@@ -1,13 +1,19 @@
 output "zone_id" {
-  value = module.route53.zone_id
+  description = "From dns-zone remote state"
+  value       = data.terraform_remote_state.dns_zone.outputs.zone_id
 }
 
 output "name_servers" {
-  description = "Set these NS records at your domain registrar to delegate to this zone"
-  value       = module.route53.name_servers
+  description = "Delegate the domain at your registrar to these (from dns-zone)"
+  value       = data.terraform_remote_state.dns_zone.outputs.name_servers
 }
 
 output "app_fqdn" {
-  description = "App URL (e.g. http://app.yourdomain.com)"
-  value       = module.route53.app_fqdn
+  description = "FQDN of the alias to the ALB"
+  value       = module.app_alias.app_fqdn
+}
+
+output "www_fqdn" {
+  description = "FQDN of www alias when create_www_alias is true"
+  value       = try(module.www_alias[0].app_fqdn, null)
 }

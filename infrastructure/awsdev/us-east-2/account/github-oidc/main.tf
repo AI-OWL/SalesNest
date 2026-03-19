@@ -38,7 +38,7 @@ resource "aws_iam_role" "github_deploy" {
 }
 
 locals {
-  account_id = data.aws_caller_identity.current.account_id
+  account_id     = data.aws_caller_identity.current.account_id
   ecr_arn_prefix = "arn:aws:ecr:${var.aws_region}:${local.account_id}:repository"
 }
 

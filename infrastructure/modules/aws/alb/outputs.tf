@@ -22,3 +22,13 @@ output "frontend_target_group_arn" {
   description = "ARN of the frontend target group"
   value       = aws_lb_target_group.frontend.arn
 }
+
+output "acm_certificate_arn" {
+  description = "ACM certificate ARN in use for HTTPS (empty if HTTP-only)"
+  value       = local.https_enabled ? local.certificate_arn_effective : ""
+}
+
+output "https_enabled" {
+  description = "Whether the ALB exposes HTTPS on 443"
+  value       = local.https_enabled
+}

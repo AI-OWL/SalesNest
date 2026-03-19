@@ -91,19 +91,19 @@ data "aws_ami" "amazon_linux_2" {
 }
 
 resource "aws_instance" "main" {
-  ami                    = data.aws_ami.amazon_linux_2.id
-  instance_type          = var.instance_type
-  subnet_id              = var.subnet_id
-  vpc_security_group_ids = var.security_group_ids
-  iam_instance_profile   = aws_iam_instance_profile.ec2.name
-  key_name               = var.key_name
+  ami                         = data.aws_ami.amazon_linux_2.id
+  instance_type               = var.instance_type
+  subnet_id                   = var.subnet_id
+  vpc_security_group_ids      = var.security_group_ids
+  iam_instance_profile        = aws_iam_instance_profile.ec2.name
+  key_name                    = var.key_name
   associate_public_ip_address = var.associate_public_ip
-  user_data              = local.user_data
+  user_data                   = local.user_data
 
   metadata_options {
-    http_endpoint               = "enabled"
-    http_tokens                 = "required"
-    instance_metadata_tags      = "enabled"
+    http_endpoint          = "enabled"
+    http_tokens            = "required"
+    instance_metadata_tags = "enabled"
   }
 
   root_block_device {

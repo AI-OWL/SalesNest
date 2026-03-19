@@ -16,10 +16,16 @@ variable "state_bucket_name" {
 }
 variable "domain" {
   type        = string
-  description = "Root domain for hosted zone (e.g. salesnest.com)"
+  description = "Root domain (must match dns-zone stack domain, e.g. salesnest.org)"
 }
 variable "record_name" {
   type        = string
-  default     = "app"
-  description = "Subdomain for app (e.g. app -> app.domain.com)"
+  default     = ""
+  description = "Subdomain label; empty = apex (https://salesnest.org). Use \"www\" for www.salesnest.org"
+}
+
+variable "create_www_alias" {
+  type        = bool
+  default     = true
+  description = "Also create www.<domain> → ALB (set false if record_name is already \"www\" or you do not use www)"
 }

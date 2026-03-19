@@ -203,6 +203,7 @@ class IntelligenceEngine:
                 linkedin_url=lead.linkedin_url,
                 mode=getattr(request, "mode", "light"),
                 job_title=lead.job_title,
+                website=getattr(lead, "website", None),
             ):
                 logger.info(f"=== Research event: {event.event_type} - {event.message} ===")
                 await queue.put(

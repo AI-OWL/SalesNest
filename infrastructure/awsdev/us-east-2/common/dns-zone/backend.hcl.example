@@ -1,0 +1,5 @@
+# Copy to backend.hcl and set bucket + dynamodb_table from bootstrap.
+# Then: terraform init -backend-config=backend.hcl -reconfigure
+
+bucket         = "acme-salesnest-terraform-state-123456789012"
+dynamodb_table = "salesnest-terraform-locks"

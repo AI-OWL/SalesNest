@@ -1,9 +1,24 @@
-# Stack: Route53 (common)
+# Stack: Route53 alias (common)
 
-**What this Terraform does:** Creates a public hosted zone for your domain and an A record (alias) pointing a subdomain (e.g. `app`) to the ALB.
+**What this does:** Creates an **alias A record** in the existing public zone (from **`dns-zone`**) pointing to the **ALB**.
 
-It reads the ALB DNS name and zone ID from the **alb** remote state and calls the **route53** module. You must pass `domain` (e.g. `yourdomain.com`) and optionally `record_name` (e.g. `app` for `app.yourdomain.com`). After apply, delegate the domain to this zone by setting the NS records at your registrar to the output `name_servers`.
+**Does not** create a hosted zone (that is `common/dns-zone`).
 
-**Depends on:** ALB (and thus network, security-groups, EC2).
+**Depends on:** `dns-zone` (zone + registrar NS delegation) and **`alb`** (load balancer must exist).
 
-**Apply order:** After ALB. Then configure your registrar with the zone’s name servers.
+**Apply order:** `dns-zone` → … → `alb` → **this stack**.
+
+## Variables
+
+- `domain` — Must match the zone in `dns-zone` (e.g. `salesnest.org`).
+- `record_name` — `""` = apex `salesnest.org`. Use `www` for `www.salesnest.org` (add a second apply with a second module instance if you need both apex and `www` without SAN overlap issues — usually the ALB cert includes both via `certificate_subject_alternative_names` in the **alb** stack).
+
+## Migrating from the old `route53` module (zone + alias in one state)
+
+If this state previously managed `aws_route53_zone`:
+
+1. Apply **`dns-zone`** and move the zone resource into that state, **or** import the existing zone into `dns-zone` and remove it from this state (`terraform state rm`).
+2. Apply **`alb`** with `route53_zone_id` wired to the zone (already uses remote state).
+3. Apply this stack — only the alias record should be created here.
+
+See `docs/DOMAIN_HTTPS_APPLY.md` at repo root for the full order.

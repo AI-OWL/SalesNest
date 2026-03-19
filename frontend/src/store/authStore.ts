@@ -363,6 +363,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: new Error('Google sign-in is not available in local auth mode') };
     }
     try {
+      // Must stay same-origin as this tab (PKCE). If Supabase Site URL / Redirect URLs don't include this origin,
+      // Supabase may send users to another host → bad_oauth_state. See docs/AUTH_AWS_SUPABASE.md
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       const callbackUrl = `${baseUrl}/auth/callback`;
       const params = new URLSearchParams();

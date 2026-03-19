@@ -14,3 +14,11 @@ output "backend_target_group_arn" {
 output "frontend_target_group_arn" {
   value = module.alb.frontend_target_group_arn
 }
+
+output "acm_certificate_arn" {
+  value = module.alb.acm_certificate_arn
+}
+
+output "https_enabled" {
+  value = module.alb.https_enabled
+}

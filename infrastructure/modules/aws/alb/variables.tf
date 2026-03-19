@@ -50,3 +50,41 @@ variable "api_path_pattern" {
   type        = string
   default     = "/api/*"
 }
+
+# --- HTTPS (TLS termination at ALB) ---
+
+variable "enable_https" {
+  description = "If true, add HTTPS listener on 443 and redirect HTTP→HTTPS (requires a certificate ARN or managed ACM)"
+  type        = bool
+  default     = false
+}
+
+variable "acm_certificate_arn" {
+  description = "Existing ACM certificate ARN in the same region as the ALB (us-east-2). Use when not using create_managed_certificate."
+  type        = string
+  default     = ""
+}
+
+variable "create_managed_certificate" {
+  description = "If true, request ACM cert + DNS validation records in route53_zone_id (same account). Requires enable_https, certificate_domain_name, route53_zone_id."
+  type        = bool
+  default     = false
+}
+
+variable "certificate_domain_name" {
+  description = "Primary name on ACM cert (e.g. salesnest.org)"
+  type        = string
+  default     = ""
+}
+
+variable "certificate_subject_alternative_names" {
+  description = "Extra SANs (e.g. [\"www.salesnest.org\"])"
+  type        = list(string)
+  default     = []
+}
+
+variable "route53_zone_id" {
+  description = "Public hosted zone ID for ACM DNS validation (required if create_managed_certificate is true)"
+  type        = string
+  default     = ""
+}

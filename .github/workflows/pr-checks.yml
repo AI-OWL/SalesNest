@@ -1,18 +1,25 @@
 # ------------------------------------------------------------------------------
-# Single pipeline: checks on every PR/push; on push to main, same run also deploys.
-# One workflow run shows the full flow: lint → build → test → Docker → Terraform → (on main) ECR push → deploy.
+# CI: runs on every PR (before merge) and on push to main/develop.
+# CD: ECR + EC2 deploy runs only after push to main, and only if all CI jobs pass.
+#
+# Branch protection: require status check "CI — all checks passed" (see .github/CI.md).
 # ------------------------------------------------------------------------------
 name: Pipeline
 
 on:
   pull_request:
     branches: [main, develop]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, develop]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   AWS_REGION: us-east-2
@@ -150,10 +157,47 @@ jobs:
           terraform init -backend=false
           terraform validate
 
-  # ---- Deploy (only on push to main; same run as checks so one flow) ----
+  # ---- Single gate for branch protection (require this check on PRs) ----
+  ci-success:
+    name: CI — all checks passed
+    runs-on: ubuntu-latest
+    needs:
+      - frontend-lint
+      - frontend-build
+      - backend-lint
+      - backend-test
+      - docker-backend
+      - docker-frontend
+      - terraform-validate
+    if: always()
+    steps:
+      - name: Enforce green checks
+        run: |
+          fail() {
+            echo "::error::Required job '$1' finished with result: $2"
+            exit 1
+          }
+          check() {
+            name="$1"
+            result="$2"
+            if [ "$result" != "success" ]; then
+              fail "$name" "$result"
+            fi
+          }
+          check frontend-lint "${{ needs.frontend-lint.result }}"
+          check frontend-build "${{ needs.frontend-build.result }}"
+          check backend-lint "${{ needs.backend-lint.result }}"
+          check backend-test "${{ needs.backend-test.result }}"
+          check docker-backend "${{ needs.docker-backend.result }}"
+          check docker-frontend "${{ needs.docker-frontend.result }}"
+          check terraform-validate "${{ needs.terraform-validate.result }}"
+          echo "All required checks passed."
+
+  # ---- Deploy (only on push to main; only after CI gate passes) ----
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+    needs: [ci-success]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       id-token: write

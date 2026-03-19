@@ -206,35 +206,22 @@ git push
 
 ### CI/CD Pipeline
 
-The project uses GitHub Actions for continuous integration:
+GitHub Actions runs the **Pipeline** workflow (`.github/workflows/pr-checks.yml`):
 
-- **Triggers**: Runs automatically on:
-  - Every push to any branch
-  - Every pull request (opening or updating)
+| When | What runs |
+|------|-----------|
+| **Pull requests** to `main` / `develop` | Full CI (lint, build, tests, Docker, Terraform validate) — **this must pass before merge** if branch protection is enabled |
+| **Push** to `main` / `develop` | Same CI; on `main` only, deploy runs **after** CI succeeds |
 
-- **Checks performed**:
-  - Frontend build validation
-  - Backend code formatting (Black)
-  - Backend import sorting (isort)
-  - Application import verification
+**Merge gating (recommended):** In GitHub → **Settings → Branches**, require the status check **`CI — all checks passed`**. See [`.github/CI.md`](.github/CI.md) for the full checklist and local commands.
 
-- **View results**:
-  - GitHub → Actions tab
-  - Pull Request status checks
-  - Commit status indicators
-
-**Note**: The CI pipeline will fail if:
-- Frontend build fails
-- Backend code doesn't meet formatting standards
-- Application imports fail
-
-Always run `./ci-check.sh` locally first to catch these issues before pushing.
+Manual deploy without a code push: **Deploy (manual)** workflow (`.github/workflows/deploy.yml`).
 
 ## Production Deployment
 
 ### AWS (Frontend & Backend)
 
-Deployment is handled by the **Deploy** workflow (`.github/workflows/deploy.yml`) on push to `main`: Docker images are built, pushed to ECR, and deployed to EC2 via SSM.
+On **push to `main`**, the Pipeline builds Docker images, pushes to ECR, and deploys to EC2 via SSM **only after** all CI jobs succeed. For a one-off redeploy, use the manual workflow above.
 
 **Frontend** (e.g. in your ALB/EC2 env or build-time):
 ```

@@ -12,7 +12,7 @@ Ported from PeopleFinderAI with improvements.
 import logging
 import re
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -116,6 +116,14 @@ class WebScraper:
         ]
         return any(domain in url.lower() for domain in social)
 
+    def _is_linkedin_url(self, url: str) -> bool:
+        """Check whether `url` is a LinkedIn page (supports subdomains)."""
+        try:
+            host = (urlparse(url).hostname or "").lower()
+        except Exception:
+            host = ""
+        return host == "linkedin.com" or host.endswith(".linkedin.com")
+
     async def _fetch_via_jina(self, url: str) -> str:
         """Fetch via Jina.ai reader API for protected sites"""
         # Jina expects the full original URL including scheme as part of the path.
@@ -139,58 +147,68 @@ class WebScraper:
                     text = response.text or ""
                     stripped = text.strip()
 
-                    # Detect Jina/LinkedIn failure patterns masquerading as success.
-                    failure_indicators = [
-                        "Sign Up | LinkedIn",
-                        "could not be accessed",
-                        "Target URL returned error",
-                        "not yet fully loaded",
-                        "authwall",
-                    ]
-                    lower_text = stripped.lower()
-                    looks_like_login_wall = "linkedin" in lower_text and "sign in" in lower_text
-                    too_short = len(stripped) < 200
-                    has_indicator = any(
-                        indicator.lower() in lower_text for indicator in failure_indicators
-                    )
+                    # Only treat "authwall / unusable / too short" as failure for LinkedIn.
+                    # Other Jina-proxied domains can legitimately return short content.
+                    is_linkedin_url = self._is_linkedin_url(url)
+                    if is_linkedin_url:
+                        # Detect Jina/LinkedIn failure patterns masquerading as success.
+                        failure_indicators = [
+                            "Sign Up | LinkedIn",
+                            "could not be accessed",
+                            "Target URL returned error",
+                            "not yet fully loaded",
+                            "authwall",
+                        ]
+                        lower_text = stripped.lower()
+                        looks_like_login_wall = "linkedin" in lower_text and "sign in" in lower_text
+                        too_short = len(stripped) < 200
+                        has_indicator = any(
+                            indicator.lower() in lower_text for indicator in failure_indicators
+                        )
 
-                    if has_indicator or looks_like_login_wall or too_short:
-                        # Try Google cached version of the LinkedIn page before failing.
-                        try:
-                            cache_url = (
-                                "https://webcache.googleusercontent.com/search?q=cache:"
-                                + quote(url, safe="")
-                            )
-                            cache_headers = {
-                                "User-Agent": USER_AGENT,
-                                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                            }
-                            async with httpx.AsyncClient(
-                                timeout=max(self.timeout, 30.0),
-                                follow_redirects=True,
-                            ) as cache_client:
-                                cache_resp = await cache_client.get(
-                                    cache_url, headers=cache_headers
+                        if has_indicator or looks_like_login_wall or too_short:
+                            # Try Google cached version of the LinkedIn page before failing.
+                            try:
+                                cache_url = (
+                                    "https://webcache.googleusercontent.com/search?q=cache:"
+                                    + quote(url, safe="")
                                 )
-                            if cache_resp.status_code == 200:
-                                cache_html = cache_resp.text or ""
-                                cache_stripped = cache_html.strip()
-                                if (
-                                    len(cache_stripped) > 500
-                                    and "Sign Up | LinkedIn".lower() not in cache_stripped.lower()
-                                ):
-                                    return self._extract_html(cache_html)[:MAX_CONTENT_CHARS]
-                        except Exception as e:
-                            logger.warning("Google cache fallback failed for %s: %s", url, e)
+                                cache_headers = {
+                                    "User-Agent": USER_AGENT,
+                                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                                }
+                                async with httpx.AsyncClient(
+                                    timeout=max(self.timeout, 30.0),
+                                    follow_redirects=True,
+                                ) as cache_client:
+                                    cache_resp = await cache_client.get(
+                                        cache_url, headers=cache_headers
+                                    )
+                                if cache_resp.status_code == 200:
+                                    cache_html = cache_resp.text or ""
+                                    cache_stripped = cache_html.strip()
+                                    if (
+                                        len(cache_stripped) > 500
+                                        and "Sign Up | LinkedIn".lower()
+                                        not in cache_stripped.lower()
+                                    ):
+                                        return self._extract_html(cache_html)[:MAX_CONTENT_CHARS]
+                            except Exception as e:
+                                logger.warning(
+                                    "Google cache fallback failed for %s: %s",
+                                    url,
+                                    e,
+                                )
 
-                        logger.warning(
-                            f"Jina returned unusable content for LinkedIn URL {url} "
-                            f"(blocked, authwall, or too short)."
-                        )
-                        return (
-                            "LinkedIn profile could not be accessed (blocked or requires login). "
-                            "Use web search fallback queries to find this person's information."
-                        )
+                            logger.warning(
+                                "Jina returned unusable content for LinkedIn URL %s "
+                                "(blocked, authwall, or too short).",
+                                url,
+                            )
+                            return (
+                                "LinkedIn profile could not be accessed (blocked or requires login). "
+                                "Use web search fallback queries to find this person's information."
+                            )
 
                     return stripped[:MAX_CONTENT_CHARS]
                 else:

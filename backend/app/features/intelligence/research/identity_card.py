@@ -51,22 +51,32 @@ def _normalize_linkedin_profile_url(url: Optional[str]) -> Optional[str]:
     elif u.startswith("https://"):
         u = u[len("https://") :]
 
-    # Drop common country / subdomains (www., in., de., etc.)
+    # Drop common prefixes
     if u.startswith("www."):
         u = u[len("www.") :]
-    if u.startswith("in.linkedin.com/") or u.startswith("de.linkedin.com/"):
-        u = "linkedin.com/" + u.split("linkedin.com/", 1)[1]
 
-    # Strip query params and trailing slash
-    u = u.split("?", 1)[0].rstrip("/")
+    # Strip query params / fragment and trailing slash
+    u = u.split("?", 1)[0].split("#", 1)[0].rstrip("/")
 
-    if not u.startswith("linkedin.com/in/"):
+    # Expect: "<host>/<path...>" (works even when scheme is absent)
+    if "/" not in u:
+        return None
+    host, path = u.split("/", 1)
+    host = host.rstrip(".")
+    path = "/" + path
+
+    # Accept any <subdomain>.linkedin.com and canonicalize to linkedin.com
+    if not (host == "linkedin.com" or host.endswith(".linkedin.com")):
         return None
 
-    parts = u.split("/")
-    if len(parts) < 3:
+    # Profile URLs of interest: `/in/<handle>`
+    if not path.startswith("/in/"):
         return None
-    handle = parts[2]
+
+    parts = path.strip("/").split("/")
+    if len(parts) < 2:
+        return None
+    handle = parts[1]
     if not handle:
         return None
 
@@ -212,7 +222,10 @@ class IdentityCard:
         source_domain = _extract_domain(url)
         if not source_domain:
             return False
-        return source_domain == self.company_domain
+        # Accept legitimate subdomains (e.g., `careers.company.com`).
+        domain = self.company_domain.lower().lstrip(".")
+        host = source_domain.lower().lstrip(".")
+        return host == domain or host.endswith("." + domain)
 
     def promote_to_path_a(self, linkedin_handle: str) -> None:
         """Promote this identity to Path A when a verified LinkedIn is found."""
@@ -250,7 +263,15 @@ class IdentityCard:
         if self.job_title:
             lines.append(f"Job title: {self.job_title}")
         if self.linkedin_handle:
-            lines.append(f"LinkedIn: {self.linkedin_handle}")
+            # Agents downstream are expected to call `view_page()` which uses `httpx`
+            # and therefore requires a fully-qualified URL.
+            linkedin_value = self.linkedin_handle
+            if not linkedin_value.startswith(("http://", "https://")):
+                if linkedin_value.startswith("linkedin.com/"):
+                    linkedin_value = "https://www." + linkedin_value
+                else:
+                    linkedin_value = "https://" + linkedin_value
+            lines.append(f"LinkedIn: {linkedin_value}")
         if self.past_companies:
             lines.append(f"Past companies: {', '.join(self.past_companies)}")
 

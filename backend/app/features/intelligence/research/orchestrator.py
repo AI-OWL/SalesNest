@@ -916,7 +916,12 @@ class ResearchOrchestrator:
                 confidence = float(args.get("confidence", 0.5))
                 source_url = args.get("source_url")
 
-                logger.info(f"[{agent_name}] Adding knowledge: {category}/{key} = {value[:50]}...")
+                # `value` comes from model tool calls and isn't guaranteed to be sliceable/string.
+                # Use string coercion strictly for logging/quarantine previews.
+                value_str = "" if value is None else str(value)
+                logger.info(
+                    f"[{agent_name}] Adding knowledge: {category}/{key} = {value_str[:50]}..."
+                )
 
                 gate_note: Optional[str] = None
                 if self.identity_card:
@@ -924,7 +929,8 @@ class ResearchOrchestrator:
                         card=self.identity_card,
                         category=category,
                         key=key,
-                        value=value,
+                        # Identity gate must not crash on non-string values.
+                        value=value_str,
                         confidence=confidence,
                         source_url=source_url,
                         agent_name=agent_name,
@@ -944,7 +950,7 @@ class ResearchOrchestrator:
                                 "agent": agent_name,
                                 "category": category,
                                 "key": key,
-                                "value_preview": value[:200],
+                                "value_preview": value_str[:200],
                                 "source_url": source_url,
                                 "reason": gate_result.reason,
                                 "timestamp": datetime.utcnow().isoformat(),

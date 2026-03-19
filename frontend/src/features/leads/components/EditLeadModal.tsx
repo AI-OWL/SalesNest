@@ -30,6 +30,17 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
     e.preventDefault()
     const nextErrors: Record<string, string> = {}
 
+    // Required field validation (native HTML validation is disabled via `noValidate`)
+    const fullName = formData.fullName.trim()
+    if (!fullName) {
+      nextErrors.fullName = 'Please enter your full name.'
+    }
+
+    const companyName = formData.companyName.trim()
+    if (!companyName) {
+      nextErrors.companyName = 'Please enter the company name.'
+    }
+
     // Email validation (optional)
     const email = formData.email.trim()
     if (email) {
@@ -78,7 +89,7 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
 
     setIsSaving(true)
 
-    const nameParts = formData.fullName.trim().split(' ')
+    const nameParts = fullName.split(' ')
     const firstName = nameParts[0]
     const lastName = nameParts.slice(1).join(' ') || ''
 
@@ -86,7 +97,7 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
       await onSave(lead.id, {
         first_name: firstName,
         last_name: lastName,
-        company_name: formData.companyName,
+        company_name: companyName,
         job_title: formData.jobTitle,
         email: formData.email,
         phone: formData.phone,
@@ -128,6 +139,9 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
                 className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
+              {errors.fullName && (
+                <p className="text-xs text-destructive mt-1">{errors.fullName}</p>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Company</label>
@@ -145,6 +159,9 @@ export function EditLeadModal({ lead, isOpen, onClose, onSave }: EditLeadModalPr
                 className="h-11 border-border focus:border-primary focus:ring-primary"
                 required
               />
+              {errors.companyName && (
+                <p className="text-xs text-destructive mt-1">{errors.companyName}</p>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Role</label>

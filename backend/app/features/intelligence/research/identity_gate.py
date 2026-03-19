@@ -66,6 +66,23 @@ AGGREGATOR_DOMAINS = {
 }
 
 
+def _domain_matches(host: Optional[str], domain: str) -> bool:
+    """Match `domain` against `host`, allowing subdomains.
+
+    Returns True when host == domain OR host is a subdomain like
+    `a.b.domain.com` for domain `domain.com`.
+    """
+    if not host:
+        return False
+    host_norm = host.lower().lstrip(".")
+    domain_norm = domain.lower().lstrip(".")
+    return host_norm == domain_norm or host_norm.endswith("." + domain_norm)
+
+
+def _domain_in_set(host: Optional[str], domains: set[str]) -> bool:
+    return any(_domain_matches(host, d) for d in domains)
+
+
 def _get_domain(source_url: Optional[str]) -> Optional[str]:
     """Extract bare domain from a source URL."""
     if not source_url:
@@ -81,7 +98,7 @@ def check_identity(
     card: IdentityCard,
     category: str,
     key: str,
-    value: str,
+    value: object,
     confidence: float,
     source_url: Optional[str],
     agent_name: str,
@@ -95,6 +112,10 @@ def check_identity(
     """
     cat = (category or "").lower()
     key_lower = (key or "").lower()
+    # `value` comes from model tool calls and isn't guaranteed to be a string.
+    # Coerce early so downstream `.lower()`/tokenization/company-matching is safe.
+    value_str = "" if value is None else str(value)
+    value_lower = value_str.lower()
 
     # Check 1 — Pass-through categories. Company/other are not person-specific.
     if cat in {"company", "other"}:
@@ -120,8 +141,7 @@ def check_identity(
                 # Confirmed LinkedIn was blocked/inaccessible, so we relax the
                 # LinkedIn-vs-LinkedIn hard block to a small downgrade when the
                 # evidence matches CRM anchors.
-                value_lower = (value or "").lower()
-                company_anchor_match = card.company_matches(value)
+                company_anchor_match = card.company_matches(value_str)
                 job_title_anchor_match = (
                     bool(card.job_title) and card.job_title.lower() in value_lower
                 )
@@ -155,8 +175,8 @@ def check_identity(
     if (
         source_domain
         and card.company_domain
-        and source_domain not in NEUTRAL_DOMAINS
-        and source_domain not in AGGREGATOR_DOMAINS
+        and not _domain_in_set(source_domain, NEUTRAL_DOMAINS)
+        and not _domain_in_set(source_domain, AGGREGATOR_DOMAINS)
         and not card.domain_matches(source_url or "")
         and key_lower in identity_critical_keys
     ):
@@ -172,8 +192,8 @@ def check_identity(
     if (
         source_domain
         and card.company_domain
-        and source_domain not in NEUTRAL_DOMAINS
-        and source_domain not in AGGREGATOR_DOMAINS
+        and not _domain_in_set(source_domain, NEUTRAL_DOMAINS)
+        and not _domain_in_set(source_domain, AGGREGATOR_DOMAINS)
         and not card.domain_matches(source_url or "")
         and key_lower not in identity_critical_keys
     ):
@@ -191,7 +211,7 @@ def check_identity(
     # in social/blog/professional profile text coming from neutral domains.
     if (
         source_domain
-        and source_domain in NEUTRAL_DOMAINS
+        and _domain_in_set(source_domain, NEUTRAL_DOMAINS)
         and card.company_name
         and cat in {"personality", "interests", "professional"}
         # `current_role` is typically stored as a job title only (no company text),
@@ -199,12 +219,12 @@ def check_identity(
         and key_lower not in {"skill", "interest", "current_role"}
     ):
         # Fast path: company mention anywhere in the stored value text.
-        mentions_company = card.company_matches(value)
+        mentions_company = card.company_matches(value_str)
 
         # If the value is a long snippet, also check smaller segments where a
         # company name is more likely to appear as a coherent phrase.
-        if not mentions_company and value:
-            for chunk in re.split(r"[-–—|/,:;()\[\]\n]+", value):
+        if not mentions_company and value_str:
+            for chunk in re.split(r"[-–—|/,:;()\[\]\n]+", value_str):
                 if len(chunk) < 3:
                     continue
                 if card.company_matches(chunk):
@@ -219,7 +239,7 @@ def check_identity(
             )
 
     # Check 5 — Aggregator source (SOFT DOWNGRADE).
-    if source_domain and source_domain in AGGREGATOR_DOMAINS:
+    if source_domain and _domain_in_set(source_domain, AGGREGATOR_DOMAINS):
         return GateResult(
             action="downgrade",
             reason="Aggregator domain source (mixed profiles risk)",
@@ -236,7 +256,7 @@ def check_identity(
 
     # Check 7 — Company name mismatch for current_company (SOFT DOWNGRADE).
     if card.company_name and key_lower == "current_company":
-        if not card.company_matches(value):
+        if not card.company_matches(value_str):
             return GateResult(
                 action="downgrade",
                 reason="Value company does not match IdentityCard company/past_companies",

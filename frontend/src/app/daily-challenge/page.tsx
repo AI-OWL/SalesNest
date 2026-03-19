@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
@@ -61,8 +60,6 @@ function CountdownTimer() {
 
 export default function DailyChallengePage() {
   const router = useRouter()
-  const qc = useQueryClient()
-  const [started, setStarted] = useState(false)
 
   const { data: challenge, isLoading } = useQuery<DailyChallengeToday | null>({
     queryKey: ['daily-challenge'],

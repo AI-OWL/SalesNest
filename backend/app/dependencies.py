@@ -5,7 +5,7 @@ Shared Dependencies for Dependency Injection
 from typing import Generator
 
 
-# Database session dependency (example)
+# Database session dependency (used by some features, e.g. invitations, onboarding)
 def get_db() -> Generator:
     """
     Dependency for database sessions.
@@ -19,10 +19,4 @@ def get_db() -> Generator:
     pass
 
 
-# Authentication dependency (example)
-async def get_current_user():
-    """
-    Dependency for getting the current authenticated user.
-    Implement this when you set up authentication.
-    """
-    pass
+# Auth: use app.features.auth (get_current_user, get_auth_context, require_admin, require_org, etc.)

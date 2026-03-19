@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 import { AppShell } from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -158,9 +159,11 @@ function InvitePageContent() {
 export default function TeamInvitePage() {
   return (
     <ProtectedRoute>
-      <AppShell>
-        <InvitePageContent />
-      </AppShell>
+      <RoleGuard role="manager" fallbackPath="/home">
+        <AppShell>
+          <InvitePageContent />
+        </AppShell>
+      </RoleGuard>
     </ProtectedRoute>
   );
 }

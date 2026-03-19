@@ -10,7 +10,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 
 from app.config import settings
-from app.features.auth.routes import get_current_user, get_token
+from app.features.auth import AuthContext, get_auth_context
+from app.features.auth.routes import get_token
 from app.models.session_transcripts import SessionTranscript
 
 from .data import TrainingData
@@ -22,35 +23,32 @@ router = APIRouter()
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
 async def list_training_sessions(
-    user_id: Optional[str] = None,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user"""
+    """List training sessions for the authenticated user"""
     engine = TrainingEngine(token=token)
-    # If user_id not provided, use current user
-    if not user_id:
-        user_id = current_user.id
+    user_id = str(auth.user_id)
     return await engine.list_sessions(user_id)
 
 
 @router.post("/sessions", response_model=TrainingSessionResponse)
 async def create_training_session(
     session: TrainingSessionCreate,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """Start a new training session"""
     engine = TrainingEngine(token=token)
     # Override user_id with current user
-    session.user_id = current_user.id
+    session.user_id = str(auth.user_id)
     return await engine.create_session(session)
 
 
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)
 async def get_training_session(
     session_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """Get a specific training session by ID"""
@@ -64,7 +62,7 @@ async def get_training_session(
 @router.post("/sessions/{session_id}/complete")
 async def complete_training_session(
     session_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """Mark a training session as completed and calculate scores"""
@@ -328,7 +326,10 @@ async def voice_training_websocket(
 
 
 @router.get("/sessions/{session_id}/transcript")
-async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
+async def get_session_transcript(
+    session_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+):
     """Get the conversation transcript for a training session"""
     print("🎯 TRANSCRIPT ENDPOINT CALLED!")
     print(f"Session ID: {session_id}")
@@ -340,7 +341,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         from app.models.session_transcripts import SessionTranscript
 
         session_uuid = UUID(session_id)
-        user_uuid = UUID(str(user.id))
+        user_uuid = auth.user_id
 
         # Get session to verify ownership using TrainingData
         data = TrainingData()
@@ -350,7 +351,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
             print(f" Session not found")
             raise HTTPException(status_code=404, detail="Session not found")
 
-        if str(session.user_id) != str(user_uuid):
+        if str(session.user_id) != str(auth.user_id):
             print(f" Not authorized")
             raise HTTPException(status_code=403, detail="Not authorized")
 

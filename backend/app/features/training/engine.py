@@ -189,7 +189,14 @@ class TrainingEngine:
         session = await self.data.get_session_by_id(session_id)
 
         if session and not session.persona_id:
-            print(f"Session {session_id} has no persona - AI Practice or fallback mode")
+            if session.lead_id:
+                print(
+                    f"Session {session_id}: no persona_id (voice will use lead/generic fallback if needed)"
+                )
+            else:
+                print(
+                    f"Session {session_id}: no persona_id, no lead — AI Practice or generic fallback"
+                )
 
         return session
 

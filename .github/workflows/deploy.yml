@@ -110,11 +110,12 @@ jobs:
               "export SUPABASE_URL=${{ vars.SUPABASE_URL }}",
               "export SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}",
               "export SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}",
+              "export SUPABASE_JWT_SECRET=${{ secrets.SUPABASE_JWT_SECRET }}",
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
               "docker pull $IMAGE || true",
               "docker stop $CONTAINER_NAME 2>/dev/null || true",
               "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY $IMAGE"
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET $IMAGE"
             ]' \
             --timeout-seconds 120 \
             --comment "GitHub Actions deploy backend"

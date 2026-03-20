@@ -60,6 +60,7 @@ class DeepgramSTTClient:
     async def _get_session(self):
         if self._session is None or self._session.closed:
             import aiohttp
+
             self._session = aiohttp.ClientSession(
                 headers={"Authorization": f"Token {self.api_key}"}
             )
@@ -119,9 +120,7 @@ class DeepgramSTTClient:
             confidence = float(alt.get("confidence", 0.0))
             words = alt.get("words", [])
             detected_lang = (
-                data.get("results", {})
-                .get("channels", [{}])[0]
-                .get("detected_language", "en")
+                data.get("results", {}).get("channels", [{}])[0].get("detected_language", "en")
             )
         except (KeyError, IndexError) as exc:
             raise STTException(f"Deepgram parse error: {exc}") from exc
@@ -137,6 +136,7 @@ class DeepgramSTTClient:
 
     async def _transcribe_whisper(self, audio_np: np.ndarray) -> STTResult:
         import openai
+
         from voice.config import voice_settings
 
         client = openai.AsyncOpenAI(api_key=voice_settings.OPENAI_API_KEY)
@@ -179,9 +179,18 @@ def _write_wav(buf: io.BytesIO, pcm: bytes, sample_rate: int) -> None:
     buf.write(struct.pack("<I", 36 + data_len))
     buf.write(b"WAVE")
     buf.write(b"fmt ")
-    buf.write(struct.pack("<IHHIIHH", 16, 1, n_channels, sample_rate,
-                          sample_rate * n_channels * sampwidth,
-                          n_channels * sampwidth, sampwidth * 8))
+    buf.write(
+        struct.pack(
+            "<IHHIIHH",
+            16,
+            1,
+            n_channels,
+            sample_rate,
+            sample_rate * n_channels * sampwidth,
+            n_channels * sampwidth,
+            sampwidth * 8,
+        )
+    )
     buf.write(b"data")
     buf.write(struct.pack("<I", data_len))
     buf.write(pcm)

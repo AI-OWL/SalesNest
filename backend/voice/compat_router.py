@@ -23,9 +23,9 @@ import structlog
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from voice.config import voice_settings
+from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
-from voice.core.main_loop import handle_utterance
 from voice.intelligence.silence_handler import SilenceHandler
 from voice.memory.conversation_history import ConversationHistory
 from voice.memory.session_store import register_session, remove_session
@@ -97,18 +97,21 @@ async def voice_agent_websocket(
 ):
     await ws.accept()
 
-    from app.features.training.voice_persona_bridge import (
-        prepare_human_agent_session,
-        persist_voice_transcript_to_db,
-    )
     from app.features.training.engine import TrainingEngine
+    from app.features.training.voice_persona_bridge import (
+        persist_voice_transcript_to_db,
+        prepare_human_agent_session,
+    )
 
     jwt_token = token
     if not jwt_token:
         jwt_token = await _wait_for_auth(ws)
 
     if not jwt_token:
-        await _send(ws, {"type": "error", "message": "Authentication required. Send {type:auth, token} first."})
+        await _send(
+            ws,
+            {"type": "error", "message": "Authentication required. Send {type:auth, token} first."},
+        )
         try:
             await ws.close(code=1008)
         except Exception:

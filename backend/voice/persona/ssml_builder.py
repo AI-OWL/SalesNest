@@ -12,10 +12,10 @@ For a future Azure/SSML provider, the full SSML generation is also here.
 
 import random
 import re
-from typing import Dict, Any
-
+from typing import Any, Dict
 
 # ── Plain text normalisation (all providers) ──────────────────────────────────
+
 
 def normalise_for_tts(text: str) -> str:
     """
@@ -45,6 +45,7 @@ def strip_ssml_tags(ssml: str) -> str:
 
 
 # ── SSML construction (for future Azure support) ──────────────────────────────
+
 
 def text_to_ssml(text: str, voice_params: Dict[str, Any], provider: str = "openai") -> str:
     """
@@ -112,7 +113,7 @@ def add_natural_variation(ssml_body: str, voice_params: Dict[str, Any]) -> str:
     Prevents the machine-gun rhythm of constant-rate TTS.
     Only applied when using SSML (Azure).
     """
-    sentences = re.split(r'(<break[^/]*/?>)', ssml_body)
+    sentences = re.split(r"(<break[^/]*/?>)", ssml_body)
     varied = []
     for part in sentences:
         if part.startswith("<break"):

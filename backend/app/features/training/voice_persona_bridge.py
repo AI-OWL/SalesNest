@@ -20,8 +20,8 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
 from app.features.personas.engine import PersonaEngine
-from app.models import SessionTranscript
 from app.features.training.engine import TrainingEngine
+from app.models import SessionTranscript
 
 log = structlog.get_logger(__name__)
 
@@ -222,7 +222,9 @@ async def prepare_human_agent_session(
     }
 
 
-def persist_voice_transcript_to_db(training_session_id: str, history_messages: List[Dict[str, str]]) -> None:
+def persist_voice_transcript_to_db(
+    training_session_id: str, history_messages: List[Dict[str, str]]
+) -> None:
     """Write user/assistant turns from ConversationHistory to session_transcripts."""
     try:
         sid = uuid.UUID(str(training_session_id))

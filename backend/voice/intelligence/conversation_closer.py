@@ -29,10 +29,10 @@ async def close_conversation(
     play_farewell_audio:
       If False (user tapped hang up), stop immediately — no long second monologue / overlapping voices.
     """
+    from voice.config import voice_settings
+    from voice.core.audio_output import send_response_complete, send_session_end
     from voice.core.session import State
     from voice.core.tts_engine import TTSEngine
-    from voice.core.audio_output import send_response_complete, send_session_end
-    from voice.config import voice_settings
 
     if session.state == State.ENDED:
         return

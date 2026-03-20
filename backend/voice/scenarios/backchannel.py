@@ -33,8 +33,8 @@ async def acknowledge(session: "ConversationSession") -> None:
     Deliver a brief audio acknowledgment for a backchannel.
     Does NOT start a new conversation turn.
     """
-    from voice.core.tts_engine import TTSEngine
     from voice.config import voice_settings
+    from voice.core.tts_engine import TTSEngine
 
     ack = random.choice(AUDIO_ACKS)
     log.debug("backchannel.ack", session_id=session.session_id, ack=ack or "<silent>")

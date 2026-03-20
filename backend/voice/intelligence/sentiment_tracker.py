@@ -7,25 +7,91 @@ import re
 from typing import List
 
 POSITIVE_WORDS = {
-    "great", "excellent", "perfect", "love", "amazing", "wonderful", "fantastic",
-    "awesome", "brilliant", "helpful", "yes", "absolutely", "sure", "definitely",
-    "good", "nice", "thanks", "thank you", "appreciate", "enjoy", "happy",
-    "pleased", "glad", "excited", "interested", "curious", "sounds good",
-    "makes sense", "exactly", "right", "agree",
+    "great",
+    "excellent",
+    "perfect",
+    "love",
+    "amazing",
+    "wonderful",
+    "fantastic",
+    "awesome",
+    "brilliant",
+    "helpful",
+    "yes",
+    "absolutely",
+    "sure",
+    "definitely",
+    "good",
+    "nice",
+    "thanks",
+    "thank you",
+    "appreciate",
+    "enjoy",
+    "happy",
+    "pleased",
+    "glad",
+    "excited",
+    "interested",
+    "curious",
+    "sounds good",
+    "makes sense",
+    "exactly",
+    "right",
+    "agree",
 }
 
 NEGATIVE_WORDS = {
-    "no", "not", "never", "bad", "terrible", "awful", "hate", "worst",
-    "useless", "wrong", "stupid", "ridiculous", "frustrated", "angry",
-    "annoyed", "upset", "disappointed", "broken", "doesn't work", "waste",
-    "useless", "give up", "tired", "exhausted", "confused", "lost", "help",
-    "problem", "issue", "error", "fail", "failed", "mistake",
+    "no",
+    "not",
+    "never",
+    "bad",
+    "terrible",
+    "awful",
+    "hate",
+    "worst",
+    "useless",
+    "wrong",
+    "stupid",
+    "ridiculous",
+    "frustrated",
+    "angry",
+    "annoyed",
+    "upset",
+    "disappointed",
+    "broken",
+    "doesn't work",
+    "waste",
+    "useless",
+    "give up",
+    "tired",
+    "exhausted",
+    "confused",
+    "lost",
+    "help",
+    "problem",
+    "issue",
+    "error",
+    "fail",
+    "failed",
+    "mistake",
 }
 
 FRUSTRATION_SIGNALS = {
-    "ridiculous", "waste", "useless", "terrible", "awful", "stupid",
-    "frustrated", "angry", "upset", "doesn't work", "broken", "forget it",
-    "i give up", "what the hell", "are you serious",
+    "ridiculous",
+    "waste",
+    "useless",
+    "terrible",
+    "awful",
+    "stupid",
+    "frustrated",
+    "angry",
+    "upset",
+    "doesn't work",
+    "broken",
+    "forget it",
+    "i give up",
+    "what the hell",
+    "are you serious",
 }
 
 
@@ -36,7 +102,7 @@ class SentimentTracker:
     """
 
     def __init__(self) -> None:
-        self._recent: List[str] = []   # last 5 sentiments
+        self._recent: List[str] = []  # last 5 sentiments
         self.current: str = "neutral"
 
     def update(self, transcript: str) -> str:
@@ -67,8 +133,17 @@ class SentimentTracker:
         lower = text.lower()
         if any(sig in lower for sig in FRUSTRATION_SIGNALS):
             return "frustrated"
-        if any(w in lower for w in ["confused", "don't understand", "what do you mean",
-                                     "makes no sense", "i'm lost", "help me understand"]):
+        if any(
+            w in lower
+            for w in [
+                "confused",
+                "don't understand",
+                "what do you mean",
+                "makes no sense",
+                "i'm lost",
+                "help me understand",
+            ]
+        ):
             return "confused"
         pos = sum(1 for w in POSITIVE_WORDS if w in lower)
         neg = sum(1 for w in NEGATIVE_WORDS if w in lower)

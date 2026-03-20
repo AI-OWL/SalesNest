@@ -32,11 +32,9 @@ class OCEANVoiceMapper:
             "pitch": self._pitch(),
             "pitch_range": self._pitch_range(),
             "volume": self._volume(),
-
             # ── TTS Voice Selection ──────────────────────────────────────────
             "openai_voice": self._openai_voice(),
             "coqui_speaker": "",  # path set externally if using Coqui
-
             # ── Linguistic Behaviour ─────────────────────────────────────────
             "filler_hesitation_per_min": self._filler_hesitation(),
             "filler_social_per_min": self._filler_social(),
@@ -49,13 +47,11 @@ class OCEANVoiceMapper:
             "humor_allowed": self.E > 65 and self.O > 60,
             "uses_analogies": self.O > 70,
             "formal_register": self.C > 70 and self.E < 40,
-
             # ── Conversation Behaviour ───────────────────────────────────────
             "barge_in_yield_phrases": self._yield_phrases(),
             "silence_style": self._silence_style(),
             "opening_style": self._opening_style(),
             "closing_style": self._closing_style(),
-
             # ── Turn Pacing ──────────────────────────────────────────────────
             "response_start_delay_ms": self._response_delay_ms(),
             "between_sentence_pause_ms": self._between_sentence_pause_ms(),
@@ -66,7 +62,7 @@ class OCEANVoiceMapper:
     def _speech_rate(self) -> str:
         # C drives precision (slower), E drives energy (faster)
         base = 100.0
-        base += (self.E - 50) * 0.32   # cap how “machine-gun” fast high-E sounds
+        base += (self.E - 50) * 0.32  # cap how “machine-gun” fast high-E sounds
         base -= (self.C - 50) * 0.22
         pct = _clamp(base, 88.0, 118.0)  # slower ceiling → more human on TTS
         return f"{int(pct)}%"

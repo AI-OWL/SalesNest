@@ -29,6 +29,7 @@ def _get_vad_model():
     if _vad_model is None:
         try:
             import torch
+
             model, utils = torch.hub.load(
                 repo_or_dir="snakers4/silero-vad",
                 model="silero_vad",
@@ -54,6 +55,7 @@ async def preload_vad_model() -> None:
 
 # ── Per-session VAD state ─────────────────────────────────────────────────────
 
+
 class VADEngine:
     """
     One VADEngine instance per voice session.
@@ -61,13 +63,13 @@ class VADEngine:
     """
 
     SAMPLE_RATE = 16_000
-    FRAME_SAMPLES = 512          # ~32ms at 16kHz (must be 256 or 512 for Silero)
+    FRAME_SAMPLES = 512  # ~32ms at 16kHz (must be 256 or 512 for Silero)
 
     def __init__(
         self,
-        session,                          # ConversationSession (avoids circular import)
-        on_speech_start: Callable,        # async callable
-        on_speech_end: Callable,          # async callable (audio_np: np.ndarray)
+        session,  # ConversationSession (avoids circular import)
+        on_speech_start: Callable,  # async callable
+        on_speech_end: Callable,  # async callable (audio_np: np.ndarray)
         vad_threshold: float = 0.45,
         silence_ms: int = 400,
         grace_ms: int = 150,
@@ -79,16 +81,19 @@ class VADEngine:
         self.silence_duration_ms = silence_ms
         self.grace_ms = grace_ms
 
-        self._buffer: List[np.ndarray] = []   # accumulates speech frames
+        self._buffer: List[np.ndarray] = []  # accumulates speech frames
         self._is_speech = False
         self._silence_frames = 0
-        self._silence_frames_needed = int(silence_ms / (self.FRAME_SAMPLES / self.SAMPLE_RATE * 1000))
+        self._silence_frames_needed = int(
+            silence_ms / (self.FRAME_SAMPLES / self.SAMPLE_RATE * 1000)
+        )
 
         # Load model (singleton)
         self._model, _ = _get_vad_model()
 
         try:
             import torch
+
             self._torch = torch
         except ImportError as exc:
             raise RuntimeError("torch is required for VAD") from exc
@@ -136,6 +141,7 @@ class VADEngine:
                 # ── barge-in gate ────────────────────────────────────────────
                 if self.session.bot_speaking and not self._is_in_grace_window():
                     from voice.core.session import State
+
                     log.info(
                         "vad.barge_in",
                         session_id=self.session.session_id,

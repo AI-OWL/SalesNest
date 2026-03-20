@@ -33,6 +33,7 @@ _executor = None
 def _get_executor():
     global _executor
     import concurrent.futures
+
     if _executor is None:
         _executor = concurrent.futures.ThreadPoolExecutor(max_workers=2)
     return _executor
@@ -42,6 +43,7 @@ async def preload_coqui_model() -> None:
     global _coqui_model
     try:
         from TTS.api import TTS
+
         loop = asyncio.get_event_loop()
         _coqui_model = await loop.run_in_executor(
             _get_executor(),
@@ -53,6 +55,7 @@ async def preload_coqui_model() -> None:
 
 
 # ── Speed factor helper ────────────────────────────────────────────────────────
+
 
 def _derive_speed_factor(voice_params: dict, variation: float = 0.0) -> float:
     """
@@ -73,6 +76,7 @@ def _derive_speed_factor(voice_params: dict, variation: float = 0.0) -> float:
 
 # ── OpenAI TTS ────────────────────────────────────────────────────────────────
 
+
 async def _stream_openai_tts(
     text: str,
     session,
@@ -80,6 +84,7 @@ async def _stream_openai_tts(
 ) -> None:
     """Stream PCM audio to WebSocket from OpenAI TTS."""
     import openai
+
     from voice.core.session import State
 
     if not text.strip():
@@ -146,6 +151,7 @@ async def _stream_openai_tts(
 
 # ── Coqui TTS ────────────────────────────────────────────────────────────────
 
+
 async def _stream_coqui_tts(text: str, session) -> None:
     """Run Coqui XTTS-v2 in thread pool, then send PCM."""
     from voice.core.session import State
@@ -181,7 +187,9 @@ async def _stream_coqui_tts(text: str, session) -> None:
     pcm_bytes = pcm_int16.tobytes()
 
     first_audio_ms = int((time.monotonic() - t0) * 1000)
-    log.info("turn.tts", provider="coqui", first_audio_ms=first_audio_ms, session_id=session.session_id)
+    log.info(
+        "turn.tts", provider="coqui", first_audio_ms=first_audio_ms, session_id=session.session_id
+    )
 
     chunk_size = 4096
     for i in range(0, len(pcm_bytes), chunk_size):
@@ -194,6 +202,7 @@ async def _stream_coqui_tts(text: str, session) -> None:
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
+
 
 class TTSEngine:
     """Provider-agnostic TTS streamer."""

@@ -10,7 +10,7 @@ import json
 import sqlite3
 import time
 from pathlib import Path
-from typing import Dict, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, Optional
 
 import structlog
 
@@ -29,7 +29,8 @@ DB_PATH = Path("voice_sessions.db")
 
 def _init_db() -> None:
     conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("""
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS voice_sessions (
             session_id   TEXT PRIMARY KEY,
             persona_name TEXT,
@@ -39,7 +40,8 @@ def _init_db() -> None:
             transcript   TEXT,
             sentiment    TEXT
         )
-    """)
+    """
+    )
     conn.commit()
     conn.close()
 

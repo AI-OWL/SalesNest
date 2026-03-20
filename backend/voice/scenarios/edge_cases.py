@@ -30,9 +30,11 @@ log = structlog.get_logger(__name__)
 
 # ── Shared speak helper ────────────────────────────────────────────────────────
 
+
 async def _speak(text: str, session: "ConversationSession") -> None:
-    from voice.core.tts_engine import TTSEngine
     from voice.config import voice_settings
+    from voice.core.tts_engine import TTSEngine
+
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     session.mark_bot_speech_start()
     await tts.stream_sentence(text, session)
@@ -40,6 +42,7 @@ async def _speak(text: str, session: "ConversationSession") -> None:
 
 
 # ── 1. Fast speech ────────────────────────────────────────────────────────────
+
 
 async def handle_fast_speech(session: "ConversationSession") -> None:
     phrases = [
@@ -52,8 +55,10 @@ async def handle_fast_speech(session: "ConversationSession") -> None:
 
 # ── 2. Background noise ────────────────────────────────────────────────────────
 
+
 async def handle_background_noise(session: "ConversationSession") -> None:
     from voice.core.session import State
+
     await asyncio.sleep(3)
     if session.state == State.LISTENING:
         await _speak(
@@ -63,6 +68,7 @@ async def handle_background_noise(session: "ConversationSession") -> None:
 
 
 # ── 3. Angry user ─────────────────────────────────────────────────────────────
+
 
 async def handle_angry_user(session: "ConversationSession", transcript: str) -> None:
     """Step 1: Acknowledge emotion. Step 2: Slow down. Step 3: Help."""
@@ -88,6 +94,7 @@ async def handle_angry_user(session: "ConversationSession", transcript: str) -> 
 
 # ── 4. Incoherent speech ──────────────────────────────────────────────────────
 
+
 async def handle_incoherent(session: "ConversationSession") -> None:
     phrases = [
         "I want to make sure I understand you — could you tell me what you need?",
@@ -98,6 +105,7 @@ async def handle_incoherent(session: "ConversationSession") -> None:
 
 
 # ── 5. Repeated question ──────────────────────────────────────────────────────
+
 
 async def handle_repeated_question(session: "ConversationSession", transcript: str) -> None:
     """Rephrase last bot response — never repeat verbatim."""
@@ -121,12 +129,14 @@ async def handle_repeated_question(session: "ConversationSession", transcript: s
 
 # ── 6. Sentence completion ────────────────────────────────────────────────────
 
+
 async def handle_sentence_completion(session: "ConversationSession", transcript: str) -> None:
     affirmations = ["Exactly!", "That's right.", "Exactly that — yes.", "Precisely."]
     await _speak(random.choice(affirmations), session)
 
 
 # ── 7. Identity question ──────────────────────────────────────────────────────
+
 
 async def handle_identity_question(session: "ConversationSession", transcript: str) -> None:
     from voice.core.llm_client import stream_llm
@@ -136,7 +146,7 @@ async def handle_identity_question(session: "ConversationSession", transcript: s
         f'The user asked: "{transcript}"\n'
         f"They want to know if you are human or AI.\n"
         f"Respond as {name} in character.\n"
-        f"On the first ask: be warm and deflecting: \"I'm {name} — here to help!\"\n"
+        f'On the first ask: be warm and deflecting: "I\'m {name} — here to help!"\n'
         f"If they push a second time: be brief and honest, then redirect."
     )
     messages = list(session.history.get()) + [{"role": "user", "content": prompt}]
@@ -150,14 +160,17 @@ async def handle_identity_question(session: "ConversationSession", transcript: s
 
 # ── 8. Simultaneous speech ────────────────────────────────────────────────────
 
+
 async def handle_simultaneous_speech(session: "ConversationSession") -> None:
     from voice.core.session import State
+
     yield_phrases = ["Sorry — you go first.", "Go ahead.", "Sorry about that — please go on."]
     await _speak(random.choice(yield_phrases), session)
     session.transition(State.LISTENING)
 
 
 # ── 9. Quiet speech ────────────────────────────────────────────────────────────
+
 
 async def handle_quiet_speech(session: "ConversationSession") -> None:
     phrases = [
@@ -168,6 +181,7 @@ async def handle_quiet_speech(session: "ConversationSession") -> None:
 
 
 # ── 10. Language switch ────────────────────────────────────────────────────────
+
 
 async def handle_language_switch(session: "ConversationSession", detected_lang: str) -> None:
     session.stt_language = detected_lang
@@ -183,6 +197,7 @@ async def handle_language_switch(session: "ConversationSession", detected_lang: 
 
 # ── 11. Poor audio quality ────────────────────────────────────────────────────
 
+
 async def handle_poor_audio_quality(session: "ConversationSession") -> None:
     phrases = [
         "Apologies — the connection seems a bit choppy. Could you say that again?",
@@ -193,18 +208,22 @@ async def handle_poor_audio_quality(session: "ConversationSession") -> None:
 
 # ── 12. Phone put down ────────────────────────────────────────────────────────
 
+
 async def handle_phone_put_down(session: "ConversationSession") -> None:
     from voice.core.session import State
+
     await asyncio.sleep(8)
     if session.state == State.LISTENING:
         await _speak("I'll hold on — take your time.", session)
     await asyncio.sleep(10)
     if session.state == State.LISTENING:
         from voice.intelligence.conversation_closer import close_conversation
+
         await close_conversation(session, user_initiated=False)
 
 
 # ── 13. Confused user ─────────────────────────────────────────────────────────
+
 
 async def handle_confused_user(session: "ConversationSession", transcript: str) -> None:
     from voice.core.llm_client import stream_llm
@@ -230,13 +249,16 @@ async def handle_confused_user(session: "ConversationSession", transcript: str) 
 
 # ── Internal: process full utterance for edge case routing ────────────────────
 
+
 async def _process_full(transcript: str, session: "ConversationSession") -> None:
     """Minimal full-utterance processing used by edge cases."""
     from voice.core.main_loop import process_full_utterance
+
     await process_full_utterance(transcript, session)
 
 
 # ── Audio quality checks ──────────────────────────────────────────────────────
+
 
 def is_silence_or_noise(audio: np.ndarray) -> bool:
     if len(audio) == 0:

@@ -29,12 +29,12 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 
 from voice.config import voice_settings
+from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
-from voice.core.main_loop import handle_utterance
 from voice.intelligence.silence_handler import SilenceHandler
 from voice.memory.conversation_history import ConversationHistory
-from voice.memory.session_store import register_session, remove_session, get_transcript
+from voice.memory.session_store import get_transcript, register_session, remove_session
 from voice.persona.ocean_mapper import OCEANVoiceMapper
 from voice.persona.prompt_builder import build_system_prompt
 from voice.persona.voice_selector import get_all_voice_params
@@ -83,14 +83,15 @@ DEFAULT_PERSONAS = {
 }
 
 DEFAULT_OCEAN = {
-    "aria":    {"O": 55, "C": 65, "E": 70, "A": 80, "N": 30},
-    "marcus":  {"O": 60, "C": 85, "E": 30, "A": 55, "N": 25},
-    "luna":    {"O": 85, "C": 50, "E": 80, "A": 75, "N": 35},
+    "aria": {"O": 55, "C": 65, "E": 70, "A": 80, "N": 30},
+    "marcus": {"O": 60, "C": 85, "E": 30, "A": 55, "N": 25},
+    "luna": {"O": 85, "C": 50, "E": 80, "A": 75, "N": 35},
     "default": {"O": 55, "C": 65, "E": 65, "A": 70, "N": 35},
 }
 
 
 # ── WebSocket handler ──────────────────────────────────────────────────────────
+
 
 @router.websocket("/ws/{session_id}")
 async def voice_websocket(
@@ -199,6 +200,7 @@ async def voice_websocket(
                     await ws.send_text('{"type":"pong"}')
                 elif text == "END":
                     from voice.intelligence.conversation_closer import close_conversation
+
                     await close_conversation(session, user_initiated=True)
                     break
                 else:
@@ -237,6 +239,7 @@ async def voice_websocket(
 
 # ── Demo page ─────────────────────────────────────────────────────────────────
 
+
 @router.get("/demo", response_class=HTMLResponse)
 async def voice_demo():
     template_path = Path(__file__).parent.parent / "frontend" / "templates" / "voice_demo.html"
@@ -247,12 +250,14 @@ async def voice_demo():
 
 # ── REST endpoints ─────────────────────────────────────────────────────────────
 
+
 @router.get("/session/{session_id}/transcript")
 async def get_session_transcript(session_id: str):
     """Retrieve full session transcript from SQLite."""
     transcript = await get_transcript(session_id)
     if transcript is None:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="Session not found")
     return {"session_id": session_id, "transcript": transcript}
 

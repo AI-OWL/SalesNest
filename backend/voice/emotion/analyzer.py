@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 try:
     import numpy as np
+
     _HAS_NUMPY = True
 except ImportError:
     _HAS_NUMPY = False
@@ -71,8 +72,11 @@ def analyze_chunk(
     """
     if not _HAS_NUMPY or pcm_int16 is None or len(pcm_int16) == 0:
         return {
-            "confidence": 0.5, "hesitation": 0.5,
-            "energy": 0.5, "warmth": 0.5, "stress": 0.5,
+            "confidence": 0.5,
+            "hesitation": 0.5,
+            "energy": 0.5,
+            "warmth": 0.5,
+            "stress": 0.5,
             "timestamp_ms": ts_ms,
         }
 
@@ -82,7 +86,7 @@ def analyze_chunk(
     # ── Feature extraction ────────────────────────────────────────────────────
 
     # 1. RMS energy
-    rms = float(np.sqrt(np.mean(pcm ** 2)))
+    rms = float(np.sqrt(np.mean(pcm**2)))
     energy_norm = min(1.0, rms * 8.0)
 
     # 2. Zero-crossing rate
@@ -97,7 +101,7 @@ def analyze_chunk(
     centroid_norm = min(1.0, centroid / 4000.0)
 
     # 4. Pitch variance (std of detected spectral peaks)
-    peak_idx = int(np.argmax(fft_mag[10:n // 2])) + 10
+    peak_idx = int(np.argmax(fft_mag[10 : n // 2])) + 10
     pitch_hz = freqs[peak_idx] if peak_idx < len(freqs) else 200.0
     # Variance approximated across 200-800 Hz band
     band_mask = (freqs >= 80) & (freqs <= 800)
@@ -118,7 +122,9 @@ def analyze_chunk(
 
     raw = {
         # Confidence: high energy + low ZCR + stable pitch
-        "confidence": min(1.0, energy_norm * 0.4 + (1 - zcr_norm) * 0.3 + (1 - pitch_var_norm) * 0.3),
+        "confidence": min(
+            1.0, energy_norm * 0.4 + (1 - zcr_norm) * 0.3 + (1 - pitch_var_norm) * 0.3
+        ),
         # Hesitation: low energy + high ZCR + filler words
         "hesitation": min(1.0, (1 - energy_norm) * 0.3 + zcr_norm * 0.4 + filler_detected * 0.3),
         # Energy: direct from RMS
@@ -145,8 +151,14 @@ def compute_ocean_match(
     persona_ocean: {O, C, E, A, N} values 0-100
     """
     if not emotion_frames:
-        return {"score": 50, "grade": "C", "feedback": [], "strongest_dimension": "energy",
-                "weakest_dimension": "hesitation", "dimension_scores": {}}
+        return {
+            "score": 50,
+            "grade": "C",
+            "feedback": [],
+            "strongest_dimension": "energy",
+            "weakest_dimension": "hesitation",
+            "dimension_scores": {},
+        }
 
     def avg(key: str) -> float:
         vals = [f.get(key, 0.5) for f in emotion_frames if isinstance(f, dict)]
@@ -158,23 +170,33 @@ def compute_ocean_match(
 
     if persona_ocean.get("A", 50) > 65 and avgs["warmth"] < 0.50:
         score -= 20
-        feedback.append("This persona responds to warmth — try 'I completely understand' and 'that's a fair point'")
+        feedback.append(
+            "This persona responds to warmth — try 'I completely understand' and 'that's a fair point'"
+        )
 
     if persona_ocean.get("C", 50) > 65 and avgs["hesitation"] > 0.45:
         score -= 15
-        feedback.append("High-C personas detect hesitation as lack of preparation — slow down and speak deliberately")
+        feedback.append(
+            "High-C personas detect hesitation as lack of preparation — slow down and speak deliberately"
+        )
 
     if persona_ocean.get("E", 50) > 70 and avgs["energy"] < 0.50:
         score -= 20
-        feedback.append("Match this persona's energy — they expect enthusiasm. Increase your pace and amplitude")
+        feedback.append(
+            "Match this persona's energy — they expect enthusiasm. Increase your pace and amplitude"
+        )
 
     if persona_ocean.get("N", 50) > 60 and avgs["stress"] > 0.45:
         score -= 15
-        feedback.append("This persona is sensitive to tension — keep your vocal stress low, especially during objections")
+        feedback.append(
+            "This persona is sensitive to tension — keep your vocal stress low, especially during objections"
+        )
 
     if persona_ocean.get("O", 50) > 65 and avgs["confidence"] < 0.55:
         score -= 10
-        feedback.append("High-O personas want bold ideas delivered confidently — commit to your statements")
+        feedback.append(
+            "High-O personas want bold ideas delivered confidently — commit to your statements"
+        )
 
     score = max(0, score)
     grade = "A" if score > 85 else "B" if score > 70 else "C" if score > 55 else "D"

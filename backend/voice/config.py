@@ -32,10 +32,10 @@ class VoiceAgentSettings(BaseSettings):
     STT_CONFIDENCE_MIN: float = 0.65
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
-    VAD_THRESHOLD: float = 0.32     # lower = softer / quieter voices picked up
-    VAD_SILENCE_MS: int = 520       # longer = less chopping mid-phrase for soft speakers
+    VAD_THRESHOLD: float = 0.32  # lower = softer / quieter voices picked up
+    VAD_SILENCE_MS: int = 520  # longer = less chopping mid-phrase for soft speakers
     VAD_SPEECH_PAD_MS: int = 80
-    VAD_FRAME_MS: int = 30          # process every N ms
+    VAD_FRAME_MS: int = 30  # process every N ms
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
     # One timer only — no stacked “take your time / check-in / LLM” prompts (reduces dual audio + robotic clutter).
@@ -55,11 +55,11 @@ class VoiceAgentSettings(BaseSettings):
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
     LLM_MAX_TOKENS: int = 300
     LLM_TEMPERATURE: float = 0.85
-    LLM_HISTORY_WINDOW: int = 20    # last N messages kept in context
+    LLM_HISTORY_WINDOW: int = 20  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
-    BARGE_IN_GRACE_MS: int = 150    # ignore VAD for first N ms of bot speech
+    BARGE_IN_GRACE_MS: int = 150  # ignore VAD for first N ms of bot speech
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

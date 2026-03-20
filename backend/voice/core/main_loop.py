@@ -18,20 +18,17 @@ import numpy as np
 import structlog
 
 from voice.config import voice_settings
+from voice.core.audio_output import send_response_complete, send_state, send_transcript
+from voice.core.llm_client import detect_sentence_boundary, stream_llm
 from voice.core.session import State
 from voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
-from voice.core.llm_client import stream_llm, detect_sentence_boundary
 from voice.core.tts_engine import TTSEngine
-from voice.core.audio_output import send_transcript, send_state, send_response_complete
-from voice.intelligence.utterance_classifier import UtteranceClassifier, ClassificationType
-from voice.intelligence.sentiment_tracker import SentimentTracker
-from voice.scenarios import (
-    backchannel as backchannel_mod,
-    edge_cases,
-    error_recovery,
-)
 from voice.intelligence.conversation_closer import close_conversation
+from voice.intelligence.sentiment_tracker import SentimentTracker
+from voice.intelligence.utterance_classifier import ClassificationType, UtteranceClassifier
 from voice.persona.ssml_builder import normalise_for_tts
+from voice.scenarios import backchannel as backchannel_mod
+from voice.scenarios import edge_cases, error_recovery
 
 if TYPE_CHECKING:
     from voice.core.session import ConversationSession
@@ -86,16 +83,22 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
     # ── Emotion analysis (non-blocking, fire-and-forget) ──────────────────────
     try:
         import time as _time
-        from voice.emotion.analyzer import analyze_chunk
+
         from app.features.emotion.routes import store_emotion_frame
-        _ts_ms = int(_time.time() * 1000) - int(getattr(session, '_start_ts', _time.time()) * 1000)
+        from voice.emotion.analyzer import analyze_chunk
+
+        _ts_ms = int(_time.time() * 1000) - int(getattr(session, "_start_ts", _time.time()) * 1000)
         _emotion = analyze_chunk(audio_np, session.session_id, max(0, _ts_ms))
         store_emotion_frame(session.session_id, _emotion)
         # Push emotion frame to frontend via WebSocket
-        asyncio.create_task(session.ws.send_json({
-            "type": "emotion_update",
-            "data": _emotion,
-        }))
+        asyncio.create_task(
+            session.ws.send_json(
+                {
+                    "type": "emotion_update",
+                    "data": _emotion,
+                }
+            )
+        )
     except Exception:
         pass  # Emotion analysis must never break the call
 
@@ -247,9 +250,7 @@ async def process_full_utterance(
                     # Grace window clears after BARGE_IN_GRACE_MS
                     asyncio.create_task(_clear_grace(session))
 
-                    session.tts_task = asyncio.create_task(
-                        tts.stream_sentence(clean, session)
-                    )
+                    session.tts_task = asyncio.create_task(tts.stream_sentence(clean, session))
                     await session.tts_task
                     session.bot_speaking = False
 

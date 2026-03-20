@@ -10,7 +10,7 @@ LLM Client — GPT-4o streaming with Gemini 1.5 Flash fallback.
 import asyncio
 import re
 import time
-from typing import AsyncIterator, List, Dict, Optional
+from typing import AsyncIterator, Dict, List, Optional
 
 import structlog
 
@@ -57,6 +57,7 @@ def detect_sentence_boundary(text: str, min_len: int = 8) -> int:
 
 # ── OpenAI streaming ──────────────────────────────────────────────────────────
 
+
 async def _stream_openai(
     messages: List[Dict[str, str]],
     session,
@@ -78,6 +79,7 @@ async def _stream_openai(
 
     async for chunk in stream:
         from voice.core.session import State
+
         if session.state == State.BARGE_IN:
             await stream.close()
             raise asyncio.CancelledError("barge-in")
@@ -98,6 +100,7 @@ async def _stream_openai(
 
 
 # ── Gemini fallback ───────────────────────────────────────────────────────────
+
 
 async def _stream_gemini(
     messages: List[Dict[str, str]],
@@ -135,6 +138,7 @@ async def _stream_gemini(
 
     async for chunk in response:
         from voice.core.session import State
+
         if session.state == State.BARGE_IN:
             raise asyncio.CancelledError("barge-in")
         text = chunk.text or ""
@@ -152,6 +156,7 @@ async def _stream_gemini(
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
+
 
 async def stream_llm(
     messages: List[Dict[str, str]],

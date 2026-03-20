@@ -80,10 +80,10 @@ async def deliver_opening(session: "ConversationSession") -> None:
     Deliver the bot's opening greeting.
     Called once after WebSocket connects.
     """
+    from voice.config import voice_settings
+    from voice.core.audio_output import send_state
     from voice.core.session import State
     from voice.core.tts_engine import TTSEngine
-    from voice.core.audio_output import send_state
-    from voice.config import voice_settings
 
     opening_style = session.voice_params.get("opening_style", "default")
     name = session.persona.get("name", "there")

@@ -54,12 +54,15 @@ async def send_transcript(ws, text: str, role: str = "assistant") -> None:
     Send a transcript entry.  Field is `data` (not `text`) to match
     the frontend store's transcript handler.
     """
-    await send_json(ws, {
-        "type": "transcript",
-        "role": role,
-        "data": text,
-        "metadata": {},
-    })
+    await send_json(
+        ws,
+        {
+            "type": "transcript",
+            "role": role,
+            "data": text,
+            "metadata": {},
+        },
+    )
 
 
 async def send_barge_in(ws) -> None:

@@ -7,7 +7,7 @@ and “robotic clutter”).
 """
 
 import asyncio
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 import structlog
 

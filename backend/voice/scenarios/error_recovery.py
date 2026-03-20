@@ -48,8 +48,9 @@ async def handle_llm_failure(session: "ConversationSession") -> None:
 
 
 async def _speak(text: str, session: "ConversationSession") -> None:
-    from voice.core.tts_engine import TTSEngine
     from voice.config import voice_settings
+    from voice.core.tts_engine import TTSEngine
+
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     session.mark_bot_speech_start()
     await tts.stream_sentence(text, session)

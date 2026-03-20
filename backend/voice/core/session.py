@@ -71,8 +71,8 @@ class ConversationSession:
     ) -> None:
         self.session_id: str = session_id or str(uuid.uuid4())
         self.ws = ws
-        self.persona = persona   # name, role, backstory, opener_style, etc.
-        self.ocean = ocean       # {O, C, E, A, N} 0-100 each
+        self.persona = persona  # name, role, backstory, opener_style, etc.
+        self.ocean = ocean  # {O, C, E, A, N} 0-100 each
         self.voice_params = voice_params
 
         # State machine
@@ -93,8 +93,8 @@ class ConversationSession:
 
         # Audio state
         self.bot_speaking: bool = False
-        self.bot_speech_start_ts: float = 0.0   # epoch seconds when bot started speaking
-        self.barge_in_grace: bool = False         # True during first 150ms of bot speech
+        self.bot_speech_start_ts: float = 0.0  # epoch seconds when bot started speaking
+        self.barge_in_grace: bool = False  # True during first 150ms of bot speech
         self.last_speech_ts: float = time.monotonic()
 
         # Timing
@@ -170,6 +170,7 @@ class ConversationSession:
         delegates to that object. Falls back to raw list for legacy/test use.
         """
         from voice.memory.conversation_history import ConversationHistory
+
         if isinstance(self.history, ConversationHistory):
             if role == "user":
                 self.history.add_user(content)
@@ -179,12 +180,14 @@ class ConversationSession:
                 self.history.add_system_note(content)
         else:
             from voice.config import voice_settings
+
             self.history.append({"role": role, "content": content})
             if len(self.history) > voice_settings.LLM_HISTORY_WINDOW + 2:
                 self._compress_history()
 
     def _compress_history(self) -> None:
         from voice.config import voice_settings
+
         if not self.history or not isinstance(self.history, list):
             return
         system_msgs = [m for m in self.history if m["role"] == "system"]
@@ -194,14 +197,14 @@ class ConversationSession:
             return
         old_turns = non_system[: len(non_system) - keep]
         recent_turns = non_system[len(non_system) - keep :]
-        summary_content = (
-            "[Earlier conversation summary] "
-            + " | ".join(f"{m['role']}: {m['content'][:80]}" for m in old_turns)
+        summary_content = "[Earlier conversation summary] " + " | ".join(
+            f"{m['role']}: {m['content'][:80]}" for m in old_turns
         )
         self.history = system_msgs + [{"role": "system", "content": summary_content}] + recent_turns
 
     def get_history(self) -> List[Dict[str, str]]:
         from voice.memory.conversation_history import ConversationHistory
+
         if isinstance(self.history, ConversationHistory):
             return self.history.get()
         return list(self.history)

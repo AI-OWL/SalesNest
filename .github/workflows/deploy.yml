@@ -111,11 +111,25 @@ jobs:
               "export SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}",
               "export SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}",
               "export SUPABASE_JWT_SECRET=${{ secrets.SUPABASE_JWT_SECRET }}",
+              "export DIRECT_URL=${{ secrets.DIRECT_URL }}",
+              "export OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}",
+              "export GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}",
+              "export PERPLEXITY_API_KEY=${{ secrets.PERPLEXITY_API_KEY }}",
+              "export SERPER_API_KEY=${{ secrets.SERPER_API_KEY }}",
+              "export ZENSERP_API_KEY=${{ secrets.ZENSERP_API_KEY }}",
+              "export BRAVE_API_KEY=${{ secrets.BRAVE_API_KEY }}",
+              "export CREDENTIALS_ENCRYPTION_KEY=${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}",
+              "export HUBSPOT_CLIENT_ID=${{ vars.HUBSPOT_CLIENT_ID }}",
+              "export HUBSPOT_CLIENT_SECRET=${{ secrets.HUBSPOT_CLIENT_SECRET }}",
+              "export SALESFORCE_CLIENT_ID=${{ vars.SALESFORCE_CLIENT_ID }}",
+              "export SALESFORCE_CLIENT_SECRET=${{ secrets.SALESFORCE_CLIENT_SECRET }}",
+              "export CACHE_MODE=${{ vars.CACHE_MODE }}",
+              "export RESEARCH_CACHE_TTL_HOURS=${{ vars.RESEARCH_CACHE_TTL_HOURS }}",
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
               "docker pull $IMAGE || true",
               "docker stop $CONTAINER_NAME 2>/dev/null || true",
               "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET $IMAGE"
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS $IMAGE"
             ]' \
             --timeout-seconds 120 \
             --comment "GitHub Actions deploy backend"

@@ -48,6 +48,7 @@ from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
+from voice.compat_router import router as voice_compat_router
 
 app = FastAPI(
     title="SalesNest API",
@@ -178,3 +179,6 @@ app.include_router(
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+
+# Human-parity voice agent — WebSocket at /api/voice/agent/ws/{session_id}
+app.include_router(voice_compat_router)

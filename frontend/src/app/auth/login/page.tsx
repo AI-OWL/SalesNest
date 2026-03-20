@@ -41,6 +41,7 @@ function LoginPageContent() {
   const [slackLoading, setSlackLoading] = useState(false);
   /** Set when NEXT_PUBLIC_SITE_URL (Docker/GitHub) ≠ browser origin — causes Supabase → wrong host → bad_oauth_state */
   const [authOriginMismatch, setAuthOriginMismatch] = useState<string | null>(null);
+  const [ssoEmailHint, setSsoEmailHint] = useState('');
 
   // Initialize auth on mount
   useEffect(() => {
@@ -76,8 +77,10 @@ function LoginPageContent() {
       setError(error.message || 'Failed to sign in');
       setLoading(false);
     } else {
+      // Reset animation flag so welcome sequence plays on this new login
+      try { sessionStorage.removeItem('sn-login-anim-played'); } catch {/* ignore */}
       router.push(redirectTo || '/home');
-  }
+    }
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -100,7 +103,8 @@ function LoginPageContent() {
   const handleGoogleClick = async () => {
     setGoogleLoading(true);
     setError(null);
-    const { error } = await signInWithGoogle(redirectTo || undefined);
+    // Pass email hint so Google pre-selects the right account
+    const { error } = await signInWithGoogle(redirectTo || undefined, ssoEmailHint || undefined);
     if (error) {
       setError(error.message || 'Could not sign in with Google');
       setGoogleLoading(false);
@@ -326,6 +330,22 @@ function LoginPageContent() {
             <CardContent className="space-y-5">
               {!isLocalMode && (
                 <>
+                  {/* Work email hint — pre-fills Google / Slack account picker */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="sso-email-hint" className="text-xs text-muted-foreground">
+                      Work email <span className="text-muted-foreground/60">(optional — helps pick the right account)</span>
+                    </Label>
+                    <Input
+                      id="sso-email-hint"
+                      type="email"
+                      placeholder="you@yourcompany.com"
+                      value={ssoEmailHint}
+                      onChange={(e) => setSsoEmailHint(e.target.value)}
+                      className="h-10 text-sm"
+                      autoComplete="email"
+                    />
+                  </div>
+
                   <div className="space-y-2">
                     <Button
                       type="button"

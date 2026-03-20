@@ -1,15 +1,18 @@
 'use client'
 
 /**
- * CallLoadingModal - FIXED VERSION
- * - Proper microphone cleanup on close
- * - Async handleClose with delays for cleanup
- * - Enhanced logging for debugging
+ * CallLoadingModal — Human-parity voice call UI
+ *
+ * Flow:
+ *  1. Modal opens → startRinging() (WS connects in background, isRinging=true)
+ *  2. WS authenticates → backend sends {type:"ready"} → isWsReady=true
+ *  3. 1.5 s ring animation plays → confirmPickup() → backend delivers opening greeting
+ *  4. isConnected=true → active call UI
+ *  5. User closes → stopRecording → disconnect → onClose(sessionId)
  */
 
-import { useState, useEffect, useCallback } from 'react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Mic, Phone, X } from 'lucide-react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Mic, MicOff, PhoneOff } from 'lucide-react'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAudioRecorder } from '@/lib/audio/useAudioRecorder'
 import { useAudioPlayback } from '@/lib/audio/useAudioPlayback'
@@ -22,7 +25,7 @@ interface CallLoadingModalProps {
   leadName: string
   leadRole: string
   leadCompany: string
-  onClose: () => void
+  onClose: (sessionId?: string) => void
 }
 
 export function CallLoadingModal({
@@ -34,17 +37,26 @@ export function CallLoadingModal({
   leadCompany,
   onClose,
 }: CallLoadingModalProps) {
-  const [callDuration, setCallDuration] = useState(0)
-  const [isMuted, setIsMuted] = useState(false)
+  const [callDuration, setCallDuration]   = useState(0)
+  const [isMuted, setIsMuted]             = useState(false)
+  const pickupFiredRef                    = useRef(false)
 
   const {
     isConnected,
+    isConnecting,
+    isRinging,
+    isWsReady,
     isAISpeaking,
-    connect,
+    startRinging,
+    confirmPickup,
     disconnect,
+    endSession,
     sendAudio,
     sendInterrupt,
   } = useVoiceSessionStore()
+
+  const queueAudioRef = useRef<(b64: string) => void>(() => {})
+  const clearQueueRef = useRef<() => void>(() => {})
 
   const initials = leadName
     .split(' ')
@@ -54,267 +66,245 @@ export function CallLoadingModal({
     .slice(0, 2)
     .toUpperCase()
 
-  // 1. Connect WS when modal opens
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // ── 1. Start ringing when modal opens ────────────────────────────────────
   useEffect(() => {
     if (!isOpen) return
+    pickupFiredRef.current = false
 
     if (sessionId && token) {
-      connect(sessionId, token)
-    } else {
-      console.error(' [CallModal] Missing Session ID or Token!')
+      startRinging(sessionId, token)
     }
 
     return () => {
-      // Recording cleanup is handled in dedicated effects below
       disconnect()
     }
-  }, [isOpen, sessionId, token, connect, disconnect])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, sessionId, token])
 
-  // Call timer
+  // ── 2. Auto-pickup after 1.5 s once WS is ready ──────────────────────────
   useEffect(() => {
-    if (!isOpen) {
-      setCallDuration(0)
-      return
-    }
+    if (!isWsReady || pickupFiredRef.current) return
+    pickupFiredRef.current = true
 
-    const timer = setInterval(() => {
-      setCallDuration((prev) => prev + 1)
-    }, 1000)
+    const t = setTimeout(() => {
+      confirmPickup()
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [isWsReady, confirmPickup])
 
-    return () => clearInterval(timer)
-  }, [isOpen])
+  // ── 3. Call duration timer (starts when connected) ───────────────────────
+  useEffect(() => {
+    if (!isConnected) { setCallDuration(0); return }
+    const t = setInterval(() => setCallDuration(s => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [isConnected])
 
-  // Format time as MM:SS
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60)
+    return `${m.toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
   }
 
-  // 2. Audio recording callback
+  // ── Audio recording ───────────────────────────────────────────────────────
   const handleAudioData = useCallback(
     (base64Audio: string) => {
-      // Log every ~5 seconds to avoid spamming
-      if (Math.random() < 0.05) { 
-          console.log(` [CallModal] Audio chunk captured (${base64Audio.length} bytes)`) 
-      }
-
-      if (!isMuted && isConnected) {
-        sendAudio(base64Audio)
-      } else if (isMuted) {
-        console.log(' [CallModal] Audio ignored (Muted)')
-      }
+      if (!isMuted && isConnected) sendAudio(base64Audio)
     },
-    [isMuted, isConnected, sendAudio]
+    [isMuted, isConnected, sendAudio],
   )
 
-  // Audio hooks
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 100,
     onAudioData: handleAudioData,
     onSpeechStart: () => {
-      if (isMuted) return
-      if (!isAISpeaking) return
+      if (isMuted || !isAISpeaking) return
       sendInterrupt()
       clearQueue()
     },
   })
 
-  const { queueAudio, clearQueue } = useAudioPlayback({
-    sampleRate: 24000,
-  })
+  const { queueAudio, clearQueue } = useAudioPlayback({ sampleRate: 24000 })
+  queueAudioRef.current = queueAudio
+  clearQueueRef.current = clearQueue
 
-  // Listen for AI audio events
+  // Single stable listener — avoids duplicate playback if queueAudio identity changes.
   useEffect(() => {
-    const handleAIAudio = (event: CustomEvent) => {
-     
-      queueAudio(event.detail.data)
-    }
-
-    window.addEventListener('ai-audio', handleAIAudio as EventListener)
-    return () => window.removeEventListener('ai-audio', handleAIAudio as EventListener)
-  }, [queueAudio])
-
-  // Barge-in: stop AI playback immediately when backend signals interruption
-  useEffect(() => {
-    const handleInterrupt = () => {
-      clearQueue()
-    }
-    window.addEventListener('ai-interrupt', handleInterrupt as EventListener)
-    return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener)
-  }, [clearQueue])
-
-  // 3. Start recording when connected
-  useEffect(() => {
-    if (isOpen && isConnected && !isRecording) {
-      
-      startRecording()
-    }
-  }, [isOpen, isConnected, isRecording, startRecording])
-
-  // Stop recording when disconnected or modal closed
-  useEffect(() => {
-    if ((!isOpen || !isConnected) && isRecording) {
-      
-      stopRecording()
-    }
-  }, [isOpen, isConnected, isRecording, stopRecording])
-
-  // Cleanup on unmount (CRITICAL)
-  useEffect(() => {
+    const onAudio = (e: Event) => queueAudioRef.current((e as CustomEvent).detail.data)
+    const onInterrupt = () => clearQueueRef.current()
+    window.addEventListener('ai-audio', onAudio)
+    window.addEventListener('ai-interrupt', onInterrupt)
     return () => {
-      
-      if (isRecording) {
-        
-        stopRecording()
-      }
-      disconnect()
+      window.removeEventListener('ai-audio', onAudio)
+      window.removeEventListener('ai-interrupt', onInterrupt)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // FIXED: Async handleClose with proper cleanup delays
+  // ── Start/stop recording with connection state ────────────────────────────
+  useEffect(() => {
+    if (isOpen && isConnected && !isRecording)  startRecording()
+  }, [isOpen, isConnected, isRecording, startRecording])
+
+  useEffect(() => {
+    if ((!isOpen || !isConnected) && isRecording) stopRecording()
+  }, [isOpen, isConnected, isRecording, stopRecording])
+
+  // ── End call ─────────────────────────────────────────────────────────────
   const handleClose = async () => {
-    
-    
-    // 1. Stop recording IMMEDIATELY
-    if (isRecording) {
-      
-      stopRecording()
-    }
-    
-    // 2. Wait for recording to fully stop (critical!)
-    await new Promise(resolve => setTimeout(resolve, 200))
-    
-    
-    // 3. Disconnect WebSocket
-
-    disconnect()
-    // Stop any queued AI audio immediately
+    if (isRecording) stopRecording()
     clearQueue()
-    
-    // 4. Wait for WebSocket cleanup
-    await new Promise(resolve => setTimeout(resolve, 100))
-    console.log(' [CallModal] Waited 100ms for WebSocket cleanup')
-    
-    // 5. Call parent's onClose
-    console.log(' [CallModal] Cleanup complete, calling onClose()')
-    onClose()
-  }
-
-  const toggleMute = () => {
-    console.log(isMuted ? '🎙️ [CallModal] Unmuting' : '🔇 [CallModal] Muting')
-    setIsMuted((v) => !v)
+    try {
+      endSession()
+    } catch {
+      /* ignore */
+    }
+    await new Promise(r => setTimeout(r, 150))
+    disconnect()
+    await new Promise(r => setTimeout(r, 80))
+    onClose(sessionId)
   }
 
   if (!isOpen) return null
 
+  // ── Determine UI phase ────────────────────────────────────────────────────
+  const phase: 'connecting' | 'ringing' | 'active' =
+    isConnected ? 'active' : isRinging ? 'ringing' : 'connecting'
+
+  const phaseLabel = {
+    connecting: 'Connecting…',
+    ringing:    'Ringing…',
+    active:     'Call in progress',
+  }[phase]
+
+  const phaseDot = {
+    connecting: 'bg-yellow-400 animate-pulse',
+    ringing:    'bg-blue-400 animate-ping',
+    active:     'bg-green-400',
+  }[phase]
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
 
       {/* Modal */}
-      <div className="relative bg-card rounded-[24px] shadow-2xl w-full max-w-lg mx-4 p-10">
-        {/* Close Button */}
-        <button
-          onClick={handleClose}
-          className="absolute top-6 right-6 p-2 hover:bg-muted rounded-full transition-colors"
-        >
-          <X className="w-5 h-5 text-muted-foreground" />
-        </button>
-
-        {/* Customer Info */}
-        <div className="flex items-center gap-4 mb-8">
-          <Avatar className="w-16 h-16 bg-border-strong">
-            <AvatarFallback className="bg-border-strong text-muted-foreground font-semibold text-lg">
+      <div
+        className="relative rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
+        style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}
+      >
+        {/* Avatar + name */}
+        <div className="flex flex-col items-center pt-10 pb-6 px-8">
+          {/* Avatar ring — pulses while ringing */}
+          <div className={cn(
+            'relative w-24 h-24 rounded-full flex items-center justify-center mb-4',
+            'border-4',
+            phase === 'ringing'
+              ? 'border-blue-500/60 shadow-[0_0_0_8px_rgba(59,130,246,0.15)]'
+              : phase === 'active'
+              ? 'border-green-500/40'
+              : 'border-border',
+          )}>
+            <span
+              className="text-3xl font-bold"
+              style={{ color: 'hsl(var(--foreground))' }}
+            >
               {initials}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h2 className="text-2xl font-bold text-foreground">{leadName}</h2>
-            <p className="text-sm text-muted-foreground">
-              {leadRole} at {leadCompany}
-            </p>
+            </span>
+
+            {/* Animated ring for ringing phase */}
+            {phase === 'ringing' && (
+              <span className="absolute inset-0 rounded-full border-4 border-blue-500/30 animate-ping" />
+            )}
           </div>
+
+          <h2 className="text-xl font-bold" style={{ color: 'hsl(var(--foreground))' }}>
+            {leadName}
+          </h2>
+          <p className="text-sm mt-0.5" style={{ color: 'hsl(var(--muted-foreground))' }}>
+            {leadRole} at {leadCompany}
+          </p>
         </div>
 
-        {/* Call Status */}
-        <div className="text-center mb-6">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <div className={cn("w-2 h-2 rounded-full animate-pulse", isConnected ? "bg-green-500" : "bg-yellow-500")} />
-            <p className="text-sm text-muted-foreground">
-              {isConnected ? 'Call in progress' : 'Connecting...'}
-            </p>
+        {/* Status + timer */}
+        <div className="text-center pb-4 px-8">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className={cn('w-2 h-2 rounded-full', phaseDot)} />
+            <span className="text-sm font-medium" style={{ color: 'hsl(var(--muted-foreground))' }}>
+              {phaseLabel}
+            </span>
           </div>
 
-          <p className="text-5xl font-bold text-foreground tracking-tight">
+          <p className="text-5xl font-black tabular-nums" style={{ color: 'hsl(var(--foreground))' }}>
             {formatTime(callDuration)}
           </p>
         </div>
 
-        {/* Waveform Animation */}
-        <div className="flex items-center justify-center gap-1 h-24 mb-8">
-          {Array.from({ length: 40 }).map((_, i) => (
+        {/* Waveform */}
+        <div className="flex items-center justify-center gap-[3px] h-20 px-8 mb-2">
+          {Array.from({ length: 36 }).map((_, i) => (
             <div
               key={i}
-              className={cn(
-                'w-1.5 rounded-full animate-wave',
-                isAISpeaking ? 'bg-green-500' : 'bg-primary'
-              )}
+              className="w-1.5 rounded-full"
               style={{
-                animationDelay: `${i * 0.05}s`,
-                animationDuration: '1.2s',
+                background: isAISpeaking
+                  ? `hsl(var(--primary))`
+                  : isConnected
+                  ? 'rgba(255,255,255,0.25)'
+                  : 'rgba(255,255,255,0.10)',
+                animation: (isAISpeaking || isRinging)
+                  ? `callWave 1.2s ease-in-out ${i * 0.04}s infinite`
+                  : 'none',
+                height: (isAISpeaking || isRinging) ? undefined : '8px',
               }}
             />
           ))}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-center gap-6 mb-6">
-          {/* Mute/Unmute Button */}
-          <button
-            onClick={toggleMute}
-            className={cn(
-              'w-16 h-16 rounded-full flex items-center justify-center transition-colors',
-              isMuted
-                ? 'bg-muted hover:bg-border-strong'
-                : 'bg-card hover:bg-muted border-2 border-border'
-            )}
-          >
-            <Mic className={cn('w-7 h-7', isMuted ? 'text-muted-foreground' : 'text-muted-foreground')} />
-          </button>
-
-          {/* End Call Button */}
-          <button
-            onClick={handleClose}
-            className="w-16 h-16 rounded-full bg-primary hover:bg-primary-hover flex items-center justify-center transition-colors shadow-lg"
-          >
-            <Phone className="w-7 h-7 text-white" />
-          </button>
-        </div>
-
-        <p className="text-center text-sm text-muted-foreground">
-          Speak naturally — AI is listening
+        {/* Hint text */}
+        <p className="text-center text-xs pb-2" style={{ color: 'hsl(var(--muted-foreground))' }}>
+          {phase === 'connecting' && 'Setting up secure channel…'}
+          {phase === 'ringing'    && 'Waiting for prospect to answer…'}
+          {phase === 'active'     && (isMuted ? 'Microphone muted' : 'Speak naturally — AI is listening')}
         </p>
 
-        <style jsx>{`
-          @keyframes wave {
-            0%,
-            100% {
-              height: 8px;
-            }
-            50% {
-              height: 64px;
-            }
-          }
-          .animate-wave {
-            animation: wave 1.2s ease-in-out infinite;
-          }
-        `}</style>
+        {/* Action buttons */}
+        <div className="flex items-center justify-center gap-6 py-6 px-8 border-t" style={{ borderColor: 'hsl(var(--border))' }}>
+          {/* Mute button — only show when active */}
+          {isConnected && (
+            <button
+              onClick={() => setIsMuted(v => !v)}
+              className={cn(
+                'w-14 h-14 rounded-full flex items-center justify-center transition-all',
+                isMuted
+                  ? 'bg-yellow-500/20 border-2 border-yellow-500/50'
+                  : 'border-2 border-border hover:bg-muted',
+              )}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted
+                ? <MicOff className="w-6 h-6 text-yellow-400" />
+                : <Mic    className="w-6 h-6" style={{ color: 'hsl(var(--muted-foreground))' }} />
+              }
+            </button>
+          )}
+
+          {/* End call button */}
+          <button
+            onClick={handleClose}
+            className="w-16 h-16 rounded-full flex items-center justify-center transition-all shadow-lg"
+            style={{ background: 'hsl(var(--primary))' }}
+            aria-label="End call"
+          >
+            <PhoneOff className="w-7 h-7 text-white" />
+          </button>
+        </div>
       </div>
+
+      <style jsx global>{`
+        @keyframes callWave {
+          0%, 100% { height: 6px;  }
+          50%       { height: 52px; }
+        }
+      `}</style>
     </div>
   )
 }

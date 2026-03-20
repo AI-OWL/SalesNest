@@ -1,0 +1,265 @@
+"""
+Bridge between SalesNest training sessions / DB personas and the human-parity voice agent.
+
+- Validates JWT + training session ownership
+- Resolves persona the same way as OpenAI Realtime voice (PersonaEngine → lead fallback → generic)
+- Maps to voice agent persona dict + OCEAN for TTS / prosody
+- Persists conversation turns to session_transcripts on disconnect
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Union
+
+import structlog
+from jose import JWTError, jwt
+
+from app.config import settings
+from app.database import get_db_session
+from app.features.personas.dto import PersonaResponse
+from app.features.personas.engine import PersonaEngine
+from app.models import SessionTranscript
+from app.features.training.engine import TrainingEngine
+
+log = structlog.get_logger(__name__)
+
+
+def decode_jwt_sub(token: str) -> Optional[str]:
+    """Return Supabase user id (sub) or None."""
+    secret = settings.SUPABASE_JWT_SECRET
+    if not secret or not token:
+        return None
+    try:
+        payload = jwt.decode(token, secret, algorithms=["HS256"], audience="authenticated")
+        return payload.get("sub")
+    except JWTError as e:
+        log.warning("voice_persona.jwt_invalid", error=str(e))
+        return None
+
+
+def _trait(b5: Dict[str, Any], *keys: str, default: float = 55.0) -> float:
+    for k in keys:
+        v = b5.get(k)
+        if v is not None:
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                pass
+    return default
+
+
+def ocean_from_persona(persona: Union[PersonaResponse, Dict[str, Any]]) -> Dict[str, float]:
+    """Big Five 0–100 for OCEANVoiceMapper; falls back to DISC or defaults."""
+    b5: Optional[Dict[str, Any]] = None
+    disc: Optional[str] = None
+
+    if isinstance(persona, PersonaResponse):
+        b5 = persona.big5_traits or None
+        disc = (persona.disc_type or "").upper()[:1] or None
+    elif isinstance(persona, dict):
+        b5 = persona.get("big5_traits") if isinstance(persona.get("big5_traits"), dict) else None
+        disc = str(persona.get("disc_type", "") or "").upper()[:1] or None
+
+    if b5:
+        return {
+            "O": _trait(b5, "openness", "O"),
+            "C": _trait(b5, "conscientiousness", "C"),
+            "E": _trait(b5, "extraversion", "E"),
+            "A": _trait(b5, "agreeableness", "A"),
+            "N": _trait(b5, "neuroticism", "N"),
+        }
+
+    if disc == "D":
+        return {"O": 50.0, "C": 60.0, "E": 75.0, "A": 35.0, "N": 40.0}
+    if disc == "I":
+        return {"O": 65.0, "C": 45.0, "E": 85.0, "A": 75.0, "N": 30.0}
+    if disc == "S":
+        return {"O": 45.0, "C": 55.0, "E": 35.0, "A": 80.0, "N": 45.0}
+    if disc == "C":
+        return {"O": 60.0, "C": 85.0, "E": 30.0, "A": 55.0, "N": 40.0}
+
+    return {"O": 55.0, "C": 65.0, "E": 60.0, "A": 70.0, "N": 38.0}
+
+
+def _persona_response_to_voice(persona: PersonaResponse) -> Dict[str, Any]:
+    """Map DB persona (research pipeline) → voice agent persona dict (prospect role)."""
+    objections = persona.objection_patterns or []
+    obj_txt = (
+        "Concerns you might credibly raise: " + "; ".join(objections[:10]) + "."
+        if objections
+        else ""
+    )
+    bg = (persona.background or "").strip()
+    tone = (persona.tone or "").strip()
+    cluster = (persona.persona_cluster or "").strip()
+    p16 = (persona.personality_type_16 or "").strip()
+
+    backstory = f"""{persona.system_prompt}
+
+## Your situation
+You are a real buyer / stakeholder in the {persona.industry} space (not a coach, not the sales trainer).
+The person on this call is a sales rep practicing on you. Stay in character as {persona.name}.
+{f"Background: {bg}" if bg else ""}
+{f"How you usually come across: {tone}." if tone else ""}
+{f"Personality type: {p16}. Cluster: {cluster}." if p16 or cluster else ""}
+{obj_txt}
+
+Rules: Respond as this person would on a real call — skeptical when it fits, engaged when the rep earns it.
+Do not break character. Do not say you are an AI. You are {persona.name}, the prospect."""
+
+    return {
+        "name": persona.name,
+        "role": f"Prospect — {persona.industry}",
+        "backstory": backstory[:14_000],
+        "voice_opening_mode": "prospect",
+        "persona_id": str(persona.id),
+    }
+
+
+def _dict_persona_to_voice(persona: Dict[str, Any]) -> Dict[str, Any]:
+    """Lead-derived or generic fallback dict → voice agent persona."""
+    name = str(persona.get("name") or "Prospect")
+    company = str(persona.get("company") or "your company")
+    role = str(persona.get("role") or "Professional")
+    cluster = str(persona.get("persona_cluster") or "")
+    objections = persona.get("objections") or []
+    talking_points = persona.get("talking_points") or []
+    if not isinstance(objections, list):
+        objections = list(objections) if objections else []
+    if not isinstance(talking_points, list):
+        talking_points = list(talking_points) if talking_points else []
+
+    backstory = f"""You are {name}, {role} at {company}.
+{f"Style cluster: {cluster}." if cluster else ""}
+You're on a sales practice call playing the buyer. The other party is the sales rep.
+
+Things you might care about or push back on: {", ".join(str(x) for x in objections[:8])}.
+Topics that might interest you: {", ".join(str(x) for x in talking_points[:8])}.
+
+Behave naturally: ask questions, raise objections when appropriate, show interest when the rep does well.
+Stay in character. You are the prospect, not an assistant."""
+
+    first = name.split()[0] if name else "Prospect"
+    return {
+        "name": first,
+        "role": f"{role} at {company}",
+        "backstory": backstory[:12_000],
+        "voice_opening_mode": "prospect",
+        "persona_id": str(persona.get("id") or "lead-fallback"),
+    }
+
+
+def voice_persona_bundle(
+    persona: Union[PersonaResponse, Dict[str, Any]],
+) -> tuple[Dict[str, Any], Dict[str, float], str]:
+    if isinstance(persona, PersonaResponse):
+        v = _persona_response_to_voice(persona)
+        ocean = ocean_from_persona(persona)
+        display = persona.name
+    else:
+        v = _dict_persona_to_voice(persona)
+        ocean = ocean_from_persona(persona)
+        display = str(persona.get("name") or "Prospect")
+    return v, ocean, display
+
+
+async def prepare_human_agent_session(
+    training_session_id: str,
+    token: str,
+) -> Dict[str, Any]:
+    """
+    Validate token + training session; resolve persona like the legacy voice pipeline.
+
+    Returns:
+        ok, error, persona_voice, ocean, persona_display_name, defer_greeting_playground
+    """
+    sub = decode_jwt_sub(token)
+    if not sub:
+        return {"ok": False, "error": "Invalid or expired token"}
+
+    engine = TrainingEngine(token=token)
+    ts = await engine.get_session(training_session_id)
+    if not ts:
+        return {"ok": False, "error": "Training session not found"}
+
+    if str(ts.user_id).lower() != str(sub).lower():
+        log.warning(
+            "voice_persona.session_denied",
+            session_id=training_session_id,
+            expected=sub,
+            got=str(ts.user_id),
+        )
+        return {"ok": False, "error": "You do not have access to this session"}
+
+    persona = None
+    pe = PersonaEngine()
+    if ts.persona_id:
+        persona = await pe.get_persona(ts.persona_id)
+        if not persona:
+            log.warning("voice_persona.persona_missing", persona_id=ts.persona_id)
+
+    if not persona and ts.lead_id:
+        persona = await engine._build_persona_from_lead(ts.lead_id)
+
+    if not persona:
+        persona = engine._build_generic_persona()
+
+    pv, ocean, display_name = voice_persona_bundle(persona)
+
+    # Always defer greeting — frontend sends a "pickup" message when the ringing
+    # animation ends, ensuring the bot speaks only when the user is ready.
+    defer_greeting = True
+
+    return {
+        "ok": True,
+        "persona_voice": pv,
+        "ocean": ocean,
+        "persona_display_name": display_name,
+        "defer_greeting": defer_greeting,
+        "training_session_id": training_session_id,
+    }
+
+
+def persist_voice_transcript_to_db(training_session_id: str, history_messages: List[Dict[str, str]]) -> None:
+    """Write user/assistant turns from ConversationHistory to session_transcripts."""
+    try:
+        sid = uuid.UUID(str(training_session_id))
+    except ValueError:
+        log.warning("voice_persona.persist_bad_session_id", session_id=training_session_id)
+        return
+
+    rows: List[SessionTranscript] = []
+    now = datetime.now(timezone.utc)
+    for msg in history_messages:
+        role = msg.get("role")
+        content = (msg.get("content") or "").strip()
+        if role not in ("user", "assistant") or not content:
+            continue
+        speaker = "user" if role == "user" else "ai"
+        rows.append(
+            SessionTranscript(
+                session_id=sid,
+                speaker=speaker,
+                message=content,
+                timestamp=now,
+                transcript_metadata={"source": "human_voice_agent"},
+            )
+        )
+
+    if not rows:
+        return
+
+    try:
+        with get_db_session() as db:
+            for row in rows:
+                db.add(row)
+            db.commit()
+        log.info(
+            "voice_persona.transcript_persisted",
+            session_id=training_session_id,
+            rows=len(rows),
+        )
+    except Exception as e:
+        log.error("voice_persona.transcript_persist_failed", error=str(e))

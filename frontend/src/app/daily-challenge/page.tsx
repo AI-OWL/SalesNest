@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { AppShell } from '@/components/layout/AppShell'
 import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 
 // ── Interfaces matching backend DTOs ──────────────────────────────────────────

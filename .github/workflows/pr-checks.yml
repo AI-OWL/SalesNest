@@ -1,18 +1,25 @@
 # ------------------------------------------------------------------------------
-# Single pipeline: checks on every PR/push; on push to main, same run also deploys.
-# One workflow run shows the full flow: lint → build → test → Docker → Terraform → (on main) ECR push → deploy.
+# CI: runs on every PR (before merge) and on push to main/develop.
+# CD: ECR + EC2 deploy runs only after push to main, and only if all CI jobs pass.
+#
+# Branch protection: require status check "CI — all checks passed" (see .github/CI.md).
 # ------------------------------------------------------------------------------
 name: Pipeline
 
 on:
   pull_request:
     branches: [main, develop]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, develop]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   AWS_REGION: us-east-2
@@ -150,10 +157,47 @@ jobs:
           terraform init -backend=false
           terraform validate
 
-  # ---- Deploy (only on push to main; same run as checks so one flow) ----
+  # ---- Single gate for branch protection (require this check on PRs) ----
+  ci-success:
+    name: CI — all checks passed
+    runs-on: ubuntu-latest
+    needs:
+      - frontend-lint
+      - frontend-build
+      - backend-lint
+      - backend-test
+      - docker-backend
+      - docker-frontend
+      - terraform-validate
+    if: always()
+    steps:
+      - name: Enforce green checks
+        run: |
+          fail() {
+            echo "::error::Required job '$1' finished with result: $2"
+            exit 1
+          }
+          check() {
+            name="$1"
+            result="$2"
+            if [ "$result" != "success" ]; then
+              fail "$name" "$result"
+            fi
+          }
+          check frontend-lint "${{ needs.frontend-lint.result }}"
+          check frontend-build "${{ needs.frontend-build.result }}"
+          check backend-lint "${{ needs.backend-lint.result }}"
+          check backend-test "${{ needs.backend-test.result }}"
+          check docker-backend "${{ needs.docker-backend.result }}"
+          check docker-frontend "${{ needs.docker-frontend.result }}"
+          check terraform-validate "${{ needs.terraform-validate.result }}"
+          echo "All required checks passed."
+
+  # ---- Deploy (only on push to main; only after CI gate passes) ----
   build-and-push:
     name: Build and Push to ECR
     runs-on: ubuntu-latest
+    needs: [ci-success]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       id-token: write
@@ -225,13 +269,45 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
-      # Requires /opt/salesnest/backend.env on the backend EC2 host (see docs/AWS_E2E_DEPLOYMENT.md).
+      # Requires /opt/salesnest/backend.env on the backend EC2 host (secrets, DB, OPENAI_API_KEY, etc.).
+      # See docs/AWS_E2E_DEPLOYMENT.md. -e flags from GitHub override matching keys from the env file.
       - name: Run deploy script on Backend EC2
         run: |
           aws ssm send-command \
             --instance-ids "${{ secrets.BACKEND_INSTANCE_ID }}" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.backend_image }}'","export CONTAINER_NAME=backend","export PORT=8000","export FRONTEND_URL='${{ vars.FRONTEND_PUBLIC_URL }}'","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL $IMAGE"]' \
+            --parameters 'commands=[
+              "set -e",
+              "export REGION=${{ env.AWS_REGION }}",
+              "export IMAGE=${{ needs.build-and-push.outputs.backend_image }}",
+              "export CONTAINER_NAME=backend",
+              "export PORT=8000",
+              "export FRONTEND_URL=${{ vars.FRONTEND_PUBLIC_URL }}",
+              "export DB_MODE=${{ vars.DB_MODE }}",
+              "export SUPABASE_URL=${{ vars.SUPABASE_URL }}",
+              "export SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}",
+              "export SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}",
+              "export SUPABASE_JWT_SECRET=${{ secrets.SUPABASE_JWT_SECRET }}",
+              "export DIRECT_URL=${{ secrets.DIRECT_URL }}",
+              "export OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}",
+              "export GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}",
+              "export PERPLEXITY_API_KEY=${{ secrets.PERPLEXITY_API_KEY }}",
+              "export SERPER_API_KEY=${{ secrets.SERPER_API_KEY }}",
+              "export ZENSERP_API_KEY=${{ secrets.ZENSERP_API_KEY }}",
+              "export BRAVE_API_KEY=${{ secrets.BRAVE_API_KEY }}",
+              "export CREDENTIALS_ENCRYPTION_KEY=${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}",
+              "export HUBSPOT_CLIENT_ID=${{ vars.HUBSPOT_CLIENT_ID }}",
+              "export HUBSPOT_CLIENT_SECRET=${{ secrets.HUBSPOT_CLIENT_SECRET }}",
+              "export SALESFORCE_CLIENT_ID=${{ vars.SALESFORCE_CLIENT_ID }}",
+              "export SALESFORCE_CLIENT_SECRET=${{ secrets.SALESFORCE_CLIENT_SECRET }}",
+              "export CACHE_MODE=${{ vars.CACHE_MODE }}",
+              "export RESEARCH_CACHE_TTL_HOURS=${{ vars.RESEARCH_CACHE_TTL_HOURS }}",
+              "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
+              "docker pull $IMAGE || true",
+              "docker stop $CONTAINER_NAME 2>/dev/null || true",
+              "docker rm $CONTAINER_NAME 2>/dev/null || true",
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS $IMAGE"
+            ]' \
             --timeout-seconds 120 \
             --comment "GitHub Actions deploy backend"
 

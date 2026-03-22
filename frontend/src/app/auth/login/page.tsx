@@ -78,7 +78,11 @@ function LoginPageContent() {
       setLoading(false);
     } else {
       // Reset animation flag so welcome sequence plays on this new login
-      try { sessionStorage.removeItem('sn-login-anim-played'); } catch {/* ignore */}
+      try {
+        sessionStorage.removeItem('sn-login-anim-played');
+      } catch {
+        /* ignore */
+      }
       router.push(redirectTo || '/home');
     }
   };
@@ -333,7 +337,10 @@ function LoginPageContent() {
                   {/* Work email hint — pre-fills Google / Slack account picker */}
                   <div className="space-y-1.5">
                     <Label htmlFor="sso-email-hint" className="text-xs text-muted-foreground">
-                      Work email <span className="text-muted-foreground/60">(optional — helps pick the right account)</span>
+                      Work email{' '}
+                      <span className="text-muted-foreground/60">
+                        (optional — helps pick the right account)
+                      </span>
                     </Label>
                     <Input
                       id="sso-email-hint"

@@ -1,9 +1,9 @@
-'use client';
+'use client'
 
-import { ReactNode, useState } from 'react';
-import { ThemeProvider } from 'next-themes';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CommandPalette } from '@/components/command/CommandPalette';
+import { ReactNode, useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ThemeProvider } from 'next-themes'
+import { CommandPalette } from '@/components/command/CommandPalette'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -11,21 +11,26 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
+            staleTime: 60 * 1000,
             gcTime: 300_000,
             retry: 2,
             refetchOnWindowFocus: false,
           },
         },
       })
-  );
+  )
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} storageKey="salesnest-theme">
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        storageKey="salesnest-theme"
+      >
         {children}
         <CommandPalette />
       </ThemeProvider>
     </QueryClientProvider>
-  );
+  )
 }

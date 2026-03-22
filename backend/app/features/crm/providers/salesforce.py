@@ -390,6 +390,7 @@ class SalesforceProvider(CRMProvider):
             "phone": contact.phone,
             "company_name": contact.company_name,
             "job_title": contact.job_title,
+            "website": contact.raw_data.get("Website"),
             "source": "salesforce",
             "source_id": contact.source_id,
         }

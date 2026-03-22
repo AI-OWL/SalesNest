@@ -14,14 +14,14 @@ SalesNest helps sales teams practice realistic conversations with AI-powered buy
 - TailwindCSS
 - Zustand (state management)
 - Supabase Auth
-- Deployed on **Vercel**
+- Deployed on **AWS** (EC2 + ECR)
 
 ### Backend
 - FastAPI (Python 3.11+)
 - SQLAlchemy ORM
 - Supabase PostgreSQL
 - OpenAI Realtime API (voice)
-- Deployed on **Render**
+- Deployed on **AWS** (EC2 + ECR)
 
 ### Database
 - Supabase PostgreSQL
@@ -206,45 +206,32 @@ git push
 
 ### CI/CD Pipeline
 
-The project uses GitHub Actions for continuous integration:
+GitHub Actions runs the **Pipeline** workflow (`.github/workflows/pr-checks.yml`):
 
-- **Triggers**: Runs automatically on:
-  - Every push to any branch
-  - Every pull request (opening or updating)
+| When | What runs |
+|------|-----------|
+| **Pull requests** to `main` / `develop` | Full CI (lint, build, tests, Docker, Terraform validate) — **this must pass before merge** if branch protection is enabled |
+| **Push** to `main` / `develop` | Same CI; on `main` only, deploy runs **after** CI succeeds |
 
-- **Checks performed**:
-  - Frontend build validation
-  - Backend code formatting (Black)
-  - Backend import sorting (isort)
-  - Application import verification
+**Merge gating (recommended):** In GitHub → **Settings → Branches**, require the status check **`CI — all checks passed`**. See [`.github/CI.md`](.github/CI.md) for the full checklist and local commands.
 
-- **View results**:
-  - GitHub → Actions tab
-  - Pull Request status checks
-  - Commit status indicators
-
-**Note**: The CI pipeline will fail if:
-- Frontend build fails
-- Backend code doesn't meet formatting standards
-- Application imports fail
-
-Always run `./ci-check.sh` locally first to catch these issues before pushing.
+Manual deploy without a code push: **Deploy (manual)** workflow (`.github/workflows/deploy.yml`).
 
 ## Production Deployment
 
-### Vercel (Frontend)
+### AWS (Frontend & Backend)
 
-Environment variables:
+On **push to `main`**, the Pipeline builds Docker images, pushes to ECR, and deploys to EC2 via SSM **only after** all CI jobs succeed. For a one-off redeploy, use the manual workflow above.
+
+**Frontend** (e.g. in your ALB/EC2 env or build-time):
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-NEXT_PUBLIC_API_URL=https://your-backend.onrender.com
-NEXT_PUBLIC_WS_URL=wss://your-backend.onrender.com
+NEXT_PUBLIC_API_URL=https://your-backend-api.example.com
+NEXT_PUBLIC_WS_URL=wss://your-backend-api.example.com
 ```
 
-### Render (Backend)
-
-Environment variables:
+**Backend** (e.g. EC2/ECS env):
 ```
 DATABASE_URL=postgresql://...
 SUPABASE_URL=https://xxx.supabase.co
@@ -252,7 +239,7 @@ SUPABASE_ANON_KEY=eyJ...
 SUPABASE_SERVICE_ROLE_KEY=eyJ...
 OPENAI_API_KEY=sk-...
 CREDENTIALS_ENCRYPTION_KEY=...
-FRONTEND_URL=https://your-frontend.vercel.app
+FRONTEND_URL=https://your-frontend.example.com
 ```
 
 ### Supabase

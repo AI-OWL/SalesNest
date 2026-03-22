@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (not committed) or pass -var on the CLI.
+# State bucket is set in backend.hcl when you run terraform init.
+domain = "salesnest.org"

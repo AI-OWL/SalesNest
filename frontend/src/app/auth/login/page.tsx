@@ -39,6 +39,8 @@ function LoginPageContent() {
   const [signupName, setSignupName] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [slackLoading, setSlackLoading] = useState(false);
+  /** Set when NEXT_PUBLIC_SITE_URL (Docker/GitHub) ≠ browser origin — causes Supabase → wrong host → bad_oauth_state */
+  const [authOriginMismatch, setAuthOriginMismatch] = useState<string | null>(null);
 
   // Initialize auth on mount
   useEffect(() => {
@@ -46,6 +48,20 @@ function LoginPageContent() {
       initialize();
     }
   }, [initialized, initialize]);
+
+  useEffect(() => {
+    if (isLocalMode) return;
+    const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim();
+    if (!configured) return;
+    const live = window.location.origin;
+    if (configured !== live) {
+      setAuthOriginMismatch(
+        `This deployment was built for “${configured}”, but you are on “${live}”. ` +
+          `OAuth often ends on the wrong domain (bad_oauth_state). Fix: set GitHub variable FRONTEND_PUBLIC_URL to your real URL (e.g. ${live}), redeploy the frontend, ` +
+          `and in Supabase → Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`
+      );
+    }
+  }, []);
 
 
 
@@ -286,6 +302,16 @@ function LoginPageContent() {
           {searchParams.get('error') && (
             <Alert variant="destructive" className="mb-4">
               <AlertDescription>{searchParams.get('error')}</AlertDescription>
+            </Alert>
+          )}
+          {authOriginMismatch && (
+            <Alert variant="destructive" className="mb-4 border-amber-500/50 bg-amber-500/10">
+              <AlertDescription className="text-amber-200 text-sm leading-relaxed">
+                {authOriginMismatch}
+                <span className="block mt-2 text-xs opacity-90">
+                  Full checklist: repo file <code className="rounded bg-black/30 px-1">docs/AUTH_AWS_SUPABASE.md</code>
+                </span>
+              </AlertDescription>
             </Alert>
           )}
 

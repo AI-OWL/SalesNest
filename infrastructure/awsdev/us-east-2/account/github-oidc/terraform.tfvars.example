@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars and set your GitHub org + repo (used for OIDC trust policy).
+# terraform.tfvars is typically gitignored so secrets/org names stay local.
+
+github_org  = "YOUR_GITHUB_ORG_OR_USERNAME"   # e.g. AIOWL or your-username
+github_repo = "SalesNest"

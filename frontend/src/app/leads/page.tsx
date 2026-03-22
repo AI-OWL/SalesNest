@@ -171,9 +171,9 @@ export default function LeadsPage() {
     if (!selectedLead) return
     const token = await getToken()
     if (token) {
-      await storeRunResearch(selectedLead.id, token)
+      await storeRunResearch(selectedLead.id, token, researchMode)
     }
-  }, [selectedLead, getToken, storeRunResearch])
+  }, [selectedLead, getToken, storeRunResearch, researchMode])
 
   // --- Panel call ---
   const handleStartCall = useCallback(() => {

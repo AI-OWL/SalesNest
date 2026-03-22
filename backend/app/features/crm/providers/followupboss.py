@@ -10,6 +10,8 @@ from typing import Any, AsyncGenerator, Dict, Optional
 
 import httpx
 
+from app.features.intelligence.research.identity_card import PERSONAL_EMAIL_DOMAINS
+
 from .base import (
     AuthType,
     CRMAuthError,
@@ -263,10 +265,17 @@ class FollowUpBossProvider(CRMProvider):
         Returns:
             Dictionary of Lead model fields
         """
+        email_domain = None
+        if contact.email and "@" in contact.email:
+            domain = contact.email.rsplit("@", 1)[1].strip().lower()
+            if domain and domain not in PERSONAL_EMAIL_DOMAINS:
+                email_domain = domain
+
         return {
             "first_name": contact.first_name,
             "last_name": contact.last_name,
             "email": contact.email,
+            "email_domain": email_domain,
             "phone": contact.phone,
             "source": "followupboss",
             "source_id": contact.source_id,

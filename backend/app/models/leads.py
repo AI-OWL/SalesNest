@@ -27,6 +27,8 @@ class Lead(Base):
     company_name = Column(String(255), nullable=True)
     job_title = Column(String(255), nullable=True)
     linkedin_url = Column(Text, nullable=True)
+    website = Column(Text, nullable=True)
+    email_domain = Column(String(255), nullable=True)
 
     # Source tracking
     source = Column(

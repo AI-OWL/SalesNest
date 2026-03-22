@@ -1,8 +1,11 @@
 set -e  # Exit on error
 
-echo "Validating Frontend Build..."
+echo "Validating Frontend..."
 cd frontend
 npm ci
+echo "  → ESLint (next lint)..."
+npm run lint -- --max-warnings 9999
+echo "  → Production build..."
 npm run build
 echo "Frontend build validation passed"
 cd ..

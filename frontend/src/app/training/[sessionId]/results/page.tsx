@@ -5,10 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Eye, RotateCw } from 'lucide-react';
+import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
+import { useAuthStore } from '@/store/authStore';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
-import { ScoreHero, FeedbackCards } from '@/components/scoring';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface SessionData {
   id: string;
@@ -18,7 +20,6 @@ interface SessionData {
   session_type: string;
   status: string;
   created_at: string;
-  updated_at: string;
 }
 
 interface LeadData {
@@ -27,6 +28,17 @@ interface LeadData {
   last_name: string;
   company_name: string;
   job_title?: string;
+}
+
+interface PersonaData {
+  id: string;
+  name: string;
+  disc_type?: string;
+  personality_type_16?: string;
+  persona_cluster?: string;
+  tone?: string;
+  background?: string;
+  big5_traits?: Record<string, number>;
 }
 
 interface ScoreData {
@@ -40,135 +52,322 @@ interface ScoreData {
   metrics?: Record<string, unknown>;
 }
 
-export default function AIPracticeResultsPage({ params }: { params: { sessionId?: string } }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+interface TranscriptMessage {
+  speaker: 'user' | 'ai';
+  text: string;
+  timestamp: string;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] = [
+  { key: 'tonality',          label: 'Tonality',          color: '#3B82F6' },
+  { key: 'pacing',            label: 'Pacing',            color: '#8B5CF6' },
+  { key: 'objection_handling',label: 'Objection Handling',color: '#E53935' },
+  { key: 'talk_listen_ratio', label: 'Talk/Listen Ratio', color: '#22C55E' },
+  { key: 'overall',           label: 'Overall Score',     color: '#F59E0B' },
+];
+
+function scoreTier(s: number) {
+  if (s >= 80) return { label: 'Excellent',     color: '#22C55E' };
+  if (s >= 65) return { label: 'Good',          color: '#3B82F6' };
+  if (s >= 50) return { label: 'Developing',    color: '#F59E0B' };
+  return           { label: 'Needs Practice',  color: '#E53935' };
+}
+
+function fmt(ts: string) {
+  try {
+    return new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch { return ts; }
+}
+
+// ── Radar (spider) chart ──────────────────────────────────────────────────────
+
+function RadarChart({ scores }: { scores: SessionScores }) {
+  const size = 260;
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = 100;
+  const keys = SCORE_META.filter(m => m.key !== 'overall');
+  const n = keys.length;
+
+  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
+  const pt = (i: number, r: number) => ({
+    x: cx + r * Math.cos(angle(i)),
+    y: cy + r * Math.sin(angle(i)),
+  });
+
+  const scorePolygon = keys
+    .map((m, i) => {
+      const val = (scores[m.key] ?? 0) / 100;
+      const p = pt(i, R * Math.max(val, 0.05));
+      return `${p.x},${p.y}`;
+    })
+    .join(' ');
+
+  const rings = [20, 40, 60, 80, 100];
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {/* Background rings */}
+      {rings.map(r => {
+        const pts = keys.map((_, i) => {
+          const p = pt(i, (R * r) / 100);
+          return `${p.x},${p.y}`;
+        }).join(' ');
+        return (
+          <polygon key={r} points={pts}
+            fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+        );
+      })}
+
+      {/* Axes */}
+      {keys.map((_, i) => {
+        const p = pt(i, R);
+        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y}
+          stroke="rgba(255,255,255,0.1)" strokeWidth="1" />;
+      })}
+
+      {/* Score polygon */}
+      <polygon points={scorePolygon}
+        fill="rgba(229,57,53,0.18)"
+        stroke="#E53935"
+        strokeWidth="2"
+        strokeLinejoin="round" />
+
+      {/* Score dots */}
+      {keys.map((m, i) => {
+        const val = (scores[m.key] ?? 0) / 100;
+        const p = pt(i, R * Math.max(val, 0.05));
+        return <circle key={i} cx={p.x} cy={p.y} r={4}
+          fill="#E53935" stroke="#fff" strokeWidth="1.5" />;
+      })}
+
+      {/* Labels */}
+      {keys.map((m, i) => {
+        const p = pt(i, R + 22);
+        const isLeft  = p.x < cx - 5;
+        const isRight = p.x > cx + 5;
+        const anchor = isLeft ? 'end' : isRight ? 'start' : 'middle';
+        return (
+          <text key={i} x={p.x} y={p.y + 4}
+            textAnchor={anchor}
+            fontSize="10" fontWeight="600"
+            fill="rgba(255,255,255,0.6)">
+            {m.label}
+          </text>
+        );
+      })}
+
+      {/* Centre overall */}
+      <text x={cx} y={cy - 8} textAnchor="middle" fontSize="22" fontWeight="800" fill="#F59E0B">
+        {Math.round(scores.overall ?? 0)}
+      </text>
+      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="9" fontWeight="600" fill="rgba(255,255,255,0.45)">
+        OVERALL
+      </text>
+    </svg>
+  );
+}
+
+// ── Score bar ─────────────────────────────────────────────────────────────────
+
+function ScoreBar({ label, value, color }: { label: string; value: number; color: string }) {
+  const tier = scoreTier(value);
+  return (
+    <div className="flex items-center gap-4">
+      <div className="w-36 text-xs font-semibold truncate" style={{ color: 'hsl(var(--foreground))' }}>{label}</div>
+      <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'hsl(var(--muted))' }}>
+        <div className="h-full rounded-full transition-all duration-700"
+          style={{ width: `${value}%`, background: color }} />
+      </div>
+      <div className="w-10 text-right text-sm font-bold tabular-nums" style={{ color }}>{Math.round(value)}</div>
+      <div className="w-28 text-xs font-medium" style={{ color: tier.color }}>{tier.label}</div>
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+export default function ResultsPage({ params }: { params: { sessionId?: string } }) {
+  const router        = useRouter();
+  const searchParams  = useSearchParams();
+  const { getToken }  = useAuthStore();
 
   const sessionId = params?.sessionId || searchParams.get('sessionId');
 
-  const [session, setSession] = useState<SessionData | null>(null);
-  const [lead, setLead] = useState<LeadData | null>(null);
-  const [scoreData, setScoreData] = useState<ScoreData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isGeneratingScores, setIsGeneratingScores] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [scoringError, setScoringError] = useState<string | null>(null);
+  const [session,           setSession]           = useState<SessionData | null>(null);
+  const [lead,              setLead]              = useState<LeadData | null>(null);
+  const [persona,           setPersona]           = useState<PersonaData | null>(null);
+  const [scoreData,         setScoreData]         = useState<ScoreData | null>(null);
+  const [transcript,        setTranscript]        = useState<TranscriptMessage[]>([]);
+  const [isLoading,         setIsLoading]         = useState(true);
+  const [isGenerating,      setIsGenerating]      = useState(false);
+  const [scoringError,      setScoringError]      = useState<string | null>(null);
+  const [loadError,         setLoadError]         = useState<string | null>(null);
+  const [showTranscript,    setShowTranscript]    = useState(false);
+  const [showObjDetails,    setShowObjDetails]    = useState(false);
+
   const scoreTriggeredRef = useRef(false);
+
+  // Submit daily-challenge score once
+  useEffect(() => {
+    const mode = searchParams.get('mode');
+    if (mode !== 'daily-challenge' || !sessionId || !scoreData) return;
+    const sk = `dc_submit_${sessionId}`;
+    if (typeof window !== 'undefined') {
+      const v = sessionStorage.getItem(sk);
+      if (v === '1' || v === 'pending') return;
+      sessionStorage.setItem(sk, 'pending');
+    }
+    const overall = Math.round(scoreData.scores?.overall ?? 0);
+    if (overall <= 0) { sessionStorage.removeItem(`dc_submit_${sessionId}`); return; }
+    (async () => {
+      try {
+        const token = await getToken();
+        const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/daily-challenge/submit`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sessionId, score: overall }),
+        });
+        if (r.ok || r.status === 409) sessionStorage.setItem(`dc_submit_${sessionId}`, '1');
+        else sessionStorage.removeItem(`dc_submit_${sessionId}`);
+      } catch { sessionStorage.removeItem(`dc_submit_${sessionId}`); }
+    })();
+  }, [scoreData, sessionId, searchParams, getToken]);
 
   const triggerScoring = async () => {
     if (!sessionId) return;
-    setIsGeneratingScores(true);
+    setIsGenerating(true);
     setScoringError(null);
     try {
-      const scoreRes = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
-      if (scoreRes.error) {
-        const msg = typeof scoreRes.error === 'string' && scoreRes.error.toLowerCase().includes('too short')
-          ? 'Your call was too short to grade. Try a longer conversation next time.'
-          : "Scoring couldn't complete — your call may have been too short.";
-        setScoringError(msg);
-      } else if (scoreRes.data) {
-        setScoreData(scoreRes.data);
-      } else {
-        setScoringError("Scoring couldn't complete — your call may have been too short.");
+      const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
+      if (res.error) {
+        setScoringError(
+          typeof res.error === 'string' && res.error.toLowerCase().includes('too short')
+            ? 'Your call was too short to grade. Try a longer conversation next time.'
+            : "Couldn't analyse — your call may have been too short."
+        );
+      } else if (res.data) {
+        setScoreData(res.data);
       }
-    } catch (err) {
-      console.error('Scoring error:', err);
-      setScoringError("Scoring couldn't complete — your call may have been too short.");
+    } catch {
+      setScoringError("Analysis couldn't complete.");
     } finally {
-      setIsGeneratingScores(false);
+      setIsGenerating(false);
     }
   };
 
-  const handleRetryScoring = () => {
-    scoreTriggeredRef.current = false;
-    triggerScoring();
-  };
-
+  // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
-    const fetchResultsData = async () => {
-      if (!sessionId) {
-        setError('No session ID provided');
-        setIsLoading(false);
-        return;
-      }
+    if (!sessionId) { setLoadError('No session ID'); setIsLoading(false); return; }
 
+    const load = async () => {
       try {
-        // Fetch session and scores in parallel
+        const token = await getToken();
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
         const [sessionRes, scoresRes] = await Promise.all([
           api.get<SessionData>(`/api/training/sessions/${sessionId}`),
           api.get<{ status: string; scores?: ScoreData }>(`/api/scoring/sessions/${sessionId}/scores`),
         ]);
 
-        if (sessionRes.error || !sessionRes.data) {
-          throw new Error(sessionRes.error || 'Failed to fetch session');
-        }
+        if (sessionRes.error || !sessionRes.data) throw new Error(sessionRes.error || 'Session not found');
+        const s = sessionRes.data;
+        setSession(s);
 
-        const sessionData = sessionRes.data;
-        setSession(sessionData);
+        // Lead & persona in parallel
+        await Promise.all([
+          s.lead_id
+            ? api.get<LeadData>(`/api/intelligence/leads/${s.lead_id}`).then(r => { if (r.data) setLead(r.data); })
+            : Promise.resolve(),
+          s.persona_id
+            ? api.get<PersonaData>(`/api/personas/${s.persona_id}`).then(r => { if (r.data) setPersona(r.data); })
+            : Promise.resolve(),
+        ]);
 
-        // Fetch lead data (needs session.lead_id)
-        if (sessionData.lead_id) {
-          const leadRes = await api.get<LeadData>(`/api/intelligence/leads/${sessionData.lead_id}`);
-          if (leadRes.data) setLead(leadRes.data);
-        }
-
-        // Process scores
+        // Scores
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           setScoreData(scoresRes.data.scores);
-        } else if (scoresRes.data?.status === 'pending' && !scoreTriggeredRef.current) {
+        } else if (!scoreTriggeredRef.current) {
           scoreTriggeredRef.current = true;
           await triggerScoring();
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load results');
+
+        // Transcript (best-effort)
+        try {
+          const tRes = await fetch(`${apiBase}/api/training/sessions/${sessionId}/transcript`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          });
+          if (tRes.ok) {
+            const tData = await tRes.json();
+            setTranscript(tData.transcript || []);
+          }
+        } catch { /* transcript optional */ }
+
+      } catch (e) {
+        setLoadError(e instanceof Error ? e.message : 'Failed to load results');
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchResultsData();
+    load();
   }, [sessionId]);
 
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  const customerName = lead
+    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
+    : 'Customer';
+  const companyName  = lead?.company_name || 'Company';
+
+  const handleDownloadTranscript = () => {
+    if (!transcript.length) return;
+    const txt = transcript
+      .map(m => `[${fmt(m.timestamp)}] ${m.speaker === 'user' ? 'You' : 'AI Persona'}: ${m.text}`)
+      .join('\n\n');
+    const blob = new Blob([txt], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transcript-${sessionId}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ── Loading ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex items-center justify-center h-screen">
-            <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
-              <p className="mt-4 text-foreground font-medium">Loading results...</p>
-            </div>
+      <ProtectedRoute><AppShell>
+        <div className="flex items-center justify-center h-screen">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+            <p className="mt-4 font-medium text-foreground">Loading results…</p>
           </div>
-        </AppShell>
-      </ProtectedRoute>
+        </div>
+      </AppShell></ProtectedRoute>
     );
   }
 
-  if (error || !session) {
+  if (loadError || !session) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex items-center justify-center h-screen">
-            <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-card border border-border">
-              <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
-              <p className="text-muted-foreground mb-6">{error || 'Session not found'}</p>
-              <Button
-                onClick={() => router.push('/training')}
-                className="bg-primary hover:bg-primary-hover text-white"
-              >
-                Back to Training
-              </Button>
-            </div>
+      <ProtectedRoute><AppShell>
+        <div className="flex items-center justify-center h-screen">
+          <div className="text-center max-w-md bg-card rounded-2xl p-8 border border-border">
+            <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
+            <p className="text-muted-foreground mb-6">{loadError || 'Session not found'}</p>
+            <Button onClick={() => router.push('/training')} className="bg-primary text-white">
+              Back to Training
+            </Button>
           </div>
-        </AppShell>
-      </ProtectedRoute>
+        </div>
+      </AppShell></ProtectedRoute>
     );
   }
 
-  const customerName = lead
-    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || 'Customer'
-    : 'Customer';
-  const companyName = lead?.company_name || 'Company';
+  const scores = scoreData?.scores;
+  const overall = Math.round(scores?.overall ?? 0);
+  const tier = scoreTier(overall);
 
   return (
     <Suspense fallback={
@@ -176,79 +375,365 @@ export default function AIPracticeResultsPage({ params }: { params: { sessionId?
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
       </div>
     }>
-    <ProtectedRoute>
-      <AppShell>
-        <div className="p-8 max-w-6xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <button
-                onClick={() => router.push('/training')}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Training
-              </button>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                Practice Results
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Training session with {customerName} at {companyName}
-              </p>
-            </div>
-            <button
-              onClick={() => router.push(`/training/${sessionId}/transcript`)}
-              className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-sm
-                shadow-btn-3d transition-all duration-100 hover:brightness-110
-                active:shadow-btn-3d-active active:translate-y-[3px]"
-            >
-              <Eye className="w-4 h-4" />
-              View Transcript
+    <ProtectedRoute><AppShell>
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
+
+        {/* ── Header ── */}
+        <div className="flex items-start justify-between">
+          <div>
+            <button onClick={() => router.push('/training')}
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3">
+              <ArrowLeft className="w-4 h-4" /> Back to Training
             </button>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice Results</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Session with {customerName} at {companyName}
+              {persona?.personality_type_16 && (
+                <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold"
+                  style={{ background: 'rgba(139,92,246,0.1)', color: '#8B5CF6', border: '1px solid rgba(139,92,246,0.2)' }}>
+                  {persona.personality_type_16}
+                </span>
+              )}
+            </p>
           </div>
-
-          {/* Generating banner */}
-          {isGeneratingScores && (
-            <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="font-medium">Analyzing your performance…</span>
-            </div>
+          {transcript.length > 0 && (
+            <button
+              onClick={handleDownloadTranscript}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted"
+              style={{ borderColor: 'hsl(var(--border))' }}
+            >
+              <Download className="w-4 h-4" /> Download Transcript
+            </button>
           )}
-
-          {/* Scoring error banner */}
-          {scoringError && !isGeneratingScores && (
-            <div className="flex items-center justify-between rounded-xl bg-destructive/10 border border-destructive/30 px-4 py-3">
-              <span className="font-medium text-destructive">{scoringError}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRetryScoring}
-                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
-              >
-                <RotateCw className="w-4 h-4" />
-                Retry
-              </Button>
-            </div>
-          )}
-
-          {/* Score hero */}
-          <ScoreHero
-            scores={scoreData?.scores ?? null}
-            xpAwarded={scoreData?.xp_awarded}
-            objections={scoreData?.objections}
-            isGenerating={isGeneratingScores}
-            error={scoringError}
-          />
-
-          {/* Feedback cards */}
-          <FeedbackCards
-            strengths={scoreData?.strengths ?? []}
-            improvements={scoreData?.improvements ?? []}
-            nextSteps={scoreData?.next_steps ?? []}
-          />
         </div>
-      </AppShell>
-    </ProtectedRoute>
+
+        {/* ── Generating banner ── */}
+        {isGenerating && (
+          <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-primary"
+            style={{ background: 'rgba(229,57,53,0.08)', border: '1px solid rgba(229,57,53,0.2)' }}>
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <span className="font-medium">Analysing your performance with AI…</span>
+          </div>
+        )}
+
+        {/* ── Scoring error ── */}
+        {scoringError && !isGenerating && (
+          <div className="flex items-center justify-between rounded-xl px-4 py-3"
+            style={{ background: 'rgba(229,57,53,0.08)', border: '1px solid rgba(229,57,53,0.2)' }}>
+            <span className="font-medium text-destructive">{scoringError}</span>
+            <Button variant="outline" size="sm" onClick={() => { scoreTriggeredRef.current = false; triggerScoring(); }}
+              className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
+              <RotateCw className="w-4 h-4" /> Retry
+            </Button>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            MAIN ANALYSIS ROW
+        ══════════════════════════════════════════ */}
+        {scores && (
+          <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-5">
+
+            {/* ── Radar chart ── */}
+            <div className="bg-card rounded-2xl border border-border p-6 flex flex-col items-center justify-center"
+              style={{ minWidth: 300 }}>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
+                Performance Radar
+              </h3>
+              <RadarChart scores={scores} />
+              <div className="mt-3 flex items-center gap-2">
+                <span className="text-3xl font-black" style={{ color: tier.color }}>{overall}</span>
+                <div>
+                  <p className="text-xs font-semibold" style={{ color: tier.color }}>{tier.label}</p>
+                  <p className="text-xs text-muted-foreground">out of 100</p>
+                </div>
+              </div>
+              {scoreData?.xp_awarded !== undefined && scoreData.xp_awarded > 0 && (
+                <div className="mt-3 px-4 py-2 rounded-xl text-sm font-bold"
+                  style={{ background: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.2)' }}>
+                  +{scoreData.xp_awarded} XP Earned
+                </div>
+              )}
+            </div>
+
+            {/* ── Score bars + objections ── */}
+            <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                Score Breakdown
+              </h3>
+              <div className="space-y-3">
+                {SCORE_META.map(m => (
+                  <ScoreBar key={m.key} label={m.label} value={scores[m.key] ?? 0} color={m.color} />
+                ))}
+              </div>
+
+              {/* Objections summary */}
+              {scoreData?.objections && (
+                <div className="pt-4 border-t border-border">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                      Objections Handled
+                    </h4>
+                    <span className="text-sm font-bold text-foreground">
+                      {scoreData.objections.total_overcome}/{scoreData.objections.total_raised}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full overflow-hidden bg-muted">
+                    <div className="h-full rounded-full bg-primary transition-all"
+                      style={{
+                        width: scoreData.objections.total_raised > 0
+                          ? `${(scoreData.objections.total_overcome / scoreData.objections.total_raised) * 100}%`
+                          : '0%'
+                      }} />
+                  </div>
+                  {scoreData.objections.details?.length > 0 && (
+                    <button
+                      onClick={() => setShowObjDetails(p => !p)}
+                      className="mt-3 text-xs font-semibold flex items-center gap-1 text-primary hover:underline"
+                    >
+                      {showObjDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      {showObjDetails ? 'Hide' : 'Show'} objection details
+                    </button>
+                  )}
+                  {showObjDetails && scoreData.objections.details.map((d, i) => (
+                    <div key={i} className="mt-3 rounded-xl p-4 border text-sm space-y-1"
+                      style={{ background: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground">{d.objection}</span>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${d.overcome ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'}`}>
+                          {d.overcome ? '✓ Handled' : '✗ Missed'}
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground"><strong>Your response:</strong> {d.rep_response}</p>
+                      {d.better_response && (
+                        <p className="text-primary"><strong>Better approach:</strong> {d.better_response}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            AI ANALYSIS — Strengths / Improvements / Next Steps
+        ══════════════════════════════════════════ */}
+        {scoreData && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Strengths */}
+            <div className="bg-card rounded-2xl border border-border p-5">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#22C55E' }}>
+                ✓ Strengths
+              </h3>
+              {scoreData.strengths.length === 0
+                ? <p className="text-sm text-muted-foreground">No data yet.</p>
+                : (
+                  <ul className="space-y-2">
+                    {scoreData.strengths.map((s, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                        <span className="text-green-400 mt-0.5 font-bold flex-shrink-0">•</span>
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
+            </div>
+
+            {/* Areas to Improve */}
+            <div className="bg-card rounded-2xl border border-border p-5">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#F59E0B' }}>
+                ↑ Areas to Improve
+              </h3>
+              {scoreData.improvements.length === 0
+                ? <p className="text-sm text-muted-foreground">No data yet.</p>
+                : (
+                  <ul className="space-y-2">
+                    {scoreData.improvements.map((s, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                        <span className="text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
+            </div>
+
+            {/* AI-Suggested Next Steps */}
+            <div className="bg-card rounded-2xl border border-border p-5">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#3B82F6' }}>
+                → AI-Suggested Next Steps
+              </h3>
+              {scoreData.next_steps.length === 0
+                ? <p className="text-sm text-muted-foreground">No data yet.</p>
+                : (
+                  <ul className="space-y-2">
+                    {scoreData.next_steps.map((s, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                        <span className="mt-0.5 flex-shrink-0 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center"
+                          style={{ background: 'rgba(59,130,246,0.15)', color: '#3B82F6' }}>
+                          {i + 1}
+                        </span>
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            PERSONA PROFILE (if available)
+        ══════════════════════════════════════════ */}
+        {persona && (persona.big5_traits || persona.tone || persona.background) && (
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
+              Persona You Practiced With
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Big5 bars */}
+              {persona.big5_traits && (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                    OCEAN Profile
+                  </p>
+                  {Object.entries(persona.big5_traits).map(([k, v]) => {
+                    const pct = Math.round((v as number) * 100);
+                    const colors: Record<string, string> = {
+                      openness: '#3B82F6', conscientiousness: '#8B5CF6',
+                      extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',
+                    };
+                    const col = colors[k] || '#E53935';
+                    return (
+                      <div key={k}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-xs font-semibold capitalize text-foreground">{k}</span>
+                          <span className="text-xs font-bold" style={{ color: col }}>{pct}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full overflow-hidden bg-muted">
+                          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: col }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="space-y-3">
+                {persona.disc_type && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">DISC Type</p>
+                    <span className="font-bold text-foreground">{persona.disc_type}</span>
+                  </div>
+                )}
+                {persona.tone && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Communication Style</p>
+                    <p className="text-sm text-foreground">{persona.tone}</p>
+                  </div>
+                )}
+                {persona.background && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Background</p>
+                    <p className="text-sm text-foreground">{persona.background}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            CONVERSATION TRANSCRIPT
+        ══════════════════════════════════════════ */}
+        <div className="bg-card rounded-2xl border border-border overflow-hidden">
+          <button
+            onClick={() => setShowTranscript(p => !p)}
+            className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/40 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <h3 className="text-sm font-bold text-foreground">Conversation Transcript</h3>
+              {transcript.length > 0 && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style={{ background: 'hsl(var(--muted))', color: 'hsl(var(--muted-foreground))' }}>
+                  {transcript.length} messages
+                </span>
+              )}
+            </div>
+            {showTranscript
+              ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
+              : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+          </button>
+
+          {showTranscript && (
+            <div className="border-t border-border px-6 py-5 max-h-[520px] overflow-y-auto space-y-4">
+              {transcript.length === 0 ? (
+                <div className="text-center py-10">
+                  <p className="text-muted-foreground text-sm">No transcript available for this session.</p>
+                </div>
+              ) : transcript.map((msg, i) => (
+                <div key={i} className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  {msg.speaker === 'ai' && (
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                      <Bot className="w-4 h-4 text-blue-400" />
+                    </div>
+                  )}
+                  <div className={`max-w-[72%] rounded-2xl px-4 py-3 text-sm ${
+                    msg.speaker === 'user'
+                      ? 'bg-primary text-white rounded-tr-sm'
+                      : 'bg-muted text-foreground rounded-tl-sm border border-border'
+                  }`}>
+                    <div className="flex items-center justify-between gap-4 mb-1">
+                      <span className="text-[10px] font-bold uppercase opacity-70">
+                        {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
+                      </span>
+                      <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
+                    </div>
+                    <p className="leading-relaxed">{msg.text}</p>
+                  </div>
+                  {msg.speaker === 'user' && (
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
+                      <User className="w-4 h-4 text-red-400" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ── Practice Again / Back ── */}
+        <div className="flex gap-3 pb-4">
+          <Button
+            onClick={() => router.push('/training')}
+            variant="outline"
+            className="border-border text-foreground hover:bg-muted"
+          >
+            Back to Training
+          </Button>
+          <Button
+            onClick={() => {
+              if (session?.lead_id) {
+                router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
+              } else {
+                router.push('/training/preparation?mode=ai-practice');
+              }
+            }}
+            className="bg-primary text-white font-bold hover:bg-primary-hover"
+          >
+            Practice Again
+          </Button>
+        </div>
+      </div>
+    </AppShell></ProtectedRoute>
     </Suspense>
   );
 }

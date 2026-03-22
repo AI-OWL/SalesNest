@@ -1,0 +1,317 @@
+"""
+Voice Agent Compatibility Router — /api/voice/agent/ws/{session_id}
+
+Same WebSocket JSON protocol as voiceSessionStore (24 kHz PCM, auth, audio, pickup).
+
+End-to-end with SalesNest training:
+- {session_id} = training session UUID (created via POST /api/training/sessions)
+- First message: {type: "auth", token: "<jwt>"} (or ?token= on URL for legacy clients)
+- JWT validated; session must belong to the user
+- Persona loaded from DB (research pipeline persona) or lead fallback / generic — same as legacy voice
+- Bot plays the *prospect*; user is the sales rep
+"""
+
+import asyncio
+import base64
+import json
+import math
+import time
+from typing import Optional
+
+import numpy as np
+import structlog
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+
+from voice.config import voice_settings
+from voice.core.main_loop import handle_utterance
+from voice.core.session import ConversationSession, State
+from voice.core.vad_engine import VADEngine
+from voice.intelligence.silence_handler import SilenceHandler
+from voice.memory.conversation_history import ConversationHistory
+from voice.memory.session_store import register_session, remove_session
+from voice.persona.prompt_builder import build_system_prompt
+from voice.persona.voice_selector import get_all_voice_params
+from voice.scenarios.opening import deliver_opening
+from voice.ws_adapter import JsonWebSocketAdapter
+
+log = structlog.get_logger(__name__)
+
+router = APIRouter(prefix="/api/voice/agent", tags=["Voice Agent (Human-Parity)"])
+
+CLIENT_SAMPLE_RATE = 24_000
+VAD_SAMPLE_RATE = 16_000
+
+
+def _resample_24k_to_16k(pcm_int16: np.ndarray) -> np.ndarray:
+    src_len = len(pcm_int16)
+    if src_len == 0:
+        return np.array([], dtype=np.int16)
+    dst_len = math.ceil(src_len * VAD_SAMPLE_RATE / CLIENT_SAMPLE_RATE)
+    src_f = pcm_int16.astype(np.float32)
+    indices = np.linspace(0, src_len - 1, dst_len)
+    idx_low = np.floor(indices).astype(np.int32)
+    idx_high = np.clip(idx_low + 1, 0, src_len - 1)
+    frac = (indices - idx_low).astype(np.float32)
+    return (src_f[idx_low] * (1 - frac) + src_f[idx_high] * frac).astype(np.int16)
+
+
+async def _send(ws, payload: dict) -> None:
+    try:
+        await ws.send_text(json.dumps(payload))
+    except Exception:
+        pass
+
+
+async def _wait_for_auth(ws: WebSocket, timeout_sec: float = 45.0) -> Optional[str]:
+    """Read messages until {type: auth, token} or timeout."""
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        try:
+            remaining = min(8.0, deadline - time.monotonic())
+            if remaining <= 0:
+                break
+            raw = await asyncio.wait_for(ws.receive(), timeout=remaining)
+        except asyncio.TimeoutError:
+            continue
+
+        if raw.get("type") == "websocket.disconnect":
+            return None
+
+        text = raw.get("text") or ""
+        if not text:
+            continue
+        try:
+            msg = json.loads(text)
+        except json.JSONDecodeError:
+            continue
+        if msg.get("type") == "auth" and msg.get("token"):
+            return str(msg["token"])
+    return None
+
+
+@router.websocket("/ws/{session_id}")
+async def voice_agent_websocket(
+    ws: WebSocket,
+    session_id: str,
+    token: Optional[str] = Query(default=None, description="JWT (optional; prefer auth message)"),
+):
+    await ws.accept()
+
+    from app.features.training.engine import TrainingEngine
+    from app.features.training.voice_persona_bridge import (
+        persist_voice_transcript_to_db,
+        prepare_human_agent_session,
+    )
+
+    jwt_token = token
+    if not jwt_token:
+        jwt_token = await _wait_for_auth(ws)
+
+    if not jwt_token:
+        await _send(
+            ws,
+            {"type": "error", "message": "Authentication required. Send {type:auth, token} first."},
+        )
+        try:
+            await ws.close(code=1008)
+        except Exception:
+            pass
+        return
+
+    prep = await prepare_human_agent_session(session_id, jwt_token)
+    if not prep.get("ok"):
+        await _send(ws, {"type": "error", "message": prep.get("error", "Session error")})
+        try:
+            await ws.close(code=1008)
+        except Exception:
+            pass
+        return
+
+    persona = prep["persona_voice"]
+    ocean = prep["ocean"]
+    display_name = prep["persona_display_name"]
+    defer_greeting = prep["defer_greeting"]
+
+    voice_params = get_all_voice_params(ocean)
+    adapted_ws = JsonWebSocketAdapter(ws)
+
+    session = ConversationSession(
+        ws=adapted_ws,
+        persona=persona,
+        ocean=ocean,
+        voice_params=voice_params,
+        session_id=session_id,
+    )
+    # One consolidated session_ended from this router's finally (see conversation_closer).
+    session._compat_training_ws = True  # type: ignore[attr-defined]
+    session.silence_handler = SilenceHandler(session)
+
+    system_prompt = build_system_prompt(persona, voice_params, context=None)
+    session.history = ConversationHistory(
+        system_prompt=system_prompt,
+        window=voice_settings.LLM_HISTORY_WINDOW,
+    )
+
+    await register_session(session)
+
+    log.info(
+        "session.start",
+        session_id=session_id,
+        persona=display_name,
+        ocean=ocean,
+        voice=voice_params.get("openai_voice"),
+        defer_greeting=defer_greeting,
+        protocol="compat_training_persona",
+    )
+
+    call_live = not defer_greeting
+    opening_started = False
+    opening_lock = asyncio.Lock()
+
+    async def _run_opening() -> None:
+        nonlocal opening_started
+        async with opening_lock:
+            if opening_started:
+                return
+            opening_started = True
+        try:
+            await deliver_opening(session)
+        except Exception as e:
+            log.warning("opening.failed", error=str(e))
+
+    async def on_speech_start() -> None:
+        if not call_live:
+            return
+        session.mark_speech_event()
+
+    async def on_speech_end(audio_16k: np.ndarray) -> None:
+        if not call_live:
+            return
+        if session.state not in (State.ENDED, State.CLOSING):
+            await handle_utterance(audio_16k, session)
+
+    vad = VADEngine(
+        session=session,
+        on_speech_start=on_speech_start,
+        on_speech_end=on_speech_end,
+        vad_threshold=voice_settings.VAD_THRESHOLD,
+        silence_ms=voice_settings.VAD_SILENCE_MS,
+        grace_ms=voice_settings.BARGE_IN_GRACE_MS,
+    )
+
+    await _send(
+        ws,
+        {
+            "type": "ready",
+            "persona_name": display_name,
+            "message": "Voice agent ready — speak with your persona",
+        },
+    )
+
+    session.transition(State.IDLE)
+    opening_task: Optional[asyncio.Task] = None
+
+    if call_live:
+        opening_task = asyncio.create_task(_run_opening())
+
+    try:
+        while session.state != State.ENDED:
+            try:
+                raw_msg = await asyncio.wait_for(ws.receive(), timeout=30.0)
+            except asyncio.TimeoutError:
+                await _send(ws, {"type": "pong"})
+                continue
+
+            if raw_msg.get("type") == "websocket.disconnect":
+                break
+
+            text = raw_msg.get("text", "")
+            if not text:
+                continue
+
+            try:
+                msg = json.loads(text)
+            except json.JSONDecodeError:
+                continue
+
+            mtype = msg.get("type", "")
+
+            if mtype == "ping":
+                await _send(ws, {"type": "pong"})
+
+            elif mtype == "auth":
+                pass
+
+            elif mtype == "audio":
+                if not call_live:
+                    continue
+                b64 = msg.get("data", "")
+                if b64 and session.state not in (State.ENDED, State.CLOSING):
+                    pcm_bytes = base64.b64decode(b64)
+                    pcm_24k = np.frombuffer(pcm_bytes, dtype=np.int16)
+                    pcm_16k = _resample_24k_to_16k(pcm_24k)
+                    if len(pcm_16k) > 0:
+                        await vad.process_chunk(pcm_16k.tobytes())
+
+            elif mtype == "interrupt":
+                if session.bot_speaking:
+                    log.info("event.interrupt", session_id=session_id, source="client")
+                    session.transition(State.BARGE_IN)
+                    await session.cancel_bot_speech()
+                    session.transition(State.LISTENING)
+                    await _send(ws, {"type": "barge_in"})
+
+            elif mtype == "end":
+                from voice.intelligence.conversation_closer import close_conversation
+
+                # User hung up: stop TTS/LLM immediately — no second long goodbye (avoids dual audio).
+                await close_conversation(
+                    session,
+                    user_initiated=True,
+                    notify_client=False,
+                    play_farewell_audio=False,
+                )
+                break
+
+            elif mtype == "pickup":
+                call_live = True
+                if not opening_started:
+                    opening_task = asyncio.create_task(_run_opening())
+
+    except WebSocketDisconnect:
+        log.info("session.ws_disconnect", session_id=session_id)
+    except Exception as exc:
+        log.error("session.error", session_id=session_id, error=str(exc))
+    finally:
+        session.silence_handler.stop()
+        if opening_task and not opening_task.done():
+            opening_task.cancel()
+        await session.cancel_bot_speech()
+
+        try:
+            msgs = session.history.get()
+            persist_voice_transcript_to_db(session_id, msgs)
+        except Exception as pe:
+            log.warning("transcript.persist_skip", error=str(pe))
+
+        # Mark training session as completed so downstream reports/grades pipelines
+        # include this voice call in the same way as legacy flows.
+        try:
+            await TrainingEngine(token=jwt_token).complete_session(session_id)
+        except Exception as ce:
+            log.warning("session.complete_skip", session_id=session_id, error=str(ce))
+
+        summary = session.to_summary() if hasattr(session, "to_summary") else {}
+        summary["persona_name"] = display_name
+        try:
+            await _send(ws, {"type": "session_ended", "data": summary})
+        except Exception:
+            pass
+
+        await remove_session(session_id)
+        log.info(
+            "session.end",
+            session_id=session_id,
+            turns=session.turn_count,
+            duration_sec=summary.get("duration_sec"),
+        )

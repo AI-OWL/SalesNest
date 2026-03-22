@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useEffect, useState, useRef,Suspense } from "react";
+import React, { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CallLoadingModal } from "@/features/leads/components/CallLoadingModal";
-
-// Import API functions
 import { getLead, getScoutingReport } from "@/features/leads/api/index";
 import { generatePersonaFromLead } from "@/features/personas/api";
 import { createTrainingSession } from "@/features/training/api";
-
-// Import types
+import { useAuthStore } from "@/store/authStore";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Scenario {
   customer: {
@@ -19,6 +18,8 @@ interface Scenario {
     role: string;
     product: string;
     aiFindings: string;
+    gender?: string;
+    linkedinUrl?: string;
   };
   insights: string[];
   playbook: {
@@ -27,476 +28,687 @@ interface Scenario {
   };
 }
 
-const MOCK_AI_PRACTICE_SCENARIO: Scenario = {
+const OCEAN_LABELS: Record<string, { label: string; desc: string; color: string }> = {
+  openness:          { label: "Openness",          desc: "Curiosity & creativity",    color: "#3B82F6" },
+  conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#8B5CF6" },
+  extraversion:      { label: "Extraversion",       desc: "Sociability & energy",      color: "#F59E0B" },
+  agreeableness:     { label: "Agreeableness",      desc: "Cooperativeness & empathy", color: "#22C55E" },
+  neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#E53935" },
+};
+
+const DISC_LABELS: Record<string, { label: string; color: string; bg: string }> = {
+  D: { label: "Dominant",       color: "#E53935", bg: "rgba(229,57,53,0.12)"  },
+  I: { label: "Influential",    color: "#F59E0B", bg: "rgba(245,158,11,0.12)" },
+  S: { label: "Steady",         color: "#22C55E", bg: "rgba(34,197,94,0.12)"  },
+  C: { label: "Conscientious",  color: "#3B82F6", bg: "rgba(59,130,246,0.12)" },
+};
+
+const MOCK_SCENARIO: Scenario = {
   customer: {
-    name: "Sarah Johnson",
+    name: "Alex Morgan",
     company: "TechCorp Inc.",
-    role: "Enterprise Sales Representative",
+    role: "VP of Operations",
     product: "Enterprise Software",
-    aiFindings: "Based on your input, Sarah appears to be a data-driven decision maker who values ROI and concrete examples.",
+    aiFindings: "Data-driven decision maker who values concrete ROI. Responds well to case studies and measurable outcomes.",
   },
   insights: [
-    "Currently looking to reduce operational costs by 30%",
-    "Recently expanded team from 5 to 15 people",
-    "Pain point: Manual data entry taking 10 hours/week",
-    "Decision criteria: ROI, ease of implementation",
+    "Looking to reduce operational costs by 30%",
+    "Team recently scaled from 5 to 20 members",
+    "Pain point: manual data entry consuming 10+ hrs/week",
+    "Decision criteria: ROI, implementation speed, support quality",
   ],
   playbook: {
     talkingPoints: [
-      "Lead with Enterprise Software value proposition and cost savings",
-      "Emphasize scalability for growing teams",
-      "Highlight automation features that save time",
+      "Lead with cost-savings value proposition",
+      "Emphasise automation and time recapture",
       "Share case studies from similar company sizes",
     ],
-    objections: [
-      "implementation-timeline",
-      "team-training-concerns",
-      "price-sensitivity",
-    ],
+    objections: ["price-sensitivity", "implementation-timeline", "team-training"],
   },
 };
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
+  const pct = Math.round(value * 100);
+  const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <div>
+          <span className="text-sm font-semibold text-foreground">{meta.label}</span>
+          <span className="text-xs text-muted-foreground ml-2">{meta.desc}</span>
+        </div>
+        <span className="text-sm font-bold" style={{ color: meta.color }}>{pct}%</span>
+      </div>
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-700"
+          style={{ width: `${pct}%`, background: meta.color }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function StepBadge({ n, label, done }: { n: number; label: string; done?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div
+        className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+        style={{
+          background: done ? "var(--sn-red)" : "rgba(255,255,255,0.08)",
+          color: done ? "#fff" : "var(--sn-text-2)",
+        }}
+      >
+        {done ? "✓" : n}
+      </div>
+      <span className="text-xs font-medium" style={{ color: done ? "var(--sn-text-1)" : "var(--sn-text-2)" }}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
+
 export default function TrainingPreparationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
-  const mode = searchParams.get("mode"); // 'ai-practice' or 'lead'
+  const { getToken, user } = useAuthStore();
+
+  const mode   = searchParams.get("mode");   // 'ai-practice' | 'lead'
   const leadId = searchParams.get("leadId");
 
-  const [scenario, setScenario] = useState<Scenario>(MOCK_AI_PRACTICE_SCENARIO);
-  const [timeLeft, setTimeLeft] = useState(60);
-  const [isCallActive, setIsCallActive] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [authToken, setAuthToken] = useState<string>("");
+  const [scenario,           setScenario]           = useState<Scenario>(MOCK_SCENARIO);
+  const [loadedPersona,      setLoadedPersona]       = useState<Persona | null>(null);
+  const [preloadedPersonaId, setPreloadedPersonaId]  = useState<string | null>(null);
+  const [isPersonaGenerating,setIsPersonaGenerating] = useState(false);
+  const [timeLeft,           setTimeLeft]            = useState(90);
+  const [isCallActive,       setIsCallActive]        = useState(false);
+  const [sessionId,          setSessionId]           = useState<string | null>(null);
+  const [loading,            setLoading]             = useState(true);
+  const [error,              setError]               = useState<string | null>(null);
+  const [authToken,          setAuthToken]           = useState<string>("");
 
-  // 🚀 EAGER LOADING STATE: Store the Persona ID here once background gen finishes
-  const [preloadedPersonaId, setPreloadedPersonaId] = useState<string | null>(null);
-  const [isPersonaGenerating, setIsPersonaGenerating] = useState(false);
-  const hasStartedGeneration = useRef(false);
+  const hasStartedGenRef = useRef(false);
 
-  // 1. INITIALIZATION & DATA FETCHING
+  // ── Init ───────────────────────────────────────────────────────────────────
   useEffect(() => {
-    const initializePage = async () => {
-      // Get Token (supports both standard and Supabase formats)
-      let token = localStorage.getItem("auth_token") ||
-                  localStorage.getItem("token") ||
-                  localStorage.getItem("accessToken") ||
-                  localStorage.getItem("jwt");
-      
+    const init = async () => {
+      const token = await getToken();
       if (!token) {
-        const supabaseKey = Object.keys(localStorage).find(key => 
-          key.startsWith('sb-') && key.endsWith('-auth-token')
-        );
-        if (supabaseKey) {
-          const supabaseAuth = localStorage.getItem(supabaseKey);
-          if (supabaseAuth) {
-            try {
-              const authData = JSON.parse(supabaseAuth);
-              token = authData.access_token || authData.token;
-            } catch (e) {
-              console.error("Failed to parse Supabase auth:", e);
-            }
-          }
-        }
-      }
-
-      if (!token) {
-        setError("Authentication required. Please log in first.");
+        setError("Authentication required. Please log in.");
         setLoading(false);
         return;
       }
-
       setAuthToken(token);
 
-      // A. Load Visual Scenario Data
-      loadScenarioData(token);
-
-      // B. 🚀 START PERSONA GENERATION IMMEDIATELY (Background)
-      // We do not await this. It runs parallel to the timer.
-      if (mode === "lead" && leadId && !hasStartedGeneration.current) {
-        hasStartedGeneration.current = true;
-        preloadPersonaInBackground(leadId, token);
+      if (mode === "lead" && leadId) {
+        // Mark generating BEFORE the await so the skeleton shows immediately
+        setIsPersonaGenerating(true);
+        await loadLeadScenario(leadId, token);
+        if (!hasStartedGenRef.current) {
+          hasStartedGenRef.current = true;
+          preloadPersonaInBackground(leadId, token);
+        }
+      } else {
+        // ai-practice or no mode — use mock scenario
+        setScenario(MOCK_SCENARIO);
       }
+      setLoading(false);
     };
-
-    initializePage();
+    init();
   }, [mode, leadId]);
 
-  // 2. BACKGROUND PERSONA GENERATOR
-  const preloadPersonaInBackground = async (id: string, token: string) => {
+  // ── Load lead scenario ─────────────────────────────────────────────────────
+  const loadLeadScenario = async (id: string, token: string) => {
     try {
-      
-      setIsPersonaGenerating(true);
-      
-      const persona = await generatePersonaFromLead(id, { 
-        token,
-        useScoutingReport: true, 
-        llmProvider: "openai"
-      });
+      const [lead, report] = await Promise.allSettled([
+        getLead(id, { token }),
+        getScoutingReport(id, { token }),
+      ]);
 
-     
+      const leadData  = lead.status  === "fulfilled" ? lead.value  : null;
+      const reportData = report.status === "fulfilled" ? report.value : null;
+
+      if (!leadData) return; // fall back to mock scenario
+
+      const name    = leadData.full_name || `${leadData.first_name || ""} ${leadData.last_name || ""}`.trim() || "Customer";
+      const company = leadData.company_name || "Company";
+      const role    = leadData.job_title    || "Decision Maker";
+
+      const insights: string[] = [];
+      if (reportData?.conversation?.pain_points)  insights.push(...reportData.conversation.pain_points);
+      if (reportData?.professional?.current_role)  insights.push(`Current Role: ${reportData.professional.current_role}`);
+      if (reportData?.professional?.current_company) insights.push(`Works at: ${reportData.professional.current_company}`);
+      if (insights.length === 0)                   insights.push(`Works at ${company}`);
+
+      const talkingPoints: string[] = reportData?.conversation?.ice_breakers || [];
+      if (talkingPoints.length === 0) talkingPoints.push("Address key pain points", "Demonstrate value proposition");
+
+      const objections = reportData?.conversation?.topics_to_avoid ?? ["price-sensitivity", "implementation-timeline"];
+      const product    = reportData?.professional?.skills?.[0]      ?? "Product/Service";
+
+      setScenario({
+        customer: {
+          name,
+          company,
+          role,
+          product,
+          aiFindings: reportData?.executive_summary ?? "AI analysis in progress…",
+          gender:     leadData.gender,
+          linkedinUrl: leadData.linkedin_url,
+        },
+        insights:   insights.slice(0, 6),
+        playbook: {
+          talkingPoints: talkingPoints.slice(0, 5),
+          objections:    objections.slice(0, 4),
+        },
+      });
+    } catch (e) {
+      console.warn("[Prep] loadLeadScenario failed, keeping mock:", e);
+    }
+  };
+
+  // ── Background persona generation ─────────────────────────────────────────
+  const preloadPersonaInBackground = async (id: string, token: string) => {
+    setIsPersonaGenerating(true);
+    try {
+      let persona: Persona | null = null;
+      // Try openai first, fallback gemini
+      try {
+        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "openai" });
+      } catch {
+        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "gemini" });
+      }
       setPreloadedPersonaId(String(persona.id));
+      setLoadedPersona(persona);
     } catch (err) {
-      console.error(" [Background] Persona generation failed:", err);
-      // We don't error out the UI here; we'll handle it if/when they try to start call
+      console.warn("[Prep] Background persona gen failed:", err);
+      // Don't crash; we'll handle at call time
     } finally {
       setIsPersonaGenerating(false);
     }
   };
 
-  const loadScenarioData = async (token: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      setTimeLeft(60);
-
-      if (mode === "lead" && leadId) {
-        await loadLeadScenario(leadId, token);
-      } else if (mode === "ai-practice") {
-        loadAIPracticeScenario();
-      } else {
-        setError("Invalid mode or missing leadId");
-      }
-    } catch (err: any) {
-      console.error("Error loading scenario:", err);
-      setError(err.message || "Failed to load scenario data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadLeadScenario = async (id: string, token: string) => {
-    try {
-      // Load lead and report in parallel
-      const [lead, report] = await Promise.all([
-        getLead(id, { token }),
-        getScoutingReport(id, { token })
-      ]);
-
-      // Build scenario
-      const customerName = lead.full_name || `${lead.first_name || ""} ${lead.last_name || ""}`.trim() || "Customer";
-      const companyName = lead.company_name || "Company";
-      const jobTitle = lead.job_title || "Decision Maker";
-      
-      const insights: string[] = [];
-      if (report.conversation?.pain_points) insights.push(...report.conversation.pain_points);
-      if (report.professional?.current_role) insights.push(`Current Role: ${report.professional.current_role}`);
-      if (report.professional?.current_company) insights.push(`Works at: ${report.professional.current_company}`);
-      
-      if (insights.length === 0) insights.push(`Works at ${companyName}`);
-
-      const talkingPoints: string[] = [];
-      if (report.conversation?.ice_breakers) talkingPoints.push(...report.conversation.ice_breakers);
-      if (talkingPoints.length === 0) talkingPoints.push("Address key pain points", "Demonstrate value proposition");
-
-      const objections = report.conversation?.topics_to_avoid || ["price-sensitivity", "implementation-timeline"];
-      const product = report.professional?.skills?.[0] || "Product/Service";
-
-      setScenario({
-        customer: {
-          name: customerName,
-          company: companyName,
-          role: jobTitle,
-          product: product,
-          aiFindings: report.executive_summary || "AI analysis completed.",
-        },
-        insights: insights.slice(0, 6),
-        playbook: {
-          talkingPoints: talkingPoints.slice(0, 5),
-          objections: objections.slice(0, 4),
-        },
-      });
-
-    } catch (error) {
-      console.error("Error mapping scenario:", error);
-      throw error;
-    }
-  };
-
-  const loadAIPracticeScenario = () => {
-    setScenario(MOCK_AI_PRACTICE_SCENARIO); 
-  };
-
-  // Countdown timer
+  // ── Countdown (display only — no auto-start) ─────────────────────────────
   useEffect(() => {
-    if (loading || isCallActive) return;
-
-    if (timeLeft <= 0) {
-      handleStartCall();
-      return;
-    }
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-
-    return () => clearInterval(timer);
+    if (loading || isCallActive || timeLeft <= 0) return;
+    const t = setInterval(() => setTimeLeft(p => (p <= 1 ? 0 : p - 1)), 1000);
+    return () => clearInterval(t);
   }, [timeLeft, loading, isCallActive]);
 
-  const handleAddTime = () => {
-    setTimeLeft((prev) => prev + 30);
-  };
+  const handleAddTime = () => setTimeLeft(p => p + 30);
 
-  // 3. START CALL (Modified for Instant Start)
+  // ── Start call ────────────────────────────────────────────────────────────
   const handleStartCall = async () => {
+    if (isCallActive && sessionId) return;
     try {
-      if (isCallActive && sessionId) return;
+      const token = authToken || await getToken() || "";
+      if (!token) { setError("Session expired. Please reload."); return; }
 
-      console.log(" Starting Call Flow...");
-      
-      const token = authToken || localStorage.getItem("auth_token") || "";
-      if (!token) {
-        setError("Authentication lost. Please reload.");
-        return;
-      }
+      const userId = user?.id || "";
 
-      // CHECK: Do we have the preloaded Persona?
       let finalPersonaId = preloadedPersonaId;
 
-      if (mode === "lead" && leadId) {
-        if (!finalPersonaId) {
-          // Fallback: If 60s wasn't enough (rare) or API failed, we must generate now (Blocking)
-          console.log(" Persona not ready yet. Generating now (Blocking)...");
-          setIsPersonaGenerating(true); 
-          
+      if (mode === "lead" && leadId && !finalPersonaId) {
+        // Blocking fallback generation
+        setIsPersonaGenerating(true);
+        try {
+          let p: Persona | null = null;
           try {
-            const persona = await generatePersonaFromLead(leadId, { 
-              token,
-              useScoutingReport: true,
-              llmProvider: "openai"
-            });
-            finalPersonaId = String(persona.id);
-            setPreloadedPersonaId(finalPersonaId);
-          } catch (e) {
-            console.error("Critical error generating persona:", e);
-            setError("Failed to generate persona for this lead.");
-            return;
-          } finally {
-            setIsPersonaGenerating(false);
+            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "openai" });
+          } catch {
+            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "gemini" });
           }
-        } else {
-          console.log("INSTANT START: Using Pre-loaded Persona ID:", finalPersonaId);
+          finalPersonaId = String(p.id);
+          setPreloadedPersonaId(finalPersonaId);
+          setLoadedPersona(p);
+        } catch (e) {
+          console.error("[Prep] Blocking persona gen failed:", e);
+          // Proceed without persona — voice agent uses generic fallback
+        } finally {
+          setIsPersonaGenerating(false);
         }
-      } else {
-         // AI Practice Mode
-         // Note: Implementing AI Practice persona generation logic here if needed
-         throw new Error("AI Practice mode setup incomplete"); 
       }
 
-      // Create Session
       const sessionData: CreateTrainingSessionInput = {
-        user_id: "", 
-        persona_id: finalPersonaId,
-        session_type: "voice", 
-        lead_id: mode === "lead" ? leadId || undefined : undefined,
+        user_id:      userId,
+        persona_id:   finalPersonaId ?? undefined,
+        session_type: "voice",
+        lead_id:      mode === "lead" ? leadId || undefined : undefined,
       };
-      
+
       const session = await createTrainingSession(sessionData, { token });
       setSessionId(session.id);
       setIsCallActive(true);
-
     } catch (err: any) {
-      console.error("Error starting call:", err);
-      setError(err.message || "Failed to start training session");
+      console.error("[Prep] Start call failed:", err);
+      setError(err.message || "Failed to start training session. Please retry.");
     }
   };
 
-  const handleCloseCall = async () => {
+  const handleCloseCall = async (sid?: string) => {
     setIsCallActive(false);
-    if (sessionId) {
-        router.push(`/training/${sessionId}/results?mode=${mode}`);
+    const targetId = sid || sessionId;
+    if (targetId) {
+      router.push(`/training/${targetId}/results?mode=${mode ?? "lead"}`);
     } else {
-        router.push("/training");
+      router.push("/training");
     }
   };
 
+  // ── OCEAN helpers ─────────────────────────────────────────────────────────
+  const oceanTraits = loadedPersona?.big5_traits;
+  const discKey     = (loadedPersona?.disc_type as "D" | "I" | "S" | "C") ?? null;
+  const discMeta    = discKey ? DISC_LABELS[discKey] : null;
+  const timerLow    = timeLeft <= 15;
+
+  // ── Loading ───────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--sn-bg-deep, hsl(var(--background)))" }}>
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          <p className="mt-4 text-foreground font-medium">Loading scenario...</p>
+          <div className="w-12 h-12 rounded-full border-2 border-t-transparent animate-spin mx-auto mb-4"
+            style={{ borderColor: "var(--sn-red) transparent transparent transparent" }} />
+          <p className="text-sm font-medium" style={{ color: "var(--sn-text-2)" }}>Loading scenario…</p>
         </div>
       </div>
     );
   }
 
+  // ── Error ─────────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border">
-          <div className="text-red-500 text-5xl mb-4">⚠️</div>
-          <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Scenario</h2>
-          <p className="text-muted-foreground mb-6">{error}</p>
-          <button onClick={() => router.back()} className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover">
-            Go Back
-          </button>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--sn-bg-deep, hsl(var(--background)))" }}>
+        <div className="rounded-2xl p-8 text-center max-w-sm w-full border"
+          style={{ background: "var(--sn-bg-card, hsl(var(--card)))", borderColor: "var(--sn-border)" }}>
+          <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+            style={{ background: "rgba(229,57,53,0.12)" }}>
+            <span className="text-2xl">⚠️</span>
+          </div>
+          <h2 className="text-lg font-bold mb-2" style={{ color: "var(--sn-text-1)" }}>Setup Error</h2>
+          <p className="text-sm mb-6" style={{ color: "var(--sn-text-2)" }}>{error}</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => { setError(null); handleStartCall(); }}
+              className="px-4 py-2 rounded-xl text-sm font-bold text-white"
+              style={{ background: "var(--sn-red)" }}
+            >
+              Retry
+            </button>
+            <button
+              onClick={() => router.back()}
+              className="px-4 py-2 rounded-xl text-sm font-bold"
+              style={{ background: "var(--sn-bg-elevated)", color: "var(--sn-text-1)", border: "1px solid var(--sn-border)" }}
+            >
+              Go Back
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
+  // ── Main render ───────────────────────────────────────────────────────────
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--sn-bg-deep)" }}>
+        <div className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin"
+          style={{ borderColor: "var(--sn-red) transparent transparent transparent" }} />
       </div>
     }>
-    <div className="min-h-screen text-foreground">
-      {/* Header */}
-      <div className="bg-card border-b border-border py-4 px-8">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => router.back()} className="text-muted-foreground hover:text-foreground transition-colors">← Back</button>
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-primary"></div>
-                <span className="text-primary font-semibold text-sm uppercase tracking-wide">PREPARATION PHASE</span>
+      <div className="min-h-screen" style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}>
+
+        {/* ── Header ── */}
+        <div style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}
+          className="py-4 px-8">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => router.back()}
+                className="text-sm transition-colors"
+                style={{ color: "hsl(var(--muted-foreground))" }}
+                onMouseEnter={e => (e.currentTarget.style.color = "hsl(var(--foreground))")}
+                onMouseLeave={e => (e.currentTarget.style.color = "hsl(var(--muted-foreground))")}
+              >
+                ← Back
+              </button>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full inline-block" style={{ background: "var(--sn-red)" }} />
+                  <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--sn-red)" }}>
+                    Preparation Phase
+                  </span>
+                </div>
+                <p className="text-xs mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Practice Call Setup</p>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">Practice Call Setup</p>
             </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold text-white">✓</div>
-              <span className="text-xs font-medium text-foreground">Prep</span>
-            </div>
-            <div className="w-8 h-[2px] bg-border-strong"></div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium text-muted-foreground">2</div>
-              <span className="text-xs text-muted-foreground">Call</span>
-            </div>
-            <div className="w-8 h-[2px] bg-border-strong"></div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium text-muted-foreground">3</div>
-              <span className="text-xs text-muted-foreground">Results</span>
+
+            {/* Step breadcrumb */}
+            <div className="flex items-center gap-3">
+              <StepBadge n={1} label="Prep" done />
+              <div className="w-8 h-px" style={{ background: "hsl(var(--border))" }} />
+              <StepBadge n={2} label="Call" />
+              <div className="w-8 h-px" style={{ background: "hsl(var(--border))" }} />
+              <StepBadge n={3} label="Results" />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-8 py-8">
-        {/* Timer Section */}
-        <div className="mb-6 text-right">
-          <div className="inline-flex items-center gap-3 bg-card px-6 py-3 rounded-xl border border-border shadow-sm">
-            <span className="text-muted-foreground text-sm">Time remaining to prepare</span>
-            <span className="text-3xl font-bold text-primary">
-              {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, "0")}
-            </span>
-            <button onClick={handleAddTime} className="ml-2 px-3 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition-colors">
-              + 30s
+        {/* ── Content ── */}
+        <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
+
+          {/* Timer row */}
+          <div className="flex justify-end">
+            <div className="flex items-center gap-3 px-5 py-2.5 rounded-xl border shadow-sm"
+              style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <span className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>Prep time</span>
+              <span className={`text-3xl font-black tabular-nums transition-colors ${timerLow ? "animate-pulse" : ""}`}
+                style={{ color: timerLow ? "var(--sn-red)" : "hsl(var(--primary))" }}>
+                {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, "0")}
+              </span>
+              <button
+                onClick={handleAddTime}
+                className="px-3 py-1.5 rounded-lg text-sm font-bold text-white transition-opacity hover:opacity-90"
+                style={{ background: "var(--sn-red)" }}
+              >
+                + 30s
+              </button>
+            </div>
+          </div>
+
+          {/* 3-column grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+            {/* Col 1 — Customer Overview */}
+            <div className="rounded-2xl p-6 border"
+              style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <h2 className="text-xs font-bold uppercase tracking-widest mb-4 pb-3 border-b"
+                style={{ color: "hsl(var(--foreground))", borderColor: "hsl(var(--border))" }}>
+                Customer Overview
+              </h2>
+              <div className="space-y-4">
+                {[
+                  { label: "Name",             value: scenario.customer.name    },
+                  { label: "Company",          value: scenario.customer.company },
+                  { label: "Role",             value: scenario.customer.role    },
+                  { label: "Product Interest", value: scenario.customer.product },
+                ].map(({ label, value }) => (
+                  <div key={label}>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest mb-1"
+                      style={{ color: "hsl(var(--muted-foreground))" }}>{label}</p>
+                    <p className="text-sm font-semibold" style={{ color: "hsl(var(--foreground))" }}>{value}</p>
+                  </div>
+                ))}
+                <div className="pt-3 mt-3 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest mb-2"
+                    style={{ color: "hsl(var(--muted-foreground))" }}>AI Findings</p>
+                  <div className="rounded-lg p-3 text-sm leading-relaxed"
+                    style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
+                    {scenario.customer.aiFindings}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Col 2 — Research Insights */}
+            <div className="rounded-2xl p-6 border"
+              style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <h2 className="text-xs font-bold uppercase tracking-widest mb-4 pb-3 border-b"
+                style={{ color: "hsl(var(--foreground))", borderColor: "hsl(var(--border))" }}>
+                Research Insights
+              </h2>
+              <ul className="space-y-3">
+                {scenario.insights.map((ins, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0"
+                      style={{ background: "var(--sn-red)" }} />
+                    <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>{ins}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Col 3 — Playbook */}
+            <div className="rounded-2xl p-6 border"
+              style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <h2 className="text-xs font-bold uppercase tracking-widest mb-4 pb-3 border-b"
+                style={{ color: "hsl(var(--foreground))", borderColor: "hsl(var(--border))" }}>
+                Playbook Highlights
+              </h2>
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-[10px] font-bold uppercase tracking-widest mb-3"
+                    style={{ color: "var(--sn-red)" }}>Key Talking Points</h3>
+                  <ul className="space-y-2">
+                    {scenario.playbook.talkingPoints.map((pt, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm" style={{ color: "hsl(var(--foreground))" }}>
+                        <span style={{ color: "var(--sn-red)" }} className="font-bold mt-0.5">•</span>
+                        {pt}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="text-[10px] font-bold uppercase tracking-widest mb-3"
+                    style={{ color: "hsl(var(--foreground))" }}>Expected Objections</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {scenario.playbook.objections.map((obj, i) => (
+                      <span key={i} className="px-3 py-1.5 rounded-lg text-xs font-medium border"
+                        style={{ background: "rgba(229,57,53,0.08)", color: "var(--sn-red)", borderColor: "rgba(229,57,53,0.2)" }}>
+                        {obj.replace(/-/g, " ")}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── OCEAN Behavioral Profile ── */}
+          <div className="rounded-2xl p-6 border relative overflow-hidden"
+            style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+
+            {/* Header row */}
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest"
+                  style={{ color: "hsl(var(--foreground))" }}>
+                  OCEAN Behavioral Profile
+                </h2>
+                {isPersonaGenerating && (
+                  <div className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium"
+                    style={{ background: "rgba(59,130,246,0.1)", color: "#3B82F6", border: "1px solid rgba(59,130,246,0.2)" }}>
+                    <span className="w-3 h-3 rounded-full border border-t-transparent animate-spin"
+                      style={{ borderColor: "#3B82F6 transparent transparent transparent" }} />
+                    Generating AI persona…
+                  </div>
+                )}
+                {loadedPersona && !isPersonaGenerating && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+                    style={{ background: "rgba(34,197,94,0.1)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.2)" }}>
+                    ✓ Persona Ready
+                  </div>
+                )}
+              </div>
+
+              {/* DISC + Type badges */}
+              {loadedPersona && (
+                <div className="flex items-center gap-2">
+                  {discMeta && (
+                    <span className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                      style={{ background: discMeta.bg, color: discMeta.color, border: `1px solid ${discMeta.color}33` }}>
+                      DISC: {discKey} — {discMeta.label}
+                    </span>
+                  )}
+                  {loadedPersona.personality_type_16 && (
+                    <span className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                      style={{ background: "rgba(139,92,246,0.1)", color: "#8B5CF6", border: "1px solid rgba(139,92,246,0.2)" }}>
+                      {loadedPersona.personality_type_16}
+                    </span>
+                  )}
+                  {loadedPersona.persona_cluster && (
+                    <span className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                      style={{ background: "rgba(245,158,11,0.1)", color: "#F59E0B", border: "1px solid rgba(245,158,11,0.2)" }}>
+                      {loadedPersona.persona_cluster}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Body */}
+            {!loadedPersona && !isPersonaGenerating ? (
+              <div className="text-center py-8">
+                <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  {mode === "lead"
+                    ? "Persona analysis will appear here once generation completes."
+                    : "Select a lead to view their behavioral profile."}
+                </p>
+              </div>
+            ) : isPersonaGenerating && !loadedPersona ? (
+              <div className="space-y-3">
+                {Object.keys(OCEAN_LABELS).map(k => (
+                  <div key={k} className="animate-pulse">
+                    <div className="flex justify-between mb-1">
+                      <div className="h-4 w-32 rounded" style={{ background: "hsl(var(--muted))" }} />
+                      <div className="h-4 w-8  rounded" style={{ background: "hsl(var(--muted))" }} />
+                    </div>
+                    <div className="h-2 rounded-full" style={{ background: "hsl(var(--muted))" }} />
+                  </div>
+                ))}
+              </div>
+            ) : oceanTraits ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Left: OCEAN bars */}
+                <div className="space-y-4">
+                  {Object.entries(oceanTraits).map(([k, v]) => (
+                    <OceanBar key={k} traitKey={k} value={v as number} />
+                  ))}
+                </div>
+
+                {/* Right: Persona details */}
+                <div className="space-y-4">
+                  {loadedPersona?.tone && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-1.5"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Communication Tone</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>
+                        {loadedPersona.tone}
+                      </p>
+                    </div>
+                  )}
+                  {loadedPersona?.background && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-1.5"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Background & Context</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>
+                        {loadedPersona.background}
+                      </p>
+                    </div>
+                  )}
+                  {loadedPersona?.objection_patterns && loadedPersona.objection_patterns.length > 0 && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-2"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Likely Objection Patterns</p>
+                      <div className="flex flex-wrap gap-2">
+                        {loadedPersona.objection_patterns.slice(0, 4).map((obj, i) => (
+                          <span key={i} className="px-2.5 py-1 rounded-lg text-xs font-medium border"
+                            style={{ background: "rgba(229,57,53,0.07)", color: "var(--sn-red)", borderColor: "rgba(229,57,53,0.2)" }}>
+                            {obj}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {/* Gender / Voice info */}
+                  {(loadedPersona?.gender || scenario.customer.gender) && (
+                    <div className="flex items-center gap-2 pt-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-widest"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Voice:</span>
+                      <span className="px-2.5 py-1 rounded-lg text-xs font-semibold"
+                        style={{ background: "rgba(59,130,246,0.1)", color: "#3B82F6", border: "1px solid rgba(59,130,246,0.2)" }}>
+                        {(loadedPersona?.gender || scenario.customer.gender)?.toUpperCase()} — AI modulated
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Persona ready but no big5 traits */
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  {loadedPersona?.tone && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-1.5"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Communication Tone</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>{loadedPersona.tone}</p>
+                    </div>
+                  )}
+                  {loadedPersona?.background && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-1.5"
+                        style={{ color: "hsl(var(--muted-foreground))" }}>Background</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "hsl(var(--foreground))" }}>{loadedPersona.background}</p>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    Personality: {loadedPersona?.personality_type_16 || "Analyzing…"}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Start button */}
+          <div className="flex flex-col items-center gap-3 pb-4">
+            {isPersonaGenerating && (
+              <p className="text-xs font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
+                Building OCEAN persona profile — call will unlock once ready
+              </p>
+            )}
+            <button
+              onClick={handleStartCall}
+              disabled={loading || isPersonaGenerating}
+              className="px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 shadow-lg"
+              style={{
+                background: "var(--sn-red)",
+                boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",
+              }}
+              onMouseEnter={e => !isPersonaGenerating && (e.currentTarget.style.filter = "brightness(1.1)")}
+              onMouseLeave={e => (e.currentTarget.style.filter = "")}
+              onMouseDown={e => !isPersonaGenerating && (e.currentTarget.style.transform = "translateY(2px)")}
+              onMouseUp={e => (e.currentTarget.style.transform = "")}
+            >
+              {isPersonaGenerating ? (
+                <>
+                  <span className="w-5 h-5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                  Analyzing Persona…
+                </>
+              ) : (
+                "START PRACTICE CALL →"
+              )}
             </button>
           </div>
         </div>
 
-        {/* Three Column Layout */}
-        <div className="grid grid-cols-3 gap-6 mb-6">
-          {/* Column 1: Customer Overview */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
-            <h2 className="text-sm font-bold mb-4 pb-3 border-b border-border uppercase tracking-wide text-foreground">CUSTOMER OVERVIEW</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide block mb-1">Name</label>
-                <p className="text-foreground font-semibold">{scenario.customer.name}</p>
-              </div>
-              <div>
-                <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide block mb-1">Company</label>
-                <p className="text-foreground font-semibold">{scenario.customer.company}</p>
-              </div>
-              <div>
-                <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide block mb-1">Role</label>
-                <p className="text-foreground font-semibold">{scenario.customer.role}</p>
-              </div>
-              <div>
-                <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide block mb-1">Product Interest</label>
-                <p className="text-foreground font-semibold">{scenario.customer.product}</p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-border">
-                <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide block mb-2">AI Findings</label>
-                <div className="bg-muted rounded-lg p-4 border border-border">
-                  <p className="text-sm text-foreground leading-relaxed">{scenario.customer.aiFindings}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Column 2: Research Insights */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
-            <h2 className="text-sm font-bold mb-4 pb-3 border-b border-border uppercase tracking-wide text-foreground">RESEARCH INSIGHTS</h2>
-            <ul className="space-y-3">
-              {scenario.insights.map((insight, index) => (
-                <li key={index} className="flex items-start gap-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0"></div>
-                  <p className="text-foreground text-sm leading-relaxed">{insight}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Column 3: Playbook Highlights */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
-            <h2 className="text-sm font-bold mb-4 pb-3 border-b border-border uppercase tracking-wide text-foreground">PLAYBOOK HIGHLIGHTS</h2>
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-xs font-bold text-primary uppercase tracking-wide mb-3">Key Talking Points</h3>
-                <ul className="space-y-2">
-                  {scenario.playbook.talkingPoints.map((point, index) => (
-                    <li key={index} className="flex items-start gap-2">
-                      <span className="text-primary mt-0.5 font-bold">•</span>
-                      <p className="text-foreground text-sm leading-relaxed">{point}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-foreground uppercase tracking-wide mb-3">Expected Objections</h3>
-                <div className="flex flex-wrap gap-2">
-                  {scenario.playbook.objections.map((objection, index) => (
-                    <span key={index} className="px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium border border-primary/20">
-                      {objection.replace(/-/g, " ")}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Start Button */}
-        <div className="text-center">
-          <button
-            onClick={handleStartCall}
-            disabled={loading || isPersonaGenerating}
-            className="px-10 py-3.5 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl text-base transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-soft flex items-center justify-center gap-2 mx-auto"
-          >
-            {isPersonaGenerating ? (
-              <>
-                <div className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin"></div>
-                FINALIZING PERSONA...
-              </>
-            ) : (
-              "START PRACTICE CALL →"
-            )}
-          </button>
-        </div>
+        {/* ── Call Modal ── */}
+        {isCallActive && sessionId && (
+          <CallLoadingModal
+            isOpen={isCallActive}
+            sessionId={sessionId}
+            token={authToken}
+            leadName={scenario.customer.name}
+            leadRole={scenario.customer.role}
+            leadCompany={scenario.customer.company}
+            onClose={handleCloseCall}
+          />
+        )}
       </div>
-
-      {/* Call Loading Modal */}
-      {isCallActive && sessionId && (
-        <CallLoadingModal
-          isOpen={isCallActive}
-          sessionId={sessionId}
-          token={authToken}
-          leadName={scenario.customer.name}
-          leadRole={scenario.customer.role}
-          leadCompany={scenario.customer.company}
-          onClose={handleCloseCall}
-        />
-      )}
-    </div>
     </Suspense>
   );
-  
 }

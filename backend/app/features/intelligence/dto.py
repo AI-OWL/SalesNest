@@ -61,6 +61,7 @@ class LeadCreate(BaseModel):
     company_name: Optional[str] = Field(None, max_length=255)
     job_title: Optional[str] = Field(None, max_length=255)
     linkedin_url: Optional[str] = None
+    website: Optional[str] = None
     source: LeadSource = LeadSource.MANUAL
     source_id: Optional[str] = None
 
@@ -75,6 +76,7 @@ class LeadUpdate(BaseModel):
     company_name: Optional[str] = Field(None, max_length=255)
     job_title: Optional[str] = Field(None, max_length=255)
     linkedin_url: Optional[str] = None
+    website: Optional[str] = None
 
 
 class LeadResponse(BaseModel):
@@ -93,6 +95,7 @@ class LeadResponse(BaseModel):
     company_name: Optional[str] = None
     job_title: Optional[str] = None
     linkedin_url: Optional[str] = None
+    website: Optional[str] = None
 
     # Source
     source: str
@@ -142,6 +145,7 @@ class EducationEntry(BaseModel):
     degree: Optional[str] = None
     field: Optional[str] = None
     year: Optional[str] = None
+    description: Optional[str] = None
     source_url: Optional[str] = None
 
 

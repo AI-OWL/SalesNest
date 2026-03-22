@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars and adjust. Backend bucket/key are set in backend.tf.
+
+aws_region   = "us-east-2"
+project_name = "salesnest"
+environment  = "dev"
+
+vpc_cidr = "10.0.0.0/16"
+
+availability_zones = ["us-east-2a", "us-east-2b"]
+
+public_subnet_cidrs  = ["10.0.0.0/20", "10.0.16.0/20"]
+private_subnet_cidrs = ["10.0.128.0/20", "10.0.144.0/20"]
+
+enable_nat_gateway = true
+single_nat_gateway = true

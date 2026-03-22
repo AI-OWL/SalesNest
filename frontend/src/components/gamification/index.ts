@@ -12,3 +12,4 @@ export { EggHatchingAnimation } from "./EggHatchingAnimation" // Deprecated - us
 export { AchievementCategoryModal } from "./AchievementCategoryModal"
 export { AchievementUnlockModal } from "./AchievementUnlockModal"
 export { AchievementCelebration } from "./AchievementCelebration"
+export { StreakEndingModal } from "./StreakEndingModal"

@@ -1,0 +1,28 @@
+variable "aws_region" {
+  type    = string
+  default = "us-east-2"
+}
+variable "project_name" {
+  type    = string
+  default = "salesnest"
+}
+variable "environment" {
+  type    = string
+  default = "dev"
+}
+variable "state_bucket_name" {
+  type    = string
+  default = "acme-salesnest-terraform-state-123456789012"
+}
+variable "instance_type" {
+  type    = string
+  default = "t3.micro"
+}
+variable "container_image_tag" {
+  type    = string
+  default = "latest"
+}
+variable "key_name" {
+  type    = string
+  default = null
+}

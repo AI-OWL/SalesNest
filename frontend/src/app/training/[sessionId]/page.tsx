@@ -7,37 +7,34 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { useAudioRecorder, useAudioPlayback, useRingtone } from '@/lib/audio';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, PhoneCall, Zap, Sparkles, ArrowLeft } from 'lucide-react';
+import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function TrainingSessionPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const sessionId = params.sessionId as string;
+  const mode = searchParams.get('mode');
 
   // Zustand store
   const {
     isConnected,
     isConnecting,
     connectionError,
-    isRinging,
-    isWsReady,
     isAIThinking,
     isAISpeaking,
     personaName,
     sessionSummary,
-    prospectHungUp,
     connect,
-    startRinging,
-    confirmPickup,
     disconnect,
     sendAudio,
     sendInterrupt,
@@ -49,17 +46,11 @@ export default function TrainingSessionPage() {
     console.log('[Session] sessionSummary changed:', sessionSummary);
   }, [sessionSummary]);
 
-  // Ringtone
-  const { startRinging: startRingtone, stopRinging: stopRingtone } = useRingtone();
-
   // Local state
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
-  const [ringStartTime, setRingStartTime] = useState<number | null>(null);
-  const [isEnding, setIsEnding] = useState(false);
   const bargeInCooldownRef = useRef(0);
-  const pickupScheduledRef = useRef(false);
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -123,47 +114,16 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // Connect to WebSocket when component mounts (with ringing phase)
+  // Connect to WebSocket when component mounts
   useEffect(() => {
-    if (token && sessionId && !isConnected && !isConnecting && !isRinging) {
-      startRinging(sessionId, token);
-      startRingtone();
-      setRingStartTime(Date.now());
-      pickupScheduledRef.current = false;
+    if (token && sessionId && !isConnected && !isConnecting) {
+      connect(sessionId, token);
     }
 
     return () => {
-      stopRingtone();
       disconnect();
     };
   }, [token, sessionId]);
-
-  // Auto-pickup after ringing + WS ready + minimum ring time
-  useEffect(() => {
-    if (!isRinging || !isWsReady || pickupScheduledRef.current) return;
-    if (!ringStartTime) return;
-
-    const elapsed = Date.now() - ringStartTime;
-    const minRingMs = 3000; // minimum 3 seconds of ringing
-
-    const handlePickup = () => {
-      pickupScheduledRef.current = true;
-      stopRingtone();
-      confirmPickup();
-    };
-
-    if (elapsed >= minRingMs) {
-      // Already rang long enough, add small random delay for realism
-      const delay = Math.random() * 2000;
-      const timer = setTimeout(handlePickup, delay);
-      return () => clearTimeout(timer);
-    } else {
-      // Wait remaining time + small random delay
-      const remaining = minRingMs - elapsed + Math.random() * 2000;
-      const timer = setTimeout(handlePickup, remaining);
-      return () => clearTimeout(timer);
-    }
-  }, [isRinging, isWsReady, ringStartTime, stopRingtone, confirmPickup]);
 
   // Start recording when connected
   useEffect(() => {
@@ -194,45 +154,13 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Play iPhone call-end sound
-  const hangupPlayedRef = useRef(false);
-  const playHangupTone = useCallback(() => {
-    if (hangupPlayedRef.current) return;
-    hangupPlayedRef.current = true;
-    try {
-      const audio = new Audio('/call-end.mp3');
-      audio.volume = 0.5;
-      audio.play().catch(() => {});
-    } catch {
-      // Audio may not be available
-    }
-  }, []);
-
-  // Handle prospect hangup — show hangup screen, play tone, then redirect after delay
+  // Handle session end
   useEffect(() => {
-    if (!prospectHungUp || !sessionSummary) return;
-    stopRecording();
-    clearQueue();
-    playHangupTone();
-    const timer = setTimeout(() => {
-      router.push(`/training/${sessionId}/results`);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [prospectHungUp, sessionSummary, sessionId, router, stopRecording, clearQueue, playHangupTone]);
-
-  // Handle session end — only redirect if the summary belongs to THIS session
-  const storeSessionId = useVoiceSessionStore((s) => s.sessionId);
-  useEffect(() => {
-    if (prospectHungUp) return; // Handled by prospect hangup effect
-    if (
-      sessionSummary &&
-      typeof sessionSummary === 'object' &&
-      Object.keys(sessionSummary).length > 0 &&
-      storeSessionId === sessionId
-    ) {
-      router.push(`/training/${sessionId}/results`);
+    if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
+      const q = mode ? `?mode=${encodeURIComponent(mode)}` : '';
+      router.push(`/training/${sessionId}/results${q}`);
     }
-  }, [sessionSummary, storeSessionId, sessionId, router, prospectHungUp]);
+  }, [sessionSummary, sessionId, router, mode]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -241,7 +169,6 @@ export default function TrainingSessionPage() {
 
   // End session
   const handleEndSession = useCallback(() => {
-    setIsEnding(true);
     stopRecording();
     clearQueue();
     endSession();
@@ -260,44 +187,21 @@ export default function TrainingSessionPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Show ringing state (playground flow)
-  if (isRinging) {
+  // Show loading state
+  if (isConnecting) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-8">
-        {/* Pulsing phone icon with ring animations */}
-        <div className="relative flex items-center justify-center">
-          {/* Expanding ring animations */}
-          <div className="absolute w-32 h-32 rounded-full border-2 border-primary/30 animate-ping" style={{ animationDuration: '2s' }} />
-          <div className="absolute w-24 h-24 rounded-full border-2 border-primary/20 animate-ping" style={{ animationDuration: '2s', animationDelay: '0.5s' }} />
-
-          {/* Phone icon */}
-          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center z-10">
-            <PhoneCall className="w-10 h-10 text-primary animate-pulse" />
-          </div>
-        </div>
-
-        {/* Calling text */}
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-foreground mb-2">
-            Calling {personaName || 'Prospect'}...
-          </h2>
-          <p className="text-muted-foreground animate-pulse">Ringing...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show loading state (non-ringing connection)
-  if (isConnecting && !isRinging) {
-    return (
-      <div className="min-h-screen  flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
             <Zap className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Connecting...</h2>
-          <p className="text-muted-foreground">Preparing your AI sales coach</p>
+          <p className="text-muted-foreground mb-4">Preparing your AI sales coach</p>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
+            <Headphones className="w-4 h-4 shrink-0" />
+            For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+          </p>
         </div>
       </div>
     );
@@ -306,7 +210,7 @@ export default function TrainingSessionPage() {
   // Show error state
   if (connectionError) {
     return (
-      <div className="min-h-screen  flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
         <Card className="max-w-md w-full text-center">
           <CardContent className="pt-8 pb-6">
             <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -319,41 +223,6 @@ export default function TrainingSessionPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  // Show prospect hung up state
-  if (prospectHungUp && sessionSummary) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-8">
-        <div className="relative flex items-center justify-center">
-          <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center">
-            <Phone className="w-10 h-10 text-destructive" />
-          </div>
-        </div>
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-foreground mb-2">
-            {personaName || 'Prospect'} hung up
-          </h2>
-          <p className="text-muted-foreground">Analyzing your call...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show analyzing state after ending call
-  if (isEnding && !sessionSummary) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
-            <Sparkles className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Analyzing your call...</h2>
-          <p className="text-muted-foreground">Your performance is being evaluated</p>
-        </div>
       </div>
     );
   }
@@ -385,7 +254,7 @@ export default function TrainingSessionPage() {
             className="gap-2"
           >
             {isRecording && (
-              <span className="w-2 h-2 bg-card rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
             )}
             {isRecording ? 'Live' : 'Ready'}
           </Badge>
@@ -408,7 +277,10 @@ export default function TrainingSessionPage() {
         <div className="relative">
           {/* Speaking animation ring */}
           {isAISpeaking && (
-            <div className="absolute -inset-3 rounded-full bg-cyan-700 animate-speaking-ring" />
+            <>
+              <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
+              <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
+            </>
           )}
 
           {/* Thinking ring */}
@@ -423,7 +295,7 @@ export default function TrainingSessionPage() {
             "w-40 h-40 md:w-52 md:h-52 border-4 shadow-elevated transition-all duration-300",
             isAISpeaking ? "border-primary shadow-glow" : "border-border"
           )}>
-            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-cyan-700 text-white">
+            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-gradient-primary text-white">
               {getInitials(personaName)}
             </AvatarFallback>
           </Avatar>
@@ -449,14 +321,15 @@ export default function TrainingSessionPage() {
             )}
             {isAISpeaking && (
               <div className="flex items-center gap-3 text-primary">
-                <div className="flex items-center gap-[3px] h-6">
-                  {[1, 2, 3, 4, 5].map((_, i) => (
+                <div className="flex items-end gap-0.5 h-6">
+                  {[1, 2, 3, 4, 3].map((height, i) => (
                     <div
                       key={i}
-                      className={cn(
-                        "w-[3px] bg-primary rounded-full",
-                        `animate-waveform-${i + 1}`
-                      )}
+                      className="w-1 bg-primary rounded-full animate-pulse"
+                      style={{
+                        height: `${height * 5}px`,
+                        animationDelay: `${i * 100}ms`,
+                      }}
                     />
                   ))}
                 </div>
@@ -471,6 +344,12 @@ export default function TrainingSessionPage() {
             )}
           </div>
         </div>
+
+        {/* Headphones note - reduce echo */}
+        <p className="text-sm text-muted-foreground max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
+          <Headphones className="w-4 h-4 shrink-0" />
+          For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+        </p>
 
         {/* Tip Card */}
         <Card className="max-w-md">

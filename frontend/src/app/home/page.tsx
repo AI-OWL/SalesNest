@@ -1,487 +1,769 @@
-'use client';
+'use client'
 
-import { useEffect, useState } from 'react';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
-import { Flame, Trophy, Target, Zap, Award, ChevronRight, Play, Check } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/authStore';
-import { useGamificationStore } from '@/store/gamificationStore';
-import { api } from '@/lib/api/authFetch';
+import { useEffect, useState, useRef } from 'react'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { AppShell } from '@/components/layout'
+import { Flame, Trophy, Zap, Award, ChevronRight, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/authStore'
+import { useGamificationStore } from '@/store/gamificationStore'
+import { api, authFetch } from '@/lib/api/authFetch'
+import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { motion } from 'framer-motion'
+import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
+import { NBACard } from '@/components/confidence/NBACard'
+import { useQuery } from '@tanstack/react-query'
+import { DoorOpen, Plus } from 'lucide-react'
+import { SkillRadar } from '@/components/analytics/SkillRadar'
+import type { SkillRadarData } from '@/components/analytics/SkillRadar'
+import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 
-interface Session {
-  id: string | number;
-  name: string;
-  company: string;
-  sessionType: string;
-  score: number;
-  xpEarned: number;
+// ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
+
+function MeetingRoomsWidget() {
+  const router = useRouter()
+  const { data: meetings = [] } = useQuery<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>({
+    queryKey: ['meetings-widget'],
+    queryFn: async (): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
+      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>('/api/meetings?status=prep')
+      return r.data ?? []
+    },
+    staleTime: 60_000,
+  })
+
+  const upcoming = meetings.slice(0, 2)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.28 }}
+      className="rounded-xl border p-5"
+      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <DoorOpen className="w-4 h-4 text-primary" />
+          <h3 className="section-label">Meeting Rooms</h3>
+        </div>
+        <button onClick={() => router.push('/meetings')} className="link text-[11px]">All →</button>
+      </div>
+
+      {upcoming.length === 0 ? (
+        <button
+          onClick={() => router.push('/meetings/new')}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-lg border-2 border-dashed text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--sn-red)] transition-all"
+          style={{ borderColor: 'var(--sn-border)' }}
+        >
+          <Plus className="w-3.5 h-3.5" /> Prep your next meeting
+        </button>
+      ) : (
+        <div className="space-y-2">
+          {upcoming.map(m => (
+            <button
+              key={m.id}
+              onClick={() => router.push(`/meetings/${m.id}`)}
+              className="w-full flex items-center gap-3 p-2.5 rounded-lg text-left hover:bg-[var(--sn-bg-elevated)] transition-colors"
+            >
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                style={{ background: 'var(--sn-red)' }}>
+                {m.name[0]}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-semibold text-foreground truncate">{m.name}</div>
+                {m.company_name && <div className="text-[10px] text-muted-foreground truncate">{m.company_name}</div>}
+              </div>
+              <div className="text-[10px] text-muted-foreground shrink-0">{m.stakeholder_count} ppl</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  )
 }
 
-interface Achievement {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  tier: string;
-  earned: boolean;
-  earned_at?: string;
+// ── Level names ──────────────────────────────────────────────────────────────
+const LEVEL_NAMES: Record<number, string> = {
+  1: 'Rookie', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
+  5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend',
 }
 
-interface Challenge {
-  title: string;
-  progress: number;
-  total: number;
-  reward: string;
-  completed: boolean;
+const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function getWelcomeTitle(name: string) {
+  return `Welcome back, ${name}`
 }
 
-interface Lead {
-  id: string;
-  full_name: string;
-  first_name?: string;
-  last_name?: string;
-  company_name?: string;
+function scoreColor(score: number | null): string {
+  if (score === null) return 'var(--sn-text-3)'
+  if (score >= 75) return 'var(--sn-green)'
+  if (score >= 50) return 'var(--sn-gold)'
+  return 'var(--sn-red)'
 }
 
-const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+function formatDuration(seconds: number): string {
+  if (!seconds || seconds < 60) return '< 1m'
+  const m = Math.floor(seconds / 60)
+  return `${m}m`
+}
 
-export default function Home() {
-  const router = useRouter();
-  const { user } = useAuthStore();
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
-  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore();
-  const { session, initialized: authInitialized } = useAuthStore();
-
-  const [recentSessions, setRecentSessions] = useState<Session[]>([]);
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
-
-  const [loadingSessions, setLoadingSessions] = useState(true);
+// ── Animated number — reactive to value changes (works with async data) ──────
+function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
+  const [display, setDisplay] = useState(0)
+  const prevValue = useRef(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    if (authInitialized && user && session && !gamInitialized) {
-      initGamification();
-    }
-  }, [authInitialized, user, session, gamInitialized, initGamification]);
+    // Only animate when value meaningfully changes (skip 0→0)
+    if (value === prevValue.current) return
+    const from = prevValue.current
+    prevValue.current = value
+    if (timerRef.current) clearInterval(timerRef.current)
 
-  useEffect(() => {
-    if (summary) {
-      const generatedChallenges = generateChallenges(summary);
-      setChallenges(generatedChallenges);
-    }
-  }, [summary]);
+    const duration = value === 0 ? 0 : 700
+    if (duration === 0) { setDisplay(0); return }
 
-  useEffect(() => {
-    if (!user) return;
-    loadSecondaryData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
-  const loadSecondaryData = async () => {
-    try {
-      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3');
-      if (!sessionsResult.data) {
-        setLoadingSessions(false);
-        return;
+    const step = (value - from) / (duration / 16)
+    let cur = from
+    timerRef.current = setInterval(() => {
+      cur += step
+      const done = step > 0 ? cur >= value : cur <= value
+      if (done) {
+        cur = value
+        if (timerRef.current) clearInterval(timerRef.current)
       }
+      setDisplay(Math.round(cur))
+    }, 16)
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+  }, [value])
 
+  return <>{display.toLocaleString()}{suffix}</>
+}
+
+// ── Session row (compact) ────────────────────────────────────────────────────
+interface SessionItem {
+  id: string
+  name: string
+  company: string
+  score: number | null
+  xpEarned: number
+  date: string
+  duration: number
+}
+
+function SessionRow({ session, onClick }: { session: SessionItem; onClick: () => void }) {
+  const initials = session.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
+  const isUnscored = session.score === null || session.score === 0
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-3 rounded-xl p-3 text-left transition-all duration-150 group"
+      style={{ background: 'transparent' }}
+      onMouseOver={e => (e.currentTarget.style.background = 'var(--sn-bg-elevated)')}
+      onMouseOut={e => (e.currentTarget.style.background = 'transparent')}
+    >
+      <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
+        style={{ background: 'var(--sn-red)' }}>
+        {initials || '?'}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-foreground truncate">{session.name}</p>
+        <p className="text-[11px] truncate" style={{ color: 'var(--sn-text-3)' }}>
+          {session.company} · {formatDate(session.date)} · {formatDuration(session.duration)}
+        </p>
+      </div>
+      <div className="text-right flex-shrink-0">
+        {isUnscored ? (
+          <p className="text-xs font-medium" style={{ color: 'var(--sn-text-3)' }}>Unscored</p>
+        ) : (
+          <p className="text-sm font-bold" style={{ color: scoreColor(session.score) }}>
+            {session.score}%
+          </p>
+        )}
+        <p className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--sn-gold)' }}>
+          +{session.xpEarned} XP
+        </p>
+      </div>
+    </button>
+  )
+}
+
+// ── Skill bar ────────────────────────────────────────────────────────────────
+function SkillBar({ label, value }: { label: string; value: number }) {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const id = setTimeout(() => setWidth(value), 100)
+    return () => clearTimeout(id)
+  }, [value])
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-xs w-28 flex-shrink-0" style={{ color: 'var(--sn-text-2)' }}>{label}</span>
+      <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sn-bg-elevated)' }}>
+        <div className="h-full rounded-full transition-all duration-700"
+          style={{ width: `${width}%`, background: 'var(--sn-red)' }} />
+      </div>
+      <span className="text-xs w-8 text-right font-medium text-foreground">{value}%</span>
+    </div>
+  )
+}
+
+// ── Main dashboard ────────────────────────────────────────────────────────────
+export default function Home() {
+  const router = useRouter()
+  const { user } = useAuthStore()
+  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore()
+  const { session, initialized: authInitialized } = useAuthStore()
+  const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
+
+  const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
+  const [loadingSessions, setLoadingSessions] = useState(true)
+  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number }>>([])
+
+  const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
+    queryKey: ['skill-radar', 'home'],
+    queryFn: async () => {
+      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar')
+      if (r.error || !r.data) return null
+      return r.data
+    },
+    staleTime: 60_000,
+  })
+
+  useEffect(() => {
+    if (authInitialized && user && session && !gamInitialized) initGamification()
+  }, [authInitialized, user, session, gamInitialized, initGamification])
+
+  useEffect(() => {
+    if (!user) return
+    loadDashboardData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
+  const loadDashboardData = async () => {
+    try {
+      // Sessions
+      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
       const sessionsArray = Array.isArray(sessionsResult.data)
         ? sessionsResult.data
-        : sessionsResult.data.sessions || [];
-      const limitedSessions = sessionsArray.slice(0, 3);
+        : (sessionsResult.data?.sessions ?? [])
+      const limited = sessionsArray.slice(0, 3)
 
-      const leadIds = [...new Set(limitedSessions
-        .filter((s: any) => s.lead_id)
-        .map((s: any) => s.lead_id))] as string[];
-
-      const leadsMap = new Map<string, Lead>();
+      const leadIds = [...new Set(limited.filter((s: any) => s.lead_id).map((s: any) => s.lead_id))] as string[]
+      const leadsMap = new Map<string, any>()
       if (leadIds.length > 0) {
         try {
-          const batchResult = await api.get<any>(
-            `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`
-          );
-          if (batchResult.data?.leads) {
-            Object.entries(batchResult.data.leads).forEach(([id, lead]: [string, any]) => {
-              leadsMap.set(id, lead);
-            });
-          }
-        } catch (err) {
-          console.error('Error fetching lead details:', err);
-        }
+          const batch = await api.get<any>(`/api/intelligence/leads/batch?ids=${leadIds.join(',')}`)
+          Object.entries(batch.data?.leads ?? {}).forEach(([id, lead]: [string, any]) => leadsMap.set(id, lead))
+        } catch { /* silent */ }
       }
 
-      const transformed = limitedSessions.map((session: any) => {
-        const lead = session.lead_id ? leadsMap.get(session.lead_id) : null;
-
-        let displayName = 'Unknown Lead';
-        let displayCompany = 'Company';
-
-        if (lead) {
-          displayName = lead.full_name ||
-            (lead.first_name ? `${lead.first_name} ${lead.last_name || ''}` : 'Unknown Lead');
-          displayCompany = lead.company_name || 'Company';
-        } else if (!session.lead_id) {
-          displayName = "AI Persona";
-          displayCompany = "Training";
-        }
-
+      setRecentSessions(limited.map((s: any) => {
+        const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
+        const name = lead?.full_name || (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) || (s.lead_id ? 'Lead Session' : 'AI Practice')
+        const rawScore = s.overall_score ?? s.score
         return {
-          id: session.session_id || session.id,
-          name: displayName,
-          company: displayCompany,
-          sessionType: 'Lead Training',
-          score: Math.round(session.overall_score || 0),
-          xpEarned: calculateXPEarned(session.overall_score || 0),
-        };
-      });
+          id: s.session_id || s.id,
+          name,
+          company: lead?.company_name || (s.lead_id ? 'Company' : 'AI Practice'),
+          score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
+          xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
+          date: s.created_at || s.started_at,
+          duration: s.duration_seconds || 0,
+        }
+      }))
 
-      setRecentSessions(transformed);
-      setLoadingSessions(false);
+      // Leaderboard snapshot
+      try {
+        const lb = await api.get<any>('/api/gamification/leaderboard?limit=3')
+        const entries = Array.isArray(lb.data) ? lb.data : (lb.data?.entries ?? [])
+        setLeaderboardTop(entries.slice(0, 3).map((e: any) => ({
+          name: e.name || e.user_id,
+          xp: e.xp_total ?? e.xp ?? 0,
+          rank: e.rank ?? 1,
+        })))
+      } catch { /* silent */ }
+
     } catch (err) {
-      console.error('Error loading secondary data:', err);
-      setLoadingSessions(false);
+      console.error('Dashboard data error:', err)
+    } finally {
+      setLoadingSessions(false)
     }
-  };
+  }
 
-  const calculateXPEarned = (score: number): number => {
-    if (score >= 90) return 500;
-    if (score >= 80) return 400;
-    if (score >= 70) return 300;
-    if (score >= 60) return 200;
-    return 100;
-  };
+  // ── Derived values ──
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
+  const currentXP = summary?.xp_in_level ?? 0
+  const xpToNext = summary?.xp_to_next ?? 100
+  const totalXP = summary?.xp_total ?? 0
+  const totalSessions = summary?.total_sessions ?? 0
+  const avgScore = summary?.average_score ?? 0
+  const rank = summary?.rank ?? 0
+  const streak = summary?.streak_current ?? 0
+  const level = summary?.level ?? 1
+  const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
+  const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
 
-  const generateChallenges = (gamData: any): Challenge[] => {
-    const challenges: Challenge[] = [];
+  const callsAnalyzed = skillRadar?.current?.calls_analyzed ?? 0
+  const skillAverage =
+    skillRadar?.current && callsAnalyzed > 0
+      ? Math.round(
+          (
+            skillRadar.current.empathy +
+            skillRadar.current.confidence +
+            skillRadar.current.objection_handling +
+            skillRadar.current.clarity +
+            skillRadar.current.pacing +
+            skillRadar.current.active_listening +
+            skillRadar.current.closing +
+            skillRadar.current.rapport
+          ) / 8
+        )
+      : avgScore > 0
+        ? Math.round(avgScore)
+        : 0
 
-    challenges.push({
-      title: 'Complete 3 Sessions Today',
-      progress: Math.min((gamData.total_sessions || 0) % 3, 3),
-      total: 3,
-      reward: '+500 XP',
-      completed: ((gamData.total_sessions || 0) % 3) === 0 && (gamData.total_sessions || 0) > 0,
-    });
+  const earnedAchievements = gamAchievements.filter((a: any) => a.earned).slice(0, 4)
+  const lockedCount = gamAchievements.filter((a: any) => !a.earned).length
 
-    challenges.push({
-      title: 'Score Above Average',
-      progress: (gamData.average_score || 0) >= 80 ? 1 : 0,
-      total: 1,
-      reward: '+300 XP',
-      completed: (gamData.average_score || 0) >= 80,
-    });
+  // Streak week
+  const today = new Date().getDay()
+  const todayIdx = today === 0 ? 6 : today - 1
+  const streakWeek = DAY_LABELS.map((label, i) => {
+    const daysBack = todayIdx - i
+    return {
+      label,
+      isActive: daysBack >= 0 && daysBack < streak,
+      isToday: i === todayIdx,
+    }
+  })
 
-    return challenges;
-  };
-
-  const getAchievementIcon = (iconName: string) => {
-    const iconMap: { [key: string]: any } = {
-      trophy: Trophy,
-      flame: Flame,
-      target: Target,
-      zap: Zap,
-      award: Award,
-    };
-    return iconMap[iconName?.toLowerCase()] || Award;
-  };
-
-  // Build streak week: which of the last 7 days were active
-  const getStreakWeek = () => {
-    const streak = summary?.streak_current ?? 0;
-    const today = new Date().getDay(); // 0=Sun, 1=Mon...
-    // Convert to Mon=0 index
-    const todayIdx = today === 0 ? 6 : today - 1;
-
-    return DAY_LABELS.map((label, i) => {
-      // Mark days up to today based on streak count
-      const daysBack = todayIdx - i;
-      const isActive = daysBack >= 0 && daysBack < streak;
-      const isToday = i === todayIdx;
-      return { label, isActive, isToday };
-    });
-  };
-
-  const displayName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'User';
-
-  const currentXP = summary?.xp_in_level ?? 0;
-  const xpToNextLevel = summary?.xp_to_next ?? 1000;
-  const totalXP = summary?.xp_total ?? 0;
-  const totalSessions = summary?.total_sessions ?? 0;
-  const avgScore = Math.round(summary?.average_score ?? 0);
-  const rank = summary?.rank ?? 0;
-  const streak = summary?.streak_current ?? 0;
-
-  const achievements: Achievement[] = gamAchievements.map((ach: any) => ({
-    id: ach.id || ach.code,
-    name: ach.title || ach.name,
-    description: ach.description || '',
-    icon: ach.icon || 'award',
-    tier: ach.tier || 'bronze',
-    earned: ach.earned ?? false,
-    earned_at: ach.earned_at,
-  }));
-  const earnedAchievements = achievements.filter((a) => a.earned).slice(0, 5);
-  const displayAchievements = earnedAchievements.length > 0 ? earnedAchievements : achievements.slice(0, 5);
-
-  const xpPercent = xpToNextLevel > 0 ? (currentXP / xpToNextLevel) * 100 : 0;
-  const streakWeek = getStreakWeek();
+  // AI Insights
+  const insights: Array<{ color: string; bold: string; text: string }> = []
+  if (totalSessions < 3) {
+    insights.push({ color: 'var(--sn-blue)', bold: `${3 - totalSessions} more sessions`, text: 'needed to unlock your full skill profile' })
+  }
+  if (rank > 5 && rank > 0) {
+    const xpToTop5 = 500
+    insights.push({ color: 'var(--sn-gold)', bold: `#${rank} on leaderboard`, text: `Complete ${Math.ceil(xpToTop5 / 75)} more calls to reach top 5` })
+  }
+  if (streak > 0) {
+    insights.push({ color: 'var(--sn-green)', bold: `${streak}-day streak`, text: `gives you a ${streak >= 7 ? '2×' : '1.5×'} XP multiplier today` })
+  }
+  if (avgScore > 0 && avgScore < 60) {
+    insights.push({ color: 'var(--sn-red)', bold: `${Math.round(avgScore)}% avg score`, text: 'Focus on objection handling — it pulls your average down' })
+  }
+  if (insights.length === 0) {
+    insights.push({ color: 'var(--sn-blue)', bold: 'Daily challenge is live', text: `Complete it for bonus XP today` })
+  }
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-8 max-w-6xl mx-auto">
+        {animData && !animDone && (
+          <LoginSuccessAnimator data={animData} onDone={onAnimDone} />
+        )}
 
-          {/* ══════════ HEADER AREA ══════════ */}
-          <div className="mb-8">
-            {/* Top row: welcome + badges */}
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold text-foreground tracking-tight">
-                  Welcome back, {displayName}
-                </h1>
-                <p className="text-muted-foreground mt-1">Every conversation makes you better.</p>
+        <div className="p-6 max-w-6xl mx-auto space-y-6 pb-10">
+
+          {/* ── TOPBAR ── */}
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex items-start justify-between gap-4 flex-wrap"
+          >
+            <div>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                {getWelcomeTitle(displayName)}
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: 'var(--sn-text-2)' }}>
+                Every conversation makes you better.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
+                style={{ borderColor: 'rgba(229,57,53,0.3)', color: 'var(--sn-red)', background: 'var(--sn-red-soft)' }}>
+                <Flame className="w-3.5 h-3.5" />{streak}
               </div>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 bg-mastery/15 text-mastery px-4 py-2 rounded-full text-sm font-bold shadow-card">
-                  <Flame className="w-4 h-4" />
-                  {streak}
-                </div>
-                <div className="bg-accent/15 text-accent px-4 py-2 rounded-full text-sm font-bold shadow-card">
-                  {totalXP.toLocaleString()} XP
-                </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
+                style={{ borderColor: 'rgba(245,158,11,0.3)', color: 'var(--sn-gold)', background: 'var(--sn-gold-soft)' }}>
+                <Zap className="w-3.5 h-3.5" />
+                {/* Direct display — always shows current value, no animation glitch */}
+                {totalXP.toLocaleString()} XP
               </div>
             </div>
+          </motion.div>
 
-            {/* XP progress bar - compact, inline with header */}
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-2.5 bg-muted rounded-full overflow-hidden shadow-[inset_0_1px_3px_rgba(0,0,0,0.12)]">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-700 ease-out"
-                  style={{ width: `${xpPercent}%` }}
-                />
-              </div>
-              <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">
-                {currentXP} / {xpToNextLevel} XP
+          {/* ── LEVEL PROGRESS ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0.05 }}
+            className="space-y-1.5"
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-foreground">Level {level} — {levelName}</span>
+              <span style={{ color: 'var(--sn-text-2)' }}>
+                {currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}
               </span>
             </div>
-          </div>
+            <ProgressBar value={xpPercent} height={7} color="var(--sn-red)" />
+          </motion.div>
 
-          {/* ══════════ TWO COLUMN LAYOUT ══════════ */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-
-            {/* ════════════ LEFT COLUMN ════════════ */}
-            <div className="space-y-6">
-
-              {/* ── START TRAINING (3D button) ── */}
-              <button
-                onClick={() => router.push('/training')}
-                className="w-full bg-primary rounded-2xl p-6 flex items-center justify-between text-left group
-                  shadow-btn-3d translate-y-0
-                  transition-all duration-100
-                  hover:brightness-110
-                  active:shadow-btn-3d-active active:translate-y-[3px]"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-xl bg-white/20 flex items-center justify-center">
-                    <Play className="w-7 h-7 text-white fill-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-white">Start Training</h2>
-                    <p className="text-white/70 text-sm mt-0.5">AI practice or train on real leads</p>
-                  </div>
-                </div>
-                <ChevronRight className="w-6 h-6 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
-              </button>
-
-              {/* ── RECENT SESSIONS ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
-                <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Recent Sessions</h3>
-                  <button
-                    onClick={() => router.push('/sessions')}
-                    className="text-xs font-bold text-primary hover:underline"
-                  >
-                    View All
-                  </button>
-                </div>
-
-                <div className="space-y-1">
-                  {loadingSessions ? (
-                    [1, 2, 3].map((i) => (
-                      <div key={`skel-${i}`} className="rounded-xl bg-muted h-16 animate-pulse" />
-                    ))
-                  ) : recentSessions.length === 0 ? (
-                    <div className="text-center py-8">
-                      <p className="text-sm text-muted-foreground mb-3">No sessions yet</p>
-                      <button
-                        onClick={() => router.push('/training')}
-                        className="text-sm font-bold text-primary hover:underline"
-                      >
-                        Start your first session
-                      </button>
-                    </div>
-                  ) : (
-                    recentSessions.map((session) => (
-                      <button
-                        key={session.id}
-                        onClick={() => router.push(`/training/${session.id}/results`)}
-                        className="w-full flex items-center gap-4 rounded-xl p-3 hover:bg-muted/50 transition-colors text-left"
-                      >
-                        <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm flex-shrink-0 border border-primary/20">
-                          {session.name.charAt(0)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-foreground truncate">{session.name}</p>
-                          <p className="text-xs text-muted-foreground">{session.company}</p>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className="text-sm font-bold text-foreground">{session.score}%</p>
-                          <p className="text-xs text-accent font-semibold">+{session.xpEarned} XP</p>
-                        </div>
-                      </button>
-                    ))
-                  )}
-                </div>
+          {/* ── START TRAINING CTA ── */}
+          <motion.button
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0.1 }}
+            onClick={() => router.push('/training')}
+            className="w-full flex items-center justify-between gap-4 rounded-xl p-5 text-left group transition-all duration-150"
+            style={{ background: 'var(--sn-red)' }}
+            onMouseOver={e => (e.currentTarget.style.background = 'var(--sn-red-hover)')}
+            onMouseOut={e => (e.currentTarget.style.background = 'var(--sn-red)')}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.18)' }}>
+                <Play className="w-5 h-5 text-white fill-white" />
               </div>
-
-              {/* ── AI INSIGHTS ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
-                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-4">AI Insights</h3>
-                <div className="flex gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 border border-primary/20">
-                    <Target className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-foreground mb-1">Focus Area</h4>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {avgScore >= 80 ? (
-                        <>Performing great at <span className="text-primary font-semibold">{avgScore}%</span>. Keep it up!</>
-                      ) : avgScore >= 70 ? (
-                        <>Improving! At <span className="text-primary font-semibold">{avgScore}%</span>. Focus on objection handling.</>
-                      ) : (
-                        <>Current average: <span className="text-primary font-semibold">{avgScore}%</span>. Complete more sessions to improve.</>
-                      )}
-                    </p>
-                  </div>
-                </div>
+              <div>
+                <h2 className="text-base font-bold text-white">Start Training</h2>
+                <p className="text-sm text-white/70">AI Practice or train on real leads</p>
               </div>
             </div>
+            <ChevronRight className="w-5 h-5 text-white/60 group-hover:text-white transition-all group-hover:translate-x-0.5" />
+          </motion.button>
 
-            {/* ════════════ RIGHT COLUMN (Sidebar) ════════════ */}
-            <div className="space-y-6">
+          {/* ── TWO COLUMN LAYOUT ──
+              Left column stretches to match right (items-stretch). Leaderboard under AI Insights
+              uses flex-1 so its bottom aligns with Meeting Rooms on the right. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 lg:items-stretch">
 
-              {/* ── STREAK WEEK ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
+            {/* LEFT COLUMN */}
+            <div className="flex flex-col gap-5 min-h-0 lg:h-full">
+
+              {/* Performance overview + skill radar (spider chart) */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+                className="rounded-xl border p-5 space-y-4"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="section-label">Performance Overview</h3>
+                  <button onClick={() => router.push('/analytics/skills')} className="link text-[11px]">
+                    Skill check →
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-center pb-4 border-b" style={{ borderColor: 'var(--sn-border)' }}>
+                  {[
+                    { label: 'Sessions', value: totalSessions, color: 'var(--sn-text-1)' },
+                    { label: 'Avg Score', value: avgScore > 0 ? `${Math.round(avgScore)}%` : '—', color: avgScore > 75 ? 'var(--sn-green)' : avgScore > 50 ? 'var(--sn-gold)' : 'var(--sn-text-3)' },
+                    { label: 'Rank', value: rank > 0 ? `#${rank}` : '—', color: 'var(--sn-gold)' },
+                  ].map(({ label, value, color }) => (
+                    <div key={label}>
+                      <p className="text-xl font-bold" style={{ color }}>{value}</p>
+                      <p className="text-[11px] mt-0.5" style={{ color: 'var(--sn-text-2)' }}>{label}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Skill radar + focus area */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                  <div className="rounded-xl border p-4" style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}>
+                    <p className="text-xs font-semibold text-foreground mb-2">Skill radar</p>
+                    {!skillRadarLoading && callsAnalyzed === 0 ? (
+                      <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                        <p className="text-sm text-muted-foreground mb-3">
+                          Complete scored practice calls to unlock your 8-axis skill profile.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => router.push('/training')}
+                          className="text-xs font-semibold px-4 py-2 rounded-lg text-white"
+                          style={{ background: 'var(--sn-red)' }}
+                        >
+                          Start training
+                        </button>
+                      </div>
+                    ) : (
+                      <SkillRadar data={skillRadar ?? undefined} loading={skillRadarLoading} compact />
+                    )}
+                  </div>
+                  <div
+                    className="rounded-xl border p-4 flex flex-col gap-3"
+                    style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ background: 'rgba(229,57,53,0.12)' }}>
+                        <Target className="w-4 h-4" style={{ color: 'var(--sn-red)' }} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-foreground">Focus area</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Current average:{' '}
+                          <span className="font-bold text-foreground">{skillAverage > 0 ? `${skillAverage}%` : '—'}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
+                      {skillAverage >= 70
+                        ? 'Strong baseline — tighten objection handling and closing to reach elite performance.'
+                        : skillAverage >= 40
+                          ? 'Complete more sessions to improve. Prioritize clarity and active listening on your next call.'
+                          : 'Complete more sessions to improve. Your skill profile updates after each scored call.'}
+                    </p>
+                    <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'var(--sn-border)' }}>
+                      <SkillBar label="Confidence" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.95)) : 0} />
+                      <SkillBar label="Objections" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.78)) : 0} />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Recent sessions */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="rounded-xl border p-5"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">This Week</h3>
-                  <span className="text-xs text-muted-foreground font-medium">{streak} day streak</span>
+                  <h3 className="section-label">Recent Sessions</h3>
+                  <button onClick={() => router.push('/sessions')} className="link text-[11px]">View all →</button>
+                </div>
+                {loadingSessions ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3].map(i => (
+                      <div key={i} className="flex items-center gap-3 p-3">
+                        <div className="w-9 h-9 rounded-full sn-skeleton" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="h-3.5 w-32 rounded sn-skeleton" />
+                          <div className="h-3 w-24 rounded sn-skeleton" />
+                        </div>
+                        <div className="h-4 w-10 rounded sn-skeleton" />
+                      </div>
+                    ))}
+                  </div>
+                ) : recentSessions.length === 0 ? (
+                  <div className="text-center py-8">
+                    <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    {recentSessions.map(s => (
+                      <SessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+
+              {/* AI Insights */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+                className="rounded-xl border p-5 shrink-0"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
+                <h3 className="section-label mb-4">AI Insights</h3>
+                <div className="space-y-3">
+                  {insights.slice(0, 3).map((ins, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: ins.color }} />
+                      <p className="text-sm" style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
+                        <span className="font-semibold text-foreground">{ins.bold}</span>{' '}
+                        {ins.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+
+              {/* Leaderboard snapshot — grows on lg to align bottom with right column (Meeting Rooms) */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.28 }}
+                className="rounded-xl border p-5 flex flex-col lg:flex-1 lg:min-h-0"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
+                <div className="flex items-center justify-between mb-4 shrink-0">
+                  <h3 className="section-label">Leaderboard</h3>
+                  <button type="button" onClick={() => router.push('/leaderboard')} className="link text-[11px]">Full →</button>
+                </div>
+                <div className="space-y-2 flex-1 flex flex-col min-h-0">
+                  {leaderboardTop.slice(0, 3).map((p, i) => (
+                    <div
+                      key={`${p.rank}-${p.name}`}
+                      className="flex items-center gap-2.5 p-2 rounded-lg"
+                      style={{
+                        background: i === 0 ? 'rgba(245,158,11,0.07)' : 'var(--sn-bg-elevated)',
+                        border: i === 0 ? '1px solid rgba(245,158,11,0.15)' : '1px solid var(--sn-border)',
+                      }}
+                    >
+                      {i === 0 ? (
+                        <Crown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--sn-gold)' }} />
+                      ) : (
+                        <span className="w-3.5 text-center text-[10px] font-bold shrink-0" style={{ color: 'var(--sn-text-3)' }}>
+                          #{p.rank}
+                        </span>
+                      )}
+                      <div
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
+                        style={{ background: i === 0 ? 'var(--sn-gold)' : 'var(--sn-bg-card)' }}
+                      >
+                        <span style={{ color: i === 0 ? '#fff' : 'var(--sn-text-2)' }}>
+                          {p.name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2)}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-foreground flex-1 truncate">{p.name}</span>
+                      <span className="text-[10px] font-bold tabular-nums" style={{ color: i === 0 ? 'var(--sn-gold)' : 'var(--sn-text-2)' }}>
+                        {p.xp.toLocaleString()} XP
+                      </span>
+                    </div>
+                  ))}
+                  {rank > 0 && (
+                    <div className="flex items-center gap-2.5 p-2 rounded-lg"
+                      style={{ background: 'var(--sn-red-soft)', border: '1px solid var(--sn-red-border)' }}>
+                      <span className="text-[10px] font-bold w-7 text-center flex-shrink-0" style={{ color: 'var(--sn-red)' }}>#{rank}</span>
+                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
+                        style={{ background: 'var(--sn-red)' }}>
+                        {displayName.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2)}
+                      </div>
+                      <span className="text-xs font-semibold flex-1" style={{ color: 'var(--sn-red)' }}>You</span>
+                      <span className="text-[10px] font-bold" style={{ color: 'var(--sn-text-2)' }}>{totalXP.toLocaleString()} XP</span>
+                    </div>
+                  )}
+                  {leaderboardTop.length === 0 && rank <= 0 && (
+                    <p className="text-xs py-6 text-center" style={{ color: 'var(--sn-text-3)' }}>
+                      Complete sessions to appear on the leaderboard
+                    </p>
+                  )}
+                  {/* Fills remaining height so card stretches with the right column */}
+                  <div className="flex-1 min-h-0 hidden lg:block" aria-hidden />
+                </div>
+              </motion.div>
+            </div>
+
+            {/* RIGHT COLUMN */}
+            <div className="flex flex-col gap-5 min-h-0">
+
+              {/* CCS Widget */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.12 }}
+              >
+                <CCSDashboardWidget />
+              </motion.div>
+
+              {/* NBA Widget */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.14 }}
+              >
+                <NBACard />
+              </motion.div>
+
+              {/* This Week */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+                className="rounded-xl border p-5"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="section-label">This Week</h3>
+                  <span className="text-xs font-medium" style={{ color: 'var(--sn-text-2)' }}>
+                    <Flame className="w-3 h-3 inline mr-0.5" style={{ color: 'var(--sn-red)' }} />
+                    {streak} day streak
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   {streakWeek.map((day, i) => (
-                    <div key={i} className="flex flex-col items-center gap-2">
-                      <span className="text-[11px] font-medium text-muted-foreground">{day.label}</span>
+                    <div key={i} className="flex flex-col items-center gap-1.5">
+                      <span className="text-[10px] font-medium" style={{ color: 'var(--sn-text-3)' }}>{day.label}</span>
                       <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-                          day.isActive
-                            ? 'bg-mastery text-white shadow-[0_2px_8px_hsl(187_92%_53%/0.3)]'
-                            : day.isToday
-                              ? 'border-2 border-mastery/40 text-mastery'
-                              : 'bg-muted text-muted-foreground'
-                        }`}
+                        className="w-8 h-8 rounded-full flex items-center justify-center transition-all"
+                        style={{
+                          background: day.isActive ? 'var(--sn-green)' : day.isToday ? 'transparent' : 'var(--sn-bg-elevated)',
+                          border: day.isToday && !day.isActive ? '2px solid var(--sn-red)' : 'none',
+                        }}
                       >
                         {day.isActive ? (
-                          <Check className="w-4 h-4" strokeWidth={3} />
+                          <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
                         ) : (
-                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-30" />
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--sn-text-3)', opacity: 0.4 }} />
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </motion.div>
 
-              {/* ── QUICK STATS ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-5">
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">{totalSessions}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Sessions</p>
-                  </div>
-                  <div className="border-x border-border">
-                    <p className="text-2xl font-bold text-foreground">{avgScore}<span className="text-sm text-muted-foreground font-normal">%</span></p>
-                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Avg Score</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">#{rank}</p>
-                    <p className="text-[11px] text-muted-foreground font-medium mt-0.5">Rank</p>
-                  </div>
-                </div>
-              </div>
+              {/* Daily Challenge (24h board + learn tips) */}
+              <DailyChallengePanel />
 
-              {/* ── DAILY CHALLENGES ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-6">
-                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-5">Daily Challenges</h3>
-                <div className="space-y-5">
-                  {challenges.map((challenge, idx) => (
-                    <div key={`ch-${idx}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-foreground">{challenge.title}</span>
-                        <span className="text-xs text-muted-foreground font-medium">{challenge.progress}/{challenge.total}</span>
+              {/* Achievements */}
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+                className="rounded-xl border p-5"
+                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              >
+                <h3 className="section-label mb-4">Achievements</h3>
+                {gamLoading ? (
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4].map(i => <div key={i} className="w-9 h-9 rounded-full sn-skeleton" />)}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {earnedAchievements.map((ach: any) => (
+                      <div
+                        key={ach.id || ach.code}
+                        title={ach.title || ach.name}
+                        className="w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                        style={{ background: 'var(--sn-red-soft)', border: '1px solid var(--sn-red-border)' }}
+                      >
+                        <Award className="w-4 h-4" style={{ color: 'var(--sn-red)' }} />
                       </div>
-                      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden shadow-[inset_0_1px_3px_rgba(0,0,0,0.12)]">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            challenge.completed ? 'bg-success' : 'bg-accent'
-                          }`}
-                          style={{ width: `${Math.min((challenge.progress / challenge.total) * 100, 100)}%` }}
-                        />
+                    ))}
+                    {earnedAchievements.length === 0 && (
+                      <p className="text-xs" style={{ color: 'var(--sn-text-3)' }}>Complete sessions to earn achievements</p>
+                    )}
+                    {lockedCount > 0 && (
+                      <div className="w-9 h-9 rounded-full flex items-center justify-center"
+                        style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-3)', fontSize: 10 }}>
+                        +{lockedCount}
                       </div>
-                      <p className={`text-xs font-semibold mt-1.5 ${challenge.completed ? 'text-success' : 'text-muted-foreground'}`}>
-                        {challenge.reward}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                    )}
+                  </div>
+                )}
+              </motion.div>
 
-              {/* ── ACHIEVEMENTS (compact) ── */}
-              <div className="bg-card rounded-2xl border border-border shadow-card p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Achievements</h3>
-                </div>
-                <div className="flex items-center justify-between">
-                  {gamLoading ? (
-                    [1, 2, 3, 4, 5].map((i) => (
-                      <div key={`ach-skel-${i}`} className="w-10 h-10 rounded-full bg-muted animate-pulse" />
-                    ))
-                  ) : (
-                    displayAchievements.map((achievement) => {
-                      const IconComponent = getAchievementIcon(achievement.icon);
-                      return (
-                        <div
-                          key={achievement.id}
-                          className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${
-                            achievement.earned
-                              ? 'bg-mastery text-white shadow-glow-mastery'
-                              : 'bg-muted text-muted-foreground'
-                          }`}
-                          title={achievement.name}
-                        >
-                          <IconComponent className="w-4 h-4" />
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
+              {/* Meeting Rooms quick-access widget */}
+              <MeetingRoomsWidget />
 
             </div>
           </div>
         </div>
       </AppShell>
     </ProtectedRoute>
-  );
+  )
 }

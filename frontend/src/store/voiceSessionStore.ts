@@ -59,6 +59,27 @@ export interface VoiceSessionState {
 
 const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
+/**
+ * Voice engine selector.
+ *
+ * Set NEXT_PUBLIC_VOICE_ENGINE=human_agent in .env.local to route ALL voice
+ * calls through the new human-parity voice agent instead of the original
+ * OpenAI Realtime-based engine.
+ *
+ * "openai_realtime"  (default) → /api/training/voice/{sessionId}
+ * "human_agent"                → /api/voice/agent/ws/{sessionId}
+ */
+// Default to the new human-parity voice agent since the legacy openai_realtime WS endpoint
+// may not be present in all environments.
+const VOICE_ENGINE = process.env.NEXT_PUBLIC_VOICE_ENGINE || 'human_agent';
+
+function buildVoiceWsUrl(sessionId: string): string {
+  if (VOICE_ENGINE === 'human_agent') {
+    return `${WS_BASE_URL}/api/voice/agent/ws/${sessionId}`;
+  }
+  return `${WS_BASE_URL}/api/training/voice/${sessionId}`;
+}
+
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
   // Internal (non-reactive) audio suppression window used to drop any trailing AI audio
   // after an interrupt/barge-in so playback halts immediately.
@@ -120,7 +141,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     try {
       // Create WebSocket connection without token in URL (security improvement)
       // Token will be sent as first message after connection
-      const wsUrl = `${WS_BASE_URL}/api/training/voice/${sessionId}`;
+      const wsUrl = buildVoiceWsUrl(sessionId);
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
@@ -197,7 +218,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
                 }
               });
               window.dispatchEvent(audioEvent);
-              console.log('[WebSocket] Received audio chunk from AI:', message.data?.length || 0, 'chars');
               break;
 
             case 'transcript':
@@ -221,7 +241,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
             case 'barge_in':
               // User started speaking while AI was speaking. Stop playback immediately.
-              setSuppressWindow(600);
+              setSuppressWindow(900);
               set({ isAISpeaking: false, isAIThinking: true });
               window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
@@ -233,10 +253,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               } else {
                 set({ sessionSummary: message.data });
               }
+              setSuppressWindow(400);
+              window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'session_ended' } }));
               // Close WS directly — don't call disconnect() which clears
               // sessionSummary. The redirect effect needs the summary to persist.
-              // onclose handler will clean up connection flags; disconnect()
-              // runs on page unmount to fully reset state.
               ws.close();
               break;
 
@@ -276,6 +296,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
         // Only update state if this is still the active websocket
         if (get().ws === ws) {
+          const hadSessionEnded = !!get().sessionSummary;
           set({
             isConnected: false,
             isConnecting: false,
@@ -284,6 +305,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
             ws: null,
             isAIThinking: false,
             isAISpeaking: false,
+            // Graceful end (e.g. idle timeout goodbye): clear error so UI doesn't show "disconnected" as failure
+            connectionError: hadSessionEnded ? null : get().connectionError,
           });
         }
       };
@@ -348,12 +371,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     const { ws, isConnected } = get();
 
     if (!ws || !isConnected || ws.readyState !== WebSocket.OPEN) {
-      console.warn('Cannot send audio: Not connected (ws:', !!ws, 'isConnected:', isConnected, 'readyState:', ws?.readyState, ')');
       return;
     }
-
-    // Set AI thinking when user speaks
-    set({ isAIThinking: true });
 
     try {
       ws.send(JSON.stringify({
@@ -380,7 +399,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     }));
 
     set({ isAISpeaking: false, isAIThinking: false });
-    setSuppressWindow(600);
+    setSuppressWindow(900);  // Longer window to avoid dual answers / trailing AI audio after interrupt
     window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'manual' } }));
   },
 

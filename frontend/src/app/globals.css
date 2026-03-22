@@ -10,6 +10,97 @@
   }
 }
 
+/* ============================================================
+   SALESNEST GLOBAL INTERACTION POLISH
+   Hover, focus, active, and transition standards applied
+   across all interactive elements.
+   ============================================================ */
+
+/* ── Reduce motion: turn off all transitions / animations ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Skeleton pulse ── */
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1;   }
+}
+
+/* ── Tooltip slide-in ── */
+@keyframes tooltipIn {
+  from { opacity: 0; transform: translateX(-4px) translateY(-50%); }
+  to   { opacity: 1; transform: translateX(0)    translateY(-50%); }
+}
+
+/* ── Buttons ── */
+button,
+[role="button"] {
+  transition: background-color 150ms ease, color 150ms ease,
+              border-color 150ms ease, box-shadow 150ms ease,
+              transform 150ms ease, opacity 150ms ease;
+}
+
+/* Lift effect for primary actions */
+button.btn-primary:hover,
+a.btn-primary:hover {
+  transform: translateY(-1px);
+}
+button.btn-primary:active,
+a.btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* ── Cards — clickable variant ── */
+.card-clickable {
+  transition: transform 200ms ease, border-color 200ms ease,
+              box-shadow 200ms ease;
+}
+.card-clickable:hover {
+  transform: translateY(-2px);
+}
+.card-clickable:active {
+  transform: scale(0.99);
+}
+
+/* ── Inputs ── */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+textarea {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+/* ── Badge chips ── */
+.badge-chip {
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 150ms ease, opacity 150ms ease;
+}
+.badge-chip:hover {
+  transform: scale(1.05);
+}
+
+/* ── Table rows ── */
+tr.row-interactive {
+  transition: background-color 100ms ease;
+  cursor: pointer;
+}
+
+/* ── Page fade-in (applied via Next.js layout body) ── */
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: pageFadeIn 200ms ease-out both;
+}
+
 /* Flat block mode: no borders/glows + white text in Hatch blocks */
 .hatch-blocks-flat * {
   color: #fff !important;
@@ -853,4 +944,391 @@
      --pipeline-building-win-lit-opacity: 0.4;
      --pipeline-building-door-overlay-opacity: 0.15;
   }
+}
+
+/* =====================================================================
+   SALESNEST DESIGN SYSTEM — Extended Tokens (Feature Suite 2026)
+   ===================================================================== */
+:root {
+  /* Backgrounds */
+  --sn-bg-deep:        #0D0F1A;
+  --sn-bg-card:        #141624;
+  --sn-bg-elevated:    #1C1F33;
+  --sn-bg-hover:       #232640;
+  --sn-bg-active:      #2A2E50;
+
+  /* Accent */
+  --sn-red:            #E53935;
+  --sn-red-hover:      #C62828;
+  --sn-red-soft:       rgba(229,57,53,0.10);
+  --sn-red-border:     rgba(229,57,53,0.30);
+
+  /* Semantic colors */
+  --sn-gold:           #F59E0B;
+  --sn-gold-soft:      rgba(245,158,11,0.12);
+  --sn-gold-border:    rgba(245,158,11,0.30);
+  --sn-green:          #22C55E;
+  --sn-green-soft:     rgba(34,197,94,0.12);
+  --sn-blue:           #3B82F6;
+  --sn-blue-soft:      rgba(59,130,246,0.12);
+  --sn-purple:         #8B5CF6;
+  --sn-purple-soft:    rgba(139,92,246,0.12);
+  --sn-pink:           #EC4899;
+  --sn-pink-soft:      rgba(236,72,153,0.12);
+
+  /* Text */
+  --sn-text-1:         #F1F3F9;
+  --sn-text-2:         #8B90A7;
+  --sn-text-3:         #555B75;
+
+  /* Borders */
+  --sn-border:         rgba(255,255,255,0.07);
+  --sn-border-md:      rgba(255,255,255,0.12);
+
+  /* Radius — consistent across ALL components */
+  --r-sm:              6px;
+  --r-md:              10px;
+  --r-lg:              14px;
+  --r-xl:              20px;
+  --r-pill:            100px;
+
+  /* Transitions */
+  --ease:              cubic-bezier(0.4,0,0.2,1);
+  --ease-smooth:       cubic-bezier(0.4,0,0.2,1);
+  --ease-spring:       cubic-bezier(0.34,1.56,0.64,1);
+  --t-fast:            150ms;
+  --t-base:            250ms;
+  --t-slow:            400ms;
+  --dur-fast:          150ms;
+  --dur-base:          250ms;
+  --dur-slow:          400ms;
+
+  /* Sidebar */
+  --sidebar-w:         220px;
+  --sidebar-collapsed: 64px;
+
+  /* ── Confidence Engine semantic tokens (2026) ── */
+  --sn-confidence:        #3B82F6;
+  --sn-confidence-soft:   rgba(59,130,246,0.10);
+  --sn-confidence-border: rgba(59,130,246,0.25);
+  --sn-margin:            #22C55E;
+  --sn-margin-soft:       rgba(34,197,94,0.10);
+  --sn-margin-border:     rgba(34,197,94,0.25);
+  --sn-danger-soft:       rgba(229,57,53,0.10);
+  --sn-danger-border:     rgba(229,57,53,0.25);
+  --sn-warning:           #F59E0B;
+  --sn-warning-soft:      rgba(245,158,11,0.10);
+  --sn-warning-border:    rgba(245,158,11,0.25);
+  --sn-teal:              #14B8A6;
+  --sn-teal-soft:         rgba(20,184,166,0.10);
+  --sn-teal-border:       rgba(20,184,166,0.25);
+}
+
+/* ── Page-enter animation ── */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: pageEnter var(--dur-base) var(--ease-smooth) both;
+}
+.page-enter > *:nth-child(1) { animation-delay: 0ms; }
+.page-enter > *:nth-child(2) { animation-delay: 60ms; }
+.page-enter > *:nth-child(3) { animation-delay: 120ms; }
+.page-enter > *:nth-child(4) { animation-delay: 180ms; }
+.page-enter > *:nth-child(5) { animation-delay: 240ms; }
+
+/* ── Skeleton pulse ── */
+@keyframes snSkeleton {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 1.0; }
+}
+.sn-skeleton {
+  animation: snSkeleton 1.5s ease-in-out infinite;
+  border-radius: 6px;
+  background: var(--sn-bg-elevated);
+}
+
+/* ── XP coin burst ── */
+@keyframes coinPop {
+  0%   { transform: scale(0) translateY(0); opacity: 1; }
+  60%  { transform: scale(1.2) translateY(-20px); opacity: 1; }
+  100% { transform: scale(1) translateY(-40px); opacity: 0; }
+}
+.xp-coin {
+  animation: coinPop 0.6s var(--ease-spring) forwards;
+}
+
+/* ── Shop: skeleton card ── */
+.sn-skeleton-card {
+  animation: snSkeleton 1.5s ease-in-out infinite;
+  background: var(--sn-bg-card) !important;
+}
+
+/* ── Shop: active effect pulse dot ── */
+@keyframes effectPulse {
+  0%, 100% { opacity: 1;   transform: scale(1);    }
+  50%       { opacity: 0.5; transform: scale(0.85); }
+}
+.effect-dot {
+  animation: effectPulse 2s ease-in-out infinite;
+}
+
+/* ── Shop: XP float ── */
+@keyframes xpFloat {
+  0%   { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-48px) scale(0.8); }
+}
+.xp-float {
+  animation: xpFloat 1.2s var(--ease) forwards;
+  position: absolute;
+  font-size: 14px; font-weight: 500;
+  color: var(--sn-gold);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   GLOBAL INTERACTION STANDARD — v2
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* Interactive card lift */
+.card-interactive {
+  transition: transform var(--t-base) var(--ease),
+              border-color var(--t-fast) var(--ease),
+              background var(--t-fast) var(--ease);
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--sn-border-md);
+}
+.card-interactive:active { transform: translateY(0) scale(0.99); }
+
+/* Page content animation */
+.page-content { animation: pageEnter var(--t-base) var(--ease); }
+
+/* Stagger children entrance */
+.stagger > * { animation: pageEnter var(--t-base) var(--ease) both; }
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 250ms; }
+
+/* Primary button */
+.btn-primary {
+  background: var(--sn-red);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-md);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.btn-primary:hover  { background: var(--sn-red-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: scale(0.97); }
+.btn-primary:focus-visible { outline: 2px solid var(--sn-red); outline-offset: 2px; }
+
+/* Ghost button */
+.btn-ghost {
+  background: transparent;
+  color: var(--sn-text-2);
+  border: 1px solid var(--sn-border-md);
+  border-radius: var(--r-md);
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all var(--t-fast) var(--ease);
+}
+.btn-ghost:hover { background: var(--sn-bg-elevated); color: var(--sn-text-1); }
+
+/* Icon button */
+.btn-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  border: 1px solid var(--sn-border);
+  color: var(--sn-text-2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--t-fast) var(--ease);
+}
+.btn-icon:hover { background: var(--sn-bg-elevated); color: var(--sn-text-1); border-color: var(--sn-border-md); }
+
+/* Row hover */
+.row-interactive { transition: background var(--t-fast) var(--ease); cursor: pointer; }
+.row-interactive:hover { background: var(--sn-bg-elevated); }
+
+/* Progress bar fill animation */
+.progress-fill {
+  height: 100%;
+  background: var(--sn-red);
+  border-radius: inherit;
+  width: 0%;
+  transition: width 800ms var(--ease);
+}
+
+/* Badge chip */
+.badge-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-size: 11px; font-weight: 500;
+  border: 1px solid;
+  cursor: default;
+  transition: transform var(--t-fast) var(--ease);
+}
+.badge-chip[data-tooltip]:hover { transform: scale(1.04); }
+
+/* Tooltip */
+.sn-tooltip {
+  background: var(--sn-bg-elevated);
+  border: 1px solid var(--sn-border-md);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--sn-text-1);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  pointer-events: none;
+  animation: tooltipFade 150ms var(--ease);
+}
+@keyframes tooltipFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Modal */
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.sn-modal { animation: modalIn 200ms var(--ease-spring); border-radius: var(--r-xl); }
+
+/* Toggle switch */
+.toggle-track {
+  width: 40px; height: 22px;
+  border-radius: 11px;
+  background: var(--sn-bg-elevated);
+  border: 1px solid var(--sn-border-md);
+  position: relative; cursor: pointer;
+  transition: background 200ms var(--ease);
+}
+.toggle-track.on { background: var(--sn-red); border-color: var(--sn-red); }
+.toggle-thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%; background: white;
+  position: absolute; top: 2px; left: 2px;
+  transition: transform 200ms var(--ease-spring);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle-track.on .toggle-thumb { transform: translateX(18px); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TYPOGRAPHY HIERARCHY
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.page-title { font-size: 22px; font-weight: 600; color: var(--sn-text-1); letter-spacing: -0.3px; }
+.page-sub   { font-size: 14px; color: var(--sn-text-2); margin-top: 2px; }
+.section-label { font-size: 11px; font-weight: 500; color: var(--sn-text-3); letter-spacing: 0.07em; text-transform: uppercase; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--sn-text-2); }
+.stat-value { font-size: 24px; font-weight: 600; color: var(--sn-text-1); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--sn-text-2); margin-top: 3px; }
+.body    { font-size: 14px; color: var(--sn-text-1); line-height: 1.6; }
+.body-sm { font-size: 13px; color: var(--sn-text-1); }
+.muted   { font-size: 13px; color: var(--sn-text-2); }
+.micro   { font-size: 11px; color: var(--sn-text-3); }
+.link    { font-size: 12px; color: var(--sn-red); opacity: 0.85; cursor: pointer; transition: opacity var(--t-fast); }
+.link:hover { opacity: 1; }
+
+/* ── Confetti / achievement ── */
+@keyframes confettiDrop {
+  0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(80px) rotate(360deg); opacity: 0; }
+}
+
+/* ── Score colour helpers ── */
+.score-high   { color: #22C55E; }
+.score-mid    { color: #F59E0B; }
+.score-low    { color: #E53935; }
+.score-none   { color: var(--sn-text-3); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CONFIDENCE ENGINE — animations & helpers
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* CCS ring fill: drawn clockwise from top */
+@keyframes ccsRingFill {
+  from { stroke-dashoffset: var(--ring-circumference); }
+  to   { stroke-dashoffset: var(--ring-offset); }
+}
+.ccs-ring-circle {
+  animation: ccsRingFill 800ms cubic-bezier(0.4,0,0.2,1) both;
+  animation-delay: 200ms;
+}
+
+/* Counter count-up */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ccs-number {
+  animation: countUp 400ms ease-out both;
+  animation-delay: 300ms;
+}
+
+/* NBA card slide-up */
+@keyframes nbaSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.nba-card-enter {
+  animation: nbaSlideUp 300ms cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+/* Button sheen (attention-draw) */
+@keyframes btnSheen {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.btn-sheen {
+  background-size: 200% 100%;
+  animation: btnSheen 1.6s linear 0.8s 1;
+}
+
+/* Confidence pulse ring (live call indicator) */
+@keyframes pulsePing {
+  0%   { transform: scale(1);    opacity: 0.6; }
+  75%  { transform: scale(1.4);  opacity: 0; }
+  100% { transform: scale(1.4);  opacity: 0; }
+}
+.pulse-ping {
+  animation: pulsePing 1.8s ease-out infinite;
+}
+
+/* Margin timeline dot entry */
+@keyframes dotPop {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.timeline-dot {
+  animation: dotPop 200ms var(--ease-spring) both;
+}
+
+/* Fast-track progress shimmer */
+@keyframes progressShimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+.progress-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255,255,255,0.06) 50%,
+    transparent 100%
+  );
+  background-size: 200px 100%;
+  animation: progressShimmer 2s linear infinite;
 }

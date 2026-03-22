@@ -67,6 +67,32 @@ const initPromise = new Promise<void>((resolve) => {
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
 
+/**
+ * OAuth PKCE state lives in this origin's storage. If the app is opened via a Docker
+ * hostname or raw IP (window.origin ≠ canonical public URL), Supabase would redirect
+ * back to that host and the browser cannot resolve it. Send the user to the canonical
+ * URL first; they can click Google/Slack again from there.
+ */
+function redirectToCanonicalSiteBeforeOAuth(): boolean {
+  if (typeof window === 'undefined') return false;
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim();
+  if (!raw) return false;
+  try {
+    const canonical = new URL(raw).origin;
+    const isLoopback =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (isLoopback) return false;
+    if (canonical === window.location.origin) return false;
+    window.location.replace(
+      `${canonical}${window.location.pathname}${window.location.search}`
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -363,8 +389,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: new Error('Google sign-in is not available in local auth mode') };
     }
     try {
-      // Must stay same-origin as this tab (PKCE). If Supabase Site URL / Redirect URLs don't include this origin,
-      // Supabase may send users to another host → bad_oauth_state. See docs/AUTH_AWS_SUPABASE.md
+      if (redirectToCanonicalSiteBeforeOAuth()) {
+        return { error: null };
+      }
+      // redirectTo must use this tab's origin (PKCE verifier is stored per-origin).
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       const callbackUrl = `${baseUrl}/auth/callback`;
       const params = new URLSearchParams();
@@ -393,6 +421,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: new Error('Slack sign-in is not available in local auth mode') };
     }
     try {
+      if (redirectToCanonicalSiteBeforeOAuth()) {
+        return { error: null };
+      }
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       const callbackUrl = `${baseUrl}/auth/callback`;
       const params = new URLSearchParams();

@@ -67,6 +67,13 @@ const initPromise = new Promise<void>((resolve) => {
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
 
+/** Public site URL baked in at build (GitHub: FRONTEND_PUBLIC_URL → SITE_URL + APP_URL). */
+function getConfiguredPublicSiteRaw(): string {
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() || '';
+  if (site) return site;
+  return process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim() || '';
+}
+
 /**
  * OAuth PKCE state lives in this origin's storage. If the app is opened via a Docker
  * hostname or raw IP (window.origin ≠ canonical public URL), Supabase would redirect
@@ -75,7 +82,7 @@ let initializing = false;
  */
 function redirectToCanonicalSiteBeforeOAuth(): boolean {
   if (typeof window === 'undefined') return false;
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim();
+  const raw = getConfiguredPublicSiteRaw();
   if (!raw) return false;
   try {
     const canonical = new URL(raw).origin;

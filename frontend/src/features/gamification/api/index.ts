@@ -12,6 +12,7 @@ export interface GamificationSummary {
   streak_current: number;
   streak_longest: number;
   last_login_date: string | null;
+  streak_ends_at: string | null;  // ISO datetime; streak expires if no activity by then
   total_sessions: number;
   average_score: number;
   best_score: number;

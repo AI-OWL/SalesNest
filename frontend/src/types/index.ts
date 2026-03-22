@@ -160,6 +160,7 @@ export interface Lead {
   company_name?: string
   job_title?: string
   linkedin_url?: string
+  gender?: 'male' | 'female' | 'non-binary'
   source: LeadSource
   source_id?: string
   enrichment_status: EnrichmentStatus

@@ -14,6 +14,7 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```bash
 pip install -r requirements.txt
 ```
+This includes **voice stack** deps (`torch`, `torchaudio`, `numpy`, `aiohttp`) for Silero VAD and STT. `torchaudio` is required by the Silero hub loader. First install may download large wheels; ensure disk space and network access for `torch.hub` on first voice connection.
 
 3. Set up environment variables:
 ```bash

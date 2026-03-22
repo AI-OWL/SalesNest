@@ -52,9 +52,26 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (isLocalMode) return;
-    const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim();
-    if (!configured) return;
+    const configured =
+      process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim();
     const live = window.location.origin;
+    const h = window.location.hostname;
+    // Short hex hostnames (e.g. 6693644abcf0) are usually Docker container IDs — not DNS-resolvable.
+    const dockerLikeHost =
+      /^[0-9a-f]{12}$/i.test(h) ||
+      (/^[0-9a-f]{8,16}$/i.test(h) && !h.includes('.'));
+
+    if (dockerLikeHost && !configured) {
+      setAuthOriginMismatch(
+        `You opened this app using an internal Docker hostname (“${h}”), which the browser cannot use for Google login. ` +
+          `Open your real public URL in the address bar (for example https://salesnest.org/auth/login), not the container host. ` +
+          `Also redeploy the frontend so the image is built with GitHub Variables FRONTEND_PUBLIC_URL and API_PUBLIC_URL set to that same public URL.`
+      );
+      return;
+    }
+
+    if (!configured) return;
     if (configured !== live) {
       setAuthOriginMismatch(
         `This deployment was built for “${configured}”, but you are on “${live}”. ` +

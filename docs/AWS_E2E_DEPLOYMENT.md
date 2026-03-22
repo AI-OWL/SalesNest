@@ -294,11 +294,7 @@ sudo docker run -d --name backend --restart unless-stopped -p 8000:8000 \
 curl -sS http://127.0.0.1:8000/health
 ```
 
-**To make every GitHub deploy use this file**, update `.github/workflows/deploy.yml` backend `docker run` to add:
-
-`--env-file /opt/salesnest/backend.env`
-
-(keep `-e FRONTEND_URL=...` only if you want to override; otherwise put `FRONTEND_URL` in the file only).
+The backend `docker run` in **`.github/workflows/deploy.yml`** (manual deploy) and **`.github/workflows/pr-checks.yml`** (deploy on push to `main`) both pass `--env-file /opt/salesnest/backend.env`, and still set `-e FRONTEND_URL=...` from GitHub **Variables** so that value overrides the same key in the file when both are present. Put `FRONTEND_URL` only in `backend.env` if you prefer a single source of truth and remove the `-e` from those workflows.
 
 ---
 

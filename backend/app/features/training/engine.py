@@ -2,7 +2,7 @@
 Training Session Business Logic - ENHANCED VERSION
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from app.ai.session_orchestrator import SessionOrchestrator
@@ -10,6 +10,55 @@ from app.features.personas.engine import PersonaEngine
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+
+
+def _lead_uuid(lead_id: Optional[str]) -> Optional[UUID]:
+    """Parse training session lead_id string into UUID."""
+    if not lead_id:
+        return None
+    try:
+        return UUID(str(lead_id).strip())
+    except (ValueError, AttributeError):
+        return None
+
+
+def _objections_and_talking_points_from_scouting(
+    scouting_report: Any,
+) -> tuple[List[str], List[str]]:
+    """
+    Map intelligence ScoutingReportResponse → fallback persona lists.
+
+    Older code referenced common_objections / talking_points; current DTO uses
+    conversation.pain_points, ice_breakers, shared_interests, etc.
+    """
+    default_obj = [
+        "Budget constraints",
+        "Timeline concerns",
+        "ROI justification needed",
+    ]
+    default_topics = [
+        "Value proposition",
+        "Key differentiators",
+        "Customer success stories",
+    ]
+    if scouting_report is None:
+        return default_obj, default_topics
+
+    conv = scouting_report.conversation
+    objections = list(conv.pain_points or [])
+    talking_points: List[str] = []
+    talking_points.extend(conv.ice_breakers or [])
+    talking_points.extend(conv.shared_interests or [])
+    talking_points.extend(conv.recent_news or [])
+    for t in scouting_report.communication_tips or []:
+        if t and t not in talking_points:
+            talking_points.append(t)
+
+    if not objections:
+        objections = list(default_obj)
+    if not talking_points:
+        talking_points = list(default_topics)
+    return objections[:12], talking_points[:12]
 
 
 class TrainingEngine:
@@ -140,7 +189,14 @@ class TrainingEngine:
         session = await self.data.get_session_by_id(session_id)
 
         if session and not session.persona_id:
-            print(f"Session {session_id} has no persona - AI Practice or fallback mode")
+            if session.lead_id:
+                print(
+                    f"Session {session_id}: no persona_id (voice will use lead/generic fallback if needed)"
+                )
+            else:
+                print(
+                    f"Session {session_id}: no persona_id, no lead — AI Practice or generic fallback"
+                )
 
         return session
 
@@ -236,10 +292,12 @@ class TrainingEngine:
         # Load scouting report for lead-based sessions
         if session.lead_id and call_type == "train_on_lead":
             try:
-                from app.features.leads.engine import LeadEngine
+                from app.features.intelligence.engine import IntelligenceEngine
 
-                lead_engine = LeadEngine(token=self.token)
-                scouting_report_obj = await lead_engine.get_scouting_report(session.lead_id)
+                lid = _lead_uuid(session.lead_id)
+                if lid:
+                    intel = IntelligenceEngine(token=self.token)
+                    scouting_report_obj = await intel.get_scouting_report(lid)
             except Exception:
                 pass
 
@@ -279,50 +337,47 @@ class TrainingEngine:
             Dictionary with persona-like structure or None
         """
         try:
-            from app.features.leads.engine import LeadEngine
+            from app.features.intelligence.engine import IntelligenceEngine
 
-            lead_engine = LeadEngine(token=self.token)
-            lead = await lead_engine.get_lead(lead_id)
+            lid = _lead_uuid(lead_id)
+            if not lid:
+                print(f" Lead {lead_id} is not a valid UUID")
+                return None
+
+            intel = IntelligenceEngine(token=self.token)
+            lead = await intel.get_lead(lid)
 
             if not lead:
                 print(f" Lead {lead_id} not found")
                 return None
 
-            # Try to get scouting report for additional context
             scouting_report = None
             try:
-                scouting_report = await lead_engine.get_scouting_report(lead_id)
+                scouting_report = await intel.get_scouting_report(lid)
             except Exception as e:
                 print(f" Could not load scouting report: {e}")
 
-            # Build persona-like structure from lead data
+            objections, talking_points = _objections_and_talking_points_from_scouting(
+                scouting_report
+            )
+
+            display_name = (lead.full_name or "").strip() or (
+                f"{lead.first_name or ''} {lead.last_name or ''}".strip()
+            )
+            if not display_name:
+                display_name = "Prospect"
+
             fallback_persona = {
                 "id": f"fallback-{lead_id}",
                 "lead_id": lead_id,
-                "name": f"{lead.first_name} {lead.last_name}",
+                "name": display_name,
                 "company": lead.company_name or "Unknown Company",
                 "role": lead.job_title or "Professional",
                 "personality_type_16": "ENTJ",  # Default: Assertive decision-maker
                 "persona_cluster": "Professional",
                 "communication_style_16": "Direct and goal-oriented",
-                "objections": (
-                    scouting_report.common_objections
-                    if scouting_report
-                    else [
-                        "Budget constraints",
-                        "Timeline concerns",
-                        "ROI justification needed",
-                    ]
-                ),
-                "talking_points": (
-                    scouting_report.talking_points
-                    if scouting_report
-                    else [
-                        "Value proposition",
-                        "Key differentiators",
-                        "Customer success stories",
-                    ]
-                ),
+                "objections": objections,
+                "talking_points": talking_points,
             }
 
             print(f"Built fallback persona from lead data")

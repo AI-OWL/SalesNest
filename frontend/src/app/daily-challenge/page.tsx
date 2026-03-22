@@ -1,26 +1,32 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle } from 'lucide-react'
+import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { AppShell } from '@/components/layout/AppShell'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/authStore'
 
-/** Matches backend `DailyChallengeResponse` */
+// ── Interfaces matching backend DTOs ──────────────────────────────────────────
+
+interface UserAttempt {
+  user_id: string
+  rank: number
+  score: number
+  xp_earned: number
+}
+
 interface DailyChallengeToday {
   id: string
-  challenge_date: string
   title: string
   scenario_brief: string
   difficulty: number
   xp_reward: number
   bonus_xp_top3: number
   attempts_count: number
-  user_attempt?: {
-    user_id?: string
-    rank?: number
-  } | null
+  user_attempt: UserAttempt | null
 }
 
 interface LeaderboardEntry {
@@ -29,44 +35,51 @@ interface LeaderboardEntry {
   display_name: string
   score: number
   xp_earned: number
+  is_you?: boolean
 }
 
-// ─── Difficulty badge ─────────────────────────────────────────────────────────
+// ── Difficulty badge ──────────────────────────────────────────────────────────
+
 function DifficultyBadge({ level }: { level: number }) {
   const labels = ['', 'Beginner', 'Easy', 'Medium', 'Hard', 'Expert']
   const colors = ['', '#3B82F6', '#22C55E', '#F59E0B', '#F97316', '#EF4444']
   return (
-    <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: `${colors[level]}22`, color: colors[level] }}>
+    <span
+      className="text-xs font-semibold px-2 py-0.5 rounded-full"
+      style={{ background: `${colors[level] ?? '#888'}22`, color: colors[level] ?? '#888' }}
+    >
       {labels[level] ?? `Level ${level}`}
     </span>
   )
 }
 
-// ─── Countdown to tomorrow ────────────────────────────────────────────────────
+// ── Countdown to next challenge ───────────────────────────────────────────────
+
 function CountdownTimer() {
   const now = new Date()
   const next = new Date(now)
   next.setHours(9, 0, 0, 0)
-  if (now.getTime() >= next.getTime()) {
-    next.setDate(next.getDate() + 1)
-  }
+  if (now.getTime() >= next.getTime()) next.setDate(next.getDate() + 1)
   const diffMs = next.getTime() - now.getTime()
   const h = Math.floor(diffMs / 3600000)
   const m = Math.floor((diffMs % 3600000) / 60000)
-  return (
-    <span className="font-mono text-foreground">{h}h {m}m</span>
-  )
+  return <span className="font-mono text-foreground">{h}h {m}m</span>
 }
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function DailyChallengePage() {
   const router = useRouter()
+  const { getToken, user } = useAuthStore()
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
 
   const { data: challenge, isLoading } = useQuery<DailyChallengeToday | null>({
     queryKey: ['daily-challenge'],
     queryFn: async (): Promise<DailyChallengeToday | null> => {
       const r = await authFetch<DailyChallengeToday>('/api/daily-challenge/today')
       if (r.error) throw new Error(r.error)
-      return r.data
+      return r.data ?? null
     },
   })
 
@@ -80,9 +93,38 @@ export default function DailyChallengePage() {
     refetchInterval: 30_000,
   })
 
-  const handleStart = () => {
-    // Navigate to training with daily challenge mode
-    router.push(`/training?mode=daily-challenge&challenge=${challenge?.id}`)
+  const handleStart = async () => {
+    if (starting) return
+    setStartError(null)
+    setStarting(true)
+    try {
+      const token = await getToken()
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      const uid = user?.id
+      if (!token || !uid) {
+        router.push('/auth/login')
+        return
+      }
+      const res = await fetch(`${apiUrl}/api/training/sessions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ user_id: uid, session_type: 'voice' }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(typeof err.detail === 'string' ? err.detail : 'Could not start session')
+      }
+      const session = await res.json()
+      const sid = session.id || session.session_id
+      router.push(`/training/${sid}?mode=daily-challenge`)
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : 'Something went wrong')
+    } finally {
+      setStarting(false)
+    }
   }
 
   if (isLoading) {
@@ -107,20 +149,29 @@ export default function DailyChallengePage() {
           className="rounded-2xl p-6 border relative overflow-hidden"
           style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
         >
-          {/* BG accent */}
-          <div className="absolute inset-0 opacity-5" style={{ background: 'radial-gradient(ellipse at top left, var(--sn-red) 0%, transparent 60%)' }} />
+          <div
+            className="absolute inset-0 opacity-5"
+            style={{ background: 'radial-gradient(ellipse at top left, var(--sn-red) 0%, transparent 60%)' }}
+          />
 
           <div className="relative z-10">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--sn-red-soft)' }}>
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center"
+                    style={{ background: 'var(--sn-red-soft)' }}
+                  >
                     <Zap className="w-4 h-4 text-primary" />
                   </div>
-                  <span className="text-xs uppercase tracking-widest font-semibold text-muted-foreground">Today&apos;s Challenge</span>
+                  <span className="text-xs uppercase tracking-widest font-semibold text-muted-foreground">
+                    Today&apos;s Challenge
+                  </span>
                   <DifficultyBadge level={challenge?.difficulty ?? 3} />
                 </div>
-                <h1 className="text-2xl font-black text-foreground">{challenge?.title ?? 'Loading...'}</h1>
+                <h1 className="text-2xl font-black text-foreground">
+                  {challenge?.title ?? 'Loading...'}
+                </h1>
                 <p className="text-muted-foreground max-w-xl mt-2">{challenge?.scenario_brief}</p>
               </div>
 
@@ -142,19 +193,32 @@ export default function DailyChallengePage() {
 
             <div className="mt-6 flex items-center gap-3 flex-wrap">
               {alreadyCompleted ? (
-                <div className="flex items-center gap-2 px-4 py-2 rounded-xl" style={{ background: 'var(--sn-green-soft)' }}>
+                <div
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl"
+                  style={{ background: 'var(--sn-green-soft)' }}
+                >
                   <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span className="text-sm font-semibold text-green-400">Completed! Your rank: #{challenge.user_attempt?.rank ?? '--'}</span>
+                  <span className="text-sm font-semibold text-green-400">
+                    Completed! Your rank: #{challenge?.user_attempt?.rank ?? '--'}
+                  </span>
                 </div>
               ) : (
-                <button
-                  onClick={handleStart}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white transition-all hover:-translate-y-0.5 active:scale-98"
-                  style={{ background: 'var(--sn-red)' }}
-                >
-                  Start Challenge
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    disabled={starting}
+                    onClick={() => void handleStart()}
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white transition-all hover:-translate-y-0.5 active:scale-95 disabled:opacity-60"
+                    style={{ background: 'var(--sn-red)' }}
+                  >
+                    {starting && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {starting ? 'Starting…' : 'Start Challenge'}
+                    {!starting && <ChevronRight className="w-4 h-4" />}
+                  </button>
+                  {startError && (
+                    <p className="text-xs text-red-500 max-w-md">{startError}</p>
+                  )}
+                </div>
               )}
               <div className="text-sm text-muted-foreground flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
@@ -165,21 +229,27 @@ export default function DailyChallengePage() {
         </motion.div>
 
         {/* Leaderboard */}
-        <div className="rounded-2xl border overflow-hidden" style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
-          <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--sn-border)' }}>
+        <div
+          className="rounded-2xl border overflow-hidden"
+          style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        >
+          <div
+            className="px-5 py-4 border-b flex items-center gap-2"
+            style={{ borderColor: 'var(--sn-border)' }}
+          >
             <Trophy className="w-4 h-4 text-primary" />
             <span className="font-semibold text-foreground">Today&apos;s Leaderboard</span>
           </div>
 
-          {(!leaderboard || leaderboard.length === 0) ? (
+          {!leaderboard || leaderboard.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               No submissions yet — be the first!
             </div>
           ) : (
             <div>
-              {leaderboard.slice(0, 10).map((entry: LeaderboardEntry, i: number) => {
+              {leaderboard.slice(0, 10).map((entry, i) => {
                 const MEDALS = ['🥇', '🥈', '🥉']
-                const isUser = challenge?.user_attempt?.user_id === entry.user_id
+                const isUser = entry.is_you || challenge?.user_attempt?.user_id === entry.user_id
                 return (
                   <motion.div
                     key={entry.rank}
@@ -197,7 +267,9 @@ export default function DailyChallengePage() {
                     </span>
                     <span className="flex-1 text-sm font-medium text-foreground truncate">
                       {entry.display_name}
-                      {isUser && <span className="ml-1.5 text-xs text-primary">(you)</span>}
+                      {isUser && (
+                        <span className="ml-1.5 text-xs text-primary">(you)</span>
+                      )}
                     </span>
                     <span className="text-sm font-bold text-foreground">{entry.score}/100</span>
                     <span className="text-xs text-muted-foreground flex items-center gap-1">

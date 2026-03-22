@@ -77,6 +77,7 @@ function LoginPageContent() {
       setError(error.message || 'Failed to sign in');
       setLoading(false);
     } else {
+      // Reset animation flag so welcome sequence plays on this new login
       try {
         sessionStorage.removeItem('sn-login-anim-played');
       } catch {
@@ -106,6 +107,7 @@ function LoginPageContent() {
   const handleGoogleClick = async () => {
     setGoogleLoading(true);
     setError(null);
+    // Pass email hint so Google pre-selects the right account
     const { error } = await signInWithGoogle(redirectTo || undefined, ssoEmailHint || undefined);
     if (error) {
       setError(error.message || 'Could not sign in with Google');
@@ -332,6 +334,7 @@ function LoginPageContent() {
             <CardContent className="space-y-5">
               {!isLocalMode && (
                 <>
+                  {/* Work email hint — pre-fills Google / Slack account picker */}
                   <div className="space-y-1.5">
                     <Label htmlFor="sso-email-hint" className="text-xs text-muted-foreground">
                       Work email{' '}

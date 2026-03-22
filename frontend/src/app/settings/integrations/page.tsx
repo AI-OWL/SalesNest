@@ -7,6 +7,7 @@
  * - Real-time loading animations for Connect/Sync/Disconnect
  * - Integrated Request Integration Modal
  * - Automated cache seeding on initialization
+ * - Follow Up Boss API key flow (non-OAuth)
  */
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -28,7 +29,10 @@ import {
   AlertCircle,
   Plug,
   Loader2,
-  MessageSquare
+  MessageSquare,
+  Key,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 
 // --- Custom Toast Hook ---
@@ -56,6 +60,9 @@ const formatTimeAgo = (dateString?: string) => {
   return `${Math.floor(diffInHours / 24)}d ago`
 }
 
+// Providers that use API key auth instead of OAuth
+const API_KEY_PROVIDERS = ['followupboss']
+
 export default function IntegrationsPage() {
   const router = useRouter()
   const { getToken } = useAuthStore()
@@ -70,19 +77,23 @@ export default function IntegrationsPage() {
     fetchConnections,
     completeOAuthFlow,
     startOAuthFlow,
+    connectAPIKey,
     startSync,
     disconnect,
   } = useCRMStore()
 
   const [showSuccessModal, setShowSuccessModal] = useState(false)
-  const [showAddModal, setShowAddModal] = useState(false)
   const [showManageModal, setShowManageModal] = useState(false)
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
-
   const [connectedProvider, setConnectedProvider] = useState<string>('')
   const [isInitializing, setIsInitializing] = useState(true)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
+
+  // Follow Up Boss API key state
+  const [fubApiKey, setFubApiKey] = useState('')
+  const [showFubInput, setShowFubInput] = useState(false)
+  const [showFubKeyText, setShowFubKeyText] = useState(false)
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -177,6 +188,7 @@ export default function IntegrationsPage() {
         hasError: connection?.status === 'error' || !!connection?.last_sync_error,
         errorMessage: connection?.last_sync_error,
         connection: connection,
+        isApiKeyProvider: API_KEY_PROVIDERS.includes(provider.id),
       }
     })
   }, [providers, connections, connecting, isConnecting])
@@ -197,16 +209,52 @@ export default function IntegrationsPage() {
 
   // Handlers
   const handleConnect = async (providerId: string) => {
-    setIsConnecting(providerId)
     const token = await getToken()
-    if (token) {
+    if (!token) return
+
+    // --- Follow Up Boss: API key flow ---
+    if (API_KEY_PROVIDERS.includes(providerId)) {
+      // First click: reveal the input
+      if (!showFubInput) {
+        setShowFubInput(true)
+        return
+      }
+      // Second click (Submit Key): validate and connect
+      if (!fubApiKey.trim()) {
+        showToast('Please enter your API key', 'error')
+        return
+      }
+      setIsConnecting(providerId)
       try {
-        await startOAuthFlow(providerId as CRMProvider, token)
+        await connectAPIKey(providerId as CRMProvider, fubApiKey.trim(), token)
+        await fetchConnections(token)
+        setFubApiKey('')
+        setShowFubInput(false)
+        setShowFubKeyText(false)
+        setConnectedProvider(providerId)
+        setShowSuccessModal(true)
       } catch (error) {
-        showToast(`Failed to connect ${providerId}`, 'error')
+        showToast('Invalid API key — check your Follow Up Boss settings', 'error')
+      } finally {
         setIsConnecting(null)
       }
+      return
     }
+
+    // --- OAuth flow for HubSpot, Salesforce ---
+    setIsConnecting(providerId)
+    try {
+      await startOAuthFlow(providerId as CRMProvider, token)
+    } catch (error) {
+      showToast(`Failed to connect ${providerId}`, 'error')
+      setIsConnecting(null)
+    }
+  }
+
+  const handleCancelFubInput = () => {
+    setShowFubInput(false)
+    setFubApiKey('')
+    setShowFubKeyText(false)
   }
 
   const handleSync = async (providerId: string) => {
@@ -293,9 +341,16 @@ export default function IntegrationsPage() {
                   data={card}
                   onConnect={() => handleConnect(card.id)}
                   onSync={() => handleSync(card.id)}
-                  onManage={() => { setSelectedProvider(card.id); setShowManageModal(true); }}
+                  onManage={() => { setSelectedProvider(card.id); setShowManageModal(true) }}
                   isManualSyncing={manualSyncingId === card.id}
                   isConnecting={isConnecting === card.id}
+                  // FUB-specific props
+                  showFubInput={showFubInput && card.id === 'followupboss'}
+                  fubApiKey={card.id === 'followupboss' ? fubApiKey : ''}
+                  showFubKeyText={showFubKeyText}
+                  onFubApiKeyChange={setFubApiKey}
+                  onFubKeyVisibilityToggle={() => setShowFubKeyText(v => !v)}
+                  onFubCancel={handleCancelFubInput}
                 />
               ))}
 
@@ -317,20 +372,24 @@ export default function IntegrationsPage() {
         </div>
       </AppShell>
 
-      <ConnectionSuccessModal isOpen={showSuccessModal} providerName={connectedProvider} onClose={() => setShowSuccessModal(false)} />
+      <ConnectionSuccessModal
+        isOpen={showSuccessModal}
+        providerName={connectedProvider}
+        onClose={() => setShowSuccessModal(false)}
+      />
 
       <RequestIntegrationModal
         isOpen={showRequestModal}
         onClose={() => setShowRequestModal(false)}
         onSubmit={(data) => {
-          showToast(`Request sent for ${data.name}!`, 'success');
+          showToast(`Request sent for ${data.name}!`, 'success')
         }}
       />
 
       {showManageModal && selectedProvider && (
         <ManageCRMModal
           isOpen={showManageModal}
-          onClose={() => { setShowManageModal(false); setSelectedProvider(null); }}
+          onClose={() => { setShowManageModal(false); setSelectedProvider(null) }}
           connection={connections.find(c => c.provider === selectedProvider)!}
           provider={selectedProvider as CRMProvider}
           onDisconnect={handleDisconnectCRM}
@@ -342,7 +401,46 @@ export default function IntegrationsPage() {
 }
 
 // --- CRM Card Component ---
-function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnecting }: any) {
+interface CRMCardProps {
+  data: {
+    id: string
+    name: string
+    status: CRMConnectionStatus | 'pending_auth'
+    lastSync: string
+    leads: number
+    hasError: boolean
+    errorMessage?: string
+    connection?: any
+    isApiKeyProvider: boolean
+  }
+  onConnect: () => void
+  onSync: () => void
+  onManage: () => void
+  isManualSyncing: boolean
+  isConnecting: boolean
+  // FUB-specific
+  showFubInput: boolean
+  fubApiKey: string
+  showFubKeyText: boolean
+  onFubApiKeyChange: (val: string) => void
+  onFubKeyVisibilityToggle: () => void
+  onFubCancel: () => void
+}
+
+function CRMCard({
+  data,
+  onConnect,
+  onSync,
+  onManage,
+  isManualSyncing,
+  isConnecting,
+  showFubInput,
+  fubApiKey,
+  showFubKeyText,
+  onFubApiKeyChange,
+  onFubKeyVisibilityToggle,
+  onFubCancel,
+}: CRMCardProps) {
   const isSyncing = isManualSyncing || data.status === 'syncing'
   const isConnected = data.status === 'connected' || isSyncing
   const isPending = data.status === 'pending_auth' || isConnecting
@@ -365,12 +463,14 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
           </div>
         </div>
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-          isConnected ? 'bg-success/10' : 'bg-muted'
+          isConnected ? 'bg-success/10' : data.isApiKeyProvider ? 'bg-amber-500/10' : 'bg-muted'
         }`}>
           {isSyncing ? (
             <Loader2 className="w-4 h-4 text-primary animate-spin" />
           ) : isConnected ? (
             <CheckCircle2 className="w-4 h-4 text-success" />
+          ) : data.isApiKeyProvider ? (
+            <Key className="w-4 h-4 text-amber-500" />
           ) : (
             <Plug className="w-4 h-4 text-muted-foreground" />
           )}
@@ -378,7 +478,7 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
       </div>
 
       {/* Stats */}
-      <div className="space-y-2 mb-5 text-sm">
+      <div className="space-y-2 mb-4 text-sm">
         <div className="flex justify-between items-center">
           <span className="text-muted-foreground text-xs">Last Sync</span>
           <span className="font-semibold text-foreground text-xs">{data.lastSync}</span>
@@ -388,6 +488,38 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
           <span className="font-semibold text-foreground text-xs">{data.leads}</span>
         </div>
       </div>
+
+      {/* FUB API Key Input — shown inline when user clicks Connect */}
+      {data.isApiKeyProvider && showFubInput && !isConnected && (
+        <div className="mb-3 space-y-2">
+          <p className="text-[11px] text-muted-foreground">
+            Find your key in{' '}
+            <span className="font-semibold text-foreground">FUB Admin → Settings → API</span>
+          </p>
+          <div className="relative">
+            <input
+              type={showFubKeyText ? 'text' : 'password'}
+              placeholder="fub-xxxxxxxxxxxxxxxx"
+              value={fubApiKey}
+              onChange={(e) => onFubApiKeyChange(e.target.value)}
+              autoFocus
+              className="w-full px-3 py-2 pr-9 text-xs rounded-xl border border-border bg-muted
+                text-foreground placeholder:text-muted-foreground/50 focus:outline-none
+                focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-all"
+            />
+            <button
+              type="button"
+              onClick={onFubKeyVisibilityToggle}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showFubKeyText
+                ? <EyeOff className="w-3.5 h-3.5" />
+                : <Eye className="w-3.5 h-3.5" />
+              }
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Actions */}
       <div className="flex gap-2">
@@ -416,22 +548,41 @@ function CRMCard({ data, onConnect, onSync, onManage, isManualSyncing, isConnect
             </button>
           </>
         ) : (
-          <button
-            onClick={onConnect}
-            disabled={isPending}
-            className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
-              isPending
-                ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                : 'bg-card text-foreground border border-border shadow-[0_3px_0_0_hsl(var(--border))] hover:bg-muted active:shadow-[0_1px_0_0_hsl(var(--border))] active:translate-y-[2px]'
-            }`}
-          >
-            {isPending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Plus className="w-3.5 h-3.5" />
+          <>
+            <button
+              onClick={onConnect}
+              disabled={isPending}
+              className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
+                isPending
+                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                  : 'bg-card text-foreground border border-border shadow-[0_3px_0_0_hsl(var(--border))] hover:bg-muted active:shadow-[0_1px_0_0_hsl(var(--border))] active:translate-y-[2px]'
+              }`}
+            >
+              {isPending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : data.isApiKeyProvider && showFubInput ? (
+                <Key className="w-3.5 h-3.5" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              {isPending
+                ? 'Connecting...'
+                : data.isApiKeyProvider && showFubInput
+                  ? 'Submit Key'
+                  : 'Connect'
+              }
+            </button>
+
+            {/* Cancel button — only shown when FUB input is visible */}
+            {data.isApiKeyProvider && showFubInput && (
+              <button
+                onClick={onFubCancel}
+                className="w-10 bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground rounded-xl flex items-center justify-center transition-colors text-xs font-bold"
+              >
+                ✕
+              </button>
             )}
-            {isPending ? 'Connecting...' : 'Connect'}
-          </button>
+          </>
         )}
       </div>
     </div>

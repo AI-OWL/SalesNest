@@ -1,9 +1,40 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+/**
+ * Behind Docker/ALB/nginx, `request.url` can reflect the internal host (e.g. container id:3000),
+ * so redirects would send the browser to an unresolvable hostname. Prefer the public URL from the
+ * Docker build, then X-Forwarded-* from a correctly configured proxy.
+ */
+function getPublicOrigin(request: NextRequest, requestUrl: URL): string {
+  const fromEnv =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim();
+  if (fromEnv) {
+    try {
+      const base = fromEnv.includes('://') ? fromEnv : `https://${fromEnv}`;
+      return new URL(base).origin;
+    } catch {
+      /* continue */
+    }
+  }
+
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  if (forwardedHost && proto) {
+    try {
+      return new URL(`${proto}://${forwardedHost}`).origin;
+    } catch {
+      /* continue */
+    }
+  }
+
+  return requestUrl.origin;
+}
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  const origin = requestUrl.origin;
+  const origin = getPublicOrigin(request, requestUrl);
   const code = requestUrl.searchParams.get('code');
   const type = requestUrl.searchParams.get('type');
   const redirect = requestUrl.searchParams.get('redirect');

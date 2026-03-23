@@ -319,7 +319,7 @@ jobs:
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
           set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 300
           WAIT_RC=$?
           set -e
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
@@ -364,7 +364,7 @@ jobs:
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
           set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 200
           WAIT_RC=$?
           set -e
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)

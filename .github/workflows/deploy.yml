@@ -145,7 +145,8 @@ jobs:
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
           set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          # Default waiter ~3–4 min is too short for backend docker pull; allow ~25 min (5s × 300)
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 300
           WAIT_RC=$?
           set -e
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
@@ -201,7 +202,8 @@ jobs:
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
           set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          # Allow ~17 min for frontend pull/run (5s × 200)
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 200
           WAIT_RC=$?
           set -e
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)

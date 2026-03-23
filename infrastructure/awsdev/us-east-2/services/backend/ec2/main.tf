@@ -26,4 +26,12 @@ module "backend" {
   key_name            = var.key_name
   associate_public_ip = true
   aws_region          = var.aws_region
+  # GitHub deploy uses --env-file /opt/salesnest/backend.env; path must exist before first deploy.
+  user_data_extra = <<-EOT
+mkdir -p /opt/salesnest
+touch /opt/salesnest/backend.env
+chmod 600 /opt/salesnest/backend.env
+EOT
+  # Backend images + layers routinely exceed 20 GB when tags accumulate; avoid disk-full pull failures.
+  root_volume_size_gb = 40
 }

@@ -272,9 +272,14 @@ jobs:
       # Requires /opt/salesnest/backend.env on the backend EC2 host (secrets, DB, OPENAI_API_KEY, etc.).
       # See docs/AWS_E2E_DEPLOYMENT.md. -e flags from GitHub override matching keys from the env file.
       - name: Run deploy script on Backend EC2
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
         run: |
-          aws ssm send-command \
-            --instance-ids "${{ secrets.BACKEND_INSTANCE_ID }}" \
+          set -euo pipefail
+          INSTANCE_ID="${{ secrets.BACKEND_INSTANCE_ID }}"
+          CMD_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
               "set -e",
@@ -308,8 +313,25 @@ jobs:
               "docker rm $CONTAINER_NAME 2>/dev/null || true",
               "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS $IMAGE"
             ]' \
-            --timeout-seconds 120 \
-            --comment "GitHub Actions deploy backend"
+            --timeout-seconds 3600 \
+            --comment "GitHub Actions deploy backend" \
+            --query 'Command.CommandId' \
+            --output text)
+          echo "SSM CommandId=$CMD_ID (waiting for completion…)"
+          set +e
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          WAIT_RC=$?
+          set -e
+          INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
+          echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
+          echo "$INV" | jq -r '.StandardOutputContent' | tail -c 12000
+          echo "$INV" | jq -r '.StandardErrorContent' | tail -c 4000
+          STATUS=$(echo "$INV" | jq -r .Status)
+          RC=$(echo "$INV" | jq -r .ResponseCode)
+          if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
+            echo "::error::Backend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            exit 1
+          fi
 
   deploy-frontend:
     name: Deploy Frontend to EC2
@@ -326,10 +348,32 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Run deploy script on Frontend EC2
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
         run: |
-          aws ssm send-command \
-            --instance-ids "${{ secrets.FRONTEND_INSTANCE_ID }}" \
+          set -euo pipefail
+          INSTANCE_ID="${{ secrets.FRONTEND_INSTANCE_ID }}"
+          CMD_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"]' \
-            --timeout-seconds 120 \
-            --comment "GitHub Actions deploy frontend"
+            --timeout-seconds 1800 \
+            --comment "GitHub Actions deploy frontend" \
+            --query 'Command.CommandId' \
+            --output text)
+          echo "SSM CommandId=$CMD_ID (waiting for completion…)"
+          set +e
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
+          WAIT_RC=$?
+          set -e
+          INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
+          echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
+          echo "$INV" | jq -r '.StandardOutputContent' | tail -c 8000
+          echo "$INV" | jq -r '.StandardErrorContent' | tail -c 4000
+          STATUS=$(echo "$INV" | jq -r .Status)
+          RC=$(echo "$INV" | jq -r .ResponseCode)
+          if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
+            echo "::error::Frontend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            exit 1
+          fi

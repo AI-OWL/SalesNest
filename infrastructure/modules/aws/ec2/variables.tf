@@ -68,3 +68,9 @@ variable "user_data_extra" {
   type        = string
   default     = ""
 }
+
+variable "root_volume_size_gb" {
+  description = "Root EBS volume size in GB (Docker images can fill small volumes quickly)"
+  type        = number
+  default     = 20
+}

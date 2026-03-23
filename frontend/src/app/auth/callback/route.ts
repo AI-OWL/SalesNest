@@ -2,11 +2,11 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
- * Behind Docker/ALB/nginx, `request.url` can reflect the internal host (e.g. container id:3000),
- * so redirects would send the browser to an unresolvable hostname. Prefer the public URL from the
- * Docker build, then X-Forwarded-* from a correctly configured proxy.
+ * Google SSO sets `sn_oauth=google` on redirectTo (see authStore). Server-side redirects must use
+ * NEXT_PUBLIC_SITE_URL when `request.url` reflects an internal Docker/proxy host; other flows keep
+ * `request.url` origin so sessions stay aligned with the browser host.
  */
-function getPublicOrigin(request: NextRequest, requestUrl: URL): string {
+function getPublicRedirectOrigin(request: NextRequest, requestUrl: URL): string {
   const fromEnv =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim();
@@ -34,7 +34,10 @@ function getPublicOrigin(request: NextRequest, requestUrl: URL): string {
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  const origin = getPublicOrigin(request, requestUrl);
+  const isGoogleSsoCallback = requestUrl.searchParams.get('sn_oauth') === 'google';
+  const origin = isGoogleSsoCallback
+    ? getPublicRedirectOrigin(request, requestUrl)
+    : requestUrl.origin;
   const code = requestUrl.searchParams.get('code');
   const type = requestUrl.searchParams.get('type');
   const redirect = requestUrl.searchParams.get('redirect');

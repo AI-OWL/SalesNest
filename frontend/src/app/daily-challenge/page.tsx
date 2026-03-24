@@ -197,8 +197,8 @@ export default function DailyChallengePage() {
                   className="flex items-center gap-2 px-4 py-2 rounded-xl"
                   style={{ background: 'var(--sn-green-soft)' }}
                 >
-                  <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span className="text-sm font-semibold text-green-400">
+                  <CheckCircle className="w-4 h-4 text-success" />
+                  <span className="text-sm font-semibold text-success">
                     Completed! Your rank: #{challenge?.user_attempt?.rank ?? '--'}
                   </span>
                 </div>

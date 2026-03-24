@@ -42,6 +42,7 @@ from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.invitations import routes as invitation_routes
+from app.features.notifications import routes as notifications_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
 from app.features.personas import routes as persona_routes
@@ -154,6 +155,11 @@ app.include_router(
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
+app.include_router(
+    notifications_routes.router,
+    prefix="/api/notifications",
+    tags=["Notifications"],
+)
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(

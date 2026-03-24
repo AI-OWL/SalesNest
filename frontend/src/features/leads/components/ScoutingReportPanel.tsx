@@ -47,7 +47,6 @@ import { cn } from '@/lib/utils'
 
 interface ResearchProgress {
   isResearching: boolean
-  currentAgent: string | null
   message: string | null
   progress: number
 }
@@ -292,15 +291,11 @@ export function ScoutingReportPanel({
                 <Search className="w-10 h-10 text-primary animate-pulse" />
                 <div className="absolute inset-0 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Researching...</h3>
-              <p className="text-muted-foreground mb-6">
-                {researchProgress.message || 'Gathering intelligence data'}
+              <h3 className="text-xl font-bold text-foreground mb-2">Research in progress</h3>
+              <p className="text-muted-foreground mb-6 text-pretty">
+                {researchProgress.message ??
+                  "We're gathering insights on this lead. This usually takes about a minute."}
               </p>
-              {researchProgress.currentAgent && (
-                <Badge variant="outline" className="mb-4">
-                  Agent: {researchProgress.currentAgent}
-                </Badge>
-              )}
               <div className="space-y-2">
                 <Progress value={researchProgress.progress} variant="gradient" className="h-3" />
                 <p className="text-sm text-muted-foreground">{researchProgress.progress}% complete</p>

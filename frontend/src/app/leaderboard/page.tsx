@@ -65,7 +65,7 @@ function RankIcon({ rank }: { rank: number }) {
 
 function ChangeIndicator({ change }: { change: number }) {
   if (change > 0) return (
-    <div className="flex items-center gap-1 text-xs font-bold text-green-400">
+    <div className="flex items-center gap-1 text-xs font-bold text-success">
       <TrendingUp className="h-3 w-3" /><span>+{change}</span>
     </div>
   )

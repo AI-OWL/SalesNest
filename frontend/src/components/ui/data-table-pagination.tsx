@@ -23,8 +23,25 @@ export function DataTablePagination({
 }: DataTablePaginationProps) {
   if (totalItems === 0) return null
 
-  const startItem = (currentPage - 1) * itemsPerPage + 1
-  const endItem = Math.min(currentPage * itemsPerPage, totalItems)
+  const safeItemsPerPage =
+    Number.isFinite(itemsPerPage) && itemsPerPage > 0
+      ? Math.floor(itemsPerPage)
+      : 1
+
+  const pagesFromItems = Math.max(1, Math.ceil(totalItems / safeItemsPerPage))
+  const pagesFromProps = Math.max(
+    1,
+    Math.floor(Number.isFinite(totalPages) ? totalPages : 1)
+  )
+  // Respect caller `totalPages` but cap by item-derived count so we never show e.g. "11–10"
+  // when `currentPage` or `totalPages` is briefly stale after async updates.
+  const effectiveTotalPages = Math.min(pagesFromProps, pagesFromItems)
+
+  const rawPage = Number.isFinite(currentPage) ? Math.floor(currentPage) : 1
+  const clampedPage = Math.min(Math.max(1, rawPage), effectiveTotalPages)
+
+  const startItem = (clampedPage - 1) * safeItemsPerPage + 1
+  const endItem = Math.min(clampedPage * safeItemsPerPage, totalItems)
 
   return (
     <div
@@ -45,21 +62,21 @@ export function DataTablePagination({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage <= 1}
+          onClick={() => onPageChange(clampedPage - 1)}
+          disabled={clampedPage <= 1}
           className="h-8"
         >
           <ChevronLeft className="mr-1 h-4 w-4" />
           Previous
         </Button>
         <span className="min-w-[7rem] text-center text-sm text-muted-foreground tabular-nums">
-          Page {currentPage} of {totalPages}
+          Page {clampedPage} of {effectiveTotalPages}
         </span>
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage >= totalPages}
+          onClick={() => onPageChange(clampedPage + 1)}
+          disabled={clampedPage >= effectiveTotalPages}
           className="h-8"
         >
           Next

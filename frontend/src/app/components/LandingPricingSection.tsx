@@ -1,11 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Check, Building2, Crown, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { STRIPE_PLANS } from '@/config/stripe-config';
+import { useAuthStore } from '@/store/authStore';
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -19,6 +21,19 @@ const planMeta = {
 } as const;
 
 export function LandingPricingSection() {
+  const { user, session, initialized, initialize } = useAuthStore();
+
+  useEffect(() => {
+    if (!initialized) {
+      void initialize();
+    }
+  }, [initialized, initialize]);
+
+  const signedIn = Boolean(initialized && user && session && !user.is_anonymous);
+  const billingHref = signedIn
+    ? '/pricing'
+    : `/auth/login?redirect=${encodeURIComponent('/pricing')}`;
+
   return (
     <section id="pricing" className="py-28 px-6 border-t border-border">
       <div className="max-w-6xl mx-auto">
@@ -100,9 +115,11 @@ export function LandingPricingSection() {
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-10">
-          Logged in? Manage billing anytime from{' '}
-          <Link href="/auth/login" className="text-primary hover:underline">
-            your account
+          {signedIn
+            ? 'Manage your plan and billing anytime on the '
+            : 'Sign in to manage your plan and billing on the '}
+          <Link href={billingHref} className="text-primary hover:underline">
+            pricing page
           </Link>
           .
         </p>

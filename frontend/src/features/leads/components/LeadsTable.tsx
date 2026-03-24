@@ -37,10 +37,10 @@ export function LeadsTable({
   const allSelected = leads.length > 0 && leads.every(l => selectedLeadIds.includes(l.id))
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full min-h-0 flex-col">
 
       {/* Table Header */}
-      <div className="grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center px-4 py-3 bg-muted border-b border-border sticky top-0 z-10">
+      <div className="sticky top-0 z-10 grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] items-center gap-4 border-b border-border bg-muted/90 px-4 py-3 backdrop-blur-sm">
         <Checkbox
           checked={allSelected}
           onCheckedChange={() => {
@@ -69,7 +69,7 @@ export function LeadsTable({
       </div>
 
       {/* Table Body */}
-      <div className="flex-1 overflow-auto">
+      <div className="max-h-[min(560px,calc(100vh-15rem))] min-h-[220px] flex-1 overflow-y-auto overflow-x-auto">
 
         {/* Loading State */}
         {loading && (

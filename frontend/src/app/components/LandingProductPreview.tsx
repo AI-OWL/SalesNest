@@ -17,7 +17,7 @@ export function LandingProductPreview() {
       transition={{ duration: 0.6, delay: 0.3 }}
       className="w-full max-w-5xl mx-auto mt-16 px-4"
     >
-      <div className="rounded-2xl border border-border shadow-elevated bg-card overflow-hidden ring-1 ring-border/50">
+      <div className="rounded-2xl border border-border shadow-elevated bg-card overflow-hidden">
         {/* Browser top bar */}
         <div className="flex items-center gap-2 px-4 py-3 bg-surface border-b border-border">
           <div className="flex gap-1.5">

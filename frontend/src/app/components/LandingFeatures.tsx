@@ -36,10 +36,9 @@ function ChatMockup() {
 
 function ScoreMockup() {
   const metrics = [
-    { label: 'Tonality', value: 92 },
-    { label: 'Pacing', value: 78 },
-    { label: 'Objections', value: 85 },
-    { label: 'Talk / listen', value: 68 },
+    { label: 'Tone', value: 92 },
+    { label: 'Technique', value: 78 },
+    { label: 'Closing', value: 85 },
   ];
 
   return (
@@ -65,7 +64,7 @@ function ScoreMockup() {
       <div className="w-full space-y-2.5">
         {metrics.map((m) => (
           <div key={m.label} className="flex items-center gap-3">
-            <span className="text-xs font-medium text-muted-foreground w-20 shrink-0">{m.label}</span>
+            <span className="text-xs font-medium text-muted-foreground w-16">{m.label}</span>
             <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-primary rounded-full"
@@ -157,9 +156,8 @@ function PlacementMockup() {
 
 export function LandingFeatures() {
   return (
-    <section id="features" className="relative py-28 sm:py-32 px-6">
-      <div className="pointer-events-none absolute inset-0 bg-muted/20" aria-hidden />
-      <div className="relative max-w-5xl mx-auto">
+    <section id="features" className="py-32 px-6">
+      <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div
           variants={fadeIn}
@@ -169,15 +167,11 @@ export function LandingFeatures() {
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-sm font-semibold text-primary tracking-wide uppercase">
-            Products
-          </p>
-          <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-            Train the way you sell—voice, personas, and real leads
+          <h2 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
+            Built for reps who want to win
           </h2>
-          <p className="text-muted-foreground mt-3 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Dynamic buyer personas (industry, DISC, objections), live voice via the Realtime API,
-            CRM-backed prep, and post-session scoring your managers can act on.
+          <p className="text-muted-foreground mt-2 text-lg">
+            Practice on AI buyers, get scored in real-time, and compete with your team.
           </p>
         </motion.div>
 
@@ -190,13 +184,11 @@ export function LandingFeatures() {
             whileInView="visible"
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="md:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8"
+            className="md:col-span-2 bg-card rounded-2xl border border-border p-6"
           >
-            <h3 className="text-lg font-bold text-foreground">AI roleplay</h3>
+            <h3 className="text-lg font-bold text-foreground">AI Roleplay</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-              Talk to buyers that push back like real prospects—grounded in your vertical,
-              DISC style, and objection patterns. Pull in CRM leads when you want practice
-              to match live opportunities.
+              Practice on AI buyers that know your product — or import real leads and prep before the call.
             </p>
             <ChatMockup />
           </motion.div>
@@ -208,12 +200,11 @@ export function LandingFeatures() {
             whileInView="visible"
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="md:col-span-1 rounded-2xl border border-border bg-card p-6 shadow-soft"
+            className="md:col-span-1 bg-card rounded-2xl border border-border p-6"
           >
-            <h3 className="text-lg font-bold text-foreground">AI scoring</h3>
+            <h3 className="text-lg font-bold text-foreground">Real-Time Scoring</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-              After each session, see structured feedback: tonality, pacing, objection handling,
-              and talk/listen ratio—not just a single vague score.
+              Instant feedback on tone, technique, and closing.
             </p>
             <ScoreMockup />
           </motion.div>
@@ -225,7 +216,7 @@ export function LandingFeatures() {
             whileInView="visible"
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="md:col-span-1 rounded-2xl border border-border bg-card p-6 shadow-soft"
+            className="md:col-span-1 bg-card rounded-2xl border border-border p-6"
           >
             <h3 className="text-lg font-bold text-foreground">Compete & Climb</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
@@ -241,12 +232,11 @@ export function LandingFeatures() {
             whileInView="visible"
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="md:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8"
+            className="md:col-span-2 bg-card rounded-2xl border border-border p-6"
           >
-            <h3 className="text-lg font-bold text-foreground">Hatch onboarding</h3>
+            <h3 className="text-lg font-bold text-foreground">Hatch Onboarding</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-              Placement and learning paths help new reps start at the right difficulty and ramp
-              with scenarios that mirror your playbook—not generic scripts.
+              New reps get placed at the right level with AI-powered skill assessment. Ramp faster.
             </p>
             <PlacementMockup />
           </motion.div>

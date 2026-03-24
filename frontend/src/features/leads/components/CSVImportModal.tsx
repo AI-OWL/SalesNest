@@ -231,11 +231,11 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               Required columns
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              <span className="font-medium text-foreground">Email</span>,{' '}
-              <span className="font-medium text-foreground">name</span> (or first/last), and{' '}
-              <span className="font-medium text-foreground">company</span>.{' '}
-              <strong>Every</strong> data row must have all three — if any row is incomplete, import will fail
-              with an error.
+              <span className="font-medium text-foreground">Email</span> (valid address),{' '}
+              <span className="font-medium text-foreground">name</span> (or first/last — not an email), and{' '}
+              <span className="font-medium text-foreground">company</span> (not an email).{' '}
+              <strong>Every</strong> row must pass; phone / role / LinkedIn are validated if those columns are
+              filled.
             </p>
             <div className="grid grid-cols-3 gap-3 mb-4 max-w-xl mx-auto">
               {['Email', 'Name', 'Company'].map(column => (

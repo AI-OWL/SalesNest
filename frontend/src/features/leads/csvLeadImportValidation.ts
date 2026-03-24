@@ -131,7 +131,8 @@ export function getCsvUploadSummary(headers: string[], dataRowCount: number): Cs
   if (m.linkedin_url) detectedLabels.push(`LinkedIn ("${m.linkedin_url}")`)
 
   const messages: string[] = [
-    `All ${dataRowCount} data row${dataRowCount === 1 ? '' : 's'} ${dataRowCount === 1 ? 'has' : 'have'} email, name, and company — ready to import.`,
+    `All ${dataRowCount} data row${dataRowCount === 1 ? '' : 's'} ${dataRowCount === 1 ? 'has' : 'have'} valid email, name, and company — ready to import.`,
+    'We also check formats when you include phone, role, or LinkedIn (e.g. real email addresses, linkedin.com/in/… for LinkedIn).',
   ]
 
   return { detectedLabels, messages }
@@ -192,17 +193,85 @@ export function rowMeetsRequiredLeadFields(lead: LeadCreate): boolean {
   return emailOk && nameOk && companyOk
 }
 
+/** Same shape as manual lead forms: local@domain with a dotted domain and TLD-like segment. */
+export function isValidEmailFormat(email: string): boolean {
+  const e = email.trim()
+  if (!e) return false
+  const atIndex = e.indexOf('@')
+  const local = atIndex >= 0 ? e.slice(0, atIndex).trim() : ''
+  const domain = atIndex >= 0 ? e.slice(atIndex + 1).trim().toLowerCase() : ''
+  const domainParts = domain ? domain.split('.').filter(Boolean) : []
+  const domainIsValidParts = domainParts.length >= 2
+  const hasValidAtWithTextAround = atIndex > 0 && atIndex < e.length - 1 && !!local && !!domain
+  const hasDotInDomain = domain.includes('.')
+  return hasValidAtWithTextAround && hasDotInDomain && domainIsValidParts
+}
+
+const HAS_LETTER = /\p{L}/u
+
+function isValidPhoneForCsvImport(phone: string): boolean {
+  const digits = phone.replace(/\D/g, '')
+  return digits.length >= 7 && digits.length <= 15
+}
+
+function isValidLinkedInForCsvImport(url: string): boolean {
+  return url.trim().toLowerCase().includes('linkedin.com/in/')
+}
+
+/** Required + optional columns: rejects wrong shapes (e.g. plain text in Email, email-like Name). */
+function rowCsvFormatsValid(lead: LeadCreate): boolean {
+  const email = lead.email!.trim()
+  if (!isValidEmailFormat(email)) return false
+
+  const first = (lead.first_name ?? '').trim()
+  const last = (lead.last_name ?? '').trim()
+  if (first && isValidEmailFormat(first)) return false
+  if (last && isValidEmailFormat(last)) return false
+
+  const nameStr = `${first} ${last}`.trim()
+  if (!HAS_LETTER.test(nameStr)) return false
+
+  const company = lead.company_name!.trim()
+  if (company.length < 1 || company.length > 200) return false
+  if (!HAS_LETTER.test(company)) return false
+  if (isValidEmailFormat(company)) return false
+
+  const phone = lead.phone?.trim()
+  if (phone && !isValidPhoneForCsvImport(phone)) return false
+
+  const job = lead.job_title?.trim()
+  if (job) {
+    if (job.length > 120) return false
+    if (isValidEmailFormat(job)) return false
+    if (!HAS_LETTER.test(job)) return false
+  }
+
+  const li = lead.linkedin_url?.trim()
+  if (li && !isValidLinkedInForCsvImport(li)) return false
+
+  return true
+}
+
+/** True when a row has required fields filled and values match expected formats. */
+export function rowPassesCsvImportValidation(lead: LeadCreate): boolean {
+  if (!rowMeetsRequiredLeadFields(lead)) return false
+  return rowCsvFormatsValid(lead)
+}
+
 /** 1-based spreadsheet row numbers (row 1 = header; first data row = 2). */
-function incompleteCsvSpreadsheetRowNumbers(
+function partitionCsvRowsByValidation(
   parsed: ParsedLeadCsv,
   mapping: LeadCsvColumnMapping
-): number[] {
-  const bad: number[] = []
+): { missingRequired: number[]; invalidFormat: number[] } {
+  const missingRequired: number[] = []
+  const invalidFormat: number[] = []
   parsed.rows.forEach((row, index) => {
     const lead = buildLeadFromCsvRow(row, parsed.headers, mapping)
-    if (!rowMeetsRequiredLeadFields(lead)) bad.push(index + 2)
+    const rowNum = index + 2
+    if (!rowMeetsRequiredLeadFields(lead)) missingRequired.push(rowNum)
+    else if (!rowCsvFormatsValid(lead)) invalidFormat.push(rowNum)
   })
-  return bad
+  return { missingRequired, invalidFormat }
 }
 
 function formatIncompleteRowsError(invalidRows: number[], totalDataRows: number): string {
@@ -216,6 +285,14 @@ function formatIncompleteRowsError(invalidRows: number[], totalDataRows: number)
   return `Missing required fields in row(s) ${shown}${more}. Every data row must have email, name, and company filled in. Fix the file and upload again.`
 }
 
+function formatInvalidFormatRowsError(invalidRows: number[]): string {
+  const list = invalidRows.join(', ')
+  if (invalidRows.length === 1) {
+    return `Invalid format in row ${list}.`
+  }
+  return `Invalid format in rows ${list}.`
+}
+
 export type LeadCsvValidationResult =
   | {
       ok: true
@@ -226,7 +303,7 @@ export type LeadCsvValidationResult =
   | { ok: false; error: string }
 
 /**
- * Validates header mapping and that every data row has Email + Name + Company filled.
+ * Validates header mapping, required cell values, and formats (email, name, company; optional phone/role/LinkedIn).
  */
 export function validateParsedLeadCsv(parsed: ParsedLeadCsv): LeadCsvValidationResult {
   if (parsed.headers.length === 0 || parsed.rows.length === 0) {
@@ -239,11 +316,17 @@ export function validateParsedLeadCsv(parsed: ParsedLeadCsv): LeadCsvValidationR
     return { ok: false, error: formatMissingRequiredHeadersMessage(missingHeaders) }
   }
 
-  const invalidRows = incompleteCsvSpreadsheetRowNumbers(parsed, mapping)
-  if (invalidRows.length > 0) {
+  const { missingRequired, invalidFormat } = partitionCsvRowsByValidation(parsed, mapping)
+  if (missingRequired.length > 0) {
     return {
       ok: false,
-      error: formatIncompleteRowsError(invalidRows, parsed.rows.length),
+      error: formatIncompleteRowsError(missingRequired, parsed.rows.length),
+    }
+  }
+  if (invalidFormat.length > 0) {
+    return {
+      ok: false,
+      error: formatInvalidFormatRowsError(invalidFormat),
     }
   }
 
@@ -258,7 +341,7 @@ export function leadsFromParsedCsv(
   return parsed.rows
     .map(row => {
       const lead = buildLeadFromCsvRow(row, parsed.headers, mapping)
-      if (!rowMeetsRequiredLeadFields(lead)) return null
+      if (!rowPassesCsvImportValidation(lead)) return null
       return lead
     })
     .filter((l): l is LeadCreate => l != null)

@@ -14,7 +14,7 @@ import {
   validateParsedLeadCsv,
   getLeadCsvColumnMapping,
   buildLeadFromCsvRow,
-  rowMeetsRequiredLeadFields,
+  rowPassesCsvImportValidation,
 } from '@/features/leads/csvLeadImportValidation'
 import {
   ArrowLeft,
@@ -202,14 +202,14 @@ export default function SelectLeadsPage() {
           const row = csvData.rows[index]
           if (!row) return null
           const lead = buildLeadFromCsvRow(row, csvData.headers, mapping)
-          if (!rowMeetsRequiredLeadFields(lead)) return null
+          if (!rowPassesCsvImportValidation(lead)) return null
           return lead
         })
         .filter((l): l is LeadCreate => l != null)
 
       if (leadsToImport.length === 0) {
         throw new Error(
-          'None of the selected rows have email, name, and company filled in. Fix your CSV or select different rows.'
+          'None of the selected rows meet requirements (valid email, name, company, and optional field formats). Fix your CSV or select different rows.'
         )
       }
 

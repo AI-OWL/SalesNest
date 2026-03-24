@@ -323,9 +323,7 @@ export default function ImportLeadsPage() {
                         <h3 className="text-sm font-semibold text-foreground mb-2">Required columns</h3>
                         <p className="text-xs text-muted-foreground mb-3">
                           Your CSV must include <strong>email</strong>, <strong>name</strong>, and{' '}
-                          <strong>company</strong>. Every data row needs all three filled in — if{' '}
-                          <strong>any</strong> row is missing a value, the upload is rejected with an error
-                          (including which spreadsheet row failed when possible).
+                          <strong>company</strong>.
                         </p>
                         <div className="grid grid-cols-3 gap-3 max-w-xl">
                           {['Email', 'Name', 'Company'].map(column => (

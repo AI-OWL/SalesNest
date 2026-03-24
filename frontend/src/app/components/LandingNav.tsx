@@ -5,11 +5,10 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { Button } from '@/components/ui/button';
 
 const navLinks = [
-  { label: 'Products', href: '#features' },
-  { label: 'Team', href: '#team' },
+  { label: 'Product', href: '#features' },
+  { label: 'For Teams', href: '#teams' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'Resources', href: '#resources' },
-  { label: 'About', href: '#about' },
   { label: 'Request a demo', href: '#demo' },
 ];
 
@@ -18,9 +17,7 @@ export function LandingNav() {
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md">
       <div className="relative flex items-center justify-between px-8 sm:px-12 py-5">
         {/* Left: Logo */}
-        <a href="#about" aria-label="Go to About SalesNest section">
-          <SalesNestLogo className="h-14 w-auto" />
-        </a>
+        <SalesNestLogo className="h-14 w-auto" />
 
         {/* Center: Nav links — truly page-centered */}
         <div className="hidden md:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">

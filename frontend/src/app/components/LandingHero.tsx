@@ -16,22 +16,12 @@ export function LandingHero() {
   return (
     <section className="pt-24 pb-32 px-6">
       <div className="max-w-6xl mx-auto text-center">
-        <motion.div
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-          transition={{ duration: 0.4 }}
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted-foreground"
-        >
-          Trusted by modern sales teams
-        </motion.div>
-
         <motion.h1
           variants={fadeIn}
           initial="hidden"
           animate="visible"
           transition={{ duration: 0.5 }}
-          className="mt-5 text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.08] text-foreground"
+          className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.08] text-foreground"
         >
           Train smarter.
           <br />
@@ -56,7 +46,7 @@ export function LandingHero() {
           initial="hidden"
           animate="visible"
           transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-10 flex items-center justify-center gap-3 flex-wrap"
+          className="mt-10 flex items-center justify-center"
         >
           <Button
             variant="default"
@@ -65,13 +55,6 @@ export function LandingHero() {
             onClick={() => router.push('/onboarding')}
           >
             Get Started Free
-          </Button>
-          <Button
-            variant="outline"
-            size="xl"
-            onClick={() => router.push('/#demo')}
-          >
-            View Demo
           </Button>
         </motion.div>
 

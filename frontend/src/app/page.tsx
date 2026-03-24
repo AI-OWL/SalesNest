@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { LandingNav } from './components/LandingNav';
 import { LandingHero } from './components/LandingHero';
 import { LandingFeatures } from './components/LandingFeatures';
-import { LandingInfoSections } from './components/LandingInfoSections';
+import { LandingCTA } from './components/LandingCTA';
 import { LandingFooter } from './components/LandingFooter';
 
 export default function LandingPage() {
@@ -28,26 +28,13 @@ export default function LandingPage() {
   }, [initialized, user, profile, router]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col scroll-smooth antialiased">
+    <div className="min-h-screen bg-background flex flex-col scroll-smooth">
       <LandingNav />
-
       <main className="flex-1">
-        {/* Hero — full-viewport entry point */}
         <LandingHero />
-
-        {/* Subtle divider between hero and feature strip */}
-        <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-6 sm:mx-12" />
-
-        {/* Feature strip — concise capability overview */}
         <LandingFeatures />
-
-        {/* Divider */}
-        <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent mx-6 sm:mx-12" />
-
-        {/* Detailed info sections — about, features, teams, pricing, resources, demo */}
-        <LandingInfoSections />
+        <LandingCTA />
       </main>
-
       <LandingFooter />
     </div>
   );

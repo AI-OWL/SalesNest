@@ -15,12 +15,14 @@ from pydantic import BaseModel
 
 from app.config import settings
 from app.features.auth.routes import get_current_user
+from app.services.email_service import send_integration_request_email
 
 from .dto import (
     APIKeyConnectRequest,
     CRMConnectionListResponse,
     CRMConnectionResponse,
     CRMProvidersResponse,
+    IntegrationRequestCreate,
     MessageResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
@@ -98,6 +100,45 @@ async def list_providers(
     """
     engine = get_engine()
     return await engine.list_providers()
+
+
+@router.post("/integration-requests", response_model=MessageResponse)
+async def submit_integration_request(
+    body: IntegrationRequestCreate,
+    user=Depends(get_current_user),
+):
+    """
+    Email the SalesNest team with a new CRM integration request (authenticated user).
+    """
+    to_addr = (settings.INTEGRATION_REQUEST_TO_EMAIL or "").strip()
+    if not to_addr:
+        raise HTTPException(
+            status_code=500,
+            detail="Integration request inbox is not configured",
+        )
+
+    website = body.website.strip() if body.website else None
+    use_case = body.use_case.strip() if body.use_case else None
+
+    requester_email = user.email if hasattr(user, "email") else ""
+    requester_name = user.full_name if hasattr(user, "full_name") else ""
+
+    err = send_integration_request_email(
+        to_email=to_addr,
+        requester_email=requester_email or "",
+        requester_name=requester_name or "",
+        crm_name=body.name,
+        website=website,
+        use_case=use_case,
+    )
+    if err:
+        logger.error("Integration request email failed: %s", err)
+        raise HTTPException(
+            status_code=502,
+            detail="Could not deliver your request. Please try again later.",
+        )
+
+    return MessageResponse(message="Request submitted successfully.")
 
 
 # ============================================================================

@@ -41,7 +41,6 @@ export default function ImportLeadsPage() {
   const [file, setFile] = useState<File | null>(null)
   const [parsedData, setParsedData] = useState<ParsedCSV | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [csvRowStats, setCsvRowStats] = useState<{ valid: number; total: number } | null>(null)
   const [dragActive, setDragActive] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -127,13 +126,9 @@ export default function ImportLeadsPage() {
   }, [providers, connections, manualSyncingId])
 
   const uploadSummary = useMemo(() => {
-    if (!parsedData || !csvRowStats) return null
-    return getCsvUploadSummary(
-      parsedData.headers,
-      csvRowStats.valid,
-      csvRowStats.total
-    )
-  }, [parsedData, csvRowStats])
+    if (!parsedData) return null
+    return getCsvUploadSummary(parsedData.headers, parsedData.rows.length)
+  }, [parsedData])
 
   const parseCSV = (content: string): ParsedCSV => {
     const lines = content.split('\n').filter(line => line.trim())
@@ -149,7 +144,6 @@ export default function ImportLeadsPage() {
 
   const handleFile = useCallback(async (selectedFile: File) => {
     setError(null)
-    setCsvRowStats(null)
     setFile(selectedFile)
     try {
       const content = await selectedFile.text()
@@ -165,7 +159,6 @@ export default function ImportLeadsPage() {
         return
       }
       setParsedData(parsed)
-      setCsvRowStats({ valid: validation.validRowCount, total: validation.totalRows })
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to parse CSV'
       setError(msg)
@@ -193,7 +186,6 @@ export default function ImportLeadsPage() {
       setError(validation.error)
       setParsedData(null)
       setFile(null)
-      setCsvRowStats(null)
       return
     }
     sessionStorage.setItem('csvData', JSON.stringify(parsedData))
@@ -291,12 +283,6 @@ export default function ImportLeadsPage() {
                           <h3 className="font-bold text-foreground text-sm">{file?.name || 'File'}</h3>
                           <p className="text-xs text-muted-foreground">
                             {parsedData.rows.length} rows, {parsedData.headers.length} columns
-                            {csvRowStats && csvRowStats.valid < csvRowStats.total && (
-                              <span className="block mt-1 text-amber-700 dark:text-amber-400">
-                                {csvRowStats.valid} rows ready to import ({csvRowStats.total - csvRowStats.valid} rows
-                                missing required fields will be skipped)
-                              </span>
-                            )}
                           </p>
                         </div>
                       </div>
@@ -337,7 +323,9 @@ export default function ImportLeadsPage() {
                         <h3 className="text-sm font-semibold text-foreground mb-2">Required columns</h3>
                         <p className="text-xs text-muted-foreground mb-3">
                           Your CSV must include <strong>email</strong>, <strong>name</strong>, and{' '}
-                          <strong>company</strong>. Every data row needs all three filled in.
+                          <strong>company</strong>. Every data row needs all three filled in — if{' '}
+                          <strong>any</strong> row is missing a value, the upload is rejected with an error
+                          (including which spreadsheet row failed when possible).
                         </p>
                         <div className="grid grid-cols-3 gap-3 max-w-xl">
                           {['Email', 'Name', 'Company'].map(column => (

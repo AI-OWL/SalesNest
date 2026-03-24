@@ -116,11 +116,7 @@ export interface CsvUploadSummary {
 }
 
 /** Shown on the import screen immediately after a file passes validation. */
-export function getCsvUploadSummary(
-  headers: string[],
-  validRowCount: number,
-  totalRows: number
-): CsvUploadSummary {
+export function getCsvUploadSummary(headers: string[], dataRowCount: number): CsvUploadSummary {
   const m = getLeadCsvColumnMapping(headers)
   const detectedLabels: string[] = []
   if (m.email) detectedLabels.push(`Email ("${m.email}")`)
@@ -134,15 +130,9 @@ export function getCsvUploadSummary(
   if (m.phone) detectedLabels.push(`Phone ("${m.phone}")`)
   if (m.linkedin_url) detectedLabels.push(`LinkedIn ("${m.linkedin_url}")`)
 
-  const messages: string[] = []
-  messages.push(
-    `${validRowCount} of ${totalRows} row${totalRows === 1 ? '' : 's'} ${validRowCount === 1 ? 'is' : 'are'} ready to import (each row needs email, name, and company).`
-  )
-  if (validRowCount < totalRows) {
-    messages.push(
-      `${totalRows - validRowCount} row${totalRows - validRowCount === 1 ? '' : 's'} will be skipped — missing email, name, or company.`
-    )
-  }
+  const messages: string[] = [
+    `All ${dataRowCount} data row${dataRowCount === 1 ? '' : 's'} ${dataRowCount === 1 ? 'has' : 'have'} email, name, and company — ready to import.`,
+  ]
 
   return { detectedLabels, messages }
 }
@@ -202,13 +192,28 @@ export function rowMeetsRequiredLeadFields(lead: LeadCreate): boolean {
   return emailOk && nameOk && companyOk
 }
 
-export function countRowsMeetingRequirements(
+/** 1-based spreadsheet row numbers (row 1 = header; first data row = 2). */
+function incompleteCsvSpreadsheetRowNumbers(
   parsed: ParsedLeadCsv,
   mapping: LeadCsvColumnMapping
-): number {
-  return parsed.rows.filter(row =>
-    rowMeetsRequiredLeadFields(buildLeadFromCsvRow(row, parsed.headers, mapping))
-  ).length
+): number[] {
+  const bad: number[] = []
+  parsed.rows.forEach((row, index) => {
+    const lead = buildLeadFromCsvRow(row, parsed.headers, mapping)
+    if (!rowMeetsRequiredLeadFields(lead)) bad.push(index + 2)
+  })
+  return bad
+}
+
+function formatIncompleteRowsError(invalidRows: number[], totalDataRows: number): string {
+  if (invalidRows.length === totalDataRows) {
+    return 'Missing required fields in your data: no row has email, name, and company filled in. Fix the file and upload again.'
+  }
+  const maxShow = 8
+  const shown = invalidRows.slice(0, maxShow).join(', ')
+  const more =
+    invalidRows.length > maxShow ? ` (and ${invalidRows.length - maxShow} more)` : ''
+  return `Missing required fields in row(s) ${shown}${more}. Every data row must have email, name, and company filled in. Fix the file and upload again.`
 }
 
 export type LeadCsvValidationResult =
@@ -221,7 +226,7 @@ export type LeadCsvValidationResult =
   | { ok: false; error: string }
 
 /**
- * Validates header mapping and that at least one data row has Email + Name + Company filled.
+ * Validates header mapping and that every data row has Email + Name + Company filled.
  */
 export function validateParsedLeadCsv(parsed: ParsedLeadCsv): LeadCsvValidationResult {
   if (parsed.headers.length === 0 || parsed.rows.length === 0) {
@@ -234,15 +239,15 @@ export function validateParsedLeadCsv(parsed: ParsedLeadCsv): LeadCsvValidationR
     return { ok: false, error: formatMissingRequiredHeadersMessage(missingHeaders) }
   }
 
-  const validRowCount = countRowsMeetingRequirements(parsed, mapping)
-  if (validRowCount === 0) {
+  const invalidRows = incompleteCsvSpreadsheetRowNumbers(parsed, mapping)
+  if (invalidRows.length > 0) {
     return {
       ok: false,
-      error:
-        'Missing required fields in your data: no row has email, name, and company filled in. Fix the file and upload again.',
+      error: formatIncompleteRowsError(invalidRows, parsed.rows.length),
     }
   }
 
+  const validRowCount = parsed.rows.length
   return { ok: true, mapping, validRowCount, totalRows: parsed.rows.length }
 }
 

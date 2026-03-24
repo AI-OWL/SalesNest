@@ -233,8 +233,9 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
             <p className="text-xs text-muted-foreground mb-3">
               <span className="font-medium text-foreground">Email</span>,{' '}
               <span className="font-medium text-foreground">name</span> (or first/last), and{' '}
-              <span className="font-medium text-foreground">company</span>. Each row must have all three. If not,
-              you’ll see an error to upload a file with the required fields.
+              <span className="font-medium text-foreground">company</span>.{' '}
+              <strong>Every</strong> data row must have all three — if any row is incomplete, import will fail
+              with an error.
             </p>
             <div className="grid grid-cols-3 gap-3 mb-4 max-w-xl mx-auto">
               {['Email', 'Name', 'Company'].map(column => (

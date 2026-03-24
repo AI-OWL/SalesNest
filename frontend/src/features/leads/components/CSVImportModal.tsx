@@ -8,6 +8,10 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { LeadCreate } from '@/types'
+import {
+  validateParsedLeadCsv,
+  leadsFromParsedCsv,
+} from '@/features/leads/csvLeadImportValidation'
 import { Button } from '@/components/ui/button'
 import {
   X,
@@ -26,21 +30,8 @@ interface ParsedCSV {
   rows: string[][]
 }
 
-interface ColumnMapping {
-  first_name?: string
-  last_name?: string
-  email?: string
-  phone?: string
-  company_name?: string
-  job_title?: string
-  linkedin_url?: string
-}
-
 export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProps) {
-  const [step, setStep] = useState<'upload' | 'mapping' | 'importing' | 'complete'>('upload')
   const [file, setFile] = useState<File | null>(null)
-  const [parsedData, setParsedData] = useState<ParsedCSV | null>(null)
-  const [columnMapping, setColumnMapping] = useState<ColumnMapping>({})
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
@@ -49,7 +40,9 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
   // Parse CSV content
   const parseCSV = (content: string): ParsedCSV => {
     const lines = content.split('\n').filter(line => line.trim())
-    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''))
+    const headers = lines[0]
+      .split(',')
+      .map(h => h.trim().replace(/^"|"$/g, '').replace(/^\ufeff/, ''))
     const rows = lines.slice(1).map(line => {
       const values: string[] = []
       let current = ''
@@ -73,51 +66,9 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
     return { headers, rows }
   }
 
-  // Auto-map columns based on header names
-  const autoMapColumns = (headers: string[]): ColumnMapping => {
-    const mapping: ColumnMapping = {}
-    const headerLower = headers.map(h => h.toLowerCase())
-
-    const firstNameIdx = headerLower.findIndex(h =>
-      h.includes('first') && h.includes('name') || h === 'firstname' || h === 'first_name'
-    )
-    if (firstNameIdx >= 0) mapping.first_name = headers[firstNameIdx]
-
-    const lastNameIdx = headerLower.findIndex(h =>
-      h.includes('last') && h.includes('name') || h === 'lastname' || h === 'last_name'
-    )
-    if (lastNameIdx >= 0) mapping.last_name = headers[lastNameIdx]
-
-    const emailIdx = headerLower.findIndex(h => h.includes('email'))
-    if (emailIdx >= 0) mapping.email = headers[emailIdx]
-
-    const phoneIdx = headerLower.findIndex(h =>
-      h.includes('phone') || h.includes('tel') || h.includes('mobile')
-    )
-    if (phoneIdx >= 0) mapping.phone = headers[phoneIdx]
-
-    const companyIdx = headerLower.findIndex(h =>
-      h.includes('company') || h.includes('organization') || h.includes('business')
-    )
-    if (companyIdx >= 0) mapping.company_name = headers[companyIdx]
-
-    const titleIdx = headerLower.findIndex(h =>
-      h.includes('title') || h.includes('position') || h.includes('role')
-    )
-    if (titleIdx >= 0) mapping.job_title = headers[titleIdx]
-
-    const linkedinIdx = headerLower.findIndex(h => h.includes('linkedin'))
-    if (linkedinIdx >= 0) mapping.linkedin_url = headers[linkedinIdx]
-
-    return mapping
-  }
-
   // Reset and close
   const handleClose = useCallback(() => {
-    setStep('upload')
     setFile(null)
-    setParsedData(null)
-    setColumnMapping({})
     setError(null)
     onClose()
   }, [onClose])
@@ -131,43 +82,12 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
       const content = await selectedFile.text()
       const parsed = parseCSV(content)
 
-      if (parsed.headers.length === 0 || parsed.rows.length === 0) {
-        throw new Error('CSV file is empty or invalid')
+      const validation = validateParsedLeadCsv(parsed)
+      if (!validation.ok) {
+        throw new Error(validation.error)
       }
 
-      setParsedData(parsed)
-      setColumnMapping(autoMapColumns(parsed.headers))
-      
-      // Auto import after parsing
-      const leads: LeadCreate[] = parsed.rows.map(row => {
-        const lead: LeadCreate = {}
-        const mapping = autoMapColumns(parsed.headers)
-        const headerIndex = (header: string) => parsed.headers.indexOf(header)
-
-        if (mapping.first_name) {
-          lead.first_name = row[headerIndex(mapping.first_name)] || undefined
-        }
-        if (mapping.last_name) {
-          lead.last_name = row[headerIndex(mapping.last_name)] || undefined
-        }
-        if (mapping.email) {
-          lead.email = row[headerIndex(mapping.email)] || undefined
-        }
-        if (mapping.phone) {
-          lead.phone = row[headerIndex(mapping.phone)] || undefined
-        }
-        if (mapping.company_name) {
-          lead.company_name = row[headerIndex(mapping.company_name)] || undefined
-        }
-        if (mapping.job_title) {
-          lead.job_title = row[headerIndex(mapping.job_title)] || undefined
-        }
-        if (mapping.linkedin_url) {
-          lead.linkedin_url = row[headerIndex(mapping.linkedin_url)] || undefined
-        }
-
-        return lead
-      }).filter(lead => lead.email || lead.first_name || lead.company_name)
+      const leads: LeadCreate[] = leadsFromParsedCsv(parsed, validation.mapping)
 
       setImporting(true)
       await onImport(leads)
@@ -249,6 +169,14 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
 
         {/* Content */}
         <div className="p-8">
+          {error ? (
+            <div
+              role="alert"
+              className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive font-medium"
+            >
+              {error}
+            </div>
+          ) : null}
           {/* Upload Section */}
           <div className="mb-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">
@@ -294,33 +222,36 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               >
                 {importing ? 'Importing...' : 'Select CSV File'}
               </button>
-
-              {error && (
-                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Required Columns Section */}
+          {/* Required / optional columns */}
           <div>
-            <h3 className="text-sm font-semibold text-foreground mb-4">
-              REQUIRED CSV COLUMNS:
+            <h3 className="text-sm font-semibold text-foreground mb-2">
+              Required columns
             </h3>
-            
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                'Name',
-                'Company',
-                'Role',
-                'Email',
-                'Phone',
-                'LinkedIn URL'
-              ].map((column) => (
+            <p className="text-xs text-muted-foreground mb-3">
+              <span className="font-medium text-foreground">Email</span>,{' '}
+              <span className="font-medium text-foreground">name</span> (or first/last), and{' '}
+              <span className="font-medium text-foreground">company</span>. Each row must have all three. If not,
+              you’ll see an error to upload a file with the required fields.
+            </p>
+            <div className="grid grid-cols-3 gap-3 mb-4 max-w-xl mx-auto">
+              {['Email', 'Name', 'Company'].map(column => (
                 <div
                   key={column}
-                  className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-primary/10 text-muted-foreground"
+                  className="px-4 py-3 rounded-lg text-center text-sm font-semibold bg-primary/15 text-foreground border border-primary/20"
+                >
+                  {column}
+                </div>
+              ))}
+            </div>
+            <h3 className="text-sm font-semibold text-foreground mb-2">Optional</h3>
+            <div className="grid grid-cols-3 gap-3">
+              {['Role', 'Phone', 'LinkedIn URL'].map(column => (
+                <div
+                  key={column}
+                  className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-muted text-muted-foreground"
                 >
                   {column}
                 </div>

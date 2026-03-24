@@ -14,7 +14,7 @@ export function getLeadResearchUserMessage(progressPercent: number): string {
     return 'Understanding how they communicate and what matters to them.'
   }
   if (p < 100) {
-    return 'Almost there — assembling your scouting report and talking points.'
+    return 'Almost there , assembling your scouting report and talking points.'
   }
   return 'Finishing up…'
 }

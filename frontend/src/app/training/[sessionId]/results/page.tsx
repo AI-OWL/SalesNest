@@ -500,7 +500,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                       style={{ background: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-foreground">{d.objection}</span>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${d.overcome ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${d.overcome ? 'text-emerald-800 bg-emerald-500/15 dark:text-green-400 dark:bg-green-400/10' : 'text-red-800 bg-red-500/15 dark:text-red-400 dark:bg-red-400/10'}`}>
                           {d.overcome ? '✓ Handled' : '✗ Missed'}
                         </span>
                       </div>
@@ -523,8 +523,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Strengths */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
-                style={{ color: '#22C55E' }}>
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-success">
                 ✓ Strengths
               </h3>
               {scoreData.strengths.length === 0
@@ -533,7 +532,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   <ul className="space-y-2">
                     {scoreData.strengths.map((s, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-green-400 mt-0.5 font-bold flex-shrink-0">•</span>
+                        <span className="text-success mt-0.5 font-bold flex-shrink-0">•</span>
                         {s}
                       </li>
                     ))}
@@ -544,8 +543,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
             {/* Areas to Improve */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
-                style={{ color: '#F59E0B' }}>
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-warning">
                 ↑ Areas to Improve
               </h3>
               {scoreData.improvements.length === 0
@@ -554,7 +552,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   <ul className="space-y-2">
                     {scoreData.improvements.map((s, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
+                        <span className="text-amber-700 dark:text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
                         {s}
                       </li>
                     ))}
@@ -565,8 +563,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
             {/* AI-Suggested Next Steps */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
-                style={{ color: '#3B82F6' }}>
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-sky-700 dark:text-sky-400">
                 → AI-Suggested Next Steps
               </h3>
               {scoreData.next_steps.length === 0
@@ -701,7 +698,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   {msg.speaker === 'user' && (
                     <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                       style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
-                      <User className="w-4 h-4 text-red-400" />
+                      <User className="w-4 h-4 text-red-700 dark:text-red-400" />
                     </div>
                   )}
                 </div>

@@ -81,7 +81,7 @@ async def deliver_opening(session: "ConversationSession") -> None:
     Called once after WebSocket connects.
     """
     from voice.config import voice_settings
-    from voice.core.audio_output import send_state
+    from voice.core.audio_output import send_state, send_transcript
     from voice.core.session import State
     from voice.core.tts_engine import TTSEngine
 
@@ -107,6 +107,10 @@ async def deliver_opening(session: "ConversationSession") -> None:
     session.mark_bot_speech_start()
     await tts.stream_sentence(opener, session)
     session.bot_speaking = False
+
+    session.last_bot_text = opener
+    session.add_to_history("assistant", opener)
+    await send_transcript(session.ws, opener, role="assistant")
 
     session.transition(State.LISTENING)
     await send_state(session.ws, State.LISTENING)

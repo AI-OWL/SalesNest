@@ -66,14 +66,17 @@ class ScoringEngine:
             print(f"Session {session_id} not found")
             return None
 
-        # Get transcript with retry logic (transcript may still be saving)
+        # Get transcript with retry logic (client may hit /score as WS teardown finishes)
         transcript_data = None
-        for attempt in range(3):
+        delays = (0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
+        for attempt, wait in enumerate(delays):
             transcript_data = await self.training_data.get_session_transcript(session_id)
             if transcript_data and transcript_data.get("transcript"):
                 break
-            print(f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3")
-            await asyncio.sleep(1)
+            print(
+                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{len(delays)}"
+            )
+            await asyncio.sleep(wait)
 
         if not transcript_data or not transcript_data.get("transcript"):
             print(f"No transcript found for session {session_id} after retries")

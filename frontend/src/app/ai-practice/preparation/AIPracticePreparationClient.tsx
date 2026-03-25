@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef,Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -123,7 +123,7 @@ export default function AIPracticePreparationPage() {
     };
 
     fetchScenarioData();
-  }, [leadId, getToken]);
+  }, [leadId, urlSessionId, getToken]);
 
   // Build insights from AI research report + form data
   const buildInsights = (lead: any, report: any, practiceData: any): string[] => {

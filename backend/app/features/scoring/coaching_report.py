@@ -230,9 +230,11 @@ Return JSON with key "phrase_corrections": array of up to 6 objects:
         "key_moments": key_moments[:8],
         "objection_analysis": objections,
         "vs_previous": {"has_comparison": bool(prev_summary), "summary": prev_summary or None},
-        "improvement_plan": improvement_plan
-        if isinstance(improvement_plan, dict)
-        else {"next_sessions": [], "focus_areas": {}},
+        "improvement_plan": (
+            improvement_plan
+            if isinstance(improvement_plan, dict)
+            else {"next_sessions": [], "focus_areas": {}}
+        ),
         "phrase_corrections": phrase_corrections[:8],
         "coaching_highlights": {
             "strengths": strengths[:5],

@@ -101,11 +101,7 @@ def _filter_items(items: List[Dict[str, Any]], flt: str) -> List[Dict[str, Any]]
     if flt == "achievements":
         return [x for x in items if x.get("type") in ("achievement", "badge", "points")]
     if flt == "streak":
-        return [
-            x
-            for x in items
-            if x.get("type") in ("streak", "streak_risk", "streak_milestone")
-        ]
+        return [x for x in items if x.get("type") in ("streak", "streak_risk", "streak_milestone")]
     if flt == "team":
         return [x for x in items if x.get("type") in ("team", "invite_accepted")]
     if flt == "system":

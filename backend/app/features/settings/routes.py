@@ -81,7 +81,10 @@ async def get_settings_profile(
         "industry": sn.get("industry"),
         "custom_avatar_url": sn.get("custom_avatar_url"),
     }
-    return {"full_name": p.full_name or "", "settings": {k: v for k, v in settings_out.items() if v is not None}}
+    return {
+        "full_name": p.full_name or "",
+        "settings": {k: v for k, v in settings_out.items() if v is not None},
+    }
 
 
 @router.patch("/profile")
@@ -129,7 +132,9 @@ async def upload_profile_avatar(
     ct = file.content_type or "image/jpeg"
     if ct not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
         raise HTTPException(status_code=400, detail="Use JPEG, PNG, WebP, or GIF")
-    ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }.get(ct, "jpg")
+    ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(
+        ct, "jpg"
+    )
     filename = f"avatar-{auth.user_id}.{ext}"
     try:
         storage = StorageData()

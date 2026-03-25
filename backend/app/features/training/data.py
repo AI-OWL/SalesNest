@@ -107,7 +107,9 @@ class TrainingData:
             print(f"Error fetching sessions: {e}")
             return []
 
-    def get_sessions_by_user(self, user_id: str, limit: Optional[int] = None) -> List[TrainingSessionResponse]:
+    def get_sessions_by_user(
+        self, user_id: str, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
         """Fetch training sessions for a specific user (sync; run in a thread pool from async routes)."""
         try:
             with get_db_session() as db:

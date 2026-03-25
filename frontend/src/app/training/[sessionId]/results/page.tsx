@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -247,7 +247,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     })();
   }, [scoreData, sessionId, searchParams, getToken]);
 
-  const triggerScoring = async () => {
+  const triggerScoring = useCallback(async () => {
     if (!sessionId) return;
     setIsGenerating(true);
     setScoringError(null);
@@ -280,7 +280,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [sessionId, refreshGamification]);
 
   // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -336,8 +336,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       }
     };
 
-    load();
-  }, [sessionId]);
+    void load();
+  }, [sessionId, getToken, triggerScoring]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const customerName = lead

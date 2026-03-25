@@ -120,7 +120,7 @@ export default function IntegrationsPage() {
       }
     }
     initData()
-  }, [getToken, fetchBootstrap])
+  }, [getToken, fetchBootstrap, showToast])
 
   // 2. Handle OAuth Callback
   useEffect(() => {

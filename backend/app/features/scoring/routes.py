@@ -269,9 +269,7 @@ async def download_coaching_report_pdf(session_id: str, current_user=Depends(get
         ts_row = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
         from app.models import Profile
 
-        prof = (
-            db.query(Profile).filter(Profile.id == ts_row.user_id).first() if ts_row else None
-        )
+        prof = db.query(Profile).filter(Profile.id == ts_row.user_id).first() if ts_row else None
         rep_name = (prof.full_name or prof.email or "Rep") if prof else "Rep"
     try:
         from .coaching_pdf import build_coaching_report_pdf

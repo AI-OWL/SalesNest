@@ -6,7 +6,7 @@
  * Shows full transcript and detailed scores for a single session
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -45,11 +45,7 @@ export default function SessionDetailPage() {
   const [scores, setScores] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchSessionDetails();
-  }, [sessionId]);
-
-  const fetchSessionDetails = async () => {
+  const fetchSessionDetails = useCallback(async () => {
     try {
       const token = await getToken();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -82,7 +78,11 @@ export default function SessionDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [sessionId, getToken]);
+
+  useEffect(() => {
+    void fetchSessionDetails();
+  }, [fetchSessionDetails]);
 
   const formatTime = (timestamp: string) => {
     const date = new Date(timestamp);

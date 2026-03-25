@@ -42,9 +42,7 @@ class CRMData:
         Returns:
             CRMConnectionResponse or None if not found
         """
-        return await asyncio.to_thread(
-            self._get_connection_sync, organization_id, provider
-        )
+        return await asyncio.to_thread(self._get_connection_sync, organization_id, provider)
 
     def _get_connection_sync(
         self, organization_id: UUID, provider: str

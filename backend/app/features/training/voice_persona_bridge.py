@@ -168,12 +168,20 @@ def voice_persona_bundle(
 async def prepare_human_agent_session(
     training_session_id: str,
     token: str,
+    *,
+    defer_greeting: bool = False,
 ) -> Dict[str, Any]:
     """
     Validate token + training session; resolve persona like the legacy voice pipeline.
 
+    When defer_greeting is True, the voice agent waits for a client {type:"pickup"} message
+    before processing audio or playing the opening (leads / ringing UX).
+
+    When False (default), the session goes live immediately after auth — used by /training/[id]
+    which connects directly without a pickup step.
+
     Returns:
-        ok, error, persona_voice, ocean, persona_display_name, defer_greeting_playground
+        ok, error, persona_voice, ocean, persona_display_name, defer_greeting
     """
     sub = decode_jwt_sub(token)
     if not sub:
@@ -207,10 +215,6 @@ async def prepare_human_agent_session(
         persona = engine._build_generic_persona()
 
     pv, ocean, display_name = voice_persona_bundle(persona)
-
-    # Always defer greeting — frontend sends a "pickup" message when the ringing
-    # animation ends, ensuring the bot speaks only when the user is ready.
-    defer_greeting = True
 
     return {
         "ok": True,

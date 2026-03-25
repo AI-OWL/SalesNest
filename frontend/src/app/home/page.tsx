@@ -7,7 +7,7 @@ import { Flame, Trophy, Zap, Award, ChevronRight, ChevronLeft, Play, Check, Targ
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
-import { api, authFetch } from '@/lib/api/authFetch'
+import { authFetch } from '@/lib/api/authFetch'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { motion } from 'framer-motion'
@@ -18,19 +18,26 @@ import { DoorOpen, Plus } from 'lucide-react'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
-import { getUserActivity, type ActivityData } from '@/features/gamification/api'
+import { type ActivityData, type UserActivityResponse } from '@/features/gamification/api'
 
 // ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
 
+const DASHBOARD_FETCH_MS = 10_000
+
 function MeetingRoomsWidget() {
   const router = useRouter()
+  const { user } = useAuthStore()
   const { data: meetings = [] } = useQuery<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>({
-    queryKey: ['meetings-widget'],
-    queryFn: async (): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
-      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>('/api/meetings?status=prep')
+    queryKey: ['meetings-widget', user?.id],
+    queryFn: async ({ signal }): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
+      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>(
+        '/api/meetings?status=prep',
+        { signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]) }
+      )
       return r.data ?? []
     },
     staleTime: 60_000,
+    enabled: Boolean(user),
   })
 
   const upcoming = meetings.slice(0, 2)
@@ -86,7 +93,7 @@ function MeetingRoomsWidget() {
 
 // ── Level names ──────────────────────────────────────────────────────────────
 const LEVEL_NAMES: Record<number, string> = {
-  1: 'Rookie', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
+  1: 'Starter', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
   5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend',
 }
 
@@ -187,6 +194,29 @@ interface SessionItem {
   duration: number
 }
 
+function mapTrainingSessionToSessionItem(s: Record<string, unknown>): SessionItem {
+  const rawScore =
+    (typeof s.overall_score === 'number' ? s.overall_score : null) ??
+    (typeof s.score === 'number' ? s.score : null)
+  const leadName = typeof s.lead_display_name === 'string' ? s.lead_display_name.trim() : ''
+  const hasLead = Boolean(s.lead_id)
+  const name = leadName || (hasLead ? 'Lead session' : 'AI Practice')
+  const companyRaw = typeof s.lead_company_name === 'string' ? s.lead_company_name.trim() : ''
+  const company = companyRaw || (hasLead ? '—' : 'AI Practice')
+  const id = String(s.session_id ?? s.id ?? '')
+  const date = String(s.created_at ?? s.started_at ?? '')
+  const duration = Number(s.duration_seconds ?? s.duration ?? 0) || 0
+  return {
+    id,
+    name,
+    company,
+    score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
+    xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
+    date,
+    duration,
+  }
+}
+
 function SessionRow({ session, onClick }: { session: SessionItem; onClick: () => void }) {
   const initials = session.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
   const isUnscored = session.score === null || session.score === 0
@@ -251,88 +281,70 @@ export default function Home() {
   const { session, initialized: authInitialized } = useAuthStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
-  const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
-  const [loadingSessions, setLoadingSessions] = useState(true)
-  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number }>>([])
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
     queryKey: ['gamification-activity', 'home-streak-widget'],
-    queryFn: () => getUserActivity(400),
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<UserActivityResponse>(`/api/gamification/activity?days=120`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
+      })
+      if (r.error || !r.data) throw new Error(r.error || 'activity')
+      return r.data
+    },
     staleTime: 5 * 60_000,
     enabled: !!user,
   })
 
   const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
     queryKey: ['skill-radar', 'home'],
-    queryFn: async () => {
-      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar')
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
+      })
       if (r.error || !r.data) return null
       return r.data
     },
     staleTime: 60_000,
+    enabled: Boolean(user),
   })
 
   useEffect(() => {
     if (authInitialized && user && session && !gamInitialized) initGamification()
   }, [authInitialized, user, session, gamInitialized, initGamification])
 
-  useEffect(() => {
-    if (!user) return
-    loadDashboardData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  const { data: recentSessions = [], isPending: sessionsLoading } = useQuery({
+    queryKey: ['training-sessions-recent', user?.id],
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<Record<string, unknown>[]>('/api/training/sessions?limit=5', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
+      })
+      if (r.error || !Array.isArray(r.data)) return []
+      return r.data.slice(0, 3).map(mapTrainingSessionToSessionItem)
+    },
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    enabled: Boolean(user),
+    refetchOnWindowFocus: true,
+  })
 
-  const loadDashboardData = async () => {
-    try {
-      // Sessions
-      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
-      const sessionsArray = Array.isArray(sessionsResult.data)
-        ? sessionsResult.data
-        : (sessionsResult.data?.sessions ?? [])
-      const limited = sessionsArray.slice(0, 3)
-
-      const leadIds = [...new Set(limited.filter((s: any) => s.lead_id).map((s: any) => s.lead_id))] as string[]
-      const leadsMap = new Map<string, any>()
-      if (leadIds.length > 0) {
-        try {
-          const batch = await api.get<any>(`/api/intelligence/leads/batch?ids=${leadIds.join(',')}`)
-          Object.entries(batch.data?.leads ?? {}).forEach(([id, lead]: [string, any]) => leadsMap.set(id, lead))
-        } catch { /* silent */ }
-      }
-
-      setRecentSessions(limited.map((s: any) => {
-        const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
-        const name = lead?.full_name || (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) || (s.lead_id ? 'Lead Session' : 'AI Practice')
-        const rawScore = s.overall_score ?? s.score
-        return {
-          id: s.session_id || s.id,
-          name,
-          company: lead?.company_name || (s.lead_id ? 'Company' : 'AI Practice'),
-          score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
-          xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
-          date: s.created_at || s.started_at,
-          duration: s.duration_seconds || 0,
-        }
+  const { data: leaderboardTop = [] } = useQuery({
+    queryKey: ['gamification-leaderboard', 'home', user?.id],
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<Array<Record<string, unknown>>>('/api/gamification/leaderboard?limit=3', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
+      })
+      if (r.error || !r.data || !Array.isArray(r.data)) return []
+      return r.data.slice(0, 3).map((e) => ({
+        name: (typeof e.name === 'string' && e.name) || String(e.user_id ?? 'User'),
+        xp: (typeof e.xp_total === 'number' ? e.xp_total : null) ?? (typeof e.xp === 'number' ? e.xp : 0) ?? 0,
+        rank: typeof e.rank === 'number' ? e.rank : 1,
       }))
-
-      // Leaderboard snapshot
-      try {
-        const lb = await api.get<any>('/api/gamification/leaderboard?limit=3')
-        const entries = Array.isArray(lb.data) ? lb.data : (lb.data?.entries ?? [])
-        setLeaderboardTop(entries.slice(0, 3).map((e: any) => ({
-          name: e.name || e.user_id,
-          xp: e.xp_total ?? e.xp ?? 0,
-          rank: e.rank ?? 1,
-        })))
-      } catch { /* silent */ }
-
-    } catch (err) {
-      console.error('Dashboard data error:', err)
-    } finally {
-      setLoadingSessions(false)
-    }
-  }
+    },
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    enabled: Boolean(user),
+  })
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
@@ -359,9 +371,15 @@ export default function Home() {
     }
   }, [maxStreakWeekOffset, streakWeekOffset])
 
+  const gamStatsReady = gamInitialized && summary != null
   const level = summary?.level ?? 1
   const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
+
+  const sessionsStatDisplay: string | number = gamStatsReady ? totalSessions : '—'
+  const avgStatDisplay: string =
+    !gamStatsReady ? '—' : avgScore > 0 ? `${Math.round(avgScore)}%` : '—'
+  const rankStatDisplay: string = !gamStatsReady ? '—' : rank > 0 ? `#${rank}` : '—'
 
   const callsAnalyzed = skillRadar?.current?.calls_analyzed ?? 0
   const skillAverage =
@@ -465,13 +483,13 @@ export default function Home() {
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
                 style={{ borderColor: 'rgba(229,57,53,0.3)', color: 'var(--sn-red)', background: 'var(--sn-red-soft)' }}>
-                <Flame className="w-3.5 h-3.5" />{streak}
+                <Flame className="w-3.5 h-3.5" />
+                {gamStatsReady ? streak : gamLoading ? '…' : '—'}
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
                 style={{ borderColor: 'rgba(245,158,11,0.3)', color: 'var(--sn-gold)', background: 'var(--sn-gold-soft)' }}>
                 <Zap className="w-3.5 h-3.5" />
-                {/* Direct display — always shows current value, no animation glitch */}
-                {totalXP.toLocaleString()} XP
+                {gamStatsReady ? `${totalXP.toLocaleString()} XP` : gamLoading ? '…' : '—'}
               </div>
             </div>
           </motion.div>
@@ -484,12 +502,20 @@ export default function Home() {
             className="space-y-1.5"
           >
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">Level {level} — {levelName}</span>
+              <span className="font-semibold text-foreground">
+                {gamStatsReady
+                  ? <>Level {level} — {levelName}</>
+                  : gamLoading
+                    ? <span className="text-muted-foreground">Loading your level…</span>
+                    : <span className="text-muted-foreground">Level —</span>}
+              </span>
               <span style={{ color: 'var(--sn-text-2)' }}>
-                {currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}
+                {gamStatsReady
+                  ? <>{currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}</>
+                  : '—'}
               </span>
             </div>
-            <ProgressBar value={xpPercent} height={7} color="var(--sn-red)" />
+            <ProgressBar value={gamStatsReady ? xpPercent : 0} height={7} color="var(--sn-red)" />
           </motion.div>
 
           {/* ── START TRAINING CTA ── */}
@@ -511,7 +537,7 @@ export default function Home() {
               </div>
               <div>
                 <h2 className="text-base font-bold text-white">Start Training</h2>
-                <p className="text-sm text-white/70">AI Practice or train on real leads</p>
+                <p className="text-sm text-white/70">Preset scenarios or train on real leads</p>
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-white/60 group-hover:text-white transition-all group-hover:translate-x-0.5" />
@@ -541,9 +567,20 @@ export default function Home() {
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center pb-4 border-b" style={{ borderColor: 'var(--sn-border)' }}>
                   {[
-                    { label: 'Sessions', value: totalSessions, color: 'var(--sn-text-1)' },
-                    { label: 'Avg Score', value: avgScore > 0 ? `${Math.round(avgScore)}%` : '—', color: avgScore > 75 ? 'var(--sn-green)' : avgScore > 50 ? 'var(--sn-gold)' : 'var(--sn-text-3)' },
-                    { label: 'Rank', value: rank > 0 ? `#${rank}` : '—', color: 'var(--sn-gold)' },
+                    { label: 'Sessions', value: sessionsStatDisplay, color: 'var(--sn-text-1)' },
+                    {
+                      label: 'Avg Score',
+                      value: avgStatDisplay,
+                      color:
+                        !gamStatsReady || avgScore <= 0
+                          ? 'var(--sn-text-3)'
+                          : avgScore > 75
+                            ? 'var(--sn-green)'
+                            : avgScore > 50
+                              ? 'var(--sn-gold)'
+                              : 'var(--sn-text-3)',
+                    },
+                    { label: 'Rank', value: rankStatDisplay, color: 'var(--sn-gold)' },
                   ].map(({ label, value, color }) => (
                     <div key={label}>
                       <p className="text-xl font-bold" style={{ color }}>{value}</p>
@@ -618,7 +655,7 @@ export default function Home() {
                   <h3 className="section-label">Recent Sessions</h3>
                   <button onClick={() => router.push('/sessions')} className="link text-[11px]">View all →</button>
                 </div>
-                {loadingSessions ? (
+                {sessionsLoading ? (
                   <div className="space-y-2">
                     {[1, 2, 3].map(i => (
                       <div key={i} className="flex items-center gap-3 p-3">

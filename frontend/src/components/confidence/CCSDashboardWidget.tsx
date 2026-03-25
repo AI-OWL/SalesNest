@@ -101,10 +101,25 @@ export function CCSDashboardWidget() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    authFetch<CCSData>('/api/confidence/me').then(r => {
-      if (r.data) setData(r.data)
-      setLoading(false)
-    })
+    let cancelled = false
+    const ac = new AbortController()
+    const t = window.setTimeout(() => ac.abort(), 10_000)
+    authFetch<CCSData>('/api/confidence/me', { signal: ac.signal })
+      .then((r) => {
+        if (cancelled) return
+        if (r.data) setData(r.data)
+      })
+      .finally(() => {
+        if (!cancelled) {
+          clearTimeout(t)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+      clearTimeout(t)
+      ac.abort()
+    }
   }, [])
 
   if (loading) {

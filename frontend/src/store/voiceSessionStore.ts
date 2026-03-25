@@ -41,7 +41,7 @@ export interface VoiceSessionState {
   prospectHungUp: boolean;
 
   // Actions
-  connect: (sessionId: string, token: string) => void;
+  connect: (sessionId: string, token: string, requirePickup?: boolean) => void;
   startRinging: (sessionId: string, token: string) => void;
   confirmPickup: () => void;
   disconnect: () => void;
@@ -57,7 +57,23 @@ export interface VoiceSessionState {
   reset: () => void;
 }
 
-const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+// Prefer explicit WS base URL, otherwise derive from NEXT_PUBLIC_API_URL so deployed
+// environments work even when NEXT_PUBLIC_WS_URL is not configured.
+const WS_BASE_URL =
+  process.env.NEXT_PUBLIC_WS_URL ||
+  (() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (apiUrl) {
+      try {
+        const u = new URL(apiUrl);
+        const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${wsProto}//${u.host}`;
+      } catch {
+        return 'ws://localhost:8000';
+      }
+    }
+    return 'ws://localhost:8000';
+  })();
 
 /**
  * Voice engine selector.
@@ -73,9 +89,14 @@ const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 // may not be present in all environments.
 const VOICE_ENGINE = process.env.NEXT_PUBLIC_VOICE_ENGINE || 'human_agent';
 
-function buildVoiceWsUrl(sessionId: string): string {
+function buildVoiceWsUrl(sessionId: string, requirePickup?: boolean): string {
   if (VOICE_ENGINE === 'human_agent') {
-    return `${WS_BASE_URL}/api/voice/agent/ws/${sessionId}`;
+    const base = `${WS_BASE_URL}/api/voice/agent/ws/${sessionId}`;
+    if (requirePickup) {
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}require_pickup=true`;
+    }
+    return base;
   }
   return `${WS_BASE_URL}/api/training/voice/${sessionId}`;
 }
@@ -108,7 +129,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
   /**
    * Connect to voice session WebSocket
    */
-  connect: (sessionId: string, token: string) => {
+  connect: (sessionId: string, token: string, requirePickup = false) => {
     const state = get();
 
     // Don't reconnect if already connected or connecting to the SAME session
@@ -141,7 +162,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     try {
       // Create WebSocket connection without token in URL (security improvement)
       // Token will be sent as first message after connection
-      const wsUrl = buildVoiceWsUrl(sessionId);
+      const wsUrl = buildVoiceWsUrl(sessionId, requirePickup);
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
@@ -325,7 +346,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
    */
   startRinging: (sessionId: string, token: string) => {
     set({ isRinging: true, isWsReady: false, personaName: null });
-    get().connect(sessionId, token);
+    get().connect(sessionId, token, true);
   },
 
   /**

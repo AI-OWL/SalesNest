@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Trophy, Clock, ChevronRight, Sparkles, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
+import { useAuthStore } from '@/store/authStore'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 
 export interface DailyChallengeDashboard {
@@ -54,18 +55,24 @@ function formatReset(iso: string) {
   }
 }
 
+const DASHBOARD_MS = 10_000
+
 export function DailyChallengePanel() {
   const router = useRouter()
+  const user = useAuthStore((s) => s.user)
 
   const { data, isLoading, isError } = useQuery<DailyChallengeDashboard | null>({
-    queryKey: ['daily-challenge-dashboard'],
-    queryFn: async () => {
-      const r = await authFetch<DailyChallengeDashboard>('/api/daily-challenge/dashboard')
+    queryKey: ['daily-challenge-dashboard', user?.id],
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<DailyChallengeDashboard>('/api/daily-challenge/dashboard', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_MS)]),
+      })
       if (r.error) throw new Error(r.error)
       return r.data ?? null
     },
     staleTime: 30_000,
     refetchInterval: 60_000,
+    enabled: Boolean(user),
   })
 
   const done = !!data?.challenge.user_attempt

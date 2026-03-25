@@ -1,1 +1,1 @@
-"""In-app notifications API (stubs until persistence is added)."""
+"""In-app notifications API (inbox + preferences in profile JSON)."""

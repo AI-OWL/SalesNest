@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
+import { MainContentPane } from './MainContentPane';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
@@ -22,9 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto bg-background min-w-0">
-        {children}
-      </main>
+      <MainContentPane>{children}</MainContentPane>
       {initialized && summary && (
         <StreakEndingModal
           streakEndsAt={summary.streak_ends_at ?? null}

@@ -69,6 +69,13 @@ class CRMProvidersResponse(BaseModel):
     providers: List[CRMProviderInfo]
 
 
+class CRMInitResponse(BaseModel):
+    """Single payload for CRM settings pages: providers + org connections (one round trip)."""
+
+    providers: List[CRMProviderInfo]
+    connections: List[CRMConnectionResponse]
+
+
 # ============================================================================
 # OAuth DTOs
 # ============================================================================

@@ -78,6 +78,16 @@ class PersonaGeneratorService:
         if not lead:
             raise ValueError(f"Lead {lead_id} not found")
 
+        # Idempotent: if we already generated a persona for this lead, return it (avoids duplicate LLM work).
+        existing = await self.persona_data.get_persona_by_source_lead(lead_id)
+        if existing and existing.is_active:
+            logger.info(
+                "persona_generator.reuse_existing",
+                lead_id=str(lead_id),
+                persona_id=str(existing.id),
+            )
+            return existing
+
         # Step 2: Fetch scouting report if available
         scouting_report = None
         if use_scouting_report:

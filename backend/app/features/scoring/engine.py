@@ -84,18 +84,24 @@ class ScoringEngine:
 
         transcript = transcript_data["transcript"]
 
-        # Get persona details
-        persona = await self.persona_engine.get_persona(session.persona_id)
-        if not persona:
-            print(f"Persona {session.persona_id} not found")
-            return None
+        # Persona for grading context (sessions may have no persona_id — e.g. lead-only / legacy)
+        persona_name = "Practice prospect"
+        persona_disc = "I"
+        if session.persona_id:
+            persona = await self.persona_engine.get_persona(session.persona_id)
+            if persona:
+                persona_name = persona.name or persona_name
+                disc = (persona.disc_type or "I").strip().upper()
+                persona_disc = disc[:1] if disc else "I"
+            else:
+                print(f"Persona {session.persona_id} not found — scoring with generic buyer context")
 
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(
             self.transcript_analyzer.analyze_transcript(
                 transcript=transcript,
-                persona_name=persona.name,
-                persona_disc_type=persona.disc_type,
+                persona_name=persona_name,
+                persona_disc_type=persona_disc,
             ),
             self._analyze_session_audio(session_id, session.duration_seconds),
         )

@@ -7,6 +7,7 @@ import { Check, Building2, Crown, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { STRIPE_PLANS } from '@/config/stripe-config';
+import { SHOW_LANDING_PRICING } from '@/config/landing-flags';
 import { useAuthStore } from '@/store/authStore';
 
 const fadeIn = {
@@ -21,6 +22,13 @@ const planMeta = {
 } as const;
 
 export function LandingPricingSection() {
+  if (!SHOW_LANDING_PRICING) {
+    return null;
+  }
+  return <LandingPricingSectionVisible />;
+}
+
+function LandingPricingSectionVisible() {
   const { user, session, initialized, initialize } = useAuthStore();
 
   useEffect(() => {
@@ -35,7 +43,7 @@ export function LandingPricingSection() {
     : `/auth/login?redirect=${encodeURIComponent('/pricing')}`;
 
   return (
-    <section id="pricing" className="py-28 px-6 border-t border-border">
+    <section id="pricing" className="scroll-mt-28 py-28 px-6 border-t border-border">
       <div className="max-w-6xl mx-auto">
         <motion.div
           variants={fadeIn}

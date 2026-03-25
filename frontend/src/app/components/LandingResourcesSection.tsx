@@ -22,9 +22,8 @@ const resources = [
     title: 'Help center',
     description: 'Guides for training, billing, integrations, and troubleshooting.',
     icon: CircleHelp,
-    href: 'https://salesnest.ai/help',
+    href: '/help',
     cta: 'Visit help',
-    external: true,
   },
   {
     title: 'For revenue teams',
@@ -44,7 +43,7 @@ const resources = [
 
 export function LandingResourcesSection() {
   return (
-    <section id="resources" className="py-28 px-6 border-t border-border">
+    <section id="resources" className="scroll-mt-28 py-28 px-6 border-t border-border">
       <div className="max-w-5xl mx-auto">
         <motion.div
           variants={fadeIn}
@@ -87,20 +86,9 @@ export function LandingResourcesSection() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.06 }}
               >
-                {item.external ? (
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block h-full focus-ring rounded-xl"
-                  >
-                    {inner}
-                  </a>
-                ) : (
-                  <Link href={item.href} className="block h-full focus-ring rounded-xl">
-                    {inner}
-                  </Link>
-                )}
+                <Link href={item.href} className="block h-full focus-ring rounded-xl">
+                  {inner}
+                </Link>
               </motion.div>
             );
           })}

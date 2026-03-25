@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Calendar, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { getContactInboxEmail } from '@/config/contact-inbox';
 import { cn } from '@/lib/utils';
 
 const fadeIn = {
@@ -13,7 +14,7 @@ const fadeIn = {
   visible: { opacity: 1, y: 0 },
 };
 
-const CONTACT_EMAIL = 'sales@salesnest.com';
+const CONTACT_INBOX = getContactInboxEmail();
 
 export function LandingDemoSection() {
   const [company, setCompany] = useState('');
@@ -30,11 +31,11 @@ export function LandingDemoSection() {
       note || '(No additional notes)',
     ].join('\n');
     const subject = encodeURIComponent(`Demo request — ${company || email || 'SalesNest'}`);
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${CONTACT_INBOX}?subject=${subject}&body=${encodeURIComponent(body)}`;
   };
 
   return (
-    <section id="demo" className="py-28 px-6 border-t border-border">
+    <section id="demo" className="scroll-mt-28 py-28 px-6 border-t border-border">
       <div className="max-w-3xl mx-auto">
         <motion.div
           variants={fadeIn}
@@ -123,8 +124,8 @@ export function LandingDemoSection() {
           </div>
           <p className="text-xs text-muted-foreground text-center">
             Prefer to copy an address?{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
-              {CONTACT_EMAIL}
+            <a href={`mailto:${CONTACT_INBOX}`} className="text-primary hover:underline">
+              {CONTACT_INBOX}
             </a>
           </p>
         </motion.form>

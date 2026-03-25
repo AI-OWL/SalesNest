@@ -16,6 +16,7 @@ import { LandingFooter } from '@/app/components/LandingFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { getContactInboxEmail } from '@/config/contact-inbox';
 import { cn } from '@/lib/utils';
 
 const fadeIn = {
@@ -23,7 +24,7 @@ const fadeIn = {
   visible: { opacity: 1, y: 0 },
 };
 
-const CONTACT_EMAIL = 'sales@salesnest.com';
+const CONTACT_INBOX = getContactInboxEmail();
 
 const reportingPoints = [
   {
@@ -65,7 +66,7 @@ export default function TeamsPage() {
       message || '(No message)',
     ].join('\n');
     const subject = encodeURIComponent(`Teams inquiry — ${company || email || 'SalesNest'}`);
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${CONTACT_INBOX}?subject=${subject}&body=${encodeURIComponent(body)}`;
   };
 
   return (
@@ -275,8 +276,8 @@ export default function TeamsPage() {
               </Button>
               <p className="text-xs text-muted-foreground text-center">
                 Or email{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
-                  {CONTACT_EMAIL}
+                <a href={`mailto:${CONTACT_INBOX}`} className="text-primary hover:underline">
+                  {CONTACT_INBOX}
                 </a>
               </p>
             </motion.form>

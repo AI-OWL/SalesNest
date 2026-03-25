@@ -167,7 +167,9 @@ export default function PracticeHubPage() {
               ].map(({ label, query }) => (
                 <button
                   key={query}
-                  onClick={() => router.push(`/ai-practice?scenario=${query}`)}
+                  onClick={() =>
+                    router.push(`/training/playground?focus=${encodeURIComponent(query)}`)
+                  }
                   className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
                   style={{
                     borderColor: 'var(--sn-border-md)',
@@ -219,14 +221,27 @@ export default function PracticeHubPage() {
                     </div>
                   ))}
                 </div>
-                <button
-                  onClick={() => router.push('/ai-practice')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Play className="w-4 h-4" />
-                  Start AI Practice
-                </button>
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => router.push('/ai-practice')}
+                    className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                      shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
+                  >
+                    <Play className="w-4 h-4" />
+                    Custom AI Practice
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/training/playground')}
+                    className="w-full rounded-xl py-2.5 text-sm font-semibold border border-border bg-muted/50 text-foreground
+                      hover:bg-muted transition-colors"
+                  >
+                    Preset scenarios &amp; personas
+                  </button>
+                  <p className="text-[10px] text-muted-foreground text-center leading-snug">
+                    Presets use your Company DNA (same library as the classic training playground).
+                  </p>
+                </div>
               </div>
 
               {/* Train on a Lead */}

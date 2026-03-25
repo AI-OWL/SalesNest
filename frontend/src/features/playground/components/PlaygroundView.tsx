@@ -13,8 +13,14 @@ import {
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
+import { filterScenariosByFocus } from '../focusFilter';
 
-export function PlaygroundView() {
+export interface PlaygroundViewProps {
+  /** From `?focus=` on `/training/playground` — narrows the scenario grid */
+  focusKey?: string | null;
+}
+
+export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
   const router = useRouter();
   const { getToken } = useAuthStore();
 
@@ -119,10 +125,45 @@ export function PlaygroundView() {
     );
   }
 
+  const filtered = filterScenariosByFocus(scenarios, focusKey || null);
+  const showingAllBecauseNoMatch =
+    Boolean(focusKey) && filtered.length === 0 && scenarios.length > 0;
+  const displayedScenarios = showingAllBecauseNoMatch ? scenarios : filtered;
+
   return (
     <div className="space-y-4">
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
+
+      {focusKey && scenarios.length > 0 && (
+        <p className="text-xs text-muted-foreground rounded-xl border border-border bg-muted/40 px-3 py-2">
+          {showingAllBecauseNoMatch ? (
+            <>
+              No scenarios matched <span className="font-semibold text-foreground">{focusKey}</span>
+              {' — showing all presets. '}
+              <button
+                type="button"
+                className="font-semibold text-primary hover:underline"
+                onClick={() => router.push('/training/playground')}
+              >
+                Clear focus
+              </button>
+            </>
+          ) : (
+            <>
+              Filtered to <span className="font-semibold text-foreground">{focusKey}</span>
+              {' · '}
+              <button
+                type="button"
+                className="font-semibold text-primary hover:underline"
+                onClick={() => router.push('/training/playground')}
+              >
+                Show all scenarios
+              </button>
+            </>
+          )}
+        </p>
+      )}
 
       {/* Error state */}
       {error && (
@@ -140,7 +181,7 @@ export function PlaygroundView() {
 
       {/* Scenario grid */}
       <ScenarioGrid
-        scenarios={scenarios}
+        scenarios={displayedScenarios}
         loading={loading || generating}
         onSelect={handleSelectScenario}
       />

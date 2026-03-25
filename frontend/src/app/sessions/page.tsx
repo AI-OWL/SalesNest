@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -11,6 +11,7 @@ import { Search, Clock, User, ChevronRight, Trophy, Zap, Calendar, ClipboardList
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { motion } from 'framer-motion'
+import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,8 @@ export default function SessionsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeFilter, setActiveFilter] = useState('All Sessions')
+  const [sessionsPage, setSessionsPage] = useState(1)
+  const SESSIONS_PER_PAGE = 10
 
   useEffect(() => {
     if (!user) return
@@ -195,6 +198,20 @@ export default function SessionsPage() {
     return true
   })
 
+  const sessionsTotalPages = Math.max(1, Math.ceil(filteredSessions.length / SESSIONS_PER_PAGE))
+  const paginatedSessions = useMemo(() => {
+    const start = (sessionsPage - 1) * SESSIONS_PER_PAGE
+    return filteredSessions.slice(start, start + SESSIONS_PER_PAGE)
+  }, [filteredSessions, sessionsPage])
+
+  useEffect(() => {
+    setSessionsPage(1)
+  }, [searchQuery, activeFilter])
+
+  useEffect(() => {
+    if (sessionsPage > sessionsTotalPages) setSessionsPage(sessionsTotalPages)
+  }, [sessionsPage, sessionsTotalPages])
+
   const FILTERS = ['All Sessions', 'AI Training', 'Lead Training', 'Playground']
 
   return (
@@ -263,114 +280,184 @@ export default function SessionsPage() {
             </div>
           </div>
 
-          {/* Session list */}
-          <div className="space-y-2">
+          {/* Session table */}
+          <div
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+            style={{ borderColor: 'var(--sn-border)' }}
+          >
             {loading ? (
-              [1, 2, 3, 4, 5].map(i => (
-                <div key={i} className="rounded-xl border p-4 flex items-center gap-4"
-                  style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
-                  <div className="w-10 h-10 rounded-xl sn-skeleton flex-shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3.5 w-40 rounded sn-skeleton" />
-                    <div className="h-3 w-56 rounded sn-skeleton" />
-                  </div>
-                  <div className="h-8 w-12 rounded sn-skeleton" />
-                </div>
-              ))
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/60">
+                      {['Type', 'Session', 'Company', 'Date', 'Duration', 'Score', ''].map(h => (
+                        <th
+                          key={h || 'go'}
+                          className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[1, 2, 3, 4, 5, 6].map(i => (
+                      <tr key={i} className="border-b border-border/60">
+                        <td className="px-4 py-3"><div className="h-6 w-14 rounded-md sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-4 w-40 rounded sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-4 w-28 rounded sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-4 w-24 rounded sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-4 w-12 rounded sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-6 w-10 rounded sn-skeleton" /></td>
+                        <td className="px-4 py-3"><div className="h-4 w-4 rounded sn-skeleton ml-auto" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : error ? (
-              <div className="rounded-xl border p-12 text-center"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
-                <p className="text-sm mb-4" style={{ color: 'var(--sn-red)' }}>{error}</p>
-                <button onClick={() => window.location.reload()}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-                  style={{ background: 'var(--sn-red)' }}>Retry</button>
+              <div className="p-12 text-center">
+                <p className="text-sm mb-4 text-destructive">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                >
+                  Retry
+                </button>
               </div>
             ) : filteredSessions.length === 0 ? (
-              <div className="rounded-xl border"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
-                <EmptyState
-                  emoji="📋"
-                  title={searchQuery ? `No results for "${searchQuery}"` : 'No sessions yet'}
-                  subtitle={searchQuery ? 'Try a different search term.' : 'Start your first training call to see your history here.'}
-                  action={
-                    !searchQuery ? (
-                      <button onClick={() => router.push('/training')}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-                        style={{ background: 'var(--sn-red)' }}>
-                        Start Training
-                      </button>
-                    ) : undefined
-                  }
-                />
-              </div>
+              <EmptyState
+                emoji="📋"
+                title={searchQuery ? `No results for "${searchQuery}"` : 'No sessions yet'}
+                subtitle={
+                  searchQuery
+                    ? 'Try a different search term.'
+                    : 'Start your first training call to see your history here.'
+                }
+                action={
+                  !searchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => router.push('/training')}
+                      className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                    >
+                      Start Training
+                    </button>
+                  ) : undefined
+                }
+              />
             ) : (
-              filteredSessions.map((session, i) => {
-                const badge = TYPE_BADGE[session.type ?? 'AI']
-                const initials = session.title.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
-                return (
-                  <motion.div
-                    key={`s-${session.id}`}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.03 }}
-                    className="rounded-xl border p-4 flex items-center gap-4 cursor-pointer group transition-all duration-150"
-                    style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-                    onClick={() => router.push(`/sessions/${session.id}`)}
-                    onMouseOver={e => {
-                      e.currentTarget.style.borderColor = 'var(--sn-border-md)'
-                      e.currentTarget.style.transform = 'translateY(-1px)'
-                    }}
-                    onMouseOut={e => {
-                      e.currentTarget.style.borderColor = 'var(--sn-border)'
-                      e.currentTarget.style.transform = ''
-                    }}
-                  >
-                    {/* Avatar */}
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                      style={{ background: badge ? badge.bg.replace('0.12', '0.2') : 'var(--sn-bg-elevated)' }}>
-                      <span style={{ color: badge?.text }}>{initials || <User className="w-4 h-4" />}</span>
-                    </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <h3 className="font-semibold text-sm text-foreground truncate">{session.title}</h3>
-                        {badge && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                            style={{ background: badge.bg, color: badge.text }}>
-                            {badge.label}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--sn-text-3)' }}>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />{formatDate(session.date)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />{formatDuration(session.durationSeconds)}
-                        </span>
-                        {session.company && (
-                          <span className="hidden md:inline truncate">{session.company}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Score + XP */}
-                    <div className="flex items-center gap-3 flex-shrink-0">
-                      <div className="text-right">
-                        <ScoreDisplay score={session.score} />
-                        {session.xp != null && session.xp > 0 && (
-                          <p className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--sn-gold)' }}>+{session.xp} XP</p>
-                        )}
-                      </div>
-                      <div className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
-                        style={{ background: 'var(--sn-bg-elevated)' }}>
-                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground" />
-                      </div>
-                    </div>
-                  </motion.div>
-                )
-              })
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/60">
+                        <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Type
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Session
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Company
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Date
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Duration
+                        </th>
+                        <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Score
+                        </th>
+                        <th className="w-10 px-2 py-3.5" aria-hidden />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedSessions.map((session, i) => {
+                        const badge = TYPE_BADGE[session.type ?? 'AI']
+                        const initials = session.title
+                          .split(' ')
+                          .map(w => w[0])
+                          .join('')
+                          .toUpperCase()
+                          .slice(0, 2)
+                        return (
+                          <motion.tr
+                            key={`s-${session.id}`}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: i * 0.02 }}
+                            className="cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/50"
+                            onClick={() => router.push(`/sessions/${session.id}`)}
+                          >
+                            <td className="px-4 py-3 align-middle">
+                              {badge && (
+                                <span
+                                  className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                  style={{ background: badge.bg, color: badge.text }}
+                                >
+                                  {badge.label}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 align-middle">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div
+                                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[10px] font-bold"
+                                  style={{
+                                    background: badge ? badge.bg.replace('0.12', '0.22') : 'var(--sn-bg-elevated)',
+                                    color: badge?.text,
+                                  }}
+                                >
+                                  {initials || <User className="h-4 w-4 opacity-70" />}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-foreground">{session.title}</p>
+                                  {session.xp != null && session.xp > 0 && (
+                                    <p className="text-[10px] font-semibold text-xp">+{session.xp} XP</p>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 align-middle">
+                              <span className="line-clamp-2 text-sm text-muted-foreground">
+                                {session.company ?? '—'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 align-middle whitespace-nowrap">
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Calendar className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                                {formatDate(session.date)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 align-middle whitespace-nowrap">
+                              <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
+                                <Clock className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                                {formatDuration(session.durationSeconds)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 align-middle text-right">
+                              <ScoreDisplay score={session.score} />
+                            </td>
+                            <td className="px-2 py-3 align-middle text-muted-foreground">
+                              <ChevronRight className="mx-auto h-4 w-4 opacity-40" />
+                            </td>
+                          </motion.tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <DataTablePagination
+                  currentPage={sessionsPage}
+                  totalPages={sessionsTotalPages}
+                  totalItems={filteredSessions.length}
+                  itemsPerPage={SESSIONS_PER_PAGE}
+                  onPageChange={setSessionsPage}
+                />
+              </>
             )}
           </div>
         </div>

@@ -31,8 +31,7 @@ export default function ImportLeadsPage() {
     connections, 
     providers, 
     loading, 
-    fetchConnections, 
-    fetchProviders, 
+    fetchBootstrap,
     startSync,
     syncing: manualSyncingId 
   } = useCRMStore()
@@ -55,16 +54,15 @@ export default function ImportLeadsPage() {
     sessionStorage.removeItem('csvImportFlashError')
   }, [pathname])
 
-  // Initialize CRM data for the Sync tab
   useEffect(() => {
     const init = async () => {
       const token = await getToken()
       if (token) {
-        await Promise.all([fetchProviders(token), fetchConnections(token)])
+        await fetchBootstrap(token)
       }
     }
     init()
-  }, [getToken, fetchProviders, fetchConnections])
+  }, [getToken, fetchBootstrap])
 
   //  VERIFY SYNC STATUS - Reset stale syncs from interrupted sessions
   useEffect(() => {

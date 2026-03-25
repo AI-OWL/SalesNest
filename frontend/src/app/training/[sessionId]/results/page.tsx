@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -193,6 +195,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const router        = useRouter();
   const searchParams  = useSearchParams();
   const { getToken }  = useAuthStore();
+  const { refresh: refreshGamification } = useGamificationStore();
 
   const sessionId = params?.sessionId || searchParams.get('sessionId');
 
@@ -209,6 +212,14 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const [showObjDetails,    setShowObjDetails]    = useState(false);
 
   const scoreTriggeredRef = useRef(false);
+  const reportTriggeredRef = useRef(false);
+
+  // Queue full coaching report (async on server) once scores exist
+  useEffect(() => {
+    if (!sessionId || !scoreData || reportTriggeredRef.current) return;
+    reportTriggeredRef.current = true;
+    void api.post(`/api/scoring/sessions/${sessionId}/coaching-report/generate`);
+  }, [sessionId, scoreData]);
 
   // Submit daily-challenge score once
   useEffect(() => {
@@ -236,7 +247,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     })();
   }, [scoreData, sessionId, searchParams, getToken]);
 
-  const triggerScoring = async () => {
+  const triggerScoring = useCallback(async () => {
     if (!sessionId) return;
     setIsGenerating(true);
     setScoringError(null);
@@ -255,13 +266,21 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
         );
       } else if (res.data) {
         setScoreData(res.data);
+        // Refresh gamification so streaks/XP reflect the completed training call immediately.
+        if ((res.data.xp_awarded ?? 0) > 0) {
+          try {
+            await refreshGamification();
+          } catch {
+            // Non-fatal; results page should still render.
+          }
+        }
       }
     } catch {
       setScoringError("Analysis couldn't complete.");
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [sessionId, refreshGamification]);
 
   // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -317,8 +336,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       }
     };
 
-    load();
-  }, [sessionId]);
+    void load();
+  }, [sessionId, getToken, triggerScoring]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const customerName = lead
@@ -401,15 +420,22 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               )}
             </p>
           </div>
-          {transcript.length > 0 && (
-            <button
-              onClick={handleDownloadTranscript}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted"
-              style={{ borderColor: 'hsl(var(--border))' }}
-            >
-              <Download className="w-4 h-4" /> Download Transcript
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {scoreData && (
+              <Button asChild className="font-bold">
+                <Link href={`/sessions/${sessionId}/report`}>Full AI report</Link>
+              </Button>
+            )}
+            {transcript.length > 0 && (
+              <button
+                onClick={handleDownloadTranscript}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted"
+                style={{ borderColor: 'hsl(var(--border))' }}
+              >
+                <Download className="w-4 h-4" /> Download Transcript
+              </button>
+            )}
+          </div>
         </div>
 
         {/* ── Generating banner ── */}

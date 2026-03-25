@@ -94,6 +94,10 @@ async def voice_agent_websocket(
     ws: WebSocket,
     session_id: str,
     token: Optional[str] = Query(default=None, description="JWT (optional; prefer auth message)"),
+    require_pickup: bool = Query(
+        default=False,
+        description="If true, defer audio + opening until client sends {type:pickup} (ringing flow).",
+    ),
 ):
     await ws.accept()
 
@@ -118,7 +122,7 @@ async def voice_agent_websocket(
             pass
         return
 
-    prep = await prepare_human_agent_session(session_id, jwt_token)
+    prep = await prepare_human_agent_session(session_id, jwt_token, defer_greeting=require_pickup)
     if not prep.get("ok"):
         await _send(ws, {"type": "error", "message": prep.get("error", "Session error")})
         try:

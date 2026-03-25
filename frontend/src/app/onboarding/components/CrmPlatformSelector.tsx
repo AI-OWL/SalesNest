@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
 
@@ -46,14 +47,16 @@ export function CrmPlatformSelector({ selected, onSelect }: CrmPlatformSelectorP
 
             <div className="h-10 w-10 flex items-center justify-center">
               {platform.icon ? (
-                <img
+                <Image
                   src={platform.icon}
                   alt={platform.name}
+                  width={32}
+                  height={32}
                   className="h-8 w-8 object-contain"
+                  unoptimized
                   onError={(e) => {
-                    // Fallback to initials if icon fails to load
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = 'none';
+                    const target = e.currentTarget;
+                    target.style.visibility = 'hidden';
                     target.nextElementSibling?.classList.remove('hidden');
                   }}
                 />

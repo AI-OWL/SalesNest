@@ -44,6 +44,7 @@ from app.features.personality import routes as personality_routes
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
+from app.features.settings import routes as settings_routes
 from app.features.training import routes as training_routes
 from voice.compat_router import router as voice_compat_router
 
@@ -142,6 +143,7 @@ app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
+app.include_router(settings_routes.router, prefix="/api/settings", tags=["Settings"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])

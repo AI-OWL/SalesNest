@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user
@@ -123,7 +124,8 @@ async def submit_integration_request(
     requester_email = user.email if hasattr(user, "email") else ""
     requester_name = user.full_name if hasattr(user, "full_name") else ""
 
-    err = send_integration_request_email(
+    err = await run_in_threadpool(
+        send_integration_request_email,
         to_email=to_addr,
         requester_email=requester_email or "",
         requester_name=requester_name or "",

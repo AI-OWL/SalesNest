@@ -97,6 +97,9 @@ jobs:
 
       # Requires /opt/salesnest/backend.env on the backend EC2 host (secrets, DB, OPENAI_API_KEY, etc.).
       # See docs/AWS_E2E_DEPLOYMENT.md. -e FRONTEND_URL still overrides FRONTEND_URL from that file.
+      # Docker cleanup below only removes images for the ECR repo being deployed (plus dangling layers /
+      # unused build cache). It does not run docker system prune -a. For shared Docker hosts, prefer
+      # dedicated EC2 per app or adjust cleanup; global prunes can evict other workloads' images.
       - name: Run deploy script on Backend EC2
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
@@ -137,10 +140,10 @@ jobs:
               "docker system df || true",
               "docker stop $CONTAINER_NAME 2>/dev/null || true",
               "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker container prune -f || true",
-              "docker image prune -a -f || true",
-              "docker builder prune -a -f || true",
-              "docker system prune -a -f || true",
+              "REPO=\"${IMAGE%:*}\"",
+              "docker images -q --filter=reference=\"$REPO\" | xargs -r docker rmi -f 2>/dev/null || true",
+              "docker image prune -f || true",
+              "docker builder prune -f || true",
               "df -h || true",
               "docker pull $IMAGE",
               "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS $IMAGE"
@@ -191,6 +194,8 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # Same Docker cleanup assumptions as backend: only images for the ECR repo being deployed are
+      # removed before pull; no global docker system prune. Use dedicated instances if the host runs other Docker services.
       - name: Run deploy script on Frontend EC2
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
@@ -211,10 +216,10 @@ jobs:
               "docker system df || true",
               "docker stop $CONTAINER_NAME 2>/dev/null || true",
               "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker container prune -f || true",
-              "docker image prune -a -f || true",
-              "docker builder prune -a -f || true",
-              "docker system prune -a -f || true",
+              "REPO=\"${IMAGE%:*}\"",
+              "docker images -q --filter=reference=\"$REPO\" | xargs -r docker rmi -f 2>/dev/null || true",
+              "docker image prune -f || true",
+              "docker builder prune -f || true",
               "df -h || true",
               "docker pull $IMAGE",
               "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"

@@ -385,8 +385,9 @@ export default function IntegrationsPage() {
         onSubmit={async (data) => {
           const token = await getToken()
           if (!token) {
-            showToast('Please sign in to submit a request.', 'error')
-            throw new Error('Not signed in')
+            const msg = 'Please sign in to submit a request.'
+            showToast(msg, 'error')
+            throw new Error(msg)
           }
           await submitIntegrationRequest(data, { token })
           showToast(`Thanks — we received your request for ${data.name}.`, 'success')

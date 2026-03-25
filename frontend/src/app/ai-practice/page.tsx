@@ -60,11 +60,12 @@ export default function AIPracticePage() {
     'Implementation concerns',
   ];
 
+  /** DISC-aligned presets (stored on the lead; voice persona still comes from research / API) */
   const personalityOptions = [
-    { id: 'persona1', name: 'Persona 1', description: 'Analytical' },
-    { id: 'persona2', name: 'Persona 2', description: 'Expressive' },
-    { id: 'persona3', name: 'Persona 3', description: 'Amiable' },
-    { id: 'persona4', name: 'Persona 4', description: 'Driver' },
+    { id: 'persona1', name: 'Analytical (C)', description: 'Detail-oriented, skeptical of vague claims' },
+    { id: 'persona2', name: 'Expressive (I)', description: 'Relationship-focused, energetic' },
+    { id: 'persona3', name: 'Amiable (S)', description: 'Steady, harmony-seeking, needs reassurance' },
+    { id: 'persona4', name: 'Driver (D)', description: 'Direct, time-boxed, results-first' },
   ];
 
   const handleObjectionToggle = (objection: string) => {
@@ -233,12 +234,22 @@ export default function AIPracticePage() {
                 <ArrowLeft className="w-6 h-6" />
               </Button>
 
-              <div>
+              <div className="flex-1 min-w-0">
                 <h1 className="text-3xl font-bold text-primary tracking-wide">
                   AI PRACTICE
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1">
                   Research your customer and start training
+                </p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Prefer ready-made buyer scenarios from your Company DNA?{' '}
+                  <button
+                    type="button"
+                    className="font-semibold text-primary hover:underline"
+                    onClick={() => router.push('/training/playground')}
+                  >
+                    Open preset scenarios
+                  </button>
                 </p>
               </div>
             </div>

@@ -126,6 +126,7 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
+                    session_metadata=session.metadata if session.metadata else None,
                 )
                 db.add(new_session)
                 db.flush()
@@ -188,10 +189,15 @@ class TrainingData:
             print(f"Error updating session status: {e}")
             return False
 
-    async def complete_session(self, session_id: str) -> bool:
+    async def complete_session(
+        self, session_id: str, duration_seconds: Optional[int] = None
+    ) -> bool:
         """Update training session status to completed"""
         return await self.update_session_status(
-            session_id, status="completed", completed_at=datetime.utcnow()
+            session_id,
+            status="completed",
+            completed_at=datetime.utcnow(),
+            duration_seconds=duration_seconds,
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:

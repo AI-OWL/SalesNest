@@ -10,7 +10,7 @@ Rules:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Tuple
 
 from app.database import get_db_session
@@ -92,8 +92,11 @@ class GamificationEngine:
     def register_login(self, user_id: str, login_xp: int = 10) -> Dict:
         """
         Award XP once per day and maintain streak.
+        Uses UTC calendar dates so streaks are consistent regardless of server TZ.
         """
-        today = date.today()
+        today = datetime.now(timezone.utc).date()
+        yesterday = today - timedelta(days=1)
+        streak_was_reset = False
 
         with get_db_session() as db:
             # Query or create stats within this session to avoid DetachedInstanceError
@@ -106,14 +109,16 @@ class GamificationEngine:
             # Access last_login_date while still in session
             last = stats.last_login_date
 
-            # Update streak based on last_login_date
+            # Update streak based on last_login_date (UTC dates)
             if last == today:
                 # Already processed today, ensure XP event exists too (idempotent)
                 pass
-            elif last and last == today - timedelta(days=1):
+            elif last == yesterday:
                 stats.streak_current = int(stats.streak_current or 0) + 1
                 stats.last_login_date = today
             else:
+                if last is not None and last < yesterday:
+                    streak_was_reset = True
                 stats.streak_current = 1
                 stats.last_login_date = today
 
@@ -158,6 +163,7 @@ class GamificationEngine:
                     "xp_in_level": 0,
                     "xp_to_next": 100,
                     "achievements_unlocked": unlocked,
+                    "streak_was_reset": False,
                 }
 
             # Extract all values while in session
@@ -170,6 +176,7 @@ class GamificationEngine:
                 "xp_in_level": int(final_stats.xp_in_level),
                 "xp_to_next": int(final_stats.xp_to_next),
                 "achievements_unlocked": unlocked,
+                "streak_was_reset": streak_was_reset,
             }
 
         return result

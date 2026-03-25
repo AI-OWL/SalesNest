@@ -144,6 +144,7 @@ async def voice_agent_websocket(
     )
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
+    session.idle_close_sec = float(voice_settings.TRAINING_COMPAT_IDLE_CLOSE_SEC)
     session.silence_handler = SilenceHandler(session)
 
     system_prompt = build_system_prompt(persona, voice_params, context=None)
@@ -288,6 +289,9 @@ async def voice_agent_websocket(
             opening_task.cancel()
         await session.cancel_bot_speech()
 
+        summary_base = session.to_summary() if hasattr(session, "to_summary") else {}
+        duration_wall_sec = int(round(float(summary_base.get("duration_sec", 0) or 0)))
+
         try:
             msgs = session.history.get()
             persist_voice_transcript_to_db(session_id, msgs)
@@ -297,11 +301,14 @@ async def voice_agent_websocket(
         # Mark training session as completed so downstream reports/grades pipelines
         # include this voice call in the same way as legacy flows.
         try:
-            await TrainingEngine(token=jwt_token).complete_session(session_id)
+            await TrainingEngine(token=jwt_token).complete_session(
+                session_id,
+                duration_seconds=duration_wall_sec if duration_wall_sec > 0 else None,
+            )
         except Exception as ce:
             log.warning("session.complete_skip", session_id=session_id, error=str(ce))
 
-        summary = session.to_summary() if hasattr(session, "to_summary") else {}
+        summary = dict(summary_base)
         summary["persona_name"] = display_name
         try:
             await _send(ws, {"type": "session_ended", "data": summary})

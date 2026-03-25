@@ -13,8 +13,14 @@ import {
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
+import { filterScenariosByFocus } from '../focusFilter';
 
-export function PlaygroundView() {
+export interface PlaygroundViewProps {
+  /** From `?focus=` on `/training/playground` — narrows the scenario grid */
+  focusKey?: string | null;
+}
+
+export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
   const router = useRouter();
   const { getToken } = useAuthStore();
 
@@ -34,7 +40,7 @@ export function PlaygroundView() {
       setScenarios(data.scenarios);
       setHasCompanyDna(data.has_company_dna);
 
-      // Auto-generate if Company DNA exists but no scenarios yet
+      // Auto-generate presets when backend has org context but no scenarios yet
       if (data.scenarios.length === 0 && data.has_company_dna) {
         setGenerating(true);
         const generated = await generatePlaygroundScenarios(token);
@@ -86,7 +92,7 @@ export function PlaygroundView() {
     router.push(`/training/${result.session_id}`);
   };
 
-  // No Company DNA — show setup prompt
+  // No preset scenarios yet — custom prompt still works
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-4">
@@ -95,34 +101,66 @@ export function PlaygroundView() {
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
           <AlertCircle className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
           <h3 className="text-sm font-bold text-foreground mb-1">
-            Set up Company DNA for personalized scenarios
+            No preset scenarios yet
           </h3>
           <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
-            Tell us about your company, product, and ideal customer so we can generate
-            realistic buyer personas tailored to what you actually sell.
+            Describe your own buyer scenario above, or generate AI practice presets.
           </p>
           <button
-            onClick={() => router.push('/hatch/admin/company-dna')}
+            type="button"
+            onClick={() => router.push('/ai-practice')}
             className="px-4 py-2.5 bg-primary rounded-xl text-white text-xs font-bold
               shadow-btn-3d transition-all duration-100 hover:brightness-110
               active:shadow-btn-3d-active active:translate-y-[3px]
               inline-flex items-center gap-1.5"
           >
-            Set Up Company DNA
+            Open AI Practice
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-          <p className="text-[11px] text-muted-foreground mt-3">
-            You can still use custom scenarios above without this setup.
-          </p>
         </div>
       </div>
     );
   }
 
+  const filtered = filterScenariosByFocus(scenarios, focusKey || null);
+  const showingAllBecauseNoMatch =
+    Boolean(focusKey) && filtered.length === 0 && scenarios.length > 0;
+  const displayedScenarios = showingAllBecauseNoMatch ? scenarios : filtered;
+
   return (
     <div className="space-y-4">
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
+
+      {focusKey && scenarios.length > 0 && (
+        <p className="text-xs text-muted-foreground rounded-xl border border-border bg-muted/40 px-3 py-2">
+          {showingAllBecauseNoMatch ? (
+            <>
+              No scenarios matched <span className="font-semibold text-foreground">{focusKey}</span>
+              {' — showing all presets. '}
+              <button
+                type="button"
+                className="font-semibold text-primary hover:underline"
+                onClick={() => router.push('/training/playground')}
+              >
+                Clear focus
+              </button>
+            </>
+          ) : (
+            <>
+              Filtered to <span className="font-semibold text-foreground">{focusKey}</span>
+              {' · '}
+              <button
+                type="button"
+                className="font-semibold text-primary hover:underline"
+                onClick={() => router.push('/training/playground')}
+              >
+                Show all scenarios
+              </button>
+            </>
+          )}
+        </p>
+      )}
 
       {/* Error state */}
       {error && (
@@ -140,7 +178,7 @@ export function PlaygroundView() {
 
       {/* Scenario grid */}
       <ScenarioGrid
-        scenarios={scenarios}
+        scenarios={displayedScenarios}
         loading={loading || generating}
         onSelect={handleSelectScenario}
       />

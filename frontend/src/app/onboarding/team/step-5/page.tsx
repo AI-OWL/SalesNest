@@ -21,7 +21,6 @@ export default function TeamStep5Page() {
     connectionMethod,
     teamComparisonEnabled,
     setTeamComparisonEnabled,
-    hatchEnabled,
   } = useOnboardingStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,10 +44,10 @@ export default function TeamStep5Page() {
         lead_acquisition_methods: leadAcquisitionMethods,
         connection_method: connectionMethod || 'manual',
         team_comparison_enabled: teamComparisonEnabled,
-        hatch_enabled: hatchEnabled,
+        hatch_enabled: false,
       });
 
-      router.replace(hatchEnabled ? '/hatch/admin' : '/home');
+      router.replace('/home');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
     } finally {

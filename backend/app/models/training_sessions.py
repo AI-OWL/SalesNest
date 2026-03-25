@@ -5,7 +5,7 @@ Training Session Model - Maps to training_sessions table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -51,4 +51,16 @@ class TrainingSession(Base):
     ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
     manager_feedbacks = relationship(
         "ManagerFeedback", back_populates="session", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_training_sessions_daily_challenge_completed_utc_day",
+            text("((metadata->>'daily_challenge_date'))"),
+            text("(date(timezone('UTC', completed_at)))"),
+            postgresql_where=text(
+                "status = 'completed' AND completed_at IS NOT NULL "
+                "AND (metadata->>'daily_challenge_date') IS NOT NULL"
+            ),
+        ),
     )

@@ -243,10 +243,15 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     try {
       const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
       if (res.error) {
+        const err =
+          typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
+        const low = err.toLowerCase();
         setScoringError(
-          typeof res.error === 'string' && res.error.toLowerCase().includes('too short')
+          low.includes('too short')
             ? 'Your call was too short to grade. Try a longer conversation next time.'
-            : "Couldn't analyse — your call may have been too short."
+            : low.includes('transcript unavailable') || low.includes('session not found')
+              ? "Analysis isn't ready yet — wait a few seconds and tap Retry."
+              : err
         );
       } else if (res.data) {
         setScoreData(res.data);

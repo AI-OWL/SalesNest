@@ -144,6 +144,7 @@ async def voice_agent_websocket(
     )
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
+    session.idle_close_sec = float(voice_settings.TRAINING_COMPAT_IDLE_CLOSE_SEC)
     session.silence_handler = SilenceHandler(session)
 
     system_prompt = build_system_prompt(persona, voice_params, context=None)

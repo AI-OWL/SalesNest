@@ -205,12 +205,8 @@ Analyze this sales conversation and provide scores."""
                 raw_first = transcript[0].get("timestamp")
                 raw_last = transcript[-1].get("timestamp")
                 if raw_first and raw_last:
-                    t0 = datetime.fromisoformat(
-                        str(raw_first).replace("Z", "+00:00")
-                    )
-                    t1 = datetime.fromisoformat(
-                        str(raw_last).replace("Z", "+00:00")
-                    )
+                    t0 = datetime.fromisoformat(str(raw_first).replace("Z", "+00:00"))
+                    t1 = datetime.fromisoformat(str(raw_last).replace("Z", "+00:00"))
                     duration_seconds = max(0, int((t1 - t0).total_seconds()))
             except (TypeError, ValueError, OSError):
                 duration_seconds = 0

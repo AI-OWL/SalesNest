@@ -194,10 +194,10 @@ export default function PracticeHubPage() {
           {/* ── Main session types ── */}
           <div>
             <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
 
               {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">AI Practice</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
@@ -221,31 +221,19 @@ export default function PracticeHubPage() {
                     </div>
                   ))}
                 </div>
-                <div className="flex flex-col gap-2">
-                  <button
-                    onClick={() => router.push('/ai-practice')}
-                    className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                      shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                  >
-                    <Play className="w-4 h-4" />
-                    Custom AI Practice
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push('/training/playground')}
-                    className="w-full rounded-xl py-2.5 text-sm font-semibold border border-border bg-muted/50 text-foreground
-                      hover:bg-muted transition-colors"
-                  >
-                    Preset scenarios &amp; personas
-                  </button>
-                  <p className="text-[10px] text-muted-foreground text-center leading-snug">
-                    Preset scenarios use the same training playground library.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push('/training/playground')}
+                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
+                >
+                  <Play className="w-4 h-4" />
+                  AI Practice
+                </button>
               </div>
 
               {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
@@ -271,7 +259,7 @@ export default function PracticeHubPage() {
                 </div>
                 <button
                   onClick={() => router.push('/leads')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                     shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                 >
                   <Users className="w-4 h-4" />

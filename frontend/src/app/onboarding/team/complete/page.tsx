@@ -43,7 +43,7 @@ export default function TeamCompletePage() {
         <Button
           onClick={handleGo}
           size="lg"
-          className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+          className="w-full shadow-btn-3d transition-colors duration-100 hover:bg-primary-hover active:shadow-btn-3d-active active:translate-y-[3px]"
         >
           Go to Dashboard
         </Button>

@@ -1200,6 +1200,122 @@ tr.row-interactive {
 }
 .badge-chip[data-tooltip]:hover { transform: scale(1.04); }
 
+/* Leaderboard — earned badge pills (warm accent, readable text, soft inner glow) */
+.lb-badge-earned {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 100%;
+  padding: 0.5rem 1rem 0.5rem 0.8rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--warning) / 0.22);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  cursor: default;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.2, 0.64, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+  box-shadow: 0 1px 0 hsl(var(--foreground) / 0.04);
+}
+.lb-badge-earned::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 4.25rem;
+  height: 4.25rem;
+  transform: translate(-32%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 45% 50%,
+    hsl(var(--warning) / 0.22) 0%,
+    hsl(var(--warning) / 0.06) 48%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.lb-badge-earned:hover {
+  transform: translateY(-2px);
+  border-color: hsl(var(--warning) / 0.38);
+  background: hsl(var(--muted) / 0.25);
+  box-shadow:
+    0 6px 20px hsl(var(--warning) / 0.12),
+    0 2px 6px hsl(var(--foreground) / 0.05);
+}
+.lb-badge-earned:hover::before {
+  opacity: 1;
+  transform: translate(-28%, -50%) scale(1.05);
+}
+.lb-badge-earned__dot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--warning));
+  box-shadow:
+    0 0 0 2px hsl(var(--warning) / 0.2),
+    0 0 10px hsl(var(--warning) / 0.45);
+}
+.lb-badge-earned__label {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Leaderboard — locked badge pills (plain, no glow) */
+.lb-badge-locked {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.45rem 0.85rem 0.45rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.45);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: default;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.lb-badge-locked:hover {
+  background: hsl(var(--muted) / 0.62);
+  border-color: hsl(var(--border));
+}
+.lb-badge-locked__dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--muted-foreground) / 0.32);
+  box-shadow: none;
+}
+.lb-badge-locked__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Tooltip */
 .sn-tooltip {
   background: var(--sn-bg-elevated);

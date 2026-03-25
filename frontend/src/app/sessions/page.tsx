@@ -24,7 +24,7 @@ interface Session {
   score: number | null   // null = not scored
   company?: string
   xp?: number
-  type?: 'AI' | 'Lead' | 'Playground'
+  type?: 'AI' | 'Lead'
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -62,9 +62,8 @@ function ScoreDisplay({ score }: { score: number | null }) {
 }
 
 const TYPE_BADGE: Record<string, { label: string; bg: string; text: string }> = {
-  AI:         { label: 'AI',          bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
-  Lead:       { label: 'Lead',        bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
-  Playground: { label: 'Playground',  bg: 'rgba(139,92,246,0.12)', text: '#8B5CF6' },
+  AI:   { label: 'AI',   bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
+  Lead: { label: 'Lead', bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -123,30 +122,39 @@ export default function SessionsPage() {
           // Fix: null/0 score → null (display as Unscored)
           const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
 
-          const isPlayground = s.metadata?.mode === 'playground'
-          const isAI = !s.lead_id || lead?.source === 'ai_practice'
+          const isRealLeadSession = Boolean(
+            s.lead_id && lead && lead.source !== 'ai_practice',
+          )
 
           let title: string
           let company: string
-          let type: 'AI' | 'Lead' | 'Playground'
+          let type: 'AI' | 'Lead'
 
-          if (isPlayground) {
-            title = s.metadata?.scenario_title || 'Playground Session'
-            company = 'Playground'; type = 'Playground'
-          } else if (lead?.full_name) {
-            title = lead.full_name
-            company = lead.company_name || 'Company'; type = 'Lead'
-          } else if (lead?.first_name) {
-            title = `${lead.first_name} ${lead.last_name || ''}`.trim()
-            company = lead.company_name || 'Company'; type = 'Lead'
-          } else if (isAI) {
-            // Fix: don't call it "AI Persona" — use meaningful name
-            title = s.metadata?.scenario_title || 'AI Practice Session'
-            company = 'AI Practice'; type = 'AI'
-          } else {
-            // Fallback for sessions with lead_id but lead not found
+          if (isRealLeadSession && lead) {
+            if (lead.full_name) {
+              title = lead.full_name
+            } else {
+              title = `${lead.first_name} ${lead.last_name || ''}`.trim() || 'Lead session'
+            }
+            company = lead.company_name || 'Company'
+            type = 'Lead'
+          } else if (s.lead_id && !lead) {
             title = `Session ${idx + 1}`
-            company = '—'; type = 'Lead'
+            company = '—'
+            type = 'Lead'
+          } else {
+            // AI: playground, AI practice (incl. ai_practice persona leads), no lead_id
+            const personaLine =
+              lead?.full_name ||
+              (lead?.first_name
+                ? `${lead.first_name} ${lead.last_name || ''}`.trim()
+                : '')
+            title =
+              s.metadata?.scenario_title ||
+              personaLine ||
+              'AI Practice Session'
+            company = lead?.company_name || 'AI Practice'
+            type = 'AI'
           }
 
           return {
@@ -192,9 +200,8 @@ export default function SessionsPage() {
     const matchSearch = s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
     if (!matchSearch) return false
     if (activeFilter === 'All Sessions') return true
-    if (activeFilter === 'Playground') return s.type === 'Playground'
-    if (activeFilter === 'AI Training') return s.type === 'AI'
-    if (activeFilter === 'Lead Training') return s.type === 'Lead'
+    if (activeFilter === 'AI') return s.type === 'AI'
+    if (activeFilter === 'Lead') return s.type === 'Lead'
     return true
   })
 
@@ -212,7 +219,7 @@ export default function SessionsPage() {
     if (sessionsPage > sessionsTotalPages) setSessionsPage(sessionsTotalPages)
   }, [sessionsPage, sessionsTotalPages])
 
-  const FILTERS = ['All Sessions', 'AI Training', 'Lead Training', 'Playground']
+  const FILTERS = ['All Sessions', 'AI', 'Lead'] as const
 
   return (
     <ProtectedRoute>

@@ -213,7 +213,7 @@ export default function SessionsPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id, getToken])
+  }, [user?.id])
 
   // ── Derived ──
   const scoredSessions = sessions.filter(s => s.score !== null)

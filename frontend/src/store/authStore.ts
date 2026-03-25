@@ -403,8 +403,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       const callbackUrl = `${baseUrl}/auth/callback`;
       const params = new URLSearchParams();
+      params.set('sn_oauth', 'google');
       if (redirectTo) params.set('redirect', redirectTo);
-      const redirectToUrl = params.toString() ? `${callbackUrl}?${params.toString()}` : callbackUrl;
+      const redirectToUrl = `${callbackUrl}?${params.toString()}`;
 
       const queryParams: Record<string, string> = { prompt: 'select_account' };
       if (loginHint?.trim()) queryParams.login_hint = loginHint.trim();

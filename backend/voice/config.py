@@ -41,8 +41,8 @@ class VoiceAgentSettings(BaseSettings):
     # One timer only — no stacked “take your time / check-in / LLM” prompts (reduces dual audio + robotic clutter).
     # Longer pause before auto hangup so reps can think without losing the call (~1 min felt too tight).
     SILENCE_IDLE_CLOSE_SEC: float = 90.0
-    # SalesNest training WebSocket (/api/voice/agent/ws/…) — stay connected while the rep thinks/speaks
-    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = 600.0
+    # SalesNest training WebSocket — <=0 disables idle auto-hangup (user ends call explicitly).
+    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = -1.0
 
     # Legacy names (silence handler v1) — unused when single-tier idle close is enabled
     SILENCE_HOLD_SEC: float = 5.0

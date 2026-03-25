@@ -156,7 +156,7 @@ function PlacementMockup() {
 
 export function LandingFeatures() {
   return (
-    <section id="features" className="py-32 px-6">
+    <section id="features" className="scroll-mt-28 py-32 px-6">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div

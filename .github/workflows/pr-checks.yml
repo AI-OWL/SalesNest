@@ -318,10 +318,22 @@ jobs:
             --query 'Command.CommandId' \
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 300
-          WAIT_RC=$?
-          set -e
+          MAX_ATTEMPTS=300
+          SLEEP_SEC=5
+          WAIT_RC=1
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            SSM_STATUS=$(aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$CMD_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || echo "")
+            case "$SSM_STATUS" in
+              Success) WAIT_RC=0; break ;;
+              Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
+              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+            esac
+          done
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
           echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
           echo "$INV" | jq -r '.StandardOutputContent' | tail -c 12000
@@ -363,10 +375,22 @@ jobs:
             --query 'Command.CommandId' \
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          set +e
-          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --max-attempts 200
-          WAIT_RC=$?
-          set -e
+          MAX_ATTEMPTS=200
+          SLEEP_SEC=5
+          WAIT_RC=1
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            SSM_STATUS=$(aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$CMD_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query 'Status' \
+              --output text 2>/dev/null || echo "")
+            case "$SSM_STATUS" in
+              Success) WAIT_RC=0; break ;;
+              Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
+              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+            esac
+          done
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
           echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
           echo "$INV" | jq -r '.StandardOutputContent' | tail -c 8000

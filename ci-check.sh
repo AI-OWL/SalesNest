@@ -4,7 +4,7 @@ echo "Validating Frontend..."
 cd frontend
 npm ci
 echo "  → ESLint (next lint)..."
-npm run lint -- --max-warnings 9999
+npm run lint -- --max-warnings 0
 echo "  → Production build..."
 npm run build
 echo "Frontend build validation passed"
@@ -24,8 +24,7 @@ fi
 # Install dependencies
 echo "Installing backend dependencies..."
 python3 -m pip install --upgrade pip --quiet
-python3 -m pip install -r requirements.txt --quiet
-python3 -m pip install black isort pytest --quiet
+python3 -m pip install -r requirements.txt pytest --quiet
 
 # Check formatting
 echo "  → Validating code formatting (Black)..."

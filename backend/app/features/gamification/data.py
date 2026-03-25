@@ -429,3 +429,37 @@ class GamificationData:
                 d = start + timedelta(days=i)
                 out.append({"day": d, "xp": by_day.get(d, 0)})
             return out
+
+    def week_activity_flags_mon_sun(self, user_id: str) -> List[bool]:
+        """
+        Mon–Sun (UTC week): True if the user had a login XP event or completed a training session that day.
+        """
+        from datetime import datetime, timezone
+
+        today = datetime.now(timezone.utc).date()
+        monday = today - timedelta(days=today.weekday())
+        flags: List[bool] = []
+        with get_db_session() as db:
+            for i in range(7):
+                d = monday + timedelta(days=i)
+                logins = (
+                    db.query(func.count(XpEvent.id))
+                    .filter(
+                        XpEvent.user_id == user_id,
+                        XpEvent.event_type == "login",
+                        func.date(XpEvent.created_at) == d,
+                    )
+                    .scalar()
+                ) or 0
+                trains = (
+                    db.query(func.count(TrainingSession.id))
+                    .filter(
+                        TrainingSession.user_id == user_id,
+                        TrainingSession.status == "completed",
+                        TrainingSession.completed_at.isnot(None),
+                        func.date(TrainingSession.completed_at) == d,
+                    )
+                    .scalar()
+                ) or 0
+                flags.append(bool(logins or trains))
+        return flags

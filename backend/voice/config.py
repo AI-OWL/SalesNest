@@ -39,7 +39,8 @@ class VoiceAgentSettings(BaseSettings):
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
     # One timer only — no stacked “take your time / check-in / LLM” prompts (reduces dual audio + robotic clutter).
-    SILENCE_IDLE_CLOSE_SEC: float = 30.0
+    # Longer pause before auto hangup so reps can think without losing the call (~1 min felt too tight).
+    SILENCE_IDLE_CLOSE_SEC: float = 90.0
 
     # Legacy names (silence handler v1) — unused when single-tier idle close is enabled
     SILENCE_HOLD_SEC: float = 5.0

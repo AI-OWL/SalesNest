@@ -10,7 +10,7 @@ Bridge between SalesNest training sessions / DB personas and the human-parity vo
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Union
 
 import structlog
@@ -233,19 +233,23 @@ def persist_voice_transcript_to_db(
         return
 
     rows: List[SessionTranscript] = []
-    now = datetime.now(timezone.utc)
+    base = datetime.now(timezone.utc)
+    # Stagger timestamps so duration and UI ordering reflect turn order (batch persist used one instant before).
+    idx = 0
     for msg in history_messages:
         role = msg.get("role")
         content = (msg.get("content") or "").strip()
         if role not in ("user", "assistant") or not content:
             continue
         speaker = "user" if role == "user" else "ai"
+        ts = base.replace(microsecond=0) + timedelta(milliseconds=idx * 120)
+        idx += 1
         rows.append(
             SessionTranscript(
                 session_id=sid,
                 speaker=speaker,
                 message=content,
-                timestamp=now,
+                timestamp=ts,
                 transcript_metadata={"source": "human_voice_agent"},
             )
         )

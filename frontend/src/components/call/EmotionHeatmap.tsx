@@ -105,7 +105,7 @@ function OceanGradeRing({ score }: { score: OceanScore }) {
           </motion.div>
         ))}
         {score.feedback.length === 0 && (
-          <p className="text-xs text-green-400 text-center">Perfect persona match!</p>
+          <p className="text-xs text-success text-center">Perfect persona match!</p>
         )}
       </div>
     </motion.div>

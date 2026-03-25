@@ -152,21 +152,28 @@ class PersonaGeneratorService:
         # Simple mapping: first letter E→I/I→D, but we'll use a more nuanced approach
         disc_type = self._map_16type_to_disc(personality_type_16)
 
-        # Step 7: Build persona name
+        # Step 7: Build persona name (DTO max_length=200)
         personality_name = get_personality_type_name(personality_type_16)
         persona_name = (
             f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
+        )
+        if len(persona_name) > 200:
+            persona_name = persona_name[:197] + "..."
+
+        system_prompt = (persona_attrs.get("system_prompt") or "").strip() or (
+            "You are a realistic buyer in a sales roleplay. Stay in character, respond naturally, "
+            "and surface realistic objections based on the scenario."
         )
 
         # Step 8: Create persona
         persona_create = PersonaCreate(
             name=persona_name,
-            industry=lead.company_name or "General",  # Use company as industry proxy
+            industry=(lead.company_name or "General")[:500],
             disc_type=disc_type,
             background=persona_attrs.get("background", ""),
             tone=persona_attrs.get("tone", ""),
             objection_patterns=persona_attrs.get("objection_patterns", []),
-            system_prompt=persona_attrs.get("system_prompt", ""),
+            system_prompt=system_prompt,
         )
 
         created = await self.persona_data.create_persona(persona_create)

@@ -22,7 +22,6 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
   const [role, setRole] = useState('rep');
   const [maxUses, setMaxUses] = useState('');
   const [expiresInDays, setExpiresInDays] = useState('');
-  const [hatchRequired, setHatchRequired] = useState(false);
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -31,7 +30,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
       role,
       max_uses: maxUses ? parseInt(maxUses) : null,
       expires_in_days: expiresInDays ? parseInt(expiresInDays) : null,
-      hatch_required: hatchRequired,
+      hatch_required: false,
     });
     if (result) {
       setGeneratedUrl(result.url);
@@ -87,19 +86,6 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
           />
         </div>
 
-        <div className="flex items-center gap-2 pb-2">
-          <input
-            type="checkbox"
-            id="hatch-required-link"
-            checked={hatchRequired}
-            onChange={(e) => setHatchRequired(e.target.checked)}
-            disabled={disabled || sending}
-            className="h-4 w-4 rounded border-border"
-          />
-          <Label htmlFor="hatch-required-link" className="text-sm">
-            Require Hatch
-          </Label>
-        </div>
       </div>
 
       <div className="flex gap-2">

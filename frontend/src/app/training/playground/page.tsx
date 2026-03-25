@@ -25,7 +25,7 @@ function PlaygroundPageContent() {
         </button>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">Preset scenarios &amp; personas</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Pick a Company DNA scenario or describe your own. Same flow as the classic AI Practice playground.
+          Pick a preset scenario or describe your own buyer — same voice practice flow as AI Practice.
         </p>
       </div>
       <PlaygroundView focusKey={focus} />

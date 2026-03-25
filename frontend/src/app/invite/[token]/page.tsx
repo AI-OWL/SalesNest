@@ -72,8 +72,6 @@ export default function InviteLandingPage() {
       setTimeout(() => {
         if (result.data?.requires_personal_setup) {
           router.push('/onboarding/personal-setup');
-        } else if (result.data?.requires_hatch) {
-          router.push('/hatch/learn');
         } else {
           router.push('/home');
         }

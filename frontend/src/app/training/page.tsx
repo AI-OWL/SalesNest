@@ -239,7 +239,7 @@ export default function PracticeHubPage() {
                     Preset scenarios &amp; personas
                   </button>
                   <p className="text-[10px] text-muted-foreground text-center leading-snug">
-                    Presets use your Company DNA (same library as the classic training playground).
+                    Preset scenarios use the same training playground library.
                   </p>
                 </div>
               </div>

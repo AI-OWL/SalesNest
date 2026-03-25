@@ -632,7 +632,6 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [emailInput, setEmailInput] = useState('');
   const [emailChips, setEmailChips] = useState<string[]>([]);
   const [inviteRole, setInviteRole] = useState('rep');
-  const [hatchRequired, setHatchRequired] = useState(false);
   const [sending, setSending] = useState(false);
 
   // Invite link state
@@ -640,7 +639,6 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [linkRole, setLinkRole] = useState('rep');
   const [linkMaxUses, setLinkMaxUses] = useState('');
   const [linkExpiry, setLinkExpiry] = useState('7');
-  const [linkHatchRequired, setLinkHatchRequired] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -699,7 +697,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
     setSending(true);
     const { data, error } = await api.post<{ total_sent: number; requires_payment: boolean }>(
       '/api/invitations/send',
-      { emails: all, role: inviteRole, hatch_required: hatchRequired }
+      { emails: all, role: inviteRole, hatch_required: false }
     );
     setSending(false);
     if (error) { showToast(error, 'error'); return; }
@@ -718,7 +716,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
         role: linkRole,
         max_uses: linkMaxUses ? parseInt(linkMaxUses) : null,
         expires_in_days: linkExpiry ? parseInt(linkExpiry) : null,
-        hatch_required: linkHatchRequired,
+        hatch_required: false,
       }
     );
     setGeneratingLink(false);
@@ -900,15 +898,6 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   </SelectContent>
                 </Select>
               </div>
-              <label className="flex items-center gap-2 pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hatchRequired}
-                  onChange={(e) => setHatchRequired(e.target.checked)}
-                  className="rounded border-border"
-                />
-                <span className="text-sm text-muted-foreground">Require Hatch onboarding</span>
-              </label>
             </div>
 
             <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
@@ -963,15 +952,6 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   min={1}
                 />
               </div>
-              <label className="flex items-center gap-2 pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={linkHatchRequired}
-                  onChange={(e) => setLinkHatchRequired(e.target.checked)}
-                  className="rounded border-border"
-                />
-                <span className="text-sm text-muted-foreground">Require Hatch</span>
-              </label>
             </div>
 
             <Button variant="outline" onClick={generateLink} disabled={generatingLink}>

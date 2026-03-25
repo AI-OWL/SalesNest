@@ -24,7 +24,6 @@ export default function TeamSignupPage() {
     leadAcquisitionMethods,
     connectionMethod,
     teamComparisonEnabled,
-    hatchEnabled,
   } = useOnboardingStore();
 
   const [fullName, setFullName] = useState('');
@@ -53,10 +52,10 @@ export default function TeamSignupPage() {
         lead_acquisition_methods: leadAcquisitionMethods,
         connection_method: connectionMethod || 'manual',
         team_comparison_enabled: teamComparisonEnabled,
-        hatch_enabled: hatchEnabled,
+        hatch_enabled: false,
       });
 
-      router.replace(hatchEnabled ? '/hatch/admin' : '/home');
+      router.replace('/home');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
       setLoading(false);

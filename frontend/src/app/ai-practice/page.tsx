@@ -144,19 +144,31 @@ export default function AIPracticePage() {
       await new Promise(r => setTimeout(r, 1500));
       
       setResearchProgress(75);
-      const personaResponse = await fetch(`${apiUrl}/api/personas/from-lead/${lead.id}`, {
+      // Query params match FastAPI; use_scouting_report=false because research runs async
+      // and may not be ready yet — persona still uses lead fields + LLM analysis.
+      const personaUrl = new URL(`${apiUrl}/api/personas/from-lead/${lead.id}`);
+      personaUrl.searchParams.set('use_scouting_report', 'false');
+      personaUrl.searchParams.set('llm_provider', 'openai');
+
+      const personaResponse = await fetch(personaUrl.toString(), {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          use_scouting_report: true,
-          llm_provider: 'openai',
-        }),
       });
 
-      if (!personaResponse.ok) throw new Error('Failed to generate persona');
+      if (!personaResponse.ok) {
+        const errText = await personaResponse.text();
+        let detail = 'Failed to generate persona';
+        try {
+          const errBody = JSON.parse(errText) as { detail?: unknown };
+          if (typeof errBody?.detail === 'string') detail = errBody.detail;
+          else if (errBody?.detail != null) detail = JSON.stringify(errBody.detail);
+        } catch {
+          if (errText) detail = errText.slice(0, 300);
+        }
+        throw new Error(detail);
+      }
       const persona = await personaResponse.json();
       
       setResearchProgress(90);
@@ -242,7 +254,7 @@ export default function AIPracticePage() {
                   Research your customer and start training
                 </p>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Prefer ready-made buyer scenarios from your Company DNA?{' '}
+                  Prefer ready-made preset buyer scenarios?{' '}
                   <button
                     type="button"
                     className="font-semibold text-primary hover:underline"

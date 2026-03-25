@@ -66,23 +66,6 @@ export function ProtectedRoute({
     }
   }, [authState, profile, hasCheckedOnboarding, router]);
 
-  /* Hatch gate: redirect reps with hatch_required to learning flow */
-  useEffect(() => {
-    if (
-      authState === "authenticated" &&
-      profile &&
-      hasCheckedOnboarding &&
-      profile.onboarding_completed &&
-      profile.hatch_required &&
-      !["owner", "admin"].includes(profile.role)
-    ) {
-      const pathname = window.location.pathname;
-      if (!pathname.startsWith("/hatch/learn")) {
-        router.replace("/hatch/learn");
-      }
-    }
-  }, [authState, profile, hasCheckedOnboarding, router]);
-
   /* Show loading while checking */
   if (authState === "loading" || (authState === "authenticated" && !hasCheckedOnboarding)) {
     if (loadingFallback) return <>{loadingFallback}</>;

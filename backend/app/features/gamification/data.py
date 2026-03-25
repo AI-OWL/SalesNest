@@ -4,7 +4,7 @@ Gamification Data Layer (SQLAlchemy)
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import case, func
@@ -433,33 +433,44 @@ class GamificationData:
     def week_activity_flags_mon_sun(self, user_id: str) -> List[bool]:
         """
         Mon–Sun (UTC week): True if the user had a login XP event or completed a training session that day.
+        Day boundaries use the calendar date in UTC (not the DB/session timezone).
         """
-        from datetime import datetime, timezone
-
         today = datetime.now(timezone.utc).date()
         monday = today - timedelta(days=today.weekday())
-        flags: List[bool] = []
+        start_utc = datetime.combine(monday, time.min, tzinfo=timezone.utc)
+        end_utc = start_utc + timedelta(days=7)
+
+        utc_day_login = func.date(func.timezone("UTC", XpEvent.created_at))
+        utc_day_train = func.date(func.timezone("UTC", TrainingSession.completed_at))
+
         with get_db_session() as db:
-            for i in range(7):
-                d = monday + timedelta(days=i)
-                logins = (
-                    db.query(func.count(XpEvent.id))
-                    .filter(
-                        XpEvent.user_id == user_id,
-                        XpEvent.event_type == "login",
-                        func.date(XpEvent.created_at) == d,
-                    )
-                    .scalar()
-                ) or 0
-                trains = (
-                    db.query(func.count(TrainingSession.id))
-                    .filter(
-                        TrainingSession.user_id == user_id,
-                        TrainingSession.status == "completed",
-                        TrainingSession.completed_at.isnot(None),
-                        func.date(TrainingSession.completed_at) == d,
-                    )
-                    .scalar()
-                ) or 0
-                flags.append(bool(logins or trains))
-        return flags
+            login_days = {
+                r[0]
+                for r in db.query(utc_day_login)
+                .filter(
+                    XpEvent.user_id == user_id,
+                    XpEvent.event_type == "login",
+                    XpEvent.created_at >= start_utc,
+                    XpEvent.created_at < end_utc,
+                )
+                .distinct()
+                .all()
+                if r[0] is not None
+            }
+            train_days = {
+                r[0]
+                for r in db.query(utc_day_train)
+                .filter(
+                    TrainingSession.user_id == user_id,
+                    TrainingSession.status == "completed",
+                    TrainingSession.completed_at.isnot(None),
+                    TrainingSession.completed_at >= start_utc,
+                    TrainingSession.completed_at < end_utc,
+                )
+                .distinct()
+                .all()
+                if r[0] is not None
+            }
+
+        active = login_days | train_days
+        return [monday + timedelta(days=i) in active for i in range(7)]

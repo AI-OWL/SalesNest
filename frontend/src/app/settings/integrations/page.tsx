@@ -16,6 +16,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
 import { RequestIntegrationModal } from '@/features/crm/components/Requestintegrationmodal'
+import { submitIntegrationRequest } from '@/features/crm/api'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import type { CRMProvider, CRMConnectionStatus } from '@/types'
@@ -381,8 +382,15 @@ export default function IntegrationsPage() {
       <RequestIntegrationModal
         isOpen={showRequestModal}
         onClose={() => setShowRequestModal(false)}
-        onSubmit={(data) => {
-          showToast(`Request sent for ${data.name}!`, 'success')
+        onSubmit={async (data) => {
+          const token = await getToken()
+          if (!token) {
+            const msg = 'Please sign in to submit a request.'
+            showToast(msg, 'error')
+            throw new Error(msg)
+          }
+          await submitIntegrationRequest(data, { token })
+          showToast(`Thanks — we received your request for ${data.name}.`, 'success')
         }}
       />
 

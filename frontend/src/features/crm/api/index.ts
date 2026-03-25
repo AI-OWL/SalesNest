@@ -19,6 +19,13 @@ interface RequestOptions {
   token: string
 }
 
+/** CRM integration request (modal form payload) */
+export interface CRMIntegrationRequestPayload {
+  name: string
+  website?: string
+  useCase?: string
+}
+
 interface SyncOptions extends RequestOptions {
   limit?: number
   onProgress?: (progress: CRMSyncProgress) => void
@@ -60,6 +67,42 @@ export async function getConnections(options: RequestOptions): Promise<CRMConnec
   }
 
   return response.json()
+}
+
+/**
+ * Submit a request for a new CRM integration (emails the SalesNest team).
+ */
+export async function submitIntegrationRequest(
+  body: CRMIntegrationRequestPayload,
+  options: RequestOptions
+): Promise<void> {
+  const response = await fetch(`${CRM_API_BASE}/integration-requests`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: body.name,
+      website: body.website || undefined,
+      useCase: body.useCase || undefined,
+    }),
+  })
+
+  if (!response.ok) {
+    let detail = 'Failed to submit request'
+    try {
+      const errBody = await response.json()
+      if (typeof errBody.detail === 'string') {
+        detail = errBody.detail
+      } else if (Array.isArray(errBody.detail)) {
+        detail = errBody.detail.map((x: { msg?: string }) => x.msg).filter(Boolean).join(', ') || detail
+      }
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail)
+  }
 }
 
 /**

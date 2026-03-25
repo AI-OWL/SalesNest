@@ -114,7 +114,7 @@ export function LandingNav() {
               (isLanding && link.isActiveForSection?.(activeSectionId) === true) ||
               (link.highlightOnPathname != null && pathname === link.highlightOnPathname);
             return (
-              <a
+              <Link
                 key={link.href + link.label}
                 href={link.href}
                 className={cn(
@@ -125,7 +125,7 @@ export function LandingNav() {
                 )}
               >
                 {link.label}
-              </a>
+              </Link>
             );
           })}
         </div>

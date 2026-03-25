@@ -3,18 +3,11 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import {
-  BarChart3,
-  Building2,
-  Lock,
-  Send,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { Building2, Lock, Send } from 'lucide-react';
 import { LandingNav } from '@/app/components/LandingNav';
 import { LandingFooter } from '@/app/components/LandingFooter';
+import { TeamsReportingCardGrid } from '@/app/components/TeamsReportingCardGrid';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getContactInboxEmail } from '@/config/contact-inbox';
 import { cn } from '@/lib/utils';
@@ -25,27 +18,6 @@ const fadeIn = {
 };
 
 const CONTACT_INBOX = getContactInboxEmail();
-
-const reportingPoints = [
-  {
-    title: 'Team readiness',
-    description:
-      'See which reps are practicing, streaks, and skill progression so managers can coach with data, not guesswork.',
-    icon: Users,
-  },
-  {
-    title: 'Skill & scenario analytics',
-    description:
-      'Break down performance by module, difficulty, and talk track — ideal for QBRs and enablement planning.',
-    icon: BarChart3,
-  },
-  {
-    title: 'Governance you can stand behind',
-    description:
-      'Enterprise-friendly controls and export-friendly summaries for RevOps and security reviews.',
-    icon: ShieldCheck,
-  },
-];
 
 export default function TeamsPage() {
   const [name, setName] = useState('');
@@ -143,29 +115,7 @@ export default function TeamsPage() {
               </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {reportingPoints.map((item, index) => {
-                const Icon = item.icon;
-                return (
-                  <motion.div
-                    key={item.title}
-                    variants={fadeIn}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5, delay: index * 0.08 }}
-                  >
-                    <Card className="h-full border-border shadow-soft">
-                      <CardContent className="p-6">
-                        <Icon className="h-8 w-8 text-primary" />
-                        <h3 className="text-lg font-semibold text-foreground mt-4">{item.title}</h3>
-                        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{item.description}</p>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                );
-              })}
-            </div>
+            <TeamsReportingCardGrid cardHeadingTag="h3" />
           </div>
         </section>
 

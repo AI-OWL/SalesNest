@@ -2,35 +2,14 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { BarChart3, Building2, ShieldCheck, Users } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { TeamsReportingCardGrid } from '@/app/components/TeamsReportingCardGrid';
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0 },
 };
-
-const reportingPoints = [
-  {
-    title: 'Team readiness',
-    description:
-      'See which reps are practicing, streaks, and skill progression so managers can coach with data, not guesswork.',
-    icon: Users,
-  },
-  {
-    title: 'Skill & scenario analytics',
-    description:
-      'Break down performance by module, difficulty, and talk track — ideal for QBRs and enablement planning.',
-    icon: BarChart3,
-  },
-  {
-    title: 'Governance you can stand behind',
-    description:
-      'Enterprise-friendly controls and export-friendly summaries for RevOps and security reviews.',
-    icon: ShieldCheck,
-  },
-];
 
 export function LandingTeamsSection() {
   return (
@@ -59,7 +38,7 @@ export function LandingTeamsSection() {
               <Link href="/teams#contact">Contact us</Link>
             </Button>
             <Button size="lg" variant="outline" className="rounded-lg" asChild>
-              <a href="/#demo">Request a demo</a>
+              <Link href="/#demo">Request a demo</Link>
             </Button>
           </div>
         </motion.div>
@@ -80,29 +59,7 @@ export function LandingTeamsSection() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {reportingPoints.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.title}
-                variants={fadeIn}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.08 }}
-              >
-                <Card className="h-full border-border shadow-soft">
-                  <CardContent className="p-6">
-                    <Icon className="h-8 w-8 text-primary" />
-                    <h4 className="text-lg font-semibold text-foreground mt-4">{item.title}</h4>
-                    <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{item.description}</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
+        <TeamsReportingCardGrid cardHeadingTag="h4" />
       </div>
     </section>
   );

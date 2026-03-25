@@ -54,6 +54,11 @@ class GamificationSummary(BaseModel):
     # Optional: XP awarded in this request (for notifications)
     xp_awarded: Optional[int] = None
 
+    # Streak UX: next UTC midnight, Mon–Sun activity flags, login streak reset signal
+    streak_ends_at: Optional[str] = None
+    streak_week_days: Optional[List[bool]] = None
+    streak_was_reset: bool = False
+
 
 class LeaderboardEntry(BaseModel):
     user_id: str

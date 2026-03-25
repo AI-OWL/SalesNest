@@ -28,7 +28,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <body className="min-h-screen bg-background antialiased">
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script
             id="salesnest-canonical-host"

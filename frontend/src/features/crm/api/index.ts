@@ -7,6 +7,7 @@ import type {
   CRMProvider,
   CRMProvidersResponse,
   CRMConnectionListResponse,
+  CRMInitResponse,
   CRMOAuthURLResponse,
   CRMConnection,
   CRMSyncProgress,
@@ -17,7 +18,11 @@ const CRM_API_BASE = `${API_BASE_URL}/api/crm`
 
 interface RequestOptions {
   token: string
+  /** Abort after N ms (e.g. AbortSignal.timeout(12_000)) */
+  signal?: AbortSignal
 }
+
+const DEFAULT_CRM_TIMEOUT_MS = 12_000
 
 /** CRM integration request (modal form payload) */
 export interface CRMIntegrationRequestPayload {
@@ -36,12 +41,42 @@ interface SyncOptions extends RequestOptions {
 /**
  * Get list of available CRM providers
  */
+/**
+ * One round trip: provider catalog + org connections (preferred for CRM UIs).
+ */
+export async function getCRMInit(options: RequestOptions): Promise<CRMInitResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
+  const response = await fetch(`${CRM_API_BASE}/init`, {
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    signal,
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to load CRM data')
+  }
+
+  return response.json()
+}
+
 export async function getProviders(options: RequestOptions): Promise<CRMProvidersResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
   const response = await fetch(`${CRM_API_BASE}/providers`, {
     headers: {
       'Authorization': `Bearer ${options.token}`,
       'Content-Type': 'application/json',
     },
+    signal,
   })
 
   if (!response.ok) {
@@ -55,11 +90,17 @@ export async function getProviders(options: RequestOptions): Promise<CRMProvider
  * Get list of existing CRM connections
  */
 export async function getConnections(options: RequestOptions): Promise<CRMConnectionListResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
   const response = await fetch(`${CRM_API_BASE}/connections`, {
     headers: {
       'Authorization': `Bearer ${options.token}`,
       'Content-Type': 'application/json',
     },
+    signal,
   })
 
   if (!response.ok) {

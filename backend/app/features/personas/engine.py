@@ -68,6 +68,16 @@ class PersonaEngine:
         """
         return await self.data.get_persona_by_id(persona_id)
 
+    async def get_persona_for_lead(self, lead_id: str) -> Optional[PersonaResponse]:
+        """Return the active persona linked to this lead, if one exists."""
+        from uuid import UUID
+
+        try:
+            lid = UUID(lead_id)
+        except ValueError:
+            return None
+        return await self.data.get_persona_by_source_lead(lid)
+
     async def create_persona(self, persona: PersonaCreate) -> Optional[PersonaResponse]:
         """
         Create a new persona with validation

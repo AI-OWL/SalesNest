@@ -7,7 +7,7 @@ import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import {
   Mic, Upload, Zap, Rocket, BookOpen, DoorOpen,
-  ChevronRight, Clock, CheckCircle2, Play,
+  ChevronRight, Clock, CheckCircle2,
   Target, Brain, Shield, Users, BarChart3, FileText,
 } from 'lucide-react';
 
@@ -16,9 +16,14 @@ import {
 interface RecentSession {
   id: string;
   persona_name?: string;
+  lead_id?: string | null;
+  lead_display_name?: string | null;
   overall_score?: number;
+  score?: number;
   duration_seconds?: number;
-  created_at: string;
+  duration?: number;
+  created_at?: string;
+  started_at?: string;
   status?: string;
 }
 
@@ -123,7 +128,7 @@ export default function PracticeHubPage() {
   const { data: sessions } = useQuery<RecentSession[]>({
     queryKey: ['recent-sessions'],
     queryFn: async () => {
-      const r = await authFetch<RecentSession[]>('/api/sessions?limit=5');
+      const r = await authFetch<RecentSession[]>('/api/training/sessions?limit=5');
       return r.data ?? [];
     },
     staleTime: 30_000,
@@ -151,46 +156,6 @@ export default function PracticeHubPage() {
             </p>
           </div>
 
-          {/* ── Quick-start chips ── */}
-          <div>
-            <SectionLabel>Quick start — what do you want to practice?</SectionLabel>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'Cold calls',          query: 'cold_call' },
-                { label: 'Objection handling',  query: 'objections' },
-                { label: 'Enterprise closing',  query: 'enterprise_closing' },
-                { label: 'Discovery calls',     query: 'discovery' },
-                { label: 'Demo pitch',          query: 'demo' },
-                { label: '🛡️ Price Defense',    query: 'price-defense' },
-                { label: '⚔️ Competitive Mode', query: 'competitive-mode' },
-                { label: '💡 Buyer Enablement', query: 'buyer-enablement' },
-              ].map(({ label, query }) => (
-                <button
-                  key={query}
-                  onClick={() =>
-                    router.push(`/training/playground?focus=${encodeURIComponent(query)}`)
-                  }
-                  className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--sn-border-md)',
-                    background: 'var(--sn-bg-elevated)',
-                    color: 'var(--sn-text-2)',
-                  }}
-                  onMouseOver={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-hover)';
-                    e.currentTarget.style.color = 'var(--sn-text-1)';
-                  }}
-                  onMouseOut={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-elevated)';
-                    e.currentTarget.style.color = 'var(--sn-text-2)';
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* ── Main session types ── */}
           <div>
             <SectionLabel>Start a session</SectionLabel>
@@ -205,11 +170,11 @@ export default function PracticeHubPage() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Practice against an AI persona — customized to your scenario.
+                  Practice against AI buyer personas from the training playground library.
                 </p>
                 <div className="space-y-1.5 mb-5 flex-1">
                   {[
-                    { text: 'Choose product & customer type', Icon: Target },
+                    { text: 'Preset scenarios & buyer types', Icon: Target },
                     { text: 'AI-driven objections & pressure', Icon: Brain },
                     { text: 'Real-time coaching feedback',     Icon: Zap },
                   ].map(({ text, Icon }, i) => (
@@ -223,24 +188,13 @@ export default function PracticeHubPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <button
-                    onClick={() => router.push('/ai-practice')}
+                    type="button"
+                    onClick={() => router.push('/training/playground')}
                     className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                       shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                   >
-                    <Play className="w-4 h-4" />
-                    Custom AI Practice
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push('/training/playground')}
-                    className="w-full rounded-xl py-2.5 text-sm font-semibold border border-border bg-muted/50 text-foreground
-                      hover:bg-muted transition-colors"
-                  >
                     Preset scenarios &amp; personas
                   </button>
-                  <p className="text-[10px] text-muted-foreground text-center leading-snug">
-                    Preset scenarios use the same training playground library.
-                  </p>
                 </div>
               </div>
 
@@ -389,23 +343,27 @@ export default function PracticeHubPage() {
                       }
                     </div>
 
-                    {/* Persona */}
+                    {/* Persona / lead */}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">
-                        {s.persona_name ?? 'AI Session'}
+                        {(s.lead_display_name && s.lead_display_name.trim()) ||
+                          s.persona_name ||
+                          (s.lead_id ? 'Lead session' : 'AI Practice')}
                       </p>
-                      <p className="text-xs text-muted-foreground">{timeAgo(s.created_at)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {timeAgo(s.created_at ?? s.started_at ?? new Date().toISOString())}
+                      </p>
                     </div>
 
                     {/* Duration */}
                     <span className="text-xs text-muted-foreground flex items-center gap-1 flex-shrink-0">
                       <Clock className="w-3 h-3" />
-                      {fmtDuration(s.duration_seconds)}
+                      {fmtDuration(s.duration_seconds ?? s.duration)}
                     </span>
 
                     {/* Score */}
                     <div className="w-8 text-right flex-shrink-0">
-                      <ScoreBadge score={s.overall_score} />
+                      <ScoreBadge score={s.overall_score ?? s.score} />
                     </div>
 
                     <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0 opacity-40" />

@@ -296,6 +296,12 @@ export interface CRMProvidersResponse {
   providers: CRMProviderInfo[]
 }
 
+/** Single-call CRM bootstrap for settings / import UIs */
+export interface CRMInitResponse {
+  providers: CRMProviderInfo[]
+  connections: CRMConnection[]
+}
+
 export interface CRMOAuthURLResponse {
   url: string
   state: string

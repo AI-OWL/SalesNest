@@ -66,6 +66,26 @@ class PersonaData:
             print(f"Error fetching personas: {e}")
             return []
 
+    async def get_persona_by_source_lead(self, lead_id: UUID) -> Optional[PersonaResponse]:
+        """Latest active persona generated for this lead, if any."""
+        try:
+            with get_db_session() as db:
+                persona = (
+                    db.query(Persona)
+                    .filter(
+                        Persona.source_lead_id == lead_id,
+                        Persona.is_active == True,  # noqa: E712
+                    )
+                    .order_by(Persona.updated_at.desc())
+                    .first()
+                )
+                if persona:
+                    return self._model_to_response(persona)
+            return None
+        except Exception as e:
+            print(f"Error fetching persona by source lead: {e}")
+            return None
+
     async def get_persona_by_id(self, persona_id: str) -> Optional[PersonaResponse]:
         """Fetch persona by ID from database"""
         try:

@@ -67,10 +67,20 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
       ? `/api/nba/sessions/${sessionId}/generate`
       : '/api/nba/me/pending'
     const method = sessionId ? 'POST' : 'GET'
-    authFetch<NBAData>(endpoint, { method }).then(r => {
-      if (r.data) setNba(r.data)
-      setLoading(false)
-    })
+    const ac = new AbortController()
+    const t = window.setTimeout(() => ac.abort(), 10_000)
+    authFetch<NBAData>(endpoint, { method, signal: ac.signal })
+      .then((r) => {
+        if (r.data) setNba(r.data)
+      })
+      .finally(() => {
+        clearTimeout(t)
+        setLoading(false)
+      })
+    return () => {
+      clearTimeout(t)
+      ac.abort()
+    }
   }, [sessionId, propNba, dismissed])
 
   if (dismissed || (!loading && !nba)) return null

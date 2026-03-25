@@ -28,8 +28,7 @@ export function CRMSettingsPanel() {
     syncing,
     syncProgress,
     error,
-    fetchProviders,
-    fetchConnections,
+    fetchBootstrap,
     startOAuthFlow,
     connectAPIKey,
     disconnect,
@@ -42,23 +41,18 @@ export function CRMSettingsPanel() {
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [integrationRequestSuccess, setIntegrationRequestSuccess] = useState<string | null>(null)
 
-  // Load providers and connections on mount
   useEffect(() => {
     if (!initialized || !session) return
 
     const loadData = async () => {
       const token = await getToken()
       if (token) {
-        console.log('Fetching CRM providers and connections...')
-        await fetchProviders(token)
-        await fetchConnections(token)
-        console.log('Providers loaded:', providers)
-        console.log('Connections loaded:', connections)
+        await fetchBootstrap(token)
       }
     }
 
     loadData()
-  }, [initialized, session])
+  }, [initialized, session, getToken, fetchBootstrap])
 
   const handleConnect = async (provider: CRMProvider) => {
     const token = await getToken()

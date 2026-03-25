@@ -94,7 +94,9 @@ class ScoringEngine:
                 disc = (persona.disc_type or "I").strip().upper()
                 persona_disc = disc[:1] if disc else "I"
             else:
-                print(f"Persona {session.persona_id} not found — scoring with generic buyer context")
+                print(
+                    f"Persona {session.persona_id} not found — scoring with generic buyer context"
+                )
 
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(

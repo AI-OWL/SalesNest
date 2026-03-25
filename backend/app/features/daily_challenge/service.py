@@ -8,11 +8,12 @@ import hashlib
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
 from app.features.gamification.data import GamificationData
-from app.models import Profile, TrainingSession
+from app.models import Profile, SessionScore, TrainingSession
 
 SCENARIOS: List[Dict[str, Any]] = [
     {
@@ -71,8 +72,7 @@ def challenge_for_date(d: date) -> Dict[str, Any]:
     }
 
 
-def _profile_name(db, user_id: str) -> str:
-    p = db.query(Profile).filter(Profile.id == user_id).first()
+def _display_name_from_profile(p: Optional[Profile]) -> str:
     if not p:
         return "Rep"
     if p.full_name:
@@ -82,33 +82,66 @@ def _profile_name(db, user_id: str) -> str:
     return "Rep"
 
 
+def _profile_names_bulk(db, user_ids: List[str]) -> Dict[str, str]:
+    """One query for all display names; keys are str(user_id)."""
+    if not user_ids:
+        return {}
+    unique = list(dict.fromkeys(user_ids))
+    rows = db.query(Profile).filter(Profile.id.in_(unique)).all()
+    by_id = {str(p.id): _display_name_from_profile(p) for p in rows}
+    return {uid: by_id.get(uid, "Rep") for uid in unique}
+
+
 def _attempts_for_day(d: date) -> List[Tuple[str, float, str]]:
-    """Return list of (user_id, score, session_id) best score per user for that challenge day."""
+    """Best score per user for the UTC challenge day, filtered in SQL (JSONB + completed_at window)."""
     day_str = d.isoformat()
-    best: Dict[str, Tuple[float, str]] = {}
-    # Must read ORM attributes while the session is open; iterating after `with` exits
-    # leaves instances detached and triggers DetachedInstanceError on lazy/expired fields.
+    start_utc = datetime.combine(d, time.min, tzinfo=timezone.utc)
+    end_utc = start_utc + timedelta(days=1)
+
+    meta = TrainingSession.session_metadata
+    dc_date = meta["daily_challenge_date"].astext
+    mode_ok = or_(
+        meta["mode"].astext == "daily-challenge",
+        meta["mode"].astext.is_(None),
+    )
+
     with get_db_session() as db:
-        rows = (
-            db.query(TrainingSession)
-            .options(joinedload(TrainingSession.scores))
-            .filter(TrainingSession.status == "completed")
-            .order_by(TrainingSession.completed_at.desc())
-            .limit(5000)
-            .all()
+        rn = (
+            func.row_number()
+            .over(
+                partition_by=TrainingSession.user_id,
+                order_by=[
+                    func.coalesce(SessionScore.overall_score, 0).desc(),
+                    TrainingSession.completed_at.desc().nullslast(),
+                ],
+            )
+            .label("rn")
         )
-        for ts in rows:
-            meta = ts.session_metadata if isinstance(ts.session_metadata, dict) else {}
-            if meta.get("daily_challenge_date") != day_str:
-                continue
-            uid = str(ts.user_id)
-            sid = str(ts.id)
-            sc = 0.0
-            if ts.scores and ts.scores.overall_score is not None:
-                sc = float(ts.scores.overall_score)
-            if uid not in best or sc > best[uid][0]:
-                best[uid] = (sc, sid)
-    return [(uid, sc, sid) for uid, (sc, sid) in best.items()]
+
+        inner = (
+            db.query(
+                TrainingSession.user_id.label("uid"),
+                TrainingSession.id.label("sid"),
+                func.coalesce(SessionScore.overall_score, 0).label("sc"),
+                rn,
+            )
+            .outerjoin(SessionScore, SessionScore.session_id == TrainingSession.id)
+            .filter(
+                TrainingSession.status == "completed",
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= start_utc,
+                TrainingSession.completed_at < end_utc,
+                dc_date == day_str,
+                mode_ok,
+            )
+        ).subquery()
+
+        rows = db.query(inner.c.uid, inner.c.sc, inner.c.sid).filter(inner.c.rn == 1).all()
+
+    out: List[Tuple[str, float, str]] = []
+    for uid, sc, sid in rows:
+        out.append((str(uid), float(sc or 0), str(sid)))
+    return out
 
 
 def get_today_payload(user_id: str) -> Dict[str, Any]:
@@ -135,14 +168,19 @@ def get_today_payload(user_id: str) -> Dict[str, Any]:
     }
 
 
-def leaderboard_today(limit: int = 50) -> List[Dict[str, Any]]:
-    d = utc_today()
-    attempts = _attempts_for_day(d)
+def leaderboard_today(
+    limit: int = 50,
+    attempts: Optional[List[Tuple[str, float, str]]] = None,
+) -> List[Dict[str, Any]]:
+    if attempts is None:
+        attempts = _attempts_for_day(utc_today())
     ranked = sorted(attempts, key=lambda x: x[1], reverse=True)[:limit]
-    out: List[Dict[str, Any]] = []
+    uids = [uid for uid, _, _ in ranked]
     with get_db_session() as db:
+        names = _profile_names_bulk(db, uids)
+        out: List[Dict[str, Any]] = []
         for i, (uid, score, _) in enumerate(ranked, start=1):
-            name = _profile_name(db, uid)
+            name = names.get(uid, "Rep")
             xp = min(150, int(round(score * 0.75))) + (50 if i <= 3 else 0)
             out.append(
                 {
@@ -160,8 +198,8 @@ def dashboard_payload(user_id: str) -> Dict[str, Any]:
     d = utc_today()
     ch = challenge_for_date(d)
     attempts = _attempts_for_day(d)
-    lb = leaderboard_today(10)
-    ranked_full = sorted(_attempts_for_day(d), key=lambda x: x[1], reverse=True)
+    ranked_full = sorted(attempts, key=lambda x: x[1], reverse=True)
+    lb = leaderboard_today(10, attempts=attempts)
 
     my_rank = None
     my_score = None
@@ -188,9 +226,12 @@ def dashboard_payload(user_id: str) -> Dict[str, Any]:
 
     peers_above: List[Dict[str, Any]] = []
     if my_rank and my_rank > 1:
+        peer_slice = ranked_full[: my_rank - 1]
+        peer_uids = [uid for uid, _, _ in peer_slice]
         with get_db_session() as db:
-            for i, (uid, score, _) in enumerate(ranked_full[: my_rank - 1], start=1):
-                name = _profile_name(db, uid)
+            names = _profile_names_bulk(db, peer_uids)
+            for i, (uid, score, _) in enumerate(peer_slice, start=1):
+                name = names.get(uid, "Rep")
                 peers_above.append(
                     {
                         "rank": i,

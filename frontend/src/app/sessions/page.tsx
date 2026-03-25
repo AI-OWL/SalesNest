@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
-import { authFetch } from '@/lib/api/authFetch'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
@@ -25,7 +24,7 @@ interface Session {
   score: number | null   // null = not scored
   company?: string
   xp?: number
-  type?: 'AI' | 'Lead' | 'Playground'
+  type?: 'AI' | 'Lead'
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -50,72 +49,6 @@ function calculateXP(score: number | null): number {
   if (score >= 70) return 90; if (score >= 60) return 60; return 40
 }
 
-function mapBackendSessionsToRows(
-  backendSessions: Record<string, unknown>[],
-  leadsMap: Map<string, Record<string, unknown>>,
-): Session[] {
-  return backendSessions.map((s, idx) => {
-    const leadId = s.lead_id != null ? String(s.lead_id) : ''
-    const lead = leadId ? leadsMap.get(leadId) : undefined
-    const rawScore =
-      (typeof s.overall_score === 'number' ? s.overall_score : null) ??
-      (typeof s.score === 'number' ? s.score : null)
-    const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
-    const meta = s.metadata as Record<string, unknown> | null | undefined
-    const isPlayground = meta?.mode === 'playground'
-    const apiName = typeof s.lead_display_name === 'string' ? s.lead_display_name.trim() : ''
-    const apiCompany = typeof s.lead_company_name === 'string' ? s.lead_company_name.trim() : ''
-
-    let title: string
-    let company: string
-    let type: 'AI' | 'Lead' | 'Playground'
-
-    if (isPlayground) {
-      title = typeof meta?.scenario_title === 'string' ? meta.scenario_title : 'Playground Session'
-      company = 'Playground'
-      type = 'Playground'
-    } else if (leadId) {
-      type = 'Lead'
-      if (apiName) {
-        title = apiName
-        company = apiCompany || (typeof lead?.company_name === 'string' ? lead.company_name : '') || '—'
-      } else if (lead && typeof lead.full_name === 'string' && lead.full_name.trim()) {
-        title = lead.full_name.trim()
-        company = (typeof lead.company_name === 'string' && lead.company_name) || 'Company'
-      } else if (lead && typeof lead.first_name === 'string') {
-        title = `${lead.first_name} ${typeof lead.last_name === 'string' ? lead.last_name : ''}`.trim()
-        company = (typeof lead.company_name === 'string' && lead.company_name) || 'Company'
-      } else {
-        title = 'Lead session'
-        company = apiCompany || '—'
-      }
-    } else {
-      title =
-        meta && typeof meta.scenario_title === 'string'
-          ? meta.scenario_title
-          : 'AI Practice Session'
-      company = 'AI Practice'
-      type = 'AI'
-    }
-
-    const strengths = s.strengths as string[] | undefined
-    const feedback = s.feedback as string | undefined
-    const description = s.description as string | undefined
-
-    return {
-      id: String(s.id ?? s.session_id ?? idx),
-      title,
-      company,
-      type,
-      description: feedback || description || strengths?.[0] || '',
-      durationSeconds: Number(s.duration_seconds ?? s.duration ?? 0) || 0,
-      date: String(s.created_at ?? s.started_at ?? new Date().toISOString()),
-      score,
-      xp: calculateXP(score),
-    }
-  })
-}
-
 /**
  * Score display: null/0 → "—" badge instead of "0%"
  */
@@ -129,16 +62,15 @@ function ScoreDisplay({ score }: { score: number | null }) {
 }
 
 const TYPE_BADGE: Record<string, { label: string; bg: string; text: string }> = {
-  AI:         { label: 'AI',          bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
-  Lead:       { label: 'Lead',        bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
-  Playground: { label: 'Playground',  bg: 'rgba(139,92,246,0.12)', text: '#8B5CF6' },
+  AI:   { label: 'AI',   bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
+  Lead: { label: 'Lead', bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function SessionsPage() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, getToken } = useAuthStore()
   const { summary } = useGamificationStore()
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -150,70 +82,102 @@ export default function SessionsPage() {
   const SESSIONS_PER_PAGE = 10
 
   useEffect(() => {
-    if (!user?.id) {
-      setLoading(false)
-      return
-    }
-
-    let cancelled = false
-
+    if (!user) return
     const fetchSessions = async () => {
       try {
-        setLoading(true)
-        setError(null)
+        setLoading(true); setError(null)
+        const token = await getToken()
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-        const listRes = await authFetch<unknown>('/api/training/sessions')
-        if (cancelled) return
-        if (listRes.error || listRes.data == null) {
-          throw new Error(listRes.error || 'Failed to fetch sessions')
-        }
+        const response = await fetch(`${apiUrl}/api/training/sessions`, {
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        })
+        if (!response.ok) throw new Error('Failed to fetch sessions')
+        const backendSessions: any[] = await response.json()
 
-        const raw = listRes.data
-        const backendSessions = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : []
-
-        const leadIds = [
-          ...new Set(
-            backendSessions
-              .map((s) => (s.lead_id != null ? String(s.lead_id) : ''))
-              .filter(Boolean),
-          ),
-        ]
-        const leadsMap = new Map<string, Record<string, unknown>>()
-
+        // Batch-fetch leads
+        const leadIds = [...new Set(backendSessions.filter(s => s.lead_id).map(s => s.lead_id!))]
+        const leadsMap = new Map<string, any>()
         if (leadIds.length > 0) {
           try {
-            const batchRes = await authFetch<{ leads?: Record<string, Record<string, unknown>> }>(
-              `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
-            )
-            if (!cancelled && batchRes.data?.leads) {
-              Object.entries(batchRes.data.leads).forEach(([id, lead]) => leadsMap.set(id, lead))
+            const batchRes = await fetch(`${apiUrl}/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
+              { headers: { 'Authorization': `Bearer ${token}` } })
+            if (batchRes.ok) {
+              const bd = await batchRes.json()
+              Object.entries(bd.leads || {}).forEach(([id, lead]: [string, any]) => leadsMap.set(id, lead))
             }
-          } catch {
-            /* batch is optional enrichment */
-          }
+          } catch { /* silent */ }
         }
 
-        if (cancelled) return
+        const filtered = backendSessions.filter(s => {
+          if (!s.lead_id) return true
+          const lead = leadsMap.get(s.lead_id)
+          return lead && lead.user_id && lead.user_id === user?.id
+        })
 
-        // Training list is already scoped to the current user on the server — do not filter
-        // client-side by lead.user_id vs auth id (profile UUID mismatches would hide every row).
-        const transformed = mapBackendSessionsToRows(backendSessions, leadsMap)
+        const transformed: Session[] = filtered.map((s, idx) => {
+          const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
+          const rawScore = s.overall_score ?? s.score
+
+          // Fix: null/0 score → null (display as Unscored)
+          const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
+
+          const isRealLeadSession = Boolean(
+            s.lead_id && lead && lead.source !== 'ai_practice',
+          )
+
+          let title: string
+          let company: string
+          let type: 'AI' | 'Lead'
+
+          if (isRealLeadSession && lead) {
+            if (lead.full_name) {
+              title = lead.full_name
+            } else {
+              title = `${lead.first_name} ${lead.last_name || ''}`.trim() || 'Lead session'
+            }
+            company = lead.company_name || 'Company'
+            type = 'Lead'
+          } else if (s.lead_id && !lead) {
+            title = `Session ${idx + 1}`
+            company = '—'
+            type = 'Lead'
+          } else {
+            // AI: playground, AI practice (incl. ai_practice persona leads), no lead_id
+            const personaLine =
+              lead?.full_name ||
+              (lead?.first_name
+                ? `${lead.first_name} ${lead.last_name || ''}`.trim()
+                : '')
+            title =
+              s.metadata?.scenario_title ||
+              personaLine ||
+              'AI Practice Session'
+            company = lead?.company_name || 'AI Practice'
+            type = 'AI'
+          }
+
+          return {
+            id: s.id || s.session_id,
+            title, company, type,
+            description: s.feedback || s.description || s.strengths?.[0] || '',
+            durationSeconds: s.duration_seconds || 0,
+            date: s.created_at || s.started_at,
+            score,
+            xp: calculateXP(score),
+          }
+        })
+
         setSessions(transformed)
       } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load sessions')
-          setSessions([])
-        }
+        setError(err instanceof Error ? err.message : 'Failed to load sessions')
+        setSessions([])
       } finally {
-        if (!cancelled) setLoading(false)
+        setLoading(false)
       }
     }
-
-    void fetchSessions()
-    return () => {
-      cancelled = true
-    }
-  }, [user?.id])
+    fetchSessions()
+  }, [user, getToken])
 
   // ── Derived ──
   const scoredSessions = sessions.filter(s => s.score !== null)
@@ -236,9 +200,8 @@ export default function SessionsPage() {
     const matchSearch = s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
     if (!matchSearch) return false
     if (activeFilter === 'All Sessions') return true
-    if (activeFilter === 'Playground') return s.type === 'Playground'
-    if (activeFilter === 'AI Training') return s.type === 'AI'
-    if (activeFilter === 'Lead Training') return s.type === 'Lead'
+    if (activeFilter === 'AI') return s.type === 'AI'
+    if (activeFilter === 'Lead') return s.type === 'Lead'
     return true
   })
 
@@ -256,7 +219,7 @@ export default function SessionsPage() {
     if (sessionsPage > sessionsTotalPages) setSessionsPage(sessionsTotalPages)
   }, [sessionsPage, sessionsTotalPages])
 
-  const FILTERS = ['All Sessions', 'AI Training', 'Lead Training', 'Playground']
+  const FILTERS = ['All Sessions', 'AI', 'Lead'] as const
 
   return (
     <ProtectedRoute>

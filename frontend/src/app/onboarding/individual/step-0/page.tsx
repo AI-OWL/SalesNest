@@ -22,7 +22,7 @@ export default function IndividualStep0Page() {
           <button
             type="button"
             onClick={() => handleSelect('individual_rep')}
-            className="w-full flex items-center gap-4 p-4 rounded-xl bg-card text-left shadow-card-3d translate-y-0 hover:brightness-110 active:shadow-card-3d-active active:translate-y-[3px] transition-all duration-100 cursor-pointer"
+            className="w-full flex items-center gap-4 p-4 rounded-xl border border-[var(--sn-border)] bg-[var(--sn-bg-card)] text-left shadow-card-3d translate-y-0 transition-colors duration-150 hover:bg-muted/40 dark:hover:bg-[var(--sn-bg-hover)] active:shadow-card-3d-active active:translate-y-[3px] cursor-pointer"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <User className="h-5 w-5" />
@@ -36,7 +36,7 @@ export default function IndividualStep0Page() {
           <button
             type="button"
             onClick={() => handleSelect('manager')}
-            className="w-full flex items-center gap-4 p-4 rounded-xl bg-card text-left shadow-card-3d translate-y-0 hover:brightness-110 active:shadow-card-3d-active active:translate-y-[3px] transition-all duration-100 cursor-pointer"
+            className="w-full flex items-center gap-4 p-4 rounded-xl border border-[var(--sn-border)] bg-[var(--sn-bg-card)] text-left shadow-card-3d translate-y-0 transition-colors duration-150 hover:bg-muted/40 dark:hover:bg-[var(--sn-bg-hover)] active:shadow-card-3d-active active:translate-y-[3px] cursor-pointer"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Users className="h-5 w-5" />

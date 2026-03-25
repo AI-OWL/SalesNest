@@ -46,7 +46,7 @@ export default function TeamStep4Page() {
           <Button
             onClick={handleContinue}
             disabled={!selectedCrm}
-            className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+            className="w-full shadow-btn-3d transition-colors duration-100 hover:bg-primary-hover active:shadow-btn-3d-active active:translate-y-[3px]"
             size="lg"
           >
             Continue

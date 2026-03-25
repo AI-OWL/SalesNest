@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  TrendingUp, TrendingDown, Minus, Flame, Crown, Medal, Award,
-  Search, Trophy, Headphones,
+  TrendingUp, TrendingDown, Minus, Flame, Award,
+  Search, Trophy, Headphones, Lock,
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
@@ -26,26 +26,6 @@ interface LeaderboardEntry {
   change: number
 }
 
-// ── Rank medal colours (accent-top border + glow) ─────────────────────────────
-
-const RANK_STYLES: Record<number, { border: string; glow: string; label: string }> = {
-  1: {
-    border: 'border-t-[3px] border-t-[#F59E0B]',
-    glow:   'shadow-[0_0_18px_rgba(245,158,11,0.18)]',
-    label:  'text-[#F59E0B]',
-  },
-  2: {
-    border: 'border-t-[3px] border-t-[#94A3B8]',
-    glow:   'shadow-[0_0_12px_rgba(148,163,184,0.12)]',
-    label:  'text-[#94A3B8]',
-  },
-  3: {
-    border: 'border-t-[3px] border-t-[#CD7F32]',
-    glow:   'shadow-[0_0_12px_rgba(205,127,50,0.14)]',
-    label:  'text-[#CD7F32]',
-  },
-}
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const initials = (name: string) => {
@@ -57,11 +37,15 @@ const toAvgScorePct = (xp: number) => Math.max(0, Math.min(100, Math.round(xp / 
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function RankIcon({ rank }: { rank: number }) {
-  if (rank === 1) return <Crown className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B]" />
-  if (rank === 2) return <Medal className="h-4 w-4 text-[#94A3B8] fill-[#94A3B8]" />
-  if (rank === 3) return <Medal className="h-4 w-4 text-[#CD7F32] fill-[#CD7F32]" />
-  return <span className="text-sm font-bold text-muted-foreground">#{rank}</span>
+function RankBadge({ rank }: { rank: number }) {
+  return (
+    <span
+      className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-border bg-muted/60 px-2 text-xs font-bold tabular-nums text-foreground"
+      aria-label={`Rank ${rank}`}
+    >
+      #{rank}
+    </span>
+  )
 }
 
 function ChangeIndicator({ change }: { change: number }) {
@@ -83,15 +67,16 @@ function ChangeIndicator({ change }: { change: number }) {
 }
 
 function BadgeIcons() {
+  const wrap = 'flex h-6 w-6 items-center justify-center rounded-full bg-muted/80 text-muted-foreground'
   return (
-    <div className="flex items-center gap-1">
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+    <div className="flex items-center gap-1 opacity-90">
+      <div className={wrap} aria-hidden>
         <Award className="h-3.5 w-3.5" />
       </div>
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+      <div className={wrap} aria-hidden>
         <Trophy className="h-3.5 w-3.5" />
       </div>
-      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F59E0B]/15 text-[#F59E0B]">
+      <div className={wrap} aria-hidden>
         <Headphones className="h-3.5 w-3.5" />
       </div>
     </div>
@@ -101,48 +86,41 @@ function BadgeIcons() {
 // ── Podium card (dark, themed) ────────────────────────────────────────────────
 
 function PodiumCard({ p, isMe }: { p: LeaderboardEntry; isMe: boolean }) {
-  const rs = RANK_STYLES[p.rank] ?? { border: 'border-t-[3px] border-t-border', glow: '', label: 'text-muted-foreground' }
-
   return (
     <div
       className={`
-        relative flex flex-col justify-between rounded-xl
-        bg-card border border-border/70
-        ${rs.border} ${rs.glow}
-        p-5 transition-all duration-200
-        hover:-translate-y-0.5 hover:border-border
-        ${isMe ? 'ring-1 ring-primary/30' : ''}
+        relative flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-sm
+        transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md
+        ${isMe ? 'ring-1 ring-primary/25' : ''}
       `}
     >
-      {/* Rank header */}
-      <div className="mb-4 flex items-center gap-2">
-        <RankIcon rank={p.rank} />
-        <span className={`text-sm font-bold ${rs.label}`}>Rank #{p.rank}</span>
+      <div className="mb-5 flex items-center gap-2">
+        <RankBadge rank={p.rank} />
         {isMe && (
-          <span className="ml-auto text-[10px] font-black px-1.5 py-0.5 rounded-full bg-primary/15 text-primary uppercase tracking-wide">You</span>
+          <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+            You
+          </span>
         )}
       </div>
 
-      {/* Avatar + name */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground shadow">
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
             {initials(p.name)}
           </div>
-          <span className="text-base font-bold text-foreground">{p.name}</span>
+          <span className="truncate text-base font-bold text-foreground">{p.name}</span>
         </div>
         <BadgeIcons />
       </div>
 
-      {/* Stats */}
-      <div className="space-y-2">
+      <div className="space-y-2.5 border-t border-border/60 pt-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-muted-foreground">Average Score</span>
-          <span className="font-bold text-foreground">{toAvgScorePct(p.score)}%</span>
+          <span className="font-medium text-muted-foreground">Average score</span>
+          <span className="font-bold tabular-nums text-foreground">{toAvgScorePct(p.score)}%</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-muted-foreground">XP Earned</span>
-          <span className="font-bold text-foreground">{p.score.toLocaleString()}</span>
+          <span className="font-medium text-muted-foreground">XP earned</span>
+          <span className="font-bold tabular-nums text-foreground">{p.score.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-muted-foreground">Change</span>
@@ -157,9 +135,9 @@ function PodiumCard({ p, isMe }: { p: LeaderboardEntry; isMe: boolean }) {
 
 function PodiumSkeleton() {
   return (
-    <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+    <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
       {[1, 2, 3].map((i) => (
-        <div key={i} className="rounded-xl bg-card border border-border/70 border-t-[3px] border-t-border p-5 space-y-4">
+        <div key={i} className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded bg-muted animate-pulse" />
             <div className="w-20 h-4 rounded bg-muted animate-pulse" />
@@ -308,7 +286,7 @@ export default function LeaderboardPage() {
           {loading ? (
             <PodiumSkeleton />
           ) : (
-            <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
               {top3.map((p) => (
                 <PodiumCard key={p.rank} p={p} isMe={p.user_id === currentUserId} />
               ))}
@@ -317,47 +295,85 @@ export default function LeaderboardPage() {
 
           {/* ── Badges Section ── */}
           {initialized && achievements.length > 0 && (
-            <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* Earned badges */}
-              <div className="rounded-xl border border-border bg-card p-4">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-3 flex items-center gap-2">
-                  <Award className="h-4 w-4" />
-                  Badges Earned ({earnedBadges.length})
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {earnedBadges.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Complete training to earn badges.</p>
-                  ) : (
-                    earnedBadges.slice(0, 8).map((a) => (
-                      <div
-                        key={a.code}
-                        title={a.title}
-                        className="flex h-9 items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 text-sm font-semibold text-primary transition-all hover:scale-105 hover:border-primary/40 cursor-default"
-                      >
-                        <Trophy className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate max-w-[120px]">{a.title}</span>
+            <div className="mb-6 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+              {/* Earned — calm card + warm accent */}
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                <div className="relative border-b border-border/80">
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-warning/45 to-transparent opacity-80"
+                    aria-hidden
+                  />
+                  <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold tracking-tight text-foreground">
+                          Badges earned
+                        </h3>
+                        <span
+                          className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-warning"
+                          title="Unlocked count"
+                        >
+                          {earnedBadges.length}
+                        </span>
                       </div>
-                    ))
-                  )}
+                      <p className="text-sm text-muted-foreground">
+                        Milestones you&apos;ve unlocked through practice
+                      </p>
+                    </div>
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning/10 text-warning ring-1 ring-warning/15"
+                      aria-hidden
+                    >
+                      <Award className="h-5 w-5" strokeWidth={2} />
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-muted/20 px-5 py-5">
+                  <div className="flex flex-wrap gap-2.5">
+                    {earnedBadges.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Complete a few training sessions to earn your first badges.
+                      </p>
+                    ) : (
+                      earnedBadges.slice(0, 8).map((a) => (
+                        <div key={a.code} title={a.title} className="lb-badge-earned max-w-full">
+                          <span className="lb-badge-earned__dot" aria-hidden />
+                          <span className="lb-badge-earned__label">{a.title}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Badges to earn */}
-              <div className="rounded-xl border border-border bg-card p-4">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground mb-3 flex items-center gap-2">
-                  <Award className="h-4 w-4 text-muted-foreground/60" />
-                  Badges to Earn ({toEarnBadges.length})
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {toEarnBadges.slice(0, 8).map((a) => (
-                    <div
-                      key={a.code}
-                      title={a.title}
-                      className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 text-sm text-muted-foreground opacity-70 transition-all hover:opacity-100 hover:border-border cursor-default"
-                    >
-                      <span className="truncate max-w-[140px]">{a.title}</span>
-                    </div>
-                  ))}
+              {/* To earn — muted, locked */}
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                <div className="flex items-center gap-3 border-b border-border bg-muted/40 px-5 py-4">
+                  <div
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background/80 text-muted-foreground"
+                    aria-hidden
+                  >
+                    <Lock className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">
+                      Badges to earn
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-semibold tabular-nums text-foreground/80">{toEarnBadges.length}</span>
+                      {' '}still locked
+                    </p>
+                  </div>
+                </div>
+                <div className="bg-muted/15 p-5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {toEarnBadges.slice(0, 8).map((a) => (
+                      <div key={a.code} title={a.title} className="lb-badge-locked">
+                        <span className="lb-badge-locked__dot" aria-hidden />
+                        <span className="lb-badge-locked__label">{a.title}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -437,7 +453,6 @@ export default function LeaderboardPage() {
                     <tbody>
                       {paginatedLeaderboardRows.map((row, idx) => {
                         const isMe = row.user_id === currentUserId
-                        const isTop3 = row.rank <= 3
                         return (
                           <tr
                             key={row.user_id || `${row.rank}-${idx}`}
@@ -447,22 +462,7 @@ export default function LeaderboardPage() {
                             `}
                           >
                             <td className="px-5 py-3.5 align-middle">
-                              <div className="flex items-center gap-2">
-                                <RankIcon rank={row.rank} />
-                                {isTop3 && (
-                                  <span
-                                    className={`text-sm font-bold ${
-                                      row.rank === 1
-                                        ? 'text-warning'
-                                        : row.rank === 2
-                                          ? 'text-muted-foreground'
-                                          : 'text-amber-700 dark:text-amber-600'
-                                    }`}
-                                  >
-                                    #{row.rank}
-                                  </span>
-                                )}
-                              </div>
+                              <RankBadge rank={row.rank} />
                             </td>
                             <td className="px-5 py-3.5 align-middle">
                               <div className="flex min-w-0 items-center gap-3">

@@ -248,7 +248,7 @@ export default function Home() {
 
   const loadDashboardData = async () => {
     try {
-      // Sessions
+      // Sessions — newest first from API; show the 3 most recent regardless of lead vs AI
       const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
       const sessionsArray = Array.isArray(sessionsResult.data)
         ? sessionsResult.data
@@ -266,12 +266,52 @@ export default function Home() {
 
       setRecentSessions(limited.map((s: any) => {
         const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
-        const name = lead?.full_name || (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) || (s.lead_id ? 'Lead Session' : 'AI Practice')
+        const meta = (s.metadata || {}) as Record<string, unknown>
+        const leadSource =
+          (typeof s.lead_source === 'string' ? s.lead_source : '') ||
+          (typeof lead?.source === 'string' ? lead.source : '')
+        const isPlayground = meta.mode === 'playground' && !s.lead_id
+        const isAiPracticeLead = Boolean(s.lead_id) && leadSource === 'ai_practice'
+
+        let name: string
+        let company: string
+        if (isPlayground) {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : 'AI Practice Session'
+          company = 'AI Practice'
+        } else if (isAiPracticeLead) {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()
+                ? s.lead_display_name.trim()
+                : 'AI Practice Session')
+          company = 'AI Practice'
+        } else if (s.lead_id) {
+          name =
+            (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()) ||
+            lead?.full_name ||
+            (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) ||
+            'Lead Session'
+          company =
+            (typeof s.lead_company_name === 'string' && s.lead_company_name.trim()) ||
+            lead?.company_name ||
+            'Company'
+        } else {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : 'AI Practice Session'
+          company = 'AI Practice'
+        }
+
         const rawScore = s.overall_score ?? s.score
         return {
           id: s.session_id || s.id,
           name,
-          company: lead?.company_name || (s.lead_id ? 'Company' : 'AI Practice'),
+          company,
           score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
           xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
           date: s.created_at || s.started_at,

@@ -24,10 +24,14 @@ export function registerTrainingDashboardQueryClient(client: QueryClient | null)
 }
 
 /** Call after training scores, session lifecycle changes, or gamification refresh so home and `/sessions` stay consistent. */
+/** Training hub `/training` recent list — keep in sync when sessions change. */
+export const RECENT_TRAINING_SESSIONS_QUERY_PREFIX = ['recent-sessions'] as const
+
 export function invalidateTrainingDashboard() {
   if (!queryClientRef) return Promise.resolve()
   return Promise.all([
     queryClientRef.invalidateQueries({ queryKey: [...TRAINING_DASHBOARD_QUERY_PREFIX] }),
     queryClientRef.invalidateQueries({ queryKey: [...TRAINING_SESSIONS_LIST_QUERY_PREFIX] }),
+    queryClientRef.invalidateQueries({ queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX] }),
   ])
 }

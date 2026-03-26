@@ -6,7 +6,7 @@
  * Displays comprehensive profile information for a user from the leaderboard
  */
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { X, Trophy, Zap, Flame, Target, TrendingUp, Award, Crown, Gem, Star, Lock, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -83,7 +83,12 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
   });
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden border-border bg-gradient-surface p-0">
         <div className="overflow-y-auto max-h-[90vh] scrollbar-hide px-6 py-4">
           <DialogHeader className="sticky top-0 bg-gradient-surface z-10 pb-4 border-b border-border/50 mb-4">

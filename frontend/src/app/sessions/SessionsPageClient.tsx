@@ -160,6 +160,9 @@ const TYPE_BADGE: Record<string, { label: string; bg: string; text: string }> = 
   Playground: { label: 'Playground',  bg: 'rgba(139,92,246,0.12)', text: '#8B5CF6' },
 }
 
+/** Stable empty list so React Query's `data ?? []` does not allocate a new [] every render (fixes infinite useEffect). */
+const EMPTY_SESSIONS: Record<string, unknown>[] = []
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function SessionsPage() {
@@ -176,7 +179,7 @@ export default function SessionsPage() {
   const SESSIONS_LIST_STALE_MS = 30_000
 
   const {
-    data: backendSessions = [],
+    data: sessionsQueryData,
     isPending: sessionsQueryPending,
     isError: sessionsQueryError,
     error: sessionsQueryErr,
@@ -200,6 +203,8 @@ export default function SessionsPage() {
     refetchOnWindowFocus: false,
     retry: 1,
   })
+
+  const backendSessions = sessionsQueryData ?? EMPTY_SESSIONS
 
   useEffect(() => {
     if (!backendSessions.length) {

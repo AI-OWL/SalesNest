@@ -427,10 +427,10 @@ export default function LeaderboardPage() {
                           style={{
                             background: isMe
                               ? 'rgba(229,57,53,0.06)'
-                              : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'rgba(255,255,255,0.02)',
+                              : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'hsl(var(--muted) / 0.22)',
                           }}
                           onMouseOver={e => (e.currentTarget.style.background = isMe ? 'rgba(229,57,53,0.09)' : 'var(--sn-bg-elevated)')}
-                          onMouseOut={e => (e.currentTarget.style.background = isMe ? 'rgba(229,57,53,0.06)' : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'rgba(255,255,255,0.02)')}
+                          onMouseOut={e => (e.currentTarget.style.background = isMe ? 'rgba(229,57,53,0.06)' : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'hsl(var(--muted) / 0.22)')}
                         >
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-2">

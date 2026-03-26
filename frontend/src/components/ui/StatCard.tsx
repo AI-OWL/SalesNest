@@ -40,7 +40,7 @@ export function StatCard({ label, value, icon, change, color, suffix, animate = 
       style={{ background: 'var(--sn-bg-elevated)' }}>
       {icon && (
         <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-1"
-          style={{ background: color ? `${color}22` : 'rgba(255,255,255,0.06)', color: color ?? 'var(--sn-text-2)' }}>
+          style={{ background: color ? `${color}22` : 'hsl(var(--muted))', color: color ?? 'var(--sn-text-2)' }}>
           {icon}
         </div>
       )}

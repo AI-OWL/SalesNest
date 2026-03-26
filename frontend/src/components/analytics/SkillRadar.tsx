@@ -114,7 +114,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={radarData} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
-            <PolarGrid stroke="rgba(255,255,255,0.08)" />
+            <PolarGrid stroke="hsl(var(--border))" />
             <PolarAngleAxis
               dataKey="skill"
               tick={{ fill: 'var(--sn-text-2)', fontSize: compact ? 9 : 11, fontWeight: 500 }}
@@ -129,8 +129,8 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
               <Radar
                 name="Last week"
                 dataKey="previous"
-                stroke="rgba(255,255,255,0.3)"
-                fill="rgba(255,255,255,0.05)"
+                stroke="hsl(var(--muted-foreground) / 0.45)"
+                fill="hsl(var(--muted-foreground) / 0.08)"
                 strokeWidth={1.5}
                 strokeDasharray="4 3"
               />
@@ -244,7 +244,7 @@ export function SkillHistoryChart({
   return (
     <ResponsiveContainer width="100%" height={220}>
       <LineChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
         <XAxis dataKey="call" tick={{ fill: 'var(--sn-text-3)', fontSize: 10 }} />
         <YAxis domain={[0, 100]} tick={{ fill: 'var(--sn-text-3)', fontSize: 10 }} />
         <Tooltip content={<CustomTooltip />} />

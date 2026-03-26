@@ -97,7 +97,7 @@ function StepBadge({ n, label, done }: { n: number; label: string; done?: boolea
       <div
         className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
         style={{
-          background: done ? "var(--sn-red)" : "rgba(255,255,255,0.08)",
+          background: done ? "var(--sn-red)" : "hsl(var(--muted))",
           color: done ? "#fff" : "var(--sn-text-2)",
         }}
       >

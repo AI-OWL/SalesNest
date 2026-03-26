@@ -9,24 +9,19 @@ import { Button } from '@/components/ui/button';
 
 export default function TeamCompletePage() {
   const router = useRouter();
-  const { organizationName, hatchEnabled, reset } = useOnboardingStore();
+  const { organizationName, reset } = useOnboardingStore();
 
   useEffect(() => {
-    // Auto-redirect after 5 seconds
     const timer = setTimeout(() => {
-      // Reset store BEFORE navigation to avoid stale state
-      const destination = hatchEnabled ? '/hatch/admin' : '/home';
       reset();
-      router.replace(destination);
+      router.replace('/home');
     }, 5000);
     return () => clearTimeout(timer);
-  }, [hatchEnabled, router, reset]);
+  }, [router, reset]);
 
   function handleGo() {
-    // Reset store BEFORE navigation to avoid stale state
-    const destination = hatchEnabled ? '/hatch/admin' : '/home';
     reset();
-    router.replace(destination);
+    router.replace('/home');
   }
 
   return (
@@ -42,17 +37,15 @@ export default function TeamCompletePage() {
             {organizationName || 'Your team'} is ready!
           </h2>
           <p className="text-sm text-muted-foreground mt-2">
-            {hatchEnabled
-              ? "Your team is set up with Hatch enabled. Let's configure your coaching."
-              : 'Your team is set up. Head to the dashboard to get started.'}
+            Your team is set up. Head to the dashboard to get started.
           </p>
         </div>
         <Button
           onClick={handleGo}
           size="lg"
-          className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+          className="w-full shadow-btn-3d transition-colors duration-100 hover:bg-primary-hover active:shadow-btn-3d-active active:translate-y-[3px]"
         >
-          {hatchEnabled ? 'Go to Hatch Setup' : 'Go to Dashboard'}
+          Go to Dashboard
         </Button>
       </div>
     </OnboardingStepWrapper>

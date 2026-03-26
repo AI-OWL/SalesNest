@@ -25,27 +25,24 @@ export function OnboardingProgressBar({
     <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-10">
       <div className="w-4/5 max-w-3xl">
         <div
-          className="h-3.5 rounded-full p-[2px]"
-          style={{
-            background: 'hsl(var(--muted))',
-            boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.25), inset 0 1px 2px rgba(0,0,0,0.15)',
-          }}
+          className="h-3.5 rounded-full border border-border bg-muted/90 p-[3px] shadow-[inset_0_1px_3px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_1px_4px_hsl(0_0%_0%/0.35)] dark:bg-muted"
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full relative overflow-hidden"
+            className="relative h-full overflow-hidden rounded-full"
             style={{
               width: `${percent}%`,
               transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
               background: 'linear-gradient(180deg, hsl(var(--primary)) 0%, hsl(var(--primary-hover)) 100%)',
             }}
           >
-            {/* Centered shine */}
             <div
-              className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[40%] rounded-full mx-1"
-              style={{
-                background: 'rgba(255,255,255,0.2)',
-                filter: 'blur(0.5px)',
-              }}
+              className="absolute inset-x-0 top-1/2 mx-1 h-[40%] -translate-y-1/2 rounded-full bg-primary-foreground/25 dark:bg-primary-foreground/15"
+              style={{ filter: 'blur(0.5px)' }}
+              aria-hidden
             />
           </div>
         </div>

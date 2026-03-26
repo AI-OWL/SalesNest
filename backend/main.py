@@ -39,6 +39,7 @@ from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMid
 from app.features.admin import routes as admin_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
+from app.features.client_compat import routes as client_compat_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
@@ -237,6 +238,7 @@ app.include_router(
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+app.include_router(client_compat_routes.router)
 
 # Human-parity voice agent — WebSocket at /api/voice/agent/ws/{session_id}
 app.include_router(voice_compat_router)

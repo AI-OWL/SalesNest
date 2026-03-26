@@ -66,14 +66,18 @@ class ScoringEngine:
             print(f"Session {session_id} not found")
             return None
 
-        # Get transcript with retry logic (transcript may still be saving)
+        # Get transcript with retry logic (transcript may still be flushing after hang-up)
         transcript_data = None
-        for attempt in range(3):
+        max_attempts = 18
+        for attempt in range(max_attempts):
             transcript_data = await self.training_data.get_session_transcript(session_id)
             if transcript_data and transcript_data.get("transcript"):
                 break
-            print(f"Transcript not ready for session {session_id}, attempt {attempt + 1}/3")
-            await asyncio.sleep(1)
+            wait = min(2.0, 0.35 * (1.35**attempt))
+            print(
+                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{max_attempts} (sleep {wait:.2f}s)"
+            )
+            await asyncio.sleep(wait)
 
         if not transcript_data or not transcript_data.get("transcript"):
             print(f"No transcript found for session {session_id} after retries")

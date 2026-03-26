@@ -5,15 +5,18 @@ Training Session API Routes
 import asyncio
 import base64
 import json
+import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
     leaderboard_top_rows,
+    streak_ends_at_iso,
 )
 from app.features.auth.routes import get_current_user, get_token
 from app.models.session_transcripts import SessionTranscript
@@ -52,14 +55,41 @@ async def training_dashboard(
     engine = TrainingEngine(token=token)
 
     async def recent():
-        return await engine.list_sessions(uid, limit=5)
+        try:
+            return await engine.list_sessions(uid, limit=5)
+        except Exception:
+            logger.exception("training_dashboard: list_sessions failed for user %s", uid)
+            return []
 
     async def summary_json():
-        s = await run_in_threadpool(build_gamification_summary, uid)
-        return s.model_dump(mode="json")
+        try:
+            s = await run_in_threadpool(build_gamification_summary, uid)
+            return s.model_dump(mode="json")
+        except Exception:
+            logger.exception("training_dashboard: gamification summary failed for user %s", uid)
+            return GamificationSummary(
+                user_id=uid,
+                xp_total=0,
+                level=1,
+                xp_in_level=0,
+                xp_to_next=100,
+                streak_current=0,
+                streak_longest=0,
+                total_sessions=0,
+                average_score=0,
+                best_score=0,
+                rank=None,
+                streak_week_days=[False] * 7,
+                streak_ends_at=streak_ends_at_iso(),
+                streak_was_reset=False,
+            ).model_dump(mode="json")
 
     async def top_board():
-        return await run_in_threadpool(leaderboard_top_rows, 3)
+        try:
+            return await run_in_threadpool(leaderboard_top_rows, 3)
+        except Exception:
+            logger.exception("training_dashboard: leaderboard failed for user %s", uid)
+            return []
 
     recent_sessions, gamification, leaderboard_top = await asyncio.gather(
         recent(), summary_json(), top_board()

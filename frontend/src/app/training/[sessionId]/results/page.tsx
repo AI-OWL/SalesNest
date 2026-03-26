@@ -344,6 +344,41 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     void load();
   }, [sessionId, getToken, triggerScoring]);
 
+  // Poll for persisted scores while the transcript flushes or scoring finishes in the background.
+  useEffect(() => {
+    if (!sessionId || isLoading || scoreData) return;
+    if (session?.status !== 'completed') return;
+
+    let cancelled = false;
+    let n = 0;
+    const max = 36;
+    const id = setInterval(async () => {
+      if (cancelled) return;
+      n += 1;
+      if (n > max) {
+        clearInterval(id);
+        return;
+      }
+      try {
+        const scoresRes = await api.get<{ status: string; scores?: ScoreData }>(
+          `/api/scoring/sessions/${sessionId}/scores`
+        );
+        if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
+          setScoreData(scoresRes.data.scores);
+          setScoringError(null);
+          clearInterval(id);
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [sessionId, session?.status, isLoading, scoreData]);
+
   // ── Helpers ────────────────────────────────────────────────────────────────
   const customerName = lead
     ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name

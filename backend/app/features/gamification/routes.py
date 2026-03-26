@@ -25,6 +25,7 @@ from .dto import (
     XpTimeseriesPoint,
 )
 from .engine import GamificationEngine
+from .user_summary import build_gamification_summary
 
 logger = logging.getLogger(__name__)
 
@@ -78,36 +79,8 @@ async def register_login(current_user=Depends(get_current_user)):
 
 @router.get("/me", response_model=GamificationSummary)
 async def get_my_gamification(current_user=Depends(get_current_user)):
-    engine = GamificationEngine()
-    # Recompute level and get fresh stats within a session
-    with get_db_session() as db:
-        stats = engine._recompute_and_persist_level(str(current_user.id), db=db)
-        # Access all attributes while still in session to avoid DetachedInstanceError
-        xp_total = int(stats.xp_total or 0)
-        level = int(stats.level or 1)
-        xp_in_level = int(stats.xp_in_level or 0)
-        xp_to_next = int(stats.xp_to_next or 100)
-        streak_current = int(stats.streak_current or 0)
-        streak_longest = int(stats.streak_longest or 0)
-        last_login_date = stats.last_login_date
-
-    data = GamificationData()
-    training_stats = data.get_training_stats(str(current_user.id))
-    rank = data.get_user_rank_by_xp(str(current_user.id))
-    return GamificationSummary(
-        user_id=str(current_user.id),
-        xp_total=xp_total,
-        level=level,
-        xp_in_level=xp_in_level,
-        xp_to_next=xp_to_next,
-        streak_current=streak_current,
-        streak_longest=streak_longest,
-        last_login_date=last_login_date,
-        total_sessions=training_stats["total_sessions"],
-        average_score=training_stats["average_score"],
-        best_score=training_stats["best_score"],
-        rank=rank,
-    )
+    """Single source of truth with streak week + ends_at (matches training dashboard)."""
+    return build_gamification_summary(str(current_user.id))
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])

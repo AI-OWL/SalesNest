@@ -42,9 +42,10 @@ class VoiceAgentSettings(BaseSettings):
     # Slightly higher threshold + longer silence = fewer false triggers from room noise;
     # longer silence helps natural pauses mid-sentence without splitting the utterance.
     VAD_THRESHOLD: float = 0.38
-    VAD_SILENCE_MS: int = 720
+    # Shorter silence = faster end-of-utterance (snappier turns). Increase if mic noise splits sentences.
+    VAD_SILENCE_MS: int = 560
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
-    VAD_SPEECH_PAD_MS: int = 80
+    VAD_SPEECH_PAD_MS: int = 60
     VAD_FRAME_MS: int = 30  # process every N ms
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
@@ -64,16 +65,17 @@ class VoiceAgentSettings(BaseSettings):
     TTS_CLOSING_TIMEOUT_SEC: float = 18.0
 
     # ── LLM ─────────────────────────────────────────────────────────────────
-    LLM_MODEL: str = "gpt-4o"
+    # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
+    LLM_MODEL: str = "gpt-4o-mini"
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
-    LLM_MAX_TOKENS: int = 300
+    LLM_MAX_TOKENS: int = 240
     LLM_TEMPERATURE: float = 0.85
     LLM_HISTORY_WINDOW: int = 20  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
     # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
-    BARGE_IN_GRACE_MS: int = 450
+    BARGE_IN_GRACE_MS: int = 380
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

@@ -189,7 +189,7 @@ export default function PracticeHubPage() {
                 <div className="flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => router.push('/training/playground')}
+                    onClick={() => router.push('/ai-practice')}
                     className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                       shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                   >

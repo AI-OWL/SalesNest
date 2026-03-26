@@ -32,7 +32,6 @@ from app.features.admin import routes as admin_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.crm import routes as crm_routes
-from app.features.daily_challenge import routes as daily_challenge_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
@@ -147,9 +146,6 @@ app.include_router(settings_routes.router, prefix="/api/settings", tags=["Settin
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
-app.include_router(
-    daily_challenge_routes.router, prefix="/api/daily-challenge", tags=["Daily Challenge"]
-)
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]

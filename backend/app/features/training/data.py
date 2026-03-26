@@ -149,7 +149,6 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
-                    session_metadata=session.metadata if session.metadata else None,
                 )
                 db.add(new_session)
                 db.flush()

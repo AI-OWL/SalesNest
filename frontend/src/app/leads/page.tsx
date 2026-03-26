@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
@@ -14,8 +14,11 @@ import {
   Plus,
   ArrowLeft,
 } from 'lucide-react'
+import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
 type StatusFilter = 'all' | 'completed' | 'pending' | 'failed'
+
+const LEADS_PER_PAGE = 12
 
 export default function LeadsPage() {
   const router = useRouter()
@@ -44,6 +47,7 @@ export default function LeadsPage() {
   const [activeTab, setActiveTab] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([])
+  const [listPage, setListPage] = useState(1)
 
   // Research mode
   const [researchMode, setResearchMode] = useState<'light' | 'deep'>('light')
@@ -244,28 +248,46 @@ export default function LeadsPage() {
     await storeSelectLead(newLead, token)
   }
 
-  // --- Selection ---
+  // --- Filtering ---
+  const filteredLeads = useMemo(
+    () =>
+      leads.filter(lead => {
+        if ((lead.source as string) === 'ai_practice') return false
+        const status = lead.enrichment_status as string
+        const matchesStatus = activeTab === 'all' || status === activeTab
+        const matchesSearch =
+          !searchQuery ||
+          lead.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          lead.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          lead.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          lead.email?.toLowerCase().includes(searchQuery.toLowerCase())
+        return matchesStatus && matchesSearch
+      }),
+    [leads, activeTab, searchQuery]
+  )
+
+  const leadsTotalPages = Math.max(1, Math.ceil(filteredLeads.length / LEADS_PER_PAGE))
+  const paginatedLeads = useMemo(() => {
+    const start = (listPage - 1) * LEADS_PER_PAGE
+    return filteredLeads.slice(start, start + LEADS_PER_PAGE)
+  }, [filteredLeads, listPage])
+
+  useEffect(() => {
+    setListPage(1)
+  }, [activeTab, searchQuery])
+
+  useEffect(() => {
+    if (listPage > leadsTotalPages) setListPage(leadsTotalPages)
+  }, [listPage, leadsTotalPages])
+
+  // --- Selection (after pagination so "select all" applies to current page) ---
   const toggleLeadSelection = (leadId: string) => {
     setSelectedLeadIds(prev =>
       prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
     )
   }
-  const selectAllLeads = () => setSelectedLeadIds(filteredLeads.map(l => l.id))
+  const selectAllLeads = () => setSelectedLeadIds(paginatedLeads.map(l => l.id))
   const clearSelection = () => setSelectedLeadIds([])
-
-  // --- Filtering ---
-  const filteredLeads = leads.filter(lead => {
-    if ((lead.source as string) === 'ai_practice') return false
-    const status = lead.enrichment_status as string
-    const matchesStatus = activeTab === 'all' || status === activeTab
-    const matchesSearch =
-      !searchQuery ||
-      lead.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      lead.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      lead.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      lead.email?.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesStatus && matchesSearch
-  })
 
   // --- Counts ---
   const realLeads = leads.filter(l => (l.source as string) !== 'ai_practice')
@@ -381,9 +403,9 @@ export default function LeadsPage() {
                   <Button onClick={loadLeads} className="mt-4">Retry</Button>
                 </div>
               ) : (
-                <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden not-italic">
                   <LeadsTable
-                    leads={filteredLeads}
+                    leads={paginatedLeads}
                     loading={loading}
                     error={null}
                     selectedLeadIds={selectedLeadIds}
@@ -396,6 +418,15 @@ export default function LeadsPage() {
                     onSelectAll={selectAllLeads}
                     onClearSelection={clearSelection}
                   />
+                  {!loading && (
+                    <DataTablePagination
+                      currentPage={listPage}
+                      totalPages={leadsTotalPages}
+                      totalItems={filteredLeads.length}
+                      itemsPerPage={LEADS_PER_PAGE}
+                      onPageChange={setListPage}
+                    />
+                  )}
                 </div>
               )}
             </div>

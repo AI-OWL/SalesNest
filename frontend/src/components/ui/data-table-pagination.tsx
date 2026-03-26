@@ -46,7 +46,7 @@ export function DataTablePagination({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 border-t border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
+        'not-italic flex flex-col gap-3 border-t border-border bg-muted/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
         className
       )}
     >
@@ -64,12 +64,12 @@ export function DataTablePagination({
           size="sm"
           onClick={() => onPageChange(clampedPage - 1)}
           disabled={clampedPage <= 1}
-          className="h-8"
+          className="h-9 rounded-lg px-3"
         >
           <ChevronLeft className="mr-1 h-4 w-4" />
           Previous
         </Button>
-        <span className="min-w-[7rem] text-center text-sm text-muted-foreground tabular-nums">
+        <span className="min-w-[7.5rem] text-center text-sm text-muted-foreground tabular-nums">
           Page {clampedPage} of {effectiveTotalPages}
         </span>
         <Button
@@ -77,7 +77,7 @@ export function DataTablePagination({
           size="sm"
           onClick={() => onPageChange(clampedPage + 1)}
           disabled={clampedPage >= effectiveTotalPages}
-          className="h-8"
+          className="h-9 rounded-lg px-3"
         >
           Next
           <ChevronRight className="ml-1 h-4 w-4" />

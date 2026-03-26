@@ -10,6 +10,7 @@ import { AppShell } from '@/components/layout'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { SkeletonLeaderboard } from '@/components/ui/skeletons'
+import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -192,6 +193,8 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [uiRange, setUiRange] = useState<'week' | 'month' | 'year'>('week')
+  const [lbPage, setLbPage] = useState(1)
+  const LB_PER_PAGE = 12
 
   useEffect(() => {
     if (user && !initialized) initialize().catch(console.error)
@@ -244,13 +247,27 @@ export default function LeaderboardPage() {
     return q ? leaderboardData.filter((r) => r.name.toLowerCase().includes(q)) : leaderboardData
   }, [leaderboardData, searchQuery])
 
+  const lbTotalPages = Math.max(1, Math.ceil(filteredRows.length / LB_PER_PAGE))
+  const paginatedRows = useMemo(() => {
+    const start = (lbPage - 1) * LB_PER_PAGE
+    return filteredRows.slice(start, start + LB_PER_PAGE)
+  }, [filteredRows, lbPage])
+
+  useEffect(() => {
+    setLbPage(1)
+  }, [searchQuery])
+
+  useEffect(() => {
+    if (lbPage > lbTotalPages) setLbPage(lbTotalPages)
+  }, [lbPage, lbTotalPages])
+
   const earnedBadges = useMemo(() => achievements.filter((a) => a.unlocked), [achievements])
   const toEarnBadges = useMemo(() => achievements.filter((a) => !a.unlocked), [achievements])
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="h-full w-full overflow-y-auto bg-background p-8 pb-20 font-sans">
+        <div className="h-full w-full overflow-y-auto bg-background p-8 pb-20 font-sans not-italic">
 
           {/* ── Header ── */}
           <div className="mb-8">
@@ -347,7 +364,7 @@ export default function LeaderboardPage() {
           )}
 
           {/* ── Full Leaderboard Table ── */}
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border bg-card overflow-hidden not-italic">
             {/* Toolbar */}
             <div className="flex flex-col items-center justify-between gap-4 border-b border-border p-5 md:flex-row">
               <div className="flex items-center rounded-full bg-muted p-1 gap-1">
@@ -400,7 +417,7 @@ export default function LeaderboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRows.map((row, idx) => {
+                    {paginatedRows.map((row, idx) => {
                       const isMe = row.user_id === currentUserId
                       const isTop3 = row.rank <= 3
                       return (
@@ -476,6 +493,15 @@ export default function LeaderboardPage() {
                 </table>
               )}
             </div>
+            {!loading && filteredRows.length > 0 && (
+              <DataTablePagination
+                currentPage={lbPage}
+                totalPages={lbTotalPages}
+                totalItems={filteredRows.length}
+                itemsPerPage={LB_PER_PAGE}
+                onPageChange={setLbPage}
+              />
+            )}
           </div>
 
         </div>

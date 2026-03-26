@@ -30,9 +30,19 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col scroll-smooth">
       <LandingNav />
-      <main className="flex-1">
+      <main className="flex-1 not-italic">
         <LandingHero />
         <LandingFeatures />
+        <section id="teams" className="py-20 px-6 border-t border-border/60">
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+              For revenue teams
+            </h2>
+            <p className="text-muted-foreground mt-3 text-base sm:text-lg">
+              Rollout playbooks, admin reporting, and security for B2B orgs — without slowing reps down.
+            </p>
+          </div>
+        </section>
         <LandingCTA />
       </main>
       <LandingFooter />

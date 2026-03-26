@@ -5,11 +5,11 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { Button } from '@/components/ui/button';
 
 const navLinks = [
-  { label: 'Product', href: '#features' },
-  { label: 'For Teams', href: '#teams' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'Resources', href: '#resources' },
-  { label: 'Request a demo', href: '#demo' },
+  { label: 'Product', href: '/#features' },
+  { label: 'For Teams', href: '/#teams' },
+  { label: 'Pricing', href: '/lp/pricing' },
+  { label: 'Resources', href: '/lp/resources' },
+  { label: 'Request a demo', href: '/lp/request-demo' },
 ];
 
 export function LandingNav() {

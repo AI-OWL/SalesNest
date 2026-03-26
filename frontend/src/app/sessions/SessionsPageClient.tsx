@@ -71,12 +71,17 @@ function mapBackendSessionsToRows(
   return backendSessions.map((s, idx) => {
     const leadId = s.lead_id != null ? String(s.lead_id) : ''
     const lead = leadId ? leadsMap.get(leadId) : undefined
+    const leadSource =
+      lead && typeof lead.source === 'string' ? (lead.source as string) : ''
     const rawScore =
       (typeof s.overall_score === 'number' ? s.overall_score : null) ??
       (typeof s.score === 'number' ? s.score : null)
     const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
     const meta = s.metadata as Record<string, unknown> | null | undefined
     const isPlayground = meta?.mode === 'playground'
+    /** Matches session detail page: synthetic AI Practice leads are not “Lead training”. */
+    const isAiPracticeFlow =
+      meta?.flow === 'ai_practice' || leadSource === 'ai_practice'
     const apiName = typeof s.lead_display_name === 'string' ? s.lead_display_name.trim() : ''
     const apiCompany = typeof s.lead_company_name === 'string' ? s.lead_company_name.trim() : ''
 
@@ -88,6 +93,13 @@ function mapBackendSessionsToRows(
       title = typeof meta?.scenario_title === 'string' ? meta.scenario_title : 'Playground Session'
       company = 'Playground'
       type = 'Playground'
+    } else if (leadId && isAiPracticeFlow) {
+      type = 'AI'
+      title =
+        meta && typeof meta.scenario_title === 'string'
+          ? meta.scenario_title
+          : apiName || 'AI Practice Session'
+      company = 'AI Practice'
     } else if (leadId) {
       type = 'Lead'
       if (apiName) {

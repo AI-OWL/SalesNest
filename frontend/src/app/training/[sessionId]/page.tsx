@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { Mic, MicOff, Phone, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function TrainingSessionPage() {
@@ -29,28 +29,29 @@ export default function TrainingSessionPage() {
   const {
     isConnected,
     isConnecting,
+    isRinging,
+    isWsReady,
     connectionError,
     isAIThinking,
     isAISpeaking,
     personaName,
     sessionSummary,
-    connect,
+    startRinging,
+    confirmPickup,
     disconnect,
     sendAudio,
     sendInterrupt,
     endSession,
   } = useVoiceSessionStore();
 
-  // Debug: Log session summary changes
-  useEffect(() => {
-    console.log('[Session] sessionSummary changed:', sessionSummary);
-  }, [sessionSummary]);
-
   // Local state
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
   const bargeInCooldownRef = useRef(0);
+  const pickupFiredRef = useRef(false);
+  const ringIntervalRef = useRef<number | null>(null);
+  const ringAudioCtxRef = useRef<AudioContext | null>(null);
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -91,7 +92,7 @@ export default function TrainingSessionPage() {
       if (!isAISpeaking) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
-      bargeInCooldownRef.current = now + 600;
+      bargeInCooldownRef.current = now + 900;
       sendInterrupt();
       clearQueue();
     },
@@ -114,16 +115,83 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // Connect to WebSocket when component mounts
+  // Ringing + WebSocket (defer pickup — same flow as lead CallLoadingModal)
   useEffect(() => {
-    if (token && sessionId && !isConnected && !isConnecting) {
-      connect(sessionId, token);
+    pickupFiredRef.current = false;
+    if (token && sessionId) {
+      startRinging(sessionId, token);
     }
 
     return () => {
       disconnect();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
   }, [token, sessionId]);
+
+  useEffect(() => {
+    if (!isWsReady || pickupFiredRef.current) return;
+    pickupFiredRef.current = true;
+    const t = window.setTimeout(() => confirmPickup(), 1500);
+    return () => window.clearTimeout(t);
+  }, [isWsReady, confirmPickup]);
+
+  const shouldRingSound = !isConnected && (isConnecting || isRinging);
+
+  const stopRingSound = useCallback(() => {
+    if (ringIntervalRef.current) {
+      window.clearInterval(ringIntervalRef.current);
+      ringIntervalRef.current = null;
+    }
+    if (ringAudioCtxRef.current) {
+      ringAudioCtxRef.current.close().catch(() => {});
+      ringAudioCtxRef.current = null;
+    }
+  }, []);
+
+  const startRingSound = useCallback(async () => {
+    if (ringIntervalRef.current) return;
+    try {
+      const AudioContextCtor =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextCtor) return;
+
+      if (!ringAudioCtxRef.current) {
+        ringAudioCtxRef.current = new AudioContextCtor();
+      }
+      await ringAudioCtxRef.current.resume();
+
+      const playBeep = () => {
+        const ctx = ringAudioCtxRef.current;
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        const baseFreq = Math.random() > 0.5 ? 440 : 660;
+        osc.frequency.value = baseFreq;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.02;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        osc.start(now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.stop(now + 0.16);
+      };
+
+      playBeep();
+      ringIntervalRef.current = window.setInterval(playBeep, 2000);
+    } catch {
+      /* autoplay policy may block until gesture */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!shouldRingSound) {
+      stopRingSound();
+      return;
+    }
+    void startRingSound();
+    return () => stopRingSound();
+  }, [shouldRingSound, startRingSound, stopRingSound]);
 
   // Start recording when connected
   useEffect(() => {
@@ -187,17 +255,21 @@ export default function TrainingSessionPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Show loading state
-  if (isConnecting) {
+  // Connecting / incoming call (pickup deferred until WS ready + short ring)
+  if (!isConnected && (isConnecting || isRinging)) {
     return (
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
-            <Zap className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Connecting...</h2>
-          <p className="text-muted-foreground mb-4">Preparing your AI sales coach</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">
+            {isWsReady ? 'Incoming call…' : 'Connecting…'}
+          </h2>
+          <p className="text-muted-foreground mb-4">
+            {isWsReady ? 'Your practice prospect is calling. Answer in a moment.' : 'Preparing your AI sales coach'}
+          </p>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
             <Headphones className="w-4 h-4 shrink-0" />
             For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.

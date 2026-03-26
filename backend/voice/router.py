@@ -171,6 +171,7 @@ async def voice_websocket(
         vad_threshold=voice_settings.VAD_THRESHOLD,
         silence_ms=voice_settings.VAD_SILENCE_MS,
         grace_ms=voice_settings.BARGE_IN_GRACE_MS,
+        max_utterance_sec=voice_settings.VAD_MAX_UTTERANCE_SEC,
     )
 
     # ── Opening greeting ──────────────────────────────────────────────────────

@@ -73,6 +73,7 @@ class VADEngine:
         vad_threshold: float = 0.45,
         silence_ms: int = 400,
         grace_ms: int = 150,
+        max_utterance_sec: float = 55.0,
     ) -> None:
         self.session = session
         self.on_speech_start = on_speech_start
@@ -80,6 +81,8 @@ class VADEngine:
         self.vad_threshold = vad_threshold
         self.silence_duration_ms = silence_ms
         self.grace_ms = grace_ms
+        # Without this, very long monologues never see enough silence → STT never runs.
+        self._max_utterance_samples = int(max_utterance_sec * self.SAMPLE_RATE)
 
         self._buffer: List[np.ndarray] = []  # accumulates speech frames
         self._is_speech = False
@@ -154,6 +157,21 @@ class VADEngine:
                 self.session.mark_speech_event()
                 log.debug("vad.speech_start", session_id=self.session.session_id)
                 asyncio.create_task(self.on_speech_start())
+
+            # Long continuous speech without silence: flush so STT/LLM can respond.
+            if self._is_speech:
+                total_samples = sum(len(x) for x in self._buffer)
+                if total_samples >= self._max_utterance_samples:
+                    audio_np = np.concatenate(self._buffer)
+                    self._buffer = []
+                    self._is_speech = False
+                    self._silence_frames = 0
+                    log.info(
+                        "vad.max_utterance_split",
+                        session_id=self.session.session_id,
+                        samples=len(audio_np),
+                    )
+                    asyncio.create_task(self.on_speech_end(audio_np))
 
         else:
             if self._is_speech:

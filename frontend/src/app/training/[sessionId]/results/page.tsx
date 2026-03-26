@@ -23,6 +23,7 @@ interface SessionData {
   session_type: string;
   status: string;
   created_at: string;
+  metadata?: { flow?: string; mode?: string; scenario_title?: string };
 }
 
 interface LeadData {
@@ -31,6 +32,7 @@ interface LeadData {
   last_name: string;
   company_name: string;
   job_title?: string;
+  source?: string;
 }
 
 interface PersonaData {
@@ -752,7 +754,9 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           </Button>
           <Button
             onClick={() => {
-              if (session?.lead_id) {
+              const isAiPractice =
+                session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
+              if (session?.lead_id && !isAiPractice) {
                 router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
               } else {
                 router.push('/training/preparation?mode=ai-practice');

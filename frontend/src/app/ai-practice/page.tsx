@@ -187,6 +187,7 @@ export default function AIPracticePage() {
           persona_id: persona.id,
           session_type: 'voice',
           lead_id: lead.id,
+          metadata: { flow: 'ai_practice' },
         }),
       });
 

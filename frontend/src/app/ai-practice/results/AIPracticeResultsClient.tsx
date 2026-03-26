@@ -441,7 +441,7 @@ export default function AIPracticeResultsPage() {
               </Button>
               
               <Button
-                onClick={() => router.push('/training/ai-practice')}
+                onClick={() => router.push('/ai-practice')}
                 className="px-8 py-6 bg-gradient-primary text-white hover:scale-[1.02] text-lg font-bold rounded-xl shadow-lg"
               >
                 Start New Practice

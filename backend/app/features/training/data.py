@@ -118,6 +118,7 @@ class TrainingData:
         """Insert new training session into database"""
         try:
             with get_db_session() as db:
+                meta = session.metadata if session.metadata is not None else {}
                 new_session = TrainingSession(
                     user_id=session.user_id,
                     persona_id=session.persona_id,
@@ -126,6 +127,7 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
+                    session_metadata=meta if isinstance(meta, dict) else {},
                 )
                 db.add(new_session)
                 db.flush()

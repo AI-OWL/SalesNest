@@ -29,6 +29,25 @@ class TrainingData:
         """
         pass
 
+    @staticmethod
+    def _lead_enrichment(session: TrainingSession) -> tuple[Optional[str], Optional[str], Optional[str]]:
+        """Name, company, source from joined Lead for session list/detail (avoids batch API limits)."""
+        lead = getattr(session, "lead", None)
+        if not lead:
+            return None, None, None
+        source = getattr(lead, "source", None) or None
+        name: Optional[str] = None
+        raw_fn = getattr(lead, "full_name", None)
+        if isinstance(raw_fn, str) and raw_fn.strip() and raw_fn.strip() != "Unknown":
+            name = raw_fn.strip()
+        if not name:
+            parts = [getattr(lead, "first_name", None), getattr(lead, "last_name", None)]
+            name = " ".join(p for p in parts if p).strip() or None
+        company = getattr(lead, "company_name", None)
+        if isinstance(company, str):
+            company = company.strip() or None
+        return name, company, source
+
     def _model_to_response(self, session: TrainingSession) -> TrainingSessionResponse:
         """Convert SQLAlchemy model to response DTO"""
         # Extract scores if available
@@ -48,12 +67,17 @@ class TrainingData:
                 elif isinstance(session.scores.feedback, str):
                     feedback = session.scores.feedback
 
+        lead_display_name, lead_company_name, lead_source = self._lead_enrichment(session)
+
         return TrainingSessionResponse(
             id=str(session.id),
             session_id=str(session.id),  # Alias for compatibility
             user_id=str(session.user_id),
             persona_id=str(session.persona_id) if session.persona_id else None,
             lead_id=str(session.lead_id) if session.lead_id else None,
+            lead_display_name=lead_display_name,
+            lead_company_name=lead_company_name,
+            lead_source=lead_source,
             session_type=session.session_type or "voice",
             metadata=session.session_metadata,
             transcript=[],  # Will be loaded separately if needed
@@ -82,8 +106,12 @@ class TrainingData:
                     .options(
                         joinedload(TrainingSession.persona),
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
-                    .order_by(TrainingSession.started_at.desc())
+                    .order_by(
+                        TrainingSession.started_at.desc(),
+                        TrainingSession.created_at.desc(),
+                    )
                     .all()
                 )
 
@@ -92,20 +120,28 @@ class TrainingData:
             print(f"Error fetching sessions: {e}")
             return []
 
-    async def get_sessions_by_user(self, user_id: str) -> List[TrainingSessionResponse]:
-        """Fetch training sessions for a specific user"""
+    async def get_sessions_by_user(
+        self, user_id: str, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
+        """Fetch training sessions for a specific user, newest first. Optional limit for dashboards."""
         try:
             with get_db_session() as db:
-                sessions = (
+                q = (
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.user_id == user_id)
-                    .order_by(TrainingSession.started_at.desc())
-                    .all()
+                    .order_by(
+                        TrainingSession.started_at.desc(),
+                        TrainingSession.created_at.desc(),
+                    )
                 )
+                if limit is not None and limit > 0:
+                    q = q.limit(limit)
+                sessions = q.all()
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
@@ -152,6 +188,7 @@ class TrainingData:
                     .options(
                         joinedload(TrainingSession.persona),
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.id == session_id)
                     .first()

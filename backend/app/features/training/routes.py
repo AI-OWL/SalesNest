@@ -26,20 +26,22 @@ from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
 async def list_training_sessions(
     user_id: Optional[str] = None,
+    limit: Optional[int] = Query(None, ge=1, le=500),
     current_user=Depends(get_current_user),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user"""
+    """List training sessions, optionally filtered by user and limited (e.g. home widget)."""
     engine = TrainingEngine(token=token)
     # If user_id not provided, use current user
     if not user_id:
         user_id = current_user.id
-    return await engine.list_sessions(user_id)
+    return await engine.list_sessions(str(user_id), limit=limit)
 
 
 @router.get("/dashboard")

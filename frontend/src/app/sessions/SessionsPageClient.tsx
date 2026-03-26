@@ -74,13 +74,18 @@ function mapBackendSessionsToRows(
     const leadId = leadIdRaw != null && String(leadIdRaw).trim() !== '' ? String(leadIdRaw) : ''
     const lead = leadId ? leadsMap.get(leadId) : undefined
     const leadSource =
-      lead && typeof lead.source === 'string' ? (lead.source as string) : ''
+      (typeof raw.lead_source === 'string' ? raw.lead_source : '') ||
+      (lead && typeof lead.source === 'string' ? (lead.source as string) : '')
     const rawScore =
       (typeof s.overall_score === 'number' ? s.overall_score : null) ??
       (typeof s.score === 'number' ? s.score : null)
     const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
     const meta = (raw.metadata ?? s.metadata) as Record<string, unknown> | null | undefined
-    const isPlayground = meta?.mode === 'playground'
+    /**
+     * Playground / library scenarios must not override real lead sessions. If `lead_id`
+     * is set, the row is a lead-backed session (or AI-practice synthetic lead, handled below).
+     */
+    const isPlayground = meta?.mode === 'playground' && !leadId
     /**
      * Only synthetic AI-practice leads use source `ai_practice`. Do not use
      * metadata.flow — it can be wrong and hides real “Lead” training sessions.
@@ -204,6 +209,7 @@ export default function SessionsPage() {
     enabled: Boolean(user?.id),
     staleTime: SESSIONS_LIST_STALE_MS,
     gcTime: 5 * 60_000,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     retry: 1,
   })
@@ -240,14 +246,21 @@ export default function SessionsPage() {
 
     void (async () => {
       try {
-        const batchRes = await authFetch<{ leads?: Record<string, Record<string, unknown>> }>(
-          `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
-          { signal: batchSignal },
-        )
-        if (cancelled || !batchRes.data?.leads) return
+        const chunkSize = 50
         const next = new Map<string, Record<string, unknown>>()
-        Object.entries(batchRes.data.leads).forEach(([id, lead]) => next.set(id, lead))
-        setLeadsMap(next)
+        for (let i = 0; i < leadIds.length; i += chunkSize) {
+          if (cancelled) return
+          const chunk = leadIds.slice(i, i + chunkSize)
+          const batchRes = await authFetch<{ leads?: Record<string, Record<string, unknown>> }>(
+            `/api/intelligence/leads/batch?ids=${chunk.join(',')}`,
+            { signal: batchSignal },
+          )
+          if (cancelled) return
+          if (batchRes.data?.leads) {
+            Object.entries(batchRes.data.leads).forEach(([id, lead]) => next.set(id, lead))
+          }
+        }
+        if (!cancelled) setLeadsMap(next)
       } catch {
         /* batch is optional enrichment */
       }

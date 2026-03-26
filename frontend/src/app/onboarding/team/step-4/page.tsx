@@ -17,12 +17,14 @@ export default function TeamStep4Page() {
     if (selectedCrm) {
       setConnectionMethod('crm');
     }
-    router.push('/onboarding/team/step-5');
+    // Go to Hatch decision page before final step
+    router.push('/onboarding/team/hatch-decision');
   }
 
   function handleSkip() {
     setConnectionMethod('manual');
-    router.push('/onboarding/team/step-5');
+    // Go to Hatch decision page before final step
+    router.push('/onboarding/team/hatch-decision');
   }
 
   return (

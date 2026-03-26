@@ -17,6 +17,7 @@ export function InviteEmailForm({ onSend, sending, disabled }: InviteEmailFormPr
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
   const [role, setRole] = useState('rep');
+  const [hatchRequired, setHatchRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const addEmail = () => {
@@ -63,7 +64,7 @@ export function InviteEmailForm({ onSend, sending, disabled }: InviteEmailFormPr
     const allEmails = emailInput.trim()
       ? [...emails, emailInput.trim().toLowerCase()]
       : emails;
-    await onSend(allEmails, role, false);
+    await onSend(allEmails, role, hatchRequired);
     setEmails([]);
     setEmailInput('');
   };
@@ -131,6 +132,20 @@ export function InviteEmailForm({ onSend, sending, disabled }: InviteEmailFormPr
             <option value="rep">Sales Rep</option>
             <option value="manager">Manager</option>
           </select>
+        </div>
+
+        <div className="flex items-center gap-2 pb-2">
+          <input
+            type="checkbox"
+            id="hatch-required-email"
+            checked={hatchRequired}
+            onChange={(e) => setHatchRequired(e.target.checked)}
+            disabled={disabled || sending}
+            className="h-4 w-4 rounded border-border"
+          />
+          <Label htmlFor="hatch-required-email" className="text-sm">
+            Require Hatch onboarding
+          </Label>
         </div>
       </div>
 

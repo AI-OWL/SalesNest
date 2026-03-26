@@ -80,16 +80,6 @@ class PersonaGeneratorService:
         if not lead:
             raise ValueError(f"Lead {lead_id} not found")
 
-        # Idempotent: if we already generated a persona for this lead, return it (avoids duplicate LLM work).
-        existing = await self.persona_data.get_persona_by_source_lead(lead_id)
-        if existing and existing.is_active:
-            logger.info(
-                "persona_generator.reuse_existing",
-                lead_id=str(lead_id),
-                persona_id=str(existing.id),
-            )
-            return existing
-
         # Step 2: Fetch scouting report if available
         scouting_report = None
         if use_scouting_report:
@@ -224,28 +214,21 @@ class PersonaGeneratorService:
         # Simple mapping: first letter E→I/I→D, but we'll use a more nuanced approach
         disc_type = self._map_16type_to_disc(personality_type_16)
 
-        # Step 7: Build persona name (DTO max_length=200)
+        # Step 7: Build persona name
         personality_name = get_personality_type_name(personality_type_16)
         persona_name = (
             f"{lead.full_name or lead.first_name} - {personality_name} ({personality_type_16})"
-        )
-        if len(persona_name) > 200:
-            persona_name = persona_name[:197] + "..."
-
-        system_prompt = (persona_attrs.get("system_prompt") or "").strip() or (
-            "You are a realistic buyer in a sales roleplay. Stay in character, respond naturally, "
-            "and surface realistic objections based on the scenario."
         )
 
         # Step 8: Create persona
         persona_create = PersonaCreate(
             name=persona_name,
-            industry=(lead.company_name or "General")[:500],
+            industry=lead.company_name or "General",  # Use company as industry proxy
             disc_type=disc_type,
             background=persona_attrs.get("background", ""),
             tone=persona_attrs.get("tone", ""),
             objection_patterns=persona_attrs.get("objection_patterns", []),
-            system_prompt=system_prompt,
+            system_prompt=persona_attrs.get("system_prompt", ""),
         )
 
         created = await self.persona_data.create_persona(persona_create)

@@ -36,16 +36,15 @@ async def get_audit_logs(
             .all()
         )
 
-        items = [
+        return [
             {
                 "id": str(log.id),
                 "actor_id": str(log.actor_profile_id),
-                "event": log.action,
                 "action": log.action,
+                "target_id": str(log.target_profile_id) if log.target_profile_id else None,
                 "details": log.metadata_,
                 "ip_address": log.ip_address,
                 "created_at": log.created_at.isoformat(),
             }
             for log in logs
         ]
-        return {"logs": items, "total": len(items)}

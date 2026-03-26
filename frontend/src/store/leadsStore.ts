@@ -25,7 +25,6 @@ import {
   type ResearchProgressEvent,
 } from '@/features/leads/api'
 import { createTrainingSession, scoreSession, getPracticeGrades, type PracticeGrade } from '@/features/training/api'
-import { getLeadResearchUserMessage } from '@/features/leads/researchUserMessages'
 
 interface LeadsFilters {
   search: string
@@ -42,6 +41,7 @@ interface Pagination {
 
 interface ResearchProgress {
   isResearching: boolean
+  currentAgent: string | null
   message: string | null
   progress: number // 0-100
 }
@@ -142,6 +142,7 @@ const defaultPagination: Pagination = {
 
 const defaultResearchProgress: ResearchProgress = {
   isResearching: false,
+  currentAgent: null,
   message: null,
   progress: 0,
 }
@@ -295,7 +296,8 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     set({
       researchProgress: {
         isResearching: true,
-        message: getLeadResearchUserMessage(0),
+        currentAgent: null,
+        message: 'Starting research...',
         progress: 0,
       },
       reportError: null,
@@ -331,7 +333,8 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
           set({
             researchProgress: {
               isResearching: true,
-              message: getLeadResearchUserMessage(progress),
+              currentAgent: event.agent || null,
+              message: event.message || null,
               progress,
             },
           })
@@ -341,7 +344,8 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
           set({
             researchProgress: {
               isResearching: false,
-              message: 'Research complete — your scouting report is ready.',
+              currentAgent: null,
+              message: 'Research complete!',
               progress: 100,
             },
           })

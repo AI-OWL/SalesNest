@@ -6,7 +6,7 @@
  * Gamified history view with session cards and stats
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,11 @@ export default function HistoryPage() {
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchSessions = useCallback(async () => {
+  useEffect(() => {
+    fetchSessions();
+  }, []);
+
+  const fetchSessions = async () => {
     try {
       const token = await getToken();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -60,11 +64,7 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [getToken]);
-
-  useEffect(() => {
-    void fetchSessions();
-  }, [fetchSessions]);
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

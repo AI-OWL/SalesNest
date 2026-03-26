@@ -19,7 +19,6 @@ beautifulsoup4>=4.12.0
 Jinja2>=3.1.0
 python-jose[cryptography]>=3.3.0
 structlog>=24.1.0
-fpdf2>=2.7.0
 
 # Voice agent (VAD + STT): Silero via torch.hub imports torchaudio; NumPy buffers; Deepgram REST
 numpy>=1.24.0,<3

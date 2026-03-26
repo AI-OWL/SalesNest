@@ -26,8 +26,6 @@ class TrainingSessionResponse(BaseModel):
     user_id: str
     persona_id: Optional[str] = None  # ← ALSO FIXED: Made optional for consistency
     lead_id: Optional[str] = None
-    lead_display_name: Optional[str] = None
-    lead_company_name: Optional[str] = None
 
     # Session info
     session_type: str = "voice"

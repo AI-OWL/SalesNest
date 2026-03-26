@@ -105,7 +105,7 @@ function OceanGradeRing({ score }: { score: OceanScore }) {
           </motion.div>
         ))}
         {score.feedback.length === 0 && (
-          <p className="text-xs text-success text-center">Perfect persona match!</p>
+          <p className="text-xs text-green-400 text-center">Perfect persona match!</p>
         )}
       </div>
     </motion.div>
@@ -180,7 +180,7 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
   // Update insights every 3 seconds
   useEffect(() => {
     setInsights(getInsights(frames))
-  }, [frames])
+  }, [frames.length])
 
   const toggleLine = (key: string) => {
     setVisibleKeys(prev => {

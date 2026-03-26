@@ -54,8 +54,8 @@ function DeltaBadge({ delta }: { delta?: number | null }) {
   if (delta == null) return null
   if (Math.abs(delta) < 0.5) return <Minus className="w-3 h-3 text-muted-foreground" />
   return delta > 0
-    ? <span className="flex items-center gap-0.5 text-xs text-success"><TrendingUp className="w-3 h-3" />+{delta.toFixed(1)}</span>
-    : <span className="flex items-center gap-0.5 text-xs text-red-700 dark:text-red-400"><TrendingDown className="w-3 h-3" />{delta.toFixed(1)}</span>
+    ? <span className="flex items-center gap-0.5 text-xs text-green-400"><TrendingUp className="w-3 h-3" />+{delta.toFixed(1)}</span>
+    : <span className="flex items-center gap-0.5 text-xs text-red-400"><TrendingDown className="w-3 h-3" />{delta.toFixed(1)}</span>
 }
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
  * Invitations Store
  *
  * Manages state for team invitations and invite links.
- * Zustand store for invitations and invite links.
+ * Follows the same Zustand pattern as hatchAdminStore.ts.
  */
 
 import { create } from 'zustand';

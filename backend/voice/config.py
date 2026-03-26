@@ -39,8 +39,11 @@ class VoiceAgentSettings(BaseSettings):
     STT_CONFIDENCE_MIN: float = 0.65
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
-    VAD_THRESHOLD: float = 0.32  # lower = softer / quieter voices picked up
-    VAD_SILENCE_MS: int = 520  # longer = less chopping mid-phrase for soft speakers
+    # Slightly higher threshold + longer silence = fewer false triggers from room noise;
+    # longer silence helps natural pauses mid-sentence without splitting the utterance.
+    VAD_THRESHOLD: float = 0.38
+    VAD_SILENCE_MS: int = 720
+    VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_SPEECH_PAD_MS: int = 80
     VAD_FRAME_MS: int = 30  # process every N ms
 
@@ -69,7 +72,8 @@ class VoiceAgentSettings(BaseSettings):
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
-    BARGE_IN_GRACE_MS: int = 150  # ignore VAD for first N ms of bot speech
+    # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
+    BARGE_IN_GRACE_MS: int = 450
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

@@ -1,14 +1,7 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/providers/Providers'
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-sans',
-})
 
 export const metadata: Metadata = {
   title: 'SalesNest',
@@ -34,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
-      <body className={`${inter.className} min-h-screen bg-background antialiased`}>
+    <html lang="en" suppressHydrationWarning>
+      <body>
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script
             id="salesnest-canonical-host"

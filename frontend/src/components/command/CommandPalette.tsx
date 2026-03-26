@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, LayoutDashboard, Users, ClipboardList, Trophy,
-  Settings, Bell, Plug, Zap, Swords,
+  Settings, Bell, Plug, GraduationCap, Zap, Swords,
   ShoppingBag, Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
 } from 'lucide-react'
@@ -57,6 +57,7 @@ function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
     nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
+    nav('Hatch Learning', GraduationCap, '/hatch/learn', 'AI-powered courses'),
     nav('CRM Integrations', Plug, '/settings/integrations', 'Connect your CRM'),
 
     // Actions

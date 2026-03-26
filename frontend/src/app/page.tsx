@@ -8,9 +8,6 @@ import { LandingHero } from './components/LandingHero';
 import { LandingFeatures } from './components/LandingFeatures';
 import { LandingCTA } from './components/LandingCTA';
 import { LandingFooter } from './components/LandingFooter';
-import { LandingPricingSection } from './components/LandingPricingSection';
-import { LandingResourcesSection } from './components/LandingResourcesSection';
-import { LandingDemoSection } from './components/LandingDemoSection';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -36,9 +33,6 @@ export default function LandingPage() {
       <main className="flex-1">
         <LandingHero />
         <LandingFeatures />
-        <LandingPricingSection />
-        <LandingResourcesSection />
-        <LandingDemoSection />
         <LandingCTA />
       </main>
       <LandingFooter />

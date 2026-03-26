@@ -4,13 +4,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Prevent white flash between routes — match themed background */
-html,
-body {
-  background-color: hsl(var(--background));
-  min-height: 100%;
-}
-
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -30,127 +23,6 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ── Route transition (MainContentPane + PageTransition) ── */
-.page-transition-wrapper {
-  will-change: opacity, transform;
-}
-
-.page-transition-wrapper.enter {
-  animation: pageEnter 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-.page-transition-wrapper.exit {
-  animation: pageExit 120ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pageExit {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-transition-wrapper.enter,
-  .page-transition-wrapper.exit {
-    animation: none;
-  }
-}
-
-/* Main column — stable paint during route swap */
-.sn-main-content {
-  min-height: 100vh;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-/* Sidebar primary nav — animated left accent */
-.sn-nav-link::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 20%;
-  bottom: 20%;
-  width: 3px;
-  background: var(--sn-red);
-  border-radius: 0 2px 2px 0;
-  transform: scaleY(0);
-  transform-origin: center;
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.sn-nav-link.sn-nav-link--active::before,
-.sn-nav-link[data-active='true']::before {
-  transform: scaleY(1);
-}
-
-.sn-nav-link .relative.flex-shrink-0 svg {
-  transition: color 150ms ease, opacity 150ms ease;
-}
-
-/* Settings inner panel — section change */
-.settings-content {
-  animation: settingsEnter 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes settingsEnter {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-content {
-    animation: none;
-  }
-}
-
-/* Settings sidebar nav — match main nav accent */
-.sn-settings-nav-item {
-  position: relative;
-  transition:
-    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
-    color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.sn-settings-nav-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 20%;
-  bottom: 20%;
-  width: 3px;
-  background: var(--sn-red);
-  border-radius: 0 2px 2px 0;
-  transform: scaleY(0);
-  transform-origin: center;
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.sn-settings-nav-item.sn-settings-nav-item--active::before {
-  transform: scaleY(1);
 }
 
 /* ── Skeleton pulse ── */
@@ -1076,15 +948,14 @@ tr.row-interactive {
 
 /* =====================================================================
    SALESNEST DESIGN SYSTEM — Extended Tokens (Feature Suite 2026)
-   Surfaces & text follow the active theme (.dark overrides below).
    ===================================================================== */
 :root {
-  /* Backgrounds — light mode */
-  --sn-bg-deep:        #F4F5F8;
-  --sn-bg-card:        #FFFFFF;
-  --sn-bg-elevated:    #F3F4F6;
-  --sn-bg-hover:       #E5E7EB;
-  --sn-bg-active:      #D1D5DB;
+  /* Backgrounds */
+  --sn-bg-deep:        #0D0F1A;
+  --sn-bg-card:        #141624;
+  --sn-bg-elevated:    #1C1F33;
+  --sn-bg-hover:       #232640;
+  --sn-bg-active:      #2A2E50;
 
   /* Accent */
   --sn-red:            #E53935;
@@ -1105,15 +976,14 @@ tr.row-interactive {
   --sn-pink:           #EC4899;
   --sn-pink-soft:      rgba(236,72,153,0.12);
 
-  /* Text — light mode */
-  --sn-text-1:         #111827;
-  --sn-text-2:         #4B5563;
-  --sn-text-3:         #6B7280;
+  /* Text */
+  --sn-text-1:         #F1F3F9;
+  --sn-text-2:         #8B90A7;
+  --sn-text-3:         #555B75;
 
-  /* Borders — light mode */
-  --sn-border:         rgba(15, 23, 42, 0.08);
-  --sn-border-md:      rgba(15, 23, 42, 0.12);
-  --sn-border-soft:    rgba(15, 23, 42, 0.06);
+  /* Borders */
+  --sn-border:         rgba(255,255,255,0.07);
+  --sn-border-md:      rgba(255,255,255,0.12);
 
   /* Radius — consistent across ALL components */
   --r-sm:              6px;
@@ -1152,20 +1022,6 @@ tr.row-interactive {
   --sn-teal:              #14B8A6;
   --sn-teal-soft:         rgba(20,184,166,0.10);
   --sn-teal-border:       rgba(20,184,166,0.25);
-}
-
-.dark {
-  --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
-  --sn-text-1:         #F1F3F9;
-  --sn-text-2:         #8B90A7;
-  --sn-text-3:         #555B75;
-  --sn-border:         rgba(255,255,255,0.07);
-  --sn-border-md:      rgba(255,255,255,0.12);
-  --sn-border-soft:    rgba(255,255,255,0.08);
 }
 
 /* ── Page-enter animation ── */
@@ -1336,12 +1192,9 @@ tr.row-interactive {
   padding: 6px 10px;
   font-size: 12px;
   color: var(--sn-text-1);
-  box-shadow: 0 8px 24px hsl(var(--foreground) / 0.12);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   pointer-events: none;
   animation: tooltipFade 150ms var(--ease);
-}
-.dark .sn-tooltip {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
 }
 @keyframes tooltipFade {
   from { opacity: 0; transform: translateY(4px); }
@@ -1473,7 +1326,7 @@ tr.row-interactive {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    hsl(var(--foreground) / 0.06) 50%,
+    rgba(255,255,255,0.06) 50%,
     transparent 100%
   );
   background-size: 200px 100%;

@@ -17,8 +17,7 @@ Frontend-expected message shapes:
 """
 
 import json
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 
 async def send_json(ws, payload: Dict[str, Any]) -> None:
@@ -61,7 +60,7 @@ async def send_transcript(ws, text: str, role: str = "assistant") -> None:
             "type": "transcript",
             "role": role,
             "data": text,
-            "metadata": {"timestamp": datetime.now(timezone.utc).isoformat()},
+            "metadata": {},
         },
     )
 
@@ -70,5 +69,5 @@ async def send_barge_in(ws) -> None:
     await send_json(ws, {"type": "barge_in"})
 
 
-async def send_session_end(ws, data: Optional[Dict[str, Any]] = None) -> None:
+async def send_session_end(ws, data: dict | None = None) -> None:
     await send_json(ws, {"type": "session_ended", "data": data or {}})

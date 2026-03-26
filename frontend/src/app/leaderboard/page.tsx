@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   TrendingUp, TrendingDown, Minus, Flame, Crown, Medal, Award,
   Search, Trophy, Headphones,
@@ -10,7 +10,6 @@ import { AppShell } from '@/components/layout'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { SkeletonLeaderboard } from '@/components/ui/skeletons'
-import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -66,7 +65,7 @@ function RankIcon({ rank }: { rank: number }) {
 
 function ChangeIndicator({ change }: { change: number }) {
   if (change > 0) return (
-    <div className="flex items-center gap-1 text-xs font-bold text-success">
+    <div className="flex items-center gap-1 text-xs font-bold text-green-400">
       <TrendingUp className="h-3 w-3" /><span>+{change}</span>
     </div>
   )
@@ -193,8 +192,6 @@ export default function LeaderboardPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [uiRange, setUiRange] = useState<'week' | 'month' | 'year'>('week')
-  const [leaderboardPage, setLeaderboardPage] = useState(1)
-  const LEADERBOARD_PER_PAGE = 12
 
   useEffect(() => {
     if (user && !initialized) initialize().catch(console.error)
@@ -246,20 +243,6 @@ export default function LeaderboardPage() {
     const q = searchQuery.trim().toLowerCase()
     return q ? leaderboardData.filter((r) => r.name.toLowerCase().includes(q)) : leaderboardData
   }, [leaderboardData, searchQuery])
-
-  const leaderboardTotalPages = Math.max(1, Math.ceil(filteredRows.length / LEADERBOARD_PER_PAGE))
-  const paginatedLeaderboardRows = useMemo(() => {
-    const start = (leaderboardPage - 1) * LEADERBOARD_PER_PAGE
-    return filteredRows.slice(start, start + LEADERBOARD_PER_PAGE)
-  }, [filteredRows, leaderboardPage])
-
-  useEffect(() => {
-    setLeaderboardPage(1)
-  }, [searchQuery])
-
-  useEffect(() => {
-    if (leaderboardPage > leaderboardTotalPages) setLeaderboardPage(leaderboardTotalPages)
-  }, [leaderboardPage, leaderboardTotalPages])
 
   const earnedBadges = useMemo(() => achievements.filter((a) => a.unlocked), [achievements])
   const toEarnBadges = useMemo(() => achievements.filter((a) => !a.unlocked), [achievements])
@@ -404,132 +387,93 @@ export default function LeaderboardPage() {
                   <SkeletonLeaderboard rows={8} />
                 </div>
               ) : (
-                <>
-                  <table className="w-full min-w-[720px] border-collapse text-left">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/50">
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Rank
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Name
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Sessions
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Avg. score
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          XP earned
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Streak
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Change
-                        </th>
-                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Badges
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedLeaderboardRows.map((row, idx) => {
-                        const isMe = row.user_id === currentUserId
-                        const isTop3 = row.rank <= 3
-                        return (
-                          <tr
-                            key={row.user_id || `${row.rank}-${idx}`}
-                            className={`
-                              border-b border-border/40 transition-colors
-                              ${isMe ? 'bg-primary/[0.06] hover:bg-primary/[0.09]' : 'even:bg-muted/20 hover:bg-muted/60'}
-                            `}
-                          >
-                            <td className="px-5 py-3.5 align-middle">
-                              <div className="flex items-center gap-2">
-                                <RankIcon rank={row.rank} />
-                                {isTop3 && (
-                                  <span
-                                    className={`text-sm font-bold ${
-                                      row.rank === 1
-                                        ? 'text-warning'
-                                        : row.rank === 2
-                                          ? 'text-muted-foreground'
-                                          : 'text-amber-700 dark:text-amber-600'
-                                    }`}
-                                  >
-                                    #{row.rank}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                                  {initials(row.name)}
-                                </div>
-                                <span
-                                  className={`truncate text-sm font-semibold ${isMe ? 'text-primary' : 'text-foreground'}`}
-                                >
-                                  {row.name}
-                                  {isMe && (
-                                    <span className="ml-1.5 text-[10px] font-black uppercase tracking-wide text-primary/80">
-                                      (You)
-                                    </span>
-                                  )}
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Rank</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Name</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Avg. Score</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">XP Earned</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Streak</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Change</th>
+                      <th className="px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Badges</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRows.map((row, idx) => {
+                      const isMe = row.user_id === currentUserId
+                      const isTop3 = row.rank <= 3
+                      return (
+                        <tr
+                          key={row.user_id || row.rank}
+                          className="border-b border-border/50 last:border-0 transition-colors duration-100 cursor-pointer"
+                          style={{
+                            background: isMe
+                              ? 'rgba(229,57,53,0.06)'
+                              : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'rgba(255,255,255,0.02)',
+                          }}
+                          onMouseOver={e => (e.currentTarget.style.background = isMe ? 'rgba(229,57,53,0.09)' : 'var(--sn-bg-elevated)')}
+                          onMouseOut={e => (e.currentTarget.style.background = isMe ? 'rgba(229,57,53,0.06)' : idx % 2 === 0 ? 'var(--sn-bg-card)' : 'rgba(255,255,255,0.02)')}
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2">
+                              <RankIcon rank={row.rank} />
+                              {isTop3 && (
+                                <span className={`font-bold text-sm ${
+                                  row.rank === 1 ? 'text-[#F59E0B]' :
+                                  row.rank === 2 ? 'text-[#94A3B8]' :
+                                  'text-[#CD7F32]'
+                                }`}>
+                                  #{row.rank}
                                 </span>
-                              </div>
-                            </td>
-                            <td className="px-5 py-3.5 align-middle tabular-nums text-sm text-muted-foreground">
-                              {row.sessions}
-                            </td>
-                            <td className="px-5 py-3.5 align-middle tabular-nums">
-                              {row.avgScore >= 0 ? (
-                                <span className="text-sm font-medium text-foreground">{row.avgScore}%</span>
-                              ) : (
-                                <span className="text-sm text-muted-foreground">—</span>
                               )}
-                            </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <span className="text-sm font-bold tabular-nums text-foreground">
-                                {row.score.toLocaleString()}
-                              </span>
-                            </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <div className="flex items-center gap-1.5">
-                                <Flame className="h-4 w-4 fill-primary text-primary" />
-                                <span className="text-sm font-medium tabular-nums text-muted-foreground">
-                                  {row.streak}d
-                                </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                                {initials(row.name)}
                               </div>
-                            </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <ChangeIndicator change={row.change} />
-                            </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <BadgeIcons />
-                            </td>
-                          </tr>
-                        )
-                      })}
-                      {filteredRows.length === 0 && !loading && (
-                        <tr>
-                          <td colSpan={8} className="py-14 text-center text-sm text-muted-foreground">
-                            {searchQuery ? `No results for "${searchQuery}"` : 'No leaderboard data yet.'}
+                              <span className={`text-sm font-semibold ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                                {row.name}
+                                {isMe && <span className="ml-1.5 text-[10px] font-black text-primary opacity-70">(You)</span>}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {row.avgScore >= 0 ? (
+                              <span className="text-sm font-medium text-foreground">{row.avgScore}%</span>
+                            ) : (
+                              <span className="text-sm" style={{ color: 'var(--sn-text-3)' }}>—</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className="text-sm font-bold text-foreground">{row.score.toLocaleString()}</span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-1.5">
+                              <Flame className="h-4 w-4 fill-primary text-primary" />
+                              <span className="text-sm font-medium text-muted-foreground">{row.streak}d</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <ChangeIndicator change={row.change} />
+                          </td>
+                          <td className="px-6 py-4">
+                            <BadgeIcons />
                           </td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                  <DataTablePagination
-                    currentPage={leaderboardPage}
-                    totalPages={leaderboardTotalPages}
-                    totalItems={filteredRows.length}
-                    itemsPerPage={LEADERBOARD_PER_PAGE}
-                    onPageChange={setLeaderboardPage}
-                  />
-                </>
+                      )
+                    })}
+                    {filteredRows.length === 0 && !loading && (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
+                          {searchQuery ? `No results for "${searchQuery}"` : 'No leaderboard data yet.'}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               )}
             </div>
           </div>

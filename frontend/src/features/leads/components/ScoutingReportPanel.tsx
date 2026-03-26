@@ -47,6 +47,7 @@ import { cn } from '@/lib/utils'
 
 interface ResearchProgress {
   isResearching: boolean
+  currentAgent: string | null
   message: string | null
   progress: number
 }
@@ -182,151 +183,6 @@ function parseEducationEntry(edu: any): {
   return { degree: safeText, school: null, dates: null }
 }
 
-function normalizeKeyPart(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '')
-}
-
-/** True when two org/company strings refer to the same entity (fuzzy). */
-function roughSameOrg(a: string, b: string): boolean {
-  const na = normalizeKeyPart(a)
-  const nb = normalizeKeyPart(b)
-  if (!na || !nb) return false
-  if (na === nb) return true
-  if (na.length < 4 || nb.length < 4) return false
-  return na.includes(nb) || nb.includes(na)
-}
-
-function institutionRoughMatch(a: string, b: string): boolean {
-  const na = normalizeKeyPart(a)
-  const nb = normalizeKeyPart(b)
-  if (!na || !nb) return false
-  if (na === nb) return true
-  const shorter = na.length <= nb.length ? na : nb
-  const longer = na.length > nb.length ? na : nb
-  return shorter.length >= 12 && longer.includes(shorter)
-}
-
-type ParsedCareer = { role: string; company: string | null; dates: string | null }
-
-/** Avoid "Role @ Acme @ Acme" / "AI OWL @ AI Owl" when structured company repeats the @ suffix. */
-function sanitizeCareerCompanyRedundancy(p: ParsedCareer): ParsedCareer {
-  const company = p.company?.trim() || null
-  let role = p.role.trim()
-  if (!company) return { ...p, role, company }
-
-  const sym = role.match(/^(.+?)\s*@\s*(.+)$/i)
-  if (sym) {
-    const left = sym[1].trim()
-    const right = sym[2].trim().replace(/[,;]\s*$/, '')
-    if (roughSameOrg(right, company)) {
-      return { role: left, company, dates: p.dates }
-    }
-  }
-  const atWord = role.match(/^(.+?)\s+at\s+(.+)$/i)
-  if (atWord) {
-    const left = atWord[1].trim()
-    const right = atWord[2].trim().replace(/[,;]\s*$/, '')
-    if (roughSameOrg(right, company)) {
-      return { role: left, company, dates: p.dates }
-    }
-  }
-  return { ...p, role, company }
-}
-
-function careerRichness(p: ParsedCareer): number {
-  return (p.role?.length || 0) + (p.company?.length || 0) + (p.dates?.length || 0)
-}
-
-function dedupeCareerHistoryItems(
-  parsedList: Array<{ parsed: ParsedCareer; idx: number }>
-): Array<{ parsed: ParsedCareer; idx: number }> {
-  let items = parsedList.map(({ parsed, idx }) => ({
-    parsed: sanitizeCareerCompanyRedundancy(parsed),
-    idx,
-  }))
-
-  const byKey = new Map<string, { parsed: ParsedCareer; idx: number }>()
-  for (const item of items) {
-    const { role, company, dates } = item.parsed
-    const key = `${normalizeKeyPart(role)}|${normalizeKeyPart(company || '')}|${normalizeKeyPart(dates || '')}`
-    const existing = byKey.get(key)
-    if (!existing || careerRichness(item.parsed) > careerRichness(existing.parsed)) {
-      byKey.set(key, item)
-    }
-  }
-  items = Array.from(byKey.values())
-
-  items = items.filter(item => {
-    const { role, company } = item.parsed
-    if (company) return true
-    const roleKey = normalizeKeyPart(role)
-    if (roleKey.length < 3) return true
-    return !items.some(
-      other =>
-        other !== item &&
-        other.parsed.company &&
-        normalizeKeyPart(other.parsed.company) === roleKey &&
-        normalizeKeyPart(other.parsed.role) !== roleKey
-    )
-  })
-
-  return items.sort((a, b) => a.idx - b.idx)
-}
-
-type ParsedEdu = { degree: string; school: string | null; dates: string | null }
-
-function schoolNormKey(s: string | null): string {
-  if (!s) return ''
-  return normalizeKeyPart(s.replace(/\s*-\s*/g, ' '))
-}
-
-function educationRichness(p: ParsedEdu): number {
-  return (p.degree?.length || 0) + (p.school?.length || 0) + (p.dates?.length || 0)
-}
-
-function dedupeEducationItems(
-  parsedList: Array<{ parsed: ParsedEdu; idx: number }>
-): Array<{ parsed: ParsedEdu; idx: number }> {
-  let items = [...parsedList]
-
-  const byKey = new Map<string, { parsed: ParsedEdu; idx: number }>()
-  for (const item of items) {
-    const { degree, school } = item.parsed
-    const key = `${normalizeKeyPart(degree)}|${schoolNormKey(school)}`
-    const existing = byKey.get(key)
-    if (!existing || educationRichness(item.parsed) > educationRichness(existing.parsed)) {
-      byKey.set(key, { ...item, idx: existing ? Math.min(item.idx, existing.idx) : item.idx })
-    }
-  }
-  items = Array.from(byKey.values())
-
-  items = items.filter(item => {
-    const { degree, school } = item.parsed
-    if (school) return true
-    const dk = normalizeKeyPart(degree)
-    if (dk.length < 12) return true
-    return !items.some(
-      other =>
-        other !== item &&
-        other.parsed.school &&
-        institutionRoughMatch(degree, other.parsed.school)
-    )
-  })
-
-  return items.sort((a, b) => a.idx - b.idx)
-}
-
-function shouldAppendCurrentCompany(role: string, company: string): boolean {
-  const r = role.trim()
-  const c = company.trim()
-  if (!r || !c) return false
-  const sym = r.match(/@\s*(.+)$/i)
-  if (sym && roughSameOrg(sym[1].trim(), c)) return false
-  const atWord = r.match(/\bat\s+(.+)$/i)
-  if (atWord && roughSameOrg(atWord[1].trim().replace(/[,;]\s*$/, ''), c)) return false
-  return true
-}
-
 // DISC type styling
 const discStyles: Record<DISCType, { bg: string; text: string; label: string }> = {
   D: { bg: 'bg-red-500', text: 'text-white', label: 'Dominant' },
@@ -436,11 +292,15 @@ export function ScoutingReportPanel({
                 <Search className="w-10 h-10 text-primary animate-pulse" />
                 <div className="absolute inset-0 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Research in progress</h3>
-              <p className="text-muted-foreground mb-6 text-pretty">
-                {researchProgress.message ??
-                  "We're gathering insights on this lead. This usually takes about a minute."}
+              <h3 className="text-xl font-bold text-foreground mb-2">Researching...</h3>
+              <p className="text-muted-foreground mb-6">
+                {researchProgress.message || 'Gathering intelligence data'}
               </p>
+              {researchProgress.currentAgent && (
+                <Badge variant="outline" className="mb-4">
+                  Agent: {researchProgress.currentAgent}
+                </Badge>
+              )}
               <div className="space-y-2">
                 <Progress value={researchProgress.progress} variant="gradient" className="h-3" />
                 <p className="text-sm text-muted-foreground">{researchProgress.progress}% complete</p>
@@ -651,16 +511,9 @@ export function ScoutingReportPanel({
                           <div>
                             <p className="text-sm font-medium text-foreground">
                               {report.professional.current_role}
-                              {report.professional.current_company &&
-                                shouldAppendCurrentCompany(
-                                  report.professional.current_role,
-                                  report.professional.current_company
-                                ) && (
-                                  <span className="text-muted-foreground">
-                                    {' '}
-                                    @ {report.professional.current_company}
-                                  </span>
-                                )}
+                              {report.professional.current_company && (
+                                <span className="text-muted-foreground"> @ {report.professional.current_company}</span>
+                              )}
                             </p>
                             {report.professional.years_experience && (
                               <p className="text-xs text-muted-foreground">{report.professional.years_experience}+ years experience</p>
@@ -672,11 +525,9 @@ export function ScoutingReportPanel({
                         const history = report.professional.career_history || []
                         const defaultLimit = 5
                         const parsed = history.map((job: any) => parseCareerEntry(job))
-                        const renderable = dedupeCareerHistoryItems(
-                          parsed
-                            .map((p: any, idx: number) => ({ parsed: p, idx }))
-                            .filter(x => x.parsed.role && x.parsed.role.trim().length > 0)
-                        )
+                        const renderable = parsed
+                          .map((p: any, idx: number) => ({ parsed: p, idx }))
+                          .filter(x => x.parsed.role && x.parsed.role.trim().length > 0)
                         const visible = showAllCareer
                           ? renderable
                           : renderable.slice(0, defaultLimit)
@@ -730,11 +581,9 @@ export function ScoutingReportPanel({
                       {(() => {
                         const education = report.professional.education || []
                         const parsed = education.map((edu: any) => parseEducationEntry(edu))
-                        const renderable = dedupeEducationItems(
-                          parsed
-                            .map((p: any, idx: number) => ({ parsed: p, idx }))
-                            .filter(x => x.parsed.degree && x.parsed.degree.trim().length > 0)
-                        )
+                        const renderable = parsed
+                          .map((p: any, idx: number) => ({ parsed: p, idx }))
+                          .filter(x => x.parsed.degree && x.parsed.degree.trim().length > 0)
 
                         return renderable.map((item: any) => {
                           const parsed = item.parsed

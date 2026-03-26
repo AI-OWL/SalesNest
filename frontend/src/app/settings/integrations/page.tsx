@@ -16,7 +16,6 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
 import { RequestIntegrationModal } from '@/features/crm/components/Requestintegrationmodal'
-import { submitIntegrationRequest } from '@/features/crm/api'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import type { CRMProvider, CRMConnectionStatus } from '@/types'
@@ -74,7 +73,7 @@ export default function IntegrationsPage() {
     connections,
     connecting,
     syncing: manualSyncingId,
-    fetchBootstrap,
+    fetchProviders,
     fetchConnections,
     completeOAuthFlow,
     startOAuthFlow,
@@ -98,29 +97,28 @@ export default function IntegrationsPage() {
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-  // 1. Initial data: single /api/crm/init round trip (server uses thread pool + one DB session)
+  // 1. Initial Data Fetch & Cache Seeding
   useEffect(() => {
     const initData = async () => {
-      try {
-        const token = await getToken()
-        if (token) {
-          await fetchBootstrap(token)
-          const currentConnections = useCRMStore.getState().connections
-          currentConnections.forEach((conn) => {
-            if (conn.last_sync_at) {
-              localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
-            }
-            localStorage.setItem(`last_leads_${conn.provider}`, String(conn.last_sync_leads_count || 0))
-          })
-        }
-      } catch {
-        showToast('Could not load CRM data — check your connection and try again.', 'error')
-      } finally {
-        setIsInitializing(false)
+      const token = await getToken()
+      if (token) {
+        await Promise.all([
+          fetchProviders(token),
+          fetchConnections(token)
+        ])
+
+        const currentConnections = useCRMStore.getState().connections
+        currentConnections.forEach((conn) => {
+          if (conn.last_sync_at) {
+            localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
+          }
+          localStorage.setItem(`last_leads_${conn.provider}`, String(conn.last_sync_leads_count || 0))
+        })
       }
+      setIsInitializing(false)
     }
     initData()
-  }, [getToken, fetchBootstrap, showToast])
+  }, [getToken, fetchProviders, fetchConnections])
 
   // 2. Handle OAuth Callback
   useEffect(() => {
@@ -383,15 +381,8 @@ export default function IntegrationsPage() {
       <RequestIntegrationModal
         isOpen={showRequestModal}
         onClose={() => setShowRequestModal(false)}
-        onSubmit={async (data) => {
-          const token = await getToken()
-          if (!token) {
-            const msg = 'Please sign in to submit a request.'
-            showToast(msg, 'error')
-            throw new Error(msg)
-          }
-          await submitIntegrationRequest(data, { token })
-          showToast(`Thanks — we received your request for ${data.name}.`, 'success')
+        onSubmit={(data) => {
+          showToast(`Request sent for ${data.name}!`, 'success')
         }}
       />
 

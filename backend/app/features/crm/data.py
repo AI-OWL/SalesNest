@@ -4,7 +4,6 @@ CRM Data Layer
 Database operations for CRM connections using SQLAlchemy.
 """
 
-import asyncio
 import logging
 from datetime import datetime
 from typing import List, Optional
@@ -42,11 +41,6 @@ class CRMData:
         Returns:
             CRMConnectionResponse or None if not found
         """
-        return await asyncio.to_thread(self._get_connection_sync, organization_id, provider)
-
-    def _get_connection_sync(
-        self, organization_id: UUID, provider: str
-    ) -> Optional[CRMConnectionResponse]:
         with get_db_session() as db:
             connection = (
                 db.query(CRMConnection)
@@ -73,16 +67,12 @@ class CRMData:
         Returns:
             List of CRMConnectionResponse DTOs
         """
-        return await asyncio.to_thread(self._get_connections_sync, organization_id)
-
-    def _get_connections_sync(self, organization_id: UUID) -> List[CRMConnectionResponse]:
         with get_db_session() as db:
             connections = (
                 db.query(CRMConnection)
                 .filter(
                     CRMConnection.organization_id == organization_id,
                 )
-                .order_by(CRMConnection.updated_at.desc())
                 .all()
             )
             return [self.connection_to_response(c) for c in connections]

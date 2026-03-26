@@ -11,12 +11,6 @@ import { useAuthStore } from '@/store/authStore'
 import { useLeadsStore } from '@/store/leadsStore'
 import { LeadCreate } from '@/types'
 import {
-  validateParsedLeadCsv,
-  getLeadCsvColumnMapping,
-  buildLeadFromCsvRow,
-  rowPassesCsvImportValidation,
-} from '@/features/leads/csvLeadImportValidation'
-import {
   ArrowLeft,
   Search,
   User,
@@ -64,7 +58,7 @@ export default function SelectLeadsPage() {
   const [importedEmails, setImportedEmails] = useState<string[]>([])
   const [pollingActive, setPollingActive] = useState(false)
 
-  // Load data (header-based mapping; same rules as import page)
+  // Load data
   useEffect(() => {
     const csvDataStr = sessionStorage.getItem('csvData')
     if (!csvDataStr) {
@@ -74,36 +68,20 @@ export default function SelectLeadsPage() {
 
     try {
       const csvData: ParsedCSV = JSON.parse(csvDataStr)
-      const validation = validateParsedLeadCsv(csvData)
-      if (!validation.ok) {
-        sessionStorage.setItem('csvImportFlashError', validation.error)
-        sessionStorage.removeItem('csvData')
-        sessionStorage.removeItem('csvFileName')
-        router.replace('/leads/import')
-        return
-      }
-
-      const { mapping } = validation
-      const leadsData: LeadRow[] = csvData.rows.map((row, index) => {
-        const lead = buildLeadFromCsvRow(row, csvData.headers, mapping)
-        const name =
-          [lead.first_name, lead.last_name].filter(Boolean).join(' ').trim() || '—'
-        return {
-          id: `lead-${index}`,
-          name,
-          company: lead.company_name || '',
-          role: lead.job_title || '',
-          email: lead.email || '',
-          phone: lead.phone || '',
-          linkedin: lead.linkedin_url || '',
-          selected: false,
-        }
-      })
+      const leadsData: LeadRow[] = csvData.rows.map((row, index) => ({
+        id: `lead-${index}`,
+        name: row[0] || 'Unknown Name',
+        company: row[1] || '',
+        role: row[2] || '',
+        email: row[3] || '',
+        phone: row[4] || '',
+        linkedin: row[5] || '',
+        selected: false,
+      }))
       setLeads(leadsData)
     } catch (err) {
       console.error('Failed to parse CSV data', err)
-      sessionStorage.setItem('csvImportFlashError', 'Could not read your CSV. Try uploading again.')
-      router.replace('/leads/import')
+      router.push('/leads/import')
     }
   }, [router])
 
@@ -190,34 +168,29 @@ export default function SelectLeadsPage() {
       const token = await getToken()
       if (!token) throw new Error('No authentication token')
 
-      const csvDataStr = sessionStorage.getItem('csvData')
-      if (!csvDataStr) throw new Error('CSV session expired. Go back and upload your file again.')
+      // Prepare leads for import
+      const leadsToImport: LeadCreate[] = selectedLeads.map(lead => {
+        const nameParts = lead.name.trim().split(/\s+/)
+        const firstName = nameParts[0] || ''
+        const lastName = nameParts.slice(1).join(' ') || ''
 
-      const csvData: ParsedCSV = JSON.parse(csvDataStr)
-      const mapping = getLeadCsvColumnMapping(csvData.headers)
+        return {
+          first_name: firstName,
+          last_name: lastName,
+          email: lead.email || undefined,
+          phone: lead.phone || undefined,
+          company_name: lead.company || undefined,
+          job_title: lead.role || undefined,
+          linkedin_url: lead.linkedin || undefined,
+        }
+      })
 
-      const leadsToImport: LeadCreate[] = selectedLeads
-        .map(leadRow => {
-          const index = Number(leadRow.id.replace(/^lead-/, ''))
-          const row = csvData.rows[index]
-          if (!row) return null
-          const lead = buildLeadFromCsvRow(row, csvData.headers, mapping)
-          if (!rowPassesCsvImportValidation(lead)) return null
-          return lead
-        })
-        .filter((l): l is LeadCreate => l != null)
-
-      if (leadsToImport.length === 0) {
-        throw new Error(
-          'None of the selected rows meet requirements (valid email, name, company, and optional field formats). Fix your CSV or select different rows.'
-        )
-      }
-
+      
       const result = await importLeads(leadsToImport, token)
       
 
-      // Save emails for tracking (only rows actually sent to the API)
-      const emails = leadsToImport.map(l => l.email).filter(Boolean) as string[]
+      // Save emails for tracking
+      const emails = selectedLeads.map(l => l.email).filter(Boolean)
       setImportedEmails(emails)
       sessionStorage.setItem('recentImportEmails', JSON.stringify(emails))
 
@@ -312,14 +285,10 @@ export default function SelectLeadsPage() {
 
   const statusCounts = getStatusCounts()
 
-  const filteredLeads = leads.filter(lead => {
-    const q = searchQuery.toLowerCase()
-    return (
-      lead.name.toLowerCase().includes(q) ||
-      lead.company.toLowerCase().includes(q) ||
-      lead.email.toLowerCase().includes(q)
-    )
-  })
+  const filteredLeads = leads.filter(lead =>
+    lead.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    lead.company.toLowerCase().includes(searchQuery.toLowerCase())
+  )
 
   const selectedCount = leads.filter(l => l.selected).length
   const allSelected = leads.length > 0 && leads.every(l => l.selected)

@@ -1,81 +1,35 @@
 'use client'
 
-import { useEffect, useState, useRef, useMemo } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { Flame, Trophy, Zap, Award, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
+import { Flame, Trophy, Zap, Award, ChevronRight, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
-import { authFetch } from '@/lib/api/authFetch'
-import { getTrainingDashboard } from '@/features/training/api'
-import {
-  trainingDashboardQueryKey,
-  TRAINING_DASHBOARD_STALE_MS,
-} from '@/features/training/dashboardQuery'
-import { queryGc, queryStale } from '@/lib/reactQuery/queryDefaults'
+import { api, authFetch } from '@/lib/api/authFetch'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
+import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
+import { NBACard } from '@/components/confidence/NBACard'
 import { useQuery } from '@tanstack/react-query'
 import { DoorOpen, Plus } from 'lucide-react'
+import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
-import { type ActivityData, type UserActivityResponse } from '@/features/gamification/api'
-
-const CCSDashboardWidget = dynamic(
-  () =>
-    import('@/components/confidence/CCSDashboardWidget').then((m) => ({
-      default: m.CCSDashboardWidget,
-    })),
-  { loading: () => <div className="rounded-xl border p-5 h-[180px] sn-skeleton" /> }
-)
-
-const NBACard = dynamic(
-  () =>
-    import('@/components/confidence/NBACard').then((m) => ({
-      default: m.NBACard,
-    })),
-  { loading: () => <div className="rounded-xl border p-5 h-[160px] sn-skeleton" /> }
-)
-
-const DailyChallengePanel = dynamic(
-  () =>
-    import('@/components/dashboard/DailyChallengePanel').then((m) => ({
-      default: m.DailyChallengePanel,
-    })),
-  { loading: () => <div className="rounded-xl border p-5 h-[220px] sn-skeleton" /> }
-)
-
-const SkillRadar = dynamic(
-  () =>
-    import('@/components/analytics/SkillRadar').then((m) => ({
-      default: m.SkillRadar,
-    })),
-  { loading: () => <div className="h-[200px] w-full sn-skeleton rounded-xl" /> }
-)
+import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 
 // ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
 
-const DASHBOARD_FETCH_MS = 10_000
-
-function MeetingRoomsWidget({ enabled }: { enabled: boolean }) {
+function MeetingRoomsWidget() {
   const router = useRouter()
-  const { user } = useAuthStore()
   const { data: meetings = [] } = useQuery<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>({
-    queryKey: ['meetings-widget', user?.id],
-    queryFn: async ({ signal }): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
-      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>(
-        '/api/meetings?status=prep',
-        { signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]) }
-      )
+    queryKey: ['meetings-widget'],
+    queryFn: async (): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
+      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>('/api/meetings?status=prep')
       return r.data ?? []
     },
-    staleTime: queryStale.liveList,
-    gcTime: queryGc.default,
-    enabled: Boolean(user) && enabled,
-    retry: false,
-    refetchOnWindowFocus: false,
+    staleTime: 60_000,
   })
 
   const upcoming = meetings.slice(0, 2)
@@ -131,39 +85,11 @@ function MeetingRoomsWidget({ enabled }: { enabled: boolean }) {
 
 // ── Level names ──────────────────────────────────────────────────────────────
 const LEVEL_NAMES: Record<number, string> = {
-  1: 'Starter', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
+  1: 'Rookie', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
   5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend',
 }
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-function startOfLocalDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
-}
-
-function localDateKey(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function getMondayOfWeek(ref: Date): Date {
-  const d = startOfLocalDay(ref)
-  const dow = d.getDay()
-  const diff = dow === 0 ? -6 : 1 - dow
-  d.setDate(d.getDate() + diff)
-  return d
-}
-
-function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
-  if (weekOffset === 0) return 'This week'
-  if (weekOffset === 1) return 'Last week'
-  const sun = new Date(viewMonday)
-  sun.setDate(sun.getDate() + 6)
-  const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-  return `${viewMonday.toLocaleDateString('en-US', o)} – ${sun.toLocaleDateString('en-US', o)}`
-}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -232,29 +158,6 @@ interface SessionItem {
   duration: number
 }
 
-function mapTrainingSessionToSessionItem(s: Record<string, unknown>): SessionItem {
-  const rawScore =
-    (typeof s.overall_score === 'number' ? s.overall_score : null) ??
-    (typeof s.score === 'number' ? s.score : null)
-  const leadName = typeof s.lead_display_name === 'string' ? s.lead_display_name.trim() : ''
-  const hasLead = Boolean(s.lead_id)
-  const name = leadName || (hasLead ? 'Lead session' : 'AI Practice')
-  const companyRaw = typeof s.lead_company_name === 'string' ? s.lead_company_name.trim() : ''
-  const company = companyRaw || (hasLead ? '—' : 'AI Practice')
-  const id = String(s.session_id ?? s.id ?? '')
-  const date = String(s.created_at ?? s.started_at ?? '')
-  const duration = Number(s.duration_seconds ?? s.duration ?? 0) || 0
-  return {
-    id,
-    name,
-    company,
-    score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
-    xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
-    date,
-    duration,
-  }
-}
-
 function SessionRow({ session, onClick }: { session: SessionItem; onClick: () => void }) {
   const initials = session.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
   const isUnscored = session.score === null || session.score === 0
@@ -315,87 +218,84 @@ function SkillBar({ label, value }: { label: string; value: number }) {
 export default function Home() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { summary, achievements: gamAchievements, loading: gamLoading } = useGamificationStore()
+  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore()
+  const { session, initialized: authInitialized } = useAuthStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
-  const [streakWeekOffset, setStreakWeekOffset] = useState(0)
-  const [insightsReady, setInsightsReady] = useState(false)
-  const [widgetsReady, setWidgetsReady] = useState(false)
-
-  useEffect(() => {
-    const insightsTimer = window.setTimeout(() => setInsightsReady(true), 650)
-    const widgetsTimer = window.setTimeout(() => setWidgetsReady(true), 1700)
-    return () => {
-      window.clearTimeout(insightsTimer)
-      window.clearTimeout(widgetsTimer)
-    }
-  }, [])
-
-  const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
-    queryKey: ['gamification-activity', 'home-streak-widget'],
-    queryFn: async ({ signal }) => {
-      const r = await authFetch<UserActivityResponse>(`/api/gamification/activity?days=120`, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
-      })
-      if (r.error || !r.data) throw new Error(r.error || 'activity')
-      return r.data
-    },
-    staleTime: queryStale.reference,
-    gcTime: queryGc.default,
-    enabled: !!user && insightsReady,
-    retry: false,
-    refetchOnWindowFocus: false,
-  })
+  const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
+  const [loadingSessions, setLoadingSessions] = useState(true)
+  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number }>>([])
 
   const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
     queryKey: ['skill-radar', 'home'],
-    queryFn: async ({ signal }) => {
-      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar', {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
-      })
+    queryFn: async () => {
+      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar')
       if (r.error || !r.data) return null
       return r.data
     },
-    staleTime: queryStale.reference,
-    gcTime: queryGc.default,
-    enabled: Boolean(user) && insightsReady,
-    retry: false,
-    refetchOnWindowFocus: false,
-  })
-
-  const { data: dashboard, isPending: dashboardLoading } = useQuery({
-    queryKey: trainingDashboardQueryKey(user?.id),
-    queryFn: async ({ signal }) =>
-      getTrainingDashboard(AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)])),
-    staleTime: TRAINING_DASHBOARD_STALE_MS,
-    gcTime: queryGc.default,
-    enabled: Boolean(user),
-    refetchOnWindowFocus: false,
-    retry: false,
+    staleTime: 60_000,
   })
 
   useEffect(() => {
-    if (!dashboard?.gamification) return
-    useGamificationStore.getState().mergeSummaryFromDashboard(dashboard.gamification)
-  }, [dashboard?.gamification])
+    if (authInitialized && user && session && !gamInitialized) initGamification()
+  }, [authInitialized, user, session, gamInitialized, initGamification])
 
-  const recentSessions = useMemo(() => {
-    const rows = dashboard?.recent_sessions
-    if (!rows?.length) return []
-    return rows.slice(0, 3).map(mapTrainingSessionToSessionItem)
-  }, [dashboard?.recent_sessions])
+  useEffect(() => {
+    if (!user) return
+    loadDashboardData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
 
-  const leaderboardTop = useMemo(() => {
-    const rows = dashboard?.leaderboard_top
-    if (!rows?.length) return []
-    return rows.slice(0, 3).map((e) => ({
-      name: e.name || String(e.user_id ?? 'User'),
-      xp: e.xp_total ?? 0,
-      rank: e.rank ?? 1,
-    }))
-  }, [dashboard?.leaderboard_top])
+  const loadDashboardData = async () => {
+    try {
+      // Sessions
+      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
+      const sessionsArray = Array.isArray(sessionsResult.data)
+        ? sessionsResult.data
+        : (sessionsResult.data?.sessions ?? [])
+      const limited = sessionsArray.slice(0, 3)
 
-  const sessionsLoading = dashboardLoading
+      const leadIds = [...new Set(limited.filter((s: any) => s.lead_id).map((s: any) => s.lead_id))] as string[]
+      const leadsMap = new Map<string, any>()
+      if (leadIds.length > 0) {
+        try {
+          const batch = await api.get<any>(`/api/intelligence/leads/batch?ids=${leadIds.join(',')}`)
+          Object.entries(batch.data?.leads ?? {}).forEach(([id, lead]: [string, any]) => leadsMap.set(id, lead))
+        } catch { /* silent */ }
+      }
+
+      setRecentSessions(limited.map((s: any) => {
+        const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
+        const name = lead?.full_name || (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) || (s.lead_id ? 'Lead Session' : 'AI Practice')
+        const rawScore = s.overall_score ?? s.score
+        return {
+          id: s.session_id || s.id,
+          name,
+          company: lead?.company_name || (s.lead_id ? 'Company' : 'AI Practice'),
+          score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
+          xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
+          date: s.created_at || s.started_at,
+          duration: s.duration_seconds || 0,
+        }
+      }))
+
+      // Leaderboard snapshot
+      try {
+        const lb = await api.get<any>('/api/gamification/leaderboard?limit=3')
+        const entries = Array.isArray(lb.data) ? lb.data : (lb.data?.entries ?? [])
+        setLeaderboardTop(entries.slice(0, 3).map((e: any) => ({
+          name: e.name || e.user_id,
+          xp: e.xp_total ?? e.xp ?? 0,
+          rank: e.rank ?? 1,
+        })))
+      } catch { /* silent */ }
+
+    } catch (err) {
+      console.error('Dashboard data error:', err)
+    } finally {
+      setLoadingSessions(false)
+    }
+  }
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
@@ -406,31 +306,9 @@ export default function Home() {
   const avgScore = summary?.average_score ?? 0
   const rank = summary?.rank ?? 0
   const streak = summary?.streak_current ?? 0
-  const todayStart = startOfLocalDay(new Date())
-  const thisWeekMonday = getMondayOfWeek(todayStart)
-  const maxStreakWeekOffset = (() => {
-    const startStr = activityForStreak?.start_date
-    if (!startStr) return 104
-    const firstMonday = getMondayOfWeek(new Date(`${startStr}T12:00:00`))
-    const diffMs = thisWeekMonday.getTime() - firstMonday.getTime()
-    return Math.max(0, Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000)))
-  })()
-
-  useEffect(() => {
-    if (streakWeekOffset > maxStreakWeekOffset) {
-      setStreakWeekOffset(maxStreakWeekOffset)
-    }
-  }, [maxStreakWeekOffset, streakWeekOffset])
-
-  const gamStatsReady = summary != null
   const level = summary?.level ?? 1
   const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
-
-  const sessionsStatDisplay: string | number = gamStatsReady ? totalSessions : '—'
-  const avgStatDisplay: string =
-    !gamStatsReady ? '—' : avgScore > 0 ? `${Math.round(avgScore)}%` : '—'
-  const rankStatDisplay: string = !gamStatsReady ? '—' : rank > 0 ? `#${rank}` : '—'
 
   const callsAnalyzed = skillRadar?.current?.calls_analyzed ?? 0
   const skillAverage =
@@ -454,39 +332,17 @@ export default function Home() {
   const earnedAchievements = gamAchievements.filter((a: any) => a.earned).slice(0, 4)
   const lockedCount = gamAchievements.filter((a: any) => !a.earned).length
 
-  const activityByDate = useMemo(() => {
-    const map = new Map<string, ActivityData>()
-    activityForStreak?.activities?.forEach((a) => map.set(a.date, a))
-    return map
-  }, [activityForStreak?.activities])
-
-  const viewMonday = new Date(thisWeekMonday)
-  viewMonday.setDate(viewMonday.getDate() - streakWeekOffset * 7)
-  const todayDow = todayStart.getDay()
-  const todayIdx = todayDow === 0 ? 6 : todayDow - 1
+  // Streak week
+  const today = new Date().getDay()
+  const todayIdx = today === 0 ? 6 : today - 1
   const streakWeek = DAY_LABELS.map((label, i) => {
-    const cellDate = new Date(viewMonday)
-    cellDate.setDate(cellDate.getDate() + i)
-    const key = localDateKey(cellDate)
-    const act = activityByDate.get(key)
-    let isActive = (act?.level ?? 0) > 0
-    const useStreakFallback =
-      streakWeekOffset === 0 &&
-      (activityForStreakLoading || activityForStreakError || activityForStreak === undefined)
-    if (useStreakFallback) {
-      const daysBack = todayIdx - i
-      isActive = daysBack >= 0 && daysBack < streak
+    const daysBack = todayIdx - i
+    return {
+      label,
+      isActive: daysBack >= 0 && daysBack < streak,
+      isToday: i === todayIdx,
     }
-    const isToday =
-      streakWeekOffset === 0 && cellDate.getTime() === todayStart.getTime()
-    const isFuture = cellDate.getTime() > todayStart.getTime()
-    return { label, isActive, isToday, isFuture }
   })
-
-  const streakWeekActiveCount = streakWeek.filter((d) => d.isActive).length
-  const streakWeekTitle = formatStreakWeekLabel(viewMonday, streakWeekOffset)
-  const canStreakWeekPrev = streakWeekOffset < maxStreakWeekOffset
-  const canStreakWeekNext = streakWeekOffset > 0
 
   // AI Insights
   const insights: Array<{ color: string; bold: string; text: string }> = []
@@ -534,13 +390,13 @@ export default function Home() {
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
                 style={{ borderColor: 'rgba(229,57,53,0.3)', color: 'var(--sn-red)', background: 'var(--sn-red-soft)' }}>
-                <Flame className="w-3.5 h-3.5" />
-                {gamStatsReady ? streak : gamLoading ? '…' : '—'}
+                <Flame className="w-3.5 h-3.5" />{streak}
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
                 style={{ borderColor: 'rgba(245,158,11,0.3)', color: 'var(--sn-gold)', background: 'var(--sn-gold-soft)' }}>
                 <Zap className="w-3.5 h-3.5" />
-                {gamStatsReady ? `${totalXP.toLocaleString()} XP` : gamLoading ? '…' : '—'}
+                {/* Direct display — always shows current value, no animation glitch */}
+                {totalXP.toLocaleString()} XP
               </div>
             </div>
           </motion.div>
@@ -553,20 +409,12 @@ export default function Home() {
             className="space-y-1.5"
           >
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">
-                {gamStatsReady
-                  ? <>Level {level} — {levelName}</>
-                  : gamLoading
-                    ? <span className="text-muted-foreground">Loading your level…</span>
-                    : <span className="text-muted-foreground">Level —</span>}
-              </span>
+              <span className="font-semibold text-foreground">Level {level} — {levelName}</span>
               <span style={{ color: 'var(--sn-text-2)' }}>
-                {gamStatsReady
-                  ? <>{currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}</>
-                  : '—'}
+                {currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}
               </span>
             </div>
-            <ProgressBar value={gamStatsReady ? xpPercent : 0} height={7} color="var(--sn-red)" />
+            <ProgressBar value={xpPercent} height={7} color="var(--sn-red)" />
           </motion.div>
 
           {/* ── START TRAINING CTA ── */}
@@ -588,7 +436,7 @@ export default function Home() {
               </div>
               <div>
                 <h2 className="text-base font-bold text-white">Start Training</h2>
-                <p className="text-sm text-white/70">Preset scenarios or train on real leads</p>
+                <p className="text-sm text-white/70">AI Practice or train on real leads</p>
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-white/60 group-hover:text-white transition-all group-hover:translate-x-0.5" />
@@ -618,20 +466,9 @@ export default function Home() {
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center pb-4 border-b" style={{ borderColor: 'var(--sn-border)' }}>
                   {[
-                    { label: 'Sessions', value: sessionsStatDisplay, color: 'var(--sn-text-1)' },
-                    {
-                      label: 'Avg Score',
-                      value: avgStatDisplay,
-                      color:
-                        !gamStatsReady || avgScore <= 0
-                          ? 'var(--sn-text-3)'
-                          : avgScore > 75
-                            ? 'var(--sn-green)'
-                            : avgScore > 50
-                              ? 'var(--sn-gold)'
-                              : 'var(--sn-text-3)',
-                    },
-                    { label: 'Rank', value: rankStatDisplay, color: 'var(--sn-gold)' },
+                    { label: 'Sessions', value: totalSessions, color: 'var(--sn-text-1)' },
+                    { label: 'Avg Score', value: avgScore > 0 ? `${Math.round(avgScore)}%` : '—', color: avgScore > 75 ? 'var(--sn-green)' : avgScore > 50 ? 'var(--sn-gold)' : 'var(--sn-text-3)' },
+                    { label: 'Rank', value: rank > 0 ? `#${rank}` : '—', color: 'var(--sn-gold)' },
                   ].map(({ label, value, color }) => (
                     <div key={label}>
                       <p className="text-xl font-bold" style={{ color }}>{value}</p>
@@ -706,7 +543,7 @@ export default function Home() {
                   <h3 className="section-label">Recent Sessions</h3>
                   <button onClick={() => router.push('/sessions')} className="link text-[11px]">View all →</button>
                 </div>
-                {sessionsLoading ? (
+                {loadingSessions ? (
                   <div className="space-y-2">
                     {[1, 2, 3].map(i => (
                       <div key={i} className="flex items-center gap-3 p-3">
@@ -830,7 +667,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.12 }}
               >
-                {widgetsReady ? <CCSDashboardWidget /> : <div className="rounded-xl border p-5 h-[180px] sn-skeleton" />}
+                <CCSDashboardWidget />
               </motion.div>
 
               {/* NBA Widget */}
@@ -839,7 +676,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.14 }}
               >
-                {widgetsReady ? <NBACard /> : <div className="rounded-xl border p-5 h-[160px] sn-skeleton" />}
+                <NBACard />
               </motion.div>
 
               {/* This Week */}
@@ -850,37 +687,11 @@ export default function Home() {
                 className="rounded-xl border p-5"
                 style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
               >
-                <div className="flex items-center justify-between mb-4 gap-2">
-                  <div className="flex items-center gap-0.5 min-w-0 flex-1">
-                    <button
-                      type="button"
-                      disabled={!canStreakWeekPrev}
-                      onClick={() => setStreakWeekOffset((o) => o + 1)}
-                      className="p-1 rounded-md shrink-0 transition-opacity hover:bg-[var(--sn-bg-elevated)] disabled:opacity-25 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sn-red)]"
-                      aria-label="View previous week"
-                    >
-                      <ChevronLeft className="w-4 h-4" style={{ color: 'var(--sn-text-2)' }} />
-                    </button>
-                    <h3 className="section-label truncate min-w-0 text-center flex-1">{streakWeekTitle}</h3>
-                    <button
-                      type="button"
-                      disabled={!canStreakWeekNext}
-                      onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))}
-                      className="p-1 rounded-md shrink-0 transition-opacity hover:bg-[var(--sn-bg-elevated)] disabled:opacity-25 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sn-red)]"
-                      aria-label="View next week"
-                    >
-                      <ChevronRight className="w-4 h-4" style={{ color: 'var(--sn-text-2)' }} />
-                    </button>
-                  </div>
-                  <span className="text-xs font-medium shrink-0 text-right max-w-[7.5rem]" style={{ color: 'var(--sn-text-2)' }}>
-                    {streakWeekOffset === 0 ? (
-                      <>
-                        <Flame className="w-3 h-3 inline mr-0.5 align-middle" style={{ color: 'var(--sn-red)' }} />
-                        {streak} day streak
-                      </>
-                    ) : (
-                      <>{streakWeekActiveCount} active {streakWeekActiveCount === 1 ? 'day' : 'days'}</>
-                    )}
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="section-label">This Week</h3>
+                  <span className="text-xs font-medium" style={{ color: 'var(--sn-text-2)' }}>
+                    <Flame className="w-3 h-3 inline mr-0.5" style={{ color: 'var(--sn-red)' }} />
+                    {streak} day streak
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -892,7 +703,6 @@ export default function Home() {
                         style={{
                           background: day.isActive ? 'var(--sn-green)' : day.isToday ? 'transparent' : 'var(--sn-bg-elevated)',
                           border: day.isToday && !day.isActive ? '2px solid var(--sn-red)' : 'none',
-                          opacity: day.isFuture && !day.isActive ? 0.65 : 1,
                         }}
                       >
                         {day.isActive ? (
@@ -907,7 +717,7 @@ export default function Home() {
               </motion.div>
 
               {/* Daily Challenge (24h board + learn tips) */}
-              {widgetsReady ? <DailyChallengePanel /> : <div className="rounded-xl border p-5 h-[220px] sn-skeleton" />}
+              <DailyChallengePanel />
 
               {/* Achievements */}
               <motion.div
@@ -948,7 +758,7 @@ export default function Home() {
               </motion.div>
 
               {/* Meeting Rooms quick-access widget */}
-              <MeetingRoomsWidget enabled={widgetsReady} />
+              <MeetingRoomsWidget />
 
             </div>
           </div>

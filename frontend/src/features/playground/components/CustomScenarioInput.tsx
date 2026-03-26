@@ -39,7 +39,7 @@ export function CustomScenarioInput({ onSubmit }: CustomScenarioInputProps) {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Describe a scenario... (e.g., 'sell me a pen', 'skeptical CTO at a fintech startup')"
+          placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
           disabled={loading}
           className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60
             outline-none disabled:opacity-60"

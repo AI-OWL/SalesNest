@@ -326,7 +326,7 @@ export function CommandPalette() {
                               <div
                                 className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                                 style={{
-                                  background: isSelected ? 'rgba(229,57,53,0.15)' : 'rgba(255,255,255,0.06)',
+                                  background: isSelected ? 'rgba(229,57,53,0.15)' : 'hsl(var(--muted))',
                                   color: isSelected ? 'var(--sn-red, #E53935)' : 'var(--sn-text-2, #8B90A7)',
                                 }}
                               >

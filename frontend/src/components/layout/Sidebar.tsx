@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Settings, Bell, LogOut, GraduationCap,
+  LayoutDashboard, Settings, Bell, LogOut,
   ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -25,10 +25,6 @@ const MAIN_NAV = [
 // Manager / admin only
 const MANAGER_ITEMS = [
   { label: 'Team', href: '/analytics/team', icon: Users },
-] as const;
-
-const HATCH_ITEMS = [
-  { label: 'Hatch', href: '/hatch/learn', icon: GraduationCap },
 ] as const;
 
 // ── Nav button ────────────────────────────────────────────────────────────────
@@ -177,8 +173,6 @@ export function Sidebar() {
     user?.email?.split('@')[0] ||
     'SalesNest User';
 
-  /** Hatch learner hub — visible to all signed-in users */
-  const showHatchSection = true;
   const showTeam = role === 'manager' || role === 'admin';
 
   // ── Unread notification count ──
@@ -202,7 +196,6 @@ export function Sidebar() {
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
-    if (href === '/hatch/learn') return pathname.startsWith('/hatch');
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
@@ -292,26 +285,6 @@ export function Sidebar() {
             </>
           )}
 
-          {/* Hatch — admin / owner only */}
-          {showHatchSection && (
-            <>
-              {isExpanded
-                ? <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--sn-text-3)' }}>Hatch</p>
-                : <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
-              }
-              {HATCH_ITEMS.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  isActive={isActive(item.href)}
-                  isExpanded={isExpanded}
-                  onClick={() => router.push(item.href)}
-                />
-              ))}
-            </>
-          )}
         </nav>
 
         {/* ── Bottom section ── */}

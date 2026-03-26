@@ -248,8 +248,8 @@ export function CallLoadingModal({
                 background: isAISpeaking
                   ? `hsl(var(--primary))`
                   : isConnected
-                  ? 'rgba(255,255,255,0.25)'
-                  : 'rgba(255,255,255,0.10)',
+                  ? 'hsl(var(--muted-foreground) / 0.35)'
+                  : 'hsl(var(--muted-foreground) / 0.15)',
                 animation: (isAISpeaking || isRinging)
                   ? `callWave 1.2s ease-in-out ${i * 0.04}s infinite`
                   : 'none',

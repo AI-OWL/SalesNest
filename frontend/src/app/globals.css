@@ -948,14 +948,15 @@ tr.row-interactive {
 
 /* =====================================================================
    SALESNEST DESIGN SYSTEM — Extended Tokens (Feature Suite 2026)
+   Surface + text tokens follow theme; semantic accents stay shared.
    ===================================================================== */
 :root {
-  /* Backgrounds */
-  --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
+  /* Backgrounds — light: align with hsl(--background / --card / --muted) */
+  --sn-bg-deep:        #F9FAFB;
+  --sn-bg-card:        #FFFFFF;
+  --sn-bg-elevated:    #F3F4F6;
+  --sn-bg-hover:       #E5E7EB;
+  --sn-bg-active:      #D1D5DB;
 
   /* Accent */
   --sn-red:            #E53935;
@@ -976,14 +977,15 @@ tr.row-interactive {
   --sn-pink:           #EC4899;
   --sn-pink-soft:      rgba(236,72,153,0.12);
 
-  /* Text */
-  --sn-text-1:         #F1F3F9;
-  --sn-text-2:         #8B90A7;
-  --sn-text-3:         #555B75;
+  /* Text — light: primary / secondary / tertiary on light surfaces */
+  --sn-text-1:         #111827;
+  --sn-text-2:         #6B7280;
+  --sn-text-3:         #9CA3AF;
 
-  /* Borders */
-  --sn-border:         rgba(255,255,255,0.07);
-  --sn-border-md:      rgba(255,255,255,0.12);
+  /* Borders — light: dark ink at low alpha */
+  --sn-border:         rgba(15, 23, 42, 0.08);
+  --sn-border-md:      rgba(15, 23, 42, 0.14);
+  --sn-border-soft:    rgba(15, 23, 42, 0.06);
 
   /* Radius — consistent across ALL components */
   --r-sm:              6px;
@@ -1022,6 +1024,22 @@ tr.row-interactive {
   --sn-teal:              #14B8A6;
   --sn-teal-soft:         rgba(20,184,166,0.10);
   --sn-teal-border:       rgba(20,184,166,0.25);
+}
+
+.dark {
+  --sn-bg-deep:        #0D0F1A;
+  --sn-bg-card:        #141624;
+  --sn-bg-elevated:    #1C1F33;
+  --sn-bg-hover:       #232640;
+  --sn-bg-active:      #2A2E50;
+
+  --sn-text-1:         #F1F3F9;
+  --sn-text-2:         #8B90A7;
+  --sn-text-3:         #555B75;
+
+  --sn-border:         rgba(255,255,255,0.07);
+  --sn-border-md:      rgba(255,255,255,0.12);
+  --sn-border-soft:    rgba(255,255,255,0.05);
 }
 
 /* ── Page-enter animation ── */

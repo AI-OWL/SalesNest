@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
+import { useAuthStore } from '@/store/authStore';
+import { RECENT_TRAINING_SESSIONS_QUERY_PREFIX } from '@/features/training/dashboardQuery';
 import {
   Mic, Upload, Zap, Rocket, BookOpen, DoorOpen,
   ChevronRight, Clock, CheckCircle2,
@@ -124,13 +126,15 @@ function HubCard({ icon: Icon, title, description, accent, tag, onClick }: HubCa
 
 export default function PracticeHubPage() {
   const router = useRouter();
+  const { user } = useAuthStore();
 
   const { data: sessions } = useQuery<RecentSession[]>({
-    queryKey: ['recent-sessions'],
+    queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
     queryFn: async () => {
       const r = await authFetch<RecentSession[]>('/api/training/sessions?limit=5');
       return r.data ?? [];
     },
+    enabled: Boolean(user?.id),
     staleTime: 30_000,
   });
 

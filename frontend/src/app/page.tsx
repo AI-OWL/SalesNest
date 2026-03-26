@@ -8,6 +8,10 @@ import { LandingHero } from './components/LandingHero';
 import { LandingFeatures } from './components/LandingFeatures';
 import { LandingCTA } from './components/LandingCTA';
 import { LandingFooter } from './components/LandingFooter';
+import { LandingPricingSection } from './components/LandingPricingSection';
+import { LandingResourcesSection } from './components/LandingResourcesSection';
+import { LandingDemoSection } from './components/LandingDemoSection';
+import { LandingTeamsSection } from './components/LandingTeamsSection';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -30,19 +34,13 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col scroll-smooth">
       <LandingNav />
-      <main className="flex-1 not-italic">
+      <main className="flex-1">
         <LandingHero />
         <LandingFeatures />
-        <section id="teams" className="py-20 px-6 border-t border-border/60">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-              For revenue teams
-            </h2>
-            <p className="text-muted-foreground mt-3 text-base sm:text-lg">
-              Rollout playbooks, admin reporting, and security for B2B orgs — without slowing reps down.
-            </p>
-          </div>
-        </section>
+        <LandingTeamsSection />
+        <LandingPricingSection />
+        <LandingResourcesSection />
+        <LandingDemoSection />
         <LandingCTA />
       </main>
       <LandingFooter />

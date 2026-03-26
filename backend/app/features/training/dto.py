@@ -27,6 +27,10 @@ class TrainingSessionResponse(BaseModel):
     user_id: str
     persona_id: Optional[str] = None  # ← ALSO FIXED: Made optional for consistency
     lead_id: Optional[str] = None
+    # Denormalized from joined Lead (list/detail APIs) so clients are not limited by /leads/batch max 50 IDs
+    lead_display_name: Optional[str] = None
+    lead_company_name: Optional[str] = None
+    lead_source: Optional[str] = None
 
     # Session info
     session_type: str = "voice"

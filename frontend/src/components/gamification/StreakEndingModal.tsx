@@ -66,8 +66,8 @@ export function StreakEndingModal({ streakEndsAt, streakCurrent, open, onOpenCha
     <Dialog open={open && visible} onOpenChange={(o) => { if (!o) handleDismiss(); onOpenChange(o); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2 text-amber-600">
-            <Flame className="h-6 w-6 fill-amber-500" />
+          <div className="flex items-center gap-2">
+            <Flame className="h-6 w-6 shrink-0 text-amber-500 fill-amber-500" />
             <DialogTitle>Your streak is ending soon!</DialogTitle>
           </div>
           <DialogDescription>

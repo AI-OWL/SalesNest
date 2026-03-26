@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { Flame, Trophy, Zap, Award, ChevronRight, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
+import { Flame, Trophy, Zap, Award, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -18,6 +18,7 @@ import { DoorOpen, Plus } from 'lucide-react'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
+import { getUserActivity, type ActivityData } from '@/features/gamification/api'
 
 // ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
 
@@ -90,6 +91,34 @@ const LEVEL_NAMES: Record<number, string> = {
 }
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+function startOfLocalDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+function localDateKey(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function getMondayOfWeek(ref: Date): Date {
+  const d = startOfLocalDay(ref)
+  const dow = d.getDay()
+  const diff = dow === 0 ? -6 : 1 - dow
+  d.setDate(d.getDate() + diff)
+  return d
+}
+
+function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
+  if (weekOffset === 0) return 'This week'
+  if (weekOffset === 1) return 'Last week'
+  const sun = new Date(viewMonday)
+  sun.setDate(sun.getDate() + 6)
+  const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+  return `${viewMonday.toLocaleDateString('en-US', o)} – ${sun.toLocaleDateString('en-US', o)}`
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -225,6 +254,14 @@ export default function Home() {
   const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
   const [loadingSessions, setLoadingSessions] = useState(true)
   const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number }>>([])
+  const [streakWeekOffset, setStreakWeekOffset] = useState(0)
+
+  const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
+    queryKey: ['gamification-activity', 'home-streak-widget'],
+    queryFn: () => getUserActivity(400),
+    staleTime: 5 * 60_000,
+    enabled: !!user,
+  })
 
   const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
     queryKey: ['skill-radar', 'home'],
@@ -248,7 +285,7 @@ export default function Home() {
 
   const loadDashboardData = async () => {
     try {
-      // Sessions
+      // Sessions — newest first from API; show the 3 most recent regardless of lead vs AI
       const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
       const sessionsArray = Array.isArray(sessionsResult.data)
         ? sessionsResult.data
@@ -266,12 +303,52 @@ export default function Home() {
 
       setRecentSessions(limited.map((s: any) => {
         const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
-        const name = lead?.full_name || (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) || (s.lead_id ? 'Lead Session' : 'AI Practice')
+        const meta = (s.metadata || {}) as Record<string, unknown>
+        const leadSource =
+          (typeof s.lead_source === 'string' ? s.lead_source : '') ||
+          (typeof lead?.source === 'string' ? lead.source : '')
+        const isPlayground = meta.mode === 'playground' && !s.lead_id
+        const isAiPracticeLead = Boolean(s.lead_id) && leadSource === 'ai_practice'
+
+        let name: string
+        let company: string
+        if (isPlayground) {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : 'AI Practice Session'
+          company = 'AI Practice'
+        } else if (isAiPracticeLead) {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()
+                ? s.lead_display_name.trim()
+                : 'AI Practice Session')
+          company = 'AI Practice'
+        } else if (s.lead_id) {
+          name =
+            (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()) ||
+            lead?.full_name ||
+            (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) ||
+            'Lead Session'
+          company =
+            (typeof s.lead_company_name === 'string' && s.lead_company_name.trim()) ||
+            lead?.company_name ||
+            'Company'
+        } else {
+          name =
+            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
+              ? String(meta.scenario_title).trim()
+              : 'AI Practice Session'
+          company = 'AI Practice'
+        }
+
         const rawScore = s.overall_score ?? s.score
         return {
           id: s.session_id || s.id,
           name,
-          company: lead?.company_name || (s.lead_id ? 'Company' : 'AI Practice'),
+          company,
           score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
           xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
           date: s.created_at || s.started_at,
@@ -306,6 +383,22 @@ export default function Home() {
   const avgScore = summary?.average_score ?? 0
   const rank = summary?.rank ?? 0
   const streak = summary?.streak_current ?? 0
+  const todayStart = startOfLocalDay(new Date())
+  const thisWeekMonday = getMondayOfWeek(todayStart)
+  const maxStreakWeekOffset = (() => {
+    const startStr = activityForStreak?.start_date
+    if (!startStr) return 104
+    const firstMonday = getMondayOfWeek(new Date(`${startStr}T12:00:00`))
+    const diffMs = thisWeekMonday.getTime() - firstMonday.getTime()
+    return Math.max(0, Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000)))
+  })()
+
+  useEffect(() => {
+    if (streakWeekOffset > maxStreakWeekOffset) {
+      setStreakWeekOffset(maxStreakWeekOffset)
+    }
+  }, [maxStreakWeekOffset, streakWeekOffset])
+
   const level = summary?.level ?? 1
   const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
@@ -332,17 +425,39 @@ export default function Home() {
   const earnedAchievements = gamAchievements.filter((a: any) => a.earned).slice(0, 4)
   const lockedCount = gamAchievements.filter((a: any) => !a.earned).length
 
-  // Streak week
-  const today = new Date().getDay()
-  const todayIdx = today === 0 ? 6 : today - 1
+  const activityByDate = useMemo(() => {
+    const map = new Map<string, ActivityData>()
+    activityForStreak?.activities?.forEach((a) => map.set(a.date, a))
+    return map
+  }, [activityForStreak?.activities])
+
+  const viewMonday = new Date(thisWeekMonday)
+  viewMonday.setDate(viewMonday.getDate() - streakWeekOffset * 7)
+  const todayDow = todayStart.getDay()
+  const todayIdx = todayDow === 0 ? 6 : todayDow - 1
   const streakWeek = DAY_LABELS.map((label, i) => {
-    const daysBack = todayIdx - i
-    return {
-      label,
-      isActive: daysBack >= 0 && daysBack < streak,
-      isToday: i === todayIdx,
+    const cellDate = new Date(viewMonday)
+    cellDate.setDate(cellDate.getDate() + i)
+    const key = localDateKey(cellDate)
+    const act = activityByDate.get(key)
+    let isActive = (act?.level ?? 0) > 0
+    const useStreakFallback =
+      streakWeekOffset === 0 &&
+      (activityForStreakLoading || activityForStreakError || activityForStreak === undefined)
+    if (useStreakFallback) {
+      const daysBack = todayIdx - i
+      isActive = daysBack >= 0 && daysBack < streak
     }
+    const isToday =
+      streakWeekOffset === 0 && cellDate.getTime() === todayStart.getTime()
+    const isFuture = cellDate.getTime() > todayStart.getTime()
+    return { label, isActive, isToday, isFuture }
   })
+
+  const streakWeekActiveCount = streakWeek.filter((d) => d.isActive).length
+  const streakWeekTitle = formatStreakWeekLabel(viewMonday, streakWeekOffset)
+  const canStreakWeekPrev = streakWeekOffset < maxStreakWeekOffset
+  const canStreakWeekNext = streakWeekOffset > 0
 
   // AI Insights
   const insights: Array<{ color: string; bold: string; text: string }> = []
@@ -687,11 +802,37 @@ export default function Home() {
                 className="rounded-xl border p-5"
                 style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
               >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="section-label">This Week</h3>
-                  <span className="text-xs font-medium" style={{ color: 'var(--sn-text-2)' }}>
-                    <Flame className="w-3 h-3 inline mr-0.5" style={{ color: 'var(--sn-red)' }} />
-                    {streak} day streak
+                <div className="flex items-center justify-between mb-4 gap-2">
+                  <div className="flex items-center gap-0.5 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      disabled={!canStreakWeekPrev}
+                      onClick={() => setStreakWeekOffset((o) => o + 1)}
+                      className="p-1 rounded-md shrink-0 transition-opacity hover:bg-[var(--sn-bg-elevated)] disabled:opacity-25 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sn-red)]"
+                      aria-label="View previous week"
+                    >
+                      <ChevronLeft className="w-4 h-4" style={{ color: 'var(--sn-text-2)' }} />
+                    </button>
+                    <h3 className="section-label truncate min-w-0 text-center flex-1">{streakWeekTitle}</h3>
+                    <button
+                      type="button"
+                      disabled={!canStreakWeekNext}
+                      onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))}
+                      className="p-1 rounded-md shrink-0 transition-opacity hover:bg-[var(--sn-bg-elevated)] disabled:opacity-25 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sn-red)]"
+                      aria-label="View next week"
+                    >
+                      <ChevronRight className="w-4 h-4" style={{ color: 'var(--sn-text-2)' }} />
+                    </button>
+                  </div>
+                  <span className="text-xs font-medium shrink-0 text-right max-w-[7.5rem]" style={{ color: 'var(--sn-text-2)' }}>
+                    {streakWeekOffset === 0 ? (
+                      <>
+                        <Flame className="w-3 h-3 inline mr-0.5 align-middle" style={{ color: 'var(--sn-red)' }} />
+                        {streak} day streak
+                      </>
+                    ) : (
+                      <>{streakWeekActiveCount} active {streakWeekActiveCount === 1 ? 'day' : 'days'}</>
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -703,6 +844,7 @@ export default function Home() {
                         style={{
                           background: day.isActive ? 'var(--sn-green)' : day.isToday ? 'transparent' : 'var(--sn-bg-elevated)',
                           border: day.isToday && !day.isActive ? '2px solid var(--sn-red)' : 'none',
+                          opacity: day.isFuture && !day.isActive ? 0.65 : 1,
                         }}
                       >
                         {day.isActive ? (

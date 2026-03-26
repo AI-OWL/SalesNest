@@ -10,8 +10,8 @@ Rules:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from datetime import date, datetime, timedelta
+from typing import Dict, List, Tuple
 
 from app.database import get_db_session
 from app.models import Achievement, SessionScore, TrainingSession, UserGamification
@@ -50,7 +50,7 @@ class GamificationEngine:
         # Ensure achievement definitions exist
         self.data.ensure_default_achievements()
 
-    def get_or_create_stats(self, user_id: str) -> Dict[str, Optional[int]]:
+    def get_or_create_stats(self, user_id: str) -> UserGamification:
         return self.data.get_or_create_user_gamification(user_id)
 
     def _recompute_and_persist_level(self, user_id: str, db=None) -> UserGamification:
@@ -85,44 +85,15 @@ class GamificationEngine:
         row.level = level
         row.xp_in_level = xp_in_level
         row.xp_to_next = xp_to_next
-
-        # Keep streak_current consistent with UTC day progression.
-        # `last_login_date` is treated as "last completed training day" for streak purposes.
-        today = datetime.now(timezone.utc).date()
-        yesterday = today - timedelta(days=1)
-        if row.last_login_date is None or row.last_login_date < yesterday:
-            row.streak_current = 0
-        else:
-            # If legacy data set `last_login_date` from logins, validate it corresponds
-            # to an actual completed training day. This keeps streaks aligned to practice.
-            from sqlalchemy import func
-
-            training_day_exists = (
-                db.query(func.count(TrainingSession.id))
-                .filter(
-                    TrainingSession.user_id == user_id,
-                    TrainingSession.status == "completed",
-                    TrainingSession.completed_at.isnot(None),
-                    func.date(func.timezone("UTC", TrainingSession.completed_at))
-                    == row.last_login_date,
-                )
-                .scalar()
-                or 0
-            ) > 0
-            if not training_day_exists:
-                row.streak_current = 0
         db.commit()  # Ensure changes are persisted
         db.refresh(row)
         return row
 
     def register_login(self, user_id: str, login_xp: int = 10) -> Dict:
         """
-        Award XP once per day.
-
-        Streaks are maintained only from *completed training calls* (see `award_training_xp_from_score`),
-        so this endpoint intentionally does not mutate `streak_current` / `last_login_date`.
+        Award XP once per day and maintain streak.
         """
-        today = datetime.now(timezone.utc).date()
+        today = date.today()
 
         with get_db_session() as db:
             # Query or create stats within this session to avoid DetachedInstanceError
@@ -131,7 +102,24 @@ class GamificationEngine:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
                 db.flush()
-            # No streak mutation here.
+
+            # Access last_login_date while still in session
+            last = stats.last_login_date
+
+            # Update streak based on last_login_date
+            if last == today:
+                # Already processed today, ensure XP event exists too (idempotent)
+                pass
+            elif last and last == today - timedelta(days=1):
+                stats.streak_current = int(stats.streak_current or 0) + 1
+                stats.last_login_date = today
+            else:
+                stats.streak_current = 1
+                stats.last_login_date = today
+
+            stats.streak_longest = max(
+                int(stats.streak_longest or 0), int(stats.streak_current or 0)
+            )
             db.commit()
 
         # Idempotent daily login XP
@@ -170,7 +158,6 @@ class GamificationEngine:
                     "xp_in_level": 0,
                     "xp_to_next": 100,
                     "achievements_unlocked": unlocked,
-                    "streak_was_reset": False,
                 }
 
             # Extract all values while in session
@@ -183,7 +170,6 @@ class GamificationEngine:
                 "xp_in_level": int(final_stats.xp_in_level),
                 "xp_to_next": int(final_stats.xp_to_next),
                 "achievements_unlocked": unlocked,
-                "streak_was_reset": streak_was_reset,
             }
 
         return result
@@ -202,16 +188,6 @@ class GamificationEngine:
             score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
 
-            # Treat session's completed_at as the streak day source.
-            if session.completed_at is not None:
-                training_date = (
-                    session.completed_at.astimezone(timezone.utc).date()
-                    if session.completed_at.tzinfo is not None
-                    else session.completed_at.date()
-                )
-            else:
-                training_date = datetime.now(timezone.utc).date()
-
         # Mirror frontend display logic: round(overall * 0.75)
         xp_amount = max(0, int(round(overall * 0.75)))
         xp_amount = min(xp_amount, 150)  # hard cap to prevent runaway
@@ -225,56 +201,6 @@ class GamificationEngine:
             xp_amount=xp_amount,
             metadata={"overall_score": overall},
         )
-
-        # Only advance streaks when this scoring event is created first-time.
-        # This ensures streaks are taken only after the user actually completes training.
-        if created:
-            from sqlalchemy import func
-
-            with get_db_session() as db:
-                stats = (
-                    db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-                )
-                if not stats:
-                    stats = UserGamification(user_id=user_id)
-                    db.add(stats)
-                    db.flush()
-
-                last_day = stats.last_login_date  # treated as last completed training day
-
-                # If legacy data wrote last_login_date from logins, validate it corresponds to a real training day.
-                if last_day is not None:
-                    training_day_exists = (
-                        db.query(func.count(TrainingSession.id))
-                        .filter(
-                            TrainingSession.user_id == user_id,
-                            TrainingSession.status == "completed",
-                            TrainingSession.completed_at.isnot(None),
-                            func.date(func.timezone("UTC", TrainingSession.completed_at))
-                            == last_day,
-                        )
-                        .scalar()
-                        or 0
-                    ) > 0
-                    if not training_day_exists:
-                        last_day = None
-                        stats.streak_current = 0
-
-                yesterday = training_date - timedelta(days=1)
-                if last_day == training_date:
-                    # Already counted this day.
-                    pass
-                elif last_day == yesterday:
-                    stats.streak_current = int(stats.streak_current or 0) + 1
-                else:
-                    stats.streak_current = 1
-
-                stats.last_login_date = training_date
-                stats.streak_longest = max(
-                    int(stats.streak_longest or 0), int(stats.streak_current or 0)
-                )
-
-                db.commit()
 
         updated = self._recompute_and_persist_level(user_id)
         unlocked = self.evaluate_achievements(user_id)

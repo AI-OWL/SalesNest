@@ -2,12 +2,9 @@
 Scoring API Routes
 """
 
-import asyncio
-import logging
 from typing import List
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import settings
 from app.database import get_db_session
@@ -26,27 +23,7 @@ from .dto import (
 )
 from .engine import ScoringEngine
 
-logger = logging.getLogger(__name__)
-
 router = APIRouter()
-
-
-async def _ensure_session_owner(session_id: str, user_id: str) -> None:
-    from app.features.training.data import TrainingData
-
-    td = TrainingData()
-    s = await td.get_session_by_id(session_id)
-    if not s or str(s.user_id) != str(user_id):
-        raise HTTPException(status_code=403, detail="Not authorized")
-
-
-def _run_coaching_report_task(session_id: str, user_id: str) -> None:
-    from .coaching_report import generate_and_persist_coaching_report
-
-    try:
-        asyncio.run(generate_and_persist_coaching_report(session_id, user_id))
-    except Exception:
-        logger.exception("coaching report job failed for session %s", session_id)
 
 
 @router.post("/sessions/{session_id}/score", response_model=SessionScoreResponse)
@@ -232,56 +209,3 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
     except Exception as e:
         print(f"Error fetching session detail: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch session details")
-
-
-@router.post("/sessions/{session_id}/coaching-report/generate")
-async def generate_coaching_report(
-    session_id: str,
-    background_tasks: BackgroundTasks,
-    current_user=Depends(get_current_user),
-):
-    await _ensure_session_owner(session_id, str(current_user.id))
-    background_tasks.add_task(_run_coaching_report_task, session_id, str(current_user.id))
-    return {"status": "generating", "session_id": session_id}
-
-
-@router.get("/sessions/{session_id}/coaching-report")
-async def get_coaching_report(session_id: str, current_user=Depends(get_current_user)):
-    await _ensure_session_owner(session_id, str(current_user.id))
-    with get_db_session() as db:
-        sc = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
-        if not sc:
-            return {"status": "pending", "report": None}
-        fb = dict(sc.feedback or {})
-        status = fb.get("coaching_report_status") or "none"
-        report = fb.get("coaching_report")
-        return {"status": status, "report": report}
-
-
-@router.get("/sessions/{session_id}/coaching-report/pdf")
-async def download_coaching_report_pdf(session_id: str, current_user=Depends(get_current_user)):
-    await _ensure_session_owner(session_id, str(current_user.id))
-    with get_db_session() as db:
-        sc = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
-        if not sc or not (sc.feedback or {}).get("coaching_report"):
-            raise HTTPException(status_code=404, detail="Report not ready")
-        report = (sc.feedback or {}).get("coaching_report") or {}
-        ts_row = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
-        from app.models import Profile
-
-        prof = db.query(Profile).filter(Profile.id == ts_row.user_id).first() if ts_row else None
-        rep_name = (prof.full_name or prof.email or "Rep") if prof else "Rep"
-    try:
-        from .coaching_pdf import build_coaching_report_pdf
-
-        pdf_bytes = build_coaching_report_pdf(report, rep_name)
-    except Exception as e:
-        logger.warning("PDF build failed: %s", e)
-        raise HTTPException(status_code=500, detail="Could not build PDF") from e
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="salesnest-report-{session_id[:8]}.pdf"',
-        },
-    )

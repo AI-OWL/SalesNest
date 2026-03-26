@@ -15,7 +15,6 @@ class TrainingSessionCreate(BaseModel):
     persona_id: Optional[str] = None  # ← FIXED: Made optional to handle persona generation failures
     lead_id: Optional[str] = None
     session_type: str = "voice"
-    metadata: Optional[dict] = None  # e.g. daily-challenge, playground mode
 
 
 class TrainingSessionResponse(BaseModel):
@@ -27,8 +26,6 @@ class TrainingSessionResponse(BaseModel):
     user_id: str
     persona_id: Optional[str] = None  # ← ALSO FIXED: Made optional for consistency
     lead_id: Optional[str] = None
-    lead_display_name: Optional[str] = None
-    lead_company_name: Optional[str] = None
 
     # Session info
     session_type: str = "voice"

@@ -11,7 +11,6 @@ import { useCRMStore } from '@/store/crmStore'
 import { CRMConnectionCard } from './CRMConnectionCard'
 import { CRMSyncProgress } from './CRMSyncProgress'
 import { RequestIntegrationModal, IntegrationRequest } from './Requestintegrationmodal'
-import { submitIntegrationRequest } from '@/features/crm/api'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -28,7 +27,8 @@ export function CRMSettingsPanel() {
     syncing,
     syncProgress,
     error,
-    fetchBootstrap,
+    fetchProviders,
+    fetchConnections,
     startOAuthFlow,
     connectAPIKey,
     disconnect,
@@ -39,20 +39,24 @@ export function CRMSettingsPanel() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [showRequestModal, setShowRequestModal] = useState(false)
-  const [integrationRequestSuccess, setIntegrationRequestSuccess] = useState<string | null>(null)
 
+  // Load providers and connections on mount
   useEffect(() => {
     if (!initialized || !session) return
 
     const loadData = async () => {
       const token = await getToken()
       if (token) {
-        await fetchBootstrap(token)
+        console.log('Fetching CRM providers and connections...')
+        await fetchProviders(token)
+        await fetchConnections(token)
+        console.log('Providers loaded:', providers)
+        console.log('Connections loaded:', connections)
       }
     }
 
     loadData()
-  }, [initialized, session, getToken, fetchBootstrap])
+  }, [initialized, session])
 
   const handleConnect = async (provider: CRMProvider) => {
     const token = await getToken()
@@ -82,15 +86,11 @@ export function CRMSettingsPanel() {
     startSync(provider, token)
   }
 
+  // Handle integration request submission
   const handleRequestSubmit = async (data: IntegrationRequest) => {
-    const token = await getToken()
-    if (!token) {
-      throw new Error('Please sign in to submit a request.')
-    }
-    await submitIntegrationRequest(data, { token })
-    setIntegrationRequestSuccess(
-      `We received your request for "${data.name}". We will email you if we need more detail.`
-    )
+    console.log('Integration request submitted:', data)
+    // TODO: Send to backend API
+    alert(`Thank you! We've received your request for "${data.name}"`)
   }
 
   // Filter providers by search
@@ -267,21 +267,13 @@ export function CRMSettingsPanel() {
 
       {/* Request Integration Section */}
       <div className="bg-card rounded-xl border-2 border-dashed border-crm-accent p-8 text-center">
-        {integrationRequestSuccess && (
-          <Alert className="mb-4 text-left border-success/40 bg-success/5">
-            <AlertDescription className="text-foreground">{integrationRequestSuccess}</AlertDescription>
-          </Alert>
-        )}
         <h3 className="text-lg font-bold mb-2">Don't see your tool?</h3>
         <p className="text-muted-foreground mb-4">
           Let us know which integrations you'd like to see next.
         </p>
         <Button 
           variant="outline"
-          onClick={() => {
-            setIntegrationRequestSuccess(null)
-            setShowRequestModal(true)
-          }}
+          onClick={() => setShowRequestModal(true)}
           className="text-crm-accent border-crm-accent hover:bg-crm-accent hover:text-white"
         >
           Request an Integration →

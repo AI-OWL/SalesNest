@@ -13,8 +13,6 @@ export interface GamificationSummary {
   streak_longest: number;
   last_login_date: string | null;
   streak_ends_at: string | null;  // ISO datetime; streak expires if no activity by then
-  streak_week_days?: boolean[] | null; // Mon–Sun, true if user was active that day
-  streak_was_reset?: boolean;
   total_sessions: number;
   average_score: number;
   best_score: number;

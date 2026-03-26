@@ -10,27 +10,14 @@ export function OnboardingContainer({
   subtitle,
 }: OnboardingContainerProps) {
   return (
-    <div
-      className="w-full max-w-2xl rounded-2xl border p-8 shadow-card"
-      style={{
-        background: 'var(--sn-bg-card)',
-        borderColor: 'var(--sn-border)',
-      }}
-    >
+    <div className="w-full max-w-2xl bg-card rounded-2xl border border-border shadow-elevated p-8">
       {(title || subtitle) && (
         <div className="mb-6 text-center">
           {title && (
-            <h1
-              className="text-2xl font-bold tracking-tight"
-              style={{ color: 'var(--sn-text-1)' }}
-            >
-              {title}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">{title}</h1>
           )}
           {subtitle && (
-            <p className="text-sm mt-1" style={{ color: 'var(--sn-text-2)' }}>
-              {subtitle}
-            </p>
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
           )}
         </div>
       )}

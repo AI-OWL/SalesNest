@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useRef,Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -123,7 +123,7 @@ export default function AIPracticePreparationPage() {
     };
 
     fetchScenarioData();
-  }, [leadId, urlSessionId, getToken]);
+  }, [leadId, getToken]);
 
   // Build insights from AI research report + form data
   const buildInsights = (lead: any, report: any, practiceData: any): string[] => {
@@ -237,11 +237,7 @@ export default function AIPracticePreparationPage() {
 
       // If session was already created (from form), just open the modal
       if (sessionIdRef.current) {
-        // Ensure state is populated too (close handler relies on it)
-        setSessionId(sessionIdRef.current);
-        const token = await getToken();
-        if (token) setAuthToken(token);
-
+        
         setIsCallActive(true);
         hasAutoStarted.current = true;
         return;
@@ -257,31 +253,20 @@ export default function AIPracticePreparationPage() {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
       // Generate persona
-      // FastAPI endpoint uses query params (body is ignored).
-      // Research is kicked off async elsewhere; persona still uses lead fields + LLM.
-      const personaUrl = new URL(`${apiUrl}/api/personas/from-lead/${leadId}`);
-      personaUrl.searchParams.set('use_scouting_report', 'false');
-      personaUrl.searchParams.set('llm_provider', 'openai');
-
-      const personaResponse = await fetch(personaUrl.toString(), {
+      const personaResponse = await fetch(`${apiUrl}/api/personas/from-lead/${leadId}`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          use_scouting_report: true,
+          llm_provider: 'openai',
+        }),
       });
 
       if (!personaResponse.ok) {
-        const errText = await personaResponse.text();
-        let detail = 'Failed to generate persona';
-        try {
-          const errBody = JSON.parse(errText) as { detail?: unknown };
-          if (typeof errBody?.detail === 'string') detail = errBody.detail;
-          else if (errBody?.detail != null) detail = JSON.stringify(errBody.detail);
-          else if (errText) detail = errText.slice(0, 300);
-        } catch {
-          if (errText) detail = errText.slice(0, 300);
-        }
-        throw new Error(detail);
+        throw new Error('Failed to generate persona');
       }
 
       const persona = await personaResponse.json();
@@ -333,9 +318,8 @@ export default function AIPracticePreparationPage() {
     hasAutoStarted.current = false;
     
     // Navigate to results page with session ID
-    const id = sessionIdRef.current || sessionId;
-    if (id) {
-      router.push(`/training/${id}/results?mode=ai-practice`);
+    if (sessionId) {
+      router.push(`/training/${sessionId}/results?mode=ai-practice`);
     } else {
       router.push('/training');
     }

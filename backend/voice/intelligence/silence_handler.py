@@ -56,16 +56,7 @@ class SilenceHandler:
         from voice.core.session import State
 
         try:
-            override = getattr(self.session, "idle_close_sec", None)
-            base_idle = (
-                float(override)
-                if override is not None
-                else float(voice_settings.SILENCE_IDLE_CLOSE_SEC)
-            )
-            # Training compat: negative value = no silence-based auto hangup
-            if base_idle < 0:
-                return
-            wait = base_idle + self._grace_extension
+            wait = voice_settings.SILENCE_IDLE_CLOSE_SEC + self._grace_extension
             self._grace_extension = 0.0
             await asyncio.sleep(wait)
 

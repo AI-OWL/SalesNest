@@ -24,6 +24,7 @@ export default function TeamSignupPage() {
     leadAcquisitionMethods,
     connectionMethod,
     teamComparisonEnabled,
+    hatchEnabled,
   } = useOnboardingStore();
 
   const [fullName, setFullName] = useState('');
@@ -52,10 +53,10 @@ export default function TeamSignupPage() {
         lead_acquisition_methods: leadAcquisitionMethods,
         connection_method: connectionMethod || 'manual',
         team_comparison_enabled: teamComparisonEnabled,
-        hatch_enabled: false,
+        hatch_enabled: hatchEnabled,
       });
 
-      router.replace('/home');
+      router.replace(hatchEnabled ? '/hatch/admin' : '/home');
     } catch (err: any) {
       setError(err.message || 'Failed to complete onboarding');
       setLoading(false);
@@ -203,12 +204,9 @@ export default function TeamSignupPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground dark:text-white">
+          <p className="text-center text-sm text-muted-foreground">
             Already have an account?{' '}
-            <Link
-              href="/auth/login"
-              className="font-medium text-primary underline underline-offset-2 hover:opacity-90 dark:text-white dark:hover:opacity-90"
-            >
+            <Link href="/auth/login" className="text-primary hover:underline">
               Log in
             </Link>
           </p>

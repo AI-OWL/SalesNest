@@ -6,7 +6,6 @@ Evaluates: tonality, pacing, objection handling, talk/listen ratio.
 """
 
 import json
-from datetime import datetime
 from typing import Any, Dict, List
 
 from openai import AsyncOpenAI
@@ -199,21 +198,6 @@ Analyze this sales conversation and provide scores."""
         ai_words = 0
         turn_count = len(transcript)
 
-        duration_seconds = 0
-        if len(transcript) >= 2:
-            try:
-                raw_first = transcript[0].get("timestamp")
-                raw_last = transcript[-1].get("timestamp")
-                if raw_first and raw_last:
-                    t0 = datetime.fromisoformat(str(raw_first).replace("Z", "+00:00"))
-                    t1 = datetime.fromisoformat(str(raw_last).replace("Z", "+00:00"))
-                    duration_seconds = max(0, int((t1 - t0).total_seconds()))
-            except (TypeError, ValueError, OSError):
-                duration_seconds = 0
-        # Batch-persisted turns can share nearly identical timestamps; avoid misleading "0s call" in the prompt
-        if duration_seconds < 20 and turn_count >= 4:
-            duration_seconds = max(duration_seconds, min(turn_count * 30, 3600))
-
         for entry in transcript:
             role = entry.get("role", "")
             content = entry.get("content", "")
@@ -229,7 +213,6 @@ Analyze this sales conversation and provide scores."""
             "ai_word_count": ai_words,
             "turn_count": turn_count,
             "total_words": user_words + ai_words,
-            "duration_seconds": duration_seconds,
         }
 
     def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:

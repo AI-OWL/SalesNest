@@ -54,10 +54,10 @@ export function PathSelector({ onSelect }: PathSelectorProps) {
               type="button"
               onClick={() => !path.disabled && onSelect(path.id)}
               disabled={path.disabled}
-              className={`w-full flex items-center gap-4 p-5 rounded-xl border text-left animate-slide-up transition-colors duration-150 ${
+              className={`w-full flex items-center gap-4 p-5 rounded-xl text-left animate-slide-up ${
                 path.disabled
-                  ? 'opacity-50 cursor-not-allowed border-border bg-muted/30'
-                  : 'cursor-pointer border-[var(--sn-border)] bg-[var(--sn-bg-card)] shadow-card-3d translate-y-0 hover:bg-muted/40 hover:border-border-strong dark:hover:bg-[var(--sn-bg-hover)] dark:hover:border-[var(--sn-border-md)] active:shadow-card-3d-active active:translate-y-[3px]'
+                  ? 'opacity-50 cursor-not-allowed bg-card border border-border'
+                  : 'bg-card cursor-pointer shadow-card-3d translate-y-0 hover:brightness-110 active:shadow-card-3d-active active:translate-y-[3px] transition-all duration-100'
               }`}
               style={{ animationDelay: `${index * 150}ms` }}
             >

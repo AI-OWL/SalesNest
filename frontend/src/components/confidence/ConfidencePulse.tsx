@@ -56,7 +56,7 @@ export function ConfidencePulse({
 
   useEffect(() => {
     setHistory(prev => [...prev.slice(-2), state])
-  }, [state])
+  }, [state.level])
 
   const color = COLORS[state.level]
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
 import { useCRMStore } from '@/store/crmStore'
@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Loader2
 } from 'lucide-react'
-import { validateParsedLeadCsv, getCsvUploadSummary } from '@/features/leads/csvLeadImportValidation'
 
 interface ParsedCSV {
   headers: string[]
@@ -25,13 +24,13 @@ interface ParsedCSV {
 
 export default function ImportLeadsPage() {
   const router = useRouter()
-  const pathname = usePathname()
   const { getToken } = useAuthStore()
   const { 
     connections, 
     providers, 
     loading, 
-    fetchBootstrap,
+    fetchConnections, 
+    fetchProviders, 
     startSync,
     syncing: manualSyncingId 
   } = useCRMStore()
@@ -46,23 +45,16 @@ export default function ImportLeadsPage() {
   //  Track which provider completed sync for redirect
   const [completedSyncProvider, setCompletedSyncProvider] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (pathname !== '/leads/import') return
-    const flash = sessionStorage.getItem('csvImportFlashError')
-    if (!flash) return
-    setError(flash)
-    sessionStorage.removeItem('csvImportFlashError')
-  }, [pathname])
-
+  // Initialize CRM data for the Sync tab
   useEffect(() => {
     const init = async () => {
       const token = await getToken()
       if (token) {
-        await fetchBootstrap(token)
+        await Promise.all([fetchProviders(token), fetchConnections(token)])
       }
     }
     init()
-  }, [getToken, fetchBootstrap])
+  }, [getToken, fetchProviders, fetchConnections])
 
   //  VERIFY SYNC STATUS - Reset stale syncs from interrupted sessions
   useEffect(() => {
@@ -123,17 +115,10 @@ export default function ImportLeadsPage() {
     })
   }, [providers, connections, manualSyncingId])
 
-  const uploadSummary = useMemo(() => {
-    if (!parsedData) return null
-    return getCsvUploadSummary(parsedData.headers, parsedData.rows.length)
-  }, [parsedData])
-
   const parseCSV = (content: string): ParsedCSV => {
     const lines = content.split('\n').filter(line => line.trim())
     if (lines.length === 0) return { headers: [], rows: [] }
-    const headers = lines[0]
-      .split(',')
-      .map(h => h.trim().replace(/^"|"$/g, '').replace(/^\ufeff/, ''))
+    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''))
     const rows = lines.slice(1).map(line => {
       return line.split(',').map(v => v.trim().replace(/^"|"$/g, ''))
     })
@@ -146,22 +131,10 @@ export default function ImportLeadsPage() {
     try {
       const content = await selectedFile.text()
       const parsed = parseCSV(content)
-      if (parsed.headers.length === 0 || parsed.rows.length === 0) {
-        throw new Error('CSV is empty')
-      }
-      const validation = validateParsedLeadCsv(parsed)
-      if (!validation.ok) {
-        setError(validation.error)
-        setFile(null)
-        setParsedData(null)
-        return
-      }
+      if (parsed.headers.length === 0 || parsed.rows.length === 0) throw new Error('CSV is empty')
       setParsedData(parsed)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to parse CSV'
-      setError(msg)
-      setFile(null)
-      setParsedData(null)
+      setError('Failed to parse CSV'); setFile(null); setParsedData(null)
     }
   }, [])
 
@@ -178,17 +151,11 @@ export default function ImportLeadsPage() {
   }
 
   const handleNext = () => {
-    if (!parsedData || !file) return
-    const validation = validateParsedLeadCsv(parsedData)
-    if (!validation.ok) {
-      setError(validation.error)
-      setParsedData(null)
-      setFile(null)
-      return
+    if (parsedData && file) {
+      sessionStorage.setItem('csvData', JSON.stringify(parsedData))
+      sessionStorage.setItem('csvFileName', file.name)
+      router.push('/leads/import/select')
     }
-    sessionStorage.setItem('csvData', JSON.stringify(parsedData))
-    sessionStorage.setItem('csvFileName', file.name)
-    router.push('/leads/import/select')
   }
 
   // FIXED: Only sync when explicitly clicked
@@ -260,15 +227,8 @@ export default function ImportLeadsPage() {
                       <button onClick={() => fileInputRef.current?.click()} className="px-8 py-3 rounded-xl font-bold text-primary-foreground transition-all shadow-btn-3d text-sm bg-primary hover:bg-primary-hover">
                         {parsedData ? 'Change CSV File' : 'Select CSV file'}
                       </button>
+                      {error && <div className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive text-sm">{error}</div>}
                     </div>
-                    {error ? (
-                      <div
-                        role="alert"
-                        className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive font-medium"
-                      >
-                        {error}
-                      </div>
-                    ) : null}
                   </div>
 
                   {parsedData && (
@@ -279,9 +239,7 @@ export default function ImportLeadsPage() {
                         </div>
                         <div>
                           <h3 className="font-bold text-foreground text-sm">{file?.name || 'File'}</h3>
-                          <p className="text-xs text-muted-foreground">
-                            {parsedData.rows.length} rows, {parsedData.headers.length} columns
-                          </p>
+                          <p className="text-xs text-muted-foreground">{parsedData.rows.length} rows, {parsedData.headers.length} columns</p>
                         </div>
                       </div>
                       <div className="bg-card px-4 py-2 rounded-lg shadow-sm border border-border">
@@ -290,25 +248,6 @@ export default function ImportLeadsPage() {
                     </div>
                   )}
 
-                  {parsedData && uploadSummary ? (
-                    <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm flex-shrink-0">
-                      <p className="font-semibold text-foreground mb-2">What we found in your file</p>
-                      <p className="text-muted-foreground mb-2">
-                        <span className="font-medium text-foreground">Columns we mapped: </span>
-                        {uploadSummary.detectedLabels.join(' · ')}
-                      </p>
-                      <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
-                        {uploadSummary.messages.map((msg, i) => (
-                          <li key={i}>{msg}</li>
-                        ))}
-                      </ul>
-                      <p className="mt-3 text-xs text-muted-foreground border-t border-border/60 pt-3">
-                        When you&apos;re happy with this file, click <span className="font-semibold text-foreground">Continue</span>{' '}
-                        to pick which rows to import.
-                      </p>
-                    </div>
-                  ) : null}
-
                   {parsedData ? (
                     <div className="mt-8 flex justify-center">
                       <button onClick={handleNext} className="px-12 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-btn-3d bg-primary text-primary-foreground hover:bg-primary-hover">
@@ -316,36 +255,12 @@ export default function ImportLeadsPage() {
                       </button>
                     </div>
                   ) : (
-                    <div className="mt-8 flex-shrink-0 space-y-4">
-                      <div>
-                        <h3 className="text-sm font-semibold text-foreground mb-2">Required columns</h3>
-                        <p className="text-xs text-muted-foreground mb-3">
-                          Your CSV must include <strong>email</strong>, <strong>name</strong>, and{' '}
-                          <strong>company</strong>.
-                        </p>
-                        <div className="grid grid-cols-3 gap-3 max-w-xl">
-                          {['Email', 'Name', 'Company'].map(column => (
-                            <div
-                              key={column}
-                              className="px-4 py-3 rounded-lg text-center text-sm font-semibold bg-primary/10 text-foreground border border-primary/20"
-                            >
-                              {column}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-semibold text-muted-foreground mb-3">Optional</h3>
-                        <div className="grid grid-cols-3 gap-3">
-                          {['Role', 'Phone', 'LinkedIn URL'].map(column => (
-                            <div
-                              key={column}
-                              className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-muted text-muted-foreground border border-border"
-                            >
-                              {column}
-                            </div>
-                          ))}
-                        </div>
+                    <div className="mt-8 flex-shrink-0">
+                      <h3 className="text-sm font-semibold text-muted-foreground mb-4">Required CSV columns</h3>
+                      <div className="grid grid-cols-3 gap-3">
+                        {['Name', 'Company', 'Role', 'Email', 'Phone', 'LinkedIn URL'].map(column => (
+                          <div key={column} className="px-4 py-3 rounded-lg text-center text-sm font-medium bg-muted text-muted-foreground border border-border">{column}</div>
+                        ))}
                       </div>
                     </div>
                   )}

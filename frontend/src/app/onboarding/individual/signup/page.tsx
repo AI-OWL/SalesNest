@@ -202,12 +202,9 @@ export default function IndividualSignupPage() {
           </Button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground dark:text-white">
+        <p className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link
-            href="/auth/login"
-            className="font-medium text-primary underline underline-offset-2 hover:opacity-90 dark:text-white dark:hover:opacity-90"
-          >
+          <Link href="/auth/login" className="text-primary hover:underline">
             Log in
           </Link>
         </p>

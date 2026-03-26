@@ -11,7 +11,6 @@ import type {
   CRMSyncProgress,
 } from '@/types'
 import {
-  getCRMInit,
   getProviders,
   getConnections,
   getOAuthURL,
@@ -41,8 +40,6 @@ interface CRMState {
   oauthState: string | null
 
   // Actions
-  /** Single request: providers + connections (fast path for CRM pages) */
-  fetchBootstrap: (token: string) => Promise<void>
   fetchProviders: (token: string) => Promise<void>
   fetchConnections: (token: string) => Promise<void>
   startOAuthFlow: (provider: CRMProvider, token: string) => Promise<string>
@@ -79,41 +76,30 @@ export const useCRMStore = create<CRMState>((set, get) => ({
   error: null,
   oauthState: null,
 
-  fetchBootstrap: async (token: string) => {
+  // Fetch available providers
+  fetchProviders: async (token: string) => {
     set({ loading: true, error: null })
     try {
-      const data = await getCRMInit({ token })
-      set({
-        providers: data.providers,
-        connections: data.connections,
-        loading: false,
-      })
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed to load CRM data'
-      set({ error: msg, loading: false })
-      throw error
-    }
-  },
-
-  // Fetch available providers (does not toggle global loading — avoids races with parallel fetches)
-  fetchProviders: async (token: string) => {
-    try {
       const response = await getProviders({ token })
-      set({ providers: response.providers, error: null })
+      set({ providers: response.providers, loading: false })
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : 'Failed to fetch providers',
+        loading: false,
       })
     }
   },
 
+  // Fetch existing connections
   fetchConnections: async (token: string) => {
+    set({ loading: true, error: null })
     try {
       const response = await getConnections({ token })
-      set({ connections: response.connections, error: null })
+      set({ connections: response.connections, loading: false })
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : 'Failed to fetch connections',
+        loading: false,
       })
     }
   },

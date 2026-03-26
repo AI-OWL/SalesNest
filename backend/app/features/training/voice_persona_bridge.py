@@ -10,7 +10,7 @@ Bridge between SalesNest training sessions / DB personas and the human-parity vo
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 
 import structlog
@@ -168,20 +168,12 @@ def voice_persona_bundle(
 async def prepare_human_agent_session(
     training_session_id: str,
     token: str,
-    *,
-    defer_greeting: bool = False,
 ) -> Dict[str, Any]:
     """
     Validate token + training session; resolve persona like the legacy voice pipeline.
 
-    When defer_greeting is True, the voice agent waits for a client {type:"pickup"} message
-    before processing audio or playing the opening (leads / ringing UX).
-
-    When False (default), the session goes live immediately after auth — used by /training/[id]
-    which connects directly without a pickup step.
-
     Returns:
-        ok, error, persona_voice, ocean, persona_display_name, defer_greeting
+        ok, error, persona_voice, ocean, persona_display_name, defer_greeting_playground
     """
     sub = decode_jwt_sub(token)
     if not sub:
@@ -216,6 +208,10 @@ async def prepare_human_agent_session(
 
     pv, ocean, display_name = voice_persona_bundle(persona)
 
+    # Always defer greeting — frontend sends a "pickup" message when the ringing
+    # animation ends, ensuring the bot speaks only when the user is ready.
+    defer_greeting = True
+
     return {
         "ok": True,
         "persona_voice": pv,
@@ -237,23 +233,19 @@ def persist_voice_transcript_to_db(
         return
 
     rows: List[SessionTranscript] = []
-    base = datetime.now(timezone.utc)
-    # Stagger timestamps so duration and UI ordering reflect turn order (batch persist used one instant before).
-    idx = 0
+    now = datetime.now(timezone.utc)
     for msg in history_messages:
         role = msg.get("role")
         content = (msg.get("content") or "").strip()
         if role not in ("user", "assistant") or not content:
             continue
         speaker = "user" if role == "user" else "ai"
-        ts = base.replace(microsecond=0) + timedelta(milliseconds=idx * 120)
-        idx += 1
         rows.append(
             SessionTranscript(
                 session_id=sid,
                 speaker=speaker,
                 message=content,
-                timestamp=ts,
+                timestamp=now,
                 transcript_metadata={"source": "human_voice_agent"},
             )
         )

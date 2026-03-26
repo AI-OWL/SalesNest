@@ -1,30 +1,13 @@
 "use client";
 
-import React, { useEffect, useState, useRef, useMemo, Suspense } from "react";
+import React, { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CallLoadingModal } from "@/features/leads/components/CallLoadingModal";
 import { getLead, getScoutingReport } from "@/features/leads/api/index";
-import { generatePersonaFromLead, getPersonaForLead } from "@/features/personas/api";
+import { generatePersonaFromLead } from "@/features/personas/api";
 import { createTrainingSession } from "@/features/training/api";
 import { useAuthStore } from "@/store/authStore";
-import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput, Big5Traits } from "@/types";
-
-function big5TraitsFromDisc(disc: string): Big5Traits {
-  const d = (disc || "D").slice(0, 1).toUpperCase();
-  const map: Record<string, Big5Traits> = {
-    D: { openness: 50, conscientiousness: 60, extraversion: 75, agreeableness: 35, neuroticism: 40 },
-    I: { openness: 65, conscientiousness: 45, extraversion: 85, agreeableness: 75, neuroticism: 30 },
-    S: { openness: 45, conscientiousness: 55, extraversion: 35, agreeableness: 80, neuroticism: 45 },
-    C: { openness: 60, conscientiousness: 85, extraversion: 30, agreeableness: 55, neuroticism: 40 },
-  };
-  return map[d] || map.D;
-}
-
-function hasCompleteBig5Traits(t: Big5Traits | undefined | null): boolean {
-  if (!t || typeof t !== "object") return false;
-  const keys = ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"] as const;
-  return keys.every((k) => typeof t[k] === "number" && !Number.isNaN(t[k] as number));
-}
+import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -87,8 +70,7 @@ const MOCK_SCENARIO: Scenario = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
-  // Backend stores Big Five as 0–100; older paths may use 0–1.
-  const pct = Math.min(100, Math.round(value <= 1 ? value * 100 : value));
+  const pct = Math.round(value * 100);
   const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
   return (
     <div>
@@ -149,6 +131,8 @@ export default function TrainingPreparationPage() {
   const [error,              setError]               = useState<string | null>(null);
   const [authToken,          setAuthToken]           = useState<string>("");
 
+  const hasStartedGenRef = useRef(false);
+
   // ── Init ───────────────────────────────────────────────────────────────────
   useEffect(() => {
     const init = async () => {
@@ -161,9 +145,13 @@ export default function TrainingPreparationPage() {
       setAuthToken(token);
 
       if (mode === "lead" && leadId) {
+        // Mark generating BEFORE the await so the skeleton shows immediately
         setIsPersonaGenerating(true);
         await loadLeadScenario(leadId, token);
-        void preloadPersonaInBackground(leadId, token);
+        if (!hasStartedGenRef.current) {
+          hasStartedGenRef.current = true;
+          preloadPersonaInBackground(leadId, token);
+        }
       } else {
         // ai-practice or no mode — use mock scenario
         setScenario(MOCK_SCENARIO);
@@ -171,7 +159,7 @@ export default function TrainingPreparationPage() {
       setLoading(false);
     };
     init();
-  }, [mode, leadId, getToken]);
+  }, [mode, leadId]);
 
   // ── Load lead scenario ─────────────────────────────────────────────────────
   const loadLeadScenario = async (id: string, token: string) => {
@@ -223,21 +211,22 @@ export default function TrainingPreparationPage() {
     }
   };
 
-  // ── Persona for prep (existing by lead first, then generate — idempotent on server) ──
+  // ── Background persona generation ─────────────────────────────────────────
   const preloadPersonaInBackground = async (id: string, token: string) => {
+    setIsPersonaGenerating(true);
     try {
-      let persona: Persona | null = await getPersonaForLead(id, { token }).catch(() => null);
-      if (!persona) {
-        try {
-          persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "openai" });
-        } catch {
-          persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "gemini" });
-        }
+      let persona: Persona | null = null;
+      // Try openai first, fallback gemini
+      try {
+        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "openai" });
+      } catch {
+        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "gemini" });
       }
       setPreloadedPersonaId(String(persona.id));
       setLoadedPersona(persona);
     } catch (err) {
-      console.warn("[Prep] Persona load/generate failed:", err);
+      console.warn("[Prep] Background persona gen failed:", err);
+      // Don't crash; we'll handle at call time
     } finally {
       setIsPersonaGenerating(false);
     }
@@ -310,14 +299,8 @@ export default function TrainingPreparationPage() {
     }
   };
 
-  // ── OCEAN helpers (Big5 0–100 from API; fallback from DISC when traits missing) ──
-  const oceanTraits = useMemo(() => {
-    if (!loadedPersona) return undefined;
-    const raw = loadedPersona.big5_traits;
-    if (hasCompleteBig5Traits(raw)) return raw as Big5Traits;
-    if (loadedPersona.disc_type) return big5TraitsFromDisc(loadedPersona.disc_type);
-    return undefined;
-  }, [loadedPersona]);
+  // ── OCEAN helpers ─────────────────────────────────────────────────────────
+  const oceanTraits = loadedPersona?.big5_traits;
   const discKey     = (loadedPersona?.disc_type as "D" | "I" | "S" | "C") ?? null;
   const discMeta    = discKey ? DISC_LABELS[discKey] : null;
   const timerLow    = timeLeft <= 15;
@@ -548,11 +531,6 @@ export default function TrainingPreparationPage() {
                     style={{ background: "rgba(34,197,94,0.1)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.2)" }}>
                     ✓ Persona Ready
                   </div>
-                )}
-                {loadedPersona && oceanTraits && !hasCompleteBig5Traits(loadedPersona.big5_traits) && (
-                  <span className="text-[10px] text-muted-foreground font-medium">
-                    (trait bars estimated from DISC — full Big Five when analysis completes)
-                  </span>
                 )}
               </div>
 

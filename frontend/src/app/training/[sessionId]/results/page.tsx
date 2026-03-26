@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
-import Link from 'next/link';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -9,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
-import { useGamificationStore } from '@/store/gamificationStore';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -195,7 +193,6 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const router        = useRouter();
   const searchParams  = useSearchParams();
   const { getToken }  = useAuthStore();
-  const { refresh: refreshGamification } = useGamificationStore();
 
   const sessionId = params?.sessionId || searchParams.get('sessionId');
 
@@ -212,14 +209,6 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const [showObjDetails,    setShowObjDetails]    = useState(false);
 
   const scoreTriggeredRef = useRef(false);
-  const reportTriggeredRef = useRef(false);
-
-  // Queue full coaching report (async on server) once scores exist
-  useEffect(() => {
-    if (!sessionId || !scoreData || reportTriggeredRef.current) return;
-    reportTriggeredRef.current = true;
-    void api.post(`/api/scoring/sessions/${sessionId}/coaching-report/generate`);
-  }, [sessionId, scoreData]);
 
   // Submit daily-challenge score once
   useEffect(() => {
@@ -247,40 +236,27 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     })();
   }, [scoreData, sessionId, searchParams, getToken]);
 
-  const triggerScoring = useCallback(async () => {
+  const triggerScoring = async () => {
     if (!sessionId) return;
     setIsGenerating(true);
     setScoringError(null);
     try {
       const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
       if (res.error) {
-        const err =
-          typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
-        const low = err.toLowerCase();
         setScoringError(
-          low.includes('too short')
+          typeof res.error === 'string' && res.error.toLowerCase().includes('too short')
             ? 'Your call was too short to grade. Try a longer conversation next time.'
-            : low.includes('transcript unavailable') || low.includes('session not found')
-              ? "Analysis isn't ready yet — wait a few seconds and tap Retry."
-              : err
+            : "Couldn't analyse — your call may have been too short."
         );
       } else if (res.data) {
         setScoreData(res.data);
-        // Refresh gamification so streaks/XP reflect the completed training call immediately.
-        if ((res.data.xp_awarded ?? 0) > 0) {
-          try {
-            await refreshGamification();
-          } catch {
-            // Non-fatal; results page should still render.
-          }
-        }
       }
     } catch {
       setScoringError("Analysis couldn't complete.");
     } finally {
       setIsGenerating(false);
     }
-  }, [sessionId, refreshGamification]);
+  };
 
   // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -336,8 +312,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       }
     };
 
-    void load();
-  }, [sessionId, getToken, triggerScoring]);
+    load();
+  }, [sessionId]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const customerName = lead
@@ -420,22 +396,15 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               )}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {scoreData && (
-              <Button asChild className="font-bold">
-                <Link href={`/sessions/${sessionId}/report`}>Full AI report</Link>
-              </Button>
-            )}
-            {transcript.length > 0 && (
-              <button
-                onClick={handleDownloadTranscript}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted"
-                style={{ borderColor: 'hsl(var(--border))' }}
-              >
-                <Download className="w-4 h-4" /> Download Transcript
-              </button>
-            )}
-          </div>
+          {transcript.length > 0 && (
+            <button
+              onClick={handleDownloadTranscript}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted"
+              style={{ borderColor: 'hsl(var(--border))' }}
+            >
+              <Download className="w-4 h-4" /> Download Transcript
+            </button>
+          )}
         </div>
 
         {/* ── Generating banner ── */}
@@ -531,7 +500,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                       style={{ background: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-foreground">{d.objection}</span>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${d.overcome ? 'text-emerald-800 bg-emerald-500/15 dark:text-green-400 dark:bg-green-400/10' : 'text-red-800 bg-red-500/15 dark:text-red-400 dark:bg-red-400/10'}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${d.overcome ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'}`}>
                           {d.overcome ? '✓ Handled' : '✗ Missed'}
                         </span>
                       </div>
@@ -554,7 +523,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Strengths */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-success">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#22C55E' }}>
                 ✓ Strengths
               </h3>
               {scoreData.strengths.length === 0
@@ -563,7 +533,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   <ul className="space-y-2">
                     {scoreData.strengths.map((s, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-success mt-0.5 font-bold flex-shrink-0">•</span>
+                        <span className="text-green-400 mt-0.5 font-bold flex-shrink-0">•</span>
                         {s}
                       </li>
                     ))}
@@ -574,7 +544,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
             {/* Areas to Improve */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-warning">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#F59E0B' }}>
                 ↑ Areas to Improve
               </h3>
               {scoreData.improvements.length === 0
@@ -583,7 +554,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   <ul className="space-y-2">
                     {scoreData.improvements.map((s, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-amber-700 dark:text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
+                        <span className="text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
                         {s}
                       </li>
                     ))}
@@ -594,7 +565,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
             {/* AI-Suggested Next Steps */}
             <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-sky-700 dark:text-sky-400">
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4"
+                style={{ color: '#3B82F6' }}>
                 → AI-Suggested Next Steps
               </h3>
               {scoreData.next_steps.length === 0
@@ -729,7 +701,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   {msg.speaker === 'user' && (
                     <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                       style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
-                      <User className="w-4 h-4 text-red-700 dark:text-red-400" />
+                      <User className="w-4 h-4 text-red-400" />
                     </div>
                   )}
                 </div>

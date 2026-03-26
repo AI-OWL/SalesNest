@@ -67,40 +67,6 @@ async def get_random_persona(
     return persona
 
 
-@router.get("/for-lead/{lead_id}", response_model=PersonaResponse)
-async def get_persona_for_lead(
-    lead_id: str,
-    user=Depends(get_current_user),
-):
-    """
-    Return an existing active persona generated for this lead (if any).
-    Used by training prep to show OCEAN without re-running the LLM pipeline.
-    """
-    from uuid import UUID
-
-    from app.features.intelligence.data import IntelligenceData
-
-    user_uuid = UUID(str(get_user_id(user)))
-    try:
-        lead_uuid = UUID(lead_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid lead id")
-
-    intel_data = IntelligenceData()
-    lead = await intel_data.get_lead(lead_uuid)
-    if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    if str(lead.user_id) != str(user_uuid):
-        raise HTTPException(status_code=403, detail="Not authorized to access this lead")
-
-    engine = PersonaEngine()
-    persona = await engine.get_persona_for_lead(lead_id)
-    if not persona:
-        raise HTTPException(status_code=404, detail="No persona found for this lead")
-
-    return persona
-
-
 @router.get("/{persona_id}", response_model=PersonaResponse)
 async def get_persona(
     persona_id: str,

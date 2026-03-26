@@ -5,8 +5,8 @@ Gamification API Routes
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from datetime import date, timedelta
+from typing import Dict, List
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func
@@ -30,33 +30,6 @@ logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
-
-
-def _streak_ends_at_iso() -> str:
-    """Next UTC midnight (streak rolls if no login before then)."""
-    tomorrow = datetime.now(timezone.utc).date() + timedelta(days=1)
-    return datetime.combine(tomorrow, datetime.min.time(), tzinfo=timezone.utc).isoformat()
-
-
-def _enrich_summary(
-    base: GamificationSummary,
-    user_id: str,
-    *,
-    streak_was_reset: Optional[bool] = None,
-    login_result: Optional[Dict] = None,
-) -> GamificationSummary:
-    data = GamificationData()
-    week = data.week_activity_flags_mon_sun(user_id)
-    swr = streak_was_reset
-    if login_result is not None and "streak_was_reset" in login_result:
-        swr = bool(login_result.get("streak_was_reset"))
-    return base.model_copy(
-        update={
-            "streak_week_days": week,
-            "streak_ends_at": _streak_ends_at_iso(),
-            "streak_was_reset": bool(swr) if swr is not None else False,
-        }
-    )
 
 
 @router.get("/login")
@@ -93,11 +66,7 @@ async def register_login(current_user=Depends(get_current_user)):
         summary = await get_my_gamification(current_user=current_user)
         # Include XP awarded info for frontend notifications
         summary.xp_awarded = login_result.get("xp_awarded", 0)
-        return _enrich_summary(
-            summary,
-            str(current_user.id),
-            login_result=login_result,
-        )
+        return summary
     except Exception as e:
         import traceback
 
@@ -125,7 +94,7 @@ async def get_my_gamification(current_user=Depends(get_current_user)):
     data = GamificationData()
     training_stats = data.get_training_stats(str(current_user.id))
     rank = data.get_user_rank_by_xp(str(current_user.id))
-    base = GamificationSummary(
+    return GamificationSummary(
         user_id=str(current_user.id),
         xp_total=xp_total,
         level=level,
@@ -139,7 +108,6 @@ async def get_my_gamification(current_user=Depends(get_current_user)):
         best_score=training_stats["best_score"],
         rank=rank,
     )
-    return _enrich_summary(base, str(current_user.id))
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
@@ -225,8 +193,8 @@ async def get_leaderboard(
             {
                 "user_id": current_user_id,
                 "name": current_user_name,
-                "xp_total": int(current_user_gamification["xp_total"] or 0),
-                "streak_current": int(current_user_gamification["streak_current"] or 0),
+                "xp_total": int(current_user_gamification.xp_total or 0),
+                "streak_current": int(current_user_gamification.streak_current or 0),
                 "total_sessions": current_user_data["total_sessions"],
                 "average_score": current_user_data["average_score"],
                 "best_score": current_user_data["best_score"],
@@ -280,7 +248,7 @@ async def get_user_profile(
     training_stats = data.get_training_stats(user_id)
     rank = data.get_user_rank_by_xp(user_id)
 
-    base = GamificationSummary(
+    return GamificationSummary(
         user_id=user_id,
         xp_total=xp_total,
         level=level,
@@ -294,7 +262,6 @@ async def get_user_profile(
         best_score=training_stats["best_score"],
         rank=rank,
     )
-    return _enrich_summary(base, user_id)
 
 
 @router.get("/user/{user_id}/achievements", response_model=List[AchievementItem])
@@ -442,19 +409,20 @@ async def get_user_activity(
                 },
             )
 
-            # Activity level (0–4): darker = more time on platform (GitHub-style)
-            minutes = activity["total_duration_seconds"] / 60.0
+            # Determine activity level (0-4) based on hours spent
+            # 0 = no activity, 1 = login only (< 0.5h), 2 = light (0.5-1h), 3 = medium (1-2h), 4 = heavy (>2h)
+            hours = activity["total_hours"]
             if activity["login"] or activity["training_sessions"] > 0:
-                if minutes >= 120:
-                    level = 4
-                elif minutes >= 45:
-                    level = 3
-                elif minutes >= 15:
-                    level = 2
+                if hours >= 2.0:
+                    level = 4  # Dark green
+                elif hours >= 1.0:
+                    level = 3  # Medium green
+                elif hours >= 0.5:
+                    level = 2  # Light green
                 else:
-                    level = 1
+                    level = 1  # Very light green (login only or very short session)
             else:
-                level = 0
+                level = 0  # No activity
 
             activity_list.append(
                 {

@@ -60,12 +60,11 @@ export default function AIPracticePage() {
     'Implementation concerns',
   ];
 
-  /** DISC-aligned presets (stored on the lead; voice persona still comes from research / API) */
   const personalityOptions = [
-    { id: 'persona1', name: 'Analytical (C)', description: 'Detail-oriented, skeptical of vague claims' },
-    { id: 'persona2', name: 'Expressive (I)', description: 'Relationship-focused, energetic' },
-    { id: 'persona3', name: 'Amiable (S)', description: 'Steady, harmony-seeking, needs reassurance' },
-    { id: 'persona4', name: 'Driver (D)', description: 'Direct, time-boxed, results-first' },
+    { id: 'persona1', name: 'Persona 1', description: 'Analytical' },
+    { id: 'persona2', name: 'Persona 2', description: 'Expressive' },
+    { id: 'persona3', name: 'Persona 3', description: 'Amiable' },
+    { id: 'persona4', name: 'Persona 4', description: 'Driver' },
   ];
 
   const handleObjectionToggle = (objection: string) => {
@@ -144,31 +143,19 @@ export default function AIPracticePage() {
       await new Promise(r => setTimeout(r, 1500));
       
       setResearchProgress(75);
-      // Query params match FastAPI; use_scouting_report=false because research runs async
-      // and may not be ready yet — persona still uses lead fields + LLM analysis.
-      const personaUrl = new URL(`${apiUrl}/api/personas/from-lead/${lead.id}`);
-      personaUrl.searchParams.set('use_scouting_report', 'false');
-      personaUrl.searchParams.set('llm_provider', 'openai');
-
-      const personaResponse = await fetch(personaUrl.toString(), {
+      const personaResponse = await fetch(`${apiUrl}/api/personas/from-lead/${lead.id}`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          use_scouting_report: true,
+          llm_provider: 'openai',
+        }),
       });
 
-      if (!personaResponse.ok) {
-        const errText = await personaResponse.text();
-        let detail = 'Failed to generate persona';
-        try {
-          const errBody = JSON.parse(errText) as { detail?: unknown };
-          if (typeof errBody?.detail === 'string') detail = errBody.detail;
-          else if (errBody?.detail != null) detail = JSON.stringify(errBody.detail);
-        } catch {
-          if (errText) detail = errText.slice(0, 300);
-        }
-        throw new Error(detail);
-      }
+      if (!personaResponse.ok) throw new Error('Failed to generate persona');
       const persona = await personaResponse.json();
       
       setResearchProgress(90);
@@ -246,22 +233,12 @@ export default function AIPracticePage() {
                 <ArrowLeft className="w-6 h-6" />
               </Button>
 
-              <div className="flex-1 min-w-0">
+              <div>
                 <h1 className="text-3xl font-bold text-primary tracking-wide">
                   AI PRACTICE
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1">
                   Research your customer and start training
-                </p>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Prefer ready-made preset buyer scenarios?{' '}
-                  <button
-                    type="button"
-                    className="font-semibold text-primary hover:underline"
-                    onClick={() => router.push('/training/playground')}
-                  >
-                    Open preset scenarios
-                  </button>
                 </p>
               </div>
             </div>

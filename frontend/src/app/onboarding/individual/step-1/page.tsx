@@ -37,7 +37,7 @@ export default function IndividualStep1Page() {
           <Button
             onClick={() => router.push('/onboarding/individual/step-2')}
             disabled={industries.length === 0}
-            className="w-full shadow-btn-3d transition-colors duration-100 hover:bg-primary-hover active:shadow-btn-3d-active active:translate-y-[3px]"
+            className="w-full shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
             size="lg"
           >
             Continue

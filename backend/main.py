@@ -32,19 +32,21 @@ from app.features.admin import routes as admin_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.crm import routes as crm_routes
-from app.features.daily_challenge import routes as daily_challenge_routes
 from app.features.gamification import routes as gamification_routes
+from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
+from app.features.hatch_admin import routes as hatch_admin_routes
+from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.hatch_learning import routes as hatch_learning_routes
+from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.invitations import routes as invitation_routes
-from app.features.notifications import routes as notifications_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
-from app.features.settings import routes as settings_routes
 from app.features.training import routes as training_routes
 from voice.compat_router import router as voice_compat_router
 
@@ -143,25 +145,33 @@ app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
-app.include_router(settings_routes.router, prefix="/api/settings", tags=["Settings"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
-app.include_router(
-    daily_challenge_routes.router, prefix="/api/daily-challenge", tags=["Daily Challenge"]
-)
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
+app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
-    notifications_routes.router,
-    prefix="/api/notifications",
-    tags=["Notifications"],
+    hatch_monitoring_routes.router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Admin Monitoring"],
+)
+app.include_router(
+    hatch_placement_routes.router,
+    prefix="/api/hatch/placement",
+    tags=["Hatch Placement"],
 )
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(
+    hatch_courses_routes.router,
+    prefix="/api/hatch/courses",
+    tags=["Hatch Courses"],
+)
 app.include_router(
     playground_routes.router,
     prefix="/api/playground",

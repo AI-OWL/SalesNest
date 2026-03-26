@@ -59,9 +59,6 @@ class Settings(BaseSettings):
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "SalesNest Team <noreply@resend.dev>"
-    # CRM "Request integration" form — set per environment (e.g. INTEGRATION_REQUEST_TO_EMAIL in .env).
-    # Empty default avoids sending dev/staging traffic to a fixed inbox; endpoint returns 500 if unset.
-    INTEGRATION_REQUEST_TO_EMAIL: str = ""
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

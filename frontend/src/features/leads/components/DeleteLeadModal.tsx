@@ -28,15 +28,15 @@ export function DeleteLeadModal({ lead, isOpen, onClose, onConfirm, isDeleting }
             Are you sure you want to delete this lead?<br />
             This action <span className="font-bold text-foreground">cannot be undone</span>.
           </p>
-          <div className="rounded-xl border border-destructive/25 bg-destructive/10 p-4 mb-6">
+          <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6">
             <div className="space-y-1">
-              <p className="text-sm">
+              <p className="text-sm text-foreground">
                 <span className="font-semibold text-muted-foreground w-20 inline-block">Name:</span>{' '}
-                <span className="font-bold text-foreground">{lead.full_name}</span>
+                <span className="font-bold">{lead.full_name}</span>
               </p>
-              <p className="text-sm">
+              <p className="text-sm text-foreground">
                 <span className="font-semibold text-muted-foreground w-20 inline-block">Company:</span>{' '}
-                <span className="font-bold text-foreground">{lead.company_name}</span>
+                <span className="font-bold">{lead.company_name}</span>
               </p>
             </div>
           </div>
@@ -51,7 +51,7 @@ export function DeleteLeadModal({ lead, isOpen, onClose, onConfirm, isDeleting }
             <button
               onClick={onConfirm}
               disabled={isDeleting}
-              className="px-5 py-2.5 rounded-full font-bold text-sm text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/25 dark:shadow-red-900/40 transition-all flex items-center gap-2"
+              className="px-5 py-2.5 rounded-full font-bold text-sm text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-200 transition-all flex items-center gap-2"
             >
               {isDeleting ? (
                 <><RefreshCw className="w-4 h-4 animate-spin" /> Deleting...</>

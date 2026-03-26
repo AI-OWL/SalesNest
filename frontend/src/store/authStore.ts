@@ -624,11 +624,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useGamificationStore } = await import('@/store/gamificationStore');
           const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
+          const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
+          const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
+          const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
+          const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
+          const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
           useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
+          useHatchAdminStore.getState().reset?.();
+          useHatchCourseStore.getState().reset?.();
+          useHatchCourseRoomsStore.getState().reset?.();
+          useHatchLearningStore.getState().reset?.();
+          useHatchPlacementStore.getState().reset?.();
           useInvitationsStore.getState().reset?.();
           useVoiceSessionStore.getState().reset?.();
         } catch (_) { /* stores may not have reset */ }
@@ -666,11 +676,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useGamificationStore } = await import('@/store/gamificationStore');
           const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
+          const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
+          const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
+          const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
+          const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
+          const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
           useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
+          useHatchAdminStore.getState().reset?.();
+          useHatchCourseStore.getState().reset?.();
+          useHatchCourseRoomsStore.getState().reset?.();
+          useHatchLearningStore.getState().reset?.();
+          useHatchPlacementStore.getState().reset?.();
           useInvitationsStore.getState().reset?.();
           useVoiceSessionStore.getState().reset?.();
         } catch (_) { /* stores may not have reset */ }

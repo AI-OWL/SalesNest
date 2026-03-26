@@ -1,0 +1,228 @@
+/**
+ * Backend → Frontend adapter for Hatch Course Rooms.
+ *
+ * Transforms backend content_blocks into Screen shape for ScreenFlowRenderer.
+ * All blocks use the new screen UI (ScreenContent).
+ */
+
+import type { Block, Course, Module, ModuleDifficulty } from './types';
+import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+
+// ---------------------------------------------------------------------------
+// Backend API shapes
+// ---------------------------------------------------------------------------
+
+interface BackendContentBlock {
+  id: string;
+  block_type: string;
+  order_index: number;
+  title: string | null;
+  content: Record<string, unknown> | null;
+  is_completed?: boolean;
+}
+
+interface BackendModuleSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  order_index: number;
+  is_required: boolean;
+  has_milestone_call: boolean;
+  has_assessment_quiz: boolean;
+  status: string;
+  progress_status: string;
+  blocks_completed: number;
+  blocks_total: number;
+}
+
+interface BackendModuleDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  order_index: number;
+  content_blocks: BackendContentBlock[];
+  progress_status: string;
+  blocks_completed: string[];
+  block_flow?: string[] | null;
+  archetype?: string | null;
+}
+
+interface BackendEnrollment {
+  id: string;
+  course_id: string;
+  course_title: string;
+  course_description: string | null;
+  modules: BackendModuleSummary[];
+}
+
+// ---------------------------------------------------------------------------
+// Screen types (from screenFlowTypes)
+// ---------------------------------------------------------------------------
+
+const SCREEN_TYPES: ScreenType[] = [
+  'intro',
+  'read',
+  'quiz',
+  'complete',
+  'activity_so_what',
+  'activity_pitch_judge',
+  'activity_prospect_newspaper',
+  'activity_signal_decoder',
+  'activity_call_kill',
+  'activity_objection_autopsy',
+  'activity_qualification_funnel',
+  'activity_linkedin_autopsy',
+  'activity_discovery_call_scanner',
+  'arena_intro',
+  'situation_brief',
+  'situation_brief_2',
+  'arena_call',
+  'arena_mentor',
+];
+
+function isScreenType(raw: string): raw is ScreenType {
+  return SCREEN_TYPES.includes(raw as ScreenType);
+}
+
+/** Map legacy block_type to screen type (for backward compat with old DB rows). */
+const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
+  reading: 'read',
+  inline_quiz: 'quiz',
+  inline_call: 'arena_call',
+  module_intro: 'intro',
+  concept: 'read',
+  checkpoint: 'quiz',
+  good_bad: 'activity_pitch_judge',
+  roleplay: 'arena_call',
+  reflection: 'complete',
+  debrief: 'complete',
+};
+
+function mapToScreenType(raw: string): ScreenType {
+  if (isScreenType(raw)) return raw;
+  return LEGACY_TO_SCREEN[raw] ?? 'read';
+}
+
+/** Transform backend content to screen payload. Legacy shapes → screen payload. */
+function contentToPayload(
+  rawType: string,
+  screenType: ScreenType,
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  // Legacy reading → read payload (blocks array)
+  if (rawType === 'reading' && !content.blocks) {
+    const body = (content.markdown as string) ?? (content.body as string) ?? '';
+    return {
+      title: (content.title as string) ?? 'Read',
+      blocks: [{ type: 'paragraph' as const, content: body }],
+    };
+  }
+  // Legacy inline_quiz or quiz with questions[] → quiz payload
+  if ((rawType === 'inline_quiz' || rawType === 'quiz') && content.questions && Array.isArray(content.questions)) {
+    const q = (content.questions as Record<string, unknown>[])[0];
+    if (q) {
+      return {
+        question: (q.scenario as string) ?? (q.question as string) ?? '',
+        options: (q.options as string[]) ?? [],
+        correctIndex: (q.correctIndex as number) ?? (q.correct_index as number) ?? 0,
+        feedbackRight: (q.feedbackRight as string) ?? (q.explanation as string) ?? '',
+        feedbackWrong: (q.feedbackWrong as string) ?? '',
+      };
+    }
+  }
+  if (rawType === 'inline_quiz' && !content.question && !content.payload) {
+    const q = content;
+    return {
+      question: (q.question as string) ?? (q.scenario as string) ?? '',
+      options: (q.options as string[]) ?? [],
+      correctIndex: (q.correct_index as number) ?? (q.correctIndex as number) ?? 0,
+      feedbackRight: (q.explanation as string) ?? (q.feedbackRight as string) ?? '',
+      feedbackWrong: (q.feedbackWrong as string) ?? '',
+    };
+  }
+  // Legacy intro (old block shape) → intro payload
+  if (screenType === 'intro' && content.body && !content.payload) {
+    return {
+      title: (content.title as string) ?? 'Welcome',
+      body: content.body as string,
+      whatYoullDo: content.whatYoullDo as string[] | undefined,
+    };
+  }
+  // Already screen payload or generic
+  return content;
+}
+
+// ---------------------------------------------------------------------------
+// Public adapters
+// ---------------------------------------------------------------------------
+
+/** Transform a backend content block to a Screen (Block). */
+export function adaptBlock(backendBlock: BackendContentBlock): Block {
+  const rawType = backendBlock.block_type;
+  const screenType = mapToScreenType(rawType);
+  const content = (backendBlock.content ?? {}) as Record<string, unknown>;
+  const payload = contentToPayload(rawType, screenType, content);
+
+  return {
+    id: backendBlock.id,
+    type: screenType,
+    payload,
+  } as Block;
+}
+
+function estimateDifficulty(orderIndex: number, totalModules: number): ModuleDifficulty {
+  const ratio = orderIndex / Math.max(totalModules, 1);
+  if (ratio < 0.33) return 'easy';
+  if (ratio < 0.66) return 'medium';
+  return 'hard';
+}
+
+/** Transform a backend module detail (with blocks) to a frontend Module. */
+export function adaptModuleDetail(
+  detail: BackendModuleDetail,
+  totalModules: number = 1
+): Module {
+  const blocks = [...detail.content_blocks]
+    .sort((a, b) => a.order_index - b.order_index)
+    .map(adaptBlock);
+
+  return {
+    id: detail.id,
+    title: detail.title,
+    description: detail.description ?? '',
+    difficulty: estimateDifficulty(detail.order_index, totalModules),
+    estMinutes: Math.max(5, blocks.length * 3),
+    blocks,
+    block_flow: detail.block_flow ?? null,
+    archetype: detail.archetype ?? null,
+  };
+}
+
+function adaptModuleSummary(
+  summary: BackendModuleSummary,
+  totalModules: number
+): Module {
+  return {
+    id: summary.id,
+    title: summary.title,
+    description: summary.description ?? '',
+    difficulty: estimateDifficulty(summary.order_index, totalModules),
+    estMinutes: Math.max(5, summary.blocks_total * 3),
+    blocks: [],
+  };
+}
+
+/** Transform a backend enrollment response to a frontend Course. */
+export function adaptEnrollmentToCourse(enrollment: BackendEnrollment): Course {
+  const totalModules = enrollment.modules.length;
+  const modules = [...enrollment.modules]
+    .sort((a, b) => a.order_index - b.order_index)
+    .map((m) => adaptModuleSummary(m, totalModules));
+
+  return {
+    id: enrollment.course_id,
+    title: enrollment.course_title,
+    description: enrollment.course_description ?? '',
+    modules,
+  };
+}

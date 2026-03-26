@@ -123,8 +123,6 @@ export default function TrainingSessionPage() {
     return () => {
       disconnect();
     };
-    // Intentionally omit connect/disconnect/isConnected/isConnecting to avoid reconnect churn
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount connects once per token+sessionId
   }, [token, sessionId]);
 
   // Start recording when connected
@@ -132,7 +130,6 @@ export default function TrainingSessionPage() {
     if (isConnected && !isRecording) {
       startRecording();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- start recording once when connection flips on
   }, [isConnected]);
 
   // Handle incoming audio from AI

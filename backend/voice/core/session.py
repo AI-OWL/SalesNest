@@ -105,8 +105,6 @@ class ConversationSession:
 
         # Silence handler reference (set externally after construction)
         self.silence_handler: Any = None
-        # Optional override for idle auto-hangup (seconds); used by training compat WS
-        self.idle_close_sec: Optional[float] = None
 
         log.info(
             "session.created",

@@ -39,7 +39,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  User, Shield, Users, Bell, Palette, Bot, Lock, FileText, Camera,
+  User, Shield, Users, Bell, Palette, Bot, Lock, FileText,
   Plug, HelpCircle, LogOut, ChevronRight, Check, X, Loader2,
   Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
   Eye, EyeOff, Trash2, Download, UserPlus, Search, RefreshCw,
@@ -247,10 +247,6 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState('');
   const [language, setLanguage] = useState('en');
-  const [company, setCompany] = useState('');
-  const [industry, setIndustry] = useState('');
-  const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -263,20 +259,11 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
       }>('/api/settings/profile');
       if (data) {
         const s = data.settings || {};
-        setFullName(
-          data.full_name ||
-            user?.user_metadata?.full_name ||
-            user?.user_metadata?.name ||
-            user?.email?.split('@')[0] ||
-            ''
-        );
+        setFullName(data.full_name || user?.user_metadata?.full_name || '');
         setJobTitle(s.job_title || '');
         setPhone(s.phone || '');
         setTimezone(s.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
         setLanguage(s.language || 'en');
-        setCompany(s.company || '');
-        setIndustry(s.industry || '');
-        setCustomAvatarUrl(s.custom_avatar_url || null);
       }
       setLoaded(true);
     };
@@ -291,8 +278,6 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
       phone,
       timezone,
       language,
-      company,
-      industry,
     });
     setSaving(false);
     if (error) {
@@ -305,12 +290,6 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   };
 
   const email = user?.email || profile?.email || '';
-  const headerName =
-    fullName.trim() ||
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    email.split('@')[0] ||
-    'Profile';
   const initials = (fullName || email)
     .split(' ')
     .map((n: string) => n[0])
@@ -318,40 +297,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
     .toUpperCase()
     .slice(0, 2) || '?';
 
-  const oauthAvatar = user?.user_metadata?.avatar_url;
-  const avatarUrl = customAvatarUrl || oauthAvatar;
-
-  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setAvatarUploading(true);
-    try {
-      const token = await useAuthStore.getState().getToken();
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch(`${API_URL}/api/settings/profile/avatar`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: fd,
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showToast((json as { detail?: string }).detail || 'Upload failed', 'error');
-        return;
-      }
-      if ((json as { avatar_url?: string }).avatar_url) {
-        setCustomAvatarUrl((json as { avatar_url: string }).avatar_url);
-        await fetchProfile();
-        showToast('Photo updated!');
-      }
-    } catch {
-      showToast('Upload failed', 'error');
-    } finally {
-      setAvatarUploading(false);
-    }
-  };
+  const avatarUrl = user?.user_metadata?.avatar_url;
 
   if (!loaded) {
     return (
@@ -371,7 +317,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
         <CardContent className="pt-6 space-y-6">
           {/* Avatar */}
           <div className="flex items-center gap-4">
-            <div className="relative group">
+            <div className="relative">
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -384,24 +330,13 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                   {initials}
                 </div>
               )}
-              <label className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-white text-[10px] font-semibold text-center px-1">
-                <Camera className="w-5 h-5 mb-0.5" />
-                {avatarUploading ? '…' : 'Update'}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleAvatarFile} disabled={avatarUploading} />
-              </label>
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">{headerName}</p>
+              <p className="text-sm font-semibold text-foreground">{fullName || 'Your name'}</p>
               <p className="text-xs text-muted-foreground">{email}</p>
-              {oauthAvatar && !customAvatarUrl ? (
-                <p className="text-xs text-muted-foreground mt-1">
-                  Avatar synced from your sign-in provider
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground mt-1">
-                  {customAvatarUrl ? 'Custom profile photo' : 'Upload a profile photo to personalize your account.'}
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground mt-1">
+                Avatar synced from your sign-in provider
+              </p>
             </div>
           </div>
 
@@ -467,24 +402,6 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                   <SelectItem value="hi">हिंदी</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="company">Company</Label>
-              <Input
-                id="company"
-                value={company}
-                onChange={(e) => { setCompany(e.target.value); setHasChanges(true); }}
-                placeholder="Your organization"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="industry">Industry</Label>
-              <Input
-                id="industry"
-                value={industry}
-                onChange={(e) => { setIndustry(e.target.value); setHasChanges(true); }}
-                placeholder="e.g. SaaS, Healthcare"
-              />
             </div>
           </div>
 
@@ -715,6 +632,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [emailInput, setEmailInput] = useState('');
   const [emailChips, setEmailChips] = useState<string[]>([]);
   const [inviteRole, setInviteRole] = useState('rep');
+  const [hatchRequired, setHatchRequired] = useState(false);
   const [sending, setSending] = useState(false);
 
   // Invite link state
@@ -722,6 +640,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [linkRole, setLinkRole] = useState('rep');
   const [linkMaxUses, setLinkMaxUses] = useState('');
   const [linkExpiry, setLinkExpiry] = useState('7');
+  const [linkHatchRequired, setLinkHatchRequired] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -780,7 +699,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
     setSending(true);
     const { data, error } = await api.post<{ total_sent: number; requires_payment: boolean }>(
       '/api/invitations/send',
-      { emails: all, role: inviteRole, hatch_required: false }
+      { emails: all, role: inviteRole, hatch_required: hatchRequired }
     );
     setSending(false);
     if (error) { showToast(error, 'error'); return; }
@@ -799,7 +718,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
         role: linkRole,
         max_uses: linkMaxUses ? parseInt(linkMaxUses) : null,
         expires_in_days: linkExpiry ? parseInt(linkExpiry) : null,
-        hatch_required: false,
+        hatch_required: linkHatchRequired,
       }
     );
     setGeneratingLink(false);
@@ -981,6 +900,15 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   </SelectContent>
                 </Select>
               </div>
+              <label className="flex items-center gap-2 pb-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hatchRequired}
+                  onChange={(e) => setHatchRequired(e.target.checked)}
+                  className="rounded border-border"
+                />
+                <span className="text-sm text-muted-foreground">Require Hatch onboarding</span>
+              </label>
             </div>
 
             <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
@@ -1035,6 +963,15 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   min={1}
                 />
               </div>
+              <label className="flex items-center gap-2 pb-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={linkHatchRequired}
+                  onChange={(e) => setLinkHatchRequired(e.target.checked)}
+                  className="rounded border-border"
+                />
+                <span className="text-sm text-muted-foreground">Require Hatch</span>
+              </label>
             </div>
 
             <Button variant="outline" onClick={generateLink} disabled={generatingLink}>
@@ -1724,30 +1661,10 @@ function PrivacySection({ showToast }: { showToast: (msg: string, type?: 'succes
 
   const handleExport = async () => {
     setExportLoading(true);
-    try {
-      const token = await useAuthStore.getState().getToken();
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_URL}/api/settings/export-data`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!res.ok) {
-        showToast('Export failed', 'error');
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'salesnest-my-data.zip';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Download started.');
-    } catch {
-      showToast('Export failed', 'error');
-    } finally {
-      setExportLoading(false);
-    }
+    const { error } = await api.post('/api/settings/export-data');
+    setExportLoading(false);
+    if (error) { showToast(error, 'error'); return; }
+    showToast('Export started! You\'ll receive a download link by email.');
   };
 
   return (
@@ -2018,7 +1935,7 @@ function SettingsNav({
       <nav className="flex-1 space-y-6">
         {filteredGroups.map((group) => (
           <div key={group.group}>
-            <p className="px-3 text-[11px] font-semibold text-muted-foreground/90 mb-1 tracking-wide">
+            <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
               {group.group}
             </p>
             <div className="space-y-0.5">
@@ -2028,13 +1945,12 @@ function SettingsNav({
                 return (
                   <button
                     key={item.id}
-                    type="button"
                     onClick={() => onTabChange(item.id)}
                     className={cn(
-                      'sn-settings-nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left relative pl-3',
+                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 text-left',
                       isActive
-                        ? 'sn-settings-nav-item--active bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'bg-primary/10 text-primary border-l-2 border-primary pl-[10px]'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground border-l-2 border-transparent pl-[10px]'
                     )}
                   >
                     <item.icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground')} />
@@ -2059,8 +1975,7 @@ function SettingsNav({
       {/* Support + Sign out */}
       <div className="mt-auto pt-4 space-y-0.5 border-t border-border">
         <button
-          type="button"
-          onClick={() => router.push('/help')}
+          onClick={() => window.open('https://salesnest.ai/help', '_blank')}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >
           <HelpCircle className="w-4 h-4" /> Help Center
@@ -2165,9 +2080,7 @@ function SettingsContent() {
       {/* ── CONTENT PANEL ── */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-2xl mx-auto px-6 py-8">
-          <div key={currentTab} className="settings-content">
-            {renderSection()}
-          </div>
+          {renderSection()}
         </div>
       </div>
 

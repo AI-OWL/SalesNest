@@ -23,16 +23,15 @@ router = APIRouter()
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
 async def list_training_sessions(
     user_id: Optional[str] = None,
-    limit: Optional[int] = Query(None, ge=1, le=500),
     current_user=Depends(get_current_user),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user. Pass limit for fast dashboard lists."""
+    """List training sessions, optionally filtered by user"""
     engine = TrainingEngine(token=token)
     # If user_id not provided, use current user
     if not user_id:
         user_id = current_user.id
-    return await engine.list_sessions(user_id, limit=limit)
+    return await engine.list_sessions(user_id)
 
 
 @router.post("/sessions", response_model=TrainingSessionResponse)

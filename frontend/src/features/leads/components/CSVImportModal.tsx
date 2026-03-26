@@ -296,7 +296,7 @@ export function CSVImportModal({ isOpen, onClose, onImport }: CSVImportModalProp
               </button>
 
               {error && (
-                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                   {error}
                 </div>
               )}

@@ -221,7 +221,7 @@ export function ManageCRMModal({
                   </div>
                 </div>
 
-                <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                <div className="rounded-xl border border-destructive/25 bg-destructive/10 p-4">
                   <div className="flex gap-3 mb-3">
                     <AlertTriangle className="w-5 h-5 text-red-600" />
                     <div>
@@ -276,7 +276,7 @@ export function ManageCRMModal({
             </div>
 
             <div className="p-6">
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
+              <div className="rounded-xl border border-destructive/25 bg-destructive/10 p-4 mb-6">
                 <p className="font-bold text-foreground text-sm mb-2">Are you sure you want to disconnect {provider}?</p>
                 <ul className="text-xs text-foreground space-y-1 list-disc list-inside">
                   <li>Automatic syncing will stop immediately.</li>

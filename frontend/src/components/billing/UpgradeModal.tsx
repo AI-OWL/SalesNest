@@ -42,7 +42,7 @@ export function UpgradeModal({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-full p-1 opacity-70 hover:opacity-100 hover:bg-surface transition-all"
+          className="absolute right-4 top-4 rounded-full p-1 text-muted-foreground opacity-70 transition-all hover:bg-muted hover:text-foreground hover:opacity-100"
         >
           <X className="h-4 w-4" />
         </button>

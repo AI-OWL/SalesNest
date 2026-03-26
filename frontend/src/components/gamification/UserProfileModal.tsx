@@ -84,7 +84,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden bg-gradient-surface border-white/10 p-0">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden border-border bg-gradient-surface p-0">
         <div className="overflow-y-auto max-h-[90vh] scrollbar-hide px-6 py-4">
           <DialogHeader className="sticky top-0 bg-gradient-surface z-10 pb-4 border-b border-border/50 mb-4">
             <DialogTitle className="text-2xl font-bold flex items-center gap-3">

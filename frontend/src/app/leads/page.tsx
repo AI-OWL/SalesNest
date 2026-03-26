@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/authStore'
 import { useLeadsStore } from '@/store/leadsStore'
 import { LeadsTable, ScoutingReportPanel, EditLeadModal, DeleteLeadModal, AddLeadModal } from '@/features/leads/components'
+import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import type { Lead, LeadCreate } from '@/types'
 import {
   Search,
@@ -44,6 +45,8 @@ export default function LeadsPage() {
   const [activeTab, setActiveTab] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([])
+  const [leadsPage, setLeadsPage] = useState(1)
+  const LEADS_PER_PAGE = 12
 
   // Research mode
   const [researchMode, setResearchMode] = useState<'light' | 'deep'>('light')
@@ -57,31 +60,7 @@ export default function LeadsPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
   const hasLoadedRef = useRef(false)
 
-  useEffect(() => {
-    if (hasLoadedRef.current) return
-    hasLoadedRef.current = true
-    loadLeads()
-    // Cache token for panel child components
-    getToken().then(t => { if (t) setCurrentToken(t) })
-  }, [])
-
-  // Smart polling for pending/in_progress leads
-  useEffect(() => {
-    const pendingLeads = leads.filter(lead => {
-      const status = lead.enrichment_status as string
-      return status === 'pending' || status === 'in_progress' || status === 'processing'
-    })
-
-    if (pendingLeads.length === 0) return
-
-    const interval = setInterval(() => {
-      refreshPendingLeads(pendingLeads.map(l => l.id))
-    }, 5000)
-
-    return () => clearInterval(interval)
-  }, [leads])
-
-  const loadLeads = async () => {
+  const loadLeads = useCallback(async () => {
     try {
       setLoading(true)
       const token = await getToken()
@@ -89,7 +68,7 @@ export default function LeadsPage() {
         setError('Not authenticated')
         return
       }
-      const response = await fetch(`${apiUrl}/api/intelligence/leads?per_page=50`, {
+      const response = await fetch(`${apiUrl}/api/intelligence/leads?per_page=100&page=1`, {
         headers: { 'Authorization': `Bearer ${token}` },
       })
       if (!response.ok) throw new Error('Failed to load leads')
@@ -101,9 +80,9 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [apiUrl, getToken])
 
-  const refreshPendingLeads = async (leadIds: string[]) => {
+  const refreshPendingLeads = useCallback(async (leadIds: string[]) => {
     try {
       const token = await getToken()
       if (!token) return
@@ -123,7 +102,31 @@ export default function LeadsPage() {
     } catch (err) {
       console.error('Error refreshing pending leads:', err)
     }
-  }
+  }, [apiUrl, getToken])
+
+  useEffect(() => {
+    if (hasLoadedRef.current) return
+    hasLoadedRef.current = true
+    void loadLeads()
+    // Cache token for panel child components
+    getToken().then(t => { if (t) setCurrentToken(t) })
+  }, [loadLeads, getToken])
+
+  // Smart polling for pending/in_progress leads
+  useEffect(() => {
+    const pendingLeads = leads.filter(lead => {
+      const status = lead.enrichment_status as string
+      return status === 'pending' || status === 'in_progress' || status === 'processing'
+    })
+
+    if (pendingLeads.length === 0) return
+
+    const interval = setInterval(() => {
+      void refreshPendingLeads(pendingLeads.map(l => l.id))
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [leads, refreshPendingLeads])
 
   // --- Row click → open side panel ---
   const handleLeadClick = useCallback(async (lead: Lead) => {
@@ -250,7 +253,6 @@ export default function LeadsPage() {
       prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
     )
   }
-  const selectAllLeads = () => setSelectedLeadIds(filteredLeads.map(l => l.id))
   const clearSelection = () => setSelectedLeadIds([])
 
   // --- Filtering ---
@@ -266,6 +268,29 @@ export default function LeadsPage() {
       lead.email?.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesStatus && matchesSearch
   })
+
+  const leadsTotalPages = Math.max(1, Math.ceil(filteredLeads.length / LEADS_PER_PAGE))
+  const paginatedLeads = useMemo(() => {
+    const start = (leadsPage - 1) * LEADS_PER_PAGE
+    return filteredLeads.slice(start, start + LEADS_PER_PAGE)
+  }, [filteredLeads, leadsPage])
+
+  useEffect(() => {
+    setLeadsPage(1)
+  }, [activeTab, searchQuery])
+
+  useEffect(() => {
+    if (leadsPage > leadsTotalPages) setLeadsPage(leadsTotalPages)
+  }, [leadsPage, leadsTotalPages])
+
+  const selectAllOnPage = () => {
+    const pageIds = paginatedLeads.map(l => l.id)
+    setSelectedLeadIds(prev => {
+      const allOnPage = pageIds.length > 0 && pageIds.every(id => prev.includes(id))
+      if (allOnPage) return prev.filter(id => !pageIds.includes(id))
+      return [...new Set([...prev, ...pageIds])]
+    })
+  }
 
   // --- Counts ---
   const realLeads = leads.filter(l => (l.source as string) !== 'ai_practice')
@@ -381,9 +406,9 @@ export default function LeadsPage() {
                   <Button onClick={loadLeads} className="mt-4">Retry</Button>
                 </div>
               ) : (
-                <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+                <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
                   <LeadsTable
-                    leads={filteredLeads}
+                    leads={paginatedLeads}
                     loading={loading}
                     error={null}
                     selectedLeadIds={selectedLeadIds}
@@ -393,8 +418,15 @@ export default function LeadsPage() {
                     onEdit={lead => setEditingLead(lead)}
                     onDelete={lead => setLeadToDelete(lead)}
                     onToggleSelect={toggleLeadSelection}
-                    onSelectAll={selectAllLeads}
+                    onSelectAll={selectAllOnPage}
                     onClearSelection={clearSelection}
+                  />
+                  <DataTablePagination
+                    currentPage={leadsPage}
+                    totalPages={leadsTotalPages}
+                    totalItems={filteredLeads.length}
+                    itemsPerPage={LEADS_PER_PAGE}
+                    onPageChange={setLeadsPage}
                   />
                 </div>
               )}

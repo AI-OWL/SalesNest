@@ -14,7 +14,7 @@ export function LandingHero() {
   const router = useRouter();
 
   return (
-    <section className="pt-24 pb-32 px-6">
+    <section id="hero" className="scroll-mt-28 pt-24 pb-32 px-6">
       <div className="max-w-6xl mx-auto text-center">
         <motion.h1
           variants={fadeIn}

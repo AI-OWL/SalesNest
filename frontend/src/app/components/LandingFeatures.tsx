@@ -156,7 +156,7 @@ function PlacementMockup() {
 
 export function LandingFeatures() {
   return (
-    <section id="features" className="py-32 px-6">
+    <section id="features" className="scroll-mt-28 py-32 px-6">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <motion.div
@@ -225,7 +225,7 @@ export function LandingFeatures() {
             <StreakMockup />
           </motion.div>
 
-          {/* Hatch Onboarding — wide */}
+          {/* Team practice — wide */}
           <motion.div
             variants={fadeIn}
             initial="hidden"
@@ -234,9 +234,9 @@ export function LandingFeatures() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="md:col-span-2 bg-card rounded-2xl border border-border p-6"
           >
-            <h3 className="text-lg font-bold text-foreground">Hatch Onboarding</h3>
+            <h3 className="text-lg font-bold text-foreground">Team practice that sticks</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-              New reps get placed at the right level with AI-powered skill assessment. Ramp faster.
+              Reps train on realistic scenarios with live feedback. Managers see progress where it matters.
             </p>
             <PlacementMockup />
           </motion.div>

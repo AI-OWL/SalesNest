@@ -5,6 +5,8 @@ Training Session Business Logic - ENHANCED VERSION
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from starlette.concurrency import run_in_threadpool
+
 from app.ai.session_orchestrator import SessionOrchestrator
 from app.features.personas.engine import PersonaEngine
 
@@ -75,11 +77,13 @@ class TrainingEngine:
         self.token = token  # ← ADDED: Store token for persona generation
         self.active_sessions: Dict[str, SessionOrchestrator] = {}
 
-    async def list_sessions(self, user_id: Optional[str] = None) -> List[TrainingSessionResponse]:
-        """Retrieve training sessions with optional user filter"""
+    async def list_sessions(
+        self, user_id: Optional[str] = None, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
+        """Retrieve training sessions with optional user filter (DB work off the event loop)."""
         if user_id:
-            return await self.data.get_sessions_by_user(user_id)
-        return await self.data.get_all_sessions()
+            return await run_in_threadpool(self.data.get_sessions_by_user, user_id, limit)
+        return await run_in_threadpool(self.data.get_all_sessions, limit)
 
     async def create_session(
         self, session: TrainingSessionCreate
@@ -200,13 +204,15 @@ class TrainingEngine:
 
         return session
 
-    async def complete_session(self, session_id: str) -> bool:
+    async def complete_session(
+        self, session_id: str, duration_seconds: Optional[int] = None
+    ) -> bool:
         """Complete a training session and calculate scores"""
         # TODO Phase 3: Add scoring logic here
         # - Analyze conversation transcript
         # - Calculate performance scores (tonality, pacing, etc.)
         # - Save scores to session_scores table
-        return await self.data.complete_session(session_id)
+        return await self.data.complete_session(session_id, duration_seconds=duration_seconds)
 
     async def start_voice_session(
         self,

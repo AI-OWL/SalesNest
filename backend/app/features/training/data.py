@@ -7,10 +7,10 @@ from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, load_only
 
 from app.database import get_db_session
-from app.models import Persona, SessionScore, TrainingSession
+from app.models import Lead, Persona, SessionScore, TrainingSession
 from app.models.session_transcripts import SessionTranscript
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
@@ -48,12 +48,21 @@ class TrainingData:
                 elif isinstance(session.scores.feedback, str):
                     feedback = session.scores.feedback
 
+        lead_display_name = None
+        lead_company_name = None
+        lead_obj = getattr(session, "lead", None)
+        if lead_obj is not None:
+            lead_display_name = lead_obj.full_name or None
+            lead_company_name = lead_obj.company_name or None
+
         return TrainingSessionResponse(
             id=str(session.id),
             session_id=str(session.id),  # Alias for compatibility
             user_id=str(session.user_id),
             persona_id=str(session.persona_id) if session.persona_id else None,
             lead_id=str(session.lead_id) if session.lead_id else None,
+            lead_display_name=lead_display_name,
+            lead_company_name=lead_company_name,
             session_type=session.session_type or "voice",
             metadata=session.session_metadata,
             transcript=[],  # Will be loaded separately if needed
@@ -73,39 +82,53 @@ class TrainingData:
             description=feedback or (strengths[0] if strengths else None),  # Alias
         )
 
-    async def get_all_sessions(self) -> List[TrainingSessionResponse]:
-        """Fetch all training sessions from database"""
+    def get_all_sessions(self, limit: Optional[int] = None) -> List[TrainingSessionResponse]:
+        """Fetch training sessions from database (sync; run in a thread pool from async routes)."""
         try:
             with get_db_session() as db:
-                sessions = (
+                q = (
                     db.query(TrainingSession)
                     .options(
-                        joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),
+                        joinedload(TrainingSession.lead).load_only(
+                            Lead.first_name,
+                            Lead.last_name,
+                            Lead.company_name,
+                        ),
                     )
                     .order_by(TrainingSession.started_at.desc())
-                    .all()
                 )
+                if limit is not None:
+                    q = q.limit(limit)
+                sessions = q.all()
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
             print(f"Error fetching sessions: {e}")
             return []
 
-    async def get_sessions_by_user(self, user_id: str) -> List[TrainingSessionResponse]:
-        """Fetch training sessions for a specific user"""
+    def get_sessions_by_user(
+        self, user_id: str, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
+        """Fetch training sessions for a specific user (sync; run in a thread pool from async routes)."""
         try:
             with get_db_session() as db:
-                sessions = (
+                q = (
                     db.query(TrainingSession)
                     .options(
-                        joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),
+                        joinedload(TrainingSession.lead).load_only(
+                            Lead.first_name,
+                            Lead.last_name,
+                            Lead.company_name,
+                        ),
                     )
                     .filter(TrainingSession.user_id == user_id)
                     .order_by(TrainingSession.started_at.desc())
-                    .all()
                 )
+                if limit is not None:
+                    q = q.limit(limit)
+                sessions = q.all()
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
@@ -126,6 +149,7 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
+                    session_metadata=session.metadata if session.metadata else None,
                 )
                 db.add(new_session)
                 db.flush()
@@ -188,10 +212,15 @@ class TrainingData:
             print(f"Error updating session status: {e}")
             return False
 
-    async def complete_session(self, session_id: str) -> bool:
+    async def complete_session(
+        self, session_id: str, duration_seconds: Optional[int] = None
+    ) -> bool:
         """Update training session status to completed"""
         return await self.update_session_status(
-            session_id, status="completed", completed_at=datetime.utcnow()
+            session_id,
+            status="completed",
+            completed_at=datetime.utcnow(),
+            duration_seconds=duration_seconds,
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:

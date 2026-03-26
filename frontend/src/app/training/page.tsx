@@ -167,7 +167,9 @@ export default function PracticeHubPage() {
               ].map(({ label, query }) => (
                 <button
                   key={query}
-                  onClick={() => router.push(`/ai-practice?scenario=${query}`)}
+                  onClick={() =>
+                    router.push(`/training/playground?focus=${encodeURIComponent(query)}`)
+                  }
                   className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
                   style={{
                     borderColor: 'var(--sn-border-md)',
@@ -192,10 +194,10 @@ export default function PracticeHubPage() {
           {/* ── Main session types ── */}
           <div>
             <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
 
               {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">AI Practice</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
@@ -220,17 +222,18 @@ export default function PracticeHubPage() {
                   ))}
                 </div>
                 <button
-                  onClick={() => router.push('/ai-practice')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                  type="button"
+                  onClick={() => router.push('/training/playground')}
+                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                     shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                 >
                   <Play className="w-4 h-4" />
-                  Start AI Practice
+                  AI Practice
                 </button>
               </div>
 
               {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
@@ -256,7 +259,7 @@ export default function PracticeHubPage() {
                 </div>
                 <button
                   onClick={() => router.push('/leads')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                     shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                 >
                   <Users className="w-4 h-4" />

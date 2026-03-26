@@ -4,10 +4,10 @@
  * LoginSuccessAnimator
  *
  * Plays a 3-step animation sequence on every login session:
- *   STEP 1 (0–800ms)   — Welcome overlay (logo + "Welcome back")
- *   STEP 2 (900–2100ms) — XP earned card (top-right float-in, counter)
- *   STEP 3 (2200–3000ms) — Streak card (top-right, flame animation)
- *   DONE (3000ms+)      — Overlay dismissed, dashboard fully interactive
+ *   STEP 1 — Welcome overlay (short)
+ *   STEP 2 — XP earned card
+ *   STEP 3 — Streak card
+ *   DONE — Overlay dismissed (~1.6s total; keeps login feeling snappy)
  *
  * Uses sessionStorage so animations never replay on page refresh within
  * the same browser tab session. A new login always resets the flag.
@@ -185,13 +185,13 @@ export function LoginSuccessAnimator({ data, onDone }: Props) {
 
     const run = async () => {
       setPhase('welcome');
-      await delay(900);
+      await delay(450);
 
       setPhase('xp');
-      await delay(1200);
+      await delay(650);
 
       setPhase('streak');
-      await delay(1000);
+      await delay(500);
 
       setPhase('done');
       try {

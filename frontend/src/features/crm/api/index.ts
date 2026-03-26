@@ -7,6 +7,7 @@ import type {
   CRMProvider,
   CRMProvidersResponse,
   CRMConnectionListResponse,
+  CRMInitResponse,
   CRMOAuthURLResponse,
   CRMConnection,
   CRMSyncProgress,
@@ -17,6 +18,17 @@ const CRM_API_BASE = `${API_BASE_URL}/api/crm`
 
 interface RequestOptions {
   token: string
+  /** Abort after N ms (e.g. AbortSignal.timeout(12_000)) */
+  signal?: AbortSignal
+}
+
+const DEFAULT_CRM_TIMEOUT_MS = 12_000
+
+/** CRM integration request (modal form payload) */
+export interface CRMIntegrationRequestPayload {
+  name: string
+  website?: string
+  useCase?: string
 }
 
 interface SyncOptions extends RequestOptions {
@@ -29,12 +41,42 @@ interface SyncOptions extends RequestOptions {
 /**
  * Get list of available CRM providers
  */
+/**
+ * One round trip: provider catalog + org connections (preferred for CRM UIs).
+ */
+export async function getCRMInit(options: RequestOptions): Promise<CRMInitResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
+  const response = await fetch(`${CRM_API_BASE}/init`, {
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    signal,
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to load CRM data')
+  }
+
+  return response.json()
+}
+
 export async function getProviders(options: RequestOptions): Promise<CRMProvidersResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
   const response = await fetch(`${CRM_API_BASE}/providers`, {
     headers: {
       'Authorization': `Bearer ${options.token}`,
       'Content-Type': 'application/json',
     },
+    signal,
   })
 
   if (!response.ok) {
@@ -48,11 +90,17 @@ export async function getProviders(options: RequestOptions): Promise<CRMProvider
  * Get list of existing CRM connections
  */
 export async function getConnections(options: RequestOptions): Promise<CRMConnectionListResponse> {
+  const signal =
+    options.signal ??
+    (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+      ? AbortSignal.timeout(DEFAULT_CRM_TIMEOUT_MS)
+      : undefined)
   const response = await fetch(`${CRM_API_BASE}/connections`, {
     headers: {
       'Authorization': `Bearer ${options.token}`,
       'Content-Type': 'application/json',
     },
+    signal,
   })
 
   if (!response.ok) {
@@ -60,6 +108,42 @@ export async function getConnections(options: RequestOptions): Promise<CRMConnec
   }
 
   return response.json()
+}
+
+/**
+ * Submit a request for a new CRM integration (emails the SalesNest team).
+ */
+export async function submitIntegrationRequest(
+  body: CRMIntegrationRequestPayload,
+  options: RequestOptions
+): Promise<void> {
+  const response = await fetch(`${CRM_API_BASE}/integration-requests`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: body.name,
+      website: body.website || undefined,
+      useCase: body.useCase || undefined,
+    }),
+  })
+
+  if (!response.ok) {
+    let detail = 'Failed to submit request'
+    try {
+      const errBody = await response.json()
+      if (typeof errBody.detail === 'string') {
+        detail = errBody.detail
+      } else if (Array.isArray(errBody.detail)) {
+        detail = errBody.detail.map((x: { msg?: string }) => x.msg).filter(Boolean).join(', ') || detail
+      }
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail)
+  }
 }
 
 /**

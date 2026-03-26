@@ -1,33 +1,45 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+function parsePublicOrigin(raw: string | undefined): string | null {
+  const trimmed = raw?.replace(/\/$/, '').trim();
+  if (!trimmed) return null;
+  try {
+    const base = trimmed.includes('://') ? trimmed : `https://${trimmed}`;
+    return new URL(base).origin;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Google SSO sets `sn_oauth=google` on redirectTo (see authStore). Server-side redirects must use
- * NEXT_PUBLIC_SITE_URL when `request.url` reflects an internal Docker/proxy host; other flows keep
- * `request.url` origin so sessions stay aligned with the browser host.
+ * NEXT_PUBLIC_SITE_URL (or NEXT_PUBLIC_APP_URL) when `request.url` reflects an internal Docker/proxy
+ * host; other flows keep `request.url` origin so sessions stay aligned with the browser host.
+ *
+ * We never trust `x-forwarded-proto` / `x-forwarded-host` unless the resulting origin matches one of
+ * those env-configured origins — spoofed forwarded headers would otherwise be an open redirect.
  */
 function getPublicRedirectOrigin(request: NextRequest, requestUrl: URL): string {
-  const fromEnv =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim();
-  if (fromEnv) {
+  const siteOrigin = parsePublicOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  const appOrigin = parsePublicOrigin(process.env.NEXT_PUBLIC_APP_URL);
+  const trusted = new Set<string>(
+    [siteOrigin, appOrigin].filter((o): o is string => Boolean(o))
+  );
+  const defaultOrigin = siteOrigin ?? appOrigin ?? null;
+
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  if (defaultOrigin && forwardedHost && trusted.size > 0 && (proto === 'http' || proto === 'https')) {
     try {
-      const base = fromEnv.includes('://') ? fromEnv : `https://${fromEnv}`;
-      return new URL(base).origin;
+      const candidate = new URL(`${proto}://${forwardedHost}`).origin;
+      if (trusted.has(candidate)) return candidate;
     } catch {
       /* continue */
     }
   }
 
-  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  if (forwardedHost && proto) {
-    try {
-      return new URL(`${proto}://${forwardedHost}`).origin;
-    } catch {
-      /* continue */
-    }
-  }
+  if (defaultOrigin) return defaultOrigin;
 
   return requestUrl.origin;
 }

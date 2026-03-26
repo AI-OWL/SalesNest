@@ -8,7 +8,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .providers.base import AuthType, CRMProviderInfo
 
@@ -69,6 +69,13 @@ class CRMProvidersResponse(BaseModel):
     providers: List[CRMProviderInfo]
 
 
+class CRMInitResponse(BaseModel):
+    """Single payload for CRM settings pages: providers + org connections (one round trip)."""
+
+    providers: List[CRMProviderInfo]
+    connections: List[CRMConnectionResponse]
+
+
 # ============================================================================
 # OAuth DTOs
 # ============================================================================
@@ -97,6 +104,16 @@ class APIKeyConnectRequest(BaseModel):
     """Request model for API key connection (Follow Up Boss)."""
 
     api_key: str
+
+
+class IntegrationRequestCreate(BaseModel):
+    """User-submitted request for a new CRM integration."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, populate_by_name=True)
+
+    name: str = Field(..., min_length=1, max_length=200, description="CRM product name")
+    website: Optional[str] = Field(None, max_length=500)
+    use_case: Optional[str] = Field(None, max_length=5000, alias="useCase")
 
 
 # ============================================================================

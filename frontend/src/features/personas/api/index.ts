@@ -83,6 +83,29 @@ export async function deletePersona(id: string, options: ApiOptions): Promise<vo
   }
 }
 
+/**
+ * Return an existing persona generated for this lead (GET), or null if none.
+ */
+export async function getPersonaForLead(
+  leadId: string,
+  options: ApiOptions
+): Promise<Persona | null> {
+  const { token } = options
+  const response = await fetch(`${API_URL}/api/personas/for-lead/${leadId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+  if (response.status === 404) {
+    return null
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => '')
+    throw new Error(text || 'Failed to load persona for lead')
+  }
+  return response.json()
+}
+
 export async function generatePersonaFromLead(
   leadId: string,
   options: ApiOptions & { useScoutingReport?: boolean; llmProvider?: 'openai' | 'gemini' }

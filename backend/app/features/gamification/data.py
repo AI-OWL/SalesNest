@@ -4,7 +4,7 @@ Gamification Data Layer (SQLAlchemy)
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import case, func
@@ -22,16 +22,30 @@ from app.models import (
 
 
 class GamificationData:
-    def get_or_create_user_gamification(self, user_id: str) -> UserGamification:
+    def get_or_create_user_gamification(self, user_id: str) -> Dict[str, Optional[int]]:
+        """
+        Return gamification stats as primitives.
+
+        Note: we cannot return the SQLAlchemy model instance because `get_db_session()`
+        commits (and therefore expires attributes) before the caller uses the values,
+        which triggers `DetachedInstanceError`.
+        """
         with get_db_session() as db:
             row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-            if row:
-                return row
-            row = UserGamification(user_id=user_id)
-            db.add(row)
-            db.commit()
-            db.refresh(row)
-            return row
+            if not row:
+                row = UserGamification(user_id=user_id)
+                db.add(row)
+                # values may still be defaults; flush to ensure INSERT before commit
+                db.flush()
+
+            return {
+                "xp_total": int(getattr(row, "xp_total", None) or 0),
+                "level": int(getattr(row, "level", None) or 1),
+                "xp_in_level": int(getattr(row, "xp_in_level", None) or 0),
+                "xp_to_next": int(getattr(row, "xp_to_next", None) or 100),
+                "streak_current": int(getattr(row, "streak_current", None) or 0),
+                "streak_longest": int(getattr(row, "streak_longest", None) or 0),
+            }
 
     def upsert_xp_event(
         self,
@@ -429,3 +443,36 @@ class GamificationData:
                 d = start + timedelta(days=i)
                 out.append({"day": d, "xp": by_day.get(d, 0)})
             return out
+
+    def week_activity_flags_mon_sun(self, user_id: str) -> List[bool]:
+        """
+        Mon–Sun (UTC week): True if the user completed a training session that day.
+
+        This keeps streak visuals aligned to *practice calls* (not app logins).
+        Day boundaries use the calendar date in UTC (not the DB/session timezone).
+        """
+        today = datetime.now(timezone.utc).date()
+        monday = today - timedelta(days=today.weekday())
+        start_utc = datetime.combine(monday, time.min, tzinfo=timezone.utc)
+        end_utc = start_utc + timedelta(days=7)
+
+        utc_day_train = func.date(func.timezone("UTC", TrainingSession.completed_at))
+
+        with get_db_session() as db:
+            train_days = {
+                r[0]
+                for r in db.query(utc_day_train)
+                .filter(
+                    TrainingSession.user_id == user_id,
+                    TrainingSession.status == "completed",
+                    TrainingSession.completed_at.isnot(None),
+                    TrainingSession.completed_at >= start_utc,
+                    TrainingSession.completed_at < end_utc,
+                )
+                .distinct()
+                .all()
+                if r[0] is not None
+            }
+
+        active = train_days
+        return [monday + timedelta(days=i) in active for i in range(7)]

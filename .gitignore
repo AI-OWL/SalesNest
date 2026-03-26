@@ -59,6 +59,9 @@ terraform.tfvars
 # Misc
 .turbo/
 
+# TypeScript incremental build cache (local; do not commit)
+*.tsbuildinfo
+
 # Local storage (audio files, etc.)
 backend/storage/audio/*.wav
 !backend/storage/audio/.gitkeep

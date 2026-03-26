@@ -96,35 +96,19 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
     set({ loading: true, error: null })
     try {
-      // Fire login and data fetches in parallel
-      // Login is idempotent (only awards XP once per day)
-      const [loginRes, xpRes, achRes, lbRes] = await Promise.allSettled([
-        gamificationApi.login(),
-        gamificationApi.xpTimeseries(30).catch(err => {
-          logger.warn('Failed to fetch XP timeseries:', err);
-          return [];
-        }),
-        gamificationApi.achievements().catch(err => {
-          logger.warn('Failed to fetch achievements:', err);
-          return [];
-        }),
-        gamificationApi.leaderboard(200).catch(err => {
-          logger.warn('Failed to fetch leaderboard:', err);
-          return [];
-        }),
-      ])
-
-      // Extract summary from login result, fallback to /me endpoint
+      // Fast path: summary first so the dashboard can render real level/XP immediately.
+      // Heavy endpoints (achievements, full leaderboard, XP series) hydrate in the background.
       let summary: GamificationSummary | null = null
-      if (loginRes.status === 'fulfilled') {
-        summary = loginRes.value
+      try {
+        summary = await gamificationApi.login()
         logger.info(`Login registered, XP awarded: ${summary?.xp_awarded ?? 0}`)
-      } else {
-        logger.warn('Login endpoint failed, trying to get current state:', loginRes.reason)
+      } catch (loginErr) {
+        logger.warn('Login endpoint failed, trying to get current state:', loginErr)
         try {
           summary = await gamificationApi.me()
-        } catch (meErr: any) {
-          if (meErr.status === 404 || meErr.status === 500) {
+        } catch (meErr: unknown) {
+          const status = (meErr as { status?: number })?.status
+          if (status === 404 || status === 500) {
             logger.warn('Gamification not initialized, user may be new')
           } else {
             throw meErr
@@ -132,41 +116,40 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
         }
       }
 
-      // Extract results from Promise.allSettled
-      const xpData = xpRes.status === 'fulfilled' ? xpRes.value : []
-      const achData = achRes.status === 'fulfilled' ? achRes.value : []
-      const lbData = lbRes.status === 'fulfilled' ? lbRes.value : []
-
-      // Check for changes to trigger animations
       const previousSummary = get().summary
       const previousStreak = previousSummary?.streak_current ?? 0
       const currentStreak = summary?.streak_current ?? 0
 
-      // Show XP notification if XP was awarded (from login or summary)
       const xpAwarded = summary?.xp_awarded ?? 0
       if (xpAwarded > 0) {
-        // Add a small delay to ensure the notification appears after page load
         setTimeout(() => {
           get().addXPNotification(xpAwarded, 'Daily login bonus')
-        }, 800)
+        }, 400)
       }
 
-      // Show streak animation if streak increased
       if (currentStreak > previousStreak && previousStreak > 0) {
         setTimeout(() => {
           get().showStreakAnimation(currentStreak, previousStreak)
-        }, 1200) // Show after XP notification
+        }, 800)
       }
 
       set({
-        previousSummary: previousSummary,
+        previousSummary,
         summary: summary || null,
-        xpSeries: xpData,
-        achievements: achData,
-        leaderboard: lbData,
         initialized: true,
         loading: false,
-        error: null, // Clear any previous errors
+        error: null,
+      })
+
+      void Promise.allSettled([
+        gamificationApi.xpTimeseries(30).catch(() => []),
+        gamificationApi.achievements().catch(() => []),
+        gamificationApi.leaderboard(200).catch(() => []),
+      ]).then((results) => {
+        const xpData = results[0].status === 'fulfilled' ? results[0].value : []
+        const achData = results[1].status === 'fulfilled' ? results[1].value : []
+        const lbData = results[2].status === 'fulfilled' ? results[2].value : []
+        set({ xpSeries: xpData, achievements: achData, leaderboard: lbData })
       })
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "Failed to load gamification"

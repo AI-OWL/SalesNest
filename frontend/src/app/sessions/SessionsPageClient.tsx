@@ -27,7 +27,7 @@ interface Session {
   score: number | null   // null = not scored
   company?: string
   xp?: number
-  type?: 'AI' | 'Lead' | 'Playground'
+  type?: 'AI' | 'Lead'
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -69,7 +69,9 @@ function mapBackendSessionsToRows(
   leadsMap: Map<string, Record<string, unknown>>,
 ): Session[] {
   return backendSessions.map((s, idx) => {
-    const leadId = s.lead_id != null ? String(s.lead_id) : ''
+    const raw = s as Record<string, unknown>
+    const leadIdRaw = raw.lead_id ?? raw.leadId
+    const leadId = leadIdRaw != null && String(leadIdRaw).trim() !== '' ? String(leadIdRaw) : ''
     const lead = leadId ? leadsMap.get(leadId) : undefined
     const leadSource =
       lead && typeof lead.source === 'string' ? (lead.source as string) : ''
@@ -77,23 +79,26 @@ function mapBackendSessionsToRows(
       (typeof s.overall_score === 'number' ? s.overall_score : null) ??
       (typeof s.score === 'number' ? s.score : null)
     const score = rawScore != null && rawScore > 0 ? Math.round(rawScore) : null
-    const meta = s.metadata as Record<string, unknown> | null | undefined
+    const meta = (raw.metadata ?? s.metadata) as Record<string, unknown> | null | undefined
     const isPlayground = meta?.mode === 'playground'
-    /** Matches session detail page: synthetic AI Practice leads are not “Lead training”. */
-    const isAiPracticeFlow =
-      meta?.flow === 'ai_practice' || leadSource === 'ai_practice'
+    /**
+     * Only synthetic AI-practice leads use source `ai_practice`. Do not use
+     * metadata.flow — it can be wrong and hides real “Lead” training sessions.
+     */
+    const isAiPracticeLead = leadId && leadSource === 'ai_practice'
     const apiName = typeof s.lead_display_name === 'string' ? s.lead_display_name.trim() : ''
     const apiCompany = typeof s.lead_company_name === 'string' ? s.lead_company_name.trim() : ''
 
     let title: string
     let company: string
-    let type: 'AI' | 'Lead' | 'Playground'
+    let type: 'AI' | 'Lead'
 
+    /** Playground scenarios are the same product surface as AI practice — one type + badge. */
     if (isPlayground) {
-      title = typeof meta?.scenario_title === 'string' ? meta.scenario_title : 'Playground Session'
-      company = 'Playground'
-      type = 'Playground'
-    } else if (leadId && isAiPracticeFlow) {
+      title = typeof meta?.scenario_title === 'string' ? meta.scenario_title : 'AI Practice Session'
+      company = 'AI Practice'
+      type = 'AI'
+    } else if (isAiPracticeLead) {
       type = 'AI'
       title =
         meta && typeof meta.scenario_title === 'string'
@@ -154,10 +159,9 @@ function ScoreDisplay({ score }: { score: number | null }) {
   return <span className="text-lg font-bold" style={{ color }}>{score}%</span>
 }
 
-const TYPE_BADGE: Record<string, { label: string; bg: string; text: string }> = {
-  AI:         { label: 'AI',          bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
-  Lead:       { label: 'Lead',        bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
-  Playground: { label: 'Playground',  bg: 'rgba(139,92,246,0.12)', text: '#8B5CF6' },
+const TYPE_BADGE: Record<'AI' | 'Lead', { label: string; bg: string; text: string }> = {
+  AI:   { label: 'AI',   bg: 'rgba(59,130,246,0.12)', text: '#3B82F6' },
+  Lead: { label: 'Lead', bg: 'rgba(245,158,11,0.12)', text: '#F59E0B' },
 }
 
 /** Stable empty list so React Query's `data ?? []` does not allocate a new [] every render (fixes infinite useEffect). */
@@ -172,7 +176,7 @@ export default function SessionsPage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [leadsMap, setLeadsMap] = useState<Map<string, Record<string, unknown>>>(() => new Map())
-  const [activeFilter, setActiveFilter] = useState('All Sessions')
+  const [activeFilter, setActiveFilter] = useState('All')
   const [sessionsPage, setSessionsPage] = useState(1)
   const SESSIONS_PER_PAGE = 10
 
@@ -214,7 +218,11 @@ export default function SessionsPage() {
     const leadIds = [
       ...new Set(
         backendSessions
-          .map((s) => (s.lead_id != null ? String(s.lead_id) : ''))
+          .map((s) => {
+            const r = s as Record<string, unknown>
+            const id = r.lead_id ?? r.leadId
+            return id != null && String(id).trim() !== '' ? String(id) : ''
+          })
           .filter(Boolean),
       ),
     ]
@@ -284,10 +292,9 @@ export default function SessionsPage() {
     const q = searchQuery.toLowerCase()
     const matchSearch = s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
     if (!matchSearch) return false
-    if (activeFilter === 'All Sessions') return true
-    if (activeFilter === 'Playground') return s.type === 'Playground'
-    if (activeFilter === 'AI Training') return s.type === 'AI'
-    if (activeFilter === 'Lead Training') return s.type === 'Lead'
+    if (activeFilter === 'All') return true
+    if (activeFilter === 'AI') return s.type === 'AI'
+    if (activeFilter === 'Lead') return s.type === 'Lead'
     return true
   })
 
@@ -305,7 +312,7 @@ export default function SessionsPage() {
     if (sessionsPage > sessionsTotalPages) setSessionsPage(sessionsTotalPages)
   }, [sessionsPage, sessionsTotalPages])
 
-  const FILTERS = ['All Sessions', 'AI Training', 'Lead Training', 'Playground']
+  const FILTERS = ['All', 'AI', 'Lead'] as const
 
   return (
     <ProtectedRoute>

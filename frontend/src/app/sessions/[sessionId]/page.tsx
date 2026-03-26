@@ -63,16 +63,15 @@ function formatDate(dateString: string): string {
   });
 }
 
-function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'AI' | 'Lead' | 'Playground' {
-  if (session.metadata?.mode === 'playground') return 'Playground';
+function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'AI' | 'Lead' {
+  if (session.metadata?.mode === 'playground') return 'AI';
   if (!session.lead_id || (lead && lead.source === 'ai_practice')) return 'AI';
   return 'Lead';
 }
 
-const typeBadgeStyles = {
+const typeBadgeStyles: Record<'AI' | 'Lead', string> = {
   AI: 'bg-primary/10 text-primary border-primary/20',
   Lead: 'bg-muted text-foreground border-border',
-  Playground: 'bg-accent/10 text-accent border-accent/20',
 };
 
 export default function SessionDetailPage({ params }: { params: { sessionId: string } }) {
@@ -179,7 +178,7 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
   const customerName = lead
     ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || 'AI Persona'
     : 'AI Persona';
-  const companyName = lead?.company_name || (sessionType === 'Playground' ? 'Playground' : 'AI Practice');
+  const companyName = lead?.company_name || 'AI Practice';
 
   const strengths = scoreData?.strengths ?? session.strengths ?? [];
   const improvements = scoreData?.improvements ?? session.improvements ?? [];

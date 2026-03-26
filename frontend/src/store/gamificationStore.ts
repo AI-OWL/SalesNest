@@ -1,5 +1,12 @@
 import { create } from "zustand"
-import { gamificationApi, type GamificationSummary, type AchievementItem, type LeaderboardEntry, type XpTimeseriesPoint } from "@/features/gamification/api"
+import {
+  gamificationApi,
+  type AchievementItem,
+  type GamificationSummary,
+  type LeaderboardEntry,
+  type XpTimeseriesPoint,
+} from "@/features/gamification/api"
+import { invalidateTrainingDashboard } from "@/features/training/dashboardQuery"
 import { useAuthStore } from "@/store/authStore"
 
 const logger = {
@@ -43,6 +50,8 @@ interface GamificationState {
   refresh: () => Promise<void>
   refreshLeaderboard: () => Promise<void>
   refreshAchievements: () => Promise<void>
+  /** Merge dashboard snapshot into store (first paint + after dashboard refetch). */
+  mergeSummaryFromDashboard: (summary: GamificationSummary) => void
   reset: () => void
 }
 
@@ -141,16 +150,15 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
         error: null,
       })
 
-      void Promise.allSettled([
-        gamificationApi.xpTimeseries(30).catch(() => []),
-        gamificationApi.achievements().catch(() => []),
-        gamificationApi.leaderboard(200).catch(() => []),
-      ]).then((results) => {
-        const xpData = results[0].status === 'fulfilled' ? results[0].value : []
-        const achData = results[1].status === 'fulfilled' ? results[1].value : []
-        const lbData = results[2].status === 'fulfilled' ? results[2].value : []
-        set({ xpSeries: xpData, achievements: achData, leaderboard: lbData })
-      })
+      // Hydrate achievements, leaderboard slice, and XP series in parallel (faster full store; server handles concurrency).
+      void (async () => {
+        const [achData, lbData, xpData] = await Promise.all([
+          gamificationApi.achievements().catch(() => []),
+          gamificationApi.leaderboard(20).catch(() => []),
+          gamificationApi.xpTimeseries(30).catch(() => []),
+        ])
+        set({ achievements: achData, leaderboard: lbData, xpSeries: xpData })
+      })()
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "Failed to load gamification"
       logger.error('Gamification initialization failed:', errorMessage)
@@ -182,6 +190,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
         xpSeries: xpRes || [],
         loading: false,
       })
+      void invalidateTrainingDashboard()
     } catch (e) {
       set({ loading: false, error: e instanceof Error ? e.message : "Failed to refresh gamification" })
     }
@@ -189,9 +198,9 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
   refreshLeaderboard: async () => {
     try {
-      // Request more users to ensure we get all users from DB
-      const res = await gamificationApi.leaderboard(200)
+      const res = await gamificationApi.leaderboard(100)
       set({ leaderboard: res || [] })
+      void invalidateTrainingDashboard()
     } catch {
       // non-fatal
     }
@@ -204,6 +213,13 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
     } catch {
       // non-fatal
     }
+  },
+
+  mergeSummaryFromDashboard: (incoming) => {
+    set((state) => {
+      if (!state.summary) return { summary: incoming }
+      return { summary: { ...state.summary, ...incoming } }
+    })
   },
 
   reset: () => {

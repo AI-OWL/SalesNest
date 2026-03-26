@@ -10,6 +10,7 @@ import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -213,6 +214,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
   const scoreTriggeredRef = useRef(false);
   const reportTriggeredRef = useRef(false);
+
+  useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
 
   // Queue full coaching report (async on server) once scores exist
   useEffect(() => {

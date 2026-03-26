@@ -123,6 +123,7 @@ class GamificationEngine:
         so this endpoint intentionally does not mutate `streak_current` / `last_login_date`.
         """
         today = datetime.now(timezone.utc).date()
+        streak_was_reset = False
 
         with get_db_session() as db:
             # Query or create stats within this session to avoid DetachedInstanceError

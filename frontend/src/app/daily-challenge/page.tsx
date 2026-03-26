@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { AppShell } from '@/components/layout/AppShell'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
+import { TRAINING_DASHBOARD_QUERY_PREFIX } from '@/features/training/dashboardQuery'
 
 // ── Interfaces matching backend DTOs ──────────────────────────────────────────
 
@@ -70,6 +71,7 @@ function CountdownTimer() {
 
 export default function DailyChallengePage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { getToken, user } = useAuthStore()
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -119,6 +121,7 @@ export default function DailyChallengePage() {
       }
       const session = await res.json()
       const sid = session.id || session.session_id
+      void queryClient.invalidateQueries({ queryKey: [...TRAINING_DASHBOARD_QUERY_PREFIX] })
       router.push(`/training/${sid}?mode=daily-challenge`)
     } catch (e) {
       setStartError(e instanceof Error ? e.message : 'Something went wrong')

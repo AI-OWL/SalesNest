@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Union
+from uuid import UUID as PyUUID
 
 import structlog
 from jose import JWTError, jwt
@@ -216,10 +217,42 @@ async def prepare_human_agent_session(
 
     pv, ocean, display_name = voice_persona_bundle(persona)
 
+    lead_uuid: Optional[PyUUID] = None
+    if ts.lead_id:
+        lead_uuid = PyUUID(str(ts.lead_id))
+    elif isinstance(persona, PersonaResponse) and persona.source_lead_id:
+        try:
+            lead_uuid = PyUUID(str(persona.source_lead_id))
+        except ValueError:
+            lead_uuid = None
+
+    emotion_profile = None
+    if lead_uuid:
+        from app.services.emotion.service import EmotionProfileService
+
+        emotion_profile = await EmotionProfileService.get_for_lead(lead_uuid)
+
+    gender_result = None
+    if isinstance(persona, PersonaResponse) and persona.gender:
+        from app.services.gender.resolver import GenderResult
+
+        g = (persona.gender or "").lower().replace(" ", "")
+        if g == "male":
+            gender_result = GenderResult("male", 0.85, "persona_row")
+        elif g == "female":
+            gender_result = GenderResult("female", 0.85, "persona_row")
+        elif g in ("non-binary", "nonbinary"):
+            gender_result = GenderResult("nonbinary", 0.8, "persona_row")
+
+    from voice.persona.voice_selector import get_all_voice_params_enhanced
+
+    voice_params = get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
+
     return {
         "ok": True,
         "persona_voice": pv,
         "ocean": ocean,
+        "voice_params": voice_params,
         "persona_display_name": display_name,
         "defer_greeting": defer_greeting,
         "training_session_id": training_session_id,

@@ -24,10 +24,18 @@ ensure_proxy_keyword_support()
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
 
 from app.config import settings
+from app.core.http_helpers import (
+    correlation_id_from_request,
+    internal_error_message,
+    json_error_body,
+)
+from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.features.admin import routes as admin_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
@@ -77,9 +85,32 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],  # Allow all methods
     allow_headers=["*"],  # Allow all headers
-    expose_headers=["*"],
+    expose_headers=[
+        "*",
+        "X-Correlation-ID",
+        "X-Response-Time",
+        "X-Total-Count",
+    ],
     max_age=600,
 )
+
+# Compress JSON responses larger than 1KB (outer middleware runs first on request)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(RequestTracingMiddleware)
+
+
+def _error_cors_headers(request: Request) -> dict[str, str]:
+    """CORS + tracing headers on error responses (middleware may have set correlation_id)."""
+    h = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Methods": "*",
+        "Access-Control-Allow-Headers": "*",
+    }
+    cid = correlation_id_from_request(request)
+    if cid:
+        h[CORRELATION_HEADER] = cid
+    return h
 
 
 # Global exception handlers to ensure CORS headers are always sent
@@ -88,13 +119,17 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     """Ensure CORS headers are sent even on HTTP exceptions"""
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail},
-        headers={
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
-        },
+        content=json_error_body(exc.detail, request),
+        headers=_error_cors_headers(request),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=json_error_body(exc.errors(), request, code="VALIDATION_ERROR"),
+        headers=_error_cors_headers(request),
     )
 
 
@@ -103,28 +138,51 @@ async def general_exception_handler(request: Request, exc: Exception):
     """Ensure CORS headers are sent even on unhandled exceptions"""
     import traceback
 
-    logger.error(f"Unhandled exception: {exc}\n{traceback.format_exc()}")
+    cid = correlation_id_from_request(request)
+    logger.error(
+        "Unhandled exception%s: %s\n%s",
+        f" [correlation_id={cid}]" if cid else "",
+        exc,
+        traceback.format_exc(),
+    )
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal server error: {str(exc)}"},
-        headers={
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
-        },
+        content=json_error_body(internal_error_message(exc), request, code="INTERNAL_ERROR"),
+        headers=_error_cors_headers(request),
     )
+
+
+# Health check (short public cache — safe: no auth, version only)
+_HEALTH_CACHE = {"Cache-Control": "public, max-age=15"}
 
 
 # Health check
 @app.get("/")
 async def root():
-    return {"status": "healthy", "service": "SalesNest API"}
+    return JSONResponse(
+        content={"status": "healthy", "service": "SalesNest API", "version": app.version},
+        headers=_HEALTH_CACHE,
+    )
 
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok"}
+    return JSONResponse(
+        content={"status": "ok", "version": app.version},
+        headers=_HEALTH_CACHE,
+    )
+
+
+@app.head("/")
+async def root_head():
+    """Support curl -I / (no body)."""
+    return Response(status_code=200)
+
+
+@app.head("/health")
+async def health_head():
+    """Support curl -I /health (no body)."""
+    return Response(status_code=200)
 
 
 @app.get("/api/cors-test")

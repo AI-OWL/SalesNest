@@ -27,6 +27,7 @@ class KnowledgeCategory(str, Enum):
     PERSONALITY = "personality"
     INTERESTS = "interests"
     COMPANY = "company"
+    SOCIAL_EMOTION = "social_emotion"
     OTHER = "other"
 
 

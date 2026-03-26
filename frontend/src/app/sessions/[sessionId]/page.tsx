@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout';
 import { ScoreHero, FeedbackCards } from '@/components/scoring';
 import { ArrowLeft, Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
+import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 interface SessionData {
@@ -85,6 +86,8 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
   const [isGeneratingScores, setIsGeneratingScores] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scoreTriggeredRef = useRef(false);
+
+  useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
 
   useEffect(() => {
     const fetchData = async () => {

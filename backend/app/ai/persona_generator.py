@@ -43,6 +43,7 @@ class PersonaGenerator:
         personality_type_16: str,
         big5_traits: Dict,
         scouting_report: Optional[Dict] = None,
+        social_context_block: Optional[str] = None,
     ) -> Dict:
         """
         Generate persona attributes using LLM.
@@ -50,7 +51,13 @@ class PersonaGenerator:
         Returns:
             Dict with: background, tone, objection_patterns (list[str]), system_prompt
         """
-        context = self._build_context(lead_data, personality_type_16, big5_traits, scouting_report)
+        context = self._build_context(
+            lead_data,
+            personality_type_16,
+            big5_traits,
+            scouting_report,
+            social_context_block=social_context_block,
+        )
 
         if self.provider == "openai":
             result = await self._generate_with_openai(context, lead_data, personality_type_16)
@@ -77,6 +84,7 @@ class PersonaGenerator:
         personality_type_16: str,
         big5_traits: Dict,
         scouting_report: Optional[Dict] = None,
+        social_context_block: Optional[str] = None,
     ) -> str:
         """Build context string for persona generation"""
         context_parts = []
@@ -101,6 +109,9 @@ class PersonaGenerator:
                 context_parts.append(f"Communication: {personality['communication_style']}")
             if personality.get("values"):
                 context_parts.append(f"Values: {', '.join(personality['values'][:5])}")
+
+        if social_context_block:
+            context_parts.append("\n" + social_context_block.strip())
 
         return "\n".join(context_parts)
 

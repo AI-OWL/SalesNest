@@ -73,6 +73,9 @@ export function DailyChallengePanel() {
     staleTime: 30_000,
     refetchInterval: 60_000,
     enabled: Boolean(user),
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 
   const done = !!data?.challenge.user_attempt

@@ -3,6 +3,7 @@
 import { useState , Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
+import { invalidateTrainingDashboard } from '@/features/training/dashboardQuery';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
@@ -192,7 +193,8 @@ export default function AIPracticePage() {
       if (!sessionResponse.ok) throw new Error('Failed to create training session');
       const session = await sessionResponse.json();
       const sessionId = session.id || session.session_id;
-      
+      void invalidateTrainingDashboard();
+
       setResearchProgress(100);
 
       const formData = {

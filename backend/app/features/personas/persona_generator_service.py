@@ -8,7 +8,9 @@ Orchestrates the full pipeline:
 4. Create persona in database
 """
 
+import asyncio
 import logging
+from dataclasses import asdict
 from typing import Dict, Optional
 from uuid import UUID
 
@@ -16,7 +18,6 @@ from app.ai.persona_generator import PersonaGenerator
 from app.ai.personality_analyzer import PersonalityAnalyzer
 from app.config import settings
 from app.features.intelligence.data import IntelligenceData
-from app.features.intelligence.engine import IntelligenceEngine
 from app.utils.personality_mapper import (
     Big5Scores,
     get_persona_cluster,
@@ -54,6 +55,7 @@ class PersonaGeneratorService:
         lead_id: UUID,
         user_id: UUID,
         use_scouting_report: bool = True,
+        use_social_research: bool = False,
     ) -> PersonaResponse:
         """
         Generate a persona from a lead.
@@ -99,20 +101,10 @@ class PersonaGeneratorService:
                     db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
                 )
                 if report_model:
-                    # Get executive summary from report data if available
-                    executive_summary = None
-                    try:
-                        # Executive summary might be in the report data JSON
-                        report_data = getattr(report_model, "report_data", {}) or {}
-                        if isinstance(report_data, dict):
-                            executive_summary = report_data.get("executive_summary")
-                    except:
-                        pass
-
                     scouting_report = {
                         "personality_profile": report_model.personality_profile or {},
                         "professional": report_model.professional_background or {},
-                        "executive_summary": executive_summary,
+                        "executive_summary": report_model.executive_summary,
                     }
 
         # Step 3: Analyze personality (Big 5)
@@ -136,6 +128,75 @@ class PersonaGeneratorService:
             "neuroticism": personality_result.big5.neuroticism,
         }
 
+        social_context_block = None
+        emotion_profile = None
+        gender_result = None
+        emotion_row_id: Optional[UUID] = None
+
+        if use_social_research:
+            try:
+                from app.database import get_db_session
+                from app.models import PersonalityProfile
+                from app.services.emotion.extractor import SocialEmotionExtractor
+                from app.services.emotion.service import EmotionProfileService
+                from app.services.gender.resolver import GenderResolver
+                from app.services.personality.ocean_fuser import OCEANFuser
+                from app.services.social.aggregator import SocialDataAggregator
+
+                agg = SocialDataAggregator()
+                try:
+                    social_profile = await asyncio.wait_for(agg.aggregate(lead), timeout=30.0)
+                except asyncio.TimeoutError:
+                    logger.warning("persona_generator.social_aggregate_timeout", lead_id=str(lead_id))
+                    social_profile = None
+                if social_profile:
+                    EmotionProfileService.save_snapshot(lead_id, social_profile.to_jsonable())
+                    emotion_profile = await SocialEmotionExtractor().extract(social_profile)
+                    emotion_row_id = EmotionProfileService.upsert_emotion_profile(
+                        lead_id, emotion_profile
+                    )
+                    gender_result = GenderResolver().resolve(social_profile, lead)
+
+                    engine_big5 = None
+                    with get_db_session() as db:
+                        pp = (
+                            db.query(PersonalityProfile)
+                            .filter(PersonalityProfile.lead_id == lead_id)
+                            .first()
+                        )
+                        if pp and pp.openness is not None:
+                            engine_big5 = {
+                                "openness": float(pp.openness),
+                                "conscientiousness": float(pp.conscientiousness or 50),
+                                "extraversion": float(pp.extraversion or 50),
+                                "agreeableness": float(pp.agreeableness or 50),
+                                "neuroticism": float(pp.neuroticism or 50),
+                            }
+
+                    big5_dict = OCEANFuser().fuse(
+                        analyzer_big5=dict(big5_dict),
+                        engine_big5=engine_big5,
+                        emotion=emotion_profile,
+                        social=social_profile,
+                    )
+                    social_context_block = (
+                        "--- Social & Emotional Context (from live social data) ---\n"
+                        f"Dominant emotion: {emotion_profile.dominant_emotion}\n"
+                        f"Emotional baseline: Valence={emotion_profile.valence:.2f}, "
+                        f"Arousal={emotion_profile.arousal:.2f}, "
+                        f"Dominance={emotion_profile.dominance:.2f}\n"
+                        f"Key social signals: LinkedIn posts={len(social_profile.linkedin.recent_posts)}, "
+                        f"tweets={len(social_profile.twitter.tweets)}, "
+                        f"web snippets={len(social_profile.web.snippets)}\n"
+                        f"Gender hint: {gender_result.gender} (source={gender_result.source})\n"
+                        "Adjust tone, pacing, and emotional register of the persona accordingly."
+                    )
+            except Exception as e:
+                logger.warning(
+                    "persona_generator.social_enrichment_failed",
+                    extra={"lead_id": str(lead_id), "error": str(e)},
+                )
+
         # Step 4: Map Big 5 to 16 personality type
         logger.info(f"Mapping Big 5 to 16 personality type")
         big5_scores = Big5Scores(**big5_dict)
@@ -156,6 +217,7 @@ class PersonaGeneratorService:
             personality_type_16,
             big5_dict,
             scouting_report,
+            social_context_block=social_context_block,
         )
 
         # Step 6: Determine DISC type from 16 personality type (for backward compatibility)
@@ -202,6 +264,22 @@ class PersonaGeneratorService:
                 persona_model.persona_cluster = persona_cluster
                 persona_model.big5_traits = big5_dict
                 persona_model.source_lead_id = lead_id
+                if emotion_profile:
+                    if emotion_row_id:
+                        persona_model.emotion_profile_id = emotion_row_id
+                    persona_model.vad_valence = emotion_profile.valence
+                    persona_model.vad_arousal = emotion_profile.arousal
+                    persona_model.vad_dominance = emotion_profile.dominance
+                    persona_model.dominant_emotion = emotion_profile.dominant_emotion
+                    persona_model.emotion_trajectory = [
+                        asdict(b) for b in emotion_profile.emotion_trajectory
+                    ]
+                if gender_result and gender_result.gender != "unknown":
+                    persona_model.gender = (
+                        "non-binary"
+                        if gender_result.gender == "nonbinary"
+                        else gender_result.gender
+                    )
                 db.commit()
                 db.refresh(persona_model)
 

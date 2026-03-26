@@ -8,23 +8,58 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { authFetch } from '@/lib/api/authFetch'
+import { getTrainingDashboard } from '@/features/training/api'
+import {
+  trainingDashboardQueryKey,
+  TRAINING_DASHBOARD_STALE_MS,
+} from '@/features/training/dashboardQuery'
+import { queryGc, queryStale } from '@/lib/reactQuery/queryDefaults'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
-import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
-import { NBACard } from '@/components/confidence/NBACard'
 import { useQuery } from '@tanstack/react-query'
 import { DoorOpen, Plus } from 'lucide-react'
-import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
-import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 import { type ActivityData, type UserActivityResponse } from '@/features/gamification/api'
+
+const CCSDashboardWidget = dynamic(
+  () =>
+    import('@/components/confidence/CCSDashboardWidget').then((m) => ({
+      default: m.CCSDashboardWidget,
+    })),
+  { loading: () => <div className="rounded-xl border p-5 h-[180px] sn-skeleton" /> }
+)
+
+const NBACard = dynamic(
+  () =>
+    import('@/components/confidence/NBACard').then((m) => ({
+      default: m.NBACard,
+    })),
+  { loading: () => <div className="rounded-xl border p-5 h-[160px] sn-skeleton" /> }
+)
+
+const DailyChallengePanel = dynamic(
+  () =>
+    import('@/components/dashboard/DailyChallengePanel').then((m) => ({
+      default: m.DailyChallengePanel,
+    })),
+  { loading: () => <div className="rounded-xl border p-5 h-[220px] sn-skeleton" /> }
+)
+
+const SkillRadar = dynamic(
+  () =>
+    import('@/components/analytics/SkillRadar').then((m) => ({
+      default: m.SkillRadar,
+    })),
+  { loading: () => <div className="h-[200px] w-full sn-skeleton rounded-xl" /> }
+)
 
 // ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
 
 const DASHBOARD_FETCH_MS = 10_000
 
-function MeetingRoomsWidget() {
+function MeetingRoomsWidget({ enabled }: { enabled: boolean }) {
   const router = useRouter()
   const { user } = useAuthStore()
   const { data: meetings = [] } = useQuery<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>({
@@ -36,8 +71,11 @@ function MeetingRoomsWidget() {
       )
       return r.data ?? []
     },
-    staleTime: 60_000,
-    enabled: Boolean(user),
+    staleTime: queryStale.liveList,
+    gcTime: queryGc.default,
+    enabled: Boolean(user) && enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
   })
 
   const upcoming = meetings.slice(0, 2)
@@ -277,11 +315,21 @@ function SkillBar({ label, value }: { label: string; value: number }) {
 export default function Home() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore()
-  const { session, initialized: authInitialized } = useAuthStore()
+  const { summary, achievements: gamAchievements, loading: gamLoading } = useGamificationStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
+  const [insightsReady, setInsightsReady] = useState(false)
+  const [widgetsReady, setWidgetsReady] = useState(false)
+
+  useEffect(() => {
+    const insightsTimer = window.setTimeout(() => setInsightsReady(true), 650)
+    const widgetsTimer = window.setTimeout(() => setWidgetsReady(true), 1700)
+    return () => {
+      window.clearTimeout(insightsTimer)
+      window.clearTimeout(widgetsTimer)
+    }
+  }, [])
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
     queryKey: ['gamification-activity', 'home-streak-widget'],
@@ -292,8 +340,11 @@ export default function Home() {
       if (r.error || !r.data) throw new Error(r.error || 'activity')
       return r.data
     },
-    staleTime: 5 * 60_000,
-    enabled: !!user,
+    staleTime: queryStale.reference,
+    gcTime: queryGc.default,
+    enabled: !!user && insightsReady,
+    retry: false,
+    refetchOnWindowFocus: false,
   })
 
   const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
@@ -305,46 +356,46 @@ export default function Home() {
       if (r.error || !r.data) return null
       return r.data
     },
-    staleTime: 60_000,
+    staleTime: queryStale.reference,
+    gcTime: queryGc.default,
+    enabled: Boolean(user) && insightsReady,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+
+  const { data: dashboard, isPending: dashboardLoading } = useQuery({
+    queryKey: trainingDashboardQueryKey(user?.id),
+    queryFn: async ({ signal }) =>
+      getTrainingDashboard(AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)])),
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
+    gcTime: queryGc.default,
     enabled: Boolean(user),
+    refetchOnWindowFocus: false,
+    retry: false,
   })
 
   useEffect(() => {
-    if (authInitialized && user && session && !gamInitialized) initGamification()
-  }, [authInitialized, user, session, gamInitialized, initGamification])
+    if (!dashboard?.gamification) return
+    useGamificationStore.getState().mergeSummaryFromDashboard(dashboard.gamification)
+  }, [dashboard?.gamification])
 
-  const { data: recentSessions = [], isPending: sessionsLoading } = useQuery({
-    queryKey: ['training-sessions-recent', user?.id],
-    queryFn: async ({ signal }) => {
-      const r = await authFetch<Record<string, unknown>[]>('/api/training/sessions?limit=5', {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
-      })
-      if (r.error || !Array.isArray(r.data)) return []
-      return r.data.slice(0, 3).map(mapTrainingSessionToSessionItem)
-    },
-    staleTime: 30_000,
-    gcTime: 5 * 60_000,
-    enabled: Boolean(user),
-    refetchOnWindowFocus: true,
-  })
+  const recentSessions = useMemo(() => {
+    const rows = dashboard?.recent_sessions
+    if (!rows?.length) return []
+    return rows.slice(0, 3).map(mapTrainingSessionToSessionItem)
+  }, [dashboard?.recent_sessions])
 
-  const { data: leaderboardTop = [] } = useQuery({
-    queryKey: ['gamification-leaderboard', 'home', user?.id],
-    queryFn: async ({ signal }) => {
-      const r = await authFetch<Array<Record<string, unknown>>>('/api/gamification/leaderboard?limit=3', {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_FETCH_MS)]),
-      })
-      if (r.error || !r.data || !Array.isArray(r.data)) return []
-      return r.data.slice(0, 3).map((e) => ({
-        name: (typeof e.name === 'string' && e.name) || String(e.user_id ?? 'User'),
-        xp: (typeof e.xp_total === 'number' ? e.xp_total : null) ?? (typeof e.xp === 'number' ? e.xp : 0) ?? 0,
-        rank: typeof e.rank === 'number' ? e.rank : 1,
-      }))
-    },
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    enabled: Boolean(user),
-  })
+  const leaderboardTop = useMemo(() => {
+    const rows = dashboard?.leaderboard_top
+    if (!rows?.length) return []
+    return rows.slice(0, 3).map((e) => ({
+      name: e.name || String(e.user_id ?? 'User'),
+      xp: e.xp_total ?? 0,
+      rank: e.rank ?? 1,
+    }))
+  }, [dashboard?.leaderboard_top])
+
+  const sessionsLoading = dashboardLoading
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
@@ -371,7 +422,7 @@ export default function Home() {
     }
   }, [maxStreakWeekOffset, streakWeekOffset])
 
-  const gamStatsReady = gamInitialized && summary != null
+  const gamStatsReady = summary != null
   const level = summary?.level ?? 1
   const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
@@ -779,7 +830,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.12 }}
               >
-                <CCSDashboardWidget />
+                {widgetsReady ? <CCSDashboardWidget /> : <div className="rounded-xl border p-5 h-[180px] sn-skeleton" />}
               </motion.div>
 
               {/* NBA Widget */}
@@ -788,7 +839,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.14 }}
               >
-                <NBACard />
+                {widgetsReady ? <NBACard /> : <div className="rounded-xl border p-5 h-[160px] sn-skeleton" />}
               </motion.div>
 
               {/* This Week */}
@@ -856,7 +907,7 @@ export default function Home() {
               </motion.div>
 
               {/* Daily Challenge (24h board + learn tips) */}
-              <DailyChallengePanel />
+              {widgetsReady ? <DailyChallengePanel /> : <div className="rounded-xl border p-5 h-[220px] sn-skeleton" />}
 
               {/* Achievements */}
               <motion.div
@@ -897,7 +948,7 @@ export default function Home() {
               </motion.div>
 
               {/* Meeting Rooms quick-access widget */}
-              <MeetingRoomsWidget />
+              <MeetingRoomsWidget enabled={widgetsReady} />
 
             </div>
           </div>

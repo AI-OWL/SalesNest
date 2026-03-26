@@ -99,15 +99,19 @@ export function CCSDashboardWidget() {
   const router = useRouter()
   const [data, setData] = useState<CCSData | null>(null)
   const [loading, setLoading] = useState(true)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
+    if (hasFetchedRef.current) return
+    hasFetchedRef.current = true
     let cancelled = false
     const ac = new AbortController()
     const t = window.setTimeout(() => ac.abort(), 10_000)
     authFetch<CCSData>('/api/confidence/me', { signal: ac.signal })
       .then((r) => {
         if (cancelled) return
-        if (r.data) setData(r.data)
+        // 404/empty should settle into empty-state card, not endless loading.
+        setData(r.data ?? null)
       })
       .finally(() => {
         if (!cancelled) {

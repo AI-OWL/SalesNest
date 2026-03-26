@@ -13,14 +13,20 @@ export function MainContentPane({ children }: { children: React.ReactNode }) {
   const [unread, setUnread] = useState(0);
 
   const refreshUnread = useCallback(async () => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     const { data } = await api.get<{ count: number }>('/api/notifications/unread-count');
     if (data && typeof data.count === 'number') setUnread(data.count);
   }, []);
 
   useEffect(() => {
-    refreshUnread();
+    const kickoff = window.setTimeout(() => {
+      void refreshUnread();
+    }, 1500);
     const t = setInterval(refreshUnread, 60_000);
-    return () => clearInterval(t);
+    return () => {
+      window.clearTimeout(kickoff);
+      clearInterval(t);
+    };
   }, [refreshUnread]);
 
   return (

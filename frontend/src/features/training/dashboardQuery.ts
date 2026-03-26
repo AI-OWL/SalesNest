@@ -1,0 +1,33 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
+
+/** Prefix for `useQuery({ queryKey: ['training-dashboard', userId] })` — invalidate all users with this prefix. */
+export const TRAINING_DASHBOARD_QUERY_PREFIX = ['training-dashboard'] as const
+
+/** Align prefetch, `useQuery` on home, and cache policy. */
+export const TRAINING_DASHBOARD_STALE_MS = 30_000
+
+export function trainingDashboardQueryKey(userId: string | undefined): QueryKey {
+  return [...TRAINING_DASHBOARD_QUERY_PREFIX, userId]
+}
+
+/** Full sessions table on `/sessions` — invalidate with dashboard when training data changes. */
+export const TRAINING_SESSIONS_LIST_QUERY_PREFIX = ['training-sessions-list'] as const
+
+export function trainingSessionsListQueryKey(userId: string | undefined): QueryKey {
+  return [...TRAINING_SESSIONS_LIST_QUERY_PREFIX, userId]
+}
+
+let queryClientRef: QueryClient | null = null
+
+export function registerTrainingDashboardQueryClient(client: QueryClient | null) {
+  queryClientRef = client
+}
+
+/** Call after training scores, session lifecycle changes, or gamification refresh so home and `/sessions` stay consistent. */
+export function invalidateTrainingDashboard() {
+  if (!queryClientRef) return Promise.resolve()
+  return Promise.all([
+    queryClientRef.invalidateQueries({ queryKey: [...TRAINING_DASHBOARD_QUERY_PREFIX] }),
+    queryClientRef.invalidateQueries({ queryKey: [...TRAINING_SESSIONS_LIST_QUERY_PREFIX] }),
+  ])
+}

@@ -3,9 +3,16 @@ Voice Agent Settings — all configuration via environment variables.
 No Azure, no Redis. OpenAI TTS + in-memory session store.
 """
 
-from typing import Literal
+from typing import Any, Dict, Literal
 
 from pydantic_settings import BaseSettings
+
+# Gender-pooled OpenAI TTS voices (override via env-driven settings if needed).
+VOICE_CONFIG: Dict[str, Dict[str, str]] = {
+    "male": {"energetic": "fable", "dominant": "onyx", "default": "echo"},
+    "female": {"warm": "nova", "energetic": "coral", "default": "shimmer"},
+    "neutral": {"default": "alloy"},
+}
 
 
 class VoiceAgentSettings(BaseSettings):

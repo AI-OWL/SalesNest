@@ -8,8 +8,13 @@ import json
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.gamification.user_summary import (
+    build_gamification_summary,
+    leaderboard_top_rows,
+)
 from app.features.auth.routes import get_current_user, get_token
 from app.models.session_transcripts import SessionTranscript
 
@@ -33,6 +38,38 @@ async def list_training_sessions(
     if not user_id:
         user_id = current_user.id
     return await engine.list_sessions(user_id, limit=limit)
+
+
+@router.get("/dashboard")
+async def training_dashboard(
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """
+    Single round-trip for home: recent sessions + gamification summary + top leaderboard rows.
+    Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
+    """
+    uid = str(current_user.id)
+    engine = TrainingEngine(token=token)
+
+    async def recent():
+        return await engine.list_sessions(uid, limit=5)
+
+    async def summary_json():
+        s = await run_in_threadpool(build_gamification_summary, uid)
+        return s.model_dump(mode="json")
+
+    async def top_board():
+        return await run_in_threadpool(leaderboard_top_rows, 3)
+
+    recent_sessions, gamification, leaderboard_top = await asyncio.gather(
+        recent(), summary_json(), top_board()
+    )
+    return {
+        "recent_sessions": [s.model_dump(mode="json") for s in recent_sessions],
+        "gamification": gamification,
+        "leaderboard_top": leaderboard_top,
+    }
 
 
 @router.post("/sessions", response_model=TrainingSessionResponse)

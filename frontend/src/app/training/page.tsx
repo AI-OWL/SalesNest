@@ -206,7 +206,7 @@ export default function PracticeHubPage() {
                   {[
                     { text: 'Upload CSV or sync from CRM', Icon: Upload },
                     { text: 'AI research for each lead',   Icon: Brain },
-                    { text: 'Difficulty level selection',  Icon: Target },
+                    { text: 'Voice practice with lead context', Icon: Mic },
                   ].map(({ text, Icon }, i) => (
                     <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
                       <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">

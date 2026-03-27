@@ -254,7 +254,7 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT
-
+  
   deploy-backend:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
@@ -363,41 +363,41 @@ jobs:
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
         run: |
-          set -euo pipefail
-          INSTANCE_ID="${{ secrets.FRONTEND_INSTANCE_ID }}"
-          CMD_ID=$(aws ssm send-command \
-            --region "$AWS_REGION" \
-            --instance-ids "$INSTANCE_ID" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"]' \
-            --timeout-seconds 1800 \
-            --comment "GitHub Actions deploy frontend" \
-            --query 'Command.CommandId' \
-            --output text)
-          echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          MAX_ATTEMPTS=200
-          SLEEP_SEC=5
-          WAIT_RC=1
-          for i in $(seq 1 "$MAX_ATTEMPTS"); do
-            SSM_STATUS=$(aws ssm get-command-invocation \
+            set -euo pipefail
+            INSTANCE_ID="${{ secrets.FRONTEND_INSTANCE_ID }}"
+            CMD_ID=$(aws ssm send-command \
               --region "$AWS_REGION" \
-              --command-id "$CMD_ID" \
-              --instance-id "$INSTANCE_ID" \
-              --query 'Status' \
-              --output text 2>/dev/null || echo "")
-            case "$SSM_STATUS" in
-              Success) WAIT_RC=0; break ;;
-              Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
-              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
-            esac
-          done
-          INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
-          echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
-          echo "$INV" | jq -r '.StandardOutputContent' | tail -c 8000
-          echo "$INV" | jq -r '.StandardErrorContent' | tail -c 4000
-          STATUS=$(echo "$INV" | jq -r .Status)
-          RC=$(echo "$INV" | jq -r .ResponseCode)
-          if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
-            echo "::error::Frontend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
-            exit 1
-          fi
+              --instance-ids "$INSTANCE_ID" \
+              --document-name "AWS-RunShellScript" \
+              --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"]' \
+              --timeout-seconds 1800 \
+              --comment "GitHub Actions deploy frontend" \
+              --query 'Command.CommandId' \
+              --output text)
+            echo "SSM CommandId=$CMD_ID (waiting for completion…)"
+            MAX_ATTEMPTS=200
+            SLEEP_SEC=5
+            WAIT_RC=1
+            for i in $(seq 1 "$MAX_ATTEMPTS"); do
+              SSM_STATUS=$(aws ssm get-command-invocation \
+                --region "$AWS_REGION" \
+                --command-id "$CMD_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --query 'Status' \
+                --output text 2>/dev/null || echo "")
+              case "$SSM_STATUS" in
+                Success) WAIT_RC=0; break ;;
+                Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
+                *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+              esac
+            done
+            INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
+            echo "$INV" | jq '{Status: .Status, ResponseCode: .ResponseCode}'
+            echo "$INV" | jq -r '.StandardOutputContent' | tail -c 8000
+            echo "$INV" | jq -r '.StandardErrorContent' | tail -c 4000
+            STATUS=$(echo "$INV" | jq -r .Status)
+            RC=$(echo "$INV" | jq -r .ResponseCode)
+            if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
+              echo "::error::Frontend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+              exit 1
+            fi

@@ -26,9 +26,9 @@ export function useRingtone() {
     osc1.type = 'sine';
     osc2.type = 'sine';
 
-    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.setValueAtTime(0.2, now);
     // Fade out at end of burst
-    gain.gain.setValueAtTime(0.15, now + duration - 0.05);
+    gain.gain.setValueAtTime(0.2, now + duration - 0.05);
     gain.gain.linearRampToValueAtTime(0, now + duration);
 
     osc1.connect(gain);
@@ -44,19 +44,27 @@ export function useRingtone() {
   const startRinging = useCallback(() => {
     if (ctxRef.current) return; // already playing
 
-    const ctx = new AudioContext();
+    const AudioContextCtor =
+      typeof window !== 'undefined' &&
+      (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
+    if (!AudioContextCtor) return;
+
+    const ctx = new AudioContextCtor();
     ctxRef.current = ctx;
     setIsPlaying(true);
 
-    // Play first burst immediately
-    playRingBurst(ctx);
+    const arm = () => {
+      if (ctxRef.current !== ctx || ctx.state === 'closed') return;
+      playRingBurst(ctx);
+      intervalRef.current = setInterval(() => {
+        if (ctxRef.current && ctxRef.current.state !== 'closed') {
+          playRingBurst(ctxRef.current);
+        }
+      }, 3500);
+    };
 
-    // Repeat: 1.5s ring + 2s silence = 3.5s cycle
-    intervalRef.current = setInterval(() => {
-      if (ctxRef.current && ctxRef.current.state !== 'closed') {
-        playRingBurst(ctxRef.current);
-      }
-    }, 3500);
+    // Resume required after user gesture on many browsers; safe to call every time
+    void ctx.resume().then(arm).catch(arm);
   }, [playRingBurst]);
 
   const stopRinging = useCallback(() => {

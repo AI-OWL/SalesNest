@@ -75,7 +75,9 @@ async def extract_vad_via_gemini(
             return v, a, d, reasoning
         except Exception as e:
             last_err = str(e)
-            logger.warning("gemini_vad.attempt_failed", extra={"attempt": attempt, "error": last_err})
+            logger.warning(
+                "gemini_vad.attempt_failed", extra={"attempt": attempt, "error": last_err}
+            )
             if attempt < max_retries:
                 await asyncio.sleep((2**attempt) * 2)
 

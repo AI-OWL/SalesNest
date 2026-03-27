@@ -36,7 +36,9 @@ class InstagramScraper:
                 r = await client.get(url, headers={"User-Agent": "SalesNestBot/1.0"})
             if r.status_code != 200:
                 return out
-            data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            data = (
+                r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            )
             if not isinstance(data, dict):
                 return out
             user = data.get("graphql", {}).get("user") or data.get("user") or {}
@@ -51,9 +53,12 @@ class InstagramScraper:
             tags = []
             for e in edges[:30]:
                 node = e.get("node", {}) if isinstance(e, dict) else {}
-                cap = node.get("edge_media_to_caption", {}).get("edges", [{}])[0].get(
-                    "node", {}
-                ).get("text", "")
+                cap = (
+                    node.get("edge_media_to_caption", {})
+                    .get("edges", [{}])[0]
+                    .get("node", {})
+                    .get("text", "")
+                )
                 if cap:
                     caps.append(truncate_social_text(str(cap)))
                 for tag in re.findall(r"#(\w+)", str(cap)):

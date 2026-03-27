@@ -49,7 +49,16 @@ def _sp():
 
 def test_ocean_fuser_keys_and_clamp():
     f = OCEANFuser().fuse(
-        analyzer_big5={k: 50.0 for k in ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"]},
+        analyzer_big5={
+            k: 50.0
+            for k in [
+                "openness",
+                "conscientiousness",
+                "extraversion",
+                "agreeableness",
+                "neuroticism",
+            ]
+        },
         engine_big5=None,
         emotion=_ep(),
         social=_sp(),

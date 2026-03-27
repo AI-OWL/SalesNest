@@ -12,13 +12,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.auth.routes import get_current_user, get_token
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
     leaderboard_top_rows,
     streak_ends_at_iso,
 )
-from app.features.auth.routes import get_current_user, get_token
 from app.models.session_transcripts import SessionTranscript
 
 from .data import TrainingData

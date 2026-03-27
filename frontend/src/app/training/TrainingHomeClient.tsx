@@ -8,7 +8,7 @@ import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { RECENT_TRAINING_SESSIONS_QUERY_PREFIX } from '@/features/training/dashboardQuery';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen, DoorOpen,
+  Mic, Upload, Zap, Rocket, BookOpen,
   ChevronRight, Clock, CheckCircle2,
   Target, Brain, Shield, Users, BarChart3, FileText,
 } from 'lucide-react';
@@ -275,15 +275,6 @@ export default function PracticeHubPage() {
                 accent="var(--sn-blue)"
                 tag="INSIGHTS"
                 onClick={() => router.push('/deals/debrief')}
-              />
-              <HubCard
-                icon={DoorOpen}
-                title="Meeting Rooms"
-                description="Multi-stakeholder simulation. Prep for the room before you walk in."
-                href="/meetings"
-                accent="var(--sn-teal)"
-                tag="ROOMS"
-                onClick={() => router.push('/meetings')}
               />
             </div>
           </div>

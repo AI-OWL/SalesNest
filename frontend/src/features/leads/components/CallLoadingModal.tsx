@@ -16,6 +16,7 @@ import { Mic, MicOff, PhoneOff } from 'lucide-react'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAudioRecorder } from '@/lib/audio/useAudioRecorder'
 import { useAudioPlayback } from '@/lib/audio/useAudioPlayback'
+import { useRingtone } from '@/lib/audio/useRingtone'
 import { cn } from '@/lib/utils'
 
 interface CallLoadingModalProps {
@@ -55,6 +56,8 @@ export function CallLoadingModal({
     sendInterrupt,
   } = useVoiceSessionStore()
 
+  const { startRinging: playOutboundRingtone, stopRinging: stopOutboundRingtone } = useRingtone()
+
   const queueAudioRef = useRef<(b64: string) => void>(() => {})
   const clearQueueRef = useRef<() => void>(() => {})
 
@@ -80,6 +83,20 @@ export function CallLoadingModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, sessionId, token])
+
+  // ── Mobile-style ring: from open until WS call is live (connecting + ringing) ──
+  useEffect(() => {
+    if (!isOpen) {
+      stopOutboundRingtone()
+      return
+    }
+    if (!isConnected) {
+      void playOutboundRingtone()
+    } else {
+      stopOutboundRingtone()
+    }
+    return () => stopOutboundRingtone()
+  }, [isOpen, isConnected, playOutboundRingtone, stopOutboundRingtone])
 
   // ── 2. Auto-pickup after 1.5 s once WS is ready ──────────────────────────
   useEffect(() => {

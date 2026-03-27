@@ -141,6 +141,21 @@ function NavItem({
   );
 }
 
+/** Readable role for sidebar (handles salesrep, snake_case, camelCase). */
+function formatRoleLabel(raw: string | undefined | null): string {
+  if (raw == null || String(raw).trim() === '') return 'Sales rep'
+  let t = String(raw).trim()
+  if (/^salesrep$/i.test(t)) return 'Sales rep'
+  t = t.replace(/[_-]+/g, ' ')
+  t = t.replace(/([a-z])([A-Z])/g, '$1 $2')
+  t = t.replace(/\s+/g, ' ').trim()
+  if (!t) return 'Sales rep'
+  return t
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ')
+}
+
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 
 export function Sidebar() {
@@ -310,43 +325,62 @@ export function Sidebar() {
             onClick={() => router.push('/notifications')}
           />
 
-          {/* ── User row ── */}
+          {/* ── User profile: one row — identity + actions aligned (no orphan icons) ── */}
           <div className="pt-2 mt-1 border-t border-border/60">
             {isExpanded ? (
-              <div className="flex items-center rounded-xl px-2 py-2 gap-2.5 transition-colors cursor-default hover:bg-muted">
-                {showAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    width={32} height={32}
-                    className="rounded-full border border-border w-8 h-8 object-cover shrink-0"
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center border border-border text-white font-bold text-xs shrink-0"
-                    style={{ background: 'var(--sn-red)' }}>
-                    {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+              <div className="rounded-xl px-2 py-2 transition-colors hover:bg-muted/80">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {showAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      width={40}
+                      height={40}
+                      className="rounded-full border border-border w-10 h-10 object-cover shrink-0"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center border border-border text-white font-bold text-sm shrink-0"
+                      style={{ background: 'var(--sn-red)' }}
+                      title={displayName}
+                      aria-hidden
+                    >
+                      {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 overflow-hidden">
+                    <p
+                      className="text-[13px] font-semibold text-foreground leading-tight truncate"
+                      title={displayName}
+                    >
+                      {displayName}
+                    </p>
+                    <p
+                      className="text-[11px] leading-tight mt-0.5 truncate"
+                      style={{ color: 'var(--sn-text-2)' }}
+                      title={formatRoleLabel(profile?.role ?? role)}
+                    >
+                      {formatRoleLabel(profile?.role ?? role)}
+                    </p>
                   </div>
-                )}
-                <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
-                  <p className="text-xs font-semibold text-foreground truncate leading-tight">{displayName}</p>
-                  <p className="text-[10px] capitalize leading-tight mt-0.5" style={{ color: 'var(--sn-text-3)' }}>
-                    {profile?.role
-                      ? String(profile.role).charAt(0).toUpperCase() + String(profile.role).slice(1)
-                      : role || 'Sales Rep'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-0.5 flex-shrink-0">
-                  <ThemeToggle />
-                  <button
-                    type="button"
-                    onClick={() => signOut()}
-                    className="text-muted-foreground hover:text-foreground transition p-1.5 rounded-lg hover:bg-muted"
-                    title="Sign out"
+                  <div
+                    className="flex items-center gap-0.5 shrink-0"
+                    role="group"
+                    aria-label="Account actions"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                  </button>
+                    <ThemeToggle className="!w-8 !h-8 !min-w-[2rem] [&_svg]:!w-4 [&_svg]:!h-4" />
+                    <button
+                      type="button"
+                      onClick={() => signOut()}
+                      className="inline-flex items-center justify-center w-8 h-8 text-muted-foreground hover:text-foreground transition rounded-lg hover:bg-muted"
+                      title="Sign out"
+                      aria-label="Sign out"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (

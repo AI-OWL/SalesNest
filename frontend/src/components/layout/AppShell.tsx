@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto bg-background min-w-0">
+      <main className="flex-1 overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
         {children}
       </main>
       {initialized && summary && (

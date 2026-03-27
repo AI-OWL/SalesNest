@@ -17,10 +17,13 @@
  */
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { MOBILE_SETTINGS_TABS, type TabId } from '@/components/settings/settings-menu-config';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore, isLocalMode } from '@/store/authStore';
+import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -40,29 +43,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   User, Shield, Users, Bell, Palette, Bot, Lock, FileText,
-  Plug, HelpCircle, LogOut, ChevronRight, Check, X, Loader2,
+  Plug, ChevronRight, Check, X, Loader2,
   Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
   Eye, EyeOff, Trash2, Download, UserPlus, Search, RefreshCw,
   Monitor, Moon, Sun, Sliders, Volume2, Database, BarChart2,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────────────────────────
-
-type TabId =
-  | 'profile' | 'security' | 'team' | 'notifications'
-  | 'appearance' | 'assistant' | 'privacy' | 'audit' | 'integrations';
-
-interface SettingsNavItem {
-  id: TabId;
-  label: string;
-  icon: React.ElementType;
-  badge?: string | null;
-}
-
-interface SettingsNavGroup {
-  group: string;
-  items: SettingsNavItem[];
-}
 
 interface TeamMember {
   id: string;
@@ -73,30 +60,6 @@ interface TeamMember {
   joined_at?: string;
   is_current_user: boolean;
 }
-
-// ── Nav Config ──────────────────────────────────────────────────────────────
-
-const SETTINGS_NAV: SettingsNavGroup[] = [
-  {
-    group: 'Account',
-    items: [
-      { id: 'profile',       label: 'My Profile',         icon: User },
-      { id: 'security',      label: 'Account & Security', icon: Shield },
-      { id: 'team',          label: 'Team & Invites',      icon: Users,   badge: 'NEW' },
-      { id: 'notifications', label: 'Notifications',       icon: Bell },
-      { id: 'appearance',    label: 'Appearance',          icon: Palette },
-    ],
-  },
-  {
-    group: 'Product',
-    items: [
-      { id: 'assistant',     label: 'AI Assistant',        icon: Bot },
-      { id: 'privacy',       label: 'Privacy & Data',      icon: Lock },
-      { id: 'audit',         label: 'Audit Logs',          icon: FileText },
-      { id: 'integrations',  label: 'Integrations',        icon: Plug },
-    ],
-  },
-];
 
 // ── Toast ────────────────────────────────────────────────────────────────────
 
@@ -240,6 +203,8 @@ function ToggleRow({
 
 // ── SECTION 1: My Profile ────────────────────────────────────────────────────
 
+type DefaultDifficulty = 'beginner' | 'intermediate' | 'advanced';
+
 function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
   const { user, profile, fetchProfile } = useAuthStore();
   const [fullName, setFullName] = useState('');
@@ -247,46 +212,134 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState('');
   const [language, setLanguage] = useState('en');
+  const [defaultDifficulty, setDefaultDifficulty] = useState<DefaultDifficulty>('intermediate');
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadProfile = async () => {
-      const { data } = await api.get<{
-        full_name?: string;
-        settings?: Record<string, string>;
-      }>('/api/settings/profile');
-      if (data) {
-        const s = data.settings || {};
-        setFullName(data.full_name || user?.user_metadata?.full_name || '');
-        setJobTitle(s.job_title || '');
-        setPhone(s.phone || '');
-        setTimezone(s.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone);
-        setLanguage(s.language || 'en');
+      if (!user) {
+        setLoaded(false);
+        return;
       }
+
+      if (isLocalMode) {
+        setFullName(user.user_metadata?.full_name || 'Dev User');
+        setJobTitle('');
+        setPhone('');
+        setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        setLanguage('en');
+        setDefaultDifficulty('intermediate');
+        if (!cancelled) setLoaded(true);
+        return;
+      }
+
+      await fetchProfile();
+      if (cancelled) return;
+
+      const p = useAuthStore.getState().profile;
+      const od =
+        p?.onboarding_data && typeof p.onboarding_data === 'object' && !Array.isArray(p.onboarding_data)
+          ? (p.onboarding_data as Record<string, unknown>)
+          : {};
+
+      setFullName(
+        (typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || ''
+      );
+      setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
+      setPhone(typeof od.phone === 'string' ? od.phone : '');
+      setTimezone(
+        typeof od.timezone === 'string' && od.timezone
+          ? od.timezone
+          : Intl.DateTimeFormat().resolvedOptions().timeZone
+      );
+      setLanguage(typeof od.language === 'string' ? od.language : 'en');
+
+      const d = p?.default_difficulty;
+      if (d === 'beginner' || d === 'intermediate' || d === 'advanced') {
+        setDefaultDifficulty(d);
+      } else {
+        setDefaultDifficulty('intermediate');
+      }
+
       setLoaded(true);
     };
-    loadProfile();
-  }, [user]);
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, fetchProfile]);
 
   const handleSave = async () => {
-    setSaving(true);
-    const { error } = await api.patch('/api/settings/profile', {
-      full_name: fullName,
-      job_title: jobTitle,
-      phone,
-      timezone,
-      language,
-    });
-    setSaving(false);
-    if (error) {
-      showToast(error, 'error');
-    } else {
-      await fetchProfile();
-      showToast('Profile saved!');
-      setHasChanges(false);
+    if (isLocalMode) {
+      showToast('Profile is not saved in local dev mode (no Supabase).', 'error');
+      return;
     }
+    if (!user?.id) {
+      showToast('Not signed in.', 'error');
+      return;
+    }
+    if (!fullName.trim()) {
+      showToast('Full name is required.', 'error');
+      return;
+    }
+
+    setSaving(true);
+
+    const current = useAuthStore.getState().profile;
+    const prevOd =
+      current?.onboarding_data &&
+      typeof current.onboarding_data === 'object' &&
+      !Array.isArray(current.onboarding_data)
+        ? { ...(current.onboarding_data as Record<string, unknown>) }
+        : {};
+
+    const onboarding_data = {
+      ...prevOd,
+      job_title: jobTitle.trim(),
+      phone: phone.trim(),
+      timezone: timezone.trim(),
+      language,
+    };
+
+    const { data: updatedRow, error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        full_name: fullName.trim(),
+        email: user.email ?? current?.email ?? null,
+        default_difficulty: defaultDifficulty,
+        onboarding_data,
+      })
+      .eq('id', user.id)
+      .select('id')
+      .maybeSingle();
+
+    if (profileError) {
+      setSaving(false);
+      showToast(profileError.message || 'Could not save profile', 'error');
+      return;
+    }
+    if (!updatedRow) {
+      setSaving(false);
+      showToast('No profile row found for your account. Contact support or try signing in again.', 'error');
+      return;
+    }
+
+    const { error: authMetaError } = await supabase.auth.updateUser({
+      data: { full_name: fullName.trim() },
+    });
+    if (authMetaError && process.env.NODE_ENV === 'development') {
+      console.warn('[ProfileSection] auth.updateUser metadata:', authMetaError);
+    }
+
+    await fetchProfile();
+    setSaving(false);
+    showToast('Profile saved!');
+    setHasChanges(false);
   };
 
   const email = user?.email || profile?.email || '';
@@ -334,16 +387,13 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
             <div>
               <p className="text-sm font-semibold text-foreground">{fullName || 'Your name'}</p>
               <p className="text-xs text-muted-foreground">{email}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Avatar synced from your sign-in provider
-              </p>
             </div>
           </div>
 
           {/* Form Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="fullName">Display Name *</Label>
+              <Label htmlFor="fullName">Full name *</Label>
               <Input
                 id="fullName"
                 value={fullName}
@@ -400,6 +450,28 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                   <SelectItem value="fr">Français</SelectItem>
                   <SelectItem value="de">Deutsch</SelectItem>
                   <SelectItem value="hi">हिंदी</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="defaultDifficulty">Default training difficulty</Label>
+              <p className="text-xs text-muted-foreground">
+                Used as your default level when starting training.
+              </p>
+              <Select
+                value={defaultDifficulty}
+                onValueChange={(v) => {
+                  setDefaultDifficulty(v as DefaultDifficulty);
+                  setHasChanges(true);
+                }}
+              >
+                <SelectTrigger id="defaultDifficulty" className="max-w-md">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="beginner">Beginner</SelectItem>
+                  <SelectItem value="intermediate">Intermediate</SelectItem>
+                  <SelectItem value="advanced">Advanced</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1893,141 +1965,30 @@ function IntegrationsSection() {
   );
 }
 
-// ── LEFT NAV ─────────────────────────────────────────────────────────────────
-
-function SettingsNav({
-  activeTab,
-  onTabChange,
-  searchQuery,
-  onSearchChange,
-  visitedTabs,
-}: {
-  activeTab: TabId;
-  onTabChange: (tab: TabId) => void;
-  searchQuery: string;
-  onSearchChange: (q: string) => void;
-  visitedTabs: Set<string>;
-}) {
-  const { signOut } = useAuthStore();
-  const router = useRouter();
-
-  const filteredGroups = SETTINGS_NAV.map((group) => ({
-    ...group,
-    items: group.items.filter((item) =>
-      !searchQuery || item.label.toLowerCase().includes(searchQuery.toLowerCase())
-    ),
-  })).filter((g) => g.items.length > 0);
-
-  return (
-    <div className="flex flex-col h-full">
-      {/* Search */}
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search settings..."
-          className="pl-9 h-9 text-sm"
-        />
-      </div>
-
-      {/* Nav groups */}
-      <nav className="flex-1 space-y-6">
-        {filteredGroups.map((group) => (
-          <div key={group.group}>
-            <p className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-              {group.group}
-            </p>
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const isActive = activeTab === item.id;
-                const showBadge = item.badge && !visitedTabs.has(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => onTabChange(item.id)}
-                    className={cn(
-                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 text-left',
-                      isActive
-                        ? 'bg-primary/10 text-primary border-l-2 border-primary pl-[10px]'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground border-l-2 border-transparent pl-[10px]'
-                    )}
-                  >
-                    <item.icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground')} />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {showBadge && (
-                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground uppercase tracking-wider">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-
-        {searchQuery && filteredGroups.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-6">No settings match "{searchQuery}"</p>
-        )}
-      </nav>
-
-      {/* Support + Sign out */}
-      <div className="mt-auto pt-4 space-y-0.5 border-t border-border">
-        <button
-          type="button"
-          onClick={() => router.push('/help')}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        >
-          <HelpCircle className="w-4 h-4" /> Help Center
-        </button>
-        <button
-          onClick={() => signOut('/auth/login')}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-destructive hover:bg-destructive/10 transition-colors"
-        >
-          <LogOut className="w-4 h-4" /> Sign Out
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signOut } = useAuthStore();
   const { toast, show: showToast } = useToast();
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => {
-    try {
-      const stored = localStorage.getItem('sn-settings-visited');
-      return new Set(stored ? JSON.parse(stored) : []);
-    } catch { return new Set(); }
-  });
 
   const currentTab = (searchParams.get('tab') || 'profile') as TabId;
 
   const setTab = useCallback((tab: TabId) => {
     router.push(`/settings?tab=${tab}`, { scroll: false });
-    setVisitedTabs((prev) => {
-      const next = new Set(prev);
-      next.add(tab);
-      try { localStorage.setItem('sn-settings-visited', JSON.stringify([...next])); } catch {/* ignore */}
-      return next;
-    });
   }, [router]);
 
-  // Mark current tab as visited
   useEffect(() => {
-    setVisitedTabs((prev) => {
-      if (prev.has(currentTab)) return prev;
-      const next = new Set(prev);
-      next.add(currentTab);
-      try { localStorage.setItem('sn-settings-visited', JSON.stringify([...next])); } catch {/* ignore */}
-      return next;
-    });
+    try {
+      const stored = localStorage.getItem('sn-settings-visited');
+      const prev = new Set<string>(stored ? JSON.parse(stored) : []);
+      if (prev.has(currentTab)) return;
+      prev.add(currentTab);
+      localStorage.setItem('sn-settings-visited', JSON.stringify([...prev]));
+    } catch {
+      /* ignore */
+    }
   }, [currentTab]);
 
   const sectionProps = { showToast };
@@ -2048,37 +2009,40 @@ function SettingsContent() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
-      {/* ── LEFT NAV ── */}
-      <div className="hidden md:flex w-64 shrink-0 border-r border-border bg-card flex-col p-4 overflow-y-auto">
-        <div className="mb-6">
-          <h1 className="text-xl font-bold text-foreground">Settings</h1>
-        </div>
-        <SettingsNav
-          activeTab={currentTab}
-          onTabChange={setTab}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          visitedTabs={visitedTabs}
-        />
-      </div>
-
+    <div className="flex flex-col h-screen w-full overflow-hidden bg-background">
       {/* ── MOBILE NAV ── */}
-      <div className="md:hidden w-full border-b border-border bg-card px-4 py-3 flex items-center gap-3">
-        <p className="text-sm font-semibold text-foreground">Settings:</p>
-        <Select value={currentTab} onValueChange={(v) => setTab(v as TabId)}>
-          <SelectTrigger className="flex-1 h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SETTINGS_NAV.flatMap((g) => g.items).map((item) => (
-              <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="md:hidden w-full shrink-0 border-b border-border bg-card">
+        <div className="px-4 py-3 flex items-center gap-3">
+          <p className="text-sm font-semibold text-foreground shrink-0">Settings</p>
+          <Select value={currentTab} onValueChange={(v) => setTab(v as TabId)}>
+            <SelectTrigger className="flex-1 h-9 rounded-lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MOBILE_SETTINGS_TABS.map((item) => (
+                <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 text-sm border-t border-border/60 pt-2">
+          <Link href="/help" className="text-muted-foreground hover:text-foreground font-medium">
+            Get help
+          </Link>
+          <Link href="/pricing" className="text-muted-foreground hover:text-foreground font-medium">
+            Upgrade plan
+          </Link>
+          <button
+            type="button"
+            onClick={() => signOut('/auth/login')}
+            className="text-destructive font-medium hover:underline"
+          >
+            Log out
+          </button>
+        </div>
       </div>
 
-      {/* ── CONTENT PANEL ── */}
+      {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-2xl mx-auto px-6 py-8">
           {renderSection()}

@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Settings, Bell, LogOut,
+  LayoutDashboard, Bell,
   ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
+import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
 import { api } from '@/lib/api/authFetch';
 
 // ── Main nav (matches product dashboard IA) ──────────────────────────────────
@@ -161,7 +161,7 @@ function formatRoleLabel(raw: string | undefined | null): string {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, signOut, role, profile } = useAuthStore();
+  const { user, role, profile } = useAuthStore();
   useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -302,19 +302,8 @@ export function Sidebar() {
 
         </nav>
 
-        {/* ── Bottom section ── */}
+        {/* ── Bottom section — notifications + account menu (settings live in profile popover) ── */}
         <div className={cn('pb-3 space-y-0.5 border-t border-border pt-2', isExpanded ? 'px-3' : 'px-2')}>
-          <NavItem
-            href="/settings"
-            label="Settings"
-            icon={Settings}
-            isActive={
-              pathname === '/settings' ||
-              (pathname.startsWith('/settings/') && !pathname.startsWith('/settings/integrations'))
-            }
-            isExpanded={isExpanded}
-            onClick={() => router.push('/settings')}
-          />
           <NavItem
             href="/notifications"
             label="Notifications"
@@ -325,95 +314,27 @@ export function Sidebar() {
             onClick={() => router.push('/notifications')}
           />
 
-          {/* ── User profile: one row — identity + actions aligned (no orphan icons) ── */}
           <div className="pt-2 mt-1 border-t border-border/60">
             {isExpanded ? (
-              <div className="rounded-xl px-2 py-2 transition-colors hover:bg-muted/80">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {showAvatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={avatarUrl}
-                      alt={displayName}
-                      width={40}
-                      height={40}
-                      className="rounded-full border border-border w-10 h-10 object-cover shrink-0"
-                      onError={() => setAvatarError(true)}
-                    />
-                  ) : (
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center border border-border text-white font-bold text-sm shrink-0"
-                      style={{ background: 'var(--sn-red)' }}
-                      title={displayName}
-                      aria-hidden
-                    >
-                      {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <p
-                      className="text-[13px] font-semibold text-foreground leading-tight truncate"
-                      title={displayName}
-                    >
-                      {displayName}
-                    </p>
-                    <p
-                      className="text-[11px] leading-tight mt-0.5 truncate"
-                      style={{ color: 'var(--sn-text-2)' }}
-                      title={formatRoleLabel(profile?.role ?? role)}
-                    >
-                      {formatRoleLabel(profile?.role ?? role)}
-                    </p>
-                  </div>
-                  <div
-                    className="flex items-center gap-0.5 shrink-0"
-                    role="group"
-                    aria-label="Account actions"
-                  >
-                    <ThemeToggle className="!w-8 !h-8 !min-w-[2rem] [&_svg]:!w-4 [&_svg]:!h-4" />
-                    <button
-                      type="button"
-                      onClick={() => signOut()}
-                      className="inline-flex items-center justify-center w-8 h-8 text-muted-foreground hover:text-foreground transition rounded-lg hover:bg-muted"
-                      title="Sign out"
-                      aria-label="Sign out"
-                    >
-                      <LogOut className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+              <div className="rounded-xl px-2 py-2">
+                <AccountSettingsSection
+                  isExpanded
+                  displayName={displayName}
+                  roleLabel={formatRoleLabel(profile?.role ?? role)}
+                  showAvatar={showAvatar}
+                  avatarUrl={avatarUrl}
+                  onAvatarError={() => setAvatarError(true)}
+                />
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-1.5 py-1">
-                {showAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatarUrl}
-                    alt=""
-                    width={32} height={32}
-                    className="rounded-full border border-border w-8 h-8 object-cover shrink-0"
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center border border-border text-white font-bold text-xs shrink-0"
-                    title={displayName}
-                    style={{ background: 'var(--sn-red)' }}>
-                    {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
-                  </div>
-                )}
-                <div className="flex flex-col items-center gap-0.5 w-full">
-                  <ThemeToggle />
-                  <button
-                    type="button"
-                    onClick={() => signOut()}
-                    className="text-muted-foreground hover:text-foreground transition p-1.5 rounded-lg hover:bg-muted"
-                    title="Sign out"
-                    aria-label="Sign out"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              <AccountSettingsSection
+                isExpanded={false}
+                displayName={displayName}
+                roleLabel={formatRoleLabel(profile?.role ?? role)}
+                showAvatar={showAvatar}
+                avatarUrl={avatarUrl}
+                onAvatarError={() => setAvatarError(true)}
+              />
             )}
           </div>
         </div>

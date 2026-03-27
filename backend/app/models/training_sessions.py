@@ -5,7 +5,7 @@ Training Session Model - Maps to training_sessions table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, desc, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -54,6 +54,17 @@ class TrainingSession(Base):
     )
 
     __table_args__ = (
+        # Per-user lists: started_at (list API) and created_at (export) — DESC matches ORDER BY ... DESC.
+        Index(
+            "ix_training_sessions_user_id_started_at",
+            user_id,
+            desc(started_at),
+        ),
+        Index(
+            "ix_training_sessions_user_id_created_at",
+            user_id,
+            desc(created_at),
+        ),
         Index(
             "ix_training_sessions_daily_challenge_completed_utc_day",
             text("((metadata->>'daily_challenge_date'))"),

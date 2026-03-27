@@ -17,7 +17,6 @@ Frontend-expected message shapes:
 """
 
 import json
-from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 
@@ -61,7 +60,7 @@ async def send_transcript(ws, text: str, role: str = "assistant") -> None:
             "type": "transcript",
             "role": role,
             "data": text,
-            "metadata": {"timestamp": datetime.now(timezone.utc).isoformat()},
+            "metadata": {},
         },
     )
 

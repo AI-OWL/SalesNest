@@ -3,7 +3,7 @@ Personas Data Transfer Objects (DTOs)
 """
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import UUID4, BaseModel, Field
 
@@ -51,6 +51,11 @@ class PersonaResponse(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    vad_valence: Optional[float] = Field(None, description="Social-derived valence 0–1")
+    vad_arousal: Optional[float] = None
+    vad_dominance: Optional[float] = None
+    dominant_emotion: Optional[str] = None
+    emotion_trajectory: Optional[List[Dict[str, Any]]] = None
 
     class Config:
         from_attributes = True

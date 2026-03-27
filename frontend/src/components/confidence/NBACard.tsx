@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Target, Shield, Zap, TrendingUp, RefreshCw, BarChart2,
@@ -59,28 +59,20 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
   const [nba, setNba] = useState<NBAData | null>(propNba || null)
   const [loading, setLoading] = useState(!propNba)
   const [dismissed, setDismissed] = useState(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (propNba || dismissed) return
+    if (propNba || dismissed || hasFetchedRef.current) return
+    hasFetchedRef.current = true
     setLoading(true)
     const endpoint = sessionId
       ? `/api/nba/sessions/${sessionId}/generate`
       : '/api/nba/me/pending'
     const method = sessionId ? 'POST' : 'GET'
-    const ac = new AbortController()
-    const t = window.setTimeout(() => ac.abort(), 10_000)
-    authFetch<NBAData>(endpoint, { method, signal: ac.signal })
-      .then((r) => {
-        if (r.data) setNba(r.data)
-      })
-      .finally(() => {
-        clearTimeout(t)
-        setLoading(false)
-      })
-    return () => {
-      clearTimeout(t)
-      ac.abort()
-    }
+    authFetch<NBAData>(endpoint, { method }).then(r => {
+      if (r.data) setNba(r.data)
+      setLoading(false)
+    })
   }, [sessionId, propNba, dismissed])
 
   if (dismissed || (!loading && !nba)) return null

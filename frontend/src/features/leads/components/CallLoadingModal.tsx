@@ -16,6 +16,7 @@ import { Mic, MicOff, PhoneOff } from 'lucide-react'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAudioRecorder } from '@/lib/audio/useAudioRecorder'
 import { useAudioPlayback } from '@/lib/audio/useAudioPlayback'
+import { useRingtone } from '@/lib/audio/useRingtone'
 import { cn } from '@/lib/utils'
 
 interface CallLoadingModalProps {
@@ -40,8 +41,6 @@ export function CallLoadingModal({
   const [callDuration, setCallDuration]   = useState(0)
   const [isMuted, setIsMuted]             = useState(false)
   const pickupFiredRef                    = useRef(false)
-  const ringIntervalRef                  = useRef<number | null>(null)
-  const audioCtxRef                      = useRef<AudioContext | null>(null)
 
   const {
     isConnected,
@@ -56,6 +55,8 @@ export function CallLoadingModal({
     sendAudio,
     sendInterrupt,
   } = useVoiceSessionStore()
+
+  const { startRinging: playOutboundRingtone, stopRinging: stopOutboundRingtone } = useRingtone()
 
   const queueAudioRef = useRef<(b64: string) => void>(() => {})
   const clearQueueRef = useRef<() => void>(() => {})
@@ -82,6 +83,20 @@ export function CallLoadingModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, sessionId, token])
+
+  // ── Mobile-style ring: from open until WS call is live (connecting + ringing) ──
+  useEffect(() => {
+    if (!isOpen) {
+      stopOutboundRingtone()
+      return
+    }
+    if (!isConnected) {
+      void playOutboundRingtone()
+    } else {
+      stopOutboundRingtone()
+    }
+    return () => stopOutboundRingtone()
+  }, [isOpen, isConnected, playOutboundRingtone, stopOutboundRingtone])
 
   // ── 2. Auto-pickup after 1.5 s once WS is ready ──────────────────────────
   useEffect(() => {
@@ -165,76 +180,11 @@ export function CallLoadingModal({
     onClose(sessionId)
   }
 
+  if (!isOpen) return null
+
   // ── Determine UI phase ────────────────────────────────────────────────────
   const phase: 'connecting' | 'ringing' | 'active' =
     isConnected ? 'active' : isRinging ? 'ringing' : 'connecting'
-  const shouldRingSound = !isConnected && (isConnecting || isRinging)
-
-  const stopRingSound = () => {
-    if (ringIntervalRef.current) {
-      window.clearInterval(ringIntervalRef.current)
-      ringIntervalRef.current = null
-    }
-    // Closing the context stops any pending oscillators.
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {})
-      audioCtxRef.current = null
-    }
-  }
-
-  const startRingSound = async () => {
-    if (ringIntervalRef.current) return
-    try {
-      const AudioContextCtor =
-        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      if (!AudioContextCtor) return
-
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioContextCtor()
-      }
-      await audioCtxRef.current.resume()
-
-      const playBeep = () => {
-        const ctx = audioCtxRef.current
-        if (!ctx) return
-
-        const osc = ctx.createOscillator()
-        osc.type = 'sine'
-
-        // Two-note ring: 440Hz then 660Hz.
-        const baseFreq = Math.random() > 0.5 ? 440 : 660
-        osc.frequency.value = baseFreq
-
-        const gain = ctx.createGain()
-        gain.gain.value = 0.02
-        osc.connect(gain)
-        gain.connect(ctx.destination)
-
-        const now = ctx.currentTime
-        osc.start(now)
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14)
-        osc.stop(now + 0.16)
-      }
-
-      playBeep()
-      ringIntervalRef.current = window.setInterval(playBeep, 2000)
-    } catch {
-      // Browsers may block audio until user gesture; failing silently is ok.
-    }
-  }
-
-  // Ringing sound while connecting/ringing (not during active call).
-  useEffect(() => {
-    if (!isOpen || !shouldRingSound) {
-      stopRingSound()
-      return
-    }
-    startRingSound()
-    return () => stopRingSound()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, shouldRingSound])
-
-  if (!isOpen) return null
 
   const phaseLabel = {
     connecting: 'Connecting…',
@@ -315,8 +265,8 @@ export function CallLoadingModal({
                 background: isAISpeaking
                   ? `hsl(var(--primary))`
                   : isConnected
-                  ? 'rgba(255,255,255,0.25)'
-                  : 'rgba(255,255,255,0.10)',
+                  ? 'hsl(var(--muted-foreground) / 0.35)'
+                  : 'hsl(var(--muted-foreground) / 0.15)',
                 animation: (isAISpeaking || isRinging)
                   ? `callWave 1.2s ease-in-out ${i * 0.04}s infinite`
                   : 'none',

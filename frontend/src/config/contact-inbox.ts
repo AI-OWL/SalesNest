@@ -1,12 +1,9 @@
 /**
- * Single mailto recipient for public contact flows:
- * Help Center, Teams / Contact sales, and landing “Request a demo”.
- *
- * Set in `.env.local` (and production env):
- *   NEXT_PUBLIC_CONTACT_INBOX=you@yourdomain.com
+ * Public inbox for `mailto:` links on the marketing site (e.g. Request a demo).
+ * Set `NEXT_PUBLIC_CONTACT_INBOX_EMAIL` in env for production.
  */
 export function getContactInboxEmail(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_CONTACT_INBOX?.trim();
-  if (fromEnv) return fromEnv;
-  return 'sales@salesnest.com';
+  const v = process.env.NEXT_PUBLIC_CONTACT_INBOX_EMAIL?.trim()
+  if (v) return v
+  return 'hello@salesnest.ai'
 }

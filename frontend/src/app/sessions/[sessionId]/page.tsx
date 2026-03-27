@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout';
 import { ScoreHero, FeedbackCards } from '@/components/scoring';
 import { ArrowLeft, Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
+import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 interface SessionData {
@@ -63,13 +64,12 @@ function formatDate(dateString: string): string {
 }
 
 function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'AI' | 'Lead' {
-  const isRealLead =
-    Boolean(session.lead_id && lead && lead.source !== 'ai_practice');
-  if (isRealLead) return 'Lead';
-  return 'AI';
+  if (session.metadata?.mode === 'playground') return 'AI';
+  if (!session.lead_id || (lead && lead.source === 'ai_practice')) return 'AI';
+  return 'Lead';
 }
 
-const typeBadgeStyles = {
+const typeBadgeStyles: Record<'AI' | 'Lead', string> = {
   AI: 'bg-primary/10 text-primary border-primary/20',
   Lead: 'bg-muted text-foreground border-border',
 };
@@ -85,6 +85,8 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
   const [isGeneratingScores, setIsGeneratingScores] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scoreTriggeredRef = useRef(false);
+
+  useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
 
   useEffect(() => {
     const fetchData = async () => {

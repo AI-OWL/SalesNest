@@ -6,9 +6,9 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen, DoorOpen,
+  Mic, Upload, Zap, Rocket, BookOpen,
   ChevronRight, Clock, CheckCircle2, Play,
-  Target, Brain, Shield, Users, BarChart3, FileText,
+  Target, Brain, Users, BarChart3, FileText,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -141,7 +141,7 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10">
+        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10 not-italic font-sans">
 
           {/* ── Header ── */}
           <div>
@@ -151,53 +151,13 @@ export default function PracticeHubPage() {
             </p>
           </div>
 
-          {/* ── Quick-start chips ── */}
-          <div>
-            <SectionLabel>Quick start — what do you want to practice?</SectionLabel>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'Cold calls',          query: 'cold_call' },
-                { label: 'Objection handling',  query: 'objections' },
-                { label: 'Enterprise closing',  query: 'enterprise_closing' },
-                { label: 'Discovery calls',     query: 'discovery' },
-                { label: 'Demo pitch',          query: 'demo' },
-                { label: '🛡️ Price Defense',    query: 'price-defense' },
-                { label: '⚔️ Competitive Mode', query: 'competitive-mode' },
-                { label: '💡 Buyer Enablement', query: 'buyer-enablement' },
-              ].map(({ label, query }) => (
-                <button
-                  key={query}
-                  onClick={() =>
-                    router.push(`/training/playground?focus=${encodeURIComponent(query)}`)
-                  }
-                  className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--sn-border-md)',
-                    background: 'var(--sn-bg-elevated)',
-                    color: 'var(--sn-text-2)',
-                  }}
-                  onMouseOver={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-hover)';
-                    e.currentTarget.style.color = 'var(--sn-text-1)';
-                  }}
-                  onMouseOut={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-elevated)';
-                    e.currentTarget.style.color = 'var(--sn-text-2)';
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* ── Main session types ── */}
           <div>
             <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
               {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">AI Practice</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
@@ -222,18 +182,17 @@ export default function PracticeHubPage() {
                   ))}
                 </div>
                 <button
-                  type="button"
-                  onClick={() => router.push('/training/playground')}
-                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                  onClick={() => router.push('/ai-practice')}
+                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                     shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                 >
                   <Play className="w-4 h-4" />
-                  AI Practice
+                  Start AI Practice
                 </button>
               </div>
 
               {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col h-full min-h-0">
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
                 <div className="flex items-start justify-between mb-3">
                   <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
@@ -259,7 +218,7 @@ export default function PracticeHubPage() {
                 </div>
                 <button
                   onClick={() => router.push('/leads')}
-                  className="w-full mt-auto bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
+                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
                     shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
                 >
                   <Users className="w-4 h-4" />
@@ -272,7 +231,7 @@ export default function PracticeHubPage() {
           {/* ── More ways to practice ── */}
           <div>
             <SectionLabel>More ways to practice</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <HubCard
                 icon={Zap}
                 title="Daily Challenge"
@@ -305,15 +264,6 @@ export default function PracticeHubPage() {
                 accent="var(--sn-blue)"
                 tag="INSIGHTS"
                 onClick={() => router.push('/deals/debrief')}
-              />
-              <HubCard
-                icon={DoorOpen}
-                title="Meeting Rooms"
-                description="Multi-stakeholder simulation. Prep for the room before you walk in."
-                href="/meetings"
-                accent="var(--sn-teal)"
-                tag="ROOMS"
-                onClick={() => router.push('/meetings')}
               />
             </div>
           </div>

@@ -24,16 +24,10 @@ export function HeatmapCell({
 }: HeatmapCellProps) {
   // Color mapping based on score
   const getColorClass = (score: number) => {
-    if (score <= 40) {
-      return 'bg-red-500/15 border-red-600/25 text-red-700 dark:bg-red-500/20 dark:border-red-500/30 dark:text-red-400';
-    }
-    if (score <= 60) {
-      return 'bg-orange-500/15 border-orange-600/25 text-orange-800 dark:bg-orange-500/20 dark:border-orange-500/30 dark:text-orange-400';
-    }
-    if (score <= 80) {
-      return 'bg-amber-500/15 border-amber-600/25 text-amber-800 dark:bg-yellow-500/20 dark:border-yellow-500/30 dark:text-yellow-400';
-    }
-    return 'bg-emerald-500/15 border-emerald-600/25 text-emerald-800 dark:bg-green-500/20 dark:border-green-500/30 dark:text-green-400';
+    if (score <= 40) return 'bg-red-500/20 border-red-500/30 text-red-400';
+    if (score <= 60) return 'bg-orange-500/20 border-orange-500/30 text-orange-400';
+    if (score <= 80) return 'bg-yellow-500/20 border-yellow-500/30 text-yellow-400';
+    return 'bg-green-500/20 border-green-500/30 text-green-400';
   };
 
   const colorClass = getColorClass(score);
@@ -59,12 +53,12 @@ export function HeatmapCell({
       {delta !== null && delta !== undefined && (
         <div className="flex items-center gap-1 text-xs">
           {delta > 0 ? (
-            <TrendingUp className="w-3 h-3 text-emerald-700 dark:text-green-400" />
+            <TrendingUp className="w-3 h-3 text-green-400" />
           ) : delta < 0 ? (
-            <TrendingDown className="w-3 h-3 text-red-700 dark:text-red-400" />
+            <TrendingDown className="w-3 h-3 text-red-400" />
           ) : null}
           {delta !== 0 && (
-            <span className={delta > 0 ? 'text-emerald-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
+            <span className={delta > 0 ? 'text-green-400' : 'text-red-400'}>
               {delta > 0 ? '+' : ''}
               {Math.round(delta)}
             </span>

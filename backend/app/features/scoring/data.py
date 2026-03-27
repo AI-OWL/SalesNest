@@ -139,10 +139,10 @@ class ScoringData:
 
                             if xp_event:
                                 response.xp_awarded = int(xp_event.xp_amount)
-                                response.xp_total = int(stats["xp_total"] or 0)
-                                response.level = int(stats["level"] or 1)
-                                response.xp_in_level = int(stats["xp_in_level"] or 0)
-                                response.xp_to_next = int(stats["xp_to_next"] or 100)
+                                response.xp_total = int(stats.xp_total or 0)
+                                response.level = int(stats.level or 1)
+                                response.xp_in_level = int(stats.xp_in_level or 0)
+                                response.xp_to_next = int(stats.xp_to_next or 100)
                     except Exception as e:
                         # Non-fatal - just don't include XP data
                         print(f"[Scoring] Could not fetch XP data: {e}")

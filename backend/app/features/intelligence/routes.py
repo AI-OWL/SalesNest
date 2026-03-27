@@ -23,6 +23,7 @@ from .dto import (
     ResearchRequest,
     ResearchStatusResponse,
     ScoutingReportResponse,
+    SocialResearchRequest,
 )
 from .engine import IntelligenceEngine
 
@@ -191,6 +192,44 @@ async def start_research(
             error_data = json.dumps({"type": "error", "message": str(e)})
             yield f"data: {error_data}\n\n"
         print(f"[SSE] event_generator finished for lead {lead_id}")
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )
+
+
+@router.post("/leads/{lead_id}/social-research")
+async def start_social_research(
+    lead_id: UUID,
+    body: SocialResearchRequest = SocialResearchRequest(),
+    user=Depends(get_current_user),
+):
+    """
+    Social aggregation + emotion/Gender/OCEAN fusion, then deep research with social_emotion_context.
+    SSE shape matches standard research streaming.
+    """
+    engine = IntelligenceEngine()
+    existing = await engine.get_lead(lead_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if str(existing.user_id) != str(get_user_id(user)):
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    async def event_generator():
+        try:
+            async for event in engine.start_social_research(lead_id, body):
+                data = json.dumps(event.model_dump(), default=str)
+                yield f"data: {data}\n\n"
+        except Exception as e:
+            logger.error(f"Social research streaming error: {e}")
+            err = json.dumps({"type": "error", "message": str(e)})
+            yield f"data: {err}\n\n"
 
     return StreamingResponse(
         event_generator(),

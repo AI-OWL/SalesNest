@@ -66,15 +66,16 @@ class ScoringEngine:
             print(f"Session {session_id} not found")
             return None
 
-        # Get transcript with retry logic (client may hit /score as WS teardown finishes)
+        # Get transcript with retry logic (transcript may still be flushing after hang-up)
         transcript_data = None
-        delays = (0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
-        for attempt, wait in enumerate(delays):
+        max_attempts = 18
+        for attempt in range(max_attempts):
             transcript_data = await self.training_data.get_session_transcript(session_id)
             if transcript_data and transcript_data.get("transcript"):
                 break
+            wait = min(2.0, 0.35 * (1.35**attempt))
             print(
-                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{len(delays)}"
+                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{max_attempts} (sleep {wait:.2f}s)"
             )
             await asyncio.sleep(wait)
 
@@ -84,26 +85,18 @@ class ScoringEngine:
 
         transcript = transcript_data["transcript"]
 
-        # Persona for grading context (sessions may have no persona_id — e.g. lead-only / legacy)
-        persona_name = "Practice prospect"
-        persona_disc = "I"
-        if session.persona_id:
-            persona = await self.persona_engine.get_persona(session.persona_id)
-            if persona:
-                persona_name = persona.name or persona_name
-                disc = (persona.disc_type or "I").strip().upper()
-                persona_disc = disc[:1] if disc else "I"
-            else:
-                print(
-                    f"Persona {session.persona_id} not found — scoring with generic buyer context"
-                )
+        # Get persona details
+        persona = await self.persona_engine.get_persona(session.persona_id)
+        if not persona:
+            print(f"Persona {session.persona_id} not found")
+            return None
 
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(
             self.transcript_analyzer.analyze_transcript(
                 transcript=transcript,
-                persona_name=persona_name,
-                persona_disc_type=persona_disc,
+                persona_name=persona.name,
+                persona_disc_type=persona.disc_type,
             ),
             self._analyze_session_audio(session_id, session.duration_seconds),
         )

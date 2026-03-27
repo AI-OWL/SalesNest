@@ -296,49 +296,58 @@ export default function LeaderboardPage() {
           {/* ── Badges Section ── */}
           {initialized && achievements.length > 0 && (
             <div className="mb-6 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-              {/* Earned — calm card + warm accent */}
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-                <div className="relative border-b border-border/80">
+              {/* Earned — yellow / amber celebration */}
+              <div
+                className="overflow-hidden rounded-2xl border border-amber-400/45 bg-gradient-to-b from-amber-50/90 to-amber-100/80 shadow-[0_1px_0_rgba(251,191,36,0.35)] ring-1 ring-amber-400/25 dark:from-amber-950/50 dark:to-amber-950/30 dark:border-amber-500/35 dark:ring-amber-500/20"
+              >
+                <div className="relative border-b border-amber-400/25 bg-amber-500/[0.06] dark:border-amber-500/20 dark:bg-amber-400/[0.05]">
                   <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-warning/45 to-transparent opacity-80"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent"
                     aria-hidden
                   />
                   <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold tracking-tight text-foreground">
+                        <h3 className="text-base font-semibold tracking-tight text-amber-950 dark:text-amber-100">
                           Badges earned
                         </h3>
                         <span
-                          className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-warning"
+                          className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold tabular-nums text-amber-950 shadow-sm ring-1 ring-amber-600/25 dark:bg-amber-400 dark:text-amber-950"
                           title="Unlocked count"
                         >
                           {earnedBadges.length}
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-amber-900/75 dark:text-amber-200/80">
                         Milestones you&apos;ve unlocked through practice
                       </p>
                     </div>
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning/10 text-warning ring-1 ring-warning/15"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/25 text-amber-800 ring-1 ring-amber-500/30 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25"
                       aria-hidden
                     >
                       <Award className="h-5 w-5" strokeWidth={2} />
                     </div>
                   </div>
                 </div>
-                <div className="bg-muted/20 px-5 py-5">
+                <div className="bg-amber-500/[0.04] px-5 py-5 dark:bg-amber-950/20">
                   <div className="flex flex-wrap gap-2.5">
                     {earnedBadges.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-amber-900/70 dark:text-amber-200/70">
                         Complete a few training sessions to earn your first badges.
                       </p>
                     ) : (
                       earnedBadges.slice(0, 8).map((a) => (
-                        <div key={a.code} title={a.title} className="lb-badge-earned max-w-full">
-                          <span className="lb-badge-earned__dot" aria-hidden />
-                          <span className="lb-badge-earned__label">{a.title}</span>
+                        <div
+                          key={a.code}
+                          title={a.title}
+                          className="inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/20 px-3 py-1.5 text-sm font-medium text-amber-950 shadow-sm dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-50"
+                        >
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.9)] dark:bg-amber-400"
+                            aria-hidden
+                          />
+                          <span className="truncate">{a.title}</span>
                         </div>
                       ))
                     )}
@@ -346,31 +355,39 @@ export default function LeaderboardPage() {
                 </div>
               </div>
 
-              {/* To earn — muted, locked */}
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-                <div className="flex items-center gap-3 border-b border-border bg-muted/40 px-5 py-4">
+              {/* To earn — inactive / locked (muted, low emphasis) */}
+              <div className="overflow-hidden rounded-2xl border border-border/80 bg-muted/30 shadow-sm ring-1 ring-border/50 dark:bg-muted/25">
+                <div className="flex items-center gap-3 border-b border-border/60 bg-muted/50 px-5 py-4 dark:bg-muted/30">
                   <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background/80 text-muted-foreground"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-muted-foreground/20 bg-muted text-muted-foreground/70"
                     aria-hidden
                   >
-                    <Lock className="h-5 w-5 opacity-80" />
+                    <Lock className="h-5 w-5 opacity-70" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">
+                    <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
                       Badges to earn
                     </h3>
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-semibold tabular-nums text-foreground/80">{toEarnBadges.length}</span>
-                      {' '}still locked
+                    <p className="text-xs text-muted-foreground/80">
+                      <span className="font-semibold tabular-nums text-muted-foreground">{toEarnBadges.length}</span>
+                      {' '}
+                      <span className="text-muted-foreground/60">still locked</span>
                     </p>
                   </div>
                 </div>
-                <div className="bg-muted/15 p-5">
+                <div className="bg-muted/20 p-5 dark:bg-muted/15">
                   <div className="grid grid-cols-2 gap-2.5">
                     {toEarnBadges.slice(0, 8).map((a) => (
-                      <div key={a.code} title={a.title} className="lb-badge-locked">
-                        <span className="lb-badge-locked__dot" aria-hidden />
-                        <span className="lb-badge-locked__label">{a.title}</span>
+                      <div
+                        key={a.code}
+                        title={a.title}
+                        className="flex items-center gap-2 rounded-lg border border-dashed border-muted-foreground/20 bg-background/40 px-2.5 py-2 text-xs text-muted-foreground/65 dark:bg-muted/20 dark:text-muted-foreground/55"
+                      >
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/25"
+                          aria-hidden
+                        />
+                        <span className="truncate">{a.title}</span>
                       </div>
                     ))}
                   </div>

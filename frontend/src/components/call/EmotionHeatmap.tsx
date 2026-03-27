@@ -72,7 +72,7 @@ function OceanGradeRing({ score }: { score: OceanScore }) {
     >
       <div className="relative w-24 h-24 flex items-center justify-center">
         <svg width="96" height="96" className="-rotate-90">
-          <circle cx="48" cy="48" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
+          <circle cx="48" cy="48" r={r} fill="none" stroke="hsl(var(--border))" strokeWidth="6" />
           <motion.circle
             cx="48" cy="48" r={r}
             fill="none"
@@ -105,7 +105,7 @@ function OceanGradeRing({ score }: { score: OceanScore }) {
           </motion.div>
         ))}
         {score.feedback.length === 0 && (
-          <p className="text-xs text-success text-center">Perfect persona match!</p>
+          <p className="text-xs text-green-400 text-center">Perfect persona match!</p>
         )}
       </div>
     </motion.div>
@@ -180,7 +180,7 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
   // Update insights every 3 seconds
   useEffect(() => {
     setInsights(getInsights(frames))
-  }, [frames])
+  }, [frames.length])
 
   const toggleLine = (key: string) => {
     setVisibleKeys(prev => {
@@ -233,7 +233,7 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={frames} onClick={handleChartClick} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis
                 dataKey="timestamp_ms"
                 tickFormatter={ms => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`}

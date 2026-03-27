@@ -1,0 +1,181 @@
+/* eslint-disable react-hooks/rules-of-hooks */
+'use client';
+
+import { useMemo, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import type { ModuleFlowConfig, Screen } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
+import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
+import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
+import { Input } from '@/components/ui/input';
+import { AdminScreenFlowRenderer } from './AdminScreenFlowRenderer';
+
+interface AdminModuleLearnerViewProps {
+  moduleId: string;
+  courseId: string;
+}
+
+/**
+ * AdminModuleLearnerView
+ *
+ * Renders the current module using the same screen-based learner experience
+ * inside the admin editor, and exposes lightweight editing controls for the
+ * currently active screen (intro + read) so admins have concrete editing tools
+ * in the same context.
+ */
+export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearnerViewProps) {
+  const router = useRouter();
+  const { course, currentModule, updateContentBlock, saving } = useHatchCourseStore();
+
+  const moduleData =
+    currentModule && currentModule.id === moduleId
+      ? currentModule
+      : course?.modules.find((m) => m.id === moduleId) ?? null;
+
+  const [activeScreen, setActiveScreen] = useState<Screen | undefined>(undefined);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+
+  const flow: ModuleFlowConfig | null = useMemo(() => {
+    if (!moduleData) return null;
+    const screens = [...(moduleData.content_blocks ?? [])]
+      .sort((a, b) => a.order_index - b.order_index)
+      .map((cb) =>
+        adaptBlock({
+          id: cb.id,
+          block_type: cb.block_type,
+          order_index: cb.order_index,
+          title: null,
+          content: cb.content ?? {},
+        }),
+      );
+
+    return {
+      moduleId: moduleData.id,
+      screens,
+    };
+  }, [moduleData]);
+
+  // Sync local editing fields when the active screen changes
+  useEffect(() => {
+    if (!activeScreen) return;
+    if (activeScreen.type === 'intro') {
+      setEditTitle(activeScreen.payload.title ?? '');
+      setEditBody(activeScreen.payload.body ?? '');
+    } else if (activeScreen.type === 'read') {
+      const firstBlock = activeScreen.payload.blocks?.[0];
+      setEditTitle(activeScreen.payload.title ?? '');
+      setEditBody(
+        firstBlock && firstBlock.type === 'paragraph' && typeof firstBlock.content === 'string'
+          ? firstBlock.content
+          : '',
+      );
+    } else {
+      setEditTitle('');
+      setEditBody('');
+    }
+  }, [activeScreen]);
+
+  const handleSaveForActiveScreen = async () => {
+    if (!moduleData || !activeScreen) return;
+    const block = moduleData.content_blocks.find((b: ContentBlock) => b.id === activeScreen.id);
+    if (!block) return;
+
+    const originalContent = (block.content ?? {}) as Record<string, any>;
+    let content: Record<string, any> = { ...originalContent };
+
+    if (activeScreen.type === 'intro') {
+      content = {
+        ...content,
+        title: editTitle || 'Introduction',
+        body: editBody,
+      };
+    } else if (activeScreen.type === 'read') {
+      const blocks = Array.isArray(originalContent.blocks)
+        ? [...originalContent.blocks]
+        : [];
+      const first = (blocks[0] ?? {}) as Record<string, any>;
+      const updatedFirst = {
+        ...first,
+        type: 'paragraph',
+        content: editBody,
+      };
+      const nextBlocks = [updatedFirst, ...blocks.slice(1)];
+
+      content = {
+        ...content,
+        title: editTitle || 'Read',
+        blocks: nextBlocks,
+      };
+    } else {
+      return;
+    }
+
+    await updateContentBlock(moduleId, block.id, { content });
+  };
+
+  if (!moduleData || !flow || flow.screens.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-dashed border-border text-sm text-muted-foreground bg-card/40">
+        This module has no blocks yet. Add blocks to see and edit the learner view.
+      </div>
+    );
+  }
+
+  const showSimpleEditor =
+    activeScreen && (activeScreen.type === 'intro' || activeScreen.type === 'read');
+
+  return (
+    <div className="rounded-2xl border border-border bg-background shadow-soft overflow-hidden">
+      <AdminScreenFlowRenderer
+        flow={flow}
+        onBack={() => {
+          router.push('/hatch/admin/course');
+        }}
+        onCompleteModule={() => {
+          // Admin preview: no-op
+        }}
+        onActiveScreenChange={(screen) => setActiveScreen(screen)}
+      />
+
+      {showSimpleEditor && (
+        <div className="border-t border-border bg-card/60 px-5 py-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-foreground tracking-tight">
+              Edit this {activeScreen?.type === 'intro' ? 'intro' : 'read'} screen
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Changes save back to the underlying content block.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              placeholder="Title"
+              className="text-sm"
+            />
+            <textarea
+              value={editBody}
+              onChange={(e) => setEditBody(e.target.value)}
+              placeholder={activeScreen?.type === 'intro' ? 'Intro body' : 'Read body'}
+              rows={4}
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleSaveForActiveScreen}
+              disabled={saving}
+              className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {saving ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+

@@ -2,9 +2,11 @@
 Personas API Routes
 """
 
+import asyncio
 from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
 
 from app.features.auth.routes import get_current_user
 
@@ -27,6 +29,28 @@ from .engine import PersonaEngine
 router = APIRouter()
 
 
+def _list_personas_sync(
+    active_only: bool,
+    disc_type: Optional[str],
+    persona_cluster: Optional[str],
+    personality_type_16: Optional[str],
+    industry: Optional[str],
+) -> List[PersonaResponse]:
+    """Run async PersonaEngine.list_personas in a fresh event loop (sync DB inside coroutine)."""
+
+    async def _go() -> List[PersonaResponse]:
+        engine = PersonaEngine()
+        return await engine.list_personas(
+            active_only=active_only,
+            disc_type=disc_type,
+            persona_cluster=persona_cluster,
+            personality_type_16=personality_type_16,
+            industry=industry,
+        )
+
+    return asyncio.run(_go())
+
+
 @router.get("/", response_model=List[PersonaResponse])
 async def list_personas(
     active_only: bool = Query(True, description="Only return active personas"),
@@ -42,13 +66,13 @@ async def list_personas(
     user=Depends(get_current_user),
 ):
     """List all personas with optional filters"""
-    engine = PersonaEngine()
-    return await engine.list_personas(
-        active_only=active_only,
-        disc_type=disc_type,
-        persona_cluster=persona_cluster,
-        personality_type_16=personality_type_16,
-        industry=industry,
+    return await run_in_threadpool(
+        _list_personas_sync,
+        active_only,
+        disc_type,
+        persona_cluster,
+        personality_type_16,
+        industry,
     )
 
 
@@ -63,40 +87,6 @@ async def get_random_persona(
 
     if not persona:
         raise HTTPException(status_code=404, detail="No personas found")
-
-    return persona
-
-
-@router.get("/for-lead/{lead_id}", response_model=PersonaResponse)
-async def get_persona_for_lead(
-    lead_id: str,
-    user=Depends(get_current_user),
-):
-    """
-    Return an existing active persona generated for this lead (if any).
-    Used by training prep to show OCEAN without re-running the LLM pipeline.
-    """
-    from uuid import UUID
-
-    from app.features.intelligence.data import IntelligenceData
-
-    user_uuid = UUID(str(get_user_id(user)))
-    try:
-        lead_uuid = UUID(lead_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid lead id")
-
-    intel_data = IntelligenceData()
-    lead = await intel_data.get_lead(lead_uuid)
-    if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    if str(lead.user_id) != str(user_uuid):
-        raise HTTPException(status_code=403, detail="Not authorized to access this lead")
-
-    engine = PersonaEngine()
-    persona = await engine.get_persona_for_lead(lead_id)
-    if not persona:
-        raise HTTPException(status_code=404, detail="No persona found for this lead")
 
     return persona
 
@@ -158,6 +148,9 @@ async def update_persona(
 async def generate_persona_from_lead(
     lead_id: str,
     use_scouting_report: bool = Query(True, description="Use scouting report data if available"),
+    use_social_research: bool = Query(
+        False, description="Aggregate social signals, fuse OCEAN, enrich persona + voice fields"
+    ),
     llm_provider: str = Query("openai", description="LLM provider: 'openai' or 'gemini'"),
     user=Depends(get_current_user),  # Requires authentication
 ):
@@ -186,6 +179,7 @@ async def generate_persona_from_lead(
             lead_id=lead_uuid,
             user_id=user_uuid,
             use_scouting_report=use_scouting_report,
+            use_social_research=use_social_research,
         )
 
         return persona

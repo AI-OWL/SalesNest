@@ -54,9 +54,9 @@ class GamificationSummary(BaseModel):
     # Optional: XP awarded in this request (for notifications)
     xp_awarded: Optional[int] = None
 
-    # Streak UX: next UTC midnight, Mon–Sun activity flags, login streak reset signal
-    streak_ends_at: Optional[str] = None
+    # Enriched in user_summary.enrich_gamification_summary (streak UI / home)
     streak_week_days: Optional[List[bool]] = None
+    streak_ends_at: Optional[str] = None
     streak_was_reset: bool = False
 
 

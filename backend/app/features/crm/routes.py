@@ -12,7 +12,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
-from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user
@@ -22,7 +21,6 @@ from .dto import (
     APIKeyConnectRequest,
     CRMConnectionListResponse,
     CRMConnectionResponse,
-    CRMInitResponse,
     CRMProvidersResponse,
     IntegrationRequestCreate,
     MessageResponse,
@@ -52,55 +50,26 @@ def get_engine() -> CRMEngine:
 
 def get_organization_id(user) -> UUID:
     """
-    Resolve CRM org scope: prefer Profile.organization_id, else fall back to user id.
+    Get organization ID from user context.
+
+    For now, we'll use a default organization or the user's org.
+    In production, this should come from the user's session.
     """
-    if hasattr(user, "organization_id") and getattr(user, "organization_id", None):
+    # Handle both dict and object (MockUser) types
+    if hasattr(user, "organization_id"):
         org_id = user.organization_id
-        return UUID(str(org_id)) if isinstance(org_id, str) else org_id
-    if isinstance(user, dict) and user.get("organization_id"):
-        org_id = user["organization_id"]
-        return UUID(str(org_id)) if isinstance(org_id, str) else org_id
+    elif isinstance(user, dict):
+        org_id = user.get("organization_id")
+    else:
+        org_id = getattr(user, "organization_id", None)
 
+    if org_id:
+        return UUID(org_id) if isinstance(org_id, str) else org_id
+
+    # Fallback: use user ID as org ID (single-tenant mode)
+    # In production, you'd want proper organization management
     user_id = user.id if hasattr(user, "id") else user.get("id")
-    uid = UUID(str(user_id)) if not isinstance(user_id, UUID) else user_id
-
-    try:
-        from app.database import get_db_session
-        from app.models import Profile
-
-        with get_db_session() as db:
-            prof = db.query(Profile).filter(Profile.id == uid).first()
-            if prof and prof.organization_id:
-                return prof.organization_id
-    except Exception as e:
-        logger.debug("get_organization_id profile lookup skipped: %s", e)
-
-    return uid
-
-
-def _crm_bootstrap_sync(user) -> CRMInitResponse:
-    """DB + provider list in one worker-thread call (avoids blocking the event loop)."""
-    from app.database import get_db_session
-    from app.models import CRMConnection, Profile
-
-    from .data import CRMData
-    from .providers import list_providers as list_provider_infos
-
-    user_id = user.id if hasattr(user, "id") else user.get("id")
-    uid = UUID(str(user_id)) if not isinstance(user_id, UUID) else user_id
-    data = CRMData()
-    with get_db_session() as db:
-        prof = db.query(Profile).filter(Profile.id == uid).first()
-        org_id = prof.organization_id if prof and prof.organization_id else uid
-        rows = (
-            db.query(CRMConnection)
-            .filter(CRMConnection.organization_id == org_id)
-            .order_by(CRMConnection.updated_at.desc())
-            .all()
-        )
-        connections = [data.connection_to_response(r) for r in rows]
-    providers = list_provider_infos()
-    return CRMInitResponse(providers=providers, connections=connections)
+    return UUID(user_id) if isinstance(user_id, str) else user_id
 
 
 # ============================================================================
@@ -133,15 +102,6 @@ async def list_providers(
     return await engine.list_providers()
 
 
-@router.get("/init", response_model=CRMInitResponse)
-async def crm_init_bundle(user=Depends(get_current_user)):
-    """
-    Providers + connections in one response and one DB round trip.
-    Runs ORM work in a thread pool so the event loop stays responsive.
-    """
-    return await run_in_threadpool(_crm_bootstrap_sync, user)
-
-
 @router.post("/integration-requests", response_model=MessageResponse)
 async def submit_integration_request(
     body: IntegrationRequestCreate,
@@ -163,8 +123,7 @@ async def submit_integration_request(
     requester_email = user.email if hasattr(user, "email") else ""
     requester_name = user.full_name if hasattr(user, "full_name") else ""
 
-    err = await run_in_threadpool(
-        send_integration_request_email,
+    err = send_integration_request_email(
         to_email=to_addr,
         requester_email=requester_email or "",
         requester_name=requester_name or "",

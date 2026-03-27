@@ -6,8 +6,8 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Trophy, Clock, ChevronRight, Sparkles, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
-import { useAuthStore } from '@/store/authStore'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { cn } from '@/lib/utils'
 
 export interface DailyChallengeDashboard {
   challenge: {
@@ -55,24 +55,18 @@ function formatReset(iso: string) {
   }
 }
 
-const DASHBOARD_MS = 10_000
-
-export function DailyChallengePanel() {
+export function DailyChallengePanel({ className }: { className?: string }) {
   const router = useRouter()
-  const user = useAuthStore((s) => s.user)
 
   const { data, isLoading, isError } = useQuery<DailyChallengeDashboard | null>({
-    queryKey: ['daily-challenge-dashboard', user?.id],
-    queryFn: async ({ signal }) => {
-      const r = await authFetch<DailyChallengeDashboard>('/api/daily-challenge/dashboard', {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(DASHBOARD_MS)]),
-      })
+    queryKey: ['daily-challenge-dashboard'],
+    queryFn: async () => {
+      const r = await authFetch<DailyChallengeDashboard>('/api/daily-challenge/dashboard')
       if (r.error) throw new Error(r.error)
       return r.data ?? null
     },
     staleTime: 30_000,
     refetchInterval: 60_000,
-    enabled: Boolean(user),
   })
 
   const done = !!data?.challenge.user_attempt
@@ -83,7 +77,10 @@ export function DailyChallengePanel() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border p-5" style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
+      <div
+        className={cn('rounded-xl border p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col', className)}
+        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+      >
         <div className="sn-skeleton h-5 w-40 rounded mb-4" />
         <div className="sn-skeleton h-24 rounded-lg mb-4" />
         <div className="sn-skeleton h-8 rounded" />
@@ -93,7 +90,10 @@ export function DailyChallengePanel() {
 
   if (isError || !data) {
     return (
-      <div className="rounded-xl border p-5" style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
+      <div
+        className={cn('rounded-xl border p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col', className)}
+        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+      >
         <p className="text-sm text-muted-foreground">Couldn&apos;t load daily challenge. Try again later.</p>
         <button type="button" onClick={() => router.push('/daily-challenge')} className="link text-[11px] mt-2">
           Open daily challenge →
@@ -109,7 +109,10 @@ export function DailyChallengePanel() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
-      className="rounded-xl border p-5 space-y-4"
+      className={cn(
+        'flex min-h-0 flex-col space-y-4 rounded-xl border p-5 lg:h-full lg:min-h-0',
+        className,
+      )}
       style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -206,20 +209,30 @@ export function DailyChallengePanel() {
           {data.leaderboard.length === 0 ? (
             <p className="text-[11px] text-muted-foreground py-2">No scores yet — be first.</p>
           ) : (
-            data.leaderboard.slice(0, 5).map((e) => (
+            data.leaderboard.slice(0, 3).map((e) => (
               <div
                 key={`${e.rank}-${e.user_id}`}
-                className="flex items-center gap-2 text-[11px] py-1.5 px-2 rounded-md"
+                className={cn(
+                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]',
+                  e.is_you && 'ring-1 ring-[var(--sn-red)]/40',
+                )}
                 style={{
-                  background: e.is_you ? 'var(--sn-red-soft)' : 'transparent',
+                  background: e.is_you ? 'rgba(229,57,53,0.12)' : 'transparent',
+                  border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent',
                 }}
               >
-                <span className="w-6 text-center font-mono text-muted-foreground">{e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : `#${e.rank}`}</span>
-                <span className="flex-1 truncate font-medium text-foreground">
-                  {e.display_name}
-                  {e.is_you && <span className="text-primary ml-1">(you)</span>}
+                <span className="w-6 text-center font-mono text-muted-foreground">
+                  {e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : `#${e.rank}`}
                 </span>
-                <span className="tabular-nums font-bold">{e.score}</span>
+                <span className={cn('flex-1 truncate text-foreground', e.is_you ? 'font-semibold' : 'font-medium')}>
+                  {e.display_name}
+                  {e.is_you && (
+                    <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
+                      You
+                    </span>
+                  )}
+                </span>
+                <span className="font-bold tabular-nums">{e.score}</span>
               </div>
             ))
           )}

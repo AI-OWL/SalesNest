@@ -1,17 +1,17 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Settings,
+  LayoutDashboard, Settings, Bell, LogOut,
   ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
-import { UserMenuPopover } from '@/components/layout/UserMenuPopover';
+import { api } from '@/lib/api/authFetch';
 
 // ── Main nav (matches product dashboard IA) ──────────────────────────────────
 const MAIN_NAV = [
@@ -31,7 +31,7 @@ const MANAGER_ITEMS = [
 
 function NavItem({
   href, label, icon: Icon, isActive, isExpanded,
-  badge, sublabel, showRedDot,
+  badge, sublabel, showRedDot, onClick,
 }: {
   href: string;
   label: string;
@@ -41,9 +41,10 @@ function NavItem({
   badge?: number;
   sublabel?: string;
   showRedDot?: boolean;
+  onClick: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const btnRef = useRef<HTMLAnchorElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const [tooltipTop, setTooltipTop] = useState(0);
 
   const handleMouseEnter = () => {
@@ -56,22 +57,19 @@ function NavItem({
 
   return (
     <div className="relative">
-      <Link
+      <button
         ref={btnRef}
-        href={href}
-        prefetch
-        scroll
+        type="button"
+        onClick={onClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={() => setHovered(false)}
         aria-label={!isExpanded ? label : undefined}
         title={!isExpanded ? label : undefined}
-        data-active={isActive ? 'true' : 'false'}
         className={cn(
-          'sn-nav-link relative w-full flex items-center rounded-xl text-sm font-medium',
-          'transition-[background-color,color] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)]',
+          'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150',
           isExpanded ? 'gap-3 px-3 py-2.5' : 'justify-center px-0 py-2.5 min-h-[40px]',
           isActive
-            ? 'text-foreground sn-nav-link--active'
+            ? 'text-foreground'
             : 'text-muted-foreground hover:text-foreground'
         )}
         style={{
@@ -85,6 +83,11 @@ function NavItem({
         }}
         aria-current={isActive ? 'page' : undefined}
       >
+        {/* Active left bar */}
+        {isActive && (
+          <span className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
+            style={{ background: 'var(--sn-red)' }} />
+        )}
 
         {/* Icon + red dot */}
         <div className="relative flex-shrink-0">
@@ -102,6 +105,7 @@ function NavItem({
           )}
         </div>
 
+        {/* Label — omit from layout when collapsed (avoids flex / width glitches) */}
         {isExpanded && (
           <span className="overflow-hidden whitespace-nowrap flex flex-col items-start leading-tight min-w-0 flex-1 text-left">
             <span className="text-[13px]">{label}</span>
@@ -114,14 +118,16 @@ function NavItem({
           </span>
         )}
 
+        {/* Notification badge (expanded) */}
         {badge !== undefined && badge > 0 && isExpanded && (
           <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums"
             style={{ background: 'var(--sn-red)' }}>
             {badge > 99 ? '99+' : badge}
           </span>
         )}
-      </Link>
+      </button>
 
+      {/* Tooltip when collapsed */}
       {!isExpanded && hovered && (
         <div
           role="tooltip"
@@ -135,27 +141,44 @@ function NavItem({
   );
 }
 
+/** Readable role for sidebar (handles salesrep, snake_case, camelCase). */
+function formatRoleLabel(raw: string | undefined | null): string {
+  if (raw == null || String(raw).trim() === '') return 'Sales rep'
+  let t = String(raw).trim()
+  if (/^salesrep$/i.test(t)) return 'Sales rep'
+  t = t.replace(/[_-]+/g, ' ')
+  t = t.replace(/([a-z])([A-Z])/g, '$1 $2')
+  t = t.replace(/\s+/g, ' ').trim()
+  if (!t) return 'Sales rep'
+  return t
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ')
+}
+
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, role, profile } = useAuthStore();
+  const router = useRouter();
+  const { user, signOut, role, profile } = useAuthStore();
+  useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
+  // ── Collapse state (persisted to localStorage) ──
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     const stored = localStorage.getItem('sn-sidebar');
     return stored === null ? true : stored === 'true';
   });
 
+  // Persist preference (do not auto-collapse on route — CRM / Settings share /settings/*)
   useEffect(() => {
     try { localStorage.setItem('sn-sidebar', String(isExpanded)); } catch { /* SSR */ }
   }, [isExpanded]);
 
-  const customAvatar =
-    (profile as { onboarding_data?: { sn_app?: { custom_avatar_url?: string } } } | null)?.onboarding_data
-      ?.sn_app?.custom_avatar_url;
-  const avatarUrl = customAvatar || user?.user_metadata?.avatar_url;
+  const avatarUrl = user?.user_metadata?.avatar_url;
   const showAvatar = avatarUrl && !avatarError;
   useEffect(() => { setAvatarError(false); }, [avatarUrl]);
 
@@ -166,6 +189,24 @@ export function Sidebar() {
     'SalesNest User';
 
   const showTeam = role === 'manager' || role === 'admin';
+
+  // ── Unread notification count ──
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const { data } = await api.get<{ count: number }>('/api/notifications/unread-count');
+      if (data && typeof data.count === 'number') setUnreadCount(data.count);
+    } catch { /* silent */ }
+  }, []);
+
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 60_000);
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
+
+  useEffect(() => {
+    if (pathname === '/notifications') setUnreadCount(0);
+  }, [pathname]);
 
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
@@ -183,11 +224,12 @@ export function Sidebar() {
           transition: 'width 250ms cubic-bezier(0.4,0,0.2,1)',
           flexShrink: 0,
         }}
-        className="fixed inset-y-0 left-0 z-50 flex h-screen min-h-0 flex-col border-r border-border bg-card overflow-x-hidden"
+        className="fixed inset-y-0 left-0 bg-card border-r border-border flex flex-col z-50 overflow-hidden"
       >
+        {/* ── Logo row ── */}
         <div
           className={cn(
-            'relative flex shrink-0 items-center select-none overflow-hidden pt-4 pb-2',
+            'relative flex items-center pt-4 pb-2 select-none overflow-hidden',
             isExpanded ? 'justify-between px-4' : 'justify-center px-0'
           )}
           style={{ minHeight: 60 }}
@@ -196,7 +238,6 @@ export function Sidebar() {
             <>
               <SalesNestLogo className="h-9 w-auto" />
               <button
-                type="button"
                 onClick={() => setIsExpanded(false)}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 aria-label="Collapse sidebar"
@@ -206,7 +247,6 @@ export function Sidebar() {
             </>
           ) : (
             <button
-              type="button"
               onClick={() => setIsExpanded(true)}
               className="flex flex-col items-center gap-0.5 p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               aria-label="Expand sidebar"
@@ -220,13 +260,13 @@ export function Sidebar() {
           )}
         </div>
 
-        <div className={cn('mb-2 shrink-0', isExpanded ? 'px-3' : 'px-2')}><div className="h-px w-full bg-border/50" /></div>
+        {/* ── Separator ── */}
+        <div className={cn('mb-2', isExpanded ? 'px-3' : 'px-2')}><div className="h-px w-full bg-border/50" /></div>
 
-        <nav className={cn(
-          'min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden overscroll-contain py-1',
-          isExpanded ? 'px-3' : 'px-2'
-        )}>
+        {/* ── Main nav ── */}
+        <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden space-y-0.5 pb-2', isExpanded ? 'px-3' : 'px-2')}>
 
+          {/* Core items */}
           {MAIN_NAV.map((item) => (
             <NavItem
               key={item.href}
@@ -235,9 +275,11 @@ export function Sidebar() {
               icon={item.icon}
               isActive={isActive(item.href)}
               isExpanded={isExpanded}
+              onClick={() => router.push(item.href)}
             />
           ))}
 
+          {/* Team — managers / admins only */}
           {showTeam && (
             <>
               {isExpanded
@@ -252,6 +294,7 @@ export function Sidebar() {
                   icon={item.icon}
                   isActive={isActive(item.href)}
                   isExpanded={isExpanded}
+                  onClick={() => router.push(item.href)}
                 />
               ))}
             </>
@@ -259,13 +302,8 @@ export function Sidebar() {
 
         </nav>
 
-        <div
-          className={cn(
-            'mt-auto flex shrink-0 flex-col gap-1 border-t border-border bg-card pt-3 pb-4',
-            isExpanded ? 'px-3' : 'px-2'
-          )}
-          style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
-        >
+        {/* ── Bottom section ── */}
+        <div className={cn('pb-3 space-y-0.5 border-t border-border pt-2', isExpanded ? 'px-3' : 'px-2')}>
           <NavItem
             href="/settings"
             label="Settings"
@@ -275,42 +313,113 @@ export function Sidebar() {
               (pathname.startsWith('/settings/') && !pathname.startsWith('/settings/integrations'))
             }
             isExpanded={isExpanded}
+            onClick={() => router.push('/settings')}
+          />
+          <NavItem
+            href="/notifications"
+            label="Notifications"
+            icon={Bell}
+            isActive={pathname === '/notifications'}
+            isExpanded={isExpanded}
+            badge={unreadCount}
+            onClick={() => router.push('/notifications')}
           />
 
-          <div className="w-full min-w-0 border-t border-border/60 pt-3">
-            {(() => {
-              const roleLabel = profile?.role
-                ? String(profile.role).charAt(0).toUpperCase() + String(profile.role).slice(1)
-                : role || 'Sales Rep';
-              const email = user?.email || profile?.email || '';
-              return (
-                <div
-                  className={cn(
-                    'flex w-full min-w-0 items-start gap-2',
-                    !isExpanded && 'flex-col items-center'
-                  )}
-                >
-                  <div className="min-w-0 flex-1">
-                    <UserMenuPopover
-                      isExpanded={isExpanded}
-                      displayName={displayName}
-                      email={email}
-                      roleLabel={roleLabel}
-                      avatarUrl={avatarUrl}
-                      showAvatar={!!showAvatar}
-                      onAvatarError={() => setAvatarError(true)}
+          {/* ── User profile: one row — identity + actions aligned (no orphan icons) ── */}
+          <div className="pt-2 mt-1 border-t border-border/60">
+            {isExpanded ? (
+              <div className="rounded-xl px-2 py-2 transition-colors hover:bg-muted/80">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {showAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      width={40}
+                      height={40}
+                      className="rounded-full border border-border w-10 h-10 object-cover shrink-0"
+                      onError={() => setAvatarError(true)}
                     />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center border border-border text-white font-bold text-sm shrink-0"
+                      style={{ background: 'var(--sn-red)' }}
+                      title={displayName}
+                      aria-hidden
+                    >
+                      {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 overflow-hidden">
+                    <p
+                      className="text-[13px] font-semibold text-foreground leading-tight truncate"
+                      title={displayName}
+                    >
+                      {displayName}
+                    </p>
+                    <p
+                      className="text-[11px] leading-tight mt-0.5 truncate"
+                      style={{ color: 'var(--sn-text-2)' }}
+                      title={formatRoleLabel(profile?.role ?? role)}
+                    >
+                      {formatRoleLabel(profile?.role ?? role)}
+                    </p>
                   </div>
-                  <div className={cn('flex shrink-0', isExpanded ? 'self-center pt-0.5' : 'justify-center')}>
-                    <ThemeToggle />
+                  <div
+                    className="flex items-center gap-0.5 shrink-0"
+                    role="group"
+                    aria-label="Account actions"
+                  >
+                    <ThemeToggle className="!w-8 !h-8 !min-w-[2rem] [&_svg]:!w-4 [&_svg]:!h-4" />
+                    <button
+                      type="button"
+                      onClick={() => signOut()}
+                      className="inline-flex items-center justify-center w-8 h-8 text-muted-foreground hover:text-foreground transition rounded-lg hover:bg-muted"
+                      title="Sign out"
+                      aria-label="Sign out"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              );
-            })()}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-1.5 py-1">
+                {showAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    width={32} height={32}
+                    className="rounded-full border border-border w-8 h-8 object-cover shrink-0"
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center border border-border text-white font-bold text-xs shrink-0"
+                    title={displayName}
+                    style={{ background: 'var(--sn-red)' }}>
+                    {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                  </div>
+                )}
+                <div className="flex flex-col items-center gap-0.5 w-full">
+                  <ThemeToggle />
+                  <button
+                    type="button"
+                    onClick={() => signOut()}
+                    className="text-muted-foreground hover:text-foreground transition p-1.5 rounded-lg hover:bg-muted"
+                    title="Sign out"
+                    aria-label="Sign out"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </aside>
 
+      {/* Layout spacer */}
       <div style={{ width: sidebarW, flexShrink: 0, transition: 'width 250ms cubic-bezier(0.4,0,0.2,1)' }} />
     </>
   );

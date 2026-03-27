@@ -130,6 +130,8 @@ export interface CreateTrainingSessionInput {
   persona_id?: string
   session_type: 'voice' | 'text'
   lead_id?: string
+  /** Distinguishes AI Practice (synthetic lead) from CRM lead training */
+  metadata?: Record<string, unknown>
 }
 
 // User Types
@@ -294,12 +296,6 @@ export interface CRMConnectionListResponse {
 
 export interface CRMProvidersResponse {
   providers: CRMProviderInfo[]
-}
-
-/** Single-call CRM bootstrap for settings / import UIs */
-export interface CRMInitResponse {
-  providers: CRMProviderInfo[]
-  connections: CRMConnection[]
 }
 
 export interface CRMOAuthURLResponse {

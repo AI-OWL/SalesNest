@@ -1,9 +1,34 @@
 /**
  * Training Sessions API Client
  */
+import { authFetch } from '@/lib/api/authFetch'
+import type { GamificationSummary } from '@/features/gamification/api'
+import { invalidateTrainingDashboard } from '@/features/training/dashboardQuery'
 import { TrainingSession, CreateTrainingSessionInput, DetailedSessionScore, PracticeSessionDetail } from '@/types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
+/** Aggregated payload for home dashboard (one round-trip). */
+export interface TrainingDashboardResponse {
+  recent_sessions: Record<string, unknown>[]
+  gamification: GamificationSummary
+  leaderboard_top: Array<{
+    user_id: string
+    name: string
+    xp_total: number
+    rank: number
+    streak_current?: number
+    total_sessions?: number
+  }>
+}
+
+export async function getTrainingDashboard(signal?: AbortSignal): Promise<TrainingDashboardResponse> {
+  const result = await authFetch<TrainingDashboardResponse>('/api/training/dashboard', { signal })
+  if (result.error || !result.data) {
+    throw new Error(result.error || 'Failed to load training dashboard')
+  }
+  return result.data
+}
 
 interface ApiOptions {
   token: string
@@ -62,7 +87,9 @@ export async function createTrainingSession(
   if (!response.ok) {
     throw new Error('Failed to create training session')
   }
-  return response.json()
+  const created = await response.json()
+  void invalidateTrainingDashboard()
+  return created
 }
 
 export async function completeTrainingSession(
@@ -80,6 +107,7 @@ export async function completeTrainingSession(
   if (!response.ok) {
     throw new Error('Failed to complete training session')
   }
+  void invalidateTrainingDashboard()
 }
 
 /**
@@ -105,7 +133,9 @@ export async function scoreSession(
     throw new Error(error.detail || 'Failed to score session')
   }
 
-  return response.json()
+  const scores = await response.json()
+  void invalidateTrainingDashboard()
+  return scores
 }
 
 /**

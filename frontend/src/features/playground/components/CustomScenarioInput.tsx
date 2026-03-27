@@ -31,7 +31,7 @@ export function CustomScenarioInput({ onSubmit }: CustomScenarioInputProps) {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-card p-4">
+    <div className="bg-card rounded-2xl border border-border shadow-card p-4 not-italic font-sans">
       <div className="flex items-center gap-3">
         <Sparkles className="w-4 h-4 text-primary shrink-0" />
         <input
@@ -39,9 +39,9 @@ export function CustomScenarioInput({ onSubmit }: CustomScenarioInputProps) {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Describe a scenario... (e.g., 'sell me a pen', 'skeptical CTO at a fintech startup')"
+          placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
           disabled={loading}
-          className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60
+          className="flex-1 bg-transparent text-sm text-foreground not-italic font-normal placeholder:text-muted-foreground/60
             outline-none disabled:opacity-60"
         />
         <button

@@ -244,6 +244,16 @@ class ScoutingReportSummary(BaseModel):
 # ============================================================================
 
 
+class SocialResearchRequest(BaseModel):
+    """Optional seeds for social aggregation + research mode after social pipeline."""
+
+    mode: str = Field(default="deep", description="Research depth: light or deep")
+    location: Optional[str] = None
+    age: Optional[int] = Field(default=None, ge=0, le=120)
+    twitter_handle: Optional[str] = None
+    instagram_handle: Optional[str] = None
+
+
 class ResearchRequest(BaseModel):
     """Request to start research on a lead"""
 

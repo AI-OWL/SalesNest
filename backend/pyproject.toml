@@ -7,22 +7,15 @@ requires-python = ">=3.11"
 [tool.black]
 line-length = 100
 target-version = ['py311']
-# Avoid formatting third-party trees if a local venv lives under backend/
-extend-exclude = '''
-/(
-    \.venv
-  | venv
-)/
-'''
 
 [tool.isort]
 profile = "black"
 line_length = 100
-# Match black: do not sort imports inside virtualenvs (local CI parity)
-skip_gitignore = true
-skip_glob = ["**/.venv/**", "**/venv/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = "test_*.py"
 python_functions = "test_*"
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

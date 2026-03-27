@@ -9,13 +9,14 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
+import { useRingtone } from '@/lib/audio/useRingtone';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, Zap, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { Mic, MicOff, Phone, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function TrainingSessionPage() {
@@ -29,28 +30,28 @@ export default function TrainingSessionPage() {
   const {
     isConnected,
     isConnecting,
+    isRinging,
+    isWsReady,
     connectionError,
     isAIThinking,
     isAISpeaking,
     personaName,
     sessionSummary,
-    connect,
+    startRinging,
+    confirmPickup,
     disconnect,
     sendAudio,
     sendInterrupt,
     endSession,
   } = useVoiceSessionStore();
 
-  // Debug: Log session summary changes
-  useEffect(() => {
-    console.log('[Session] sessionSummary changed:', sessionSummary);
-  }, [sessionSummary]);
-
   // Local state
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
   const bargeInCooldownRef = useRef(0);
+  const pickupFiredRef = useRef(false);
+  const { startRinging: playInboundRingtone, stopRinging: stopInboundRingtone } = useRingtone();
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -91,7 +92,7 @@ export default function TrainingSessionPage() {
       if (!isAISpeaking) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
-      bargeInCooldownRef.current = now + 600;
+      bargeInCooldownRef.current = now + 900;
       sendInterrupt();
       clearQueue();
     },
@@ -114,25 +115,42 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // Connect to WebSocket when component mounts
+  // Ringing + WebSocket (defer pickup — same flow as lead CallLoadingModal)
   useEffect(() => {
-    if (token && sessionId && !isConnected && !isConnecting) {
-      connect(sessionId, token);
+    pickupFiredRef.current = false;
+    if (token && sessionId) {
+      startRinging(sessionId, token);
     }
 
     return () => {
       disconnect();
     };
-    // Intentionally omit connect/disconnect/isConnected/isConnecting to avoid reconnect churn
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount connects once per token+sessionId
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
   }, [token, sessionId]);
+
+  useEffect(() => {
+    if (!isWsReady || pickupFiredRef.current) return;
+    pickupFiredRef.current = true;
+    const t = window.setTimeout(() => confirmPickup(), 1500);
+    return () => window.clearTimeout(t);
+  }, [isWsReady, confirmPickup]);
+
+  const shouldPlayRingtone = !isConnected && (isConnecting || isRinging);
+
+  useEffect(() => {
+    if (!shouldPlayRingtone) {
+      stopInboundRingtone();
+      return;
+    }
+    void playInboundRingtone();
+    return () => stopInboundRingtone();
+  }, [shouldPlayRingtone, playInboundRingtone, stopInboundRingtone]);
 
   // Start recording when connected
   useEffect(() => {
     if (isConnected && !isRecording) {
       startRecording();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- start recording once when connection flips on
   }, [isConnected]);
 
   // Handle incoming audio from AI
@@ -190,17 +208,21 @@ export default function TrainingSessionPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Show loading state
-  if (isConnecting) {
+  // Connecting / incoming call (pickup deferred until WS ready + short ring)
+  if (!isConnected && (isConnecting || isRinging)) {
     return (
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
-            <Zap className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Connecting...</h2>
-          <p className="text-muted-foreground mb-4">Preparing your AI sales coach</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">
+            {isWsReady ? 'Incoming call…' : 'Connecting…'}
+          </h2>
+          <p className="text-muted-foreground mb-4">
+            {isWsReady ? 'Your practice prospect is calling. Answer in a moment.' : 'Preparing your AI sales coach'}
+          </p>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
             <Headphones className="w-4 h-4 shrink-0" />
             For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
@@ -232,7 +254,7 @@ export default function TrainingSessionPage() {
 
   // Main training UI
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col not-italic font-sans antialiased">
       {/* Header */}
       <header className="p-4 flex justify-between items-center border-b border-border bg-surface">
         <Button

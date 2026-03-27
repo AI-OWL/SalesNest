@@ -13,14 +13,8 @@ import {
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
-import { filterScenariosByFocus } from '../focusFilter';
 
-export interface PlaygroundViewProps {
-  /** From `?focus=` on `/training/playground` — narrows the scenario grid */
-  focusKey?: string | null;
-}
-
-export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
+export function PlaygroundView() {
   const router = useRouter();
   const { getToken } = useAuthStore();
 
@@ -40,7 +34,7 @@ export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
       setScenarios(data.scenarios);
       setHasCompanyDna(data.has_company_dna);
 
-      // Auto-generate presets when backend has org context but no scenarios yet
+      // Auto-generate if Company DNA exists but no scenarios yet
       if (data.scenarios.length === 0 && data.has_company_dna) {
         setGenerating(true);
         const generated = await generatePlaygroundScenarios(token);
@@ -81,7 +75,7 @@ export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ scenario_id: scenarioId }, token);
-    router.push(`/training/${result.session_id}`);
+    router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
   const handleCustomSubmit = async (prompt: string) => {
@@ -89,10 +83,10 @@ export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
-    router.push(`/training/${result.session_id}`);
+    router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
-  // No preset scenarios yet — custom prompt still works
+  // No Company DNA — show setup prompt
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-4">
@@ -101,66 +95,34 @@ export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
           <AlertCircle className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
           <h3 className="text-sm font-bold text-foreground mb-1">
-            No preset scenarios yet
+            Set up Company DNA for personalized scenarios
           </h3>
           <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
-            Describe your own buyer scenario above, or generate AI practice presets.
+            Tell us about your company, product, and ideal customer so we can generate
+            realistic buyer personas tailored to what you actually sell.
           </p>
           <button
-            type="button"
-            onClick={() => router.push('/ai-practice')}
+            onClick={() => router.push('/hatch/admin/company-dna')}
             className="px-4 py-2.5 bg-primary rounded-xl text-white text-xs font-bold
               shadow-btn-3d transition-all duration-100 hover:brightness-110
               active:shadow-btn-3d-active active:translate-y-[3px]
               inline-flex items-center gap-1.5"
           >
-            Open AI Practice
+            Set Up Company DNA
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          <p className="text-[11px] text-muted-foreground mt-3">
+            You can still use custom scenarios above without this setup.
+          </p>
         </div>
       </div>
     );
   }
 
-  const filtered = filterScenariosByFocus(scenarios, focusKey || null);
-  const showingAllBecauseNoMatch =
-    Boolean(focusKey) && filtered.length === 0 && scenarios.length > 0;
-  const displayedScenarios = showingAllBecauseNoMatch ? scenarios : filtered;
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 not-italic font-sans">
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
-
-      {focusKey && scenarios.length > 0 && (
-        <p className="text-xs text-muted-foreground rounded-xl border border-border bg-muted/40 px-3 py-2">
-          {showingAllBecauseNoMatch ? (
-            <>
-              No scenarios matched <span className="font-semibold text-foreground">{focusKey}</span>
-              {' — showing all presets. '}
-              <button
-                type="button"
-                className="font-semibold text-primary hover:underline"
-                onClick={() => router.push('/training/playground')}
-              >
-                Clear focus
-              </button>
-            </>
-          ) : (
-            <>
-              Filtered to <span className="font-semibold text-foreground">{focusKey}</span>
-              {' · '}
-              <button
-                type="button"
-                className="font-semibold text-primary hover:underline"
-                onClick={() => router.push('/training/playground')}
-              >
-                Show all scenarios
-              </button>
-            </>
-          )}
-        </p>
-      )}
 
       {/* Error state */}
       {error && (
@@ -178,7 +140,7 @@ export function PlaygroundView({ focusKey = null }: PlaygroundViewProps) {
 
       {/* Scenario grid */}
       <ScenarioGrid
-        scenarios={displayedScenarios}
+        scenarios={scenarios}
         loading={loading || generating}
         onSelect={handleSelectScenario}
       />

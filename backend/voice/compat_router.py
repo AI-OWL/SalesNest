@@ -136,7 +136,7 @@ async def voice_agent_websocket(
     display_name = prep["persona_display_name"]
     defer_greeting = prep["defer_greeting"]
 
-    voice_params = get_all_voice_params(ocean)
+    voice_params = prep.get("voice_params") or get_all_voice_params(ocean)
     adapted_ws = JsonWebSocketAdapter(ws)
 
     session = ConversationSession(
@@ -202,6 +202,7 @@ async def voice_agent_websocket(
         vad_threshold=voice_settings.VAD_THRESHOLD,
         silence_ms=voice_settings.VAD_SILENCE_MS,
         grace_ms=voice_settings.BARGE_IN_GRACE_MS,
+        max_utterance_sec=voice_settings.VAD_MAX_UTTERANCE_SEC,
     )
 
     await _send(

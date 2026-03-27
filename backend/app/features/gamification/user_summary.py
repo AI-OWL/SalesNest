@@ -1,0 +1,91 @@
+"""
+Build gamification summary for a user — shared by /gamification/me and training dashboard.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional
+
+from app.database import get_db_session
+from app.features.gamification.data import GamificationData
+from app.features.gamification.dto import GamificationSummary
+from app.features.gamification.engine import GamificationEngine
+
+
+def streak_ends_at_iso() -> str:
+    tomorrow = datetime.now(timezone.utc).date() + timedelta(days=1)
+    return datetime.combine(tomorrow, datetime.min.time(), tzinfo=timezone.utc).isoformat()
+
+
+def enrich_gamification_summary(
+    base: GamificationSummary,
+    user_id: str,
+    *,
+    streak_was_reset: Optional[bool] = None,
+    login_result: Optional[Dict] = None,
+) -> GamificationSummary:
+    data = GamificationData()
+    week = data.week_activity_flags_mon_sun(user_id)
+    swr = streak_was_reset
+    if login_result is not None and "streak_was_reset" in login_result:
+        swr = bool(login_result.get("streak_was_reset"))
+    return base.model_copy(
+        update={
+            "streak_week_days": week,
+            "streak_ends_at": streak_ends_at_iso(),
+            "streak_was_reset": bool(swr) if swr is not None else False,
+        }
+    )
+
+
+def build_gamification_summary(user_id: str) -> GamificationSummary:
+    """Recompute level/stats and return enriched summary (sync; call via threadpool from async routes)."""
+    engine = GamificationEngine()
+    with get_db_session() as db:
+        stats = engine._recompute_and_persist_level(str(user_id), db=db)
+        xp_total = int(stats.xp_total or 0)
+        level = int(stats.level or 1)
+        xp_in_level = int(stats.xp_in_level or 0)
+        xp_to_next = int(stats.xp_to_next or 100)
+        streak_current = int(stats.streak_current or 0)
+        streak_longest = int(stats.streak_longest or 0)
+        last_login_date = stats.last_login_date
+
+    data = GamificationData()
+    training_stats = data.get_training_stats(str(user_id))
+    rank = data.get_user_rank_by_xp(str(user_id))
+    base = GamificationSummary(
+        user_id=str(user_id),
+        xp_total=xp_total,
+        level=level,
+        xp_in_level=xp_in_level,
+        xp_to_next=xp_to_next,
+        streak_current=streak_current,
+        streak_longest=streak_longest,
+        last_login_date=last_login_date,
+        total_sessions=training_stats["total_sessions"],
+        average_score=training_stats["average_score"],
+        best_score=training_stats["best_score"],
+        rank=rank,
+    )
+    return enrich_gamification_summary(base, str(user_id))
+
+
+def leaderboard_top_rows(limit: int = 3) -> List[dict]:
+    """Minimal leaderboard rows for dashboard (sync)."""
+    data = GamificationData()
+    raw = data.list_leaderboard(limit=limit)
+    out: List[dict] = []
+    for i, r in enumerate(raw, start=1):
+        out.append(
+            {
+                "user_id": r["user_id"],
+                "name": r["name"],
+                "xp_total": r["xp_total"],
+                "rank": i,
+                "streak_current": r.get("streak_current", 0),
+                "total_sessions": r.get("total_sessions", 0),
+            }
+        )
+    return out

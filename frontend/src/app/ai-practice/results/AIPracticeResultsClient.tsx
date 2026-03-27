@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Eye } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 
 interface SessionData {
   id: string;
@@ -49,6 +50,8 @@ export default function AIPracticeResultsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(false);
+
+  useInvalidateTrainingDashboardOnScores(sessionId, scores?.overall_score);
 
   useEffect(() => {
     const fetchResultsData = async () => {
@@ -438,7 +441,7 @@ export default function AIPracticeResultsPage() {
               </Button>
               
               <Button
-                onClick={() => router.push('/training/ai-practice')}
+                onClick={() => router.push('/ai-practice')}
                 className="px-8 py-6 bg-gradient-primary text-white hover:scale-[1.02] text-lg font-bold rounded-xl shadow-lg"
               >
                 Start New Practice

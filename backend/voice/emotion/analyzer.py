@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import TYPE_CHECKING
+from typing import Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -140,9 +140,30 @@ def analyze_chunk(
     return smoothed
 
 
+def _compute_emotion_alignment(
+    persona_vad: Tuple[float, float, float],
+    call_signals: dict[str, float],
+) -> float:
+    """
+    Cosine similarity between persona VAD (0–1) and call-level [warmth, energy, 1-stress] normalized.
+    Returns 0–100.
+    """
+    pv, pa, pd = persona_vad
+    warmth = float(call_signals.get("warmth", 0.5))
+    energy = float(call_signals.get("energy", 0.5))
+    stress = float(call_signals.get("stress", 0.5))
+    cv, ca, cd = warmth, energy, max(0.0, min(1.0, 1.0 - stress))
+    dot = pv * cv + pa * ca + pd * cd
+    na = math.sqrt(pv * pv + pa * pa + pd * pd) + 1e-9
+    nb = math.sqrt(cv * cv + ca * ca + cd * cd) + 1e-9
+    cos = max(0.0, min(1.0, dot / (na * nb)))
+    return round(100.0 * cos, 1)
+
+
 def compute_ocean_match(
     emotion_frames: list[dict],
     persona_ocean: dict,
+    persona_vad: Optional[Tuple[float, float, float]] = None,
 ) -> dict:
     """
     Post-call: compute OCEAN persona compatibility from collected emotion frames.
@@ -158,6 +179,7 @@ def compute_ocean_match(
             "strongest_dimension": "energy",
             "weakest_dimension": "hesitation",
             "dimension_scores": {},
+            "emotion_alignment_score": None,
         }
 
     def avg(key: str) -> float:
@@ -201,7 +223,7 @@ def compute_ocean_match(
     score = max(0, score)
     grade = "A" if score > 85 else "B" if score > 70 else "C" if score > 55 else "D"
 
-    return {
+    out = {
         "score": score,
         "grade": grade,
         "feedback": feedback,
@@ -209,3 +231,6 @@ def compute_ocean_match(
         "weakest_dimension": min(avgs, key=lambda k: avgs[k]),
         "dimension_scores": {k: round(v, 3) for k, v in avgs.items()},
     }
+    if persona_vad is not None:
+        out["emotion_alignment_score"] = _compute_emotion_alignment(persona_vad, avgs)
+    return out

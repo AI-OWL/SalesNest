@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { authFetch } from '@/lib/api/authFetch'
 import { TrendingUp, TrendingDown, Minus, ChevronRight, Info } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface CCSData {
   overall_ccs: number | null
@@ -95,43 +96,34 @@ const SUB_TOOLTIPS: Record<string, string> = {
   competitor_conf: 'Handled competitor mentions confidently',
 }
 
-export function CCSDashboardWidget() {
+export function CCSDashboardWidget({ className }: { className?: string }) {
   const router = useRouter()
   const [data, setData] = useState<CCSData | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let cancelled = false
-    const ac = new AbortController()
-    const t = window.setTimeout(() => ac.abort(), 10_000)
-    authFetch<CCSData>('/api/confidence/me', { signal: ac.signal })
-      .then((r) => {
-        if (cancelled) return
-        if (r.data) setData(r.data)
-      })
-      .finally(() => {
-        if (!cancelled) {
-          clearTimeout(t)
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-      clearTimeout(t)
-      ac.abort()
-    }
+    authFetch<CCSData>('/api/confidence/me').then(r => {
+      if (r.data) setData(r.data)
+      setLoading(false)
+    })
   }, [])
 
   if (loading) {
     return (
-      <div className="rounded-2xl p-5 sn-skeleton" style={{ height: 220, background: 'var(--sn-bg-card)' }} />
+      <div
+        className={cn('rounded-2xl p-5 sn-skeleton h-full min-h-[220px]', className)}
+        style={{ background: 'var(--sn-bg-card)' }}
+      />
     )
   }
 
   if (!data || data.overall_ccs === null) {
     return (
       <div
-        className="rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3"
+        className={cn(
+          'rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 h-full min-h-0',
+          className,
+        )}
         style={{ background: 'var(--sn-bg-card)', border: '1px solid var(--sn-border)' }}
       >
         <div
@@ -177,12 +169,15 @@ export function CCSDashboardWidget() {
 
   return (
     <div
-      className="rounded-2xl p-5 card-interactive cursor-pointer"
+      className={cn(
+        'rounded-2xl p-5 card-interactive cursor-pointer h-full min-h-0 flex flex-col',
+        className,
+      )}
       style={{ background: 'var(--sn-bg-card)', border: '1px solid var(--sn-border)' }}
       onClick={() => router.push('/analytics/confidence')}
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 shrink-0">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Call Confidence Score
@@ -195,7 +190,7 @@ export function CCSDashboardWidget() {
       </div>
 
       {/* Gauge + sub-scores */}
-      <div className="flex items-start gap-5">
+      <div className="flex items-start gap-5 flex-1 min-h-0">
         {/* Circular gauge */}
         <div className="relative shrink-0">
           <svg width="108" height="108" className="-rotate-90">

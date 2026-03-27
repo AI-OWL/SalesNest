@@ -36,8 +36,10 @@ export function usePermissions() {
    */
   const canAccessAdminPanel = hasPermission('admin_panel');
 
-  /** Hatch product removed — always false for API compatibility */
-  const canManageHatch = false;
+  /**
+   * Check if the current user can manage Hatch courses.
+   */
+  const canManageHatch = hasPermission('manage_hatch');
 
   /**
    * Check if the current user can manage users.

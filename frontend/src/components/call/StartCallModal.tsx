@@ -41,7 +41,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none z-50"
+            className="absolute right-4 top-4 z-50 rounded-sm text-muted-foreground opacity-70 ring-offset-background transition-opacity hover:text-foreground hover:opacity-100 focus:outline-none"
           >
             <X className="h-4 w-4" />
             <span className="sr-only">Close</span>
@@ -52,12 +52,12 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
             
             {/* Header with user info */}
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-slate-300 flex items-center justify-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                 <span className="text-xl">👤</span>
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-slate-900">{leadName}</h3>
-                <p className="text-sm text-slate-600">VP of Sales at Acme Corporation</p>
+                <h3 className="text-lg font-bold text-foreground">{leadName}</h3>
+                <p className="text-sm text-muted-foreground">VP of Sales at Acme Corporation</p>
               </div>
             </div>
 
@@ -65,7 +65,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
               <>
                 {/* Listening State */}
                 <div className="text-center space-y-6">
-                  <p className="text-sm text-slate-600">Listening...</p>
+                  <p className="text-sm text-muted-foreground">Listening...</p>
                   
                   {/* Audio Waveform Animation */}
                   <div className="flex items-center justify-center gap-1 h-20">
@@ -90,31 +90,31 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
                     <Mic className="w-7 h-7 text-white" />
                   </button>
 
-                  <p className="text-sm text-slate-600">Click to end recording</p>
+                  <p className="text-sm text-muted-foreground">Click to end recording</p>
                 </div>
               </>
             ) : (
               <>
                 {/* Ready to Practice State */}
                 <div className="text-center space-y-3">
-                  <h3 className="text-lg font-bold text-slate-900">Ready to practice?</h3>
-                  <p className="text-sm text-slate-600">
+                  <h3 className="text-lg font-bold text-foreground">Ready to practice?</h3>
+                  <p className="text-sm text-muted-foreground">
                     You'll have a conversation with {leadName}. Use your microphone to respond to their questions and objections.
                   </p>
                 </div>
 
                 {/* AI Coaching Tips */}
-                <div className="bg-rose-50 rounded-lg p-4 space-y-3">
+                <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-4">
                   <div className="flex items-start gap-2">
                     <input 
                       type="checkbox" 
                       id="coaching-tips"
-                      className="mt-1 rounded border-slate-300" 
+                      className="mt-1 rounded border-border" 
                       defaultChecked
                     />
                     <label htmlFor="coaching-tips" className="flex-1">
-                      <span className="font-semibold text-slate-900 block mb-2">AI Coaching Tips</span>
-                      <ul className="space-y-1 text-sm text-slate-700">
+                      <span className="mb-2 block font-semibold text-foreground">AI Coaching Tips</span>
+                      <ul className="space-y-1 text-sm text-muted-foreground">
                         <li>• Speak clearly and confidently</li>
                         <li>• Address objections directly</li>
                         <li>• Focus on value proposition</li>
@@ -131,18 +131,18 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
                   >
                     <Mic className="w-8 h-8 text-white" />
                   </button>
-                  <p className="text-sm text-slate-600">Click to end recording</p>
+                  <p className="text-sm text-muted-foreground">Click to end recording</p>
                 </div>
               </>
             )}
 
             {/* Playbook toggle */}
-            <div className="flex items-center justify-center gap-3 pt-4 border-t border-slate-200">
-              <span className="text-sm font-medium text-slate-700">PLAYBOOK</span>
+            <div className="flex items-center justify-center gap-3 border-t border-border pt-4">
+              <span className="text-sm font-medium text-foreground">PLAYBOOK</span>
               <button
                 onClick={() => setPlaybookEnabled(!playbookEnabled)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  playbookEnabled ? 'bg-rose-500' : 'bg-slate-300'
+                  playbookEnabled ? 'bg-rose-500' : 'bg-muted'
                 }`}
               >
                 <span
@@ -159,49 +159,49 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
 
       {/* Playbook Panel - Only shows when listening AND playbook enabled */}
       {playbookEnabled && isListening && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl bg-card rounded-lg shadow-2xl border border-slate-200" style={{ zIndex: 9999 }}>
+        <div className="fixed bottom-4 left-1/2 z-[9999] w-[95%] max-w-5xl translate-x-[-50%] rounded-lg border border-border bg-card text-foreground shadow-2xl">
           <div className="p-4">
             <div className="flex items-start gap-4">
               
               {/* Left: Avatar and Name - Compact */}
               <div className="flex items-center gap-2 min-w-[180px]">
-                <div className="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center shrink-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
                   <span className="text-lg">👤</span>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-sm text-slate-900">{leadName}</h3>
-                  <p className="text-xs text-slate-600">VP of Sales</p>
+                  <h3 className="text-sm font-semibold text-foreground">{leadName}</h3>
+                  <p className="text-xs text-muted-foreground">VP of Sales</p>
                 </div>
               </div>
 
               {/* Middle: Tabs - Horizontal */}
-              <div className="flex gap-1 items-center border-l border-slate-200 pl-4">
+              <div className="flex items-center gap-1 border-l border-border pl-4">
                 <button
                   onClick={() => setActiveTab('profile')}
-                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === 'profile'
                       ? 'bg-rose-500 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
                   }`}
                 >
                   Profile
                 </button>
                 <button
                   onClick={() => setActiveTab('playbook')}
-                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === 'playbook'
                       ? 'bg-rose-500 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
                   }`}
                 >
                   Playbook
                 </button>
                 <button
                   onClick={() => setActiveTab('notes')}
-                  className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === 'notes'
                       ? 'bg-rose-500 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
                   }`}
                 >
                   Notes
@@ -209,11 +209,11 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
               </div>
 
               {/* Right: Content - Single Line */}
-              <div className="flex-1 border-l border-slate-200 pl-4">
+              <div className="flex-1 border-l border-border pl-4">
                 {activeTab === 'profile' && (
                   <div>
-                    <p className="text-xs font-semibold text-slate-900 mb-1">Summary</p>
-                    <p className="text-xs text-slate-600 line-clamp-2">
+                    <p className="mb-1 text-xs font-semibold text-foreground">Summary</p>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
                       Lorem ipsum dolor sit amet, consectetur adipiscing elit. Key contact for enterprise sales, decision maker with 10+ years experience.
                     </p>
                   </div>
@@ -221,8 +221,8 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
 
                 {activeTab === 'playbook' && (
                   <div>
-                    <p className="text-xs font-semibold text-slate-900 mb-1">Key Points</p>
-                    <p className="text-xs text-slate-600 line-clamp-2">
+                    <p className="mb-1 text-xs font-semibold text-foreground">Key Points</p>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
                       Focus on ROI and efficiency gains. Address objections directly. Emphasize value proposition over features.
                     </p>
                   </div>
@@ -230,10 +230,10 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
 
                 {activeTab === 'notes' && (
                   <div>
-                    <p className="text-xs font-semibold text-slate-900 mb-1">Quick Notes</p>
+                    <p className="mb-1 text-xs font-semibold text-foreground">Quick Notes</p>
                     <input
                       type="text"
-                      className="w-full text-xs p-1.5 border border-slate-300 rounded"
+                      className="w-full rounded border border-border bg-background p-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                       placeholder="Add notes..."
                     />
                   </div>

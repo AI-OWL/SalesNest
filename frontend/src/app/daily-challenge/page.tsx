@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { AppShell } from '@/components/layout/AppShell'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
+import { TRAINING_DASHBOARD_QUERY_PREFIX } from '@/features/training/dashboardQuery'
 
 // ── Interfaces matching backend DTOs ──────────────────────────────────────────
 
@@ -70,6 +71,7 @@ function CountdownTimer() {
 
 export default function DailyChallengePage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { getToken, user } = useAuthStore()
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -81,16 +83,6 @@ export default function DailyChallengePage() {
       if (r.error) throw new Error(r.error)
       return r.data ?? null
     },
-  })
-
-  const { data: skillFocus } = useQuery<{ focus?: { summary?: string; weakest?: string; strongest?: string } } | null>({
-    queryKey: ['skill-radar', 'daily-challenge'],
-    queryFn: async () => {
-      const r = await authFetch<{ focus?: { summary?: string } }>('/api/analytics/skill-radar')
-      if (r.error) return null
-      return r.data ?? null
-    },
-    staleTime: 120_000,
   })
 
   const { data: leaderboard } = useQuery<LeaderboardEntry[]>({
@@ -115,21 +107,13 @@ export default function DailyChallengePage() {
         router.push('/auth/login')
         return
       }
-      const dailyDate = new Date().toISOString().slice(0, 10)
       const res = await fetch(`${apiUrl}/api/training/sessions`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          user_id: uid,
-          session_type: 'voice',
-          metadata: {
-            mode: 'daily-challenge',
-            daily_challenge_date: dailyDate,
-          },
-        }),
+        body: JSON.stringify({ user_id: uid, session_type: 'voice' }),
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
@@ -137,6 +121,7 @@ export default function DailyChallengePage() {
       }
       const session = await res.json()
       const sid = session.id || session.session_id
+      void queryClient.invalidateQueries({ queryKey: [...TRAINING_DASHBOARD_QUERY_PREFIX] })
       router.push(`/training/${sid}?mode=daily-challenge`)
     } catch (e) {
       setStartError(e instanceof Error ? e.message : 'Something went wrong')
@@ -215,8 +200,8 @@ export default function DailyChallengePage() {
                   className="flex items-center gap-2 px-4 py-2 rounded-xl"
                   style={{ background: 'var(--sn-green-soft)' }}
                 >
-                  <CheckCircle className="w-4 h-4 text-green-400" />
-                  <span className="text-sm font-semibold text-green-400">
+                  <CheckCircle className="w-4 h-4 text-success" />
+                  <span className="text-sm font-semibold text-success">
                     Completed! Your rank: #{challenge?.user_attempt?.rank ?? '--'}
                   </span>
                 </div>
@@ -245,20 +230,6 @@ export default function DailyChallengePage() {
             </div>
           </div>
         </motion.div>
-
-        {/* Strengths / focus — compare to top reps conceptually */}
-        {skillFocus?.focus?.summary && (
-          <div
-            className="rounded-2xl border p-5"
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-          >
-            <h3 className="text-sm font-semibold text-foreground mb-2">Your skill focus</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{skillFocus.focus.summary}</p>
-            <p className="text-xs text-muted-foreground mt-3">
-              Compare your daily score with the board — top reps usually score high on clarity and objection handling under time pressure.
-            </p>
-          </div>
-        )}
 
         {/* Leaderboard */}
         <div

@@ -5,8 +5,6 @@ Training Session Business Logic - ENHANCED VERSION
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from starlette.concurrency import run_in_threadpool
-
 from app.ai.session_orchestrator import SessionOrchestrator
 from app.features.personas.engine import PersonaEngine
 
@@ -80,10 +78,13 @@ class TrainingEngine:
     async def list_sessions(
         self, user_id: Optional[str] = None, limit: Optional[int] = None
     ) -> List[TrainingSessionResponse]:
-        """Retrieve training sessions with optional user filter (DB work off the event loop)."""
+        """Retrieve training sessions with optional user filter and limit (e.g. dashboard recent list)."""
         if user_id:
-            return await run_in_threadpool(self.data.get_sessions_by_user, user_id, limit)
-        return await run_in_threadpool(self.data.get_all_sessions, limit)
+            return await self.data.get_sessions_by_user(user_id, limit=limit)
+        all_sessions = await self.data.get_all_sessions()
+        if limit is not None and limit > 0:
+            return all_sessions[:limit]
+        return all_sessions
 
     async def create_session(
         self, session: TrainingSessionCreate
@@ -204,15 +205,13 @@ class TrainingEngine:
 
         return session
 
-    async def complete_session(
-        self, session_id: str, duration_seconds: Optional[int] = None
-    ) -> bool:
+    async def complete_session(self, session_id: str) -> bool:
         """Complete a training session and calculate scores"""
         # TODO Phase 3: Add scoring logic here
         # - Analyze conversation transcript
         # - Calculate performance scores (tonality, pacing, etc.)
         # - Save scores to session_scores table
-        return await self.data.complete_session(session_id, duration_seconds=duration_seconds)
+        return await self.data.complete_session(session_id)
 
     async def start_voice_session(
         self,

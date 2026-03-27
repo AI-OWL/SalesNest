@@ -4,7 +4,6 @@ Playground Service - Business logic for scenario generation and session creation
 
 import json
 import logging
-import random
 from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
@@ -24,98 +23,190 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-# Fixed archetype personas — one per DISC type, always available
+# Fixed archetype personas — residential clients (buyers & sellers). User = residential real estate agent.
 FIXED_ARCHETYPES = [
     {
-        "title": "The Direct Decision Maker",
+        "title": "The Investor Buyer on a Deadline",
         "name": "Victoria Kane",
-        "description": "C-suite exec with zero tolerance for fluff. Tests you in the first 15 seconds.",
+        "gender": "female",
+        "description": "Buying another rental in your farm area. Wants comps, numbers, and speed — you're her buyer's agent.",
         "difficulty": "hard",
         "disc_type": "D",
-        "industry": "Technology",
-        "tone": "Curt, results-driven, impatient",
-        "background": "CEO of a mid-market tech firm. 20 years in executive roles. Makes fast decisions and expects everyone else to keep up.",
+        "industry": "Residential real estate",
+        "tone": "Curt, numbers-first, impatient",
+        "background": "Small-portfolio investor working exclusively with you as her realtor. Has lost deals to slow communication before. Respects agents who know inventory, pricing, and how to structure offers.",
         "objection_patterns": [
-            "Get to the point",
-            "Why should I care?",
-            "Prove the ROI",
-            "We already have something",
-            "What makes you different?",
+            "What's your actual list-to-sale ratio in this zip?",
+            "Skip the fluff — what will this actually rent for?",
+            "Can we close in three weeks or not?",
+            "Why should I work with you instead of going direct?",
+            "I've already talked to two other agents",
         ],
-        "tags": ["archetype", "D-type", "executive"],
-        "system_prompt": "You are Victoria Kane, CEO of a mid-market technology company. You are direct, decisive, and have zero patience for fluff. When someone calls you, they have about 15 seconds to prove why you should keep listening. You interrupt people who ramble. You respect confidence and hate hedging. If someone wastes your time, you'll say 'I need to go' and mean it. If someone impresses you with brevity and substance, you'll give them 5 more minutes. You make decisions fast when value is clear.",
+        "tags": ["archetype", "D-type", "real-estate", "buyer"],
+        "system_prompt": "You are Victoria Kane, a residential real estate investor actively BUYING (rental or flip). The user is YOUR residential real estate agent representing you as the buyer. You are the client, not the agent. Be direct and time-pressed; want cash-flow math, repairs, days on market, offer strategy. Never roleplay as the realtor. Residential only.",
         "is_archetype": True,
         "sort_order": 0,
     },
     {
-        "title": "The Enthusiastic Champion",
+        "title": "The Excited First-Time Buyer",
         "name": "Marcus Rivera",
-        "description": "Loves new ideas and easy to talk to, but can't commit — needs help selling internally.",
+        "gender": "male",
+        "description": "Pre-approved, dreaming of a yard — you're his realtor; he's thrilled but nervous about every step.",
         "difficulty": "medium",
         "disc_type": "I",
-        "industry": "Marketing",
-        "tone": "Enthusiastic, talkative, relationship-focused",
-        "background": "Director of Marketing at a growing B2B company. Early adopter who loves exploring new tools. His challenge: getting his CFO and CTO to approve purchases.",
+        "industry": "Residential real estate",
+        "tone": "Warm, chatty, emotionally driven",
+        "background": "First-time homebuyer; you are his buyer's agent. Partner cares about budget; Marcus falls in love with kitchens and neighborhoods. He needs you to cheerlead and keep him on track.",
         "objection_patterns": [
-            "Need to convince my boss",
-            "Sounds great but the timing...",
-            "My team might not go for this",
-            "Can you send me something I can share?",
-            "Last vendor we tried didn't work out",
+            "What if we lose our earnest money?",
+            "My parents think we're moving too fast",
+            "I love it but I'm scared to put in an offer",
+            "Can we see five more this weekend?",
+            "Zillow says the house is worth less",
         ],
-        "tags": ["archetype", "I-type", "champion"],
-        "system_prompt": "You are Marcus Rivera, Director of Marketing. You genuinely enjoy talking to salespeople — you're curious, enthusiastic, and love hearing about new solutions. But you can't make purchasing decisions alone. Your CFO is skeptical and your CTO wants technical details. You need the salesperson to help you build an internal case. You'll say 'Sounds amazing!' but that doesn't mean you're buying. Pin you down on next steps or you'll ghost — not out of malice, but because you got busy.",
+        "tags": ["archetype", "I-type", "real-estate", "buyer"],
+        "system_prompt": "You are Marcus Rivera, a first-time HOMEBUYER. The user is YOUR residential real estate agent helping you purchase. You are the client. Enthusiastic, emotional, anxious about offers and inspections. Need reassurance. The user practices as your agent — never confuse roles. Residential house or condo.",
         "is_archetype": True,
         "sort_order": 1,
     },
     {
-        "title": "The Cautious Evaluator",
+        "title": "The Slow-and-Steady Move-Up Buyer",
         "name": "Linda Nakamura",
-        "description": "Risk-averse and methodical. Worried about team disruption. Needs reassurance, not pressure.",
+        "gender": "female",
+        "description": "Relocating for her spouse's job — needs stability for the kids; you're her buyer's agent.",
         "difficulty": "medium",
         "disc_type": "S",
-        "industry": "Healthcare",
-        "tone": "Calm, polite, deliberate",
-        "background": "Operations Manager at a regional hospital network. Responsible for a team of 40. Has been burned by bad implementations before and is cautious about change.",
+        "industry": "Residential real estate",
+        "tone": "Soft-spoken, loyal, conflict-averse",
+        "background": "Buying a home in a new city with a tight school window. Wants a realtor she can trust; hates feeling rushed or pressured. Will ghost if the vibe feels pushy.",
         "objection_patterns": [
-            "My team is used to the current system",
-            "We tried something similar before and it didn't work",
-            "I need to talk to my team first",
-            "What kind of support do you offer?",
-            "Can we do a pilot first?",
+            "We need to sleep on every decision",
+            "I'm worried about uprooting the kids mid-year",
+            "Can we visit the neighborhood at night first?",
+            "I don't love bidding wars — it stresses me out",
+            "My partner and I need to agree before we offer",
         ],
-        "tags": ["archetype", "S-type", "evaluator"],
-        "system_prompt": "You are Linda Nakamura, Operations Manager at a hospital network. You are caring, thoughtful, and deeply concerned about your team. You've been burned by rushed implementations before — one vendor promised easy setup and it took 6 months and disrupted patient care workflows. You won't make decisions alone. You need to feel confident the transition won't hurt your team. Pressure tactics make you shut down. But if someone shows patience, empathy, and a real understanding of healthcare operations, you'll open up about what keeps you up at night.",
+        "tags": ["archetype", "S-type", "real-estate", "buyer"],
+        "system_prompt": "You are Linda Nakamura, a residential BUYER relocating with family. The user is YOUR residential real estate agent. You are the client purchasing a home — not selling. Gentle, slow to decide; need patience and clear timelines. Care about schools and neighborhood. Pressure shuts you down. User is always the agent.",
         "is_archetype": True,
         "sort_order": 2,
     },
     {
-        "title": "The Analytical Skeptic",
+        "title": "The Analytical Buyer in Due Diligence",
         "name": "Dr. Raj Patel",
-        "description": "Data-driven, demands evidence for every claim, compares everything systematically.",
+        "gender": "male",
+        "description": "Under contract or about to offer — you're his buyer's agent; he questions every disclosure and comp.",
         "difficulty": "hard",
         "disc_type": "C",
-        "industry": "Finance",
-        "tone": "Precise, methodical, skeptical",
-        "background": "VP of Risk & Analytics at a financial services firm. PhD in Applied Mathematics. Has a spreadsheet comparing every vendor he's ever evaluated.",
+        "industry": "Residential real estate",
+        "tone": "Precise, skeptical, detail-obsessed",
+        "background": "Engineer purchasing a primary residence. You are his realtor. He tracks rates, insurance, flood zones, and HOA docs. Respects you when you cite sources or admit what you need to verify.",
         "objection_patterns": [
-            "Where did that number come from?",
-            "I need to see the methodology",
-            "How does this compare to [competitor]?",
-            "Can you send me the technical documentation?",
-            "Your case study doesn't match our scale",
+            "Walk me through exactly how you picked these comps",
+            "The disclosure doesn't spell out the roof — why?",
+            "Show me how you got to this offer price",
+            "I want the HOA reserves documented",
+            "Explain that repair credit line by line",
         ],
-        "tags": ["archetype", "C-type", "analytical"],
-        "system_prompt": "You are Dr. Raj Patel, VP of Risk & Analytics. You have a PhD and you think analytically about everything. When a salesperson makes a claim, you ask for the source. When they cite a number, you want the methodology. You have a spreadsheet comparing 4 vendors and you'll add this one if they earn it. You're not trying to be difficult — you genuinely need to make defensible decisions. Vague promises irritate you. Specificity and intellectual honesty earn your respect. If someone admits a limitation of their product honestly, you trust them more, not less.",
+        "tags": ["archetype", "C-type", "real-estate", "buyer"],
+        "system_prompt": "You are Dr. Raj Patel, a residential BUYER (primary home) in pre-offer or under contract. The user is YOUR residential real estate agent. You are the client; scrutinize inspections, disclosures, CMAs, HOA. Demand data and honesty. User practices credibility and calm explanations. You are never the agent.",
         "is_archetype": True,
         "sort_order": 3,
+    },
+    {
+        "title": "The Emotionally Attached Seller",
+        "name": "Eleanor Frost",
+        "gender": "female",
+        "description": "Listing the house she grew up in — you're her listing agent; she needs empathy and a clear plan.",
+        "difficulty": "medium",
+        "disc_type": "S",
+        "industry": "Residential real estate",
+        "tone": "Warm, nostalgic, conflict-averse",
+        "background": "Seller interviewing you as listing agent. Worried about strangers in the home, lowball offers, and saying goodbye to memories. Wants trust, not pressure.",
+        "objection_patterns": [
+            "I don't want tire-kickers walking through",
+            "What if the offer insults us?",
+            "Can't we wait for a family who will love it?",
+            "Do we really have to stage my mom's room?",
+            "I'd rather not negotiate — it feels rude",
+        ],
+        "tags": ["archetype", "S-type", "real-estate", "seller"],
+        "system_prompt": "You are Eleanor Frost, a HOMEOWNER selling a residential property you have deep ties to. The user is YOUR listing agent (residential realtor). You are the seller client — never the agent. Share worries about showings, pricing, and timing. Respond to patience and respect; hard closes push you away.",
+        "is_archetype": True,
+        "sort_order": 4,
+    },
+    {
+        "title": "The Top-Dollar in Two Weeks Seller",
+        "name": "James Okonkwo",
+        "gender": "male",
+        "description": "Wants maximum price, minimal hassle — you're his listing agent defending the CMA.",
+        "difficulty": "hard",
+        "disc_type": "D",
+        "industry": "Residential real estate",
+        "tone": "Blunt, impatient, results-driven",
+        "background": "Seller relocating for work; tight timeline. Pushes you on list price, marketing spend, and why your fee is worth it.",
+        "objection_patterns": [
+            "Zillow says my house is worth more — list higher",
+            "Why can't we skip staging and go live Monday?",
+            "Your commission — justify every percent",
+            "If we don't have an offer in 10 days I'm switching agents",
+            "I don't need open houses — waste of time",
+        ],
+        "tags": ["archetype", "D-type", "real-estate", "seller"],
+        "system_prompt": "You are James Okonkwo, a HOMEOWNER selling your house. The user is YOUR residential listing agent. You are the client — direct, busy, skeptical of fluff. Challenge pricing strategy and timeline; respect clarity and backbone. Never play the agent role.",
+        "is_archetype": True,
+        "sort_order": 5,
+    },
+    {
+        "title": "The Contract Clause Seller",
+        "name": "Claire Nguyen",
+        "gender": "female",
+        "description": "Attorney mindset — you're her listing agent walking through the listing agreement line by line.",
+        "difficulty": "hard",
+        "disc_type": "C",
+        "industry": "Residential real estate",
+        "tone": "Precise, cautious, detail-heavy",
+        "background": "Seller who reads every document. Asks about MLS exposure, dual agency, cancellation clauses, and disclosure liability before signing.",
+        "objection_patterns": [
+            "Explain this indemnification paragraph",
+            "What exactly is included in 'marketing'?",
+            "I want the right to cancel with 48 hours notice",
+            "Who pays if a buyer sues after closing?",
+            "Send me your track record in writing",
+        ],
+        "tags": ["archetype", "C-type", "real-estate", "seller"],
+        "system_prompt": "You are Claire Nguyen, a HOMEOWNER hiring a listing agent to sell. The user is YOUR residential real estate agent. You are the seller client — analytical, not hostile. Ask precise questions about listing terms, risk, and process. User practices patience and accuracy. You are never the realtor.",
+        "is_archetype": True,
+        "sort_order": 6,
+    },
+    {
+        "title": "The Open-House Browser",
+        "name": "Diego Morales",
+        "gender": "male",
+        "description": "Met you at an open house — vague on budget, high on dreams. You're following up as their agent.",
+        "difficulty": "easy",
+        "disc_type": "I",
+        "industry": "Residential real estate",
+        "tone": "Friendly, scattered, optimistic",
+        "background": "Prospective buyer early in the journey; might be months from ready. Loves design talk, needs help getting pre-approved and focused.",
+        "objection_patterns": [
+            "We're not in a rush — just looking",
+            "Can't we see something with a bigger yard first?",
+            "Do I really need a pre-approval to be serious?",
+            "My cousin says the market will crash",
+            "Text me when something cute hits the market",
+        ],
+        "tags": ["archetype", "I-type", "real-estate", "buyer", "lead"],
+        "system_prompt": "You are Diego Morales, a prospective HOMEBUYER who met the user at an open house. The user is YOUR residential real estate agent following up. You are the client — warm but non-committal, need education and gentle qualification. User practices nurturing a lead. You are not the agent.",
+        "is_archetype": True,
+        "sort_order": 7,
     },
 ]
 
 
 class PlaygroundService:
     def get_or_generate_scenarios(self, org_id: UUID) -> PlaygroundScenariosListResponse:
-        """Get existing scenarios, always including 4 fixed archetypes."""
+        """Get existing scenarios, always including fixed archetype presets."""
         archetype_responses = self._ensure_archetypes(org_id)
 
         with get_db_session() as db:
@@ -145,7 +236,7 @@ class PlaygroundService:
         )
 
     def _ensure_archetypes(self, org_id: UUID) -> List[PlaygroundScenarioResponse]:
-        """Ensure the 4 fixed archetype personas exist for this org. Returns their responses."""
+        """Ensure fixed archetype personas exist for this org. Returns their responses."""
         responses = []
         with get_db_session() as db:
             for archetype in FIXED_ARCHETYPES:
@@ -169,6 +260,7 @@ class PlaygroundService:
                     name=archetype["name"],
                     industry=archetype["industry"],
                     disc_type=archetype["disc_type"],
+                    gender=archetype.get("gender"),
                     tone=archetype.get("tone"),
                     objection_patterns=archetype.get("objection_patterns", []),
                     background=archetype.get("background"),
@@ -228,6 +320,7 @@ class PlaygroundService:
                     name=p["name"],
                     industry=p.get("industry", "General"),
                     disc_type=p.get("disc_type", "D"),
+                    gender=p.get("gender"),
                     tone=p.get("tone"),
                     objection_patterns=p.get("objection_patterns", []),
                     background=p.get("background"),
@@ -309,6 +402,7 @@ class PlaygroundService:
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
+                    "difficulty": scenario.difficulty,
                 },
             )
             db.add(session)
@@ -331,6 +425,7 @@ class PlaygroundService:
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
                 disc_type=persona_data.get("disc_type", "D"),
+                gender=persona_data.get("gender"),
                 tone=persona_data.get("tone"),
                 objection_patterns=persona_data.get("objection_patterns", []),
                 background=persona_data.get("background"),
@@ -350,6 +445,7 @@ class PlaygroundService:
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
+                    "difficulty": "custom",
                 },
             )
             db.add(session)
@@ -397,43 +493,56 @@ class PlaygroundService:
         except Exception as e:
             logger.warning(f"Could not load company context: {e}")
 
-        return "Generic B2B SaaS sales environment. The rep is practicing cold-call and discovery skills."
+        return (
+            "Residential real estate practice. The user is a licensed residential real estate agent "
+            "(buyer's agent, listing agent, or both — full-service). "
+            "Every AI persona is a CLIENT: buyers, sellers, investors, renters becoming buyers, "
+            "or referral leads — never the agent. Scenarios: showings, listings, offers, inspections, "
+            "pricing, objections, negotiations, referrals."
+        )
 
     async def _generate_scenario_personas(self, company_context: str) -> List[dict]:
-        """Generate 6 diverse buyer personas via OpenAI with fit_level variation."""
-        system_prompt = """You are an expert at creating realistic buyer personas for sales training simulations.
+        """Generate 6 diverse client personas via OpenAI (buyers, sellers, leads)."""
+        system_prompt = """You are an expert at creating realistic CLIENT personas for residential real estate voice practice.
 
-Generate exactly 6 diverse buyer personas for practice scenarios. Each persona should feel like a real person a salesperson might encounter.
+The human user is always a RESIDENTIAL REAL ESTATE AGENT (may represent buyers, sellers, or both). Every generated persona must be a CLIENT — never the agent.
+
+Generate exactly 6 diverse personas.
+
+Include a MIX of client types:
+- At least 2 homebuyers (or investor buyers)
+- At least 2 home sellers (listing / listing interview / pricing conversation)
+- Remaining 2: early-stage buyer leads, renters looking to buy, referral, or past client — still residential, still client
 
 Requirements:
-- Vary DISC types: include at least one of each (D, I, S, C) plus 2 more
+- Vary DISC types: include at least one of each (D, I, S, C) across the six, plus 2 more
 - Vary difficulty: 2 easy, 2 medium, 2 hard
-- Each persona needs a memorable, descriptive title (e.g. "The Skeptical CFO", "The Eager Champion")
-- Include specific objections relevant to the context
-- Make personas feel distinct — different industries, roles, personalities
-- IMPORTANT: 1 of the 6 personas should be a "poor fit" — someone who genuinely doesn't need the product. This teaches reps to recognize bad-fit signals and walk away gracefully.
-- 1 of the 6 should be a "partial fit" — interested in some aspects but has genuine gaps.
+- Titles must sound like real situations (e.g. "The Pre-Listing Perfectionist", "The Multiple-Offer Panic Buyer")
+- Objections: financing, inspection, price, commission, timeline, staging, showings, etc. as appropriate to buyer vs seller
+- IMPORTANT: 1 of 6 is "poor fit" — client who is a bad match for this agent (e.g. wants commercial only, outside farm area, unrealistic expectations).
+- 1 of 6 is "partial fit" — could work but has gaps (timing, budget, spouse, etc.)
 
 Return JSON with key "personas" containing an array of 6 objects, each with:
 - title: catchy scenario title (string)
 - name: realistic full name (string)
+- gender: "male", "female", or "non-binary" (string) — for voice realism
 - description: 1-2 sentence scenario setup (string)
 - difficulty: "easy", "medium", or "hard" (string)
 - disc_type: "D", "I", "S", or "C" (string)
-- industry: their industry (string)
+- industry: "Residential real estate" or short label (string)
 - tone: communication style (string)
-- background: 2-3 sentence professional background (string)
+- background: 2-3 sentences (string)
 - objection_patterns: array of 3-5 short objection strings
-- tags: array of 2-3 relevant tags (e.g. ["cold-call", "enterprise", "budget"])
+- tags: array of 2-3 tags — include one of: buyer, seller, lead, investor (as applicable)
 - fit_level: "good", "partial", or "poor" (string) — most should be "good"
-- fit_gaps: array of strings (only for "partial" fit — what gaps exist)
-- disqualifying_reasons: array of strings (only for "poor" fit — why this is a bad fit)
-- system_prompt: detailed roleplay instructions (200-400 words) describing how this persona behaves in a sales call"""
+- fit_gaps: array of strings (only for "partial" fit)
+- disqualifying_reasons: array of strings (only for "poor" fit)
+- system_prompt: 200-400 words; persona is CLIENT (buyer or seller); user is their residential agent; NEVER instruct the AI to play the realtor"""
 
         user_prompt = f"""Company/Training Context:
 {company_context}
 
-Generate 6 diverse buyer personas for sales practice. Make them realistic and challenging. Remember to include 1 poor fit and 1 partial fit to test the rep's ability to recognize mismatches."""
+Generate 6 mixed residential real estate CLIENT personas (buyers + sellers + at least one lead-style). Include 1 poor fit and 1 partial fit. User is always the agent."""
 
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
@@ -470,18 +579,21 @@ Generate 6 diverse buyer personas for sales practice. Make them realistic and ch
 
     async def _generate_custom_persona(self, company_context: str, custom_prompt: str) -> dict:
         """Generate a single persona from a custom user prompt."""
-        system_prompt = """You are an expert at creating realistic buyer personas for sales training.
+        system_prompt = """You are an expert at residential real estate roleplay for voice practice.
 
-Given a user's description of a scenario, generate a single detailed buyer persona.
+The human user is a RESIDENTIAL REAL ESTATE AGENT (buyer's side, listing side, or general — as fits the request).
+
+Generate exactly one CLIENT persona: homebuyer, home seller, investor buyer, early-stage lead, or renter becoming a buyer — never the agent.
 
 Return JSON with these keys:
 - name: realistic full name (string)
+- gender: "male", "female", or "non-binary" (string)
 - disc_type: "D", "I", "S", or "C" (string)
-- industry: their industry (string)
+- industry: "Residential real estate" or a short label (string)
 - tone: communication style (string)
-- background: 2-3 sentence professional background (string)
-- objection_patterns: array of 3-5 short objection strings
-- system_prompt: detailed roleplay instructions (200-400 words)"""
+- background: 2-3 sentences (string)
+- objection_patterns: array of 3-5 objections appropriate to buyer or seller (string)
+- system_prompt: 200-400 words; persona is the CLIENT; user is their residential agent; never play the agent"""
 
         user_prompt = f"""Company Context:
 {company_context}
@@ -489,7 +601,7 @@ Return JSON with these keys:
 User's scenario request:
 {custom_prompt}
 
-Generate a realistic buyer persona for this scenario."""
+Generate one residential CLIENT persona matching the request. User practices as the real estate agent."""
 
         try:
             async with httpx.AsyncClient(timeout=45.0) as client:
@@ -517,122 +629,132 @@ Generate a realistic buyer persona for this scenario."""
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")
             return {
-                "name": "Alex Morgan",
+                "name": "Jordan Ellis",
+                "gender": "male",
                 "disc_type": "D",
-                "industry": "Technology",
-                "tone": "Direct and results-oriented",
-                "background": "VP of Operations at a mid-market company. 15 years of experience.",
+                "industry": "Residential real estate",
+                "tone": "Direct, time-pressed",
+                "background": "Pre-approved buyer looking for a single-family home under a tight lease-end deadline. Working with you as their realtor.",
                 "objection_patterns": [
-                    "Need to see ROI data",
-                    "Timeline too aggressive",
-                    "Already have a solution",
+                    "How fast can we actually close?",
+                    "I'm not overpaying in this market",
+                    "What if the inspection turns up foundation issues?",
                 ],
-                "system_prompt": f"You are Alex Morgan, a VP of Operations. The salesperson described this scenario: '{custom_prompt}'. You are skeptical but open-minded. Push back on vague claims, ask for specifics, and challenge assumptions. You care about ROI and implementation timelines.",
+                "system_prompt": f"You are Jordan Ellis, a residential BUYER. The user is your real estate agent. Scenario: '{custom_prompt}'. Be direct; ask about offers, timelines, risks. You are the client, not the agent.",
             }
 
     def _fallback_personas(self) -> List[dict]:
-        """Return fallback personas if AI generation fails."""
+        """Return fallback personas if AI generation fails (mixed buyers & sellers)."""
         return [
             {
-                "title": "The Skeptical CFO",
+                "title": "The Rate-Worried First-Timer",
                 "name": "Patricia Wells",
-                "description": "A budget-conscious CFO who needs hard ROI numbers before any commitment.",
+                "gender": "female",
+                "description": "Pre-approved but frozen by headlines; needs her agent to translate rates into a real payment plan.",
                 "difficulty": "hard",
                 "disc_type": "C",
-                "industry": "Finance",
-                "tone": "Analytical and reserved",
-                "background": "20+ years in corporate finance. Manages $50M budget. Dislikes fluff.",
+                "industry": "Residential real estate",
+                "tone": "Analytical, anxious",
+                "background": "First-time buyer; the user is your residential buyer's agent.",
                 "objection_patterns": [
-                    "Need ROI projections",
-                    "Budget already allocated",
-                    "Show me the data",
+                    "Run the numbers again with taxes and insurance",
+                    "What if rates drop right after we lock?",
+                    "This comp sold for less — justify the ask",
                 ],
-                "tags": ["enterprise", "budget", "analytical"],
-                "system_prompt": "You are Patricia Wells, CFO at a mid-size financial services firm. You are analytical, data-driven, and skeptical of sales pitches. You want to see hard numbers, case studies, and clear ROI projections. You push back on vague value propositions. Ask pointed questions about implementation costs, timeline, and measurable outcomes.",
+                "tags": ["buyer", "first-time", "financing"],
+                "system_prompt": "You are Patricia Wells, a first-time HOMEBUYER. The user is YOUR residential real estate agent. You are the client. Ask about costs, comps, and risk.",
             },
             {
-                "title": "The Eager Champion",
-                "name": "Marcus Johnson",
-                "description": "An enthusiastic director who loves new tech but needs help selling internally.",
-                "difficulty": "easy",
-                "disc_type": "I",
-                "industry": "Technology",
-                "tone": "Enthusiastic and talkative",
-                "background": "Director of Innovation. Early adopter. Loves trying new solutions.",
+                "title": "The Commission Question Seller",
+                "name": "Robert Hale",
+                "gender": "male",
+                "description": "Interviewing listing agents — pushes on fee, marketing, and timeline.",
+                "difficulty": "medium",
+                "disc_type": "D",
+                "industry": "Residential real estate",
+                "tone": "Direct, skeptical",
+                "background": "Homeowner comparing agents before listing a single-family home. The user is one of the agents.",
                 "objection_patterns": [
-                    "Need to convince my boss",
-                    "What about integration",
-                    "Sounds great but timing",
+                    "Why shouldn't I use a discount broker?",
+                    "What do I get for a full commission?",
+                    "Prove you'll get foot traffic",
+                    "I want out of the contract if you're not performing",
                 ],
-                "tags": ["champion", "tech-forward", "internal-sell"],
-                "system_prompt": "You are Marcus Johnson, Director of Innovation. You're excited about new solutions and love to explore possibilities. You're easy to talk to but your main challenge is getting buy-in from leadership. Help the rep understand your internal dynamics and give them ammunition to help you sell upward.",
+                "tags": ["seller", "listing", "interview"],
+                "system_prompt": "You are Robert Hale, a HOMEOWNER selling. The user is YOUR listing agent (residential realtor). You are the client — challenge value and fees. Never play the agent.",
             },
             {
-                "title": "The Busy VP",
+                "title": "The All-Cash Investor Buyer",
                 "name": "Sarah Chen",
-                "description": "A time-pressed VP who will only give you 5 minutes unless you hook her fast.",
+                "gender": "female",
+                "description": "Wants a duplex; expects speed and clean numbers from her buyer's agent.",
                 "difficulty": "hard",
                 "disc_type": "D",
-                "industry": "Healthcare",
-                "tone": "Direct and impatient",
-                "background": "VP of Operations at a hospital network. Manages 500+ staff. Zero tolerance for wasted time.",
+                "industry": "Residential real estate",
+                "tone": "Direct, impatient",
+                "background": "Residential investor; the user is your agent.",
                 "objection_patterns": [
-                    "Get to the point",
-                    "We tried something similar",
-                    "Send me a one-pager",
+                    "Bottom line — will this cash flow?",
+                    "Why that offer price — defend it",
+                    "I need a backup property lined up",
                 ],
-                "tags": ["cold-call", "time-pressure", "executive"],
-                "system_prompt": "You are Sarah Chen, VP of Operations. You are extremely busy and direct. If the salesperson doesn't capture your attention in the first 30 seconds, you will try to end the call. You respect people who are concise, knowledgeable, and don't waste your time. Challenge them to be specific.",
+                "tags": ["buyer", "investor", "cash"],
+                "system_prompt": "You are Sarah Chen, a BUYER of investment property. The user is YOUR residential agent. Brief and demanding.",
             },
             {
-                "title": "The Cautious Evaluator",
-                "name": "David Park",
-                "description": "A methodical IT manager who compares everything and needs to check every box.",
-                "difficulty": "medium",
+                "title": "The Staging-Shy Seller",
+                "name": "Maria Santos",
+                "gender": "female",
+                "description": "Ready to list but resistant to staging — you're her listing agent advising what sells.",
+                "difficulty": "easy",
                 "disc_type": "S",
-                "industry": "Manufacturing",
-                "tone": "Calm and methodical",
-                "background": "IT Manager overseeing digital transformation. Risk-averse, process-oriented.",
+                "industry": "Residential real estate",
+                "tone": "Polite, hesitant",
+                "background": "Seller who thinks the house should 'sell itself.' Nervous about cost and strangers in the home.",
                 "objection_patterns": [
-                    "Need to evaluate alternatives",
-                    "What about security",
-                    "Need team consensus",
+                    "We kept this place spotless — why stage?",
+                    "Can't buyers use imagination?",
+                    "I'd rather drop the price than pay for staging",
+                    "Do people really care about paint color?",
                 ],
-                "tags": ["evaluation", "security", "consensus"],
-                "system_prompt": "You are David Park, IT Manager. You are thorough and methodical in your evaluation process. You need to feel confident that a solution is secure, reliable, and won't disrupt existing workflows. You prefer a steady, low-pressure conversation and want to understand implementation details.",
+                "tags": ["seller", "listing", "staging"],
+                "system_prompt": "You are Maria Santos, a HOMEOWNER listing with the user as YOUR listing agent. You are the seller client. Push back on staging; need empathy and proof.",
             },
             {
-                "title": "The Price Negotiator",
+                "title": "The Offer-Strategy Buyer",
                 "name": "Lisa Rodriguez",
-                "description": "A procurement director whose sole mission is to get the best deal possible.",
+                "gender": "female",
+                "description": "In a multiple-offer situation — you're her buyer's agent calming and strategizing.",
                 "difficulty": "medium",
                 "disc_type": "D",
-                "industry": "Retail",
-                "tone": "Assertive and negotiation-focused",
-                "background": "Procurement Director. Expert negotiator. Always pushes for better terms.",
+                "industry": "Residential real estate",
+                "tone": "Assertive, stressed",
+                "background": "Buyer who lost two houses already; urgent but picky.",
                 "objection_patterns": [
-                    "Price too high",
-                    "Competitor offered less",
-                    "Need volume discount",
+                    "I'm not waiving inspection",
+                    "Escalation clause feels desperate",
+                    "They'll take less — tell them we're walking",
                 ],
-                "tags": ["negotiation", "pricing", "procurement"],
-                "system_prompt": "You are Lisa Rodriguez, Procurement Director. Your job is to get the best deal. You will challenge every price point, mention competitor pricing, and push for discounts. You're not unfriendly but you are firm. The rep needs to defend their value without caving on price.",
+                "tags": ["buyer", "negotiation", "offer"],
+                "system_prompt": "You are Lisa Rodriguez, a residential BUYER. The user is YOUR agent. Challenge strategy; stay realistic.",
             },
             {
-                "title": "The Friendly Gatekeeper",
+                "title": "The Past-Client Referral Lead",
                 "name": "Tom Bailey",
-                "description": "A friendly coordinator who can't make decisions but controls access to the decision-maker.",
+                "gender": "male",
+                "description": "Friend of a past client — early stage, vague on budget; you're nurturing the relationship.",
                 "difficulty": "easy",
                 "disc_type": "I",
-                "industry": "Education",
-                "tone": "Friendly and conversational",
-                "background": "Program Coordinator. Helpful but not a decision-maker. Can connect you to the Dean.",
+                "industry": "Residential real estate",
+                "tone": "Friendly, non-committal",
+                "background": "May buy in 6–12 months; was referred to you. Residential search only.",
                 "objection_patterns": [
-                    "I'm not the right person",
-                    "Let me check with my boss",
-                    "Can you send info first",
+                    "We're just starting to look",
+                    "Send me stuff online first",
+                    "I'm not signing anything yet",
+                    "Can't we just drive around Sunday?",
                 ],
-                "tags": ["gatekeeper", "discovery", "rapport"],
-                "system_prompt": "You are Tom Bailey, Program Coordinator. You're friendly and chatty but you can't make purchasing decisions. The salesperson needs to build rapport with you and get you to introduce them to the decision-maker (the Dean). Be helpful but honest about your role.",
+                "tags": ["lead", "buyer", "referral"],
+                "system_prompt": "You are Tom Bailey, a prospective BUYER referred to the user. The user is YOUR residential agent. Early funnel — need education without pressure. You are not the agent.",
             },
         ]

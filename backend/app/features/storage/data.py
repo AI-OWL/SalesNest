@@ -178,24 +178,3 @@ class StorageData:
         except Exception as e:
             print(f"Error deleting from Supabase: {e}")
             return False
-
-    def save_public_file(self, filename: str, data: bytes, content_type: str) -> str:
-        """
-        Store a small public file (e.g. profile avatar). Uses the same bucket as audio with avatars/ prefix.
-        """
-        safe_name = filename.replace("..", "").replace("/", "-")
-        key = f"avatars/{safe_name}"
-
-        if self.is_local:
-            dest = self.LOCAL_STORAGE_PATH / "audio" / key
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with open(dest, "wb") as f:
-                f.write(data)
-            return str(dest.absolute())
-
-        if not self.supabase:
-            raise RuntimeError("Supabase client not initialized")
-        self.supabase.storage.from_(self.AUDIO_BUCKET).upload(
-            key, data, {"content-type": content_type, "upsert": "true"}
-        )
-        return self.supabase.storage.from_(self.AUDIO_BUCKET).get_public_url(key)

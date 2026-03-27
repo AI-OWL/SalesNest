@@ -3,9 +3,16 @@ Voice Agent Settings — all configuration via environment variables.
 No Azure, no Redis. OpenAI TTS + in-memory session store.
 """
 
-from typing import Literal
+from typing import Any, Dict, Literal
 
 from pydantic_settings import BaseSettings
+
+# Gender-pooled OpenAI TTS voices (override via env-driven settings if needed).
+VOICE_CONFIG: Dict[str, Dict[str, str]] = {
+    "male": {"energetic": "fable", "dominant": "onyx", "default": "echo"},
+    "female": {"warm": "nova", "energetic": "coral", "default": "shimmer"},
+    "neutral": {"default": "alloy"},
+}
 
 
 class VoiceAgentSettings(BaseSettings):
@@ -32,17 +39,21 @@ class VoiceAgentSettings(BaseSettings):
     STT_CONFIDENCE_MIN: float = 0.65
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
-    VAD_THRESHOLD: float = 0.32  # lower = softer / quieter voices picked up
-    VAD_SILENCE_MS: int = 520  # longer = less chopping mid-phrase for soft speakers
-    VAD_SPEECH_PAD_MS: int = 80
+    # Slightly higher threshold + longer silence = fewer false triggers from room noise;
+    # longer silence helps natural pauses mid-sentence without splitting the utterance.
+    VAD_THRESHOLD: float = 0.38
+    # Shorter silence = faster end-of-utterance (snappier turns). Increase if mic noise splits sentences.
+    VAD_SILENCE_MS: int = 560
+    VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
+    VAD_SPEECH_PAD_MS: int = 60
     VAD_FRAME_MS: int = 30  # process every N ms
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
     # One timer only — no stacked “take your time / check-in / LLM” prompts (reduces dual audio + robotic clutter).
     # Longer pause before auto hangup so reps can think without losing the call (~1 min felt too tight).
     SILENCE_IDLE_CLOSE_SEC: float = 90.0
-    # SalesNest training WebSocket — <=0 disables idle auto-hangup (user ends call explicitly).
-    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = -1.0
+    # SalesNest training WebSocket (/api/voice/agent/ws/…) — stay connected while the rep thinks/speaks
+    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = 600.0
 
     # Legacy names (silence handler v1) — unused when single-tier idle close is enabled
     SILENCE_HOLD_SEC: float = 5.0
@@ -54,15 +65,17 @@ class VoiceAgentSettings(BaseSettings):
     TTS_CLOSING_TIMEOUT_SEC: float = 18.0
 
     # ── LLM ─────────────────────────────────────────────────────────────────
-    LLM_MODEL: str = "gpt-4o"
+    # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
+    LLM_MODEL: str = "gpt-4o-mini"
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
-    LLM_MAX_TOKENS: int = 300
+    LLM_MAX_TOKENS: int = 240
     LLM_TEMPERATURE: float = 0.85
     LLM_HISTORY_WINDOW: int = 20  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
-    BARGE_IN_GRACE_MS: int = 150  # ignore VAD for first N ms of bot speech
+    # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
+    BARGE_IN_GRACE_MS: int = 380
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

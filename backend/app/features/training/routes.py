@@ -5,12 +5,20 @@ Training Session API Routes
 import asyncio
 import base64
 import json
+import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
+from app.features.gamification.dto import GamificationSummary
+from app.features.gamification.user_summary import (
+    build_gamification_summary,
+    leaderboard_top_rows,
+    streak_ends_at_iso,
+)
 from app.models.session_transcripts import SessionTranscript
 
 from .data import TrainingData
@@ -18,6 +26,7 @@ from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
@@ -27,12 +36,71 @@ async def list_training_sessions(
     current_user=Depends(get_current_user),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user. Pass limit for fast dashboard lists."""
+    """List training sessions, optionally filtered by user and limited (e.g. home widget)."""
     engine = TrainingEngine(token=token)
     # If user_id not provided, use current user
     if not user_id:
         user_id = current_user.id
-    return await engine.list_sessions(user_id, limit=limit)
+    return await engine.list_sessions(str(user_id), limit=limit)
+
+
+@router.get("/dashboard")
+async def training_dashboard(
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """
+    Single round-trip for home: recent sessions + gamification summary + top leaderboard rows.
+    Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
+    """
+    uid = str(current_user.id)
+    engine = TrainingEngine(token=token)
+
+    async def recent():
+        try:
+            return await engine.list_sessions(uid, limit=5)
+        except Exception:
+            logger.exception("training_dashboard: list_sessions failed for user %s", uid)
+            return []
+
+    async def summary_json():
+        try:
+            s = await run_in_threadpool(build_gamification_summary, uid)
+            return s.model_dump(mode="json")
+        except Exception:
+            logger.exception("training_dashboard: gamification summary failed for user %s", uid)
+            return GamificationSummary(
+                user_id=uid,
+                xp_total=0,
+                level=1,
+                xp_in_level=0,
+                xp_to_next=100,
+                streak_current=0,
+                streak_longest=0,
+                total_sessions=0,
+                average_score=0,
+                best_score=0,
+                rank=None,
+                streak_week_days=[False] * 7,
+                streak_ends_at=streak_ends_at_iso(),
+                streak_was_reset=False,
+            ).model_dump(mode="json")
+
+    async def top_board():
+        try:
+            return await run_in_threadpool(leaderboard_top_rows, 3)
+        except Exception:
+            logger.exception("training_dashboard: leaderboard failed for user %s", uid)
+            return []
+
+    recent_sessions, gamification, leaderboard_top = await asyncio.gather(
+        recent(), summary_json(), top_board()
+    )
+    return {
+        "recent_sessions": [s.model_dump(mode="json") for s in recent_sessions],
+        "gamification": gamification,
+        "leaderboard_top": leaderboard_top,
+    }
 
 
 @router.post("/sessions", response_model=TrainingSessionResponse)

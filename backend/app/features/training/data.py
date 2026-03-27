@@ -7,10 +7,10 @@ from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import joinedload, load_only
+from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
-from app.models import Lead, Persona, SessionScore, TrainingSession
+from app.models import Persona, SessionScore, TrainingSession
 from app.models.session_transcripts import SessionTranscript
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
@@ -28,6 +28,27 @@ class TrainingData:
             token: Legacy parameter, no longer used with SQLAlchemy
         """
         pass
+
+    @staticmethod
+    def _lead_enrichment(
+        session: TrainingSession,
+    ) -> tuple[Optional[str], Optional[str], Optional[str]]:
+        """Name, company, source from joined Lead for session list/detail (avoids batch API limits)."""
+        lead = getattr(session, "lead", None)
+        if not lead:
+            return None, None, None
+        source = getattr(lead, "source", None) or None
+        name: Optional[str] = None
+        raw_fn = getattr(lead, "full_name", None)
+        if isinstance(raw_fn, str) and raw_fn.strip() and raw_fn.strip() != "Unknown":
+            name = raw_fn.strip()
+        if not name:
+            parts = [getattr(lead, "first_name", None), getattr(lead, "last_name", None)]
+            name = " ".join(p for p in parts if p).strip() or None
+        company = getattr(lead, "company_name", None)
+        if isinstance(company, str):
+            company = company.strip() or None
+        return name, company, source
 
     def _model_to_response(self, session: TrainingSession) -> TrainingSessionResponse:
         """Convert SQLAlchemy model to response DTO"""
@@ -48,12 +69,7 @@ class TrainingData:
                 elif isinstance(session.scores.feedback, str):
                     feedback = session.scores.feedback
 
-        lead_display_name = None
-        lead_company_name = None
-        lead_obj = getattr(session, "lead", None)
-        if lead_obj is not None:
-            lead_display_name = lead_obj.full_name or None
-            lead_company_name = lead_obj.company_name or None
+        lead_display_name, lead_company_name, lead_source = self._lead_enrichment(session)
 
         return TrainingSessionResponse(
             id=str(session.id),
@@ -63,6 +79,7 @@ class TrainingData:
             lead_id=str(session.lead_id) if session.lead_id else None,
             lead_display_name=lead_display_name,
             lead_company_name=lead_company_name,
+            lead_source=lead_source,
             session_type=session.session_type or "voice",
             metadata=session.session_metadata,
             transcript=[],  # Will be loaded separately if needed
@@ -82,51 +99,49 @@ class TrainingData:
             description=feedback or (strengths[0] if strengths else None),  # Alias
         )
 
-    def get_all_sessions(self, limit: Optional[int] = None) -> List[TrainingSessionResponse]:
-        """Fetch training sessions from database (sync; run in a thread pool from async routes)."""
+    async def get_all_sessions(self) -> List[TrainingSessionResponse]:
+        """Fetch all training sessions from database"""
         try:
             with get_db_session() as db:
-                q = (
+                sessions = (
                     db.query(TrainingSession)
                     .options(
-                        joinedload(TrainingSession.scores),
-                        joinedload(TrainingSession.lead).load_only(
-                            Lead.first_name,
-                            Lead.last_name,
-                            Lead.company_name,
-                        ),
+                        joinedload(TrainingSession.persona),
+                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
-                    .order_by(TrainingSession.started_at.desc())
+                    .order_by(
+                        TrainingSession.started_at.desc(),
+                        TrainingSession.created_at.desc(),
+                    )
+                    .all()
                 )
-                if limit is not None:
-                    q = q.limit(limit)
-                sessions = q.all()
 
                 return [self._model_to_response(s) for s in sessions]
         except Exception as e:
             print(f"Error fetching sessions: {e}")
             return []
 
-    def get_sessions_by_user(
+    async def get_sessions_by_user(
         self, user_id: str, limit: Optional[int] = None
     ) -> List[TrainingSessionResponse]:
-        """Fetch training sessions for a specific user (sync; run in a thread pool from async routes)."""
+        """Fetch training sessions for a specific user, newest first. Optional limit for dashboards."""
         try:
             with get_db_session() as db:
                 q = (
                     db.query(TrainingSession)
                     .options(
-                        joinedload(TrainingSession.scores),
-                        joinedload(TrainingSession.lead).load_only(
-                            Lead.first_name,
-                            Lead.last_name,
-                            Lead.company_name,
-                        ),
+                        joinedload(TrainingSession.persona),
+                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.user_id == user_id)
-                    .order_by(TrainingSession.started_at.desc())
+                    .order_by(
+                        TrainingSession.started_at.desc(),
+                        TrainingSession.created_at.desc(),
+                    )
                 )
-                if limit is not None:
+                if limit is not None and limit > 0:
                     q = q.limit(limit)
                 sessions = q.all()
 
@@ -141,6 +156,7 @@ class TrainingData:
         """Insert new training session into database"""
         try:
             with get_db_session() as db:
+                meta = session.metadata if session.metadata is not None else {}
                 new_session = TrainingSession(
                     user_id=session.user_id,
                     persona_id=session.persona_id,
@@ -149,7 +165,7 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
-                    session_metadata=session.metadata if session.metadata else None,
+                    session_metadata=meta if isinstance(meta, dict) else {},
                 )
                 db.add(new_session)
                 db.flush()
@@ -174,6 +190,7 @@ class TrainingData:
                     .options(
                         joinedload(TrainingSession.persona),
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.id == session_id)
                     .first()
@@ -212,15 +229,10 @@ class TrainingData:
             print(f"Error updating session status: {e}")
             return False
 
-    async def complete_session(
-        self, session_id: str, duration_seconds: Optional[int] = None
-    ) -> bool:
+    async def complete_session(self, session_id: str) -> bool:
         """Update training session status to completed"""
         return await self.update_session_status(
-            session_id,
-            status="completed",
-            completed_at=datetime.utcnow(),
-            duration_seconds=duration_seconds,
+            session_id, status="completed", completed_at=datetime.utcnow()
         )
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:

@@ -10,6 +10,7 @@ import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,6 +23,7 @@ interface SessionData {
   session_type: string;
   status: string;
   created_at: string;
+  metadata?: { flow?: string; mode?: string; scenario_title?: string };
 }
 
 interface LeadData {
@@ -30,6 +32,7 @@ interface LeadData {
   last_name: string;
   company_name: string;
   job_title?: string;
+  source?: string;
 }
 
 interface PersonaData {
@@ -214,6 +217,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const scoreTriggeredRef = useRef(false);
   const reportTriggeredRef = useRef(false);
 
+  useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
+
   // Queue full coaching report (async on server) once scores exist
   useEffect(() => {
     if (!sessionId || !scoreData || reportTriggeredRef.current) return;
@@ -338,6 +343,41 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
     void load();
   }, [sessionId, getToken, triggerScoring]);
+
+  // Poll for persisted scores while the transcript flushes or scoring finishes in the background.
+  useEffect(() => {
+    if (!sessionId || isLoading || scoreData) return;
+    if (session?.status !== 'completed') return;
+
+    let cancelled = false;
+    let n = 0;
+    const max = 36;
+    const id = setInterval(async () => {
+      if (cancelled) return;
+      n += 1;
+      if (n > max) {
+        clearInterval(id);
+        return;
+      }
+      try {
+        const scoresRes = await api.get<{ status: string; scores?: ScoreData }>(
+          `/api/scoring/sessions/${sessionId}/scores`
+        );
+        if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
+          setScoreData(scoresRes.data.scores);
+          setScoringError(null);
+          clearInterval(id);
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [sessionId, session?.status, isLoading, scoreData]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const customerName = lead
@@ -749,7 +789,9 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           </Button>
           <Button
             onClick={() => {
-              if (session?.lead_id) {
+              const isAiPractice =
+                session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
+              if (session?.lead_id && !isAiPractice) {
                 router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
               } else {
                 router.push('/training/preparation?mode=ai-practice');

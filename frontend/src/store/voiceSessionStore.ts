@@ -199,6 +199,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
                 set({ personaName: message.persona_name });
               }
               set({ isWsReady: true });
+              // Human-agent (/api/voice/agent/ws) keeps call_live=false until pickup — audio is ignored until then.
+              // Only the ringing modal calls confirmPickup(); direct connect() (training page, placement, etc.) did not.
+              // Legacy openai_realtime only defers greeting for playground; do not auto-pickup there (avoid double greeting).
+              if (VOICE_ENGINE === 'human_agent') {
+                const st = get();
+                if (!st.isRinging && st.ws === ws && ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ type: 'pickup' }));
+                }
+              }
               break;
 
             case 'audio':

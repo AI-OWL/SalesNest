@@ -1,27 +1,29 @@
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { ReactNode, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { CommandPalette } from '@/components/command/CommandPalette'
+import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
+import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
+import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000,
-            gcTime: 300_000,
-            retry: 2,
-            refetchOnWindowFocus: false,
-          },
-        },
+        defaultOptions: defaultQueryClientOptions,
       })
   )
 
+  useLayoutEffect(() => {
+    registerTrainingDashboardQueryClient(queryClient)
+    return () => registerTrainingDashboardQueryClient(null)
+  }, [queryClient])
+
   return (
     <QueryClientProvider client={queryClient}>
+      <WebVitalsReporter />
       <ThemeProvider
         attribute="class"
         defaultTheme="system"

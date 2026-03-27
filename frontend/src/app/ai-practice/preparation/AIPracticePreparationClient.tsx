@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { CallLoadingModal } from '@/features/leads/components/CallLoadingModal';
 import { useAuthStore } from '@/store/authStore';
+import { invalidateTrainingDashboard } from '@/features/training/dashboardQuery';
 
 interface ScenarioData {
   customer: {
@@ -297,7 +298,8 @@ export default function AIPracticePreparationPage() {
 
       const session = await sessionResponse.json();
       const newSessionId = session.id || session.session_id;
-      
+      void invalidateTrainingDashboard();
+
       setSessionId(newSessionId);
       sessionIdRef.current = newSessionId; // Store in ref
       sessionStorage.setItem('currentSessionId', newSessionId);

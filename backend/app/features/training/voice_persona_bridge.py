@@ -10,8 +10,10 @@ Bridge between SalesNest training sessions / DB personas and the human-parity vo
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Union
+from uuid import UUID as PyUUID
 
 import structlog
 from jose import JWTError, jwt
@@ -151,6 +153,82 @@ Stay in character. You are the prospect, not an assistant."""
     }
 
 
+def _clamp_vad(x: float) -> float:
+    return max(0.08, min(0.92, float(x)))
+
+
+def _synthetic_emotion_from_persona_context(
+    persona: PersonaResponse,
+    session_metadata: Optional[Dict[str, Any]],
+) -> Any:
+    """
+    Lead training uses EmotionProfileService when a lead exists. Playground / predefined
+    scenarios have no lead — without this, voice enhancement is skipped and prosody stays
+    generic. Derive valence/arousal/dominance from DISC, tone, difficulty, and optional VAD
+    columns so the same human-parity voice stack applies.
+    """
+    meta = session_metadata or {}
+    v, a, d = persona.vad_valence, persona.vad_arousal, persona.vad_dominance
+    if v is not None and a is not None and d is not None:
+
+        def norm(val: Optional[float]) -> float:
+            if val is None:
+                return 0.5
+            xf = float(val)
+            if xf > 1.0:
+                return _clamp_vad(xf / 100.0)
+            return _clamp_vad(xf)
+
+        return SimpleNamespace(
+            valence=norm(v),
+            arousal=norm(a),
+            dominance=norm(d),
+            dominant_emotion=(persona.dominant_emotion or "neutral").lower(),
+        )
+
+    disc = (persona.disc_type or "D").upper()[:1]
+    if disc == "D":
+        valence, arousal, dominance = 0.48, 0.58, 0.76
+    elif disc == "I":
+        valence, arousal, dominance = 0.68, 0.70, 0.42
+    elif disc == "S":
+        valence, arousal, dominance = 0.58, 0.36, 0.34
+    elif disc == "C":
+        valence, arousal, dominance = 0.50, 0.42, 0.56
+    else:
+        valence, arousal, dominance = 0.52, 0.50, 0.50
+
+    diff = str(meta.get("difficulty") or "").lower()
+    if diff == "easy":
+        arousal = max(0.12, arousal - 0.07)
+        dominance = max(0.12, dominance - 0.06)
+    elif diff == "hard":
+        arousal = min(0.92, arousal + 0.10)
+        dominance = min(0.92, dominance + 0.08)
+
+    tone = (persona.tone or "").lower()
+    if any(w in tone for w in ("impatient", "blunt", "direct", "results")):
+        arousal = min(0.92, arousal + 0.09)
+        dominance = min(0.92, dominance + 0.07)
+    if any(w in tone for w in ("warm", "soft", "gentle", "nostalgic", "chatty")):
+        valence = min(0.92, valence + 0.06)
+        arousal = max(0.12, arousal - 0.07)
+    if any(w in tone for w in ("precise", "skeptical", "analytical", "cautious", "detail")):
+        arousal = max(0.12, arousal - 0.05)
+        valence = max(0.12, valence - 0.04)
+
+    dom_em = "neutral"
+    if arousal > 0.82 and dominance > 0.78:
+        dom_em = "anger"
+
+    return SimpleNamespace(
+        valence=_clamp_vad(valence),
+        arousal=_clamp_vad(arousal),
+        dominance=_clamp_vad(dominance),
+        dominant_emotion=dom_em,
+    )
+
+
 def voice_persona_bundle(
     persona: Union[PersonaResponse, Dict[str, Any]],
 ) -> tuple[Dict[str, Any], Dict[str, float], str]:
@@ -168,12 +246,20 @@ def voice_persona_bundle(
 async def prepare_human_agent_session(
     training_session_id: str,
     token: str,
+    *,
+    defer_greeting: bool = False,
 ) -> Dict[str, Any]:
     """
     Validate token + training session; resolve persona like the legacy voice pipeline.
 
+    When defer_greeting is True, the voice agent waits for a client {type:"pickup"} message
+    before processing audio or playing the opening (leads / ringing UX).
+
+    When False (default), the session goes live immediately after auth — used by /training/[id]
+    which connects directly without a pickup step.
+
     Returns:
-        ok, error, persona_voice, ocean, persona_display_name, defer_greeting_playground
+        ok, error, persona_voice, ocean, persona_display_name, defer_greeting
     """
     sub = decode_jwt_sub(token)
     if not sub:
@@ -208,14 +294,49 @@ async def prepare_human_agent_session(
 
     pv, ocean, display_name = voice_persona_bundle(persona)
 
-    # Always defer greeting — frontend sends a "pickup" message when the ringing
-    # animation ends, ensuring the bot speaks only when the user is ready.
-    defer_greeting = True
+    session_metadata: Dict[str, Any] = {}
+    if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
+        session_metadata = dict(ts.metadata)
+
+    lead_uuid: Optional[PyUUID] = None
+    if ts.lead_id:
+        lead_uuid = PyUUID(str(ts.lead_id))
+    elif isinstance(persona, PersonaResponse) and persona.source_lead_id:
+        try:
+            lead_uuid = PyUUID(str(persona.source_lead_id))
+        except ValueError:
+            lead_uuid = None
+
+    emotion_profile = None
+    if lead_uuid:
+        from app.services.emotion.service import EmotionProfileService
+
+        emotion_profile = await EmotionProfileService.get_for_lead(lead_uuid)
+
+    if emotion_profile is None and isinstance(persona, PersonaResponse):
+        emotion_profile = _synthetic_emotion_from_persona_context(persona, session_metadata)
+
+    gender_result = None
+    if isinstance(persona, PersonaResponse) and persona.gender:
+        from app.services.gender.resolver import GenderResult
+
+        g = (persona.gender or "").lower().replace(" ", "")
+        if g == "male":
+            gender_result = GenderResult("male", 0.85, "persona_row")
+        elif g == "female":
+            gender_result = GenderResult("female", 0.85, "persona_row")
+        elif g in ("non-binary", "nonbinary"):
+            gender_result = GenderResult("nonbinary", 0.8, "persona_row")
+
+    from voice.persona.voice_selector import get_all_voice_params_enhanced
+
+    voice_params = get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
 
     return {
         "ok": True,
         "persona_voice": pv,
         "ocean": ocean,
+        "voice_params": voice_params,
         "persona_display_name": display_name,
         "defer_greeting": defer_greeting,
         "training_session_id": training_session_id,
@@ -233,19 +354,23 @@ def persist_voice_transcript_to_db(
         return
 
     rows: List[SessionTranscript] = []
-    now = datetime.now(timezone.utc)
+    base = datetime.now(timezone.utc)
+    # Stagger timestamps so duration and UI ordering reflect turn order (batch persist used one instant before).
+    idx = 0
     for msg in history_messages:
         role = msg.get("role")
         content = (msg.get("content") or "").strip()
         if role not in ("user", "assistant") or not content:
             continue
         speaker = "user" if role == "user" else "ai"
+        ts = base.replace(microsecond=0) + timedelta(milliseconds=idx * 120)
+        idx += 1
         rows.append(
             SessionTranscript(
                 session_id=sid,
                 speaker=speaker,
                 message=content,
-                timestamp=now,
+                timestamp=ts,
                 transcript_metadata={"source": "human_voice_agent"},
             )
         )

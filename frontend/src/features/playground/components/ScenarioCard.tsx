@@ -16,10 +16,11 @@ const DISC_CONFIG: Record<string, { label: string; color: string; Icon: typeof Z
   C: { label: 'Conscientious', color: 'text-accent bg-accent/10 border-accent/20', Icon: Brain },
 };
 
+/** Solid capsules (matches AI Practice mocks): easy / medium / hard */
 const DIFFICULTY_COLOR: Record<string, string> = {
-  easy: 'bg-success/10 text-success border-success/20',
-  medium: 'bg-warning/10 text-warning border-warning/20',
-  hard: 'bg-destructive/10 text-destructive border-destructive/20',
+  easy: 'bg-emerald-600 text-white border-emerald-600',
+  medium: 'bg-amber-500 text-white border-amber-500',
+  hard: 'bg-red-600 text-white border-red-600',
 };
 
 export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
@@ -42,24 +43,24 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
     <button
       onClick={handleClick}
       disabled={loading}
-      className="relative bg-card rounded-2xl border border-border shadow-card p-5 text-left
+      className="relative bg-card rounded-2xl border border-border shadow-card p-5 text-left not-italic font-sans
         hover:shadow-card-hover hover:border-primary/30 transition-all duration-150
         active:translate-y-[1px] disabled:opacity-70 disabled:cursor-wait
         flex flex-col gap-3 group w-full"
     >
       {/* Top row: title + difficulty */}
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors">
+        <h3 className="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors not-italic">
           {scenario.title}
         </h3>
-        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 capitalize ${DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium}`}>
+        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 capitalize not-italic ${DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium}`}>
           {scenario.difficulty}
         </span>
       </div>
 
       {/* Description */}
       {scenario.description && (
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 not-italic font-normal">
           {scenario.description}
         </p>
       )}

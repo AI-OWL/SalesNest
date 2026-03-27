@@ -39,6 +39,10 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 COPY . .
 
+# Headless Chromium for optional Facebook scraping (Playwright). Disable via FACEBOOK_SCRAPE_ENABLED=false to avoid runtime use.
+RUN python -m playwright install-deps chromium 2>/dev/null || true \
+    && python -m playwright install chromium 2>/dev/null || true
+
 EXPOSE ${PORT}
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \

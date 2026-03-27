@@ -29,7 +29,7 @@ _DECIMAL = re.compile(r"\d+\.\d+")
 _ELLIPSIS = re.compile(r"\.{2,}")
 
 
-def detect_sentence_boundary(text: str, min_len: int = 8) -> int:
+def detect_sentence_boundary(text: str, min_len: int = 7) -> int:
     """
     Return the index *after* the first clean sentence-ending punctuation.
     Returns 0 if no clean boundary found.

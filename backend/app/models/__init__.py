@@ -8,6 +8,7 @@ from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnsw
 from .audit_logs import AuditLog
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
+from .emotion_profile_db import EmotionProfileRecord
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .hatch_call_attempts import HatchCallAttempt
 from .hatch_config import HatchConfig
@@ -37,6 +38,7 @@ from .scouting_reports import ScoutingReport
 from .session_scores import SessionScore
 from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
+from .social_snapshot import SocialProfileSnapshot
 from .subscriptions import Subscription
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
@@ -55,6 +57,8 @@ __all__ = [
     "TrainingSession",
     "SessionTranscript",
     "SessionScore",
+    "SocialProfileSnapshot",
+    "EmotionProfileRecord",
     "Lead",
     "ScoutingReport",
     "ResearchCache",

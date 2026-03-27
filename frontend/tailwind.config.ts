@@ -118,7 +118,7 @@ const config: Config = {
   			'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))'
   		},
   		fontFamily: {
-  			sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+  			sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
   			jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
   		},
 		animation: {

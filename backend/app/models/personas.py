@@ -5,7 +5,7 @@ Persona Model - Maps to personas table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ARRAY, Boolean, Column, DateTime, ForeignKey, String, Text
+from sqlalchemy import ARRAY, Boolean, Column, DateTime, Float, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -44,6 +44,16 @@ class Persona(Base):
         nullable=True,
         comment="ID of lead this persona was generated from",
     )
+    emotion_profile_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("emotion_profiles.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    vad_valence = Column(Float, nullable=True)
+    vad_arousal = Column(Float, nullable=True)
+    vad_dominance = Column(Float, nullable=True)
+    dominant_emotion = Column(String(64), nullable=True)
+    emotion_trajectory = Column(JSONB, nullable=True)
     gender = Column(String, nullable=True)  # male, female, non-binary
     age_range = Column(String, nullable=True)
     tone = Column(String, nullable=True)

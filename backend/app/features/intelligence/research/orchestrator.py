@@ -129,6 +129,7 @@ TOOL_DEFINITIONS = [
                         "personality",
                         "interests",
                         "company",
+                        "social_emotion",
                         "other",
                     ],
                     "description": "The category of knowledge",
@@ -179,6 +180,7 @@ class ResearchOrchestrator:
         self._cache = get_cache()
         self.identity_card: Optional[IdentityCard] = None
         self._quarantine_log: List[Dict[str, Any]] = []
+        self.social_emotion_context: Optional[Dict[str, Any]] = None
 
     async def research(
         self,
@@ -189,6 +191,7 @@ class ResearchOrchestrator:
         mode: str = "light",
         job_title: Optional[str] = None,
         website: Optional[str] = None,
+        social_emotion_context: Optional[Dict[str, Any]] = None,
     ) -> AsyncGenerator[ResearchEvent, None]:
         """
         Execute research on a lead, yielding events for streaming.
@@ -205,6 +208,7 @@ class ResearchOrchestrator:
             ResearchEvent objects for SSE streaming
         """
         context = self._build_context(company, email, linkedin_url, website)
+        self.social_emotion_context = social_emotion_context
 
         # Build identity card once per research run
         self.identity_card = build_identity_card(
@@ -228,6 +232,17 @@ class ResearchOrchestrator:
         yield ResearchEvent("plan_start", message="Creating research plan...")
 
         self.plan = self._build_plan(mode=mode)
+
+        if self.social_emotion_context:
+            self.plan.agents.insert(
+                0,
+                AgentTask(
+                    name="social_sentiment_agent",
+                    focus="Inject social emotion and fused OCEAN hints into knowledge base",
+                    prompt="Inject precomputed social emotion knowledge",
+                    depends_on=[],
+                ),
+            )
 
         for agent in self.plan.agents:
             logger.info(f"Plan agent: {agent.name}, depends_on: {agent.depends_on}")
@@ -589,6 +604,14 @@ class ResearchOrchestrator:
         agent.status = "running"
 
         try:
+            if agent.name == "social_sentiment_agent":
+                from .social_sentiment_agent import run_social_sentiment_injection
+
+                async for event in run_social_sentiment_injection(self):
+                    yield event
+                agent.status = "completed"
+                return
+
             async for event in self._run_agent(agent, name, context, max_steps):
                 yield event
 

@@ -58,8 +58,6 @@ export default function OnboardingPage() {
     if (path === 'individual') {
       router.push('/onboarding/individual/step-0');
     } else {
-      // Team or Organization: go straight to step-1
-      // Hatch decision comes after step-4, before step-5
       router.push('/onboarding/team/step-1');
     }
   }
@@ -77,17 +75,18 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <OnboardingProgressBar currentStep={0} totalSteps={7} pathLabel="Getting Started" />
+      <OnboardingProgressBar currentStep={0} totalSteps={6} pathLabel="Getting Started" />
       <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
         <OnboardingContainer>
           <PathSelector onSelect={handlePathSelect} />
         </OnboardingContainer>
       </div>
-      <p className="text-center text-xs text-muted-foreground/60 pb-6">
+      <p className="text-center text-xs text-muted-foreground dark:text-white pb-6">
         Already have an account?{' '}
         <button
+          type="button"
           onClick={() => router.push('/auth/login')}
-          className="underline hover:text-muted-foreground transition-colors"
+          className="underline font-medium text-inherit hover:opacity-90 transition-opacity"
         >
           Sign in
         </button>

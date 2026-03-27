@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     # Local PostgreSQL (used when DB_MODE=local)
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/salesnest"
 
+    # SQLAlchemy pool (tune per Supabase pooler limits × uvicorn workers)
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
+
     # Supabase (used when DB_MODE=supabase)
     SUPABASE_URL: Optional[str] = None
     SUPABASE_ANON_KEY: Optional[str] = None
@@ -53,12 +57,33 @@ class Settings(BaseSettings):
     CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
     RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days
 
+    # Optional Redis (social scrape TTL cache). If unset, in-memory TTL cache is used.
+    REDIS_URL: Optional[str] = None
+
+    # Social scrapers
+    NITTER_BASE_URL: str = "https://nitter.net"
+    SOCIAL_SCRAPE_CACHE_TTL_HOURS: int = 24
+    SOCIAL_SCRAPE_CONCURRENCY: int = 3
+    PLAYWRIGHT_HEADLESS: bool = True
+    FACEBOOK_SCRAPE_ENABLED: bool = True
+    INSTAGRAM_SCRAPE_ENABLED: bool = True
+
+    # Emotion extraction (transformers; lazy-loaded)
+    SENTIMENT_MODEL: str = "cardiffnlp/twitter-roberta-base-sentiment-latest"
+    SENTIMENT_MODEL_FALLBACK: str = "distilbert-base-uncased-finetuned-sst-2-english"
+    EMOTION_MODEL: str = "j-hartmann/emotion-english-distilroberta-base"
+    EMOTION_EXTRACTION_MAX_SENTENCES: int = 200
+
+    GENDER_VISION_FALLBACK_ENABLED: bool = False
+
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
 
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "SalesNest Team <noreply@resend.dev>"
+    # CRM "Request integration" form — replace with your real SalesNest inbox before production
+    INTEGRATION_REQUEST_TO_EMAIL: str = "SalesNest Team <jaya@aiowl.org>"
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

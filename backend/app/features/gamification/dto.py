@@ -54,6 +54,11 @@ class GamificationSummary(BaseModel):
     # Optional: XP awarded in this request (for notifications)
     xp_awarded: Optional[int] = None
 
+    # Enriched in user_summary.enrich_gamification_summary (streak UI / home)
+    streak_week_days: Optional[List[bool]] = None
+    streak_ends_at: Optional[str] = None
+    streak_was_reset: bool = False
+
 
 class LeaderboardEntry(BaseModel):
     user_id: str

@@ -49,6 +49,11 @@ class PersonaData:
             is_active=persona.is_active,
             created_at=persona.created_at,
             updated_at=persona.updated_at,
+            vad_valence=getattr(persona, "vad_valence", None),
+            vad_arousal=getattr(persona, "vad_arousal", None),
+            vad_dominance=getattr(persona, "vad_dominance", None),
+            dominant_emotion=getattr(persona, "dominant_emotion", None),
+            emotion_trajectory=getattr(persona, "emotion_trajectory", None),
         )
 
     async def get_all_personas(self, active_only: bool = True) -> List[PersonaResponse]:

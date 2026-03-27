@@ -75,11 +75,16 @@ class TrainingEngine:
         self.token = token  # ← ADDED: Store token for persona generation
         self.active_sessions: Dict[str, SessionOrchestrator] = {}
 
-    async def list_sessions(self, user_id: Optional[str] = None) -> List[TrainingSessionResponse]:
-        """Retrieve training sessions with optional user filter"""
+    async def list_sessions(
+        self, user_id: Optional[str] = None, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
+        """Retrieve training sessions with optional user filter and limit (e.g. dashboard recent list)."""
         if user_id:
-            return await self.data.get_sessions_by_user(user_id)
-        return await self.data.get_all_sessions()
+            return await self.data.get_sessions_by_user(user_id, limit=limit)
+        all_sessions = await self.data.get_all_sessions()
+        if limit is not None and limit > 0:
+            return all_sessions[:limit]
+        return all_sessions
 
     async def create_session(
         self, session: TrainingSessionCreate

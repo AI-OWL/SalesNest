@@ -29,6 +29,12 @@ uvicorn main:app --reload
 
 API will be available at http://localhost:8000
 
+## Performance & database
+
+- **Connection pool**: Tune `DB_POOL_SIZE` and `DB_MAX_OVERFLOW` in `.env` for your Supabase pooler limits and uvicorn worker count.
+- **Indexes / rollups / archival**: See [docs/PERFORMANCE_DATABASE.md](docs/PERFORMANCE_DATABASE.md). Apply session-list indexes from [scripts/sql/001_training_sessions_list_indexes.sql](scripts/sql/001_training_sessions_list_indexes.sql) (staging first).
+- **Event loop**: Gamification read endpoints and persona list offload blocking SQLAlchemy work to a thread pool; full leaderboard responses use a short in-process TTL cache.
+
 ## API Documentation
 
 - Swagger UI: http://localhost:8000/docs

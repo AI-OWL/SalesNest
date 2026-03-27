@@ -358,7 +358,10 @@ class UtteranceClassifier:
             return False
         if len(text) < 3:
             return True
-        if conf < 0.4:
+        # STT hallucinations on room noise often look like 1–2 junk words with low confidence
+        if wc <= 2 and conf < 0.52 and len(text.strip()) < 14:
+            return True
+        if conf < 0.45:
             return True
         clean = re.sub(r"[^a-z]", "", lower)
         if not clean:

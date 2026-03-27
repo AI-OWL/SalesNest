@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import case, func
+from sqlalchemy import Date, case, cast, func
 
 from app.database import get_db_session
 from app.models import (
@@ -22,6 +22,28 @@ from app.models import (
 
 
 class GamificationData:
+    def week_activity_flags_mon_sun(self, user_id: str) -> List[bool]:
+        """
+        Seven booleans Mon–Sun for the current calendar week (ISO week starting Monday).
+        True if the user has at least one XP event that calendar day (DB date).
+        """
+        today = date.today()
+        monday = today - timedelta(days=today.weekday())
+        week_days = [monday + timedelta(days=i) for i in range(7)]
+        out: List[bool] = []
+        with get_db_session() as db:
+            for d in week_days:
+                hit = (
+                    db.query(XpEvent.id)
+                    .filter(
+                        XpEvent.user_id == user_id,
+                        cast(XpEvent.created_at, Date) == d,
+                    )
+                    .first()
+                )
+                out.append(hit is not None)
+        return out
+
     def get_or_create_user_gamification(self, user_id: str) -> UserGamification:
         with get_db_session() as db:
             row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()

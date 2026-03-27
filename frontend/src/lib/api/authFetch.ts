@@ -69,8 +69,6 @@ export async function getAuthToken(): Promise<string | null> {
           const tokenPreview = token.substring(0, 20) + '...'
           if (!isValidJWT(token)) {
             console.warn('[authFetch] Token is not a valid JWT:', tokenPreview)
-          } else {
-            console.log('[authFetch] Token retrieved successfully:', tokenPreview)
           }
         }
       }
@@ -180,9 +178,6 @@ export async function authFetch<T = unknown>(
       }
     } else {
       headers['Authorization'] = `Bearer ${token}`
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[authFetch] Sending request with token:', token.substring(0, 30) + '...')
-      }
     }
   }
 

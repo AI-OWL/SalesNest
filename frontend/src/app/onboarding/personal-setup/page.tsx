@@ -77,7 +77,7 @@ function CheckboxGroup({
             <div
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                 isSelected
-                  ? 'border-primary bg-primary text-white'
+                  ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border'
               }`}
             >

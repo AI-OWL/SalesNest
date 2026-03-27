@@ -75,7 +75,7 @@ export function PlaygroundView() {
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ scenario_id: scenarioId }, token);
-    router.push(`/training/${result.session_id}`);
+    router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
   const handleCustomSubmit = async (prompt: string) => {
@@ -83,7 +83,7 @@ export function PlaygroundView() {
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
     const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
-    router.push(`/training/${result.session_id}`);
+    router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
   // No Company DNA — show setup prompt
@@ -120,7 +120,7 @@ export function PlaygroundView() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 not-italic font-sans">
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
 

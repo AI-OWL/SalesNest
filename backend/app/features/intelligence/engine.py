@@ -25,6 +25,7 @@ from .dto import (
     ResearchRequest,
     ResearchStatusResponse,
     ScoutingReportResponse,
+    SocialResearchRequest,
 )
 from .research import KnowledgeBase, ResearchOrchestrator
 
@@ -142,6 +143,40 @@ class IntelligenceEngine:
         async for event in self._stream_from_queue(queue):
             yield event
 
+    async def start_social_research(
+        self, lead_id: UUID, social_request: SocialResearchRequest
+    ) -> AsyncGenerator[ResearchProgressEvent, None]:
+        """Run social aggregation + emotion fusion, then deep research with social_emotion_context."""
+        lead_id_str = str(lead_id)
+
+        if lead_id_str in _background_research:
+            existing_task = _background_research[lead_id_str]
+            if not existing_task.done():
+                queue = _research_queues.get(lead_id_str)
+                if queue:
+                    yield ResearchProgressEvent(
+                        event_type="reconnect",
+                        message="Reconnected to ongoing research",
+                    )
+                    async for event in self._stream_from_queue(queue):
+                        yield event
+                    return
+
+        lead = await self.data.get_lead(lead_id)
+        if not lead:
+            yield ResearchProgressEvent(event_type="error", message=f"Lead {lead_id} not found")
+            return
+
+        queue: asyncio.Queue = asyncio.Queue()
+        _research_queues[lead_id_str] = queue
+        task = asyncio.create_task(
+            self._run_social_enriched_research_background(lead_id, lead, queue, social_request)
+        )
+        _background_research[lead_id_str] = task
+
+        async for event in self._stream_from_queue(queue):
+            yield event
+
     async def _stream_from_queue(
         self, queue: asyncio.Queue
     ) -> AsyncGenerator[ResearchProgressEvent, None]:
@@ -161,41 +196,21 @@ class IntelligenceEngine:
                 yield ResearchProgressEvent(event_type="error", message="Research timed out")
                 break
 
-    async def _run_research_background(
+    async def _execute_orchestrator_research(
         self,
         lead_id: UUID,
         lead: LeadResponse,
         request: ResearchRequest,
         queue: asyncio.Queue,
-    ):
-        """
-        Run research in the background, pushing events to the queue.
-
-        This runs independently of the HTTP connection, ensuring research
-        completes even if the client disconnects.
-        """
+        social_emotion_context: Optional[Dict[str, Any]] = None,
+    ) -> None:
         lead_id_str = str(lead_id)
-
-        # Update status
-        await self.data.update_lead_status(lead_id, EnrichmentStatus.IN_PROGRESS)
-
-        print(f"[ENGINE] RESEARCH STARTING for {lead.full_name}")
-        await queue.put(
-            ResearchProgressEvent(
-                event_type="start", message=f"Starting research on {lead.full_name}"
-            )
-        )
-        print("[ENGINE] Start event put into queue")
-
-        # Create orchestrator
         orchestrator = ResearchOrchestrator()
         self._active_research[lead_id_str] = orchestrator
-
         start_time = datetime.utcnow()
 
         try:
-            logger.info(f"=== Creating orchestrator.research() generator ===")
-            # Run research
+            logger.info("=== Creating orchestrator.research() generator ===")
             async for event in orchestrator.research(
                 name=lead.full_name,
                 company=lead.company_name,
@@ -204,6 +219,7 @@ class IntelligenceEngine:
                 mode=getattr(request, "mode", "light"),
                 job_title=lead.job_title,
                 website=getattr(lead, "website", None),
+                social_emotion_context=social_emotion_context,
             ):
                 logger.info(f"=== Research event: {event.event_type} - {event.message} ===")
                 await queue.put(
@@ -215,24 +231,13 @@ class IntelligenceEngine:
                     )
                 )
 
-            # Get report from orchestrator
             report_data = orchestrator.get_report()
-
-            # Log what we're saving
             logger.info(f"=== REPORT DATA KEYS: {report_data.keys()} ===")
-            logger.info(f"=== PROFESSIONAL: {report_data.get('professional_background', {})} ===")
-            logger.info(f"=== PERSONALITY: {report_data.get('personality_profile', {})} ===")
-            logger.info(f"=== CONVERSATION: {report_data.get('conversation_starters', {})} ===")
-
-            # Calculate duration
             duration_ms = int((datetime.utcnow() - start_time).total_seconds() * 1000)
 
-            # Save scouting report
             await self.data.save_scouting_report(
                 lead_id=lead_id, report_data=report_data, duration_ms=duration_ms
             )
-
-            # Update lead status
             await self.data.update_lead_status(lead_id, EnrichmentStatus.COMPLETED)
 
             await queue.put(
@@ -245,7 +250,6 @@ class IntelligenceEngine:
                     },
                 )
             )
-
             logger.info(f"Research completed for lead {lead_id} in {duration_ms}ms")
 
         except Exception as e:
@@ -256,11 +260,185 @@ class IntelligenceEngine:
             )
 
         finally:
-            # Cleanup
             self._active_research.pop(lead_id_str, None)
             _background_research.pop(lead_id_str, None)
-            # Keep queue briefly for reconnections, then clean up
-            await asyncio.sleep(60)  # Keep for 1 minute
+            await asyncio.sleep(60)
+            _research_queues.pop(lead_id_str, None)
+
+    async def _run_research_background(
+        self,
+        lead_id: UUID,
+        lead: LeadResponse,
+        request: ResearchRequest,
+        queue: asyncio.Queue,
+    ):
+        lead_id_str = str(lead_id)
+        await self.data.update_lead_status(lead_id, EnrichmentStatus.IN_PROGRESS)
+        print(f"[ENGINE] RESEARCH STARTING for {lead.full_name}")
+        await queue.put(
+            ResearchProgressEvent(
+                event_type="start", message=f"Starting research on {lead.full_name}"
+            )
+        )
+        print("[ENGINE] Start event put into queue")
+        await self._execute_orchestrator_research(lead_id, lead, request, queue, None)
+
+    async def _run_social_enriched_research_background(
+        self,
+        lead_id: UUID,
+        lead: LeadResponse,
+        queue: asyncio.Queue,
+        social_request: SocialResearchRequest,
+    ) -> None:
+        lead_id_str = str(lead_id)
+        await self.data.update_lead_status(lead_id, EnrichmentStatus.IN_PROGRESS)
+        await queue.put(
+            ResearchProgressEvent(
+                event_type="start",
+                message=f"Social intelligence pipeline for {lead.full_name}",
+            )
+        )
+
+        try:
+            from dataclasses import asdict
+
+            from app.ai.personality_analyzer import PersonalityAnalyzer
+            from app.database import get_db_session
+            from app.models import Persona, PersonalityProfile
+            from app.services.emotion.extractor import SocialEmotionExtractor
+            from app.services.emotion.service import EmotionProfileService
+            from app.services.gender.resolver import GenderResolver
+            from app.services.personality.ocean_fuser import OCEANFuser
+            from app.services.social.aggregator import SocialDataAggregator
+
+            agg = SocialDataAggregator()
+            profile = await agg.aggregate(
+                lead,
+                location=social_request.location,
+                age=social_request.age,
+                twitter_handle=social_request.twitter_handle,
+                instagram_handle=social_request.instagram_handle,
+            )
+            EmotionProfileService.save_snapshot(lead_id, profile.to_jsonable())
+
+            await queue.put(
+                ResearchProgressEvent(
+                    event_type="knowledge",
+                    message="Social aggregation complete; extracting emotion profile",
+                )
+            )
+
+            extractor = SocialEmotionExtractor()
+            ep = await extractor.extract(profile)
+            eid = EmotionProfileService.upsert_emotion_profile(lead_id, ep)
+
+            gender = GenderResolver().resolve(profile, lead)
+
+            scouting_report = None
+            from app.models import ScoutingReport
+
+            with get_db_session() as db:
+                sr = db.query(ScoutingReport).filter(ScoutingReport.lead_id == lead_id).first()
+                if sr:
+                    scouting_report = {
+                        "personality_profile": sr.personality_profile or {},
+                        "professional": sr.professional_background or {},
+                        "executive_summary": sr.executive_summary,
+                    }
+
+            lead_dict = {
+                "full_name": lead.full_name,
+                "job_title": lead.job_title,
+                "company_name": lead.company_name,
+                "linkedin_url": lead.linkedin_url,
+            }
+            analyzer = PersonalityAnalyzer(provider="openai")
+            p_res = await analyzer.analyze_lead(lead_dict, scouting_report)
+            analyzer_big5 = {
+                "openness": float(p_res.big5.openness),
+                "conscientiousness": float(p_res.big5.conscientiousness),
+                "extraversion": float(p_res.big5.extraversion),
+                "agreeableness": float(p_res.big5.agreeableness),
+                "neuroticism": float(p_res.big5.neuroticism),
+            }
+
+            engine_big5 = None
+            with get_db_session() as db:
+                pp = (
+                    db.query(PersonalityProfile)
+                    .filter(PersonalityProfile.lead_id == lead_id)
+                    .first()
+                )
+                if pp and pp.openness is not None:
+                    engine_big5 = {
+                        "openness": float(pp.openness),
+                        "conscientiousness": float(pp.conscientiousness or 50),
+                        "extraversion": float(pp.extraversion or 50),
+                        "agreeableness": float(pp.agreeableness or 50),
+                        "neuroticism": float(pp.neuroticism or 50),
+                    }
+
+            fused = OCEANFuser().fuse(
+                analyzer_big5=analyzer_big5,
+                engine_big5=engine_big5,
+                emotion=ep,
+                social=profile,
+            )
+            fused_line = ", ".join(f"{k[0].upper()}={v:.0f}" for k, v in fused.items())
+
+            with get_db_session() as db:
+                persona = (
+                    db.query(Persona)
+                    .filter(
+                        Persona.source_lead_id == lead_id,
+                        Persona.is_active == True,  # noqa: E712
+                    )
+                    .order_by(Persona.updated_at.desc())
+                    .first()
+                )
+                if persona:
+                    persona.big5_traits = fused
+                    persona.emotion_profile_id = eid
+                    persona.vad_valence = ep.valence
+                    persona.vad_arousal = ep.arousal
+                    persona.vad_dominance = ep.dominance
+                    persona.dominant_emotion = ep.dominant_emotion
+                    persona.emotion_trajectory = [asdict(b) for b in ep.emotion_trajectory]
+                    if gender.gender == "nonbinary":
+                        persona.gender = "non-binary"
+                    elif gender.gender in ("male", "female"):
+                        persona.gender = gender.gender
+                    db.commit()
+
+            ctx: Dict[str, Any] = {
+                "valence": ep.valence,
+                "arousal": ep.arousal,
+                "dominance": ep.dominance,
+                "dominant_emotion": ep.dominant_emotion,
+                "fused_ocean_line": fused_line,
+            }
+
+            await queue.put(
+                ResearchProgressEvent(
+                    event_type="plan_start",
+                    message="Starting deep research with social emotion context",
+                )
+            )
+
+            req = ResearchRequest(mode=social_request.mode or "deep")
+            await self._execute_orchestrator_research(lead_id, lead, req, queue, ctx)
+
+        except Exception as e:
+            logger.error(f"Social research failed for lead {lead_id}: {e}", exc_info=True)
+            await self.data.update_lead_status(lead_id, EnrichmentStatus.FAILED)
+            await queue.put(
+                ResearchProgressEvent(
+                    event_type="error", message=f"Social research failed: {str(e)}"
+                )
+            )
+            self._active_research.pop(lead_id_str, None)
+            _background_research.pop(lead_id_str, None)
+            await asyncio.sleep(60)
             _research_queues.pop(lead_id_str, None)
 
     async def get_research_status(self, lead_id: UUID) -> ResearchStatusResponse:

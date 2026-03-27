@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Target, Shield, Zap, TrendingUp, RefreshCw, BarChart2,
@@ -59,9 +59,11 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
   const [nba, setNba] = useState<NBAData | null>(propNba || null)
   const [loading, setLoading] = useState(!propNba)
   const [dismissed, setDismissed] = useState(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (propNba || dismissed) return
+    if (propNba || dismissed || hasFetchedRef.current) return
+    hasFetchedRef.current = true
     setLoading(true)
     const endpoint = sessionId
       ? `/api/nba/sessions/${sessionId}/generate`

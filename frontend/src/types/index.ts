@@ -130,6 +130,8 @@ export interface CreateTrainingSessionInput {
   persona_id?: string
   session_type: 'voice' | 'text'
   lead_id?: string
+  /** Distinguishes AI Practice (synthetic lead) from CRM lead training */
+  metadata?: Record<string, unknown>
 }
 
 // User Types

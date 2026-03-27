@@ -34,3 +34,7 @@ redis>=5.0.0
 
 black==24.8.0
 isort==5.13.2
+
+# Tests (CI: pytest + async tests)
+pytest>=8.0
+pytest-asyncio>=0.24.0

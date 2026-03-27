@@ -52,7 +52,7 @@ Or manually:
 cd frontend && rm -rf .next && npm ci && npm run lint -- --max-warnings 9999 && npm run build
 
 # Backend
-cd backend && pip install -r requirements.txt black isort pytest && \
+cd backend && pip install -r requirements.txt && \
   black --check . && isort --check-only . && pytest
 ```
 

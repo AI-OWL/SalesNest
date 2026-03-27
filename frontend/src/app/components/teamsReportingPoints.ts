@@ -7,7 +7,7 @@ export type TeamsReportingPoint = {
   icon: LucideIcon;
 };
 
-/** Shared copy for /teams and the landing “For teams” section — single source of truth. */
+/** Shared copy for the landing “For teams” section — single source of truth. */
 export const TEAMS_REPORTING_POINTS: TeamsReportingPoint[] = [
   {
     title: 'Team readiness',

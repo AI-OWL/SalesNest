@@ -275,13 +275,11 @@ export default function HelpCenterPage() {
                 Send message
               </Button>
               <p className="text-xs text-muted-foreground text-center">
-                Messages go to{' '}
+                Messages are addressed to{' '}
                 <a href={`mailto:${CONTACT_INBOX}`} className="text-primary hover:underline">
                   {CONTACT_INBOX}
                 </a>
-                . Set <code className="text-[11px] bg-muted px-1 rounded">NEXT_PUBLIC_CONTACT_INBOX</code> in{' '}
-                <code className="text-[11px] bg-muted px-1 rounded">.env.local</code> for Help, Teams, and demo
-                requests.
+                . We aim to reply within one business day.
               </p>
             </motion.form>
           </div>

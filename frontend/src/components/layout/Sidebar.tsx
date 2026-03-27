@@ -310,42 +310,56 @@ export function Sidebar() {
             onClick={() => router.push('/notifications')}
           />
 
-          {/* ── User row ── */}
+          {/* ── User profile (two rows when expanded — avoids cramped single row) ── */}
           <div className="pt-2 mt-1 border-t border-border/60">
             {isExpanded ? (
-              <div className="flex items-center rounded-xl px-2 py-2 gap-2.5 transition-colors cursor-default hover:bg-muted">
-                {showAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    width={32} height={32}
-                    className="rounded-full border border-border w-8 h-8 object-cover shrink-0"
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center border border-border text-white font-bold text-xs shrink-0"
-                    style={{ background: 'var(--sn-red)' }}>
-                    {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+              <div className="rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/80 flex flex-col gap-2.5">
+                <div className="flex items-start gap-3 min-w-0">
+                  {showAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      width={36} height={36}
+                      className="rounded-full border border-border w-9 h-9 object-cover shrink-0"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    <div
+                      className="w-9 h-9 rounded-full flex items-center justify-center border border-border text-white font-bold text-xs shrink-0"
+                      style={{ background: 'var(--sn-red)' }}
+                      title={displayName}
+                    >
+                      {displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p
+                      className="text-xs font-semibold text-foreground leading-snug break-words line-clamp-2"
+                      title={displayName}
+                    >
+                      {displayName}
+                    </p>
+                    <p
+                      className="text-[10px] capitalize leading-tight mt-1"
+                      style={{ color: 'var(--sn-text-3)' }}
+                    >
+                      {profile?.role
+                        ? String(profile.role).charAt(0).toUpperCase() + String(profile.role).slice(1)
+                        : role || 'Sales Rep'}
+                    </p>
                   </div>
-                )}
-                <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
-                  <p className="text-xs font-semibold text-foreground truncate leading-tight">{displayName}</p>
-                  <p className="text-[10px] capitalize leading-tight mt-0.5" style={{ color: 'var(--sn-text-3)' }}>
-                    {profile?.role
-                      ? String(profile.role).charAt(0).toUpperCase() + String(profile.role).slice(1)
-                      : role || 'Sales Rep'}
-                  </p>
                 </div>
-                <div className="flex items-center gap-0.5 flex-shrink-0">
-                  <ThemeToggle />
+                <div className="flex items-center justify-end gap-2 pl-0.5">
+                  <ThemeToggle className="!w-8 !h-8 !min-w-[2rem] [&_svg]:!w-4 [&_svg]:!h-4" />
                   <button
                     type="button"
                     onClick={() => signOut()}
-                    className="text-muted-foreground hover:text-foreground transition p-1.5 rounded-lg hover:bg-muted"
+                    className="inline-flex items-center justify-center w-8 h-8 text-muted-foreground hover:text-foreground transition rounded-lg hover:bg-muted"
                     title="Sign out"
+                    aria-label="Sign out"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    <LogOut className="w-4 h-4" />
                   </button>
                 </div>
               </div>

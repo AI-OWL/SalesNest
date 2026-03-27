@@ -5,7 +5,7 @@
  *
  * Codebase audit:
  * - Framework:    Next.js App Router (searchParams for tab routing)
- * - Font:         Plus Jakarta Sans (Google Fonts, loaded in globals.css)
+ * - Font:         Inter (next/font in root layout)
  * - Theme:        CSS variables (--background, --card, --primary, --muted, --border, etc.)
  * - Dark mode:    .dark class on <html>, toggled by ThemeToggle
  * - Icons:        Lucide React

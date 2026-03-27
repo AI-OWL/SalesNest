@@ -14,75 +14,10 @@ import { motion } from 'framer-motion'
 import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
 import { NBACard } from '@/components/confidence/NBACard'
 import { useQuery } from '@tanstack/react-query'
-import { DoorOpen, Plus } from 'lucide-react'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 import { getUserActivity, type ActivityData } from '@/features/gamification/api'
-
-// ── Meeting Rooms quick-access dashboard widget ───────────────────────────────
-
-function MeetingRoomsWidget() {
-  const router = useRouter()
-  const { data: meetings = [] } = useQuery<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>({
-    queryKey: ['meetings-widget'],
-    queryFn: async (): Promise<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]> => {
-      const r = await authFetch<{ id: string; name: string; company_name: string | null; deal_stage: string; meeting_date: string | null; stakeholder_count: number }[]>('/api/meetings?status=prep')
-      return r.data ?? []
-    },
-    staleTime: 60_000,
-  })
-
-  const upcoming = meetings.slice(0, 2)
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.28 }}
-      className="rounded-xl border p-5"
-      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <DoorOpen className="w-4 h-4 text-primary" />
-          <h3 className="section-label">Meeting Rooms</h3>
-        </div>
-        <button onClick={() => router.push('/meetings')} className="link text-[11px]">All →</button>
-      </div>
-
-      {upcoming.length === 0 ? (
-        <button
-          onClick={() => router.push('/meetings/new')}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-lg border-2 border-dashed text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--sn-red)] transition-all"
-          style={{ borderColor: 'var(--sn-border)' }}
-        >
-          <Plus className="w-3.5 h-3.5" /> Prep your next meeting
-        </button>
-      ) : (
-        <div className="space-y-2">
-          {upcoming.map(m => (
-            <button
-              key={m.id}
-              onClick={() => router.push(`/meetings/${m.id}`)}
-              className="w-full flex items-center gap-3 p-2.5 rounded-lg text-left hover:bg-[var(--sn-bg-elevated)] transition-colors"
-            >
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                style={{ background: 'var(--sn-red)' }}>
-                {m.name[0]}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-foreground truncate">{m.name}</div>
-                {m.company_name && <div className="text-[10px] text-muted-foreground truncate">{m.company_name}</div>}
-              </div>
-              <div className="text-[10px] text-muted-foreground shrink-0">{m.stakeholder_count} ppl</div>
-            </button>
-          ))}
-        </div>
-      )}
-    </motion.div>
-  )
-}
 
 // ── Level names ──────────────────────────────────────────────────────────────
 const LEVEL_NAMES: Record<number, string> = {
@@ -485,7 +420,7 @@ export default function Home() {
           <LoginSuccessAnimator data={animData} onDone={onAnimDone} />
         )}
 
-        <div className="p-6 max-w-6xl mx-auto space-y-6 pb-10">
+        <div className="p-6 max-w-6xl mx-auto space-y-6 pb-10 not-italic font-sans">
 
           {/* ── TOPBAR ── */}
           <motion.div
@@ -503,14 +438,26 @@ export default function Home() {
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
-                style={{ borderColor: 'rgba(229,57,53,0.3)', color: 'var(--sn-red)', background: 'var(--sn-red-soft)' }}>
-                <Flame className="w-3.5 h-3.5" />{streak}
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold tabular-nums"
+                style={{
+                  borderColor: 'var(--sn-red-border)',
+                  color: 'var(--sn-red)',
+                  background: 'rgba(0,0,0,0.28)',
+                }}
+              >
+                <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                {streak}
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold"
-                style={{ borderColor: 'rgba(245,158,11,0.3)', color: 'var(--sn-gold)', background: 'var(--sn-gold-soft)' }}>
-                <Zap className="w-3.5 h-3.5" />
-                {/* Direct display — always shows current value, no animation glitch */}
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold tabular-nums"
+                style={{
+                  borderColor: 'rgba(245,158,11,0.38)',
+                  color: 'var(--sn-gold)',
+                  background: 'rgba(0,0,0,0.28)',
+                }}
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden />
                 {totalXP.toLocaleString()} XP
               </div>
             </div>
@@ -523,56 +470,61 @@ export default function Home() {
             transition={{ duration: 0.25, delay: 0.05 }}
             className="space-y-1.5"
           >
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">Level {level} — {levelName}</span>
-              <span style={{ color: 'var(--sn-text-2)' }}>
+            <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span className="font-semibold text-foreground tracking-tight">
+                Level {level} — {levelName}
+              </span>
+              <span className="shrink-0 text-xs tabular-nums" style={{ color: 'var(--sn-text-2)' }}>
                 {currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to Level {level + 1}
               </span>
             </div>
-            <ProgressBar value={xpPercent} height={7} color="var(--sn-red)" />
+            <ProgressBar value={xpPercent} height={6} color="var(--sn-red)" />
           </motion.div>
 
-          {/* ── START TRAINING CTA ── */}
-          <motion.button
+          {/* ── Start Training — full-width red banner (matches dashboard reference) ── */}
+          <motion.div
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, delay: 0.1 }}
-            onClick={() => router.push('/training')}
-            className="w-full flex items-center justify-between gap-4 rounded-xl p-5 text-left group transition-all duration-150"
-            style={{ background: 'var(--sn-red)' }}
-            onMouseOver={e => (e.currentTarget.style.background = 'var(--sn-red-hover)')}
-            onMouseOut={e => (e.currentTarget.style.background = 'var(--sn-red)')}
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.25, delay: 0.08 }}
           >
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.18)' }}>
-                <Play className="w-5 h-5 text-white fill-white" />
+            <button
+              type="button"
+              onClick={() => router.push('/training')}
+              className="group w-full rounded-3xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 text-left shadow-lg transition-all hover:brightness-[1.06] active:scale-[0.995] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
+              style={{ background: 'var(--sn-red)', boxShadow: '0 12px 40px -12px rgba(229, 57, 53, 0.55)' }}
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <span
+                  className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/25"
+                  aria-hidden
+                >
+                  <Play className="h-6 w-6 sm:h-7 sm:w-7 text-white fill-white translate-x-0.5" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-base sm:text-lg font-bold text-white tracking-tight">
+                    Start Training
+                  </span>
+                  <span className="block text-sm text-white/80 mt-0.5 leading-snug">
+                    AI Practice or train on real leads
+                  </span>
+                </span>
               </div>
-              <div>
-                <h2 className="text-base font-bold text-white">Start Training</h2>
-                <p className="text-sm text-white/70">AI Practice or train on real leads</p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-white/60 group-hover:text-white transition-all group-hover:translate-x-0.5" />
-          </motion.button>
+              <ChevronRight
+                className="h-6 w-6 sm:h-7 sm:w-7 text-white shrink-0 opacity-90 group-hover:translate-x-0.5 transition-transform"
+                aria-hidden
+              />
+            </button>
+          </motion.div>
 
-          {/* ── TWO COLUMN LAYOUT ──
-              Left column stretches to match right (items-stretch). Leaderboard under AI Insights
-              uses flex-1 so its bottom aligns with Meeting Rooms on the right. */}
+          {/* ── Row 1: Performance + Call Confidence (equal height on lg via grid stretch) ── */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 lg:items-stretch">
-
-            {/* LEFT COLUMN */}
-            <div className="flex flex-col gap-5 min-h-0 lg:h-full">
-
-              {/* Performance overview + skill radar (spider chart) */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-                className="rounded-xl border p-5 space-y-4"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-              >
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="rounded-xl border p-5 space-y-4 flex flex-col h-full min-h-0"
+              style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+            >
                 <div className="flex items-center justify-between">
                   <h3 className="section-label">Performance Overview</h3>
                   <button onClick={() => router.push('/analytics/skills')} className="link text-[11px]">
@@ -593,8 +545,8 @@ export default function Home() {
                 </div>
 
                 {/* Skill radar + focus area */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                  <div className="rounded-xl border p-4" style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch flex-1 min-h-0">
+                  <div className="rounded-xl border p-4 md:flex md:flex-col md:min-h-0" style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}>
                     <p className="text-xs font-semibold text-foreground mb-2">Skill radar</p>
                     {!skillRadarLoading && callsAnalyzed === 0 ? (
                       <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
@@ -615,7 +567,7 @@ export default function Home() {
                     )}
                   </div>
                   <div
-                    className="rounded-xl border p-4 flex flex-col gap-3"
+                    className="rounded-xl border p-4 flex flex-col gap-3 md:min-h-0"
                     style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
                   >
                     <div className="flex items-center gap-2">
@@ -646,6 +598,19 @@ export default function Home() {
                 </div>
               </motion.div>
 
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.12 }}
+                className="flex flex-col min-h-0 h-full"
+              >
+                <CCSDashboardWidget className="flex-1 min-h-0" />
+              </motion.div>
+            </div>
+
+            {/* ── Remaining dashboard: two columns ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 lg:items-stretch">
+              <div className="flex flex-col gap-5 min-h-0 lg:h-full lg:min-h-0">
               {/* Recent sessions */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
@@ -707,19 +672,19 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Leaderboard snapshot — grows on lg to align bottom with right column (Meeting Rooms) */}
+              {/* Leaderboard snapshot — height fits content (no flex stretch / dead space) */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.28 }}
-                className="rounded-xl border p-5 flex flex-col lg:flex-1 lg:min-h-0"
+                className="rounded-xl border p-5 shrink-0"
                 style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
               >
-                <div className="flex items-center justify-between mb-4 shrink-0">
+                <div className="flex items-center justify-between mb-4">
                   <h3 className="section-label">Leaderboard</h3>
                   <button type="button" onClick={() => router.push('/leaderboard')} className="link text-[11px]">Full →</button>
                 </div>
-                <div className="space-y-2 flex-1 flex flex-col min-h-0">
+                <div className="space-y-2">
                   {leaderboardTop.slice(0, 3).map((p, i) => (
                     <div
                       key={`${p.rank}-${p.name}`}
@@ -767,23 +732,14 @@ export default function Home() {
                       Complete sessions to appear on the leaderboard
                     </p>
                   )}
-                  {/* Fills remaining height so card stretches with the right column */}
-                  <div className="flex-1 min-h-0 hidden lg:block" aria-hidden />
                 </div>
               </motion.div>
-            </div>
+              {/* Absorbs extra row height so this column matches the right stack without stretching cards */}
+              <div className="flex-1 min-h-0 min-w-0 hidden lg:block" aria-hidden />
+              </div>
 
             {/* RIGHT COLUMN */}
-            <div className="flex flex-col gap-5 min-h-0">
-
-              {/* CCS Widget */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.12 }}
-              >
-                <CCSDashboardWidget />
-              </motion.div>
+            <div className="flex flex-col gap-5 min-h-0 lg:h-full lg:min-h-0">
 
               {/* NBA Widget */}
               <motion.div
@@ -898,9 +854,6 @@ export default function Home() {
                   </div>
                 )}
               </motion.div>
-
-              {/* Meeting Rooms quick-access widget */}
-              <MeetingRoomsWidget />
 
             </div>
           </div>

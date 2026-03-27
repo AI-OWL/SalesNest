@@ -27,6 +27,7 @@ import {
   type UsProfileTimezone,
 } from '@/config/us-timezones';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
@@ -580,9 +581,8 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
               <User className="w-4 h-4 text-primary" />
             </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground">{user?.email}</p>
-              <p className="text-xs text-muted-foreground">Managed by your sign-in provider</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground truncate">{user?.email}</p>
             </div>
             <Badge variant="secondary" className="ml-auto">Verified</Badge>
           </div>
@@ -2028,6 +2028,7 @@ function SettingsContent() {
       case 'privacy':       return <PrivacySection {...sectionProps} />;
       case 'audit':         return <AuditLogsSection />;
       case 'integrations':  return <IntegrationsSection />;
+      case 'help':            return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }
   };
@@ -2050,7 +2051,7 @@ function SettingsContent() {
           </Select>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 text-sm border-t border-border/60 pt-2">
-          <Link href="/help" className="text-muted-foreground hover:text-foreground font-medium">
+          <Link href="/settings?tab=help" className="text-muted-foreground hover:text-foreground font-medium">
             Get help
           </Link>
           <Link href="/pricing" className="text-muted-foreground hover:text-foreground font-medium">
@@ -2068,7 +2069,12 @@ function SettingsContent() {
 
       {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-6 py-8">
+        <div
+          className={cn(
+            'mx-auto px-6 py-8',
+            currentTab === 'help' ? 'max-w-5xl' : 'max-w-2xl',
+          )}
+        >
           {renderSection()}
         </div>
       </div>

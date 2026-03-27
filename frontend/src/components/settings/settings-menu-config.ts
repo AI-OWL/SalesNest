@@ -23,7 +23,8 @@ export type TabId =
   | 'assistant'
   | 'privacy'
   | 'audit'
-  | 'integrations';
+  | 'integrations'
+  | 'help';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -54,7 +55,7 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
     ],
   },
   {
-    rows: [{ kind: 'link', href: '/help', label: 'Get help', icon: HelpCircle }],
+    rows: [{ kind: 'tab', id: 'help', label: 'Get help', icon: HelpCircle }],
   },
   {
     rows: [{ kind: 'signout', label: 'Log out', icon: LogOut }],

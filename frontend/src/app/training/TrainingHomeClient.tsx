@@ -6,28 +6,21 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
-import { RECENT_TRAINING_SESSIONS_QUERY_PREFIX } from '@/features/training/dashboardQuery';
+import {
+  RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
+  TRAINING_HUB_RECENT_SESSIONS_LIMIT,
+} from '@/features/training/dashboardQuery';
+import {
+  fetchDashboardRecentSessionItems,
+  DashboardSessionRow,
+} from '@/features/training/DashboardRecentSessions';
 import {
   Mic, Upload, Zap, Rocket, BookOpen,
-  ChevronRight, Clock, CheckCircle2,
-  Target, Brain, Shield, Users, BarChart3, FileText,
+  ChevronRight,
+  Target, Brain, Users, BarChart3, FileText,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
-
-interface RecentSession {
-  id: string;
-  persona_name?: string;
-  lead_id?: string | null;
-  lead_display_name?: string | null;
-  overall_score?: number;
-  score?: number;
-  duration_seconds?: number;
-  duration?: number;
-  created_at?: string;
-  started_at?: string;
-  status?: string;
-}
 
 interface DailyChallengeToday {
   id: string;
@@ -36,35 +29,6 @@ interface DailyChallengeToday {
   xp_reward?: number;
   bonus_xp_top3?: number;
   user_attempt: { user_id: string; rank: number; score: number } | null;
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────
-
-function ScoreBadge({ score }: { score: number | undefined }) {
-  if (score == null) return <span className="text-xs text-muted-foreground">—</span>;
-  const color =
-    score >= 80 ? 'var(--sn-green)' :
-    score >= 60 ? 'var(--sn-gold)' : 'var(--sn-red)';
-  return (
-    <span className="text-sm font-bold tabular-nums" style={{ color }}>
-      {score}
-    </span>
-  );
-}
-
-function fmtDuration(secs?: number) {
-  if (!secs) return '—';
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
 }
 
 // ── Section heading ────────────────────────────────────────────────────────
@@ -128,12 +92,10 @@ export default function PracticeHubPage() {
   const router = useRouter();
   const { user } = useAuthStore();
 
-  const { data: sessions } = useQuery<RecentSession[]>({
+  const { data: dashboardSessions = [], isPending: loadingDashboardSessions } = useQuery({
     queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
-    queryFn: async () => {
-      const r = await authFetch<RecentSession[]>('/api/training/sessions?limit=5');
-      return r.data ?? [];
-    },
+    queryFn: () =>
+      fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
     enabled: Boolean(user?.id),
     staleTime: 30_000,
   });
@@ -217,7 +179,7 @@ export default function PracticeHubPage() {
                   {[
                     { text: 'Upload CSV or sync from CRM', Icon: Upload },
                     { text: 'AI research for each lead',   Icon: Brain },
-                    { text: 'Difficulty level selection',  Icon: Target },
+                    { text: 'Voice practice with lead context', Icon: Mic },
                   ].map(({ text, Icon }, i) => (
                     <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
                       <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
@@ -304,65 +266,53 @@ export default function PracticeHubPage() {
             </div>
           </div>
 
-          {/* ── Recent sessions ── */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <SectionLabel>Recent sessions</SectionLabel>
+          {/* ── Recent sessions (same card + rows as home dashboard) ── */}
+          <div
+            className="rounded-xl border p-5"
+            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="section-label">Recent Sessions</h3>
               <button
+                type="button"
                 onClick={() => router.push('/sessions')}
-                className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                className="link text-[11px]"
               >
-                View all <ChevronRight className="w-3 h-3" />
+                View all →
               </button>
             </div>
-
-            {!sessions || sessions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-                <Mic className="w-6 h-6 mx-auto mb-2 text-muted-foreground opacity-40" />
-                <p className="text-sm text-muted-foreground">No sessions yet — start your first practice above.</p>
+            {loadingDashboardSessions ? (
+              <div className="space-y-2">
+                {Array.from({ length: TRAINING_HUB_RECENT_SESSIONS_LIMIT }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 p-3">
+                    <div className="w-9 h-9 rounded-full sn-skeleton" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 w-32 rounded sn-skeleton" />
+                      <div className="h-3 w-24 rounded sn-skeleton" />
+                    </div>
+                    <div className="h-4 w-10 rounded sn-skeleton" />
+                  </div>
+                ))}
+              </div>
+            ) : dashboardSessions.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+                <button
+                  type="button"
+                  onClick={() => router.push('/ai-practice')}
+                  className="link mt-2 block text-center"
+                >
+                  Start your first session →
+                </button>
               </div>
             ) : (
-              <div className="rounded-2xl border border-border overflow-hidden">
-                {sessions.map((s, i) => (
-                  <button
+              <div className="space-y-0.5">
+                {dashboardSessions.map((s) => (
+                  <DashboardSessionRow
                     key={s.id}
-                    onClick={() => router.push(`/training/${s.id}/results`)}
-                    className="w-full flex items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted"
-                    style={{ borderTop: i > 0 ? '1px solid var(--sn-border-soft)' : undefined }}
-                  >
-                    {/* Status icon */}
-                    <div className="flex-shrink-0">
-                      {s.status === 'completed'
-                        ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--sn-green)' }} />
-                        : <Clock className="w-4 h-4 text-muted-foreground" />
-                      }
-                    </div>
-
-                    {/* Persona / lead */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {(s.lead_display_name && s.lead_display_name.trim()) ||
-                          s.persona_name ||
-                          (s.lead_id ? 'Lead session' : 'AI Practice')}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {timeAgo(s.created_at ?? s.started_at ?? new Date().toISOString())}
-                      </p>
-                    </div>
-
-                    {/* Duration */}
-                    <span className="text-xs text-muted-foreground flex items-center gap-1 flex-shrink-0">
-                      <Clock className="w-3 h-3" />
-                      {fmtDuration(s.duration_seconds ?? s.duration)}
-                    </span>
-
-                    {/* Score */}
-                    <div className="w-8 text-right flex-shrink-0">
-                      <ScoreBadge score={s.overall_score ?? s.score} />
-                    </div>
-
-                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0 opacity-40" />
-                  </button>
+                    session={s}
+                    onClick={() => router.push(`/sessions/${s.id}`)}
+                  />
                 ))}
               </div>
             )}

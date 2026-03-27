@@ -7,12 +7,21 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/authStore'
 import { useLeadsStore } from '@/store/leadsStore'
-import { LeadsTable, ScoutingReportPanel, EditLeadModal, DeleteLeadModal, AddLeadModal } from '@/features/leads/components'
+import {
+  LeadsTable,
+  ScoutingReportPanel,
+  EditLeadModal,
+  DeleteLeadModal,
+  BulkDeleteLeadsModal,
+  AddLeadModal,
+} from '@/features/leads/components'
+import { deleteLeadsBulk } from '@/features/leads/api'
 import type { Lead, LeadCreate } from '@/types'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import {
   Search,
   Plus,
-  ArrowLeft,
+  Trash2,
 } from 'lucide-react'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
@@ -57,6 +66,8 @@ export default function LeadsPage() {
   const [editingLead, setEditingLead] = useState<Lead | null>(null)
   const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false)
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
   const hasLoadedRef = useRef(false)
@@ -198,6 +209,7 @@ export default function LeadsPage() {
       if (!response.ok) throw new Error('Failed to delete lead')
 
       setLeads(prev => prev.filter(l => l.id !== leadToDelete.id))
+      setSelectedLeadIds(prev => prev.filter(id => id !== leadToDelete.id))
       // If the deleted lead was selected in panel, close it
       if (selectedLead?.id === leadToDelete.id) {
         handleClosePanel()
@@ -207,6 +219,32 @@ export default function LeadsPage() {
       alert(err.message || 'Failed to delete lead')
     } finally {
       setIsDeleting(false)
+    }
+  }
+
+  const executeBulkDeleteLeads = async () => {
+    if (selectedLeadIds.length === 0) return
+    setIsBulkDeleting(true)
+    try {
+      const token = await getToken()
+      if (!token) throw new Error('Not authenticated')
+      const { deleted, failed, deletedIds } = await deleteLeadsBulk(selectedLeadIds, { token })
+      const idSet = new Set(deletedIds)
+      setLeads(prev => prev.filter(l => !idSet.has(l.id)))
+      setSelectedLeadIds(prev => prev.filter(id => !idSet.has(id)))
+      if (selectedLead && idSet.has(selectedLead.id)) {
+        handleClosePanel()
+      }
+      setBulkDeleteOpen(false)
+      if (failed > 0) {
+        alert(
+          `Removed ${deleted} lead${deleted === 1 ? '' : 's'}. ${failed} could not be deleted — try again or refresh the list.`,
+        )
+      }
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Bulk delete failed')
+    } finally {
+      setIsBulkDeleting(false)
     }
   }
 
@@ -287,7 +325,10 @@ export default function LeadsPage() {
     )
   }
   const selectAllLeads = () => setSelectedLeadIds(paginatedLeads.map(l => l.id))
-  const clearSelection = () => setSelectedLeadIds([])
+  const clearSelection = () => {
+    setSelectedLeadIds([])
+    setBulkDeleteOpen(false)
+  }
 
   // --- Counts ---
   const realLeads = leads.filter(l => (l.source as string) !== 'ai_practice')
@@ -306,19 +347,15 @@ export default function LeadsPage() {
           <div className="flex-1 overflow-y-auto bg-muted">
             <div className="p-6 pb-24 max-w-7xl mx-auto space-y-5">
               {/* Header */}
-              <div className="flex items-start justify-between">
-                <div>
-                  <button
-                    onClick={() => router.back()}
-                    className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    Back
-                  </button>
-                  <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                    Lead Library
-                  </h1>
-                  <p className="text-muted-foreground mt-1">Select a lead to research and practice</p>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                      Lead Library
+                    </h1>
+                    <p className="text-muted-foreground mt-1">Select a lead to research and practice</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -404,6 +441,41 @@ export default function LeadsPage() {
                 </div>
               ) : (
                 <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden not-italic">
+                  {selectedLeadIds.length > 0 && (
+                    <div
+                      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-border bg-primary/5"
+                      role="region"
+                      aria-label="Bulk actions for selected leads"
+                    >
+                      <p className="text-sm font-medium text-foreground">
+                        <span className="font-bold text-primary tabular-nums">
+                          {selectedLeadIds.length}
+                        </span>{' '}
+                        lead{selectedLeadIds.length === 1 ? '' : 's'} selected
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="rounded-xl"
+                          onClick={clearSelection}
+                        >
+                          Clear selection
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="rounded-xl gap-1.5"
+                          onClick={() => setBulkDeleteOpen(true)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Delete selected
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   <LeadsTable
                     leads={paginatedLeads}
                     loading={loading}
@@ -468,6 +540,14 @@ export default function LeadsPage() {
           onClose={() => setLeadToDelete(null)}
           onConfirm={executeDeleteLead}
           isDeleting={isDeleting}
+        />
+
+        <BulkDeleteLeadsModal
+          count={selectedLeadIds.length}
+          isOpen={bulkDeleteOpen}
+          onClose={() => !isBulkDeleting && setBulkDeleteOpen(false)}
+          onConfirm={executeBulkDeleteLeads}
+          isDeleting={isBulkDeleting}
         />
 
         <AddLeadModal

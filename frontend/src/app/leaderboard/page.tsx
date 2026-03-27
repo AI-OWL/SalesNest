@@ -245,7 +245,8 @@ export default function LeaderboardPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="h-full w-full overflow-y-auto bg-background p-8 pb-20 font-sans">
+        <div className="h-full w-full overflow-y-auto bg-background font-sans">
+          <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
 
           {/* ── Header ── */}
           <div className="mb-8">
@@ -551,6 +552,7 @@ export default function LeaderboardPage() {
             </div>
           </div>
 
+          </div>
         </div>
       </AppShell>
     </ProtectedRoute>

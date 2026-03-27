@@ -7,7 +7,7 @@ import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, Tre
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
-import { api, authFetch } from '@/lib/api/authFetch'
+import { authFetch } from '@/lib/api/authFetch'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { motion } from 'framer-motion'
@@ -17,6 +17,11 @@ import { useQuery } from '@tanstack/react-query'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
+import {
+  fetchDashboardRecentSessionItems,
+  DashboardSessionRow,
+  type DashboardSessionItem,
+} from '@/features/training/DashboardRecentSessions'
 import {
   getUserActivity,
   getLeaderboard,
@@ -95,23 +100,6 @@ function getWelcomeTitle(name: string) {
   return `Welcome back, ${name}`
 }
 
-function scoreColor(score: number | null): string {
-  if (score === null) return 'var(--sn-text-3)'
-  if (score >= 75) return 'var(--sn-green)'
-  if (score >= 50) return 'var(--sn-gold)'
-  return 'var(--sn-red)'
-}
-
-function formatDuration(seconds: number): string {
-  if (!seconds || seconds < 60) return '< 1m'
-  const m = Math.floor(seconds / 60)
-  return `${m}m`
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
 // ── Animated number — reactive to value changes (works with async data) ──────
 function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
   const [display, setDisplay] = useState(0)
@@ -143,54 +131,6 @@ function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string
   }, [value])
 
   return <>{display.toLocaleString()}{suffix}</>
-}
-
-// ── Session row (compact) ────────────────────────────────────────────────────
-interface SessionItem {
-  id: string
-  name: string
-  company: string
-  score: number | null
-  xpEarned: number
-  date: string
-  duration: number
-}
-
-function SessionRow({ session, onClick }: { session: SessionItem; onClick: () => void }) {
-  const initials = session.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
-  const isUnscored = session.score === null || session.score === 0
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center gap-3 rounded-xl p-3 text-left transition-all duration-150 group"
-      style={{ background: 'transparent' }}
-      onMouseOver={e => (e.currentTarget.style.background = 'var(--sn-bg-elevated)')}
-      onMouseOut={e => (e.currentTarget.style.background = 'transparent')}
-    >
-      <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
-        style={{ background: 'var(--sn-red)' }}>
-        {initials || '?'}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground truncate">{session.name}</p>
-        <p className="text-[11px] truncate" style={{ color: 'var(--sn-text-3)' }}>
-          {session.company} · {formatDate(session.date)} · {formatDuration(session.duration)}
-        </p>
-      </div>
-      <div className="text-right flex-shrink-0">
-        {isUnscored ? (
-          <p className="text-xs font-medium" style={{ color: 'var(--sn-text-3)' }}>Unscored</p>
-        ) : (
-          <p className="text-sm font-bold" style={{ color: scoreColor(session.score) }}>
-            {session.score}%
-          </p>
-        )}
-        <p className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--sn-gold)' }}>
-          +{session.xpEarned} XP
-        </p>
-      </div>
-    </button>
-  )
 }
 
 // ── Skill bar ────────────────────────────────────────────────────────────────
@@ -225,7 +165,7 @@ export default function Home() {
   const { session, initialized: authInitialized } = useAuthStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
-  const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
+  const [recentSessions, setRecentSessions] = useState<DashboardSessionItem[]>([])
   const [loadingSessions, setLoadingSessions] = useState(true)
   const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number; user_id?: string }>>([])
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
@@ -277,77 +217,8 @@ export default function Home() {
 
   const loadDashboardData = async () => {
     try {
-      // Sessions — newest first from API; show the 3 most recent regardless of lead vs AI
-      const sessionsResult = await api.get<any>('/api/training/sessions?limit=3')
-      const sessionsArray = Array.isArray(sessionsResult.data)
-        ? sessionsResult.data
-        : (sessionsResult.data?.sessions ?? [])
-      const limited = sessionsArray.slice(0, 3)
-
-      const leadIds = [...new Set(limited.filter((s: any) => s.lead_id).map((s: any) => s.lead_id))] as string[]
-      const leadsMap = new Map<string, any>()
-      if (leadIds.length > 0) {
-        try {
-          const batch = await api.get<any>(`/api/intelligence/leads/batch?ids=${leadIds.join(',')}`)
-          Object.entries(batch.data?.leads ?? {}).forEach(([id, lead]: [string, any]) => leadsMap.set(id, lead))
-        } catch { /* silent */ }
-      }
-
-      setRecentSessions(limited.map((s: any) => {
-        const lead = s.lead_id ? leadsMap.get(s.lead_id) : null
-        const meta = (s.metadata || {}) as Record<string, unknown>
-        const leadSource =
-          (typeof s.lead_source === 'string' ? s.lead_source : '') ||
-          (typeof lead?.source === 'string' ? lead.source : '')
-        const isPlayground = meta.mode === 'playground' && !s.lead_id
-        const isAiPracticeLead = Boolean(s.lead_id) && leadSource === 'ai_practice'
-
-        let name: string
-        let company: string
-        if (isPlayground) {
-          name =
-            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
-              ? String(meta.scenario_title).trim()
-              : 'AI Practice Session'
-          company = 'AI Practice'
-        } else if (isAiPracticeLead) {
-          name =
-            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
-              ? String(meta.scenario_title).trim()
-              : (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()
-                ? s.lead_display_name.trim()
-                : 'AI Practice Session')
-          company = 'AI Practice'
-        } else if (s.lead_id) {
-          name =
-            (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()) ||
-            lead?.full_name ||
-            (lead?.first_name ? `${lead.first_name} ${lead.last_name || ''}`.trim() : null) ||
-            'Lead Session'
-          company =
-            (typeof s.lead_company_name === 'string' && s.lead_company_name.trim()) ||
-            lead?.company_name ||
-            'Company'
-        } else {
-          name =
-            typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
-              ? String(meta.scenario_title).trim()
-              : 'AI Practice Session'
-          company = 'AI Practice'
-        }
-
-        const rawScore = s.overall_score ?? s.score
-        return {
-          id: s.session_id || s.id,
-          name,
-          company,
-          score: rawScore != null && rawScore > 0 ? Math.round(rawScore) : null,
-          xpEarned: rawScore ? Math.min(150, Math.round(rawScore * 0.75)) : 0,
-          date: s.created_at || s.started_at,
-          duration: s.duration_seconds || 0,
-        }
-      }))
-
+      const items = await fetchDashboardRecentSessionItems(3)
+      setRecentSessions(items)
     } catch (err) {
       console.error('Dashboard data error:', err)
     } finally {
@@ -727,7 +598,7 @@ export default function Home() {
                 ) : (
                   <div className="space-y-0.5">
                     {recentSessions.map(s => (
-                      <SessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
+                      <DashboardSessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
                     ))}
                   </div>
                 )}

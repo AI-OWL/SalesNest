@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,7 +18,6 @@ import {
   rowPassesCsvImportValidation,
 } from '@/features/leads/csvLeadImportValidation'
 import {
-  ArrowLeft,
   Search,
   User,
   Building2,
@@ -459,19 +459,17 @@ export default function SelectLeadsPage() {
             
             {/* Header */}
             <div className="mb-4 flex-shrink-0">
-              <button
-                onClick={() => router.push('/leads/import')}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Import
-              </button>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                Select Leads
-              </h1>
-              <p className="text-muted-foreground text-sm mt-1">
-                Choose leads to import for training
-              </p>
+              <div className="flex items-center gap-4">
+                <TrainingFlowBackButton href="/leads/import" ariaLabel="Back to Import Leads" />
+                <div className="min-w-0">
+                  <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                    Select Leads
+                  </h1>
+                  <p className="text-muted-foreground text-sm mt-1">
+                    Choose leads to import for training
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* Main Card */}

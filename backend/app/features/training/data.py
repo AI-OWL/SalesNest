@@ -70,6 +70,12 @@ class TrainingData:
                     feedback = session.scores.feedback
 
         lead_display_name, lead_company_name, lead_source = self._lead_enrichment(session)
+        persona_name = None
+        p = getattr(session, "persona", None)
+        if p is not None:
+            raw = getattr(p, "name", None)
+            if isinstance(raw, str) and raw.strip():
+                persona_name = raw.strip()
 
         return TrainingSessionResponse(
             id=str(session.id),
@@ -80,6 +86,7 @@ class TrainingData:
             lead_display_name=lead_display_name,
             lead_company_name=lead_company_name,
             lead_source=lead_source,
+            persona_name=persona_name,
             session_type=session.session_type or "voice",
             metadata=session.session_metadata,
             transcript=[],  # Will be loaded separately if needed

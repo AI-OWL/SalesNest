@@ -20,6 +20,12 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MOBILE_SETTINGS_TABS, type TabId } from '@/components/settings/settings-menu-config';
+import {
+  US_PROFILE_TIMEZONE_OPTIONS,
+  normalizeUsMainlandTimezone,
+  timezoneSelectTextValue,
+  type UsProfileTimezone,
+} from '@/config/us-timezones';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
@@ -210,7 +216,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   const [fullName, setFullName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [phone, setPhone] = useState('');
-  const [timezone, setTimezone] = useState('');
+  const [timezone, setTimezone] = useState<UsProfileTimezone>('America/New_York');
   const [language, setLanguage] = useState('en');
   const [defaultDifficulty, setDefaultDifficulty] = useState<DefaultDifficulty>('intermediate');
   const [saving, setSaving] = useState(false);
@@ -230,7 +236,9 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
         setFullName(user.user_metadata?.full_name || 'Dev User');
         setJobTitle('');
         setPhone('');
-        setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        setTimezone(
+          normalizeUsMainlandTimezone(undefined, Intl.DateTimeFormat().resolvedOptions().timeZone)
+        );
         setLanguage('en');
         setDefaultDifficulty('intermediate');
         if (!cancelled) setLoaded(true);
@@ -252,9 +260,10 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
       setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
       setPhone(typeof od.phone === 'string' ? od.phone : '');
       setTimezone(
-        typeof od.timezone === 'string' && od.timezone
-          ? od.timezone
-          : Intl.DateTimeFormat().resolvedOptions().timeZone
+        normalizeUsMainlandTimezone(
+          typeof od.timezone === 'string' ? od.timezone : undefined,
+          Intl.DateTimeFormat().resolvedOptions().timeZone
+        )
       );
       setLanguage(typeof od.language === 'string' ? od.language : 'en');
 
@@ -431,17 +440,32 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
             </div>
             <div className="space-y-2">
               <Label htmlFor="timezone">Timezone</Label>
-              <Input
-                id="timezone"
+              <Select
                 value={timezone}
-                onChange={(e) => { setTimezone(e.target.value); setHasChanges(true); }}
-                placeholder="e.g. America/New_York"
-              />
+                onValueChange={(v) => {
+                  setTimezone(v as UsProfileTimezone);
+                  setHasChanges(true);
+                }}
+              >
+                <SelectTrigger id="timezone" className="w-full">
+                  <SelectValue placeholder="Select time zone" />
+                </SelectTrigger>
+                <SelectContent>
+                  {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
+                    const label = timezoneSelectTextValue(z);
+                    return (
+                      <SelectItem key={z.iana} value={z.iana} textValue={label}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="language">Language</Label>
               <Select value={language} onValueChange={(v) => { setLanguage(v); setHasChanges(true); }}>
-                <SelectTrigger id="language">
+                <SelectTrigger id="language" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

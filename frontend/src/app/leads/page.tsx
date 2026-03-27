@@ -9,10 +9,10 @@ import { useAuthStore } from '@/store/authStore'
 import { useLeadsStore } from '@/store/leadsStore'
 import { LeadsTable, ScoutingReportPanel, EditLeadModal, DeleteLeadModal, AddLeadModal } from '@/features/leads/components'
 import type { Lead, LeadCreate } from '@/types'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import {
   Search,
   Plus,
-  ArrowLeft,
 } from 'lucide-react'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 
@@ -306,19 +306,15 @@ export default function LeadsPage() {
           <div className="flex-1 overflow-y-auto bg-muted">
             <div className="p-6 pb-24 max-w-7xl mx-auto space-y-5">
               {/* Header */}
-              <div className="flex items-start justify-between">
-                <div>
-                  <button
-                    onClick={() => router.back()}
-                    className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    Back
-                  </button>
-                  <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                    Lead Library
-                  </h1>
-                  <p className="text-muted-foreground mt-1">Select a lead to research and practice</p>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                      Lead Library
+                    </h1>
+                    <p className="text-muted-foreground mt-1">Select a lead to research and practice</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button

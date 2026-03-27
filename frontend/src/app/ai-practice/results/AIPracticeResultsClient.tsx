@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Eye } from 'lucide-react';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
+import { Eye } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 
@@ -197,14 +198,7 @@ export default function AIPracticeResultsPage() {
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.push('/training')}
-                    className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
-                  >
-                    <ArrowLeft className="w-6 h-6" />
-                  </Button>
+                  <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
                   <div>
                     <h1 className="text-3xl font-bold text-primary">PRACTICE RESULTS</h1>
                     <p className="text-sm text-muted-foreground mt-1">

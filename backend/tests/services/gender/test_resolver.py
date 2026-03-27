@@ -60,5 +60,7 @@ def test_name_james_male():
 
 def test_unknown():
     sp = _base_sp()
-    r = GenderResolver().resolve(sp, type("L", (), {"first_name": "Xyzabc", "full_name": "Xyzabc"})())
+    r = GenderResolver().resolve(
+        sp, type("L", (), {"first_name": "Xyzabc", "full_name": "Xyzabc"})()
+    )
     assert r.gender == "unknown"

@@ -48,9 +48,7 @@ async def notifications_list(
 
 
 @router.post("/notifications/{notification_id}/read")
-async def notification_mark_read(
-    notification_id: str, current_user=Depends(get_current_user)
-):
+async def notification_mark_read(notification_id: str, current_user=Depends(get_current_user)):
     return {"ok": True}
 
 

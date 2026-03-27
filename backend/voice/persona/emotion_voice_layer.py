@@ -89,9 +89,7 @@ def apply_emotion_modulation(
             vp["warmth_phrases"] = list(wp) + ["great to connect"]
 
     if ar > 0.70:
-        vp["response_start_delay_ms"] = max(
-            0, int(vp.get("response_start_delay_ms", 80) or 0) - 40
-        )
+        vp["response_start_delay_ms"] = max(0, int(vp.get("response_start_delay_ms", 80) or 0) - 40)
         vp["between_sentence_pause_ms"] = max(
             40, int(vp.get("between_sentence_pause_ms", 80) or 0) - 25
         )

@@ -19,7 +19,9 @@ logger = logging.getLogger(__name__)
 
 
 class TwitterScraper:
-    async def scrape(self, *, name: str, location: Optional[str], handle: Optional[str]) -> Dict[str, Any]:
+    async def scrape(
+        self, *, name: str, location: Optional[str], handle: Optional[str]
+    ) -> Dict[str, Any]:
         out: Dict[str, Any] = {
             "available": False,
             "tweets": [],
@@ -49,7 +51,9 @@ class TwitterScraper:
             )
             if not chunks:
                 chunks = re.findall(r"<p[^>]*dir=\"auto\"[^>]*>([^<]{10,500})</p>", html)
-            tweets: List[str] = [truncate_social_text(re.sub(r"<[^>]+>", "", t)) for t in chunks[:100]]
+            tweets: List[str] = [
+                truncate_social_text(re.sub(r"<[^>]+>", "", t)) for t in chunks[:100]
+            ]
             if not tweets:
                 return out
             out["available"] = True

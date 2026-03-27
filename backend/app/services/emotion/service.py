@@ -78,7 +78,11 @@ class EmotionProfileService:
     @staticmethod
     def upsert_emotion_profile(lead_id: UUID, ep: EmotionProfile) -> UUID:
         with get_db_session() as db:
-            row = db.query(EmotionProfileRecord).filter(EmotionProfileRecord.lead_id == lead_id).first()
+            row = (
+                db.query(EmotionProfileRecord)
+                .filter(EmotionProfileRecord.lead_id == lead_id)
+                .first()
+            )
             traj = [asdict(b) for b in ep.emotion_trajectory] if ep.emotion_trajectory else []
             payload = dict(
                 valence=ep.valence,

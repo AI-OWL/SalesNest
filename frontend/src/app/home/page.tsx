@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { Flame, Trophy, Zap, Award, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown, Star } from 'lucide-react'
+import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -17,7 +17,41 @@ import { useQuery } from '@tanstack/react-query'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
-import { getUserActivity, type ActivityData } from '@/features/gamification/api'
+import {
+  getUserActivity,
+  getLeaderboard,
+  type ActivityData,
+  type LeaderboardEntry,
+} from '@/features/gamification/api'
+
+/** API returns global top N plus the current user when they are outside that window. */
+const DASHBOARD_LEADERBOARD_FETCH_LIMIT = 3
+
+function homeLbRowFromEntry(e: LeaderboardEntry): {
+  name: string
+  xp: number
+  rank: number
+  user_id?: string
+} {
+  return {
+    name: e.name || e.user_id || 'User',
+    xp: e.xp_total ?? 0,
+    rank: e.rank ?? 0,
+    user_id: e.user_id != null ? String(e.user_id) : undefined,
+  }
+}
+
+function initialsFromName(name: string): string {
+  const s = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+  return s || '?'
+}
 
 // ── Level names ──────────────────────────────────────────────────────────────
 const LEVEL_NAMES: Record<number, string> = {
@@ -182,13 +216,18 @@ function SkillBar({ label, value }: { label: string; value: number }) {
 export default function Home() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { summary, achievements: gamAchievements, loading: gamLoading, initialized: gamInitialized, initialize: initGamification } = useGamificationStore()
+  const {
+    summary,
+    leaderboard: storeLeaderboard,
+    initialized: gamInitialized,
+    initialize: initGamification,
+  } = useGamificationStore()
   const { session, initialized: authInitialized } = useAuthStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
   const [recentSessions, setRecentSessions] = useState<SessionItem[]>([])
   const [loadingSessions, setLoadingSessions] = useState(true)
-  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number }>>([])
+  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number; user_id?: string }>>([])
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
@@ -213,10 +252,28 @@ export default function Home() {
   }, [authInitialized, user, session, gamInitialized, initGamification])
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !authInitialized || !session) return
     loadDashboardData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  }, [user, authInitialized, session])
+
+  // Leaderboard: fetch after gamification init (token + login path stable); store fallback fills gap
+  useEffect(() => {
+    if (!user || !authInitialized || !session || !gamInitialized) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const entries = await getLeaderboard(DASHBOARD_LEADERBOARD_FETCH_LIMIT)
+        if (cancelled) return
+        setLeaderboardTop(entries.map(homeLbRowFromEntry))
+      } catch {
+        if (!cancelled) setLeaderboardTop([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user, authInitialized, session, gamInitialized])
 
   const loadDashboardData = async () => {
     try {
@@ -291,17 +348,6 @@ export default function Home() {
         }
       }))
 
-      // Leaderboard snapshot
-      try {
-        const lb = await api.get<any>('/api/gamification/leaderboard?limit=3')
-        const entries = Array.isArray(lb.data) ? lb.data : (lb.data?.entries ?? [])
-        setLeaderboardTop(entries.slice(0, 3).map((e: any) => ({
-          name: e.name || e.user_id,
-          xp: e.xp_total ?? e.xp ?? 0,
-          rank: e.rank ?? 1,
-        })))
-      } catch { /* silent */ }
-
     } catch (err) {
       console.error('Dashboard data error:', err)
     } finally {
@@ -357,9 +403,6 @@ export default function Home() {
         ? Math.round(avgScore)
         : 0
 
-  const earnedAchievements = gamAchievements.filter((a: any) => a.earned).slice(0, 4)
-  const lockedCount = gamAchievements.filter((a: any) => !a.earned).length
-
   const activityByDate = useMemo(() => {
     const map = new Map<string, ActivityData>()
     activityForStreak?.activities?.forEach((a) => map.set(a.date, a))
@@ -393,6 +436,45 @@ export default function Home() {
   const streakWeekTitle = formatStreakWeekLabel(viewMonday, streakWeekOffset)
   const canStreakWeekPrev = streakWeekOffset < maxStreakWeekOffset
   const canStreakWeekNext = streakWeekOffset > 0
+
+  const currentUserId = user?.id != null ? String(user.id) : null
+
+  /** Prefer fresh fetch; fall back to store (loaded on gamification init) so the card is never blank. */
+  const leaderboardSourceRows = useMemo(() => {
+    if (leaderboardTop.length > 0) return leaderboardTop
+    const sorted = [...storeLeaderboard].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+    return sorted.slice(0, 3).map(homeLbRowFromEntry)
+  }, [leaderboardTop, storeLeaderboard])
+
+  /** Top 3 + you (max 4 rows). Uses summary or store for your global rank when you are not in the top 3. */
+  const leaderboardDisplayRows = useMemo(() => {
+    const top3 = leaderboardSourceRows.slice(0, 3)
+    if (top3.length === 0) return []
+    if (!currentUserId) return top3
+    const meInTop3 = top3.some((p) => p.user_id === currentUserId)
+    if (meInTop3) return top3
+
+    let globalRank =
+      typeof summary?.rank === 'number' && summary.rank > 0 ? summary.rank : 0
+    let youXp = totalXP
+    if (globalRank <= 0) {
+      const me = storeLeaderboard.find((e) => String(e.user_id) === currentUserId)
+      if (me) {
+        globalRank = me.rank ?? 0
+        youXp = me.xp_total ?? totalXP
+      }
+    }
+    if (globalRank <= 0) return top3
+    return [
+      ...top3,
+      {
+        name: displayName,
+        xp: youXp,
+        rank: globalRank,
+        user_id: currentUserId,
+      },
+    ]
+  }, [leaderboardSourceRows, storeLeaderboard, currentUserId, summary?.rank, totalXP, displayName])
 
   // AI Insights
   const insights: Array<{ color: string; bold: string; text: string }> = []
@@ -608,9 +690,10 @@ export default function Home() {
               </motion.div>
             </div>
 
-            {/* ── Remaining dashboard: two columns ── */}
+            {/* ── Remaining dashboard: two columns (equal row height on lg; spacer fills left) ── */}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 lg:items-stretch">
-              <div className="flex flex-col gap-5 min-h-0 lg:h-full lg:min-h-0">
+              <div className="flex min-h-0 flex-col lg:h-full lg:min-h-0 lg:self-stretch">
+              <div className="flex shrink-0 flex-col gap-5">
               {/* Recent sessions */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
@@ -671,75 +754,13 @@ export default function Home() {
                   ))}
                 </div>
               </motion.div>
-
-              {/* Leaderboard snapshot — height fits content (no flex stretch / dead space) */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.28 }}
-                className="rounded-xl border p-5 shrink-0"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="section-label">Leaderboard</h3>
-                  <button type="button" onClick={() => router.push('/leaderboard')} className="link text-[11px]">Full →</button>
-                </div>
-                <div className="space-y-2">
-                  {leaderboardTop.slice(0, 3).map((p, i) => (
-                    <div
-                      key={`${p.rank}-${p.name}`}
-                      className="flex items-center gap-2.5 p-2 rounded-lg"
-                      style={{
-                        background: i === 0 ? 'rgba(245,158,11,0.07)' : 'var(--sn-bg-elevated)',
-                        border: i === 0 ? '1px solid rgba(245,158,11,0.15)' : '1px solid var(--sn-border)',
-                      }}
-                    >
-                      {i === 0 ? (
-                        <Crown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--sn-gold)' }} />
-                      ) : (
-                        <span className="w-3.5 text-center text-[10px] font-bold shrink-0" style={{ color: 'var(--sn-text-3)' }}>
-                          #{p.rank}
-                        </span>
-                      )}
-                      <div
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
-                        style={{ background: i === 0 ? 'var(--sn-gold)' : 'var(--sn-bg-card)' }}
-                      >
-                        <span style={{ color: i === 0 ? '#fff' : 'var(--sn-text-2)' }}>
-                          {p.name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2)}
-                        </span>
-                      </div>
-                      <span className="text-xs font-semibold text-foreground flex-1 truncate">{p.name}</span>
-                      <span className="text-[10px] font-bold tabular-nums" style={{ color: i === 0 ? 'var(--sn-gold)' : 'var(--sn-text-2)' }}>
-                        {p.xp.toLocaleString()} XP
-                      </span>
-                    </div>
-                  ))}
-                  {rank > 0 && (
-                    <div className="flex items-center gap-2.5 p-2 rounded-lg"
-                      style={{ background: 'var(--sn-red-soft)', border: '1px solid var(--sn-red-border)' }}>
-                      <span className="text-[10px] font-bold w-7 text-center flex-shrink-0" style={{ color: 'var(--sn-red)' }}>#{rank}</span>
-                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0"
-                        style={{ background: 'var(--sn-red)' }}>
-                        {displayName.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2)}
-                      </div>
-                      <span className="text-xs font-semibold flex-1" style={{ color: 'var(--sn-red)' }}>You</span>
-                      <span className="text-[10px] font-bold" style={{ color: 'var(--sn-text-2)' }}>{totalXP.toLocaleString()} XP</span>
-                    </div>
-                  )}
-                  {leaderboardTop.length === 0 && rank <= 0 && (
-                    <p className="text-xs py-6 text-center" style={{ color: 'var(--sn-text-3)' }}>
-                      Complete sessions to appear on the leaderboard
-                    </p>
-                  )}
-                </div>
-              </motion.div>
-              {/* Absorbs extra row height so this column matches the right stack without stretching cards */}
-              <div className="flex-1 min-h-0 min-w-0 hidden lg:block" aria-hidden />
+              </div>
+              {/* Fills remaining grid row height so bottoms align with the right column */}
+              <div className="hidden min-h-0 flex-1 basis-0 lg:block" aria-hidden />
               </div>
 
             {/* RIGHT COLUMN */}
-            <div className="flex flex-col gap-5 min-h-0 lg:h-full lg:min-h-0">
+            <div className="flex min-h-0 flex-col gap-5 lg:h-full lg:min-h-0 lg:self-stretch">
 
               {/* NBA Widget */}
               <motion.div
@@ -814,48 +835,109 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Daily Challenge (24h board + learn tips) */}
-              <DailyChallengePanel />
+            </div>
+          </div>
 
-              {/* Achievements */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-                className="rounded-xl border p-5"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-              >
-                <h3 className="section-label mb-4">Achievements</h3>
-                {gamLoading ? (
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4].map(i => <div key={i} className="w-9 h-9 rounded-full sn-skeleton" />)}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {earnedAchievements.map((ach: any) => (
-                      <div
-                        key={ach.id || ach.code}
-                        title={ach.title || ach.name}
-                        className="w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110"
-                        style={{ background: 'var(--sn-red-soft)', border: '1px solid var(--sn-red-border)' }}
-                      >
-                        <Award className="w-4 h-4" style={{ color: 'var(--sn-red)' }} />
+          {/* ── Leaderboard + Daily Challenge (equal-height pair on lg) ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 lg:items-stretch">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.28 }}
+              className="flex min-h-0 flex-col rounded-xl border p-5 lg:h-full lg:min-h-[min(320px,50vh)]"
+              style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+            >
+              <div className="mb-4 flex shrink-0 items-center justify-between">
+                <h3 className="section-label">Leaderboard</h3>
+                <button type="button" onClick={() => router.push('/leaderboard')} className="link text-[11px]">
+                  Full →
+                </button>
+              </div>
+              <p className="mb-3 text-[11px] leading-snug" style={{ color: 'var(--sn-text-2)' }}>
+                Top 3 by XP plus your position (up to 4 rows). Your row is highlighted in red.
+              </p>
+              <div className="flex min-h-0 flex-1 flex-col justify-center">
+                <div className="min-h-0 flex-1 space-y-2">
+                {!gamInitialized && leaderboardDisplayRows.length === 0 ? (
+                  <div className="space-y-2 py-2">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="flex items-center gap-2.5 rounded-lg p-2.5" style={{ background: 'var(--sn-bg-elevated)' }}>
+                        <div className="h-7 w-7 shrink-0 rounded-full sn-skeleton" />
+                        <div className="h-3 flex-1 rounded sn-skeleton" />
+                        <div className="h-3 w-12 shrink-0 rounded sn-skeleton" />
                       </div>
                     ))}
-                    {earnedAchievements.length === 0 && (
-                      <p className="text-xs" style={{ color: 'var(--sn-text-3)' }}>Complete sessions to earn achievements</p>
-                    )}
-                    {lockedCount > 0 && (
-                      <div className="w-9 h-9 rounded-full flex items-center justify-center"
-                        style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-3)', fontSize: 10 }}>
-                        +{lockedCount}
-                      </div>
-                    )}
                   </div>
+                ) : (
+                  leaderboardDisplayRows.map((p) => {
+                  const isYou = Boolean(currentUserId && p.user_id === currentUserId)
+                  const isFirst = p.rank === 1
+                  return (
+                    <div
+                      key={`${p.rank}-${p.user_id ?? p.name}`}
+                      className="flex items-center gap-2.5 rounded-lg p-2.5 transition-colors"
+                      style={{
+                        background: isYou
+                          ? 'rgba(229,57,53,0.1)'
+                          : isFirst
+                            ? 'rgba(245,158,11,0.08)'
+                            : 'var(--sn-bg-elevated)',
+                        border: isYou
+                          ? '2px solid var(--sn-red)'
+                          : isFirst
+                            ? '1px solid rgba(245,158,11,0.25)'
+                            : '1px solid var(--sn-border)',
+                        boxShadow: isYou ? '0 0 0 1px rgba(229,57,53,0.12)' : undefined,
+                      }}
+                    >
+                      {isFirst ? (
+                        <Crown className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sn-gold)' }} aria-hidden />
+                      ) : (
+                        <span
+                          className="w-3.5 shrink-0 text-center text-[10px] font-bold"
+                          style={{ color: 'var(--sn-text-3)' }}
+                        >
+                          #{p.rank}
+                        </span>
+                      )}
+                      <div
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                        style={{
+                          background: isYou ? 'var(--sn-red)' : isFirst ? 'var(--sn-gold)' : 'var(--sn-bg-card)',
+                        }}
+                      >
+                        <span style={{ color: isYou || isFirst ? '#fff' : 'var(--sn-text-2)' }}>
+                          {initialsFromName(p.name)}
+                        </span>
+                      </div>
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                        {p.name}
+                        {isYou && (
+                          <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
+                            You
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className="shrink-0 text-[10px] font-bold tabular-nums"
+                        style={{ color: isFirst ? 'var(--sn-gold)' : 'var(--sn-text-2)' }}
+                      >
+                        {p.xp.toLocaleString()} XP
+                      </span>
+                    </div>
+                  )
+                })
                 )}
-              </motion.div>
+                </div>
+                {gamInitialized && leaderboardDisplayRows.length === 0 && (
+                  <p className="py-6 text-center text-xs" style={{ color: 'var(--sn-text-3)' }}>
+                    No leaderboard data yet. Train to earn XP and appear here.
+                  </p>
+                )}
+              </div>
+            </motion.div>
 
-            </div>
+            <DailyChallengePanel className="min-h-0 lg:min-h-[min(320px,50vh)] lg:h-full" />
           </div>
         </div>
       </AppShell>

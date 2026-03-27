@@ -9,6 +9,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
+import { useRingtone } from '@/lib/audio/useRingtone';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -50,8 +51,7 @@ export default function TrainingSessionPage() {
   const [sessionTime, setSessionTime] = useState(0);
   const bargeInCooldownRef = useRef(0);
   const pickupFiredRef = useRef(false);
-  const ringIntervalRef = useRef<number | null>(null);
-  const ringAudioCtxRef = useRef<AudioContext | null>(null);
+  const { startRinging: playInboundRingtone, stopRinging: stopInboundRingtone } = useRingtone();
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -135,63 +135,16 @@ export default function TrainingSessionPage() {
     return () => window.clearTimeout(t);
   }, [isWsReady, confirmPickup]);
 
-  const shouldRingSound = !isConnected && (isConnecting || isRinging);
-
-  const stopRingSound = useCallback(() => {
-    if (ringIntervalRef.current) {
-      window.clearInterval(ringIntervalRef.current);
-      ringIntervalRef.current = null;
-    }
-    if (ringAudioCtxRef.current) {
-      ringAudioCtxRef.current.close().catch(() => {});
-      ringAudioCtxRef.current = null;
-    }
-  }, []);
-
-  const startRingSound = useCallback(async () => {
-    if (ringIntervalRef.current) return;
-    try {
-      const AudioContextCtor =
-        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioContextCtor) return;
-
-      if (!ringAudioCtxRef.current) {
-        ringAudioCtxRef.current = new AudioContextCtor();
-      }
-      await ringAudioCtxRef.current.resume();
-
-      const playBeep = () => {
-        const ctx = ringAudioCtxRef.current;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        const baseFreq = Math.random() > 0.5 ? 440 : 660;
-        osc.frequency.value = baseFreq;
-        const gain = ctx.createGain();
-        gain.gain.value = 0.02;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        const now = ctx.currentTime;
-        osc.start(now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-        osc.stop(now + 0.16);
-      };
-
-      playBeep();
-      ringIntervalRef.current = window.setInterval(playBeep, 2000);
-    } catch {
-      /* autoplay policy may block until gesture */
-    }
-  }, []);
+  const shouldPlayRingtone = !isConnected && (isConnecting || isRinging);
 
   useEffect(() => {
-    if (!shouldRingSound) {
-      stopRingSound();
+    if (!shouldPlayRingtone) {
+      stopInboundRingtone();
       return;
     }
-    void startRingSound();
-    return () => stopRingSound();
-  }, [shouldRingSound, startRingSound, stopRingSound]);
+    void playInboundRingtone();
+    return () => stopInboundRingtone();
+  }, [shouldPlayRingtone, playInboundRingtone, stopInboundRingtone]);
 
   // Start recording when connected
   useEffect(() => {
@@ -301,7 +254,7 @@ export default function TrainingSessionPage() {
 
   // Main training UI
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col not-italic font-sans antialiased">
       {/* Header */}
       <header className="p-4 flex justify-between items-center border-b border-border bg-surface">
         <Button

@@ -432,7 +432,9 @@ class IntelligenceEngine:
             logger.error(f"Social research failed for lead {lead_id}: {e}", exc_info=True)
             await self.data.update_lead_status(lead_id, EnrichmentStatus.FAILED)
             await queue.put(
-                ResearchProgressEvent(event_type="error", message=f"Social research failed: {str(e)}")
+                ResearchProgressEvent(
+                    event_type="error", message=f"Social research failed: {str(e)}"
+                )
             )
             self._active_research.pop(lead_id_str, None)
             _background_research.pop(lead_id_str, None)

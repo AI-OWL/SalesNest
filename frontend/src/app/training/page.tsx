@@ -6,9 +6,9 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen, DoorOpen,
+  Mic, Upload, Zap, Rocket, BookOpen,
   ChevronRight, Clock, CheckCircle2, Play,
-  Target, Brain, Shield, Users, BarChart3, FileText,
+  Target, Brain, Users, BarChart3, FileText,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -141,7 +141,7 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10">
+        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10 not-italic font-sans">
 
           {/* ── Header ── */}
           <div>
@@ -149,44 +149,6 @@ export default function PracticeHubPage() {
             <p className="text-sm text-muted-foreground mt-1">
               Everything you need to sharpen your sales game — in one place.
             </p>
-          </div>
-
-          {/* ── Quick-start chips ── */}
-          <div>
-            <SectionLabel>Quick start — what do you want to practice?</SectionLabel>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'Cold calls',          query: 'cold_call' },
-                { label: 'Objection handling',  query: 'objections' },
-                { label: 'Enterprise closing',  query: 'enterprise_closing' },
-                { label: 'Discovery calls',     query: 'discovery' },
-                { label: 'Demo pitch',          query: 'demo' },
-                { label: '🛡️ Price Defense',    query: 'price-defense' },
-                { label: '⚔️ Competitive Mode', query: 'competitive-mode' },
-                { label: '💡 Buyer Enablement', query: 'buyer-enablement' },
-              ].map(({ label, query }) => (
-                <button
-                  key={query}
-                  onClick={() => router.push(`/ai-practice?scenario=${query}`)}
-                  className="px-4 py-2 rounded-full text-sm font-medium border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--sn-border-md)',
-                    background: 'var(--sn-bg-elevated)',
-                    color: 'var(--sn-text-2)',
-                  }}
-                  onMouseOver={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-hover)';
-                    e.currentTarget.style.color = 'var(--sn-text-1)';
-                  }}
-                  onMouseOut={e => {
-                    e.currentTarget.style.background = 'var(--sn-bg-elevated)';
-                    e.currentTarget.style.color = 'var(--sn-text-2)';
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* ── Main session types ── */}
@@ -269,7 +231,7 @@ export default function PracticeHubPage() {
           {/* ── More ways to practice ── */}
           <div>
             <SectionLabel>More ways to practice</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <HubCard
                 icon={Zap}
                 title="Daily Challenge"
@@ -302,15 +264,6 @@ export default function PracticeHubPage() {
                 accent="var(--sn-blue)"
                 tag="INSIGHTS"
                 onClick={() => router.push('/deals/debrief')}
-              />
-              <HubCard
-                icon={DoorOpen}
-                title="Meeting Rooms"
-                description="Multi-stakeholder simulation. Prep for the room before you walk in."
-                href="/meetings"
-                accent="var(--sn-teal)"
-                tag="ROOMS"
-                onClick={() => router.push('/meetings')}
               />
             </div>
           </div>

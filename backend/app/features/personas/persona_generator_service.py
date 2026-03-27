@@ -137,7 +137,9 @@ class PersonaGeneratorService:
                 try:
                     social_profile = await asyncio.wait_for(agg.aggregate(lead), timeout=30.0)
                 except asyncio.TimeoutError:
-                    logger.warning("persona_generator.social_aggregate_timeout", lead_id=str(lead_id))
+                    logger.warning(
+                        "persona_generator.social_aggregate_timeout", lead_id=str(lead_id)
+                    )
                     social_profile = None
                 if social_profile:
                     EmotionProfileService.save_snapshot(lead_id, social_profile.to_jsonable())

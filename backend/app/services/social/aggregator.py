@@ -16,9 +16,9 @@ from app.models.social_profile import (
     InstagramData,
     LinkedInData,
     SocialProfile,
+    TextSnippet,
     TwitterData,
     WebData,
-    TextSnippet,
 )
 
 from .cache import social_scrape_cache
@@ -146,7 +146,8 @@ class SocialDataAggregator:
                     return await coro_factory()
                 except Exception as e:
                     logger.warning(
-                        "social.aggregator.scrape_failed", extra={"platform": platform, "error": str(e)}
+                        "social.aggregator.scrape_failed",
+                        extra={"platform": platform, "error": str(e)},
                     )
                     return {}
 

@@ -5,7 +5,7 @@ Injects social + emotion summaries into KnowledgeBase (no Gemini loop).
 from __future__ import annotations
 
 import logging
-from typing import Any, AsyncGenerator, Dict, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, AsyncGenerator, Dict, Optional
 
 if TYPE_CHECKING:
     from .orchestrator import ResearchOrchestrator
@@ -17,6 +17,7 @@ async def run_social_sentiment_injection(
     orchestrator: "ResearchOrchestrator",
 ) -> AsyncGenerator[Any, None]:
     from .orchestrator import ResearchEvent
+
     ctx: Optional[Dict[str, Any]] = getattr(orchestrator, "social_emotion_context", None)
     if not ctx:
         return

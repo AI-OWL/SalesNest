@@ -5,7 +5,7 @@
  *
  * Codebase audit:
  * - Framework:    Next.js App Router (searchParams for tab routing)
- * - Font:         Plus Jakarta Sans (Google Fonts, loaded in globals.css)
+ * - Font:         Inter (next/font in root layout)
  * - Theme:        CSS variables (--background, --card, --primary, --muted, --border, etc.)
  * - Dark mode:    .dark class on <html>, toggled by ThemeToggle
  * - Icons:        Lucide React
@@ -1975,7 +1975,8 @@ function SettingsNav({
       {/* Support + Sign out */}
       <div className="mt-auto pt-4 space-y-0.5 border-t border-border">
         <button
-          onClick={() => window.open('https://salesnest.ai/help', '_blank')}
+          type="button"
+          onClick={() => router.push('/help')}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >
           <HelpCircle className="w-4 h-4" /> Help Center

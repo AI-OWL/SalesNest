@@ -64,7 +64,9 @@ class OCEANFuser:
             merged[k] = base
 
         # Social behaviour deltas (small nudges after blend)
-        n_posts = len(social.twitter.tweets) + len(social.facebook.posts) + len(social.instagram.captions)
+        n_posts = (
+            len(social.twitter.tweets) + len(social.facebook.posts) + len(social.instagram.captions)
+        )
         posts_per_day = n_posts / 30.0 if n_posts else 0.0
         if posts_per_day > 2:
             merged["extraversion"] = merged.get("extraversion", 50) + 5
@@ -73,7 +75,10 @@ class OCEANFuser:
         if social.twitter.retweet_ratio > 0.7:
             merged["openness"] = merged.get("openness", 50) - 5
 
-        if isinstance(social.facebook.reactions, dict) and social.facebook.reactions.get("angry", 0) > 5:
+        if (
+            isinstance(social.facebook.reactions, dict)
+            and social.facebook.reactions.get("angry", 0) > 5
+        ):
             merged["agreeableness"] = merged.get("agreeableness", 50) - 8
             merged["neuroticism"] = merged.get("neuroticism", 50) + 5
 

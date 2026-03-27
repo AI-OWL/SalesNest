@@ -28,6 +28,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Investor Buyer on a Deadline",
         "name": "Victoria Kane",
+        "gender": "female",
         "description": "Buying another rental in your farm area. Wants comps, numbers, and speed — you're her buyer's agent.",
         "difficulty": "hard",
         "disc_type": "D",
@@ -49,6 +50,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Excited First-Time Buyer",
         "name": "Marcus Rivera",
+        "gender": "male",
         "description": "Pre-approved, dreaming of a yard — you're his realtor; he's thrilled but nervous about every step.",
         "difficulty": "medium",
         "disc_type": "I",
@@ -70,6 +72,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Slow-and-Steady Move-Up Buyer",
         "name": "Linda Nakamura",
+        "gender": "female",
         "description": "Relocating for her spouse's job — needs stability for the kids; you're her buyer's agent.",
         "difficulty": "medium",
         "disc_type": "S",
@@ -91,6 +94,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Analytical Buyer in Due Diligence",
         "name": "Dr. Raj Patel",
+        "gender": "male",
         "description": "Under contract or about to offer — you're his buyer's agent; he questions every disclosure and comp.",
         "difficulty": "hard",
         "disc_type": "C",
@@ -112,6 +116,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Emotionally Attached Seller",
         "name": "Eleanor Frost",
+        "gender": "female",
         "description": "Listing the house she grew up in — you're her listing agent; she needs empathy and a clear plan.",
         "difficulty": "medium",
         "disc_type": "S",
@@ -133,6 +138,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Top-Dollar in Two Weeks Seller",
         "name": "James Okonkwo",
+        "gender": "male",
         "description": "Wants maximum price, minimal hassle — you're his listing agent defending the CMA.",
         "difficulty": "hard",
         "disc_type": "D",
@@ -154,6 +160,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Contract Clause Seller",
         "name": "Claire Nguyen",
+        "gender": "female",
         "description": "Attorney mindset — you're her listing agent walking through the listing agreement line by line.",
         "difficulty": "hard",
         "disc_type": "C",
@@ -175,6 +182,7 @@ FIXED_ARCHETYPES = [
     {
         "title": "The Open-House Browser",
         "name": "Diego Morales",
+        "gender": "male",
         "description": "Met you at an open house — vague on budget, high on dreams. You're following up as their agent.",
         "difficulty": "easy",
         "disc_type": "I",
@@ -252,6 +260,7 @@ class PlaygroundService:
                     name=archetype["name"],
                     industry=archetype["industry"],
                     disc_type=archetype["disc_type"],
+                    gender=archetype.get("gender"),
                     tone=archetype.get("tone"),
                     objection_patterns=archetype.get("objection_patterns", []),
                     background=archetype.get("background"),
@@ -311,6 +320,7 @@ class PlaygroundService:
                     name=p["name"],
                     industry=p.get("industry", "General"),
                     disc_type=p.get("disc_type", "D"),
+                    gender=p.get("gender"),
                     tone=p.get("tone"),
                     objection_patterns=p.get("objection_patterns", []),
                     background=p.get("background"),
@@ -392,6 +402,7 @@ class PlaygroundService:
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
+                    "difficulty": scenario.difficulty,
                 },
             )
             db.add(session)
@@ -414,6 +425,7 @@ class PlaygroundService:
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
                 disc_type=persona_data.get("disc_type", "D"),
+                gender=persona_data.get("gender"),
                 tone=persona_data.get("tone"),
                 objection_patterns=persona_data.get("objection_patterns", []),
                 background=persona_data.get("background"),
@@ -433,6 +445,7 @@ class PlaygroundService:
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
+                    "difficulty": "custom",
                 },
             )
             db.add(session)
@@ -512,6 +525,7 @@ Requirements:
 Return JSON with key "personas" containing an array of 6 objects, each with:
 - title: catchy scenario title (string)
 - name: realistic full name (string)
+- gender: "male", "female", or "non-binary" (string) — for voice realism
 - description: 1-2 sentence scenario setup (string)
 - difficulty: "easy", "medium", or "hard" (string)
 - disc_type: "D", "I", "S", or "C" (string)
@@ -573,6 +587,7 @@ Generate exactly one CLIENT persona: homebuyer, home seller, investor buyer, ear
 
 Return JSON with these keys:
 - name: realistic full name (string)
+- gender: "male", "female", or "non-binary" (string)
 - disc_type: "D", "I", "S", or "C" (string)
 - industry: "Residential real estate" or a short label (string)
 - tone: communication style (string)
@@ -615,6 +630,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             logger.error(f"Custom persona generation failed: {e}")
             return {
                 "name": "Jordan Ellis",
+                "gender": "male",
                 "disc_type": "D",
                 "industry": "Residential real estate",
                 "tone": "Direct, time-pressed",
@@ -633,6 +649,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The Rate-Worried First-Timer",
                 "name": "Patricia Wells",
+                "gender": "female",
                 "description": "Pre-approved but frozen by headlines; needs her agent to translate rates into a real payment plan.",
                 "difficulty": "hard",
                 "disc_type": "C",
@@ -650,6 +667,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The Commission Question Seller",
                 "name": "Robert Hale",
+                "gender": "male",
                 "description": "Interviewing listing agents — pushes on fee, marketing, and timeline.",
                 "difficulty": "medium",
                 "disc_type": "D",
@@ -668,6 +686,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The All-Cash Investor Buyer",
                 "name": "Sarah Chen",
+                "gender": "female",
                 "description": "Wants a duplex; expects speed and clean numbers from her buyer's agent.",
                 "difficulty": "hard",
                 "disc_type": "D",
@@ -685,6 +704,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The Staging-Shy Seller",
                 "name": "Maria Santos",
+                "gender": "female",
                 "description": "Ready to list but resistant to staging — you're her listing agent advising what sells.",
                 "difficulty": "easy",
                 "disc_type": "S",
@@ -703,6 +723,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The Offer-Strategy Buyer",
                 "name": "Lisa Rodriguez",
+                "gender": "female",
                 "description": "In a multiple-offer situation — you're her buyer's agent calming and strategizing.",
                 "difficulty": "medium",
                 "disc_type": "D",
@@ -720,6 +741,7 @@ Generate one residential CLIENT persona matching the request. User practices as 
             {
                 "title": "The Past-Client Referral Lead",
                 "name": "Tom Bailey",
+                "gender": "male",
                 "description": "Friend of a past client — early stage, vague on budget; you're nurturing the relationship.",
                 "difficulty": "easy",
                 "disc_type": "I",

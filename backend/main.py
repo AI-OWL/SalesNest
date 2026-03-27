@@ -35,7 +35,6 @@ from app.core.http_helpers import (
     internal_error_message,
     json_error_body,
 )
-from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.features.admin import routes as admin_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
@@ -57,6 +56,7 @@ from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
+from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from voice.compat_router import router as voice_compat_router
 
 app = FastAPI(

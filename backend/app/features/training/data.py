@@ -30,7 +30,9 @@ class TrainingData:
         pass
 
     @staticmethod
-    def _lead_enrichment(session: TrainingSession) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    def _lead_enrichment(
+        session: TrainingSession,
+    ) -> tuple[Optional[str], Optional[str], Optional[str]]:
         """Name, company, source from joined Lead for session list/detail (avoids batch API limits)."""
         lead = getattr(session, "lead", None)
         if not lead:

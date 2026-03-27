@@ -65,7 +65,9 @@ def sync_list_achievements(user_id: str) -> List[AchievementItem]:
     return out
 
 
-def sync_build_leaderboard(limit: int, previous_days: int, current_user_id: str) -> List[LeaderboardEntry]:
+def sync_build_leaderboard(
+    limit: int, previous_days: int, current_user_id: str
+) -> List[LeaderboardEntry]:
     data = GamificationData()
     rows = data.list_leaderboard(limit=limit)
     prev_ranks = data.compute_previous_ranks(days=previous_days, limit=limit)

@@ -13,7 +13,7 @@ type VirtualScrollListProps<T> = {
 }
 
 /**
- * Windowed list for long arrays (sessions, leaderboard rows, meetings).
+ * Windowed list for long arrays (sessions, leaderboard rows, etc.).
  * Parent should set a fixed height on the scroll container via className.
  */
 export function VirtualScrollList<T>({

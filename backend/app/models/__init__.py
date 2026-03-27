@@ -36,9 +36,9 @@ from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
 from .session_scores import SessionScore
-from .social_snapshot import SocialProfileSnapshot
 from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
+from .social_snapshot import SocialProfileSnapshot
 from .subscriptions import Subscription
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink

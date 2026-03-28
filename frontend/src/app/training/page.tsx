@@ -15,9 +15,9 @@ import {
   DashboardSessionRow,
 } from '@/features/training/DashboardRecentSessions';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen,
+  Mic, Zap, Rocket, BookOpen,
   ChevronRight, Play,
-  Target, Brain, Users, BarChart3, FileText,
+  Target, Brain, BarChart3, FileText,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ export default function PracticeHubPage() {
           {/* ── Main session types ── */}
           <div>
             <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 max-w-xl">
 
               {/* AI Practice */}
               <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
@@ -159,41 +159,6 @@ export default function PracticeHubPage() {
                 >
                   <Play className="w-4 h-4" />
                   Start AI Practice
-                </button>
-              </div>
-
-              {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                    REAL LEADS
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Import real leads and practice with actual customer data.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Upload CSV or sync from CRM', Icon: Upload },
-                    { text: 'AI research for each lead',   Icon: Brain },
-                    { text: 'Voice practice with lead context', Icon: Mic },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => router.push('/leads')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Users className="w-4 h-4" />
-                  Train on a Lead
                 </button>
               </div>
             </div>

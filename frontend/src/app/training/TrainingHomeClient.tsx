@@ -16,8 +16,8 @@ import {
 } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import {
-  Mic, Zap, Rocket, BookOpen,
-  ChevronRight, BarChart3, FileText,
+  Zap, Rocket, BookOpen,
+  ChevronRight,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -161,31 +161,6 @@ export default function PracticeHubPage() {
                 tag="INSIGHTS"
                 onClick={() => router.push('/deals/debrief')}
               />
-            </div>
-          </div>
-
-          {/* ── How a session works ── */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-card">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-              How a session works
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { step: 1, title: '60-Second Prep',  desc: 'Review lead overview, research insights, and playbook highlights.',   Icon: FileText },
-                { step: 2, title: 'Voice Call',      desc: 'Realistic high-pressure call simulation with your AI persona.',         Icon: Mic },
-                { step: 3, title: 'Post-Call Review', desc: 'Score, persona reveal, objection breakdown, and coaching notes.',      Icon: BarChart3 },
-              ].map((item) => (
-                <div key={item.step} className="rounded-xl p-4 bg-muted relative overflow-hidden">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                      {item.step}
-                    </div>
-                    <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">{item.title}</h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-                  <item.Icon className="absolute bottom-3 right-3 w-4 h-4 text-muted-foreground opacity-20" />
-                </div>
-              ))}
             </div>
           </div>
 

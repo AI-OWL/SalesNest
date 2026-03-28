@@ -168,7 +168,7 @@ export function TrainingHubBrowse() {
   const handleCustomSubmit = useCallback(
     async (prompt: string) => {
       const token = await getToken();
-      if (!token) return;
+      if (!token) throw new Error('Not signed in');
       useVoiceSessionStore.getState().disconnect();
       const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
       router.push(`/training/${result.session_id}?mode=ai-practice`);

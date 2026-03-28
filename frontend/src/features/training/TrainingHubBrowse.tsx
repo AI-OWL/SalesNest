@@ -345,8 +345,8 @@ export function TrainingHubBrowse() {
             <p className="text-sm font-semibold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
               Scenarios appear here when their tags match this industry and focus, or use a custom scenario
-              below. Real estate / residential content from your library shows under Real estate →
-              Residential sales.
+              below.               Real estate / residential content from your library shows under Real estate →
+              Residential agents.
             </p>
           </div>
         ) : (

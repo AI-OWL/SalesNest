@@ -71,14 +71,15 @@ function matchesCommercialLeasingTags(tags: string[]): boolean {
   );
 }
 
-function matchesPropertyManagementTags(tags: string[]): boolean {
+function matchesWholesalerTags(tags: string[]): boolean {
   const t = tagSet(tags);
   return (
-    t.has('property-management') ||
-    t.has('landlord') ||
-    t.has('tenant') ||
-    t.has('hoa') ||
-    t.has('hoa-board')
+    t.has('wholesaler') ||
+    t.has('wholesale') ||
+    t.has('assignment') ||
+    t.has('contract-assignment') ||
+    t.has('distressed') ||
+    t.has('off-market')
   );
 }
 
@@ -110,6 +111,10 @@ export function isRealEstateIndustryScenario(tags: string[]): boolean {
     'referral',
     'rental',
     'cash',
+    'wholesaler',
+    'wholesale',
+    'assignment',
+    'distressed',
   ];
   if ([...t].some((x) => reHints.includes(x))) return true;
   return true;
@@ -166,23 +171,42 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
     scenarioBelongs: isRealEstateIndustryScenario,
     subcategories: [
       {
-        id: 'residential-sales',
-        label: 'Residential sales',
-        description: 'Buyers, sellers, investors, and leads',
-        matchPredicate: (tags) =>
-          !matchesCommercialLeasingTags(tags) && !matchesPropertyManagementTags(tags),
+        id: 'residential-agents',
+        label: 'Residential agents',
+        description: 'Listings, buyers, sellers, and leads (non-investor, non-commercial)',
+        matchPredicate: (tags) => {
+          const t = tagSet(tags);
+          return (
+            !matchesCommercialLeasingTags(tags) &&
+            !matchesWholesalerTags(tags) &&
+            !t.has('investor')
+          );
+        },
       },
       {
-        id: 'commercial-leasing',
-        label: 'Commercial leasing',
-        description: 'Office, retail, and industrial leasing discussions',
+        id: 'commercial-agents',
+        label: 'Commercial agents',
+        description: 'Office, retail, and industrial client work',
         matchTags: ['commercial', 'commercial-re', 'commercial-leasing', 'office-leasing'],
       },
       {
-        id: 'property-management',
-        label: 'Property management',
-        description: 'Landlords, tenants, HOAs, and operations',
-        matchTags: ['property-management', 'landlord', 'tenant', 'hoa', 'hoa-board'],
+        id: 'wholesaler',
+        label: 'Wholesaler',
+        description: 'Assignments, distressed deals, and off-market pipelines',
+        matchTags: [
+          'wholesaler',
+          'wholesale',
+          'assignment',
+          'contract-assignment',
+          'distressed',
+          'off-market',
+        ],
+      },
+      {
+        id: 'investor',
+        label: 'Investor',
+        description: 'Investor buyers, landlords, and portfolio clients',
+        matchTags: ['investor'],
       },
     ],
   },

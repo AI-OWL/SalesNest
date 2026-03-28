@@ -14,10 +14,10 @@ import {
   fetchDashboardRecentSessionItems,
   DashboardSessionRow,
 } from '@/features/training/DashboardRecentSessions';
+import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import {
   Mic, Zap, Rocket, BookOpen,
-  ChevronRight,
-  Target, Brain, BarChart3, FileText,
+  ChevronRight, BarChart3, FileText,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -122,49 +122,7 @@ export default function PracticeHubPage() {
             </p>
           </div>
 
-          {/* ── Main session types ── */}
-          <div>
-            <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 gap-4 max-w-xl">
-
-              {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">AI Practice</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
-                    AI POWERED
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Practice against AI buyer personas from the training playground library.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Preset scenarios & buyer types', Icon: Target },
-                    { text: 'AI-driven objections & pressure', Icon: Brain },
-                    { text: 'Real-time coaching feedback',     Icon: Zap },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => router.push('/ai-practice')}
-                    className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                      shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                  >
-                    Preset scenarios &amp; personas
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <TrainingHubBrowse />
 
           {/* ── More ways to practice ── */}
           <div>
@@ -264,10 +222,12 @@ export default function PracticeHubPage() {
                 <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
                 <button
                   type="button"
-                  onClick={() => router.push('/ai-practice')}
+                  onClick={() =>
+                    document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth' })
+                  }
                   className="link mt-2 block text-center"
                 >
-                  Start your first session →
+                  Pick a scenario to start →
                 </button>
               </div>
             ) : (

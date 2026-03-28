@@ -1,0 +1,381 @@
+import type { PlaygroundScenario } from '@/features/playground/api';
+
+/** Lucide icon keys mapped in TrainingHubBrowse */
+export type TrainingHubIndustryIconId =
+  | 'building'
+  | 'cpu'
+  | 'shield'
+  | 'landmark'
+  | 'heart'
+  | 'store'
+  | 'users';
+
+export interface TrainingHubSubcategory {
+  id: string;
+  label: string;
+  description: string;
+  /** Show every scenario already in the industry bucket */
+  matchAll?: boolean;
+  /** Scenario matches if any normalized tag equals one of these */
+  matchTags?: string[];
+  /** Extra filter on tags (used with category filter, e.g. residential vs commercial RE) */
+  matchPredicate?: (tags: string[]) => boolean;
+}
+
+export interface TrainingHubCategory {
+  id: string;
+  label: string;
+  description: string;
+  iconId: TrainingHubIndustryIconId;
+  scenarioBelongs: (tags: string[]) => boolean;
+  subcategories: TrainingHubSubcategory[];
+}
+
+function normTags(tags: string[]): string[] {
+  return tags.map((t) => String(t).toLowerCase().trim()).filter(Boolean);
+}
+
+export function tagSet(tags: string[]): Set<string> {
+  return new Set(normTags(tags));
+}
+
+function hasConflictingVertical(t: Set<string>): boolean {
+  const verticals = [
+    'saas',
+    'b2b',
+    'fintech',
+    'finance-vertical',
+    'insurance',
+    'healthcare',
+    'healthcare-it',
+    'medical',
+    'hospital',
+    'retail',
+    'ecommerce',
+    'recruiting',
+    'staffing',
+    'hr-tech',
+    'talent',
+  ];
+  if (verticals.some((x) => t.has(x))) return true;
+  return false;
+}
+
+function matchesCommercialLeasingTags(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return (
+    t.has('commercial') ||
+    t.has('commercial-re') ||
+    t.has('commercial-leasing') ||
+    t.has('office-leasing')
+  );
+}
+
+function matchesPropertyManagementTags(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return (
+    t.has('property-management') ||
+    t.has('landlord') ||
+    t.has('tenant') ||
+    t.has('hoa') ||
+    t.has('hoa-board')
+  );
+}
+
+/** Whole real estate industry bucket (all three focus areas) */
+export function isRealEstateIndustryScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  if (hasConflictingVertical(t)) return false;
+  const reHints = [
+    'real-estate',
+    'buyer',
+    'seller',
+    'lead',
+    'investor',
+    'listing',
+    'commercial',
+    'commercial-re',
+    'leasing',
+    'property-management',
+    'landlord',
+    'tenant',
+    'hoa',
+    'archetype',
+    'first-time',
+    'staging',
+    'negotiation',
+    'offer',
+    'financing',
+    'commission',
+    'referral',
+    'rental',
+    'cash',
+  ];
+  if ([...t].some((x) => reHints.includes(x))) return true;
+  return true;
+}
+
+function isSaasScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return t.has('saas') || t.has('b2b') || t.has('software') || t.has('tech-sales');
+}
+
+function isInsuranceScenario(tags: string[]): boolean {
+  return tagSet(tags).has('insurance');
+}
+
+function isFinanceScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return (
+    t.has('fintech') ||
+    t.has('banking') ||
+    t.has('finance') ||
+    t.has('wealth') ||
+    t.has('lending')
+  );
+}
+
+function isHealthcareScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return (
+    t.has('healthcare') ||
+    t.has('healthcare-it') ||
+    t.has('medical') ||
+    t.has('hospital') ||
+    t.has('provider') ||
+    t.has('payer')
+  );
+}
+
+function isRetailScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return t.has('retail') || t.has('ecommerce') || t.has('consumer-goods') || t.has('store');
+}
+
+function isRecruitingScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return t.has('recruiting') || t.has('staffing') || t.has('talent') || t.has('hr-tech');
+}
+
+export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
+  {
+    id: 'real-estate',
+    label: 'Real estate',
+    description: 'Residential and commercial client conversations.',
+    iconId: 'building',
+    scenarioBelongs: isRealEstateIndustryScenario,
+    subcategories: [
+      {
+        id: 'residential-sales',
+        label: 'Residential sales',
+        description: 'Buyers, sellers, investors, and leads',
+        matchPredicate: (tags) =>
+          !matchesCommercialLeasingTags(tags) && !matchesPropertyManagementTags(tags),
+      },
+      {
+        id: 'commercial-leasing',
+        label: 'Commercial leasing',
+        description: 'Office, retail, and industrial leasing discussions',
+        matchTags: ['commercial', 'commercial-re', 'commercial-leasing', 'office-leasing'],
+      },
+      {
+        id: 'property-management',
+        label: 'Property management',
+        description: 'Landlords, tenants, HOAs, and operations',
+        matchTags: ['property-management', 'landlord', 'tenant', 'hoa', 'hoa-board'],
+      },
+    ],
+  },
+  {
+    id: 'saas',
+    label: 'SaaS & B2B',
+    description: 'Software buying cycles and enterprise deals.',
+    iconId: 'cpu',
+    scenarioBelongs: isSaasScenario,
+    subcategories: [
+      {
+        id: 'saas-discovery',
+        label: 'Discovery & demo',
+        description: 'Qualification, discovery calls, and demos',
+        matchTags: ['discovery', 'demo', 'qualification'],
+      },
+      {
+        id: 'saas-pricing',
+        label: 'Pricing & procurement',
+        description: 'ROI, security review, and legal',
+        matchTags: ['pricing', 'contract', 'procurement', 'security'],
+      },
+      {
+        id: 'saas-renewal',
+        label: 'Renewal & expansion',
+        description: 'Upsell, renewals, and multi-year deals',
+        matchTags: ['renewal', 'expansion', 'upsell'],
+      },
+    ],
+  },
+  {
+    id: 'insurance',
+    label: 'Insurance',
+    description: 'Policies, claims, and renewals.',
+    iconId: 'shield',
+    scenarioBelongs: isInsuranceScenario,
+    subcategories: [
+      {
+        id: 'ins-claims',
+        label: 'Claims & service',
+        description: 'Claims handling and service recovery',
+        matchTags: ['claims', 'adjuster', 'service'],
+      },
+      {
+        id: 'ins-new',
+        label: 'New business',
+        description: 'Quoting and underwriting conversations',
+        matchTags: ['new-business', 'underwriting', 'quote'],
+      },
+      {
+        id: 'ins-renewal',
+        label: 'Renewals',
+        description: 'Retention and repricing',
+        matchTags: ['renewal', 'retention'],
+      },
+    ],
+  },
+  {
+    id: 'finance',
+    label: 'Finance',
+    description: 'Banking, lending, and wealth.',
+    iconId: 'landmark',
+    scenarioBelongs: isFinanceScenario,
+    subcategories: [
+      {
+        id: 'fin-lending',
+        label: 'Lending',
+        description: 'Loans, credit, and mortgages',
+        matchTags: ['lending', 'loan', 'mortgage', 'credit'],
+      },
+      {
+        id: 'fin-wealth',
+        label: 'Wealth & investments',
+        description: 'Advisory and portfolio discussions',
+        matchTags: ['wealth', 'investing', 'portfolio', 'advisory'],
+      },
+      {
+        id: 'fin-business',
+        label: 'Business banking',
+        description: 'Treasury, SMB, and commercial banking',
+        matchTags: ['treasury', 'commercial-banking', 'smb-banking'],
+      },
+    ],
+  },
+  {
+    id: 'healthcare',
+    label: 'Healthcare',
+    description: 'Providers, payers, and life sciences.',
+    iconId: 'heart',
+    scenarioBelongs: isHealthcareScenario,
+    subcategories: [
+      {
+        id: 'hc-provider',
+        label: 'Provider sales',
+        description: 'Hospitals, clinics, and digital health',
+        matchTags: ['provider', 'hospital', 'clinic', 'ehr'],
+      },
+      {
+        id: 'hc-payer',
+        label: 'Payer & benefits',
+        description: 'Plans, employers, and benefits leaders',
+        matchTags: ['payer', 'benefits', 'employer'],
+      },
+      {
+        id: 'hc-lifesci',
+        label: 'Life sciences',
+        description: 'Pharma, devices, and research',
+        matchTags: ['pharma', 'medical-device', 'life-sciences'],
+      },
+    ],
+  },
+  {
+    id: 'retail',
+    label: 'Retail',
+    description: 'Stores, wholesale, and e-commerce.',
+    iconId: 'store',
+    scenarioBelongs: isRetailScenario,
+    subcategories: [
+      {
+        id: 'retail-store',
+        label: 'Store & field',
+        description: 'In-store and regional conversations',
+        matchTags: ['store', 'field', 'merchandising'],
+      },
+      {
+        id: 'retail-wholesale',
+        label: 'B2B wholesale',
+        description: 'Distributors and bulk buyers',
+        matchTags: ['wholesale', 'distribution', 'b2b-retail'],
+      },
+      {
+        id: 'retail-ecom',
+        label: 'E-commerce',
+        description: 'Online growth and marketplace',
+        matchTags: ['ecommerce', 'marketplace', 'dtc'],
+      },
+    ],
+  },
+  {
+    id: 'recruiting',
+    label: 'Recruiting',
+    description: 'Candidates, hiring managers, and contracts.',
+    iconId: 'users',
+    scenarioBelongs: isRecruitingScenario,
+    subcategories: [
+      {
+        id: 'rec-candidate',
+        label: 'Candidate outreach',
+        description: 'Sourcing and nurturing talent',
+        matchTags: ['candidate', 'sourcing', 'outreach'],
+      },
+      {
+        id: 'rec-hm',
+        label: 'Hiring manager',
+        description: 'Client and HM relationships',
+        matchTags: ['hiring-manager', 'client', 'req'],
+      },
+      {
+        id: 'rec-contract',
+        label: 'Contracts & terms',
+        description: 'Fees, retainers, and MSAs',
+        matchTags: ['retainer', 'contract', 'fee'],
+      },
+    ],
+  },
+];
+
+export function filterScenariosByCategory(
+  scenarios: PlaygroundScenario[],
+  category: TrainingHubCategory
+): PlaygroundScenario[] {
+  return scenarios.filter((s) => category.scenarioBelongs(s.tags || []));
+}
+
+export function filterScenariosBySubcategory(
+  inCategory: PlaygroundScenario[],
+  sub: TrainingHubSubcategory
+): PlaygroundScenario[] {
+  if (sub.matchPredicate) {
+    return inCategory.filter((s) => sub.matchPredicate!(s.tags || []));
+  }
+  if (sub.matchAll) return inCategory;
+  const tags = sub.matchTags || [];
+  if (tags.length === 0) return inCategory;
+  return inCategory.filter((s) => {
+    const t = tagSet(s.tags || []);
+    return tags.some((m) => t.has(m.toLowerCase()));
+  });
+}
+
+export function countForCategory(
+  scenarios: PlaygroundScenario[],
+  category: TrainingHubCategory
+): number {
+  return filterScenariosByCategory(scenarios, category).length;
+}

@@ -33,7 +33,7 @@ async def get_scenarios(
 async def generate_scenarios(
     auth: AuthContext = Depends(require_org()),
 ):
-    """Generate (or regenerate) 6 scenario cards for the organization."""
+    """Generate (or regenerate) AI scenario cards for the organization (count configured in service)."""
     service = PlaygroundService()
     try:
         return await service.generate_scenarios(auth.org_id)

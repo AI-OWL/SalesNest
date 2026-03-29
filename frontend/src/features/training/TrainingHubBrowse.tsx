@@ -21,10 +21,17 @@ import {
   generatePlaygroundScenarios,
   getPlaygroundScenarios,
   startPlaygroundSession,
+  type PlaygroundScenario,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
 import { CustomScenarioInput } from '@/features/playground/components/CustomScenarioInput';
 import { cn } from '@/lib/utils';
+import {
+  fetchPredefinedScenarios,
+  startPredefinedScenarioSession,
+  predefinedMatchesFocus,
+} from '@/features/training/api/trainingHubPredefined';
+import { predefinedCardToGridScenario, type TrainingHubMergedScenario } from '@/features/training/hubScenario';
 import {
   TRAINING_HUB_CATEGORIES,
   filterScenariosByCategory,
@@ -47,6 +54,7 @@ const CATEGORY_ICONS: Record<TrainingHubIndustryIconId, typeof Building2> = {
 };
 
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
+const PREDEFINED_QUERY_KEY = ['training-hub-predefined-catalog'] as const;
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -59,11 +67,29 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+function HubSubsectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div className="space-y-1">
+      <p
+        className="text-[11px] font-semibold uppercase tracking-widest"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
+        {title}
+      </p>
+      {subtitle ? <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">{subtitle}</p> : null}
+    </div>
+  );
+}
+
 export function TrainingHubBrowse() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const shelfRef = useRef<HTMLDivElement>(null);
   const { user, getToken } = useAuthStore();
+  const userDisplayName =
+    (user?.user_metadata as Record<string, string | undefined> | undefined)?.full_name?.trim() ||
+    user?.email ||
+    undefined;
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
@@ -85,8 +111,26 @@ export function TrainingHubBrowse() {
     staleTime: 30_000,
   });
 
+  const {
+    data: predefinedRaw,
+    isPending: isPredefinedPending,
+    isError: isPredefinedError,
+    error: predefinedError,
+    refetch: refetchPredefined,
+  } = useQuery({
+    queryKey: [...PREDEFINED_QUERY_KEY, user?.id],
+    queryFn: async () => {
+      const token = await getToken();
+      if (!token) throw new Error('Not signed in');
+      return fetchPredefinedScenarios(token);
+    },
+    enabled: Boolean(user?.id),
+    staleTime: 300_000,
+  });
+
   const scenarios = data?.scenarios ?? [];
   const hasCompanyDna = data?.has_company_dna ?? false;
+  const predefinedCards = predefinedRaw ?? [];
 
   const regenerate = useMutation({
     mutationFn: async () => {
@@ -118,12 +162,36 @@ export function TrainingHubBrowse() {
     }
   }, [category, focusId]);
 
-  const filteredForView = useMemo(() => {
+  const filteredPlaygroundForView = useMemo(() => {
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
     if (!sub) return [];
     const inCat = filterScenariosByCategory(scenarios, category);
     return filterScenariosBySubcategory(inCat, sub);
   }, [scenarios, category, effectiveFocusId]);
+
+  const curatedRows = useMemo((): TrainingHubMergedScenario[] => {
+    if (category.id !== 'real-estate') return [];
+    return predefinedCards
+      .filter((c) => predefinedMatchesFocus(effectiveFocusId, c))
+      .map(predefinedCardToGridScenario);
+  }, [category.id, effectiveFocusId, predefinedCards]);
+
+  const playgroundRows = useMemo((): TrainingHubMergedScenario[] => {
+    return filteredPlaygroundForView.map((s) => ({
+      ...s,
+      source: 'playground' as const,
+    }));
+  }, [filteredPlaygroundForView]);
+
+  const mergedForView = useMemo((): TrainingHubMergedScenario[] => {
+    if (category.id === 'real-estate') {
+      return [...curatedRows, ...playgroundRows];
+    }
+    return playgroundRows;
+  }, [category.id, curatedRows, playgroundRows]);
+
+  const gridLoading =
+    isPending || (category.id === 'real-estate' && isPredefinedPending);
 
   const updateShelfArrows = useCallback(() => {
     const el = shelfRef.current;
@@ -155,14 +223,20 @@ export function TrainingHubBrowse() {
   }, []);
 
   const handleSelectScenario = useCallback(
-    async (scenarioId: string) => {
+    async (scenario: PlaygroundScenario) => {
       const token = await getToken();
       if (!token) return;
+      const row = scenario as TrainingHubMergedScenario;
       useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession({ scenario_id: scenarioId }, token);
+      if (row.source === 'predefined') {
+        const result = await startPredefinedScenarioSession(row.id, token, userDisplayName);
+        router.push(`/training/${result.session_id}?mode=scenario-practice`);
+        return;
+      }
+      const result = await startPlaygroundSession({ scenario_id: row.id }, token);
       router.push(`/training/${result.session_id}?mode=ai-practice`);
     },
-    [getToken, router]
+    [getToken, router, userDisplayName]
   );
 
   const handleCustomSubmit = useCallback(
@@ -176,7 +250,12 @@ export function TrainingHubBrowse() {
     [getToken, router]
   );
 
-  const showDnaGate = !isPending && !hasCompanyDna && scenarios.length === 0;
+  const showDnaGate =
+    !isPending &&
+    !isPredefinedPending &&
+    !hasCompanyDna &&
+    scenarios.length === 0 &&
+    predefinedCards.length === 0;
 
   if (showDnaGate) {
     return (
@@ -220,6 +299,23 @@ export function TrainingHubBrowse() {
         <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive flex items-center justify-between gap-2">
           <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
           <button type="button" onClick={() => refetch()} className="font-bold hover:underline shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {category.id === 'real-estate' && isPredefinedError && (
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+          <span>
+            {predefinedError instanceof Error
+              ? predefinedError.message
+              : 'Could not load curated real-estate scenarios'}
+          </span>
+          <button
+            type="button"
+            onClick={() => refetchPredefined()}
+            className="font-bold hover:underline shrink-0"
+          >
             Retry
           </button>
         </div>
@@ -338,19 +434,57 @@ export function TrainingHubBrowse() {
       {/* Section 3 — Predefined scenarios */}
       <section aria-label="Predefined scenarios" className="space-y-5">
         <SectionLabel>Predefined scenarios</SectionLabel>
-        {isPending ? (
+        {gridLoading ? (
           <ScenarioGrid scenarios={[]} loading onSelect={handleSelectScenario} />
-        ) : filteredForView.length === 0 ? (
+        ) : mergedForView.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-5 py-10 text-center">
             <p className="text-sm font-semibold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-              Scenarios appear here when their tags match this industry and focus, or use a custom scenario
-              below.               Real estate / residential content from your library shows under Real estate →
-              Residential agents.
+              Curated real-estate scenarios appear when you select Real estate and a focus (residential,
+              commercial, wholesaler, investor). Company-DNA scenarios fill in when your profile has DNA;
+              you can always use a custom scenario below.
             </p>
           </div>
         ) : (
-          <ScenarioGrid scenarios={filteredForView} loading={false} onSelect={handleSelectScenario} />
+          <div className="space-y-10">
+            {category.id === 'real-estate' && curatedRows.length > 0 ? (
+              <div className="space-y-4">
+                <HubSubsectionTitle
+                  title="Curated library"
+                  subtitle="Ready-made real-estate drills. Same human-parity voice path as practicing on a lead."
+                />
+                <ScenarioGrid
+                  scenarios={curatedRows}
+                  loading={false}
+                  onSelect={handleSelectScenario}
+                />
+              </div>
+            ) : null}
+
+            {category.id === 'real-estate' && playgroundRows.length > 0 ? (
+              <div className="space-y-4">
+                {curatedRows.length > 0 ? (
+                  <HubSubsectionTitle
+                    title="From Company DNA"
+                    subtitle="Scenarios generated from your product profile and ICP."
+                  />
+                ) : null}
+                <ScenarioGrid
+                  scenarios={playgroundRows}
+                  loading={false}
+                  onSelect={handleSelectScenario}
+                />
+              </div>
+            ) : null}
+
+            {category.id !== 'real-estate' ? (
+              <ScenarioGrid
+                scenarios={mergedForView}
+                loading={false}
+                onSelect={handleSelectScenario}
+              />
+            ) : null}
+          </div>
         )}
 
         <CustomScenarioInput onSubmit={handleCustomSubmit} />

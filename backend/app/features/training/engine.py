@@ -205,13 +205,15 @@ class TrainingEngine:
 
         return session
 
-    async def complete_session(self, session_id: str) -> bool:
+    async def complete_session(
+        self, session_id: str, duration_seconds: Optional[int] = None
+    ) -> bool:
         """Complete a training session and calculate scores"""
         # TODO Phase 3: Add scoring logic here
         # - Analyze conversation transcript
         # - Calculate performance scores (tonality, pacing, etc.)
         # - Save scores to session_scores table
-        return await self.data.complete_session(session_id)
+        return await self.data.complete_session(session_id, duration_seconds=duration_seconds)
 
     async def start_voice_session(
         self,

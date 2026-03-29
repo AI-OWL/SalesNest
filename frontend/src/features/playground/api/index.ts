@@ -14,6 +14,8 @@ export interface PlaygroundScenario {
   persona_disc_type: string | null;
   sort_order: number;
   created_at: string;
+  /** Typical voice session length (predefined hub scenarios). */
+  estimated_duration_minutes?: number | null;
 }
 
 export interface PlaygroundScenariosResponse {

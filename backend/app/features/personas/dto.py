@@ -21,6 +21,13 @@ class PersonaCreate(BaseModel):
     background: Optional[str] = None
     system_prompt: str = Field(..., min_length=1)
     is_active: bool = True
+    big5_traits: Optional[Dict[str, float]] = Field(
+        None, description="Optional OCEAN-style scores 0–100 for voice mapping"
+    )
+    vad_valence: Optional[float] = Field(None, description="0–1 emotional valence for TTS layer")
+    vad_arousal: Optional[float] = None
+    vad_dominance: Optional[float] = None
+    dominant_emotion: Optional[str] = None
 
 
 class PersonaResponse(BaseModel):

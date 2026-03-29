@@ -1040,6 +1040,37 @@ tr.row-interactive {
   --sn-border-soft:    rgba(255,255,255,0.05);
 }
 
+/* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
+.sn-training-canvas {
+  min-height: 100vh;
+}
+
+.dark .sn-training-canvas {
+  /* Anchor canvas */
+  --sn-canvas: #161c2d;
+  --sn-bg-deep: #161c2d;
+  /* Layers stepped above base for cards / hover */
+  --sn-bg-card: #1a2339;
+  --sn-bg-elevated: #222c45;
+  --sn-bg-hover: #2a3554;
+  --sn-bg-active: #323e5e;
+  /* Tailwind semantic surfaces (AppShell main, bg-background, bg-card, gradients) */
+  --background: 222 34% 13%;
+  --foreground: 210 20% 95%;
+  --surface: 222 34% 13%;
+  --surface-alt: 222 32% 16%;
+  --card: 222 30% 17%;
+  --card-foreground: 210 20% 95%;
+  --popover: 222 32% 15%;
+  --popover-foreground: 210 20% 95%;
+  --muted: 222 28% 18%;
+  --muted-foreground: 220 9% 58%;
+  --border: 222 22% 24%;
+  --border-strong: 222 20% 30%;
+  --input: 222 22% 24%;
+  background-color: var(--sn-canvas);
+}
+
 /* ── Page-enter animation ── */
 @keyframes pageEnter {
   from { opacity: 0; transform: translateY(8px); }

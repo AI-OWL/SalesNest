@@ -9,7 +9,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
-import { useRingtone } from '@/lib/audio/useRingtone';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -30,15 +29,13 @@ export default function TrainingSessionPage() {
   const {
     isConnected,
     isConnecting,
-    isRinging,
     isWsReady,
     connectionError,
     isAIThinking,
     isAISpeaking,
     personaName,
     sessionSummary,
-    startRinging,
-    confirmPickup,
+    connect,
     disconnect,
     sendAudio,
     sendInterrupt,
@@ -50,8 +47,6 @@ export default function TrainingSessionPage() {
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
   const bargeInCooldownRef = useRef(0);
-  const pickupFiredRef = useRef(false);
-  const { startRinging: playInboundRingtone, stopRinging: stopInboundRingtone } = useRingtone();
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -83,7 +78,7 @@ export default function TrainingSessionPage() {
     error: recordError,
   } = useAudioRecorder({
     onAudioData: (base64Audio) => {
-      if (!isMuted && isConnected) {
+      if (!isMuted && isConnected && isWsReady) {
         sendAudio(base64Audio);
       }
     },
@@ -115,11 +110,10 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // Ringing + WebSocket (defer pickup — same flow as lead CallLoadingModal)
+  // WebSocket: direct connect; store auto-sends pickup on `ready` for human_agent (no fake ring delay).
   useEffect(() => {
-    pickupFiredRef.current = false;
     if (token && sessionId) {
-      startRinging(sessionId, token);
+      connect(sessionId, token);
     }
 
     return () => {
@@ -128,30 +122,12 @@ export default function TrainingSessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
   }, [token, sessionId]);
 
+  // Start mic only after the server has acknowledged the session (avoids echo during opening TTS setup).
   useEffect(() => {
-    if (!isWsReady || pickupFiredRef.current) return;
-    pickupFiredRef.current = true;
-    const t = window.setTimeout(() => confirmPickup(), 1500);
-    return () => window.clearTimeout(t);
-  }, [isWsReady, confirmPickup]);
-
-  const shouldPlayRingtone = !isConnected && (isConnecting || isRinging);
-
-  useEffect(() => {
-    if (!shouldPlayRingtone) {
-      stopInboundRingtone();
-      return;
-    }
-    void playInboundRingtone();
-    return () => stopInboundRingtone();
-  }, [shouldPlayRingtone, playInboundRingtone, stopInboundRingtone]);
-
-  // Start recording when connected
-  useEffect(() => {
-    if (isConnected && !isRecording) {
+    if (isConnected && isWsReady && !isRecording) {
       startRecording();
     }
-  }, [isConnected]);
+  }, [isConnected, isWsReady, isRecording, startRecording]);
 
   // Handle incoming audio from AI
   useEffect(() => {
@@ -208,8 +184,35 @@ export default function TrainingSessionPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Connecting / incoming call (pickup deferred until WS ready + short ring)
-  if (!isConnected && (isConnecting || isRinging)) {
+  // Auth: wait for JWT before opening the socket
+  if (!token) {
+    return (
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative mb-6">
+            <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Signing in…</h2>
+          <p className="text-muted-foreground">Preparing your practice session</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Connected to socket but server not ready yet — clearer than jumping straight into the call UI
+  if (!connectionError && (!isConnected || !isWsReady)) {
+    const phaseLabel =
+      !isConnected && isConnecting
+        ? 'Connecting…'
+        : isConnected && !isWsReady
+          ? 'Almost ready…'
+          : 'Connecting…';
+    const phaseDetail =
+      !isConnected && isConnecting
+        ? 'Opening a secure voice link to your practice prospect.'
+        : isConnected && !isWsReady
+          ? 'The voice agent is loading your scenario. You will join the call in a moment.'
+          : 'Please wait…';
     return (
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
@@ -217,12 +220,8 @@ export default function TrainingSessionPage() {
             <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
             <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">
-            {isWsReady ? 'Incoming call…' : 'Connecting…'}
-          </h2>
-          <p className="text-muted-foreground mb-4">
-            {isWsReady ? 'Your practice prospect is calling. Answer in a moment.' : 'Preparing your AI sales coach'}
-          </p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
+          <p className="text-muted-foreground mb-4 max-w-sm mx-auto">{phaseDetail}</p>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
             <Headphones className="w-4 h-4 shrink-0" />
             For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.

@@ -23,7 +23,12 @@ interface SessionData {
   session_type: string;
   status: string;
   created_at: string;
-  metadata?: { flow?: string; mode?: string; scenario_title?: string };
+  metadata?: {
+    flow?: string;
+    mode?: string;
+    scenario_title?: string;
+    scenario_id?: string;
+  };
 }
 
 interface LeadData {
@@ -380,10 +385,20 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   }, [sessionId, session?.status, isLoading, scoreData]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  const customerName = lead
-    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
-    : 'Customer';
-  const companyName  = lead?.company_name || 'Company';
+  const isScenarioPractice = session?.metadata?.mode === 'scenario_practice';
+  const scenarioTitle =
+    typeof session?.metadata?.scenario_title === 'string'
+      ? session.metadata.scenario_title
+      : undefined;
+
+  const customerName = isScenarioPractice
+    ? persona?.name || 'Prospect'
+    : lead
+      ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
+      : 'Customer';
+  const companyName = isScenarioPractice
+    ? scenarioTitle || 'Scenario practice'
+    : lead?.company_name || 'Company';
 
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;

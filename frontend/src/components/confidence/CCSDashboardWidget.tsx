@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { authFetch } from '@/lib/api/authFetch'
-import { TrendingUp, TrendingDown, Minus, ChevronRight, Info } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, ChevronRight, Info, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface CCSData {
@@ -111,8 +111,8 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   if (loading) {
     return (
       <div
-        className={cn('rounded-2xl p-5 sn-skeleton h-full min-h-[220px]', className)}
-        style={{ background: 'var(--sn-bg-card)' }}
+        className={cn('rounded-[14px] border p-5 sn-skeleton min-h-[200px]', className)}
+        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
       />
     )
   }
@@ -121,27 +121,44 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          'rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 h-full min-h-0',
+          'rounded-[14px] border p-5 flex flex-col items-center text-center gap-3 min-h-0',
           className,
         )}
-        style={{ background: 'var(--sn-bg-card)', border: '1px solid var(--sn-border)' }}
+        style={{
+          background: 'var(--sn-bg-card)',
+          borderColor: 'var(--sn-border)',
+          transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
       >
         <div
-          className="w-16 h-16 rounded-full flex items-center justify-center"
-          style={{ background: 'var(--sn-bg-elevated)' }}
+          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+          style={{
+            background: 'var(--sn-bg-elevated)',
+            border: '1px solid var(--sn-border-md, var(--sn-border))',
+          }}
         >
-          <span className="text-2xl">🎯</span>
+          <Target className="w-6 h-6" style={{ color: 'var(--sn-red)' }} aria-hidden />
         </div>
-        <p className="text-sm font-semibold text-foreground">Call Confidence Score</p>
-        <p className="text-xs text-muted-foreground max-w-[180px]">
+        <p className="text-[15px] font-semibold text-foreground leading-tight">Call Confidence Score</p>
+        <p className="text-xs leading-normal max-w-[220px]" style={{ color: 'var(--sn-text-2)' }}>
           {data?.message || 'Complete your first practice call to unlock your score.'}
         </p>
         <button
+          type="button"
           onClick={() => router.push('/training')}
-          className="mt-1 px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-          style={{ background: 'var(--sn-red)' }}
+          className="w-full max-w-full py-2.5 px-5 rounded-[10px] text-[13px] font-semibold text-white transition-colors"
+          style={{
+            background: 'var(--sn-red)',
+            transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'var(--sn-red-hover)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'var(--sn-red)';
+          }}
         >
-          Start a Call →
+          Start a Call
         </button>
       </div>
     )
@@ -170,10 +187,10 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'rounded-2xl p-5 card-interactive cursor-pointer h-full min-h-0 flex flex-col',
+        'rounded-[14px] border p-5 card-interactive cursor-pointer min-h-0 flex flex-col',
         className,
       )}
-      style={{ background: 'var(--sn-bg-card)', border: '1px solid var(--sn-border)' }}
+      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
       onClick={() => router.push('/analytics/confidence')}
     >
       {/* Header */}

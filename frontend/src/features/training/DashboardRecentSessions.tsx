@@ -16,13 +16,6 @@ export interface DashboardSessionItem {
   duration: number;
 }
 
-function scoreColor(score: number | null): string {
-  if (score === null) return 'var(--sn-text-3)';
-  if (score >= 75) return 'var(--sn-green)';
-  if (score >= 50) return 'var(--sn-gold)';
-  return 'var(--sn-red)';
-}
-
 function formatDashboardDuration(seconds: number): string {
   if (!seconds || seconds < 60) return '< 1m';
   const m = Math.floor(seconds / 60);
@@ -43,6 +36,15 @@ function initialsFromSessionName(name: string): string {
     .toUpperCase()
     .slice(0, 2);
   return s || '?';
+}
+
+/** Stable hue for session row avatars (not all the same red). */
+const SESSION_AVATAR_BACKGROUNDS = ['#1d4ed8', '#7c3aed', '#059669', '#c026d3', '#0d9488', '#d97706'];
+
+function sessionAvatarBackground(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return SESSION_AVATAR_BACKGROUNDS[h % SESSION_AVATAR_BACKGROUNDS.length];
 }
 
 type LeadRow = Record<string, unknown>;
@@ -159,45 +161,52 @@ export function DashboardSessionRow({
 }) {
   const initials = initialsFromSessionName(session.name);
   const isUnscored = session.score === null || session.score === 0;
+  const avatarBg = sessionAvatarBackground(session.id || session.name);
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-3 rounded-xl p-3 text-left transition-all duration-150 group"
-      style={{ background: 'transparent' }}
-      onMouseOver={(e) => {
-        e.currentTarget.style.background = 'var(--sn-bg-elevated)';
-      }}
-      onMouseOut={(e) => {
-        e.currentTarget.style.background = 'transparent';
+      className="session-dash-row w-full flex items-center gap-3 rounded-[10px] py-2.5 px-3 -mx-3 text-left transition-colors duration-150"
+      style={{
+        transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
       }}
     >
       <div
-        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
-        style={{ background: 'var(--sn-red)' }}
+        className="h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
+        style={{ background: avatarBg }}
       >
         {initials}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground truncate">{session.name}</p>
-        <p className="text-[11px] truncate" style={{ color: 'var(--sn-text-3)' }}>
+        <p className="text-sm font-medium text-foreground truncate">{session.name}</p>
+        <p className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
           {session.company} · {formatDashboardDate(session.date)} ·{' '}
           {formatDashboardDuration(session.duration)}
         </p>
       </div>
-      <div className="text-right flex-shrink-0">
+      <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
         {isUnscored ? (
-          <p className="text-xs font-medium" style={{ color: 'var(--sn-text-3)' }}>
-            Unscored
-          </p>
+          <>
+            <span className="text-[13px] font-medium" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+              Unscored
+            </span>
+            <span className="text-[11px]" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+              No XP yet
+            </span>
+          </>
         ) : (
-          <p className="text-sm font-bold" style={{ color: scoreColor(session.score) }}>
-            {session.score}%
-          </p>
+          <>
+            <span
+              className="text-sm font-semibold tabular-nums"
+              style={{ color: 'var(--sn-dash-brand, var(--sn-red))' }}
+            >
+              {session.score}%
+            </span>
+            <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--sn-dash-text-xp, var(--sn-gold))' }}>
+              +{session.xpEarned} XP
+            </span>
+          </>
         )}
-        <p className="text-[10px] font-semibold mt-0.5" style={{ color: 'var(--sn-gold)' }}>
-          +{session.xpEarned} XP
-        </p>
       </div>
     </button>
   );

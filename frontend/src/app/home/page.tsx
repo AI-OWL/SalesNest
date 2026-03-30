@@ -145,10 +145,7 @@ function DashboardSkillBar({ label, value }: { label: string; value: number }) {
       <span className="text-xs w-20 shrink-0" style={{ color: 'var(--sn-text-2)' }}>
         {label}
       </span>
-      <div
-        className="flex-1 h-1.5 overflow-hidden rounded-[3px]"
-        style={{ background: 'var(--sn-dash-overlay, #21293b)' }}
-      >
+      <div className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-muted">
         <div
           className="h-full rounded-[3px] transition-all duration-700 ease-out"
           style={{ width: `${width}%`, background: 'var(--sn-red)' }}
@@ -521,8 +518,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="flex flex-col rounded-[14px] border px-6 pt-5 pb-0"
-              style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+              className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-0 shadow-sm"
             >
                 <div className="mb-5 flex items-center justify-between">
                   <h3 className="section-label">Performance Overview</h3>
@@ -544,7 +540,7 @@ export default function Home() {
                       Sessions
                     </p>
                   </div>
-                  <div className="w-px self-stretch bg-[var(--sn-border)]" aria-hidden />
+                  <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
                       {avgScore > 0 ? `${Math.round(avgScore)}%` : '—'}
@@ -553,7 +549,7 @@ export default function Home() {
                       Avg Score
                     </p>
                   </div>
-                  <div className="w-px self-stretch bg-[var(--sn-border)]" aria-hidden />
+                  <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
                       {rank > 0 ? `#${rank}` : '—'}
@@ -578,10 +574,7 @@ export default function Home() {
 
                 {/* Skill radar + focus area */}
                 <div className="grid min-h-0 grid-cols-1 gap-3 px-0 pb-6 md:grid-cols-2 md:items-stretch">
-                  <div
-                    className="flex min-h-[240px] flex-col rounded-[10px] border p-4 md:min-h-[260px]"
-                    style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
-                  >
+                  <div className="flex min-h-[240px] flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <p
                       className="mb-3 text-xs font-semibold normal-case tracking-normal"
                       style={{ color: 'var(--sn-text-2)' }}
@@ -606,10 +599,7 @@ export default function Home() {
                       <SkillRadar data={skillRadar ?? undefined} loading={skillRadarLoading} compact />
                     )}
                   </div>
-                  <div
-                    className="flex min-h-[240px] flex-col gap-3 rounded-[10px] border p-4 md:min-h-[260px]"
-                    style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
-                  >
+                  <div className="flex min-h-[240px] flex-col gap-3 rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <div className="flex items-start gap-2.5">
                       <div
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
@@ -637,7 +627,7 @@ export default function Home() {
                           ? 'Complete more sessions to improve. Prioritize clarity and active listening on your next call.'
                           : 'Complete more sessions to improve. Your skill profile updates after each scored call.'}
                     </p>
-                    <div className="space-y-2.5 pt-1 border-t" style={{ borderColor: 'var(--sn-border)' }}>
+                    <div className="space-y-2.5 border-t border-border pt-1">
                       <DashboardSkillBar label="Confidence" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.95)) : 0} />
                       <DashboardSkillBar label="Objections" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.78)) : 0} />
                     </div>
@@ -650,8 +640,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="rounded-[14px] border px-6 py-5"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
               >
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="section-label">Recent Sessions</h3>
@@ -695,16 +684,14 @@ export default function Home() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25 }}
-                className="rounded-[14px] border px-6 py-5"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
               >
                 <h3 className="section-label mb-3.5">AI Insights</h3>
                 <div>
                   {insights.slice(0, 3).map((ins, i) => (
                     <div
                       key={i}
-                      className="flex items-start gap-2.5 border-b py-2 last:border-b-0 last:pb-0"
-                      style={{ borderColor: 'var(--sn-border)' }}
+                      className="flex items-start gap-2.5 border-b border-border py-2 last:border-b-0 last:pb-0"
                     >
                       <div
                         className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
@@ -729,8 +716,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.28 }}
-                className="flex flex-col rounded-[14px] border px-6 py-5"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+                className="flex flex-col rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
               >
                 <div className="mb-1.5 flex items-center justify-between">
                   <h3 className="section-label">Leaderboard</h3>
@@ -747,8 +733,7 @@ export default function Home() {
                       {[1, 2, 3].map((i) => (
                         <div
                           key={i}
-                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] px-3 py-2.5"
-                          style={{ background: 'var(--sn-bg-elevated)' }}
+                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] bg-muted px-3 py-2.5"
                         >
                           <div className="h-8 w-8 shrink-0 rounded-full sn-skeleton" />
                           <div className="h-3 flex-1 rounded sn-skeleton" />
@@ -763,7 +748,7 @@ export default function Home() {
                       return (
                         <div
                           key={`${p.rank}-${p.user_id ?? p.name}`}
-                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-[var(--sn-bg-elevated)]"
+                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-muted"
                           style={{
                             border: isFirst
                               ? '1px solid var(--sn-dash-gold-border)'
@@ -788,11 +773,9 @@ export default function Home() {
                             style={{
                               background: isYou
                                 ? 'linear-gradient(135deg, var(--sn-dash-brand) 0%, #ff8c69 100%)'
-                                : isFirst
-                                  ? 'var(--sn-bg-overlay, var(--sn-bg-elevated))'
-                                  : 'var(--sn-bg-overlay, var(--sn-bg-elevated))',
+                                : 'hsl(var(--muted))',
                               color: isYou ? '#fff' : 'var(--sn-text-2)',
-                              border: !isYou && !isFirst ? '1px solid var(--sn-border)' : undefined,
+                              border: !isYou && !isFirst ? '1px solid hsl(var(--border))' : undefined,
                             }}
                           >
                             {initialsFromName(p.name)}
@@ -854,8 +837,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
-                className="rounded-[14px] border px-[18px] py-4"
-                style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+                className="rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm"
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -863,8 +845,7 @@ export default function Home() {
                       type="button"
                       disabled={!canStreakWeekPrev}
                       onClick={() => setStreakWeekOffset((o) => o + 1)}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 transition-colors hover:bg-[var(--sn-bg-overlay)] disabled:pointer-events-none disabled:opacity-25"
-                      style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View previous week"
                     >
                       <ChevronLeft className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
@@ -874,8 +855,7 @@ export default function Home() {
                       type="button"
                       disabled={!canStreakWeekNext}
                       onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 transition-colors hover:bg-[var(--sn-bg-overlay)] disabled:pointer-events-none disabled:opacity-25"
-                      style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View next week"
                     >
                       <ChevronRight className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
@@ -909,15 +889,15 @@ export default function Home() {
                         className="flex h-7 w-7 items-center justify-center rounded-full border transition-colors"
                         style={{
                           background: day.isActive
-                            ? 'var(--sn-red)'
+                            ? 'hsl(var(--primary))'
                             : day.isToday
                               ? 'transparent'
-                              : 'var(--sn-bg-elevated)',
+                              : 'hsl(var(--muted))',
                           borderColor: day.isActive
-                            ? 'var(--sn-red)'
+                            ? 'hsl(var(--primary))'
                             : day.isToday && !day.isActive
-                              ? 'var(--sn-red)'
-                              : 'var(--sn-border)',
+                              ? 'hsl(var(--primary))'
+                              : 'hsl(var(--border))',
                           borderWidth: 1,
                           opacity: day.isFuture && !day.isActive ? 0.65 : 1,
                         }}

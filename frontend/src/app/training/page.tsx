@@ -35,10 +35,19 @@ interface DailyChallengeToday {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-widest mb-3"
-      style={{ color: 'var(--sn-text-3)' }}>
-      {children}
-    </p>
+    <div className="mb-4 flex items-center gap-2.5">
+      <span
+        className="h-3 w-0.5 shrink-0 rounded-full"
+        style={{ background: 'var(--sn-red)' }}
+        aria-hidden
+      />
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
+        {children}
+      </p>
+    </div>
   );
 }
 
@@ -112,15 +121,17 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10 not-italic font-sans">
+        <div className="mx-auto max-w-6xl space-y-10 p-6 not-italic font-sans lg:p-8">
 
           {/* ── Header ── */}
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Everything you need to sharpen your sales game — in one place.
+          <header className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Everything you need to sharpen your sales game.
             </p>
-          </div>
+          </header>
+
+          <div className="h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />
 
           <TrainingHubBrowse />
 
@@ -166,8 +177,8 @@ export default function PracticeHubPage() {
 
           {/* ── Recent sessions (same card + rows as home dashboard) ── */}
           <div
-            className="rounded-xl border p-5"
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+            className="rounded-2xl border border-border/80 p-5 shadow-card sm:p-6"
+            style={{ background: 'var(--sn-bg-card)' }}
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-label">Recent Sessions</h3>

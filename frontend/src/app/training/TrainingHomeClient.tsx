@@ -118,7 +118,7 @@ export default function PracticeHubPage() {
           <div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Everything you need to sharpen your sales game — in one place.
+              Everything you need to sharpen your sales game.
             </p>
           </div>
 

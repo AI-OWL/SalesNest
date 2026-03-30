@@ -12,6 +12,7 @@ import {
   Landmark,
   RefreshCw,
   Shield,
+  Sparkles,
   Store,
   Users,
 } from 'lucide-react';
@@ -58,25 +59,29 @@ const PREDEFINED_QUERY_KEY = ['training-hub-predefined-catalog'] as const;
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      className="text-[11px] font-semibold uppercase tracking-widest mb-3"
-      style={{ color: 'var(--sn-text-3)' }}
-    >
-      {children}
-    </p>
+    <div className="mb-4 flex items-center gap-2.5">
+      <span
+        className="h-3 w-0.5 shrink-0 rounded-full"
+        style={{ background: 'var(--sn-red)' }}
+        aria-hidden
+      />
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
+        {children}
+      </p>
+    </div>
   );
 }
 
 function HubSubsectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="space-y-1">
-      <p
-        className="text-[11px] font-semibold uppercase tracking-widest"
-        style={{ color: 'var(--sn-text-3)' }}
-      >
-        {title}
-      </p>
-      {subtitle ? <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">{subtitle}</p> : null}
+    <div className="space-y-1 border-l-2 border-primary/20 pl-4">
+      <p className="text-sm font-bold tracking-tight text-foreground">{title}</p>
+      {subtitle ? (
+        <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">{subtitle}</p>
+      ) : null}
     </div>
   );
 }
@@ -259,186 +264,222 @@ export function TrainingHubBrowse() {
 
   if (showDnaGate) {
     return (
-      <div id="training-hub-practice" className="space-y-4">
-        <SectionLabel>Start a session</SectionLabel>
-        <div className="space-y-4">
-          <CustomScenarioInput onSubmit={handleCustomSubmit} />
-          <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
-            <p className="text-sm font-bold text-foreground mb-1">
-              Add Company DNA for scenario cards
-            </p>
-            <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto leading-relaxed">
-              We&apos;ll generate tailored buyer personas from your product and ICP. You can still run a
-              custom scenario above without it.
-            </p>
-            <button
-              type="button"
-              onClick={() => router.push('/hatch/admin/company-dna')}
-              className="px-4 py-2.5 bg-primary rounded-xl text-white text-xs font-bold shadow-btn-3d transition-all duration-100 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] inline-flex items-center gap-1.5"
+      <div id="training-hub-practice" className="space-y-8">
+        <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/30 via-card to-card p-6 sm:p-8 shadow-card">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"
+              aria-hidden
             >
-              Set up Company DNA
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+              <Sparkles className="h-6 w-6 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <SectionLabel>Start a session</SectionLabel>
+              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
+              <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                Describe any buyer or seller and jump in. Add Company DNA later to unlock curated scenario
+                cards from your profile.
+              </p>
+            </div>
           </div>
+        </div>
+        <CustomScenarioInput onSubmit={handleCustomSubmit} />
+        <div className="rounded-2xl border border-dashed border-border/90 bg-muted/15 px-6 py-10 text-center shadow-sm sm:px-10">
+          <div
+            className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground"
+            aria-hidden
+          >
+            <Building2 className="h-7 w-7" />
+          </div>
+          <p className="text-base font-bold text-foreground">Unlock scenario cards with Company DNA</p>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+            We&apos;ll generate tailored personas from your product and ICP. Your custom scenarios above work
+            anytime—no DNA required.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push('/hatch/admin/company-dna')}
+            className="mt-6 inline-flex items-center gap-1.5 px-5 py-2.5 bg-primary rounded-xl text-white text-xs font-bold shadow-btn-3d transition-all duration-100 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px]"
+          >
+            Set up Company DNA
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div id="training-hub-practice" className="space-y-8">
-      <div>
-        <SectionLabel>Start a session</SectionLabel>
-        <h2 className="text-lg font-bold text-foreground tracking-tight">AI practice</h2>
-        <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-          Choose an industry and focus, then pick a scenario to start a voice session.
-        </p>
+    <div id="training-hub-practice" className="space-y-8 sm:space-y-10">
+      <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/25 via-card to-card p-6 shadow-card sm:p-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+          <div
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"
+            aria-hidden
+          >
+            <Sparkles className="h-6 w-6 text-primary" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <SectionLabel>Start a session</SectionLabel>
+            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Pick an industry and focus, then start a voice session from a curated drill or describe your
+              own client below.
+            </p>
+          </div>
+        </div>
       </div>
 
       {isError && (
-        <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive flex items-center justify-between gap-2">
-          <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
-          <button type="button" onClick={() => refetch()} className="font-bold hover:underline shrink-0">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-xs text-destructive">
+          <span className="min-w-0">{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
+          <button type="button" onClick={() => refetch()} className="shrink-0 font-bold hover:underline">
             Retry
           </button>
         </div>
       )}
 
       {category.id === 'real-estate' && isPredefinedError && (
-        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-          <span>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <span className="min-w-0">
             {predefinedError instanceof Error
               ? predefinedError.message
               : 'Could not load curated real-estate scenarios'}
           </span>
-          <button
-            type="button"
-            onClick={() => refetchPredefined()}
-            className="font-bold hover:underline shrink-0"
-          >
+          <button type="button" onClick={() => refetchPredefined()} className="shrink-0 font-bold hover:underline">
             Retry
           </button>
         </div>
       )}
 
-      {/* Section 1 — Industry shelf */}
-      <section aria-label="Industry">
-        <SectionLabel>Industry</SectionLabel>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-label="Scroll industries left"
-            disabled={!canScrollLeft}
-            onClick={() => scrollShelf('left')}
-            className={cn(
-              'shrink-0 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors',
-              'hover:bg-muted disabled:opacity-30 disabled:pointer-events-none'
-            )}
-          >
-            <ChevronLeft className="h-6 w-6" aria-hidden />
-          </button>
-          <div
-            ref={shelfRef}
-            className={cn(
-              'flex min-h-[152px] flex-1 gap-6 overflow-x-auto py-2 pl-1 pr-2',
-              '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-            )}
-          >
-            {isPending
-              ? Array.from({ length: 7 }).map((_, i) => (
-                  <div key={i} className="flex shrink-0 flex-col items-center gap-2.5">
-                    <div className="h-24 w-24 animate-pulse rounded-full bg-muted" />
-                    <div className="h-3.5 w-20 animate-pulse rounded bg-muted" />
-                  </div>
-                ))
-              : TRAINING_HUB_CATEGORIES.map((cat) => {
-                  const Icon = CATEGORY_ICONS[cat.iconId];
-                  const selected = cat.id === industryId;
+      <section
+        aria-label="Industry and focus"
+        className="rounded-2xl border border-border/80 bg-card shadow-card"
+      >
+        <div className="space-y-8 p-5 sm:p-7">
+          <div aria-label="Industry">
+            <SectionLabel>Industry</SectionLabel>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                aria-label="Scroll industries left"
+                disabled={!canScrollLeft}
+                onClick={() => scrollShelf('left')}
+                className={cn(
+                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/90 bg-muted/20 text-foreground shadow-sm transition-all sm:h-12 sm:w-12',
+                  'hover:border-primary/30 hover:bg-primary/5 disabled:pointer-events-none disabled:opacity-30'
+                )}
+              >
+                <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
+              </button>
+              <div
+                ref={shelfRef}
+                className={cn(
+                  'flex min-h-[152px] flex-1 gap-5 overflow-x-auto rounded-xl bg-muted/10 px-2 py-3 sm:gap-6 sm:px-3',
+                  '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+                )}
+              >
+                {isPending
+                  ? Array.from({ length: 7 }).map((_, i) => (
+                      <div key={i} className="flex shrink-0 flex-col items-center gap-2.5">
+                        <div className="h-24 w-24 animate-pulse rounded-full bg-muted" />
+                        <div className="h-3.5 w-20 animate-pulse rounded bg-muted" />
+                      </div>
+                    ))
+                  : TRAINING_HUB_CATEGORIES.map((cat) => {
+                      const Icon = CATEGORY_ICONS[cat.iconId];
+                      const selected = cat.id === industryId;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => selectIndustry(cat)}
+                          className={cn(
+                            'flex shrink-0 flex-col items-center gap-2.5 rounded-2xl px-2 py-1.5 transition-colors',
+                            selected ? 'bg-primary/8 ring-2 ring-primary/25 ring-offset-2 ring-offset-card' : 'hover:bg-muted/50'
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              'flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all',
+                              selected
+                                ? 'border-primary bg-primary/15 text-primary shadow-md'
+                                : 'border-border/90 bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                            )}
+                          >
+                            <Icon className="h-11 w-11" aria-hidden />
+                          </div>
+                          <span
+                            className={cn(
+                              'max-w-[118px] text-center text-xs font-semibold leading-snug',
+                              selected ? 'text-foreground' : 'text-muted-foreground'
+                            )}
+                          >
+                            {cat.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+              </div>
+              <button
+                type="button"
+                aria-label="Scroll industries right"
+                disabled={!canScrollRight}
+                onClick={() => scrollShelf('right')}
+                className={cn(
+                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/90 bg-muted/20 text-foreground shadow-sm transition-all sm:h-12 sm:w-12',
+                  'hover:border-primary/30 hover:bg-primary/5 disabled:pointer-events-none disabled:opacity-30'
+                )}
+              >
+                <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-border/60 pt-8" aria-label="Focus area">
+            <SectionLabel>Focus area</SectionLabel>
+            {isPending ? (
+              <div className="flex flex-wrap gap-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-9 w-36 animate-pulse rounded-full bg-muted" />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2 rounded-2xl bg-muted/20 p-2 sm:p-2.5">
+                {category.subcategories.map((sub) => {
+                  const active = sub.id === effectiveFocusId;
                   return (
                     <button
-                      key={cat.id}
+                      key={sub.id}
                       type="button"
-                      onClick={() => selectIndustry(cat)}
-                      className="flex shrink-0 flex-col items-center gap-2.5 rounded-2xl px-1.5 py-1 transition-colors hover:bg-muted/40"
+                      onClick={() => setFocusId(sub.id)}
+                      className={cn(
+                        'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                          : 'border-transparent bg-card/80 text-muted-foreground shadow-sm hover:border-primary/30 hover:text-foreground'
+                      )}
                     >
-                      <div
-                        className={cn(
-                          'flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all',
-                          selected
-                            ? 'border-primary bg-primary/15 text-primary shadow-sm'
-                            : 'border-border bg-muted/30 text-muted-foreground hover:border-primary/35 hover:text-foreground'
-                        )}
-                      >
-                        <Icon className="h-11 w-11" aria-hidden />
-                      </div>
-                      <span
-                        className={cn(
-                          'max-w-[118px] text-center text-xs font-semibold leading-snug',
-                          selected ? 'text-foreground' : 'text-muted-foreground'
-                        )}
-                      >
-                        {cat.label}
-                      </span>
+                      {sub.label}
                     </button>
                   );
                 })}
-          </div>
-          <button
-            type="button"
-            aria-label="Scroll industries right"
-            disabled={!canScrollRight}
-            onClick={() => scrollShelf('right')}
-            className={cn(
-              'shrink-0 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors',
-              'hover:bg-muted disabled:opacity-30 disabled:pointer-events-none'
+              </div>
             )}
-          >
-            <ChevronRight className="h-6 w-6" aria-hidden />
-          </button>
+          </div>
         </div>
       </section>
 
-      {/* Section 2 — Focus area chips */}
-      <section aria-label="Focus area">
-        <SectionLabel>Focus area</SectionLabel>
-        {isPending ? (
-          <div className="flex flex-wrap gap-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-9 w-36 animate-pulse rounded-full bg-muted" />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {category.subcategories.map((sub) => {
-              const active = sub.id === effectiveFocusId;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setFocusId(sub.id)}
-                  className={cn(
-                    'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-card text-muted-foreground hover:border-primary/35 hover:text-foreground'
-                  )}
-                >
-                  {sub.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Section 3 — Predefined scenarios */}
-      <section aria-label="Predefined scenarios" className="space-y-5">
+      <section
+        aria-label="Predefined scenarios"
+        className="space-y-6 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-card backdrop-blur-sm sm:p-7"
+      >
         <SectionLabel>Predefined scenarios</SectionLabel>
         {gridLoading ? (
           <ScenarioGrid scenarios={[]} loading onSelect={handleSelectScenario} />
         ) : mergedForView.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-5 py-10 text-center">
-            <p className="text-sm font-semibold text-foreground">No scenarios for this focus yet</p>
+          <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
+            <p className="text-sm font-bold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
               Curated real-estate scenarios appear when you select Real estate and a focus (residential,
               commercial, wholesaler, investor). Company-DNA scenarios fill in when your profile has DNA;
@@ -487,17 +528,22 @@ export function TrainingHubBrowse() {
           </div>
         )}
 
-        <CustomScenarioInput onSubmit={handleCustomSubmit} />
+        <div className="border-t border-border/60 pt-6">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Or describe your own
+          </p>
+          <CustomScenarioInput onSubmit={handleCustomSubmit} className="shadow-sm" />
+        </div>
 
         {hasCompanyDna && !isPending && (
-          <div className="flex justify-center pt-1">
+          <div className="flex justify-center border-t border-border/50 pt-5">
             <button
               type="button"
               disabled={regenerate.isPending}
               onClick={() => regenerate.mutate()}
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-muted/20 px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/25 hover:bg-primary/5 hover:text-foreground disabled:opacity-50"
             >
-              <RefreshCw className={cn('h-3 w-3', regenerate.isPending && 'animate-spin')} />
+              <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
               Regenerate AI scenario set
             </button>
           </div>

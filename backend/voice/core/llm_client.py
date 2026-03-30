@@ -18,6 +18,17 @@ from voice.config import voice_settings
 
 log = structlog.get_logger(__name__)
 
+
+def _max_tokens_for_session(session) -> int:
+    o = getattr(session, "_llm_max_tokens_override", None)
+    if o is not None:
+        try:
+            return max(32, int(o))
+        except (TypeError, ValueError):
+            pass
+    return voice_settings.LLM_MAX_TOKENS
+
+
 # ── Sentence boundary detection ───────────────────────────────────────────────
 
 # Abbreviations that should NOT trigger a sentence boundary
@@ -72,7 +83,7 @@ async def _stream_openai(
     stream = await client.chat.completions.create(
         model=voice_settings.LLM_MODEL,
         messages=messages,
-        max_tokens=voice_settings.LLM_MAX_TOKENS,
+        max_tokens=_max_tokens_for_session(session),
         temperature=voice_settings.LLM_TEMPERATURE,
         stream=True,
     )
@@ -130,7 +141,7 @@ async def _stream_gemini(
     response = await model.generate_content_async(
         prompt,
         generation_config=genai.types.GenerationConfig(
-            max_output_tokens=voice_settings.LLM_MAX_TOKENS,
+            max_output_tokens=_max_tokens_for_session(session),
             temperature=voice_settings.LLM_TEMPERATURE,
         ),
         stream=True,

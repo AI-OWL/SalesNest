@@ -10,6 +10,8 @@ interface ProgressBarProps {
   label?: string
   showValue?: boolean
   className?: string
+  /** Flat 3px radius (e.g. XP bar) instead of pill */
+  squareTrack?: boolean
 }
 
 export function ProgressBar({
@@ -20,6 +22,7 @@ export function ProgressBar({
   label,
   showValue = false,
   className = '',
+  squareTrack = false,
 }: ProgressBarProps) {
   const [width, setWidth] = useState(0)
   const mounted = useRef(false)
@@ -45,11 +48,11 @@ export function ProgressBar({
         </div>
       )}
       <div
-        className="w-full rounded-full overflow-hidden"
+        className={squareTrack ? 'w-full overflow-hidden rounded-[3px]' : 'w-full rounded-full overflow-hidden'}
         style={{ height, background: 'var(--sn-bg-elevated)' }}
       >
         <div
-          className="h-full rounded-full"
+          className={squareTrack ? 'h-full rounded-[3px]' : 'h-full rounded-full'}
           style={{
             width: `${width}%`,
             background: color,

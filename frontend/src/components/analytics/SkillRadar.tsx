@@ -100,29 +100,32 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
   if (!data) return null
 
   const radarData = buildRadarData(data.current, data.previous)
-  const size = compact ? 260 : 380
+  const size = compact ? undefined : 380
+  const chartMargin = compact
+    ? { top: 16, right: 52, bottom: 16, left: 52 }
+    : { top: 10, right: 30, bottom: 10, left: 30 }
 
   return (
-    <div className="space-y-6">
+    <div className={compact ? '' : 'space-y-6'}>
       {/* Radar chart */}
       <motion.div
         initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
-        style={{ width: size, height: size }}
-        className="mx-auto"
+        style={compact ? { width: '100%', height: 220 } : { width: size, height: size }}
+        className={compact ? 'w-full' : 'mx-auto'}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={radarData} margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
-            <PolarGrid stroke="hsl(var(--border))" />
+          <RadarChart data={radarData} margin={chartMargin}>
+            <PolarGrid stroke="rgba(255,255,255,0.08)" />
             <PolarAngleAxis
               dataKey="skill"
-              tick={{ fill: 'var(--sn-text-2)', fontSize: compact ? 9 : 11, fontWeight: 500 }}
+              tick={{ fill: 'var(--sn-text-2)', fontSize: compact ? 11 : 11, fontWeight: 500 }}
             />
             <PolarRadiusAxis
               angle={90}
               domain={[0, 100]}
-              tick={{ fill: 'var(--sn-text-3)', fontSize: 9 }}
+              tick={{ fill: 'var(--sn-text-3)', fontSize: compact ? 9 : 9 }}
               tickCount={5}
             />
             {data.previous && (
@@ -138,9 +141,9 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
             <Radar
               name="Current"
               dataKey="current"
-              stroke="var(--sn-red, #E53935)"
-              fill="rgba(229,57,53,0.15)"
-              strokeWidth={2}
+              stroke="var(--sn-red, #e83a3a)"
+              fill="rgba(232,58,58,0.15)"
+              strokeWidth={compact ? 1.5 : 2}
             />
             <Tooltip content={<CustomTooltip />} />
             {!compact && (

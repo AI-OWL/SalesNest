@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export interface TrainingFlowBackButtonProps {
-  /** In-app route to navigate to (same pattern as AI Practice → Training Hub). */
-  href: string;
+export type TrainingFlowBackButtonProps = {
   className?: string;
   /** Defaults to "Back". */
   ariaLabel?: string;
-}
+} & (
+  | { href: string; onBack?: undefined }
+  | { href?: undefined; onBack: () => void }
+);
 
 /**
  * Circular primary back control used across AI Practice and Train on Lead flows
@@ -19,6 +20,7 @@ export interface TrainingFlowBackButtonProps {
  */
 export function TrainingFlowBackButton({
   href,
+  onBack,
   className,
   ariaLabel = 'Back',
 }: TrainingFlowBackButtonProps) {
@@ -28,7 +30,10 @@ export function TrainingFlowBackButton({
       type="button"
       variant="default"
       size="icon-lg"
-      onClick={() => router.push(href)}
+      onClick={() => {
+        if (onBack) onBack();
+        else if (href) router.push(href);
+      }}
       className={cn(
         'shrink-0 rounded-full p-0 [&_svg]:h-6 [&_svg]:w-6',
         className,

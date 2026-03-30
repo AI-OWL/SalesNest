@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Settings, Bell, LogOut,
-  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2,
+  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -16,6 +16,7 @@ import { api } from '@/lib/api/authFetch';
 // ── Main nav (matches product dashboard IA) ──────────────────────────────────
 const MAIN_NAV = [
   { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
+  { label: 'Train on Leads', href: '/leads', icon: Contact },
   { label: 'Training Hub', href: '/training', icon: Layers },
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
@@ -210,6 +211,7 @@ export function Sidebar() {
 
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/leads') return pathname.startsWith('/leads');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };

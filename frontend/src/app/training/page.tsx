@@ -14,10 +14,10 @@ import {
   fetchDashboardRecentSessionItems,
   DashboardSessionRow,
 } from '@/features/training/DashboardRecentSessions';
+import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen,
-  ChevronRight, Play,
-  Target, Brain, Users, BarChart3, FileText,
+  Zap, Rocket, BookOpen,
+  ChevronRight,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -35,10 +35,19 @@ interface DailyChallengeToday {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-widest mb-3"
-      style={{ color: 'var(--sn-text-3)' }}>
-      {children}
-    </p>
+    <div className="mb-4 flex items-center gap-2.5">
+      <span
+        className="h-3 w-0.5 shrink-0 rounded-full"
+        style={{ background: 'var(--sn-red)' }}
+        aria-hidden
+      />
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
+        {children}
+      </p>
+    </div>
   );
 }
 
@@ -112,92 +121,19 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10 not-italic font-sans">
+        <div className="mx-auto max-w-6xl space-y-10 p-6 not-italic font-sans lg:p-8">
 
           {/* ── Header ── */}
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Everything you need to sharpen your sales game — in one place.
+          <header className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Everything you need to sharpen your sales game.
             </p>
-          </div>
+          </header>
 
-          {/* ── Main session types ── */}
-          <div>
-            <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />
 
-              {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">AI Practice</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
-                    AI POWERED
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Practice against an AI persona — customized to your scenario.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Choose product & customer type', Icon: Target },
-                    { text: 'AI-driven objections & pressure', Icon: Brain },
-                    { text: 'Real-time coaching feedback',     Icon: Zap },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => router.push('/ai-practice')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Play className="w-4 h-4" />
-                  Start AI Practice
-                </button>
-              </div>
-
-              {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                    REAL LEADS
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Import real leads and practice with actual customer data.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Upload CSV or sync from CRM', Icon: Upload },
-                    { text: 'AI research for each lead',   Icon: Brain },
-                    { text: 'Voice practice with lead context', Icon: Mic },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => router.push('/leads')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Users className="w-4 h-4" />
-                  Train on a Lead
-                </button>
-              </div>
-            </div>
-          </div>
+          <TrainingHubBrowse />
 
           {/* ── More ways to practice ── */}
           <div>
@@ -239,35 +175,10 @@ export default function PracticeHubPage() {
             </div>
           </div>
 
-          {/* ── How a session works ── */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-card">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-              How a session works
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { step: 1, title: '60-Second Prep',  desc: 'Review lead overview, research insights, and playbook highlights.',   Icon: FileText },
-                { step: 2, title: 'Voice Call',      desc: 'Realistic high-pressure call simulation with your AI persona.',         Icon: Mic },
-                { step: 3, title: 'Post-Call Review', desc: 'Score, persona reveal, objection breakdown, and coaching notes.',      Icon: BarChart3 },
-              ].map((item) => (
-                <div key={item.step} className="rounded-xl p-4 bg-muted relative overflow-hidden">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                      {item.step}
-                    </div>
-                    <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">{item.title}</h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-                  <item.Icon className="absolute bottom-3 right-3 w-4 h-4 text-muted-foreground opacity-20" />
-                </div>
-              ))}
-            </div>
-          </div>
-
           {/* ── Recent sessions (same card + rows as home dashboard) ── */}
           <div
-            className="rounded-xl border p-5"
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+            className="rounded-2xl border border-border/80 p-5 shadow-card sm:p-6"
+            style={{ background: 'var(--sn-bg-card)' }}
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="section-label">Recent Sessions</h3>
@@ -297,10 +208,12 @@ export default function PracticeHubPage() {
                 <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
                 <button
                   type="button"
-                  onClick={() => router.push('/ai-practice')}
+                  onClick={() =>
+                    document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth' })
+                  }
                   className="link mt-2 block text-center"
                 >
-                  Start your first session →
+                  Pick a scenario to start →
                 </button>
               </div>
             ) : (

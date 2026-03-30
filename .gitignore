@@ -21,6 +21,7 @@ frontend/.env.local
 out/
 build/
 dist/
+frontend/tsconfig.tsbuildinfo
 
 # Python
 *.egg-info/

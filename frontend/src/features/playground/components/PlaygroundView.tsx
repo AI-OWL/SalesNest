@@ -70,11 +70,11 @@ export function PlaygroundView() {
     }
   };
 
-  const handleSelectScenario = async (scenarioId: string) => {
+  const handleSelectScenario = async (scenario: PlaygroundScenario) => {
     const token = await getToken();
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession({ scenario_id: scenarioId }, token);
+    const result = await startPlaygroundSession({ scenario_id: scenario.id }, token);
     router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 

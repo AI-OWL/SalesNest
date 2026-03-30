@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CustomScenarioInputProps {
   onSubmit: (prompt: string) => Promise<void>;
+  className?: string;
 }
 
-export function CustomScenarioInput({ onSubmit }: CustomScenarioInputProps) {
+export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInputProps) {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -31,27 +33,40 @@ export function CustomScenarioInput({ onSubmit }: CustomScenarioInputProps) {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-card p-4 not-italic font-sans">
-      <div className="flex items-center gap-3">
-        <Sparkles className="w-4 h-4 text-primary shrink-0" />
-        <input
-          type="text"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
-          disabled={loading}
-          className="flex-1 bg-transparent text-sm text-foreground not-italic font-normal placeholder:text-muted-foreground/60
-            outline-none disabled:opacity-60"
-        />
+    <div
+      className={cn(
+        'rounded-2xl border border-border/80 bg-gradient-to-br from-card to-muted/25 shadow-card not-italic font-sans',
+        'p-4 sm:p-5',
+        className
+      )}
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10"
+            aria-hidden
+          >
+            <Sparkles className="h-5 w-5 text-primary" />
+          </div>
+          <input
+            type="text"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
+            disabled={loading}
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/55
+              outline-none disabled:opacity-60"
+          />
+        </div>
         <button
           onClick={handleSubmit}
           disabled={!prompt.trim() || loading}
-          className="px-4 py-2 bg-primary rounded-xl text-white text-xs font-bold
+          className="shrink-0 px-5 py-2.5 bg-primary rounded-xl text-white text-xs font-bold
             shadow-btn-3d transition-all duration-100 hover:brightness-110
             active:shadow-btn-3d-active active:translate-y-[3px]
             disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:active:translate-y-0
-            flex items-center gap-1.5 shrink-0"
+            flex items-center justify-center gap-1.5 sm:min-w-[88px]"
         >
           {loading ? (
             <>

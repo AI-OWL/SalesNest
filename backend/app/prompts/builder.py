@@ -111,9 +111,9 @@ class PromptBuilder:
         if not scouting_report:
             return None
         return ScoutingReportContext(
-            professional_background=getattr(scouting_report, "professional_background", None),
-            personality_profile=getattr(scouting_report, "personality_profile", None),
-            conversation_starters=getattr(scouting_report, "conversation_starters", None),
+            professional_background=getattr(scouting_report, "professional", None),
+            personality_profile=getattr(scouting_report, "personality", None),
+            conversation_starters=getattr(scouting_report, "conversation", None),
             executive_summary=getattr(scouting_report, "executive_summary", None),
             recommended_approach=getattr(scouting_report, "recommended_approach", None),
         )

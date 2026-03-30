@@ -14,6 +14,9 @@ from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
+from app.features.feedback.background import generate_report_card_background
+from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
+from app.features.feedback.repository import fetch_report_card_sync, insert_feedback_sync
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
@@ -21,13 +24,6 @@ from app.features.gamification.user_summary import (
     streak_ends_at_iso,
 )
 from app.models.session_transcripts import SessionTranscript
-
-from app.features.feedback.background import generate_report_card_background
-from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
-from app.features.feedback.repository import (
-    fetch_report_card_sync,
-    insert_feedback_sync,
-)
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse

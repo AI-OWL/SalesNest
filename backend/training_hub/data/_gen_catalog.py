@@ -6,6 +6,7 @@ Run from repo root:
 Or from backend/:
   python -m training_hub.data._gen_catalog
 """
+
 from __future__ import annotations
 
 import json

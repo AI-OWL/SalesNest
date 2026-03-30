@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from app.config import settings
-
 from app.features.feedback.feedback_dataclasses import (
     MomentHighlight,
     PerformanceMetric,
@@ -66,7 +65,12 @@ def _strip_code_fence(text: str) -> str:
 
 def _default_metrics() -> list[PerformanceMetric]:
     return [
-        PerformanceMetric(label=label, score=55, grade=_score_to_grade_static(55), insight="Not enough transcript to score precisely.")
+        PerformanceMetric(
+            label=label,
+            score=55,
+            grade=_score_to_grade_static(55),
+            insight="Not enough transcript to score precisely.",
+        )
         for label in DIMENSION_LABELS.values()
     ]
 
@@ -136,7 +140,9 @@ class ReportCardGenerator:
         grade = _score_to_grade_static(overall_score)
 
         try:
-            headline, summary = await self._generate_narrative(transcript, metrics, overall_score, session_metadata)
+            headline, summary = await self._generate_narrative(
+                transcript, metrics, overall_score, session_metadata
+            )
         except Exception as exc:
             logger.warning("report_card narrative fallback: %s", exc)
             headline = "Session captured — keep practicing"

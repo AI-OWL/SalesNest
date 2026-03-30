@@ -49,9 +49,11 @@ def save_report_card_sync(card: ReportCard, user_id: str) -> None:
             id=uuid.uuid4(),
             session_id=sid,
             user_id=uid,
-            generated_at=card.generated_at.replace(tzinfo=timezone.utc)
-            if card.generated_at.tzinfo is None
-            else card.generated_at,
+            generated_at=(
+                card.generated_at.replace(tzinfo=timezone.utc)
+                if card.generated_at.tzinfo is None
+                else card.generated_at
+            ),
             scenario_title=card.scenario_title[:512],
             persona_name=card.persona_name[:512],
             difficulty=(card.difficulty or "medium")[:64],
@@ -73,7 +75,9 @@ def save_report_card_sync(card: ReportCard, user_id: str) -> None:
             priority_coaching_points_json=card.priority_coaching_points or None,
             recommended_next_scenario_id=card.recommended_next_scenario_id,
             recommended_next_scenario_title=(
-                card.recommended_next_scenario_title[:512] if card.recommended_next_scenario_title else None
+                card.recommended_next_scenario_title[:512]
+                if card.recommended_next_scenario_title
+                else None
             ),
         )
         db.add(row)

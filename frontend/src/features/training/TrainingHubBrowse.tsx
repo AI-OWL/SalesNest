@@ -133,9 +133,9 @@ export function TrainingHubBrowse() {
     staleTime: 300_000,
   });
 
-  const scenarios = data?.scenarios ?? [];
+  const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
   const hasCompanyDna = data?.has_company_dna ?? false;
-  const predefinedCards = predefinedRaw ?? [];
+  const predefinedCards = useMemo(() => predefinedRaw ?? [], [predefinedRaw]);
 
   const regenerate = useMutation({
     mutationFn: async () => {

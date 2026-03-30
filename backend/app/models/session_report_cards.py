@@ -19,7 +19,9 @@ class SessionReportCard(Base):
         nullable=False,
         unique=True,
     )
-    user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
     generated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 
     scenario_title = Column(String(512), nullable=False, default="")

@@ -16,7 +16,9 @@ class SessionFeedback(Base):
     session_id = Column(
         UUID(as_uuid=True), ForeignKey("training_sessions.id", ondelete="CASCADE"), nullable=False
     )
-    user_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
     submitted_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 
     overall_rating = Column(Integer, nullable=True)

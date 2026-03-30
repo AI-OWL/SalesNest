@@ -17,7 +17,6 @@ from app.features.personas.engine import PersonaEngine
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
 from app.features.training.voice_persona_bridge import SCENARIO_PRACTICE_TAG
-
 from training_hub.data.real_estate_scenarios import ALL_SCENARIOS, get_scenario_by_id
 from training_hub.models.scenario import PersonalityType, PredefinedScenario
 from training_hub.services.scenario_prompt_builder import ScenarioSystemPromptBuilder
@@ -114,7 +113,11 @@ def _persona_payload(scenario: PredefinedScenario, user_name: str) -> PersonaCre
         name=scenario.persona_name,
         industry="Real Estate",
         disc_type=disc,
-        gender=scenario.persona_gender if scenario.persona_gender in ("male", "female", "non-binary") else None,
+        gender=(
+            scenario.persona_gender
+            if scenario.persona_gender in ("male", "female", "non-binary")
+            else None
+        ),
         age_range=age_range,
         tone=scenario.personality_type.value,
         objection_patterns=objections,

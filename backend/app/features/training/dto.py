@@ -31,6 +31,7 @@ class TrainingSessionResponse(BaseModel):
     lead_display_name: Optional[str] = None
     lead_company_name: Optional[str] = None
     lead_source: Optional[str] = None
+    persona_name: Optional[str] = None  # From joined Persona for list/dashboard labels
 
     # Session info
     session_type: str = "voice"

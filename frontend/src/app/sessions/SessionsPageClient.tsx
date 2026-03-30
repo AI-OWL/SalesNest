@@ -9,6 +9,7 @@ import { trainingSessionsListQueryKey } from '@/features/training/dashboardQuery
 import { useGamificationStore } from '@/store/gamificationStore'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, Clock, User, ChevronRight, Trophy, Zap, Calendar, ClipboardList } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -28,6 +29,8 @@ interface Session {
   company?: string
   xp?: number
   type?: 'AI' | 'Lead'
+  /** From API `status` (e.g. completed) */
+  status?: string
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -148,6 +151,7 @@ function mapBackendSessionsToRows(
       date: String(s.created_at ?? s.started_at ?? new Date().toISOString()),
       score,
       xp: calculateXP(score),
+      status: typeof raw.status === 'string' ? raw.status : '',
     }
   })
 }
@@ -403,7 +407,7 @@ export default function SessionsPage() {
                 <table className="w-full min-w-[640px] text-left">
                   <thead>
                     <tr className="border-b border-border bg-muted/60">
-                      {['Type', 'Session', 'Company', 'Date', 'Duration', 'Score', ''].map(h => (
+                      {['Type', 'Session', 'Company', 'Date', 'Duration', 'Score', 'Report', ''].map(h => (
                         <th
                           key={h || 'go'}
                           className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
@@ -422,6 +426,7 @@ export default function SessionsPage() {
                         <td className="px-4 py-3"><div className="h-4 w-24 rounded sn-skeleton" /></td>
                         <td className="px-4 py-3"><div className="h-4 w-12 rounded sn-skeleton" /></td>
                         <td className="px-4 py-3"><div className="h-6 w-10 rounded sn-skeleton" /></td>
+                        <td className="px-2 py-3"><div className="h-8 w-20 rounded-md sn-skeleton ml-auto" /></td>
                         <td className="px-4 py-3"><div className="h-4 w-4 rounded sn-skeleton ml-auto" /></td>
                       </tr>
                     ))}
@@ -463,7 +468,7 @@ export default function SessionsPage() {
             ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-left">
+                  <table className="w-full min-w-[820px] text-left">
                     <thead>
                       <tr className="border-b border-border bg-muted/60">
                         <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -483,6 +488,9 @@ export default function SessionsPage() {
                         </th>
                         <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Score
+                        </th>
+                        <th className="px-2 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Report
                         </th>
                         <th className="w-10 px-2 py-3.5" aria-hidden />
                       </tr>
@@ -553,6 +561,22 @@ export default function SessionsPage() {
                             </td>
                             <td className="px-4 py-3 align-middle text-right">
                               <ScoreDisplay score={session.score} />
+                            </td>
+                            <td
+                              className="px-2 py-3 align-middle text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {session.status === 'completed' && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 text-xs"
+                                  onClick={() => router.push(`/training/${session.id}/report`)}
+                                >
+                                  View report
+                                </Button>
+                              )}
                             </td>
                             <td className="px-2 py-3 align-middle text-muted-foreground">
                               <ChevronRight className="mx-auto h-4 w-4 opacity-40" />

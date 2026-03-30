@@ -105,12 +105,14 @@ export async function deleteLead(leadId: string, options: FetchOptions): Promise
 export async function deleteLeadsBulk(
   leadIds: string[],
   options: FetchOptions
-): Promise<{ deleted: number; failed: number }> {
-  const results = { deleted: 0, failed: 0 }
+): Promise<{ deleted: number; failed: number; deletedIds: string[] }> {
+  const deletedIds: string[] = []
+  const results = { deleted: 0, failed: 0, deletedIds }
   for (const leadId of leadIds) {
     try {
       await deleteLead(leadId, options)
       results.deleted++
+      deletedIds.push(leadId)
     } catch {
       results.failed++
     }

@@ -79,10 +79,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
 
   if (loading) {
     return (
-      <div
-        className="rounded-2xl p-5 sn-skeleton"
-        style={{ height: 140, background: 'var(--sn-bg-card)' }}
-      />
+      <div className="sn-skeleton h-[140px] rounded-2xl border border-border bg-card p-5 shadow-sm" />
     )
   }
 
@@ -105,10 +102,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
   }
 
   return (
-    <div
-      className="rounded-2xl p-5 nba-card-enter relative"
-      style={{ background: 'var(--sn-bg-card)', border: '1px solid var(--sn-border)' }}
-    >
+    <div className="nba-card-enter relative rounded-2xl border border-border bg-card p-5 shadow-sm">
       {/* Dismiss */}
       <button
         onClick={handleDismiss}
@@ -131,8 +125,8 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
       <div className="flex items-start gap-4">
         {/* Icon */}
         <div
-          className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: 'var(--sn-bg-elevated)', color: urgency.btn }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted"
+          style={{ color: urgency.btn }}
         >
           {icon}
         </div>
@@ -160,8 +154,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
         </button>
         <button
           onClick={handleDismiss}
-          className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs text-muted-foreground hover:text-foreground transition-colors"
-          style={{ background: 'var(--sn-bg-elevated)' }}
+          className="flex items-center gap-1.5 rounded-xl bg-muted px-3 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <Bell className="w-3.5 h-3.5" />
           Later

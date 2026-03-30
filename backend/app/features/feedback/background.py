@@ -1,0 +1,156 @@
+"""Fire-and-forget report card generation after voice sessions."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from starlette.concurrency import run_in_threadpool
+
+logger = logging.getLogger(__name__)
+
+
+def schedule_report_card_generation(session_id: str) -> None:
+    """Schedule async generation on the running event loop (call from async WS handler)."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        logger.warning("report_card: no running loop, skip schedule for %s", session_id)
+        return
+    loop.create_task(generate_report_card_background(session_id))
+
+
+async def generate_report_card_background(session_id: str) -> None:
+    """Wait briefly for transcript commit, then build and persist a report card."""
+    await asyncio.sleep(1.2)
+
+    from app.features.feedback.repository import (
+        fetch_report_card_sync,
+        get_previous_overall_score_sync,
+        get_training_session_owner_sync,
+        save_report_card_sync,
+    )
+    from app.features.feedback.services.report_card_generator import ReportCardGenerator
+    from app.features.feedback.transcript_util import normalize_transcript_for_generator
+    from app.features.training.data import TrainingData
+
+    try:
+        existing = await run_in_threadpool(fetch_report_card_sync, session_id)
+        if existing:
+            return
+
+        owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+        if not owner:
+            logger.warning("report_card: session not found %s", session_id)
+            return
+        user_id, meta = owner
+
+        data = TrainingData()
+        session_dto = await data.get_session_by_id(session_id)
+        if not session_dto:
+            logger.warning("report_card: session dto missing %s", session_id)
+            return
+
+        raw = await data.get_session_transcript(session_id)
+        transcript = normalize_transcript_for_generator(raw)
+
+        persona_name = session_dto.persona_name or meta.get("persona_name") or "AI Persona"
+        scenario_title = (
+            (meta.get("scenario_title") if isinstance(meta, dict) else None)
+            or (meta.get("title") if isinstance(meta, dict) else None)
+            or "Voice training"
+        )
+        difficulty = (
+            (meta.get("difficulty") if isinstance(meta, dict) else None)
+            or (meta.get("scenario_difficulty") if isinstance(meta, dict) else None)
+            or "medium"
+        )
+        duration_seconds = int(session_dto.duration_seconds or session_dto.duration or 0)
+
+        prev = await run_in_threadpool(get_previous_overall_score_sync, user_id, session_id)
+
+        generator = ReportCardGenerator.from_settings()
+        try:
+            report = await generator.generate(
+                session_id=session_id,
+                transcript=transcript,
+                session_metadata={
+                    "scenario_title": scenario_title,
+                    "persona_name": persona_name,
+                    "difficulty": str(difficulty),
+                    "duration_seconds": duration_seconds,
+                },
+                previous_score=prev,
+            )
+        except Exception as exc:
+            logger.warning("report_card: LLM path failed (%s), using heuristic report", exc)
+            report = await _minimal_report_no_llm(
+                session_id=session_id,
+                transcript=transcript,
+                scenario_title=str(scenario_title),
+                persona_name=str(persona_name),
+                difficulty=str(difficulty),
+                duration_seconds=duration_seconds,
+                previous_score=prev,
+            )
+
+        await run_in_threadpool(save_report_card_sync, report, user_id)
+    except Exception:
+        logger.exception("report_card background failed session_id=%s", session_id)
+
+
+async def _minimal_report_no_llm(
+    *,
+    session_id: str,
+    transcript: list[dict],
+    scenario_title: str,
+    persona_name: str,
+    difficulty: str,
+    duration_seconds: int,
+    previous_score: int | None,
+):
+    from datetime import datetime, timezone
+
+    from app.features.feedback.feedback_dataclasses import PerformanceMetric, ReportCard
+    from app.features.feedback.services.report_card_generator import ReportCardGenerator
+
+    rg = ReportCardGenerator.from_settings()
+    behavioral = rg._compute_behavioral_stats(transcript)  # noqa: SLF001
+    trust = rg._compute_trust_arc(transcript, None)  # noqa: SLF001
+    metrics = [
+        PerformanceMetric(
+            label="Overall impression",
+            score=58,
+            grade="C+",
+            insight="Continue practicing — longer transcripts unlock richer coaching.",
+        )
+    ]
+    overall = 58
+    grade = "C+"
+    delta = (overall - previous_score) if previous_score is not None else None
+    return ReportCard(
+        session_id=session_id,
+        generated_at=datetime.now(timezone.utc),
+        scenario_title=scenario_title,
+        persona_name=persona_name,
+        difficulty=difficulty,
+        duration_seconds=duration_seconds,
+        total_turns=len([t for t in transcript if t.get("role") == "user"]),
+        overall_score=overall,
+        overall_grade=grade,
+        headline="Session logged — keep going",
+        summary_paragraph=(
+            "We saved your call. Once scoring services are fully available, "
+            "you will see deeper metrics here. Run another session to build momentum."
+        ),
+        metrics=metrics,
+        highlights=[],
+        talk_listen_ratio=float(behavioral["talk_listen_ratio"]),
+        average_response_time_seconds=float(behavioral["avg_response_time"]),
+        filler_word_count=int(behavioral["filler_count"]),
+        questions_asked=int(behavioral["questions_asked"]),
+        persona_trust_arc=trust,
+        previous_score=previous_score,
+        score_delta=delta,
+        priority_coaching_points=["Ask one more discovery question before pitching."],
+    )

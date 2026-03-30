@@ -1040,6 +1040,105 @@ tr.row-interactive {
   --sn-border-soft:    rgba(255,255,255,0.05);
 }
 
+/* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
+.sn-dashboard {
+  --sn-dash-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --sn-dash-brand: #e83a3a;
+  --sn-dash-brand-hover: #c0392b;
+  --sn-dash-brand-subtle: rgba(232, 58, 58, 0.12);
+  --sn-dash-brand-border: rgba(232, 58, 58, 0.35);
+  --sn-dash-gold: #f5a623;
+  --sn-dash-gold-bg: rgba(245, 166, 35, 0.12);
+  --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
+  --sn-dash-insight-positive: #10b981;
+  --sn-dash-insight-advisory: #f59e0b;
+  --sn-dash-text-primary: #f0f4f8;
+  --sn-dash-text-secondary: #8892a0;
+  --sn-dash-text-tertiary: #4a5568;
+  --sn-dash-text-brand: #ff6b6b;
+  --sn-dash-text-xp: #f5a623;
+  --sn-dash-streak: #ff6b35;
+  --sn-dash-streak-bg: rgba(255, 107, 53, 0.12);
+  --sn-dash-streak-border: rgba(255, 107, 53, 0.25);
+  --sn-dash-border-subtle: rgba(255, 255, 255, 0.06);
+  --sn-dash-overlay: #21293b;
+  --sn-radius-dash-sm: 6px;
+  --sn-radius-dash-md: 10px;
+  --sn-radius-dash-lg: 14px;
+}
+
+.dark .sn-dashboard {
+  /* Surfaces: inherit .dark --sn-bg-card / --sn-bg-elevated so cards match the rest of the app */
+  --sn-red: var(--sn-dash-brand);
+  --sn-red-hover: var(--sn-dash-brand-hover);
+  --sn-red-soft: var(--sn-dash-brand-subtle);
+  --sn-red-border: var(--sn-dash-brand-border);
+  --sn-gold: var(--sn-dash-gold);
+  --sn-text-1: var(--sn-dash-text-primary);
+  --sn-text-2: var(--sn-dash-text-secondary);
+  --sn-text-3: var(--sn-dash-text-tertiary);
+  --sn-border: var(--sn-dash-border-subtle);
+}
+
+.sn-dashboard .section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sn-dash-text-tertiary);
+}
+
+.sn-dashboard .dashboard-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sn-dash-text-brand);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  transition: opacity var(--sn-dash-ease);
+  opacity: 0.92;
+}
+.sn-dashboard .dashboard-link:hover {
+  opacity: 1;
+}
+
+.sn-dashboard .session-dash-row:hover {
+  background: hsl(var(--muted));
+}
+
+/* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
+.sn-training-canvas {
+  min-height: 100vh;
+}
+
+.dark .sn-training-canvas {
+  /* Anchor canvas */
+  --sn-canvas: #161c2d;
+  --sn-bg-deep: #161c2d;
+  /* Layers stepped above base for cards / hover */
+  --sn-bg-card: #1a2339;
+  --sn-bg-elevated: #222c45;
+  --sn-bg-hover: #2a3554;
+  --sn-bg-active: #323e5e;
+  /* Tailwind semantic surfaces (AppShell main, bg-background, bg-card, gradients) */
+  --background: 222 34% 13%;
+  --foreground: 210 20% 95%;
+  --surface: 222 34% 13%;
+  --surface-alt: 222 32% 16%;
+  --card: 222 30% 17%;
+  --card-foreground: 210 20% 95%;
+  --popover: 222 32% 15%;
+  --popover-foreground: 210 20% 95%;
+  --muted: 222 28% 18%;
+  --muted-foreground: 220 9% 58%;
+  --border: 222 22% 24%;
+  --border-strong: 222 20% 30%;
+  --input: 222 22% 24%;
+  background-color: var(--sn-canvas);
+}
+
 /* ── Page-enter animation ── */
 @keyframes pageEnter {
   from { opacity: 0; transform: translateY(8px); }
@@ -1062,7 +1161,7 @@ tr.row-interactive {
 .sn-skeleton {
   animation: snSkeleton 1.5s ease-in-out infinite;
   border-radius: 6px;
-  background: var(--sn-bg-elevated);
+  background: hsl(var(--muted));
 }
 
 /* ── XP coin burst ── */
@@ -1248,7 +1347,7 @@ tr.row-interactive {
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .page-title { font-size: 22px; font-weight: 600; color: var(--sn-text-1); letter-spacing: -0.3px; }
 .page-sub   { font-size: 14px; color: var(--sn-text-2); margin-top: 2px; }
-.section-label { font-size: 11px; font-weight: 500; color: var(--sn-text-3); letter-spacing: 0.07em; text-transform: uppercase; }
+.section-label { font-size: 11px; font-weight: 600; color: var(--sn-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
 .card-title { font-size: 13px; font-weight: 500; color: var(--sn-text-2); }
 .stat-value { font-size: 24px; font-weight: 600; color: var(--sn-text-1); line-height: 1; }
 .stat-label { font-size: 11px; color: var(--sn-text-2); margin-top: 3px; }

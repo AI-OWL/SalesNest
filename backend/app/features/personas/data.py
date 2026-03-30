@@ -140,6 +140,10 @@ class PersonaData:
                     background=persona.background,
                     system_prompt=persona.system_prompt,
                     is_active=True,
+                    vad_valence=getattr(persona, "vad_valence", None),
+                    vad_arousal=getattr(persona, "vad_arousal", None),
+                    vad_dominance=getattr(persona, "vad_dominance", None),
+                    dominant_emotion=getattr(persona, "dominant_emotion", None),
                 )
                 db.add(new_persona)
                 db.flush()  # Get the ID before commit

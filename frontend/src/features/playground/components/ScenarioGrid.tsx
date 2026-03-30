@@ -6,7 +6,7 @@ import { ScenarioCard } from './ScenarioCard';
 interface ScenarioGridProps {
   scenarios: PlaygroundScenario[];
   loading: boolean;
-  onSelect: (scenarioId: string) => Promise<void>;
+  onSelect: (scenario: PlaygroundScenario) => Promise<void>;
 }
 
 function SkeletonCard() {

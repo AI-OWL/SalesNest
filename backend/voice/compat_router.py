@@ -145,9 +145,12 @@ async def voice_agent_websocket(
         ocean=ocean,
         voice_params=voice_params,
         session_id=session_id,
+        opening_line_override=prep.get("opening_line_override"),
     )
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
+    # Shorter model replies + sentence cap in main_loop — reduces run-on monologue.
+    session._llm_max_tokens_override = 115  # type: ignore[attr-defined]
     session.idle_close_sec = float(voice_settings.TRAINING_COMPAT_IDLE_CLOSE_SEC)
     session.silence_handler = SilenceHandler(session)
 
@@ -192,8 +195,18 @@ async def voice_agent_websocket(
     async def on_speech_end(audio_16k: np.ndarray) -> None:
         if not call_live:
             return
-        if session.state not in (State.ENDED, State.CLOSING):
-            await handle_utterance(audio_16k, session)
+        if session.state in (State.ENDED, State.CLOSING):
+            return
+        # Drop mic utterances that are almost always speaker bleed right after TTS.
+        until = float(getattr(session, "_ignore_mic_until", 0.0))
+        if time.monotonic() < until:
+            log.debug(
+                "vad.drop_post_tts_echo",
+                session_id=session_id,
+                ms_left=round(max(0.0, until - time.monotonic()) * 1000),
+            )
+            return
+        await handle_utterance(audio_16k, session)
 
     vad = VADEngine(
         session=session,
@@ -312,6 +325,13 @@ async def voice_agent_websocket(
             )
         except Exception as ce:
             log.warning("session.complete_skip", session_id=session_id, error=str(ce))
+        else:
+            try:
+                from app.features.feedback.background import schedule_report_card_generation
+
+                schedule_report_card_generation(str(session_id))
+            except Exception as re:
+                log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
 
         summary = dict(summary_base)
         summary["persona_name"] = display_name

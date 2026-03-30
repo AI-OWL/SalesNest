@@ -9,6 +9,7 @@ Bridge between SalesNest training sessions / DB personas and the human-parity vo
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -26,6 +27,8 @@ from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
 
 log = structlog.get_logger(__name__)
+
+SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
 
 
 def decode_jwt_sub(token: str) -> Optional[str]:
@@ -87,6 +90,18 @@ def ocean_from_persona(persona: Union[PersonaResponse, Dict[str, Any]]) -> Dict[
 
 def _persona_response_to_voice(persona: PersonaResponse) -> Dict[str, Any]:
     """Map DB persona (research pipeline) → voice agent persona dict (prospect role)."""
+    sp = (persona.system_prompt or "").lstrip()
+    if sp.startswith(SCENARIO_PRACTICE_TAG):
+        body = sp[len(SCENARIO_PRACTICE_TAG) :].lstrip("\n").strip()
+        first = (persona.name or "Prospect").split()[0] if persona.name else "Prospect"
+        return {
+            "name": first,
+            "role": f"Prospect — {persona.industry}",
+            "backstory": body[:14_000],
+            "voice_opening_mode": "prospect",
+            "persona_id": str(persona.id),
+        }
+
     objections = persona.objection_patterns or []
     obj_txt = (
         "Concerns you might credibly raise: " + "; ".join(objections[:10]) + "."
@@ -243,6 +258,20 @@ def voice_persona_bundle(
     return v, ocean, display
 
 
+def _apply_speech_rate_modifier(voice_params: Dict[str, Any], modifier: float) -> None:
+    """Scale speech_rate 'NNN%' by modifier (scenario catalog speech_rate_modifier)."""
+    sr = voice_params.get("speech_rate") or "100%"
+    m = re.match(r"^(\d+)%$", str(sr).strip())
+    if not m:
+        return
+    try:
+        pct = int(round(int(m.group(1)) * float(modifier)))
+        pct = max(78, min(130, pct))
+        voice_params["speech_rate"] = f"{pct}%"
+    except (TypeError, ValueError):
+        return
+
+
 async def prepare_human_agent_session(
     training_session_id: str,
     token: str,
@@ -330,7 +359,24 @@ async def prepare_human_agent_session(
 
     from voice.persona.voice_selector import get_all_voice_params_enhanced
 
-    voice_params = get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
+    voice_params: Dict[str, Any] = dict(
+        get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
+    )
+
+    opening_line_override: Optional[str] = None
+    if session_metadata.get("mode") == "scenario_practice":
+        raw_ol = session_metadata.get("opening_line")
+        if isinstance(raw_ol, str) and raw_ol.strip():
+            opening_line_override = raw_ol.strip()
+        pvoice = session_metadata.get("preferred_openai_voice")
+        if isinstance(pvoice, str) and pvoice.strip():
+            voice_params["openai_voice"] = pvoice.strip().lower()
+        srm = session_metadata.get("speech_rate_modifier")
+        if srm is not None:
+            try:
+                _apply_speech_rate_modifier(voice_params, float(srm))
+            except (TypeError, ValueError):
+                pass
 
     return {
         "ok": True,
@@ -340,6 +386,7 @@ async def prepare_human_agent_session(
         "persona_display_name": display_name,
         "defer_greeting": defer_greeting,
         "training_session_id": training_session_id,
+        "opening_line_override": opening_line_override,
     }
 
 

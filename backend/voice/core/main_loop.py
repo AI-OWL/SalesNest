@@ -14,6 +14,9 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
+# Cap streamed TTS sentences per LLM turn on SalesNest training WS (shorter turns, less run-on).
+_TRAINING_MAX_SENTENCES_PER_TURN = 3
+
 import numpy as np
 import structlog
 
@@ -220,6 +223,8 @@ async def process_full_utterance(
     full_response = ""
     sentence_buffer = ""
     t0 = time.monotonic()
+    sentences_spoken = 0
+    training_cap = bool(getattr(session, "_compat_training_ws", False))
 
     try:
         async for token in stream_llm(session.history.get(), session):
@@ -253,12 +258,25 @@ async def process_full_utterance(
                     session.tts_task = asyncio.create_task(tts.stream_sentence(clean, session))
                     await session.tts_task
                     session.bot_speaking = False
+                    sentences_spoken += 1
 
                     if session.state == State.BARGE_IN:
                         break
 
+                    if training_cap and sentences_spoken >= _TRAINING_MAX_SENTENCES_PER_TURN:
+                        log.info(
+                            "turn.training_sentence_cap",
+                            session_id=session.session_id,
+                            sentences=sentences_spoken,
+                        )
+                        break
+
         # ── Flush remaining buffer ──────────────────────────────────────────────
-        if sentence_buffer.strip() and session.state not in (State.BARGE_IN, State.ENDED):
+        if (
+            sentence_buffer.strip()
+            and session.state not in (State.BARGE_IN, State.ENDED)
+            and not (training_cap and sentences_spoken >= _TRAINING_MAX_SENTENCES_PER_TURN)
+        ):
             clean = normalise_for_tts(sentence_buffer.strip())
             session.transition(State.BOT_SPEAKING)
             await send_state(session.ws, State.BOT_SPEAKING)
@@ -289,6 +307,12 @@ async def process_full_utterance(
         session.transition(State.LISTENING)
         await send_response_complete(session.ws)
         session.silence_handler.reset()
+        # Same echo issue as opening: brief gate after each assistant turn.
+        if getattr(session, "_compat_training_ws", False):
+            session._ignore_mic_until = max(
+                getattr(session, "_ignore_mic_until", 0.0),
+                time.monotonic() + 0.48,
+            )
 
 
 async def _clear_grace(session: "ConversationSession") -> None:

@@ -41,6 +41,7 @@ import {
   Clock,
   Award,
   GraduationCap,
+  Info,
 } from 'lucide-react'
 import { PracticeDetailModal } from './PracticeDetailModal'
 import { cn } from '@/lib/utils'
@@ -512,6 +513,17 @@ export function ScoutingReportPanel({
                   )}
                 </TabsTrigger>
               </TabsList>
+            </div>
+
+            <div
+              className="flex gap-2 border-b border-border/80 bg-muted/20 px-4 py-2.5"
+              role="note"
+            >
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                This report is assembled from public sources and AI inference. Not all details may be accurate , verify
+                anything critical before you act on it.
+              </p>
             </div>
 
             {/* Profile Tab */}

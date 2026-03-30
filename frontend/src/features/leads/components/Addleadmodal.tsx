@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { X, Sparkles, RefreshCw } from 'lucide-react'
+import { X, RefreshCw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { LeadCreate } from '@/types'
 
@@ -144,10 +144,6 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
     }
   }
 
-  const handleGenerateWithAI = () => {
-    alert('AI generation coming soon!')
-  }
-
   // Success Modal
   if (showSuccess) {
     return (
@@ -211,20 +207,6 @@ export function AddLeadModal({ isOpen, onClose, onSuccess }: AddLeadModalProps) 
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-8" noValidate>
-          {/* Generate with AI Button */}
-          <button
-            type="button"
-            onClick={handleGenerateWithAI}
-            className="w-full mb-6 py-3 border-2 border-dashed border-primary rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-alt transition-all flex items-center justify-center gap-2"
-          >
-            <Sparkles size={20} className="text-primary" />
-            <span className="font-medium">Generate with AI</span>
-          </button>
-
-          <div className="text-center text-sm text-muted-foreground mb-6">
-            Or enter fields manually
-          </div>
-
           {/* Form Fields */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* First Name */}

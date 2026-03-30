@@ -4,10 +4,10 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import {
-  ArrowLeft,
   Upload,
   Plug,
   FileText,
@@ -216,14 +216,12 @@ export default function ImportLeadsPage() {
         <div className="h-full flex flex-col overflow-hidden bg-muted">
 
           <div className="px-8 pt-6 pb-4 flex-shrink-0">
-            <button
-              onClick={() => router.push('/leads')}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Lead Library
-            </button>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Import Leads</h1>
+            <div className="flex items-center gap-4">
+              <TrainingFlowBackButton href="/leads" ariaLabel="Back to Lead Library" />
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold text-foreground tracking-tight">Import Leads</h1>
+              </div>
+            </div>
           </div>
 
           <div className="px-8 flex-shrink-0">

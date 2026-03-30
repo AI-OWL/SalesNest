@@ -5,22 +5,22 @@ import { useQuery } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
+import { useAuthStore } from '@/store/authStore';
 import {
-  Mic, Upload, Zap, Rocket, BookOpen,
-  ChevronRight, Clock, CheckCircle2, Play,
-  Target, Brain, Users, BarChart3, FileText,
+  RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
+  TRAINING_HUB_RECENT_SESSIONS_LIMIT,
+} from '@/features/training/dashboardQuery';
+import {
+  fetchDashboardRecentSessionItems,
+  DashboardSessionRow,
+} from '@/features/training/DashboardRecentSessions';
+import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
+import {
+  Zap, Rocket, BookOpen,
+  ChevronRight,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────
-
-interface RecentSession {
-  id: string;
-  persona_name?: string;
-  overall_score?: number;
-  duration_seconds?: number;
-  created_at: string;
-  status?: string;
-}
 
 interface DailyChallengeToday {
   id: string;
@@ -31,43 +31,23 @@ interface DailyChallengeToday {
   user_attempt: { user_id: string; rank: number; score: number } | null;
 }
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-
-function ScoreBadge({ score }: { score: number | undefined }) {
-  if (score == null) return <span className="text-xs text-muted-foreground">—</span>;
-  const color =
-    score >= 80 ? 'var(--sn-green)' :
-    score >= 60 ? 'var(--sn-gold)' : 'var(--sn-red)';
-  return (
-    <span className="text-sm font-bold tabular-nums" style={{ color }}>
-      {score}
-    </span>
-  );
-}
-
-function fmtDuration(secs?: number) {
-  if (!secs) return '—';
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
-
 // ── Section heading ────────────────────────────────────────────────────────
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-widest mb-3"
-      style={{ color: 'var(--sn-text-3)' }}>
-      {children}
-    </p>
+    <div className="mb-4 flex items-center gap-2.5">
+      <span
+        className="h-3 w-0.5 shrink-0 rounded-full"
+        style={{ background: 'var(--sn-red)' }}
+        aria-hidden
+      />
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
+        {children}
+      </p>
+    </div>
   );
 }
 
@@ -119,13 +99,13 @@ function HubCard({ icon: Icon, title, description, accent, tag, onClick }: HubCa
 
 export default function PracticeHubPage() {
   const router = useRouter();
+  const { user } = useAuthStore();
 
-  const { data: sessions } = useQuery<RecentSession[]>({
-    queryKey: ['recent-sessions'],
-    queryFn: async () => {
-      const r = await authFetch<RecentSession[]>('/api/sessions?limit=5');
-      return r.data ?? [];
-    },
+  const { data: dashboardSessions = [], isPending: loadingDashboardSessions } = useQuery({
+    queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
+    queryFn: () =>
+      fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
+    enabled: Boolean(user?.id),
     staleTime: 30_000,
   });
 
@@ -141,92 +121,19 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10 not-italic font-sans">
+        <div className="mx-auto max-w-6xl space-y-10 p-6 not-italic font-sans lg:p-8">
 
           {/* ── Header ── */}
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Everything you need to sharpen your sales game — in one place.
+          <header className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Everything you need to sharpen your sales game.
             </p>
-          </div>
+          </header>
 
-          {/* ── Main session types ── */}
-          <div>
-            <SectionLabel>Start a session</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />
 
-              {/* AI Practice */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">AI Practice</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent/10 text-accent border border-accent/20">
-                    AI POWERED
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Practice against an AI persona — customized to your scenario.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Choose product & customer type', Icon: Target },
-                    { text: 'AI-driven objections & pressure', Icon: Brain },
-                    { text: 'Real-time coaching feedback',     Icon: Zap },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => router.push('/ai-practice')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Play className="w-4 h-4" />
-                  Start AI Practice
-                </button>
-              </div>
-
-              {/* Train on a Lead */}
-              <div className="bg-card rounded-2xl p-6 border border-border shadow-card flex flex-col">
-                <div className="flex items-start justify-between mb-3">
-                  <h2 className="text-base font-bold text-foreground">Train on a Lead</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                    REAL LEADS
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-5 leading-relaxed">
-                  Import real leads and practice with actual customer data.
-                </p>
-                <div className="space-y-1.5 mb-5 flex-1">
-                  {[
-                    { text: 'Upload CSV or sync from CRM', Icon: Upload },
-                    { text: 'AI research for each lead',   Icon: Brain },
-                    { text: 'Difficulty level selection',  Icon: Target },
-                  ].map(({ text, Icon }, i) => (
-                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-foreground">
-                      <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-3 h-3 text-muted-foreground" />
-                      </div>
-                      <span className="font-medium">{text}</span>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => router.push('/leads')}
-                  className="w-full bg-primary rounded-xl py-3 text-white font-bold text-sm flex items-center justify-center gap-2
-                    shadow-btn-3d transition-all hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
-                >
-                  <Users className="w-4 h-4" />
-                  Train on a Lead
-                </button>
-              </div>
-            </div>
-          </div>
+          <TrainingHubBrowse />
 
           {/* ── More ways to practice ── */}
           <div>
@@ -268,86 +175,55 @@ export default function PracticeHubPage() {
             </div>
           </div>
 
-          {/* ── How a session works ── */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-card">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-              How a session works
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { step: 1, title: '60-Second Prep',  desc: 'Review lead overview, research insights, and playbook highlights.',   Icon: FileText },
-                { step: 2, title: 'Voice Call',      desc: 'Realistic high-pressure call simulation with your AI persona.',         Icon: Mic },
-                { step: 3, title: 'Post-Call Review', desc: 'Score, persona reveal, objection breakdown, and coaching notes.',      Icon: BarChart3 },
-              ].map((item) => (
-                <div key={item.step} className="rounded-xl p-4 bg-muted relative overflow-hidden">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                      {item.step}
-                    </div>
-                    <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">{item.title}</h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-                  <item.Icon className="absolute bottom-3 right-3 w-4 h-4 text-muted-foreground opacity-20" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── Recent sessions ── */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <SectionLabel>Recent sessions</SectionLabel>
+          {/* ── Recent sessions (same card + rows as home dashboard) ── */}
+          <div
+            className="rounded-2xl border border-border/80 p-5 shadow-card sm:p-6"
+            style={{ background: 'var(--sn-bg-card)' }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="section-label">Recent Sessions</h3>
               <button
+                type="button"
                 onClick={() => router.push('/sessions')}
-                className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                className="link text-[11px]"
               >
-                View all <ChevronRight className="w-3 h-3" />
+                View all →
               </button>
             </div>
-
-            {!sessions || sessions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-                <Mic className="w-6 h-6 mx-auto mb-2 text-muted-foreground opacity-40" />
-                <p className="text-sm text-muted-foreground">No sessions yet — start your first practice above.</p>
+            {loadingDashboardSessions ? (
+              <div className="space-y-2">
+                {Array.from({ length: TRAINING_HUB_RECENT_SESSIONS_LIMIT }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 p-3">
+                    <div className="w-9 h-9 rounded-full sn-skeleton" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 w-32 rounded sn-skeleton" />
+                      <div className="h-3 w-24 rounded sn-skeleton" />
+                    </div>
+                    <div className="h-4 w-10 rounded sn-skeleton" />
+                  </div>
+                ))}
+              </div>
+            ) : dashboardSessions.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="link mt-2 block text-center"
+                >
+                  Pick a scenario to start →
+                </button>
               </div>
             ) : (
-              <div className="rounded-2xl border border-border overflow-hidden">
-                {sessions.map((s, i) => (
-                  <button
+              <div className="space-y-0.5">
+                {dashboardSessions.map((s) => (
+                  <DashboardSessionRow
                     key={s.id}
-                    onClick={() => router.push(`/training/${s.id}/results`)}
-                    className="w-full flex items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted"
-                    style={{ borderTop: i > 0 ? '1px solid var(--sn-border-soft)' : undefined }}
-                  >
-                    {/* Status icon */}
-                    <div className="flex-shrink-0">
-                      {s.status === 'completed'
-                        ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--sn-green)' }} />
-                        : <Clock className="w-4 h-4 text-muted-foreground" />
-                      }
-                    </div>
-
-                    {/* Persona */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {s.persona_name ?? 'AI Session'}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{timeAgo(s.created_at)}</p>
-                    </div>
-
-                    {/* Duration */}
-                    <span className="text-xs text-muted-foreground flex items-center gap-1 flex-shrink-0">
-                      <Clock className="w-3 h-3" />
-                      {fmtDuration(s.duration_seconds)}
-                    </span>
-
-                    {/* Score */}
-                    <div className="w-8 text-right flex-shrink-0">
-                      <ScoreBadge score={s.overall_score} />
-                    </div>
-
-                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0 opacity-40" />
-                  </button>
+                    session={s}
+                    onClick={() => router.push(`/sessions/${s.id}`)}
+                  />
                 ))}
               </div>
             )}

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
+import { Clock, Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
 import type { PlaygroundScenario } from '../api';
 
 interface ScenarioCardProps {
   scenario: PlaygroundScenario;
-  onSelect: (scenarioId: string) => Promise<void>;
+  onSelect: (scenario: PlaygroundScenario) => Promise<void>;
 }
 
 const DISC_CONFIG: Record<string, { label: string; color: string; Icon: typeof Zap }> = {
@@ -26,14 +26,22 @@ const DIFFICULTY_COLOR: Record<string, string> = {
 export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
   const [loading, setLoading] = useState(false);
 
-  const disc = DISC_CONFIG[scenario.persona_disc_type || 'D'] || DISC_CONFIG.D;
-  const DiscIcon = disc.Icon;
+  const discKey = scenario.persona_disc_type;
+  const disc =
+    discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
+  const DiscIcon = disc?.Icon;
+
+  const durationMin =
+    typeof scenario.estimated_duration_minutes === 'number' &&
+    scenario.estimated_duration_minutes > 0
+      ? scenario.estimated_duration_minutes
+      : null;
 
   const handleClick = async () => {
     if (loading) return;
     setLoading(true);
     try {
-      await onSelect(scenario.id);
+      await onSelect(scenario);
     } catch {
       setLoading(false);
     }
@@ -48,14 +56,24 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
         active:translate-y-[1px] disabled:opacity-70 disabled:cursor-wait
         flex flex-col gap-3 group w-full"
     >
-      {/* Top row: title + difficulty */}
+      {/* Top row: title + meta */}
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors not-italic">
+        <h3 className="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors not-italic min-w-0 pr-1">
           {scenario.title}
         </h3>
-        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 capitalize not-italic ${DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium}`}>
-          {scenario.difficulty}
-        </span>
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize not-italic ${DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium}`}
+          >
+            {scenario.difficulty}
+          </span>
+          {durationMin !== null && (
+            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-muted/50 text-muted-foreground not-italic">
+              <Clock className="w-2.5 h-2.5" aria-hidden />
+              ~{durationMin} min
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Description */}
@@ -68,10 +86,16 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
       {/* Bottom row: DISC badge + persona name */}
       <div className="flex items-center justify-between mt-auto pt-1">
         <div className="flex items-center gap-2">
-          <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${disc.color}`}>
-            <DiscIcon className="w-2.5 h-2.5" />
-            {disc.label}
-          </span>
+          {disc && DiscIcon ? (
+            <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${disc.color}`}>
+              <DiscIcon className="w-2.5 h-2.5" />
+              {disc.label}
+            </span>
+          ) : (
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border border-border bg-muted/40 text-muted-foreground">
+              Curated
+            </span>
+          )}
         </div>
         <span className="text-[11px] text-muted-foreground font-medium truncate ml-2">
           {scenario.persona_name}

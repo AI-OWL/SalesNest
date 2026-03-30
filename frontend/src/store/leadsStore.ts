@@ -431,14 +431,16 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
 
     if (selectedLeadIds.length === 0) return
 
-    await deleteLeadsBulk(selectedLeadIds, { token })
+    const { deletedIds } = await deleteLeadsBulk(selectedLeadIds, { token })
 
     const { leads, selectedLead } = get()
+    const idSet = new Set(deletedIds)
     set({
-      leads: leads.filter(l => !selectedLeadIds.includes(l.id)),
-      selectedLeadIds: [],
-      selectedLead: selectedLeadIds.includes(selectedLead?.id || '') ? null : selectedLead,
-      isPanelOpen: selectedLeadIds.includes(selectedLead?.id || '') ? false : get().isPanelOpen,
+      leads: leads.filter(l => !idSet.has(l.id)),
+      selectedLeadIds: selectedLeadIds.filter(id => !idSet.has(id)),
+      selectedLead: selectedLead && idSet.has(selectedLead.id) ? null : selectedLead,
+      isPanelOpen:
+        selectedLead && idSet.has(selectedLead.id) ? false : get().isPanelOpen,
     })
   },
 

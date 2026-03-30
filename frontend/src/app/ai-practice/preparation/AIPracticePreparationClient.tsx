@@ -6,8 +6,8 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import {
-  ArrowLeft,
   ChevronRight,
   Sparkles,
   Loader2,
@@ -403,14 +403,7 @@ export default function AIPracticePreparationPage() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.push('/training')}
-                className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
-              >
-                <ArrowLeft className="w-6 h-6" />
-              </Button>
+              <TrainingFlowBackButton href="/ai-practice" ariaLabel="Back to AI Practice" />
 
               <div>
                 <h1 className="text-3xl font-bold text-primary tracking-wide">

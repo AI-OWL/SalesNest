@@ -68,12 +68,14 @@ class ConversationSession:
         ocean: Dict[str, float],
         voice_params: Dict[str, Any],
         session_id: Optional[str] = None,
+        opening_line_override: Optional[str] = None,
     ) -> None:
         self.session_id: str = session_id or str(uuid.uuid4())
         self.ws = ws
         self.persona = persona  # name, role, backstory, opener_style, etc.
         self.ocean = ocean  # {O, C, E, A, N} 0-100 each
         self.voice_params = voice_params
+        self.opening_line_override = opening_line_override
 
         # State machine
         self.state: State = State.IDLE
@@ -105,6 +107,9 @@ class ConversationSession:
 
         # Silence handler reference (set externally after construction)
         self.silence_handler: Any = None
+
+        # Ignore mic utterances until this time (epoch sec) — cuts acoustic echo after TTS.
+        self._ignore_mic_until: float = 0.0
 
         log.info(
             "session.created",

@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Zap, Trophy, Clock, ChevronRight, Sparkles, Users } from 'lucide-react'
+import { Zap, Trophy, ChevronRight, Sparkles, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/utils'
@@ -78,12 +78,14 @@ export function DailyChallengePanel({ className }: { className?: string }) {
   if (isLoading) {
     return (
       <div
-        className={cn('rounded-xl border p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col', className)}
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        className={cn(
+          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          className,
+        )}
       >
         <div className="sn-skeleton h-5 w-40 rounded mb-4" />
-        <div className="sn-skeleton h-24 rounded-lg mb-4" />
-        <div className="sn-skeleton h-8 rounded" />
+        <div className="sn-skeleton h-24 rounded-[10px] mb-4" />
+        <div className="sn-skeleton h-10 rounded-[10px]" />
       </div>
     )
   }
@@ -91,11 +93,13 @@ export function DailyChallengePanel({ className }: { className?: string }) {
   if (isError || !data) {
     return (
       <div
-        className={cn('rounded-xl border p-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col', className)}
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        className={cn(
+          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          className,
+        )}
       >
         <p className="text-sm text-muted-foreground">Couldn&apos;t load daily challenge. Try again later.</p>
-        <button type="button" onClick={() => router.push('/daily-challenge')} className="link text-[11px] mt-2">
+        <button type="button" onClick={() => router.push('/daily-challenge')} className="dashboard-link text-left mt-2">
           Open daily challenge →
         </button>
       </div>
@@ -110,100 +114,97 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
       className={cn(
-        'flex min-h-0 flex-col space-y-4 rounded-xl border p-5 lg:h-full lg:min-h-0',
+        'flex min-h-0 flex-col rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:min-h-0',
         className,
       )}
-      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-            style={{ background: 'var(--sn-red-soft)' }}
-          >
-            <Zap className="w-4 h-4" style={{ color: 'var(--sn-red)' }} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="section-label truncate">Daily Challenge</h3>
-            <p className="text-[10px] text-muted-foreground flex items-center gap-1 truncate">
-              <Clock className="w-3 h-3 shrink-0" />
-              Next scenario · {formatReset(data.resets_at)}
-            </p>
-          </div>
+      <div className="flex items-center gap-2 mb-1">
+        <div
+          className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 border"
+          style={{
+            background: 'rgba(232, 58, 58, 0.12)',
+            borderColor: 'rgba(232, 58, 58, 0.25)',
+          }}
+        >
+          <Zap className="w-3.5 h-3.5" style={{ color: 'var(--sn-red)' }} aria-hidden />
         </div>
-        <button type="button" onClick={() => router.push('/daily-challenge')} className="link text-[11px] shrink-0">
-          Details →
-        </button>
+        <span className="section-label flex-1 min-w-0 truncate leading-none">Daily Challenge</span>
+        <span className="text-[10px] shrink-0" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+          Next · {formatReset(data.resets_at)}
+        </span>
       </div>
 
-      <button
-        type="button"
-        onClick={() => router.push('/daily-challenge')}
-        className="w-full text-left rounded-lg p-3 border transition-all hover:-translate-y-0.5"
-        style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-elevated)' }}
-      >
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <span className="text-xs font-semibold text-foreground line-clamp-2">{ch.title}</span>
+      <div className="mt-2.5 rounded-[10px] bg-muted p-3">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-sm font-semibold text-foreground line-clamp-2 min-w-0">{ch.title}</span>
           <span
-            className="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0"
-            style={{ background: 'rgba(229,57,53,0.12)', color: 'var(--sn-red)' }}
+            className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+            style={{
+              background: 'var(--sn-dash-gold-bg, rgba(245, 166, 35, 0.12))',
+              borderColor: 'var(--sn-dash-gold-border, rgba(245, 166, 35, 0.25))',
+              color: 'var(--sn-dash-gold, var(--sn-gold))',
+            }}
           >
             +{ch.xp_reward} XP
           </span>
         </div>
-        <p className="text-[11px] line-clamp-2 mb-3" style={{ color: 'var(--sn-text-2)' }}>
+        <p className="text-xs leading-snug mb-2.5 line-clamp-2" style={{ color: 'var(--sn-text-2)' }}>
           {ch.scenario_brief}
         </p>
-        <div className="flex items-center justify-between text-[10px] mb-1" style={{ color: 'var(--sn-text-3)' }}>
+        <div className="flex items-center justify-between text-[11px] mb-1" style={{ color: 'var(--sn-text-3)' }}>
           <span>{done ? `Your score · ${data.my_score}%` : 'Complete once to rank'}</span>
-          <span className="flex items-center gap-0.5">
-            <Users className="w-3 h-3" />
+          <span className="flex items-center gap-1 tabular-nums">
+            <Users className="w-3 h-3 shrink-0 opacity-80" aria-hidden />
             {data.total_participants} today
           </span>
         </div>
-        <ProgressBar value={done ? progressPct : 0} height={4} color="var(--sn-red)" />
-      </button>
+        <ProgressBar value={done ? progressPct : 0} height={4} color="var(--sn-red)" squareTrack animated={false} />
+      </div>
 
       {done ? (
         <div
-          className="rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2"
+          className="rounded-[10px] px-3 py-2 text-xs flex items-center justify-between gap-2 mt-3"
           style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}
         >
-          <span className="font-semibold text-foreground">
+          <span className="font-semibold text-foreground tabular-nums">
             Your rank #{data.my_rank} · +{data.my_xp} XP
           </span>
-          <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
+          <Trophy className="w-4 h-4 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
         </div>
       ) : (
         <button
           type="button"
           onClick={() => router.push('/daily-challenge')}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold text-white"
-          style={{ background: 'var(--sn-red)' }}
+          className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-[10px] text-sm font-semibold text-white transition-colors"
+          style={{
+            background: 'var(--sn-red)',
+            transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'var(--sn-red-hover)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'var(--sn-red)';
+          }}
         >
           Start today&apos;s challenge
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={2.5} aria-hidden />
         </button>
       )}
 
-      <div
-        className="rounded-lg p-3 border space-y-2"
-        style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-elevated)' }}
-      >
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          Learn from the board
+      <div className="mt-4 border-t border-border pt-3.5">
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
+          <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
         </div>
-        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
           {data.learn_tip}
         </p>
       </div>
 
-      <div>
+      <div className="mt-3.5">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--sn-text-3)' }}>
-            Today&apos;s top scores
-          </span>
+          <span className="section-label !mb-0">Today&apos;s top scores</span>
         </div>
         <div className="space-y-1.5">
           {data.leaderboard.length === 0 ? (
@@ -240,7 +241,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       </div>
 
       {!done && data.peers_above.length > 0 && (
-        <div className="pt-1 border-t" style={{ borderColor: 'var(--sn-border)' }}>
+        <div className="border-t border-border pt-1">
           <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
             Leaders to watch
           </p>
@@ -248,8 +249,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             {data.peers_above.slice(0, 3).map((p) => (
               <span
                 key={p.rank + p.display_name}
-                className="text-[10px] px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
+                className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
               >
                 {p.display_name} · {p.score} pts
               </span>

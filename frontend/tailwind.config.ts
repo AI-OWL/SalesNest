@@ -83,7 +83,9 @@ const config: Config = {
   			surface: {
   				DEFAULT: 'hsl(var(--surface))',
   				alt: 'hsl(var(--surface-alt))'
-  			}
+  			},
+  			/* Training / practice route canvas (see .sn-training-canvas in globals.css) */
+  			'training-canvas': 'var(--sn-canvas, hsl(var(--background)))'
   		},
   		borderRadius: {
   			'2xl': 'calc(var(--radius) + 8px)',

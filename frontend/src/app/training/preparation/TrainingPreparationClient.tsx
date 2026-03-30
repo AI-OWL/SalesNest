@@ -7,6 +7,7 @@ import { getLead, getScoutingReport } from "@/features/leads/api/index";
 import { generatePersonaFromLead } from "@/features/personas/api";
 import { createTrainingSession } from "@/features/training/api";
 import { useAuthStore } from "@/store/authStore";
+import { TrainingFlowBackButton } from "@/components/navigation/TrainingFlowBackButton";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -119,6 +120,7 @@ export default function TrainingPreparationPage() {
 
   const mode   = searchParams.get("mode");   // 'ai-practice' | 'lead'
   const leadId = searchParams.get("leadId");
+  const preparationBackHref = mode === "lead" ? "/leads" : "/training";
 
   const [scenario,           setScenario]           = useState<Scenario>(MOCK_SCENARIO);
   const [loadedPersona,      setLoadedPersona]       = useState<Persona | null>(null);
@@ -366,15 +368,10 @@ export default function TrainingPreparationPage() {
           className="py-4 px-8">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.back()}
-                className="text-sm transition-colors"
-                style={{ color: "hsl(var(--muted-foreground))" }}
-                onMouseEnter={e => (e.currentTarget.style.color = "hsl(var(--foreground))")}
-                onMouseLeave={e => (e.currentTarget.style.color = "hsl(var(--muted-foreground))")}
-              >
-                ← Back
-              </button>
+              <TrainingFlowBackButton
+                href={preparationBackHref}
+                ariaLabel={mode === "lead" ? "Back to Lead Library" : "Back to Practice Hub"}
+              />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full inline-block" style={{ background: "var(--sn-red)" }} />

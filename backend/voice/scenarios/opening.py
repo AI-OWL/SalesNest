@@ -3,8 +3,8 @@ Opening — Conversation initiation logic.
 Bot ALWAYS opens the conversation — do not wait for user.
 """
 
-import asyncio
 import random
+import time
 from typing import TYPE_CHECKING
 
 import structlog
@@ -86,12 +86,17 @@ async def deliver_opening(session: "ConversationSession") -> None:
     from voice.core.tts_engine import TTSEngine
 
     opening_style = session.voice_params.get("opening_style", "default")
-    name = session.persona.get("name", "there")
-    if session.persona.get("voice_opening_mode") == "prospect":
-        templates = PROSPECT_OPENERS.get(opening_style, PROSPECT_OPENERS["default"])
+    override = getattr(session, "opening_line_override", None)
+    if isinstance(override, str) and override.strip():
+        opener = override.strip()
+        opening_style = "scenario_scripted"
     else:
-        templates = OPENERS.get(opening_style, OPENERS["default"])
-    opener = random.choice(templates).format(name=name)
+        name = session.persona.get("name", "there")
+        if session.persona.get("voice_opening_mode") == "prospect":
+            templates = PROSPECT_OPENERS.get(opening_style, PROSPECT_OPENERS["default"])
+        else:
+            templates = OPENERS.get(opening_style, OPENERS["default"])
+        opener = random.choice(templates).format(name=name)
 
     log.info(
         "opening.deliver",
@@ -107,6 +112,14 @@ async def deliver_opening(session: "ConversationSession") -> None:
     session.mark_bot_speech_start()
     await tts.stream_sentence(opener, session)
     session.bot_speaking = False
+
+    # Speaker bleed / room echo often triggers a bogus VAD utterance right after TTS ends.
+    session._ignore_mic_until = max(
+        getattr(session, "_ignore_mic_until", 0.0),
+        time.monotonic() + 0.55,
+    )
+
+    session.add_to_history("assistant", opener)
 
     session.transition(State.LISTENING)
     await send_state(session.ws, State.LISTENING)

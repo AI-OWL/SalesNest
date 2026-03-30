@@ -131,7 +131,8 @@ export async function getScoutingReport(
   const { token } = options
   const url = `${API_URL}/api/intelligence/leads/${leadId}/report`
   let lastError: Error | null = null
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  const REPORT_ATTEMPTS = 5
+  for (let attempt = 1; attempt <= REPORT_ATTEMPTS; attempt++) {
     try {
       const response = await fetch(url, {
         cache: 'no-store',
@@ -148,7 +149,7 @@ export async function getScoutingReport(
       if (e instanceof Error && e.message.includes('No scouting report')) throw e
       lastError = e instanceof Error ? e : new Error(String(e))
     }
-    if (attempt < 3) await sleepMs(350 * attempt)
+    if (attempt < REPORT_ATTEMPTS) await sleepMs(500 * attempt)
   }
   throw lastError ?? new Error('Failed to fetch scouting report')
 }
@@ -225,7 +226,9 @@ export async function startResearch(
   // --------------------------------------------------------------------------
 
   const streamUrl = `${API_URL}/api/intelligence/leads/${leadId}/research`
-  const MAX_STREAM_ATTEMPTS = 3
+  // HTTP/2 + reverse proxies sometimes reset the first long-lived stream (ERR_HTTP2_PROTOCOL_ERROR); retries usually succeed.
+  const MAX_STREAM_ATTEMPTS = 5
+  const streamRetryDelayMs = (attempt: number) => 600 * attempt
 
   for (let attempt = 1; attempt <= MAX_STREAM_ATTEMPTS; attempt++) {
     let sawComplete = false
@@ -251,7 +254,7 @@ export async function startResearch(
         const errText = 'Failed to start research'
         if (attempt < MAX_STREAM_ATTEMPTS) {
           console.warn('[API]', errText, response.status, '— retrying')
-          await sleepMs(400 * attempt)
+          await sleepMs(streamRetryDelayMs(attempt))
           continue
         }
         onError?.(errText)
@@ -263,7 +266,7 @@ export async function startResearch(
         const error = 'No response body'
         console.error('[API] No response body!')
         if (attempt < MAX_STREAM_ATTEMPTS) {
-          await sleepMs(400 * attempt)
+          await sleepMs(streamRetryDelayMs(attempt))
           continue
         }
         onError?.(error)
@@ -376,7 +379,7 @@ export async function startResearch(
 
       if (attempt < MAX_STREAM_ATTEMPTS) {
         console.warn('[API] Research stream closed before completion — retrying', attempt)
-        await sleepMs(450 * attempt)
+        await sleepMs(streamRetryDelayMs(attempt))
         continue
       }
 
@@ -387,7 +390,7 @@ export async function startResearch(
       const msg = e instanceof Error ? e.message : 'Research stream failed'
       if (attempt < MAX_STREAM_ATTEMPTS) {
         console.warn('[API] Research attempt failed, retrying:', msg, e)
-        await sleepMs(450 * attempt)
+        await sleepMs(streamRetryDelayMs(attempt))
         continue
       }
       onError?.(msg)

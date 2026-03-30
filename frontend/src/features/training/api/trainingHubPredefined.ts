@@ -67,6 +67,7 @@ export const REAL_ESTATE_SUBCATEGORY_TO_FOCUS: Record<string, string> = {
   'commercial-agents': 'commercial',
   wholesaler: 'wholesaler',
   investor: 'investor',
+  'real-estate-finance': 're_finance',
 };
 
 export function predefinedMatchesFocus(subcategoryId: string, card: PredefinedScenarioCard): boolean {

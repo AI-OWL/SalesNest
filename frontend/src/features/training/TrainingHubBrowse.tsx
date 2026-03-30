@@ -482,7 +482,8 @@ export function TrainingHubBrowse() {
             <p className="text-sm font-bold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
               Curated real-estate scenarios appear when you select Real estate and a focus (residential,
-              commercial, wholesaler, investor). Company-DNA scenarios fill in when your profile has DNA;
+              commercial, wholesaler, investor, real estate finance). Company-DNA scenarios fill in when your
+              profile has DNA;
               you can always use a custom scenario below.
             </p>
           </div>

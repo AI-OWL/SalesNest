@@ -20,6 +20,7 @@ _FOCUS = {
     "com": FocusArea.COMMERCIAL,
     "who": FocusArea.WHOLESALER,
     "inv": FocusArea.INVESTOR,
+    "refi": FocusArea.RE_FINANCE,
 }
 _DIFF = {"easy": Difficulty.EASY, "med": Difficulty.MEDIUM, "hard": Difficulty.HARD}
 _DISC = {

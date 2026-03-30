@@ -40,7 +40,7 @@ function SubScoreBar({ label, score, isLowest, tooltip }: SubScoreBarProps) {
           <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-amber-400 align-middle" />
         )}
       </span>
-      <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sn-bg-elevated)' }}>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
         <div
           className="h-full rounded-full transition-all duration-700 ease-out"
           style={{ width: `${score}%`, backgroundColor: color }}
@@ -50,10 +50,7 @@ function SubScoreBar({ label, score, isLowest, tooltip }: SubScoreBarProps) {
         {score}
       </span>
       {hovered && (
-        <div
-          className="absolute left-0 -top-8 z-50 px-2 py-1 rounded text-[10px] text-foreground whitespace-nowrap pointer-events-none"
-          style={{ background: 'var(--sn-bg-elevated)', border: '1px solid var(--sn-border-md)' }}
-        >
+        <div className="pointer-events-none absolute left-0 -top-8 z-50 whitespace-nowrap rounded border border-border bg-muted px-2 py-1 text-[10px] text-foreground">
           {tooltip}
         </div>
       )}
@@ -111,8 +108,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   if (loading) {
     return (
       <div
-        className={cn('rounded-[14px] border p-5 sn-skeleton min-h-[200px]', className)}
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        className={cn('sn-skeleton min-h-[200px] rounded-2xl border border-border bg-card p-5 shadow-sm', className)}
       />
     )
   }
@@ -121,22 +117,11 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          'rounded-[14px] border p-5 flex flex-col items-center text-center gap-3 min-h-0',
+          'flex min-h-0 flex-col items-center gap-3 rounded-2xl border border-border bg-card p-5 text-center shadow-sm',
           className,
         )}
-        style={{
-          background: 'var(--sn-bg-card)',
-          borderColor: 'var(--sn-border)',
-          transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-        }}
       >
-        <div
-          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
-          style={{
-            background: 'var(--sn-bg-elevated)',
-            border: '1px solid var(--sn-border-md, var(--sn-border))',
-          }}
-        >
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
           <Target className="w-6 h-6" style={{ color: 'var(--sn-red)' }} aria-hidden />
         </div>
         <p className="text-[15px] font-semibold text-foreground leading-tight">Call Confidence Score</p>
@@ -187,10 +172,9 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'rounded-[14px] border p-5 card-interactive cursor-pointer min-h-0 flex flex-col',
+        'card-interactive flex min-h-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 shadow-sm',
         className,
       )}
-      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
       onClick={() => router.push('/analytics/confidence')}
     >
       {/* Header */}
@@ -216,7 +200,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
               cx="54" cy="54" r={RADIUS}
               fill="none"
               strokeWidth={STROKE}
-              stroke="var(--sn-bg-elevated)"
+              stroke="hsl(var(--muted))"
             />
             {/* Fill */}
             <circle

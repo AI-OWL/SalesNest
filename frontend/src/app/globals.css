@@ -1068,8 +1068,7 @@ tr.row-interactive {
 }
 
 .dark .sn-dashboard {
-  --sn-bg-card: #161b22;
-  --sn-bg-elevated: #1c2333;
+  /* Surfaces: inherit .dark --sn-bg-card / --sn-bg-elevated so cards match the rest of the app */
   --sn-red: var(--sn-dash-brand);
   --sn-red-hover: var(--sn-dash-brand-hover);
   --sn-red-soft: var(--sn-dash-brand-subtle);
@@ -1106,7 +1105,7 @@ tr.row-interactive {
 }
 
 .sn-dashboard .session-dash-row:hover {
-  background: var(--sn-bg-elevated);
+  background: hsl(var(--muted));
 }
 
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
@@ -1162,7 +1161,7 @@ tr.row-interactive {
 .sn-skeleton {
   animation: snSkeleton 1.5s ease-in-out infinite;
   border-radius: 6px;
-  background: var(--sn-bg-elevated);
+  background: hsl(var(--muted));
 }
 
 /* ── XP coin burst ── */

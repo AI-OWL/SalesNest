@@ -78,8 +78,10 @@ export function DailyChallengePanel({ className }: { className?: string }) {
   if (isLoading) {
     return (
       <div
-        className={cn('rounded-[14px] border px-[18px] py-4 lg:flex lg:min-h-0 lg:flex-col', className)}
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        className={cn(
+          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          className,
+        )}
       >
         <div className="sn-skeleton h-5 w-40 rounded mb-4" />
         <div className="sn-skeleton h-24 rounded-[10px] mb-4" />
@@ -91,8 +93,10 @@ export function DailyChallengePanel({ className }: { className?: string }) {
   if (isError || !data) {
     return (
       <div
-        className={cn('rounded-[14px] border px-[18px] py-4 lg:flex lg:min-h-0 lg:flex-col', className)}
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+        className={cn(
+          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          className,
+        )}
       >
         <p className="text-sm text-muted-foreground">Couldn&apos;t load daily challenge. Try again later.</p>
         <button type="button" onClick={() => router.push('/daily-challenge')} className="dashboard-link text-left mt-2">
@@ -110,10 +114,9 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
       className={cn(
-        'flex min-h-0 flex-col rounded-[14px] border px-[18px] py-4 lg:min-h-0',
+        'flex min-h-0 flex-col rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:min-h-0',
         className,
       )}
-      style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
     >
       <div className="flex items-center gap-2 mb-1">
         <div
@@ -131,10 +134,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         </span>
       </div>
 
-      <div
-        className="rounded-[10px] p-3 mt-2.5"
-        style={{ background: 'var(--sn-bg-elevated)' }}
-      >
+      <div className="mt-2.5 rounded-[10px] bg-muted p-3">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-sm font-semibold text-foreground line-clamp-2 min-w-0">{ch.title}</span>
           <span
@@ -192,10 +192,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         </button>
       )}
 
-      <div
-        className="mt-4 pt-3.5 border-t"
-        style={{ borderColor: 'var(--sn-border)' }}
-      >
+      <div className="mt-4 border-t border-border pt-3.5">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
           <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
@@ -244,7 +241,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       </div>
 
       {!done && data.peers_above.length > 0 && (
-        <div className="pt-1 border-t" style={{ borderColor: 'var(--sn-border)' }}>
+        <div className="border-t border-border pt-1">
           <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
             Leaders to watch
           </p>
@@ -252,8 +249,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             {data.peers_above.slice(0, 3).map((p) => (
               <span
                 key={p.rank + p.display_name}
-                className="text-[10px] px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
+                className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
               >
                 {p.display_name} · {p.score} pts
               </span>

@@ -9,6 +9,9 @@ from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
 
+# Avoid duplicate concurrent generators for the same session (GET retries, WS + HTTP).
+_report_card_inflight: set[str] = set()
+
 
 def schedule_report_card_generation(session_id: str) -> None:
     """Schedule async generation on the running event loop (call from async WS handler)."""
@@ -17,7 +20,18 @@ def schedule_report_card_generation(session_id: str) -> None:
     except RuntimeError:
         logger.warning("report_card: no running loop, skip schedule for %s", session_id)
         return
-    loop.create_task(generate_report_card_background(session_id))
+    sid = str(session_id).strip()
+    if sid in _report_card_inflight:
+        return
+    _report_card_inflight.add(sid)
+
+    async def _run() -> None:
+        try:
+            await generate_report_card_background(sid)
+        finally:
+            _report_card_inflight.discard(sid)
+
+    loop.create_task(_run())
 
 
 async def generate_report_card_background(session_id: str) -> None:

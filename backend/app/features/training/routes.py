@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
-from app.features.feedback.background import generate_report_card_background
+from app.features.feedback.background import schedule_report_card_generation
 from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
 from app.features.feedback.repository import fetch_report_card_sync, insert_feedback_sync
 from app.features.gamification.dto import GamificationSummary
@@ -544,11 +544,11 @@ async def get_session_report_card(
     if row:
         return orm_report_card_to_api_dict(row)
 
-    await generate_report_card_background(session_id)
-    row = await run_in_threadpool(fetch_report_card_sync, session_id)
-    if not row:
-        raise HTTPException(
-            status_code=503,
-            detail="Report card is not ready yet. Retry shortly.",
-        )
-    return orm_report_card_to_api_dict(row)
+    # Never block this HTTP request on LLM work — proxies often close HTTP/2 streams
+    # past ~30–60s. Background task (or voice WS) already schedules generation;
+    # this only ensures a task exists if the client polls before the WS path runs.
+    schedule_report_card_generation(session_id)
+    raise HTTPException(
+        status_code=503,
+        detail="Report card is generating. Retry shortly.",
+    )

@@ -200,6 +200,8 @@ async def start_research(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "Access-Control-Allow-Origin": "*",
+            # nginx / reverse proxies: disable buffering so long SSE streams do not trip HTTP/2
+            "X-Accel-Buffering": "no",
         },
     )
 
@@ -238,6 +240,7 @@ async def start_social_research(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "Access-Control-Allow-Origin": "*",
+            "X-Accel-Buffering": "no",
         },
     )
 

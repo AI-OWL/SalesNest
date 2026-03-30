@@ -47,8 +47,12 @@ interface ReportCardProps {
   onGoHome?: () => void;
 }
 
-const POLL_MAX = 50;
-const POLL_MS = 1000;
+/**
+ * Poll GET /report-card only. The handler returns 503 while the LLM persists the row
+ * (never blocks the request on generation — avoids proxy HTTP/2 timeouts).
+ */
+const POLL_MAX = 120;
+const POLL_MS = 1500;
 
 export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: ReportCardProps) {
   const [report, setReport] = useState<ReportApi | null>(null);
@@ -60,18 +64,19 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
     setError(false);
     try {
       for (let i = 0; i < POLL_MAX; i++) {
-        const statusRes = await api.get<{ ready?: boolean }>(
-          `/api/training/sessions/${sessionId}/report-card/status`,
-        );
-        if (statusRes.data?.ready) break;
+        const res = await api.get<ReportApi>(`/api/training/sessions/${sessionId}/report-card`);
+        if (res.data && !res.error) {
+          setReport(res.data);
+          return;
+        }
+        if (res.status === 401 || res.status === 404) {
+          setError(true);
+          return;
+        }
+        // 503 = generating; 0 = transient network — keep polling
         await new Promise((r) => setTimeout(r, POLL_MS));
       }
-      const res = await api.get<ReportApi>(`/api/training/sessions/${sessionId}/report-card`);
-      if (res.error || !res.data) {
-        setError(true);
-        return;
-      }
-      setReport(res.data);
+      setError(true);
     } catch {
       setError(true);
     } finally {
@@ -97,16 +102,23 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
   if (error || !report) {
     return (
       <div className="report-card flex min-h-screen items-center justify-center p-6">
-        <p className="text-center text-sm text-muted-foreground">
-          Could not load your report.{' '}
-          <button
-            type="button"
-            className="text-primary underline"
-            onClick={() => onGoHome?.()}
-          >
-            Go back
-          </button>
-        </p>
+        <div className="max-w-sm text-center text-sm text-muted-foreground">
+          <p className="mb-3">Could not load your report yet. If scoring is still running, try again.</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              className="text-primary underline"
+              onClick={() => {
+                void loadReport();
+              }}
+            >
+              Try again
+            </button>
+            <button type="button" className="text-primary underline" onClick={() => onGoHome?.()}>
+              Go back
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

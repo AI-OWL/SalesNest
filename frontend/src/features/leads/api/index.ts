@@ -16,6 +16,10 @@ import type {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const DEBUG_SSE_LOGS = process.env.NODE_ENV !== 'production'
 
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 interface FetchOptions {
   token: string
 }
@@ -125,14 +129,28 @@ export async function getScoutingReport(
   options: FetchOptions
 ): Promise<ScoutingReport> {
   const { token } = options
-  const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/report`, {
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-  })
-  if (!response.ok) {
-    if (response.status === 404) throw new Error('No scouting report available. Run research first.')
-    throw new Error('Failed to fetch scouting report')
+  const url = `${API_URL}/api/intelligence/leads/${leadId}/report`
+  let lastError: Error | null = null
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      })
+      if (response.ok) {
+        return response.json()
+      }
+      if (response.status === 404) {
+        throw new Error('No scouting report available. Run research first.')
+      }
+      lastError = new Error(`Failed to fetch scouting report (${response.status})`)
+    } catch (e) {
+      if (e instanceof Error && e.message.includes('No scouting report')) throw e
+      lastError = e instanceof Error ? e : new Error(String(e))
+    }
+    if (attempt < 3) await sleepMs(350 * attempt)
   }
-  return response.json()
+  throw lastError ?? new Error('Failed to fetch scouting report')
 }
 
 export interface ResearchProgressEvent {
@@ -206,133 +224,175 @@ export async function startResearch(
   }
   // --------------------------------------------------------------------------
 
-  console.log('[API] Starting research fetch for lead:', leadId)
+  const streamUrl = `${API_URL}/api/intelligence/leads/${leadId}/research`
+  const MAX_STREAM_ATTEMPTS = 3
 
-  const response = await fetch(`${API_URL}/api/intelligence/leads/${leadId}/research`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'Accept': 'text/event-stream',
-    },
-    body: JSON.stringify({ mode }),
-  })
+  for (let attempt = 1; attempt <= MAX_STREAM_ATTEMPTS; attempt++) {
+    let sawComplete = false
+    let sawServerError = false
 
-  console.log('[API] Response status:', response.status, 'ok:', response.ok)
+    try {
+      console.log('[API] Starting research fetch for lead:', leadId, 'attempt', attempt)
 
-  if (!response.ok) {
-    const error = 'Failed to start research'
-    onError?.(error)
-    throw new Error(error)
-  }
+      const response = await fetch(streamUrl, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
+        },
+        body: JSON.stringify({ mode }),
+      })
 
-  console.log('[API] Response body:', response.body)
-  const reader = response.body?.getReader()
-  if (!reader) {
-    const error = 'No response body'
-    console.error('[API] No response body!')
-    onError?.(error)
-    throw new Error(error)
-  }
+      console.log('[API] Response status:', response.status, 'ok:', response.ok)
 
-  if (DEBUG_SSE_LOGS) {
-    console.log('[API] Got reader, starting to read stream')
-  }
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  try {
-    while (true) {
-      if (DEBUG_SSE_LOGS) {
-        console.log('[API] Waiting for next chunk...')
-      }
-      const { done, value } = await reader.read()
-      if (DEBUG_SSE_LOGS) {
-        console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
-      }
-
-      if (done) {
-        if (DEBUG_SSE_LOGS) {
-          console.log('[API] Stream done')
+      if (!response.ok) {
+        const errText = 'Failed to start research'
+        if (attempt < MAX_STREAM_ATTEMPTS) {
+          console.warn('[API]', errText, response.status, '— retrying')
+          await sleepMs(400 * attempt)
+          continue
         }
-        break
+        onError?.(errText)
+        throw new Error(errText)
       }
 
-      buffer += decoder.decode(value, { stream: true })
+      const reader = response.body?.getReader()
+      if (!reader) {
+        const error = 'No response body'
+        console.error('[API] No response body!')
+        if (attempt < MAX_STREAM_ATTEMPTS) {
+          await sleepMs(400 * attempt)
+          continue
+        }
+        onError?.(error)
+        throw new Error(error)
+      }
+
       if (DEBUG_SSE_LOGS) {
-        console.log('[API] Buffer now:', buffer.substring(0, 200))
+        console.log('[API] Got reader, starting to read stream')
       }
+      const decoder = new TextDecoder()
+      let buffer = ''
 
-      const lines = buffer.split('\n')
-      buffer = lines.pop() || ''
+      try {
+        while (true) {
+          if (DEBUG_SSE_LOGS) {
+            console.log('[API] Waiting for next chunk...')
+          }
+          const { done, value } = await reader.read()
+          if (DEBUG_SSE_LOGS) {
+            console.log('[API] Chunk received, done:', done, 'value length:', value?.length)
+          }
 
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          try {
-            const rawData = JSON.parse(line.slice(6))
-            const data: ResearchProgressEvent = {
-              type: rawData.event_type || rawData.type,
-              agent: rawData.agent_name || rawData.agent,
-              message: rawData.message,
-              data: rawData.data,
-              timestamp: rawData.timestamp,
-            }
+          if (done) {
             if (DEBUG_SSE_LOGS) {
-              console.log('SSE event received:', data.type, data.message)
+              console.log('[API] Stream done')
             }
+            break
+          }
 
-            if (data.type === 'complete') {
-              if (DEBUG_SSE_LOGS) {
-                console.log('Research complete event received')
-              }
-              // Try all likely locations for confidence so we don't silently fall back to 0
-              const rawConfidence =
-                rawData.data?.confidence ??
-                rawData.data?.confidence_score ??
-                rawData.confidence ??
-                rawData.confidence_score ??
-                rawData.data?.metrics?.confidence ??
-                rawData.data?.metrics?.confidence_score
+          buffer += decoder.decode(value, { stream: true })
+          if (DEBUG_SSE_LOGS) {
+            console.log('[API] Buffer now:', buffer.substring(0, 200))
+          }
 
-              if (typeof rawConfidence === 'number') {
-                metrics.confidence = rawConfidence
-              } else if (typeof rawConfidence === 'string') {
-                const parsed = Number.parseFloat(rawConfidence)
-                if (!Number.isNaN(parsed)) {
-                  // If backend returns 0–100, normalize to 0–1
-                  metrics.confidence = parsed > 1 ? parsed / 100 : parsed
+          const lines = buffer.split('\n')
+          buffer = lines.pop() || ''
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const rawData = JSON.parse(line.slice(6))
+                const data: ResearchProgressEvent = {
+                  type: rawData.event_type || rawData.type,
+                  agent: rawData.agent_name || rawData.agent,
+                  message: rawData.message,
+                  data: rawData.data,
+                  timestamp: rawData.timestamp,
                 }
-              }
+                if (DEBUG_SSE_LOGS) {
+                  console.log('SSE event received:', data.type, data.message)
+                }
 
-              if (metrics.confidence === 0) {
-                console.warn('[Metrics] Confidence is 0 — raw complete payload:', rawData)
-              }
+                if (data.type === 'complete') {
+                  if (DEBUG_SSE_LOGS) {
+                    console.log('Research complete event received')
+                  }
+                  const rawConfidence =
+                    rawData.data?.confidence ??
+                    rawData.data?.confidence_score ??
+                    rawData.confidence ??
+                    rawData.confidence_score ??
+                    rawData.data?.metrics?.confidence ??
+                    rawData.data?.metrics?.confidence_score
 
-              printMetrics()
-              onComplete?.(data)
-            } else if (data.type === 'error') {
-              if (DEBUG_SSE_LOGS) {
-                console.log('Research error event received:', data.message)
+                  if (typeof rawConfidence === 'number') {
+                    metrics.confidence = rawConfidence
+                  } else if (typeof rawConfidence === 'string') {
+                    const parsed = Number.parseFloat(rawConfidence)
+                    if (!Number.isNaN(parsed)) {
+                      metrics.confidence = parsed > 1 ? parsed / 100 : parsed
+                    }
+                  }
+
+                  if (metrics.confidence === 0) {
+                    console.warn('[Metrics] Confidence is 0 — raw complete payload:', rawData)
+                  }
+
+                  printMetrics()
+                  onComplete?.(data)
+                  sawComplete = true
+                } else if (data.type === 'error') {
+                  if (DEBUG_SSE_LOGS) {
+                    console.log('Research error event received:', data.message)
+                  }
+                  printMetrics()
+                  onError?.(data.message || 'Research failed')
+                  sawServerError = true
+                } else {
+                  if (DEBUG_SSE_LOGS) {
+                    console.log('Research progress event:', data.type, data.agent, data.message)
+                  }
+                  if (data.type === 'tool_call' && data.agent && data.data?.toolName) {
+                    recordToolCall(data.agent, data.data.toolName as string)
+                  }
+                  onProgress?.(data)
+                }
+              } catch (e) {
+                console.warn('Failed to parse SSE event:', line, e)
               }
-              printMetrics()
-              onError?.(data.message || 'Research failed')
-            } else {
-              if (DEBUG_SSE_LOGS) {
-                console.log('Research progress event:', data.type, data.agent, data.message)
-              }
-              if (data.type === 'tool_call' && data.agent && data.data?.toolName) {
-                recordToolCall(data.agent, data.data.toolName as string)
-              }
-              onProgress?.(data)
             }
-          } catch (e) {
-            console.warn('Failed to parse SSE event:', line, e)
           }
         }
+      } finally {
+        reader.releaseLock()
       }
+
+      if (sawComplete || sawServerError) {
+        return
+      }
+
+      if (attempt < MAX_STREAM_ATTEMPTS) {
+        console.warn('[API] Research stream closed before completion — retrying', attempt)
+        await sleepMs(450 * attempt)
+        continue
+      }
+
+      const err = 'Research ended before completion'
+      onError?.(err)
+      throw new Error(err)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Research stream failed'
+      if (attempt < MAX_STREAM_ATTEMPTS) {
+        console.warn('[API] Research attempt failed, retrying:', msg, e)
+        await sleepMs(450 * attempt)
+        continue
+      }
+      onError?.(msg)
+      throw e instanceof Error ? e : new Error(msg)
     }
-  } finally {
-    reader.releaseLock()
   }
 }
 

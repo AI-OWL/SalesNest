@@ -27,16 +27,22 @@ const VISITED_KEY = 'sn-settings-visited';
 export interface SettingsMenuPanelProps {
   /** Current settings tab when on `/settings`; omit or null when not on settings (no row highlighted). */
   activeTab: TabId | null;
+  /** Highlights Notifications row when on `/notifications` or notification prefs tab (sidebar-style). */
+  notificationsRowActive?: boolean;
   onSelectTab: (tab: TabId) => void;
   onClose: () => void;
   className?: string;
+  /** Unread count badge on Notifications row (same as former sidebar). */
+  unreadNotificationCount?: number;
 }
 
 export function SettingsMenuPanel({
   activeTab,
+  notificationsRowActive = false,
   onSelectTab,
   onClose,
   className,
+  unreadNotificationCount = 0,
 }: SettingsMenuPanelProps) {
   const { signOut } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,7 +85,7 @@ export function SettingsMenuPanel({
   const emptySearch = q && filteredSections.length === 0;
 
   return (
-    <div className={cn('flex flex-col max-h-[min(85vh,520px)]', className)}>
+    <div className={cn('flex flex-col min-h-0 max-h-full flex-1', className)}>
       <div className="shrink-0 border-b border-border px-3 pt-3 pb-2.5">
         <h2 className="text-center text-base font-bold tracking-tight text-foreground">Settings</h2>
       </div>
@@ -108,8 +114,66 @@ export function SettingsMenuPanel({
                   const key = `${si}-${ri}-${row.kind}-${'id' in row ? row.id : 'href' in row ? row.href : row.label}`;
 
                   if (row.kind === 'tab') {
-                    const isActive = activeTab !== null && activeTab === row.id;
+                    const isActive =
+                      row.id === 'notifications'
+                        ? notificationsRowActive
+                        : activeTab !== null && activeTab === row.id;
                     const showBadge = row.badge && !visitedTabs.has(row.id);
+
+                    if (row.id === 'notifications') {
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => handleTab(row.id)}
+                          className={cn(
+                            'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150',
+                            'gap-3 px-3 py-2.5 text-left',
+                            isActive
+                              ? 'text-foreground'
+                              : 'text-muted-foreground hover:text-foreground'
+                          )}
+                          style={{
+                            background: isActive ? 'rgba(229,57,53,0.08)' : undefined,
+                          }}
+                          onMouseOver={(e) => {
+                            if (!isActive) {
+                              (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
+                            }
+                          }}
+                          onMouseOut={(e) => {
+                            if (!isActive) {
+                              (e.currentTarget as HTMLElement).style.background = '';
+                            }
+                          }}
+                        >
+                          {isActive && (
+                            <span
+                              className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
+                              style={{ background: 'var(--sn-red)' }}
+                            />
+                          )}
+                          <row.icon
+                            className={cn(
+                              'w-[18px] h-[18px] shrink-0',
+                              isActive ? 'opacity-100' : 'opacity-60'
+                            )}
+                            style={{ color: isActive ? 'var(--sn-red)' : undefined }}
+                            aria-hidden
+                          />
+                          <span className="flex-1 truncate text-left text-[13px]">{row.label}</span>
+                          {unreadNotificationCount > 0 && (
+                            <span
+                              className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums shrink-0"
+                              style={{ background: 'var(--sn-red)' }}
+                            >
+                              {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    }
+
                     return (
                       <button
                         key={key}

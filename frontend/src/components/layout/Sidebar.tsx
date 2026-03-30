@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Bell,
+  LayoutDashboard,
   ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -165,6 +165,8 @@ export function Sidebar() {
   useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  /** Radix popover collision boundary so account/settings menu stays inside the sidebar strip. */
+  const [sidebarRootEl, setSidebarRootEl] = useState<HTMLElement | null>(null);
 
   // ── Collapse state (persisted to localStorage) ──
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
@@ -219,6 +221,7 @@ export function Sidebar() {
   return (
     <>
       <aside
+        ref={setSidebarRootEl}
         style={{
           width: sidebarW,
           transition: 'width 250ms cubic-bezier(0.4,0,0.2,1)',
@@ -302,41 +305,33 @@ export function Sidebar() {
 
         </nav>
 
-        {/* ── Bottom section — notifications + account menu (settings live in profile popover) ── */}
-        <div className={cn('pb-3 space-y-0.5 border-t border-border pt-2', isExpanded ? 'px-3' : 'px-2')}>
-          <NavItem
-            href="/notifications"
-            label="Notifications"
-            icon={Bell}
-            isActive={pathname === '/notifications'}
-            isExpanded={isExpanded}
-            badge={unreadCount}
-            onClick={() => router.push('/notifications')}
-          />
-
-          <div className="pt-2 mt-1 border-t border-border/60">
-            {isExpanded ? (
-              <div className="rounded-xl px-2 py-2">
-                <AccountSettingsSection
-                  isExpanded
-                  displayName={displayName}
-                  roleLabel={formatRoleLabel(profile?.role ?? role)}
-                  showAvatar={showAvatar}
-                  avatarUrl={avatarUrl}
-                  onAvatarError={() => setAvatarError(true)}
-                />
-              </div>
-            ) : (
+        {/* ── Bottom section — account menu (notifications live in profile popover) ── */}
+        <div className={cn('pb-3 border-t border-border pt-2', isExpanded ? 'px-3' : 'px-2')}>
+          {isExpanded ? (
+            <div className="rounded-xl px-2 py-2">
               <AccountSettingsSection
-                isExpanded={false}
+                isExpanded
                 displayName={displayName}
                 roleLabel={formatRoleLabel(profile?.role ?? role)}
                 showAvatar={showAvatar}
                 avatarUrl={avatarUrl}
                 onAvatarError={() => setAvatarError(true)}
+                popoverCollisionBoundary={sidebarRootEl}
+                unreadNotificationCount={unreadCount}
               />
-            )}
-          </div>
+            </div>
+          ) : (
+            <AccountSettingsSection
+              isExpanded={false}
+              displayName={displayName}
+              roleLabel={formatRoleLabel(profile?.role ?? role)}
+              showAvatar={showAvatar}
+              avatarUrl={avatarUrl}
+              onAvatarError={() => setAvatarError(true)}
+              popoverCollisionBoundary={sidebarRootEl}
+              unreadNotificationCount={unreadCount}
+            />
+          )}
         </div>
       </aside>
 

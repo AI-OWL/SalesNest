@@ -15,6 +15,10 @@ export interface AccountSettingsSectionProps {
   showAvatar: boolean;
   avatarUrl?: string;
   onAvatarError: () => void;
+  /** Keeps the settings popover inside the left sidebar (Radix collision boundary). */
+  popoverCollisionBoundary?: HTMLElement | null;
+  /** Unread count for the Notifications row (matches former sidebar badge). */
+  unreadNotificationCount?: number;
 }
 
 type TriggerVisualProps = Omit<AccountSettingsSectionProps, 'isExpanded'>;
@@ -129,39 +133,54 @@ function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const { popoverCollisionBoundary, unreadNotificationCount = 0, ...sectionProps } = props;
 
   const activeTab: TabId | null =
     pathname === '/settings' ? ((searchParams.get('tab') || 'profile') as TabId) : null;
 
+  const notificationsRowActive =
+    pathname === '/notifications' ||
+    (pathname === '/settings' && (searchParams.get('tab') || 'profile') === 'notifications');
+
   const panel = (
     <SettingsMenuPanel
       activeTab={activeTab}
+      notificationsRowActive={notificationsRowActive}
       onSelectTab={(tab) => {
-        router.push(`/settings?tab=${tab}`, { scroll: false });
+        if (tab === 'notifications') {
+          router.push('/notifications', { scroll: false });
+        } else {
+          router.push(`/settings?tab=${tab}`, { scroll: false });
+        }
       }}
       onClose={() => setOpen(false)}
+      unreadNotificationCount={unreadNotificationCount}
     />
   );
 
-  if (!props.isExpanded) {
+  const popoverContentProps = {
+    side: 'top' as const,
+    align: 'start' as const,
+    sideOffset: 6,
+    collisionPadding: 8,
+    ...(popoverCollisionBoundary ? { collisionBoundary: popoverCollisionBoundary } : {}),
+    className:
+      'flex flex-col min-h-0 p-0 overflow-hidden w-[min(12.25rem,var(--radix-popover-content-available-width,12.25rem))] max-h-[min(85vh,var(--radix-popover-content-available-height,520px))]',
+  };
+
+  if (!sectionProps.isExpanded) {
     return (
       <div className="flex flex-col items-center gap-1.5 py-1">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <ProfileTriggerCollapsed
-              displayName={props.displayName}
-              showAvatar={props.showAvatar}
-              avatarUrl={props.avatarUrl}
-              onAvatarError={props.onAvatarError}
+              displayName={sectionProps.displayName}
+              showAvatar={sectionProps.showAvatar}
+              avatarUrl={sectionProps.avatarUrl}
+              onAvatarError={sectionProps.onAvatarError}
             />
           </PopoverTrigger>
-          <PopoverContent
-            side="right"
-            align="end"
-            className="w-[min(calc(100vw-1.5rem),18rem)] p-0 overflow-hidden"
-          >
-            {panel}
-          </PopoverContent>
+          <PopoverContent {...popoverContentProps}>{panel}</PopoverContent>
         </Popover>
         <ThemeToggle />
       </div>
@@ -169,24 +188,18 @@ function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5">
+    <div className="flex min-w-0 w-full items-center gap-0.5">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <ProfileTriggerExpanded
-            displayName={props.displayName}
-            roleLabel={props.roleLabel}
-            showAvatar={props.showAvatar}
-            avatarUrl={props.avatarUrl}
-            onAvatarError={props.onAvatarError}
+            displayName={sectionProps.displayName}
+            roleLabel={sectionProps.roleLabel}
+            showAvatar={sectionProps.showAvatar}
+            avatarUrl={sectionProps.avatarUrl}
+            onAvatarError={sectionProps.onAvatarError}
           />
         </PopoverTrigger>
-        <PopoverContent
-          side="right"
-          align="end"
-          className="w-[min(calc(100vw-1.5rem),18rem)] p-0 overflow-hidden"
-        >
-          {panel}
-        </PopoverContent>
+        <PopoverContent {...popoverContentProps}>{panel}</PopoverContent>
       </Popover>
       <ThemeToggle className="!h-8 !w-8 !min-w-[2rem] [&_svg]:!h-4 [&_svg]:!w-4" />
     </div>

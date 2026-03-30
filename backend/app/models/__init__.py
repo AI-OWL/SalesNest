@@ -35,6 +35,8 @@ from .rbac_role_permissions import RbacRolePermission
 from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
+from .session_feedback import SessionFeedback
+from .session_report_cards import SessionReportCard
 from .session_scores import SessionScore
 from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
@@ -55,6 +57,8 @@ __all__ = [
     "Profile",
     "Persona",
     "TrainingSession",
+    "SessionFeedback",
+    "SessionReportCard",
     "SessionTranscript",
     "SessionScore",
     "SocialProfileSnapshot",

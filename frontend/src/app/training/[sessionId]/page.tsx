@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Phone, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PostCallFlow } from '@/components/post-call/PostCallFlow';
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function TrainingSessionPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const [postCallOpen, setPostCallOpen] = useState(false);
   const bargeInCooldownRef = useRef(0);
 
   // Get token from auth store
@@ -151,13 +153,12 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Handle session end
+  // Handle session end → post-call flow (feedback + report card), not immediate redirect
   useEffect(() => {
     if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
-      const q = mode ? `?mode=${encodeURIComponent(mode)}` : '';
-      router.push(`/training/${sessionId}/results${q}`);
+      setPostCallOpen(true);
     }
-  }, [sessionSummary, sessionId, router, mode]);
+  }, [sessionSummary]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -183,6 +184,35 @@ export default function TrainingSessionPage() {
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
+
+  // Post-call journey (transition → feedback → report)
+  if (postCallOpen && token) {
+    const summary = sessionSummary as Record<string, unknown> | null;
+    const durRaw = summary?.duration_sec ?? sessionTime;
+    const durationSeconds = Math.max(0, Math.round(Number(durRaw)));
+    const pname =
+      personaName ||
+      (typeof summary?.persona_name === 'string' ? summary.persona_name : null) ||
+      (typeof summary?.persona === 'string' ? summary.persona : null) ||
+      'AI Persona';
+    return (
+      <PostCallFlow
+        sessionId={sessionId}
+        personaName={pname}
+        durationSeconds={durationSeconds}
+        onGoHome={() => {
+          setPostCallOpen(false);
+          disconnect();
+          router.push(mode ? `/training?mode=${encodeURIComponent(mode)}` : '/training');
+        }}
+        onRestart={() => {
+          setPostCallOpen(false);
+          disconnect();
+          router.push(mode ? `/training?mode=${encodeURIComponent(mode)}` : '/training');
+        }}
+      />
+    );
+  }
 
   // Auth: wait for JWT before opening the socket
   if (!token) {

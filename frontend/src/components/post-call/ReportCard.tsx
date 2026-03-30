@@ -1,0 +1,417 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { api } from '@/lib/api/authFetch';
+import { Button } from '@/components/ui/button';
+
+interface ReportMetric {
+  label: string;
+  score: number;
+  grade?: string;
+  insight?: string;
+}
+
+interface ReportHighlight {
+  label: string;
+  type: string;
+  quote: string;
+  coaching_note: string;
+}
+
+interface ReportApi {
+  scenario_title: string;
+  persona_name: string;
+  overall_score: number;
+  overall_grade: string;
+  headline: string;
+  summary_paragraph: string;
+  duration_seconds: number;
+  total_turns: number;
+  talk_listen_ratio: number;
+  questions_asked: number;
+  filler_word_count: number;
+  average_response_time_seconds: number;
+  score_delta?: number | null;
+  metrics?: ReportMetric[];
+  highlights?: ReportHighlight[];
+  persona_trust_arc?: number[];
+  priority_coaching_points?: string[];
+  recommended_next_scenario_id?: string | null;
+  recommended_next_scenario_title?: string | null;
+}
+
+interface ReportCardProps {
+  sessionId: string;
+  onRestart?: () => void;
+  onNextScenario?: (scenarioId: string) => void;
+  onGoHome?: () => void;
+}
+
+const POLL_MAX = 50;
+const POLL_MS = 1000;
+
+export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: ReportCardProps) {
+  const [report, setReport] = useState<ReportApi | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const loadReport = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      for (let i = 0; i < POLL_MAX; i++) {
+        const statusRes = await api.get<{ ready?: boolean }>(
+          `/api/training/sessions/${sessionId}/report-card/status`,
+        );
+        if (statusRes.data?.ready) break;
+        await new Promise((r) => setTimeout(r, POLL_MS));
+      }
+      const res = await api.get<ReportApi>(`/api/training/sessions/${sessionId}/report-card`);
+      if (res.error || !res.data) {
+        setError(true);
+        return;
+      }
+      setReport(res.data);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    loadReport();
+  }, [loadReport]);
+
+  if (loading) {
+    return (
+      <div className="report-card report-card--loading">
+        <div className="report-loading">
+          <div className="report-loading__spinner" />
+          <p className="report-loading__label">Analysing your session…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !report) {
+    return (
+      <div className="report-card flex min-h-screen items-center justify-center p-6">
+        <p className="text-center text-sm text-muted-foreground">
+          Could not load your report.{' '}
+          <button
+            type="button"
+            className="text-primary underline"
+            onClick={() => onGoHome?.()}
+          >
+            Go back
+          </button>
+        </p>
+      </div>
+    );
+  }
+
+  const gradeColor = getGradeColor(report.overall_grade);
+
+  return (
+    <div className="report-card">
+      <div className="report-card__inner">
+        <div className="report-hero border-b border-border pb-6 mb-6">
+          <div className="report-hero__meta mb-4 flex flex-wrap items-center gap-2">
+            <span className="report-hero__scenario text-xs font-medium text-muted-foreground">
+              {report.scenario_title}
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span className="report-hero__persona text-xs text-muted-foreground">
+              with {report.persona_name}
+            </span>
+          </div>
+
+          <div className="report-hero__score-row mb-1 flex items-baseline gap-3">
+            <div className="report-hero__score text-7xl font-medium tabular-nums text-foreground">
+              {report.overall_score}
+            </div>
+            <div className="report-hero__grade text-4xl font-medium" style={{ color: gradeColor }}>
+              {report.overall_grade}
+            </div>
+          </div>
+
+          {report.score_delta != null && (
+            <div
+              className={`report-hero__delta mb-3 text-sm font-medium ${
+                report.score_delta >= 0 ? 'text-emerald-500' : 'text-red-500'
+              }`}
+            >
+              {report.score_delta >= 0 ? '+' : ''}
+              {report.score_delta} from last session
+            </div>
+          )}
+
+          <p className="report-hero__headline mb-2 text-base font-medium italic text-foreground">
+            &ldquo;{report.headline}&rdquo;
+          </p>
+          <p className="report-hero__summary mb-5 text-sm leading-relaxed text-muted-foreground">
+            {report.summary_paragraph}
+          </p>
+
+          <div className="report-stats grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="report-stat rounded-lg bg-muted/50 p-2.5 text-center">
+              <span className="report-stat__value block text-lg font-medium tabular-nums">
+                {formatDuration(report.duration_seconds)}
+              </span>
+              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+                Duration
+              </span>
+            </div>
+            <div className="report-stat rounded-lg bg-muted/50 p-2.5 text-center">
+              <span className="report-stat__value block text-lg font-medium tabular-nums">
+                {report.total_turns}
+              </span>
+              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+                Your turns
+              </span>
+            </div>
+            <div className="report-stat rounded-lg bg-muted/50 p-2.5 text-center">
+              <span className="report-stat__value block text-lg font-medium tabular-nums">
+                {Math.round((report.talk_listen_ratio ?? 0) * 100)}%
+              </span>
+              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+                You talked
+              </span>
+            </div>
+            <div className="report-stat rounded-lg bg-muted/50 p-2.5 text-center">
+              <span className="report-stat__value block text-lg font-medium tabular-nums">
+                {report.questions_asked}
+              </span>
+              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+                Questions
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {report.highlights && report.highlights.length > 0 && (
+          <section className="report-section mb-8">
+            <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Key moments
+            </h3>
+            <div className="highlights-list flex flex-col gap-2.5">
+              {report.highlights.map((h, i) => (
+                <div
+                  key={i}
+                  className={`highlight-card highlight-card--${h.type} rounded-xl border-l-[3px] p-3.5`}
+                >
+                  <div className="highlight-card__header mb-1.5 flex items-center gap-2">
+                    <span className={`highlight-badge highlight-badge--${h.type}`}>
+                      {h.type === 'win' ? 'Win' : h.type === 'miss' ? 'Miss' : 'Tip'}
+                    </span>
+                    <span className="highlight-card__label text-sm font-medium">{h.label}</span>
+                  </div>
+                  <blockquote className="highlight-card__quote mb-1.5 text-sm italic text-muted-foreground">
+                    &ldquo;{h.quote}&rdquo;
+                  </blockquote>
+                  <p className="highlight-card__note m-0 text-xs leading-snug text-muted-foreground">
+                    {h.coaching_note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="report-section mb-8">
+          <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Skill breakdown
+          </h3>
+          <div className="metrics-list flex flex-col gap-4">
+            {(report.metrics ?? []).map((m) => (
+              <div key={m.label} className="metric-row">
+                <div className="metric-row__header mb-1.5 flex justify-between gap-2">
+                  <span className="metric-row__label text-sm">{m.label}</span>
+                  <div className="metric-row__right flex items-center gap-1.5">
+                    <span className="metric-row__score text-sm font-medium tabular-nums">{m.score}</span>
+                    {m.grade && (
+                      <span
+                        className="metric-row__grade min-w-[2rem] text-right text-xs font-medium"
+                        style={{ color: getGradeColor(m.grade) }}
+                      >
+                        {m.grade}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="metric-bar mb-1 h-1.5 overflow-hidden rounded-md bg-muted">
+                  <div
+                    className="metric-bar__fill h-full rounded-md transition-all duration-700"
+                    style={{
+                      width: `${Math.min(100, m.score)}%`,
+                      background: getScoreColor(m.score),
+                    }}
+                  />
+                </div>
+                {m.insight && (
+                  <p className="metric-row__insight m-0 text-xs text-muted-foreground">{m.insight}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {report.persona_trust_arc && report.persona_trust_arc.length > 2 && (
+          <section className="report-section mb-8">
+            <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Persona trust over time
+            </h3>
+            <div className="trust-arc flex h-16 items-end gap-1 py-2">
+              {report.persona_trust_arc.map((val, i) => (
+                <div key={i} className="trust-arc__bar-wrap flex flex-1 items-end">
+                  <div
+                    className="trust-arc__bar w-full min-h-[4px] rounded-t-sm bg-primary/70 opacity-80"
+                    style={{ height: `${Math.round(val * 100)}%` }}
+                    title={`${Math.round(val * 100)}%`}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="trust-arc__labels flex justify-between text-[11px] text-muted-foreground">
+              <span>Start</span>
+              <span>End</span>
+            </div>
+          </section>
+        )}
+
+        <section className="report-section mb-8">
+          <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Communication patterns
+          </h3>
+          <div className="comm-stats grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <CommStat
+              label="Filler words"
+              value={report.filler_word_count}
+              unit="uses"
+              good={report.filler_word_count < 5}
+              note={
+                report.filler_word_count >= 5
+                  ? 'Try pausing instead of filling silence'
+                  : 'Clean, confident delivery'
+              }
+            />
+            <CommStat
+              label="Avg response time"
+              value={report.average_response_time_seconds}
+              unit="sec"
+              good={report.average_response_time_seconds < 4}
+              note={
+                report.average_response_time_seconds >= 5
+                  ? 'Slightly long pauses — aim for under 4s'
+                  : 'Good response pace'
+              }
+            />
+            <CommStat
+              label="Talk ratio"
+              value={Math.round((report.talk_listen_ratio ?? 0) * 100)}
+              unit="%"
+              good={(report.talk_listen_ratio ?? 0) < 0.6}
+              note={
+                (report.talk_listen_ratio ?? 0) > 0.65
+                  ? 'Try to listen more — ask open questions'
+                  : 'Good balance'
+              }
+            />
+          </div>
+        </section>
+
+        {report.priority_coaching_points && report.priority_coaching_points.length > 0 && (
+          <section className="report-section mb-8">
+            <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Focus for next time
+            </h3>
+            <ol className="coaching-list m-0 flex list-decimal flex-col gap-2.5 pl-5">
+              {report.priority_coaching_points.map((point, i) => (
+                <li key={i} className="coaching-list__item text-sm text-muted-foreground">
+                  {point}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <div className="report-cta flex flex-col gap-2.5 border-t border-border pt-6">
+          {onRestart && (
+            <Button className="w-full" size="lg" onClick={onRestart}>
+              Retry this scenario
+            </Button>
+          )}
+          {report.recommended_next_scenario_id && onNextScenario && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              size="lg"
+              onClick={() => onNextScenario(report.recommended_next_scenario_id!)}
+            >
+              Try: {report.recommended_next_scenario_title ?? 'Next scenario'}
+            </Button>
+          )}
+          {onGoHome && (
+            <Button variant="ghost" className="w-full" onClick={onGoHome}>
+              Back to Training Hub
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CommStat({
+  label,
+  value,
+  unit,
+  good,
+  note,
+}: {
+  label: string;
+  value: number;
+  unit: string;
+  good: boolean;
+  note: string;
+}) {
+  return (
+    <div
+      className={`comm-stat flex flex-col gap-0.5 rounded-xl bg-muted/50 p-3.5 ${
+        good ? 'border-t-2 border-emerald-500' : 'border-t-2 border-amber-500'
+      }`}
+    >
+      <div className="comm-stat__value-row flex items-baseline gap-1">
+        <span className="comm-stat__value text-2xl font-medium tabular-nums">{value}</span>
+        <span className="comm-stat__unit text-[11px] text-muted-foreground">{unit}</span>
+      </div>
+      <span className="comm-stat__label text-[11px] uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <p className="comm-stat__note m-0 mt-1 text-[11px] leading-snug text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function getGradeColor(grade: string): string {
+  if (!grade) return '#94a3b8';
+  if (grade.startsWith('A')) return '#22c55e';
+  if (grade.startsWith('B')) return '#3b82f6';
+  if (grade.startsWith('C')) return '#f59e0b';
+  if (grade.startsWith('D')) return '#f97316';
+  return '#ef4444';
+}
+
+function getScoreColor(score: number): string {
+  if (score >= 80) return '#22c55e';
+  if (score >= 65) return '#3b82f6';
+  if (score >= 50) return '#f59e0b';
+  return '#ef4444';
+}
+
+function formatDuration(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}

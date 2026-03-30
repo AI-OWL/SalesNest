@@ -9,6 +9,7 @@ import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
@@ -21,12 +22,30 @@ from app.features.gamification.user_summary import (
 )
 from app.models.session_transcripts import SessionTranscript
 
+from app.features.feedback.background import generate_report_card_background
+from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
+from app.features.feedback.repository import (
+    fetch_report_card_sync,
+    insert_feedback_sync,
+)
+
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+class SessionFeedbackBody(BaseModel):
+    overall_rating: Optional[int] = None
+    ai_realisticness: Optional[str] = None
+    difficulty_felt: Optional[str] = None
+    improvement_suggestion: Optional[str] = None
+    would_recommend: Optional[bool] = None
+    voice_quality_rating: Optional[int] = None
+    skills_practiced: List[str] = Field(default_factory=list)
+    session_mood: Optional[str] = None
 
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
@@ -478,3 +497,62 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
 
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/sessions/{session_id}/feedback")
+async def submit_session_feedback(
+    session_id: str,
+    payload: SessionFeedbackBody,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Persist optional post-call feedback; never blocks report card generation."""
+    engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    body = payload.model_dump(exclude_none=False)
+    feedback_id = await run_in_threadpool(
+        insert_feedback_sync, session_id, str(current_user.id), body
+    )
+    return {"status": "saved", "feedback_id": feedback_id}
+
+
+@router.get("/sessions/{session_id}/report-card/status")
+async def report_card_ready(
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    row = await run_in_threadpool(fetch_report_card_sync, session_id)
+    return {"ready": row is not None}
+
+
+@router.get("/sessions/{session_id}/report-card")
+async def get_session_report_card(
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Return persisted report card, generating on demand if missing."""
+    engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    row = await run_in_threadpool(fetch_report_card_sync, session_id)
+    if row:
+        return orm_report_card_to_api_dict(row)
+
+    await generate_report_card_background(session_id)
+    row = await run_in_threadpool(fetch_report_card_sync, session_id)
+    if not row:
+        raise HTTPException(
+            status_code=503,
+            detail="Report card is not ready yet. Retry shortly.",
+        )
+    return orm_report_card_to_api_dict(row)

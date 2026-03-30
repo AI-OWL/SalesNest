@@ -325,6 +325,13 @@ async def voice_agent_websocket(
             )
         except Exception as ce:
             log.warning("session.complete_skip", session_id=session_id, error=str(ce))
+        else:
+            try:
+                from app.features.feedback.background import schedule_report_card_generation
+
+                schedule_report_card_generation(str(session_id))
+            except Exception as re:
+                log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
 
         summary = dict(summary_base)
         summary["persona_name"] = display_name

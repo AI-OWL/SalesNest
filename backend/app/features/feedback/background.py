@@ -190,7 +190,10 @@ def build_report_snapshot_sync(session_id: str) -> dict | None:
     Fast report payload when the persisted LLM row is not ready yet (same JSON shape as GET /report-card).
     Uses transcript heuristics + session_scores.overall when available — no long polling required.
     """
-    from app.features.feedback.feedback_dataclasses import PerformanceMetric, report_card_to_api_dict
+    from app.features.feedback.feedback_dataclasses import (
+        PerformanceMetric,
+        report_card_to_api_dict,
+    )
     from app.features.feedback.repository import (
         fetch_session_score_overall_sync,
         fetch_session_transcript_raw_sync,
@@ -198,8 +201,8 @@ def build_report_snapshot_sync(session_id: str) -> dict | None:
         get_training_session_duration_sync,
         get_training_session_owner_sync,
     )
-    from app.features.feedback.transcript_util import normalize_transcript_for_generator
     from app.features.feedback.services.report_card_generator import _score_to_grade_static
+    from app.features.feedback.transcript_util import normalize_transcript_for_generator
     from app.features.training.frustration_persist import fetch_frustration_summary_sync
 
     owner = get_training_session_owner_sync(session_id)

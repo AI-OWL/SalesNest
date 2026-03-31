@@ -341,8 +341,7 @@ async def voice_agent_websocket(
                 _llm = getattr(session, "llm_task", None)
                 _busy = (
                     session.bot_speaking
-                    or session.state
-                    in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING)
+                    or session.state in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING)
                     or (_llm is not None and not _llm.done())
                 )
                 if session.state not in (State.ENDED, State.CLOSING) and _busy:

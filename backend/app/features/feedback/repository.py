@@ -101,7 +101,9 @@ def save_report_card_sync(card: ReportCard, user_id: str) -> None:
     payload = report_card_to_api_dict(card)
     try:
         with get_db_session() as db:
-            existing = db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+            existing = (
+                db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+            )
             if existing:
                 return
             row = SessionReportCard(

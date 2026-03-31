@@ -14,7 +14,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
-from app.features.feedback.background import build_report_snapshot_sync, schedule_report_card_generation
+from app.features.feedback.background import (
+    build_report_snapshot_sync,
+    schedule_report_card_generation,
+)
 from app.features.feedback.repository import (
     fetch_report_card_sync,
     get_training_session_owner_sync,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { ScoreHero, FeedbackCards } from '@/components/scoring';
@@ -74,9 +74,10 @@ const typeBadgeStyles: Record<'AI' | 'Lead', string> = {
   Lead: 'bg-muted text-foreground border-border',
 };
 
-export default function SessionDetailPage({ params }: { params: { sessionId: string } }) {
+export default function SessionDetailPage() {
   const router = useRouter();
-  const { sessionId } = params;
+  const routeParams = useParams();
+  const sessionId = (routeParams?.sessionId as string) || '';
 
   const [session, setSession] = useState<SessionData | null>(null);
   const [lead, setLead] = useState<LeadData | null>(null);
@@ -89,6 +90,12 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
   useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
 
   useEffect(() => {
+    scoreTriggeredRef.current = false;
+  }, [sessionId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
     const fetchData = async () => {
       if (!sessionId) {
         setError('No session ID provided');
@@ -96,11 +103,18 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
         return;
       }
 
+      setIsLoading(true);
+      setError(null);
+
       try {
         const [sessionRes, scoresRes] = await Promise.all([
-          api.get<SessionData>(`/api/training/sessions/${sessionId}`),
-          api.get<{ status: string; scores?: ScoreData }>(`/api/scoring/sessions/${sessionId}/scores`),
+          api.get<SessionData>(`/api/training/sessions/${sessionId}`, { timeoutMs: 45_000 }),
+          api.get<{ status: string; scores?: ScoreData }>(`/api/scoring/sessions/${sessionId}/scores`, {
+            timeoutMs: 45_000,
+          }),
         ]);
+
+        if (cancelled) return;
 
         if (sessionRes.error || !sessionRes.data) {
           throw new Error(sessionRes.error || 'Failed to fetch session');
@@ -110,8 +124,11 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
         setSession(sessionData);
 
         if (sessionData.lead_id) {
-          const leadRes = await api.get<LeadData>(`/api/intelligence/leads/${sessionData.lead_id}`);
-          if (leadRes.data) setLead(leadRes.data);
+          const leadRes = await api.get<LeadData>(
+            `/api/intelligence/leads/${sessionData.lead_id}`,
+            { timeoutMs: 45_000 }
+          );
+          if (!cancelled && leadRes.data) setLead(leadRes.data);
         }
 
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
@@ -119,23 +136,34 @@ export default function SessionDetailPage({ params }: { params: { sessionId: str
         } else if (scoresRes.data?.status === 'pending' && !scoreTriggeredRef.current) {
           scoreTriggeredRef.current = true;
           setIsGeneratingScores(true);
-          try {
-            const scoreRes = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
-            if (scoreRes.data) setScoreData(scoreRes.data);
-          } catch {
-            console.error('Scoring failed');
-          } finally {
-            setIsGeneratingScores(false);
-          }
+          void (async () => {
+            try {
+              const scoreRes = await api.post<ScoreData>(
+                `/api/scoring/sessions/${sessionId}/score`,
+                undefined,
+                { timeoutMs: 120_000 }
+              );
+              if (!cancelled && scoreRes.data) setScoreData(scoreRes.data);
+            } catch {
+              console.error('Scoring failed');
+            } finally {
+              if (!cancelled) setIsGeneratingScores(false);
+            }
+          })();
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load session');
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load session');
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    fetchData();
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
   if (isLoading) {

@@ -112,6 +112,8 @@ export function isTokenExpired(token: string, bufferSeconds = 60): boolean {
 export interface AuthFetchOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>
   skipAuth?: boolean // For public endpoints
+  /** Abort the request after this many ms (avoids indefinite hangs on bad networks / proxies). */
+  timeoutMs?: number
 }
 
 export interface AuthFetchResult<T> {
@@ -128,10 +130,30 @@ export async function authFetch<T = unknown>(
   endpoint: string,
   options: AuthFetchOptions = {}
 ): Promise<AuthFetchResult<T>> {
-  const { headers = {}, skipAuth = false, ...fetchOptions } = options
+  const { headers = {}, skipAuth = false, timeoutMs, ...fetchOptions } = options
 
   // Build URL
   const url = endpoint.startsWith('http') ? endpoint : `${API_URL}${endpoint}`
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  const outerSignal = fetchOptions.signal ?? undefined
+  let fetchSignal: AbortSignal | undefined = outerSignal
+  const timeoutController =
+    typeof timeoutMs === 'number' && timeoutMs > 0 ? new AbortController() : null
+  if (timeoutController && timeoutMs) {
+    fetchSignal = timeoutController.signal
+    timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs)
+    if (outerSignal) {
+      outerSignal.addEventListener(
+        'abort',
+        () => {
+          if (timeoutId !== undefined) clearTimeout(timeoutId)
+          timeoutController.abort()
+        },
+        { once: true }
+      )
+    }
+  }
 
   // Get auth token if needed
   if (!skipAuth) {
@@ -189,6 +211,7 @@ export async function authFetch<T = unknown>(
   try {
     const response = await fetch(url, {
       ...fetchOptions,
+      ...(fetchSignal ? { signal: fetchSignal } : {}),
       headers,
     })
 
@@ -276,11 +299,16 @@ export async function authFetch<T = unknown>(
       status: response.status,
     }
   } catch (error) {
+    const name = error instanceof Error ? error.name : ''
+    const msg = error instanceof Error ? error.message : 'Network error'
+    const isAbort = name === 'AbortError' || msg.includes('aborted')
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Network error',
+      error: isAbort ? 'Request timed out or was cancelled' : msg,
       status: 0,
     }
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId)
   }
 }
 

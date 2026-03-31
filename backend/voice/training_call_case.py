@@ -70,7 +70,9 @@ def training_case_system_prompt_suffix(case: TrainingCallCase) -> str:
     return _TYPICAL_SUFFIX
 
 
-def frustration_initial_adjustment(case: TrainingCallCase, initial: float, max_score: float) -> float:
+def frustration_initial_adjustment(
+    case: TrainingCallCase, initial: float, max_score: float
+) -> float:
     """Shift baseline frustration score before capping to max_score."""
     adj = float(initial)
     if case == "worst_case":
@@ -80,7 +82,9 @@ def frustration_initial_adjustment(case: TrainingCallCase, initial: float, max_s
     return max(0.0, min(float(max_score), adj))
 
 
-def persona_reactor_ocean_adjustment(case: TrainingCallCase, n: float, a: float) -> tuple[float, float]:
+def persona_reactor_ocean_adjustment(
+    case: TrainingCallCase, n: float, a: float
+) -> tuple[float, float]:
     """Returns (neuroticism, agreeableness) 0–100 after training-case tuning."""
     n, a = float(n), float(a)
     if case == "worst_case":

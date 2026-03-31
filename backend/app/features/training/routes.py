@@ -17,13 +17,13 @@ from app.features.auth.routes import get_current_user, get_token
 from app.features.feedback.background import schedule_report_card_generation
 from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
 from app.features.feedback.repository import fetch_report_card_sync, insert_feedback_sync
-from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
     leaderboard_top_rows,
     streak_ends_at_iso,
 )
+from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.models.session_transcripts import SessionTranscript
 
 from .data import TrainingData

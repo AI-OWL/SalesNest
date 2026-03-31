@@ -27,39 +27,39 @@ from typing import Optional
 
 class UserEmotion(str, Enum):
     # Negative emotions — prospect will notice and react to these
-    ANGER         = "anger"         # shouting, expletives, name-calling
-    RUDENESS      = "rudeness"      # dismissive, condescending to the persona
-    IMPATIENCE    = "impatience"    # "get to the point", rushing, cutting off
-    DOUBT         = "doubt"         # "I'm not sure", "prove it", sceptical questions
-    SCEPTICISM    = "scepticism"    # "that sounds too good", "I've heard this before"
-    NERVOUSNESS   = "nervousness"   # filler-heavy, second-guessing, quiet hedging
-    PRESSURE      = "pressure"      # urgency tactics, fake scarcity, pushy closing
-    CONDESCENSION = "condescension" # "let me explain it simply", "with all due respect"
-    RESIGNATION   = "resignation"   # "fine", "whatever", "I'll think about it" (not genuine)
-    CONFUSION     = "confusion"     # "I don't follow", "what do you mean", lost
+    ANGER = "anger"  # shouting, expletives, name-calling
+    RUDENESS = "rudeness"  # dismissive, condescending to the persona
+    IMPATIENCE = "impatience"  # "get to the point", rushing, cutting off
+    DOUBT = "doubt"  # "I'm not sure", "prove it", sceptical questions
+    SCEPTICISM = "scepticism"  # "that sounds too good", "I've heard this before"
+    NERVOUSNESS = "nervousness"  # filler-heavy, second-guessing, quiet hedging
+    PRESSURE = "pressure"  # urgency tactics, fake scarcity, pushy closing
+    CONDESCENSION = "condescension"  # "let me explain it simply", "with all due respect"
+    RESIGNATION = "resignation"  # "fine", "whatever", "I'll think about it" (not genuine)
+    CONFUSION = "confusion"  # "I don't follow", "what do you mean", lost
 
     # Positive emotions — earn prospect trust/warmth in kind
-    ENTHUSIASM    = "enthusiasm"    # genuine energy, specific questions, good rapport
-    EXCITEMENT    = "excitement"    # "that's exactly what I need", clear buying signals
+    ENTHUSIASM = "enthusiasm"  # genuine energy, specific questions, good rapport
+    EXCITEMENT = "excitement"  # "that's exactly what I need", clear buying signals
 
-    NEUTRAL       = "neutral"       # no strong emotional signal this turn (baseline)
+    NEUTRAL = "neutral"  # no strong emotional signal this turn (baseline)
 
 
 # Valence of each emotion (-1 = very negative, +1 = very positive)
 EMOTION_VALENCE: dict[UserEmotion, float] = {
-    UserEmotion.ANGER:         -1.0,
-    UserEmotion.RUDENESS:      -0.9,
-    UserEmotion.IMPATIENCE:    -0.6,
-    UserEmotion.DOUBT:         -0.4,
-    UserEmotion.SCEPTICISM:    -0.5,
-    UserEmotion.NERVOUSNESS:   -0.3,
-    UserEmotion.PRESSURE:      -0.5,
+    UserEmotion.ANGER: -1.0,
+    UserEmotion.RUDENESS: -0.9,
+    UserEmotion.IMPATIENCE: -0.6,
+    UserEmotion.DOUBT: -0.4,
+    UserEmotion.SCEPTICISM: -0.5,
+    UserEmotion.NERVOUSNESS: -0.3,
+    UserEmotion.PRESSURE: -0.5,
     UserEmotion.CONDESCENSION: -0.7,
-    UserEmotion.RESIGNATION:   -0.6,
-    UserEmotion.CONFUSION:     -0.2,
-    UserEmotion.ENTHUSIASM:    +0.7,
-    UserEmotion.EXCITEMENT:    +0.9,
-    UserEmotion.NEUTRAL:       0.0,
+    UserEmotion.RESIGNATION: -0.6,
+    UserEmotion.CONFUSION: -0.2,
+    UserEmotion.ENTHUSIASM: +0.7,
+    UserEmotion.EXCITEMENT: +0.9,
+    UserEmotion.NEUTRAL: 0.0,
 }
 
 
@@ -190,23 +190,22 @@ _EXCITEMENT_PATTERNS = [
 ]
 
 _ALL_PATTERNS: list[tuple[UserEmotion, list[str]]] = [
-    (UserEmotion.ANGER,         _ANGER_PATTERNS),
-    (UserEmotion.RUDENESS,      _RUDENESS_PATTERNS),
-    (UserEmotion.IMPATIENCE,    _IMPATIENCE_PATTERNS),
-    (UserEmotion.DOUBT,         _DOUBT_PATTERNS),
-    (UserEmotion.SCEPTICISM,    _SCEPTICISM_PATTERNS),
-    (UserEmotion.NERVOUSNESS,   _NERVOUSNESS_PATTERNS),
-    (UserEmotion.PRESSURE,      _PRESSURE_PATTERNS),
+    (UserEmotion.ANGER, _ANGER_PATTERNS),
+    (UserEmotion.RUDENESS, _RUDENESS_PATTERNS),
+    (UserEmotion.IMPATIENCE, _IMPATIENCE_PATTERNS),
+    (UserEmotion.DOUBT, _DOUBT_PATTERNS),
+    (UserEmotion.SCEPTICISM, _SCEPTICISM_PATTERNS),
+    (UserEmotion.NERVOUSNESS, _NERVOUSNESS_PATTERNS),
+    (UserEmotion.PRESSURE, _PRESSURE_PATTERNS),
     (UserEmotion.CONDESCENSION, _CONDESCENSION_PATTERNS),
-    (UserEmotion.RESIGNATION,   _RESIGNATION_PATTERNS),
-    (UserEmotion.CONFUSION,     _CONFUSION_PATTERNS),
-    (UserEmotion.ENTHUSIASM,    _ENTHUSIASM_PATTERNS),
-    (UserEmotion.EXCITEMENT,    _EXCITEMENT_PATTERNS),
+    (UserEmotion.RESIGNATION, _RESIGNATION_PATTERNS),
+    (UserEmotion.CONFUSION, _CONFUSION_PATTERNS),
+    (UserEmotion.ENTHUSIASM, _ENTHUSIASM_PATTERNS),
+    (UserEmotion.EXCITEMENT, _EXCITEMENT_PATTERNS),
 ]
 
 _COMPILED: list[tuple[UserEmotion, list[re.Pattern]]] = [
-    (e, [re.compile(p, re.IGNORECASE) for p in patterns])
-    for e, patterns in _ALL_PATTERNS
+    (e, [re.compile(p, re.IGNORECASE) for p in patterns]) for e, patterns in _ALL_PATTERNS
 ]
 
 
@@ -214,11 +213,11 @@ _COMPILED: list[tuple[UserEmotion, list[re.Pattern]]] = [
 class UserEmotionResult:
     primary: UserEmotion
     secondary: Optional[UserEmotion]
-    valence: float               # -1.0 to +1.0
-    intensity: float             # 0.0 to 1.0 (how many signals fired)
+    valence: float  # -1.0 to +1.0
+    intensity: float  # 0.0 to 1.0 (how many signals fired)
     all_detected: list[UserEmotion]
     is_negative: bool
-    is_recovering: bool          # was negative last turn, now positive/neutral
+    is_recovering: bool  # was negative last turn, now positive/neutral
     timestamp: float = field(default_factory=time.time)
 
     def to_dict(self) -> dict:

@@ -21,23 +21,24 @@ from typing import Optional
 
 
 class EmotionalArcShape(str, Enum):
-    LINEAR_DECLINE  = "linear_decline"   # starts okay, goes south unless rep skills up
-    RECOVERY        = "recovery"          # starts rough, recoverable through empathy
-    FLAT_SUSPICIOUS = "flat_suspicious"   # never warm, always watching
-    VOLATILE        = "volatile"          # spiky — up then down then up
-    FAST_WIN        = "fast_win"          # can convert quickly if rep is sharp
-    SLOW_BURN       = "slow_burn"         # takes time to warm; rewards patience
-    SUDDEN_HOSTILE  = "sudden_hostile"    # calm, then one trigger snaps them
+    LINEAR_DECLINE = "linear_decline"  # starts okay, goes south unless rep skills up
+    RECOVERY = "recovery"  # starts rough, recoverable through empathy
+    FLAT_SUSPICIOUS = "flat_suspicious"  # never warm, always watching
+    VOLATILE = "volatile"  # spiky — up then down then up
+    FAST_WIN = "fast_win"  # can convert quickly if rep is sharp
+    SLOW_BURN = "slow_burn"  # takes time to warm; rewards patience
+    SUDDEN_HOSTILE = "sudden_hostile"  # calm, then one trigger snaps them
 
 
 @dataclass
 class EmotionalTriggerRule:
     """What the user says → what the persona emotionally does."""
-    user_behaviour: str          # plain English description of user behaviour
-    user_emotion_signal: str     # UserEmotion enum value to match
-    persona_reaction: str        # PersonaEmotionState enum value to shift to
-    persona_line: str            # Example line the persona might say
-    coaching_tip: str            # What the rep should have done instead
+
+    user_behaviour: str  # plain English description of user behaviour
+    user_emotion_signal: str  # UserEmotion enum value to match
+    persona_reaction: str  # PersonaEmotionState enum value to shift to
+    persona_line: str  # Example line the persona might say
+    coaching_tip: str  # What the rep should have done instead
 
 
 @dataclass
@@ -48,10 +49,10 @@ class SalesEmotionalScenario:
     industry: str
     situation_summary: str
     emotional_arc_shape: EmotionalArcShape
-    opening_emotional_state: str          # PersonaEmotionState value
-    emotional_arc_description: str        # Narrative: how this call typically flows
+    opening_emotional_state: str  # PersonaEmotionState value
+    emotional_arc_description: str  # Narrative: how this call typically flows
     trigger_rules: list[EmotionalTriggerRule] = field(default_factory=list)
-    system_prompt_context: str = ""       # Extra LLM context for this scenario's emotions
+    system_prompt_context: str = ""  # Extra LLM context for this scenario's emotions
     coaching_notes: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
 
@@ -127,8 +128,7 @@ BURNED_INVESTOR = SalesEmotionalScenario(
             user_emotion_signal="impatience",
             persona_reaction="shutting_down",
             persona_line=(
-                "You know what, I don't think this is going to work. "
-                "Thanks for your time."
+                "You know what, I don't think this is going to work. " "Thanks for your time."
             ),
             coaching_tip="Listen to completion. Burned sellers need to feel heard before moving on.",
         ),
@@ -298,9 +298,7 @@ PASSIVE_AGGRESSIVE_NEGOTIATOR = SalesEmotionalScenario(
             user_behaviour="Rep accepts his 'sure, sounds fine' without probing",
             user_emotion_signal="resignation",
             persona_reaction="cold",
-            persona_line=(
-                "I'll, uh, have my lawyer look at it. I'll get back to you."
-            ),
+            persona_line=("I'll, uh, have my lawyer look at it. I'll get back to you."),
             coaching_tip="'Fine' from Dennis means he's mentally exiting. Always probe hollow agreement.",
         ),
         EmotionalTriggerRule(
@@ -340,9 +338,7 @@ PASSIVE_AGGRESSIVE_NEGOTIATOR = SalesEmotionalScenario(
             user_behaviour="Rep becomes slightly condescending when Dennis evades",
             user_emotion_signal="condescension",
             persona_reaction="shutting_down",
-            persona_line=(
-                "I think we've covered this enough. I'll let you know."
-            ),
+            persona_line=("I think we've covered this enough. I'll let you know."),
             coaching_tip="Any hint of condescension ends the call for this type. Match his professional tone.",
         ),
     ],
@@ -517,9 +513,7 @@ AGGRESSIVE_PRICE_NEGOTIATOR = SalesEmotionalScenario(
             user_behaviour="Rep pushes back with specific market data and comps",
             user_emotion_signal="doubt",
             persona_reaction="engaged",
-            persona_line=(
-                "Okay. Show me those comps. If they're real, we can talk."
-            ),
+            persona_line=("Okay. Show me those comps. If they're real, we can talk."),
             coaching_tip="Data-backed pushback earns respect from experienced negotiators. Be specific.",
         ),
         EmotionalTriggerRule(
@@ -605,8 +599,7 @@ RUDE_DISMISSER = SalesEmotionalScenario(
             user_emotion_signal="impatience",
             persona_reaction="shutting_down",
             persona_line=(
-                "I'm going to stop you right there. "
-                "I don't know you. What do you want?"
+                "I'm going to stop you right there. " "I don't know you. What do you want?"
             ),
             coaching_tip="Never open a cold call with 'how are you'. Open with a business-specific observation.",
         ),
@@ -614,9 +607,7 @@ RUDE_DISMISSER = SalesEmotionalScenario(
             user_behaviour="Rep acknowledges he wasn't expecting the call and gets to point in 8 seconds",
             user_emotion_signal="impatience",
             persona_reaction="guarded",
-            persona_line=(
-                "Okay. You've got thirty seconds. What's the point?"
-            ),
+            persona_line=("Okay. You've got thirty seconds. What's the point?"),
             coaching_tip="'I know this is unexpected — one thing that might be relevant to you is...' buys you time.",
         ),
         EmotionalTriggerRule(
@@ -624,8 +615,7 @@ RUDE_DISMISSER = SalesEmotionalScenario(
             user_emotion_signal="doubt",
             persona_reaction="curious",
             persona_line=(
-                "How do you know about that? "
-                "Did someone tell you we're dealing with that?"
+                "How do you know about that? " "Did someone tell you we're dealing with that?"
             ),
             coaching_tip="Research-based specificity is the only golden ticket on a cold call.",
         ),
@@ -724,8 +714,7 @@ GHOST_WHO_CAME_BACK = SalesEmotionalScenario(
             user_emotion_signal="impatience",
             persona_reaction="irritated",
             persona_line=(
-                "We covered all of this last time. "
-                "Can we skip to what's actually different now?"
+                "We covered all of this last time. " "Can we skip to what's actually different now?"
             ),
             coaching_tip="Never restart from zero with a re-engaged prospect. Reference the prior conversation specifically.",
         ),
@@ -792,7 +781,7 @@ def build_scenario_system_context(scenario: SalesEmotionalScenario) -> str:
         rules_text += (
             f"\n- If user shows {rule.user_emotion_signal}: "
             f"shift to '{rule.persona_reaction}'. "
-            f"Example line: \"{rule.persona_line}\""
+            f'Example line: "{rule.persona_line}"'
         )
 
     return f"""

@@ -11,8 +11,8 @@ import structlog
 
 from training_hub.data.real_estate_scenarios import get_scenario_by_id
 from voice.frustration.engine import FrustrationEngine
-from voice.training_call_case import frustration_initial_adjustment, normalize_training_case
 from voice.frustration.models import FrustrationEvent, FrustrationLevel, RecoveryEvent
+from voice.training_call_case import frustration_initial_adjustment, normalize_training_case
 
 if TYPE_CHECKING:
     from voice.core.session import ConversationSession

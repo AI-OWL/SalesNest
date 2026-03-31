@@ -26,19 +26,22 @@ from voice.config import voice_settings
 from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
+from voice.emotion.focus_playbooks import focus_playbook_suffix
 from voice.intelligence.silence_handler import SilenceHandler
 from voice.memory.conversation_history import ConversationHistory
 from voice.memory.session_store import register_session, remove_session
 from voice.persona.prompt_builder import build_system_prompt
 from voice.persona.voice_selector import get_all_voice_params
 from voice.scenarios.opening import deliver_opening
-from voice.emotion.focus_playbooks import focus_playbook_suffix
 from voice.training_call_case import (
     normalize_training_case,
     persona_reactor_ocean_adjustment,
     training_case_system_prompt_suffix,
 )
-from voice.training_call_direction import call_direction_system_prompt_suffix, normalize_call_direction
+from voice.training_call_direction import (
+    call_direction_system_prompt_suffix,
+    normalize_call_direction,
+)
 from voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -171,8 +174,8 @@ async def voice_agent_websocket(
     session._training_case = _tcase  # type: ignore[attr-defined]
 
     # ── Emotion reactor ────────────────────────────────────────────────────────
-    from voice.emotion.user_emotion_detector import UserEmotionDetector
     from voice.emotion.persona_emotion_reactor import PersonaEmotionReactor
+    from voice.emotion.user_emotion_detector import UserEmotionDetector
 
     session._user_emotion_detector = UserEmotionDetector()  # type: ignore[attr-defined]
     _reactor_disc = persona.get("disc_type") or ""
@@ -190,9 +193,10 @@ async def voice_agent_websocket(
     _emo_scenario_id = meta.get("emotion_scenario_id")
     if _emo_scenario_id:
         from voice.emotion.sales_emotion_scenarios import (
-            get_emotional_scenario,
             build_scenario_system_context,
+            get_emotional_scenario,
         )
+
         _esc = get_emotional_scenario(str(_emo_scenario_id))
         if _esc:
             _emo_scenario_context = "\n\n" + build_scenario_system_context(_esc)

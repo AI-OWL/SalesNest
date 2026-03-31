@@ -8,14 +8,14 @@ from typing import Callable, Optional
 
 from voice.frustration.models import (
     FRUSTRATION_BANDS,
+    RECOVERY_WEIGHTS,
+    TRIGGER_WEIGHTS,
     FrustrationEvent,
     FrustrationLevel,
     FrustrationState,
     FrustrationTrigger,
     RecoveryAction,
     RecoveryEvent,
-    RECOVERY_WEIGHTS,
-    TRIGGER_WEIGHTS,
 )
 
 GENERIC_PATTERNS = [
@@ -249,7 +249,10 @@ class FrustrationDetector:
         state.current_level = self._score_to_level(state.score)
         state.total_recovery_count += 1
 
-        if old_level >= FrustrationLevel.FRUSTRATED and state.current_level <= FrustrationLevel.IRRITATED:
+        if (
+            old_level >= FrustrationLevel.FRUSTRATED
+            and state.current_level <= FrustrationLevel.IRRITATED
+        ):
             state.successfully_de_escalated = True
 
         recovery = RecoveryEvent(
@@ -288,7 +291,9 @@ class FrustrationDetector:
         return any(sig in persona_turn.lower() for sig in objection_signals)
 
     def _addresses_objection(self, user_text: str, persona_turn: str) -> bool:
-        persona_nouns = [w for w in persona_turn.split() if len(w) > 4 and w.replace(".", "").isalpha()]
+        persona_nouns = [
+            w for w in persona_turn.split() if len(w) > 4 and w.replace(".", "").isalpha()
+        ]
         ut = user_text.lower()
         return any(noun.lower() in ut for noun in persona_nouns[:8])
 
@@ -303,7 +308,17 @@ class FrustrationDetector:
         return overlap > 0.65
 
     def _is_price_push(self, user_text: str, persona_turn: str) -> bool:
-        price_push_words = ["commission", "price", "cost", "fee", "rate", "percent", "%", "money", "afford"]
+        price_push_words = [
+            "commission",
+            "price",
+            "cost",
+            "fee",
+            "rate",
+            "percent",
+            "%",
+            "money",
+            "afford",
+        ]
         refusal_words = ["no", "won't", "not", "can't", "too much", "too high", "don't want"]
         user_has_price = any(w in user_text.lower() for w in price_push_words)
         persona_refused = any(w in persona_turn.lower() for w in refusal_words + price_push_words)
@@ -312,7 +327,9 @@ class FrustrationDetector:
     def _looks_like_vague_value_prop(self, text: str, persona_turn: str) -> bool:
         if "?" in persona_turn[-40:]:
             return False
-        vague = bool(re.search(r"\b(great|best|leading|top|world[- ]class|synergy|innovative)\b", text))
+        vague = bool(
+            re.search(r"\b(great|best|leading|top|world[- ]class|synergy|innovative)\b", text)
+        )
         specific = bool(re.search(r"\d", text)) or "for example" in text
         return vague and not specific and len(text.split()) < 22
 
@@ -322,7 +339,15 @@ class FrustrationDetector:
         q_lower = persona_turn.lower()
         if not any(
             w in q_lower
-            for w in ("can you", "will you", "would you", "do you", "are you", "is that", "what's your")
+            for w in (
+                "can you",
+                "will you",
+                "would you",
+                "do you",
+                "are you",
+                "is that",
+                "what's your",
+            )
         ):
             return False
         dodge = bool(

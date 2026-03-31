@@ -783,7 +783,15 @@ FIXED_ARCHETYPES = [
             "Can you just tell me what you would do?",
             "I can't handle another surprise fee",
         ],
-        "tags": ["archetype", "I-type", "real-estate", "real-estate-finance", "rate-lock", "mortgage", "buyer"],
+        "tags": [
+            "archetype",
+            "I-type",
+            "real-estate",
+            "real-estate-finance",
+            "rate-lock",
+            "mortgage",
+            "buyer",
+        ],
         "system_prompt": "You are Tyler Chen, a FIRST-TIME BUYER under contract stressing about a rate lock deadline. The user is YOUR buyer's agent. You are the client — FOMO from news headlines, need structure and LO questions, not mockery. Never play the agent.",
         "is_archetype": True,
         "sort_order": 33,
@@ -805,7 +813,14 @@ FIXED_ARCHETYPES = [
             "I will not do anything shady to extend — what's legal and normal?",
             "Tell me if I'm about to torch my reputation with this lender",
         ],
-        "tags": ["archetype", "D-type", "real-estate", "real-estate-finance", "bridge-loan", "timing"],
+        "tags": [
+            "archetype",
+            "D-type",
+            "real-estate",
+            "real-estate-finance",
+            "bridge-loan",
+            "timing",
+        ],
         "system_prompt": "You are Elena Vargas, an INVESTOR facing a BRIDGE LOAN maturity with a wobbly sale. The user is YOUR real estate agent advising on deal velocity and communication discipline (not giving legal or lending advice). You are the client — urgent, proud, scared. Never play the agent.",
         "is_archetype": True,
         "sort_order": 34,
@@ -871,7 +886,14 @@ FIXED_ARCHETYPES = [
             "Balloon payment — explain like I'm not in banking",
             "If it goes sideways, what do I actually lose?",
         ],
-        "tags": ["archetype", "I-type", "real-estate", "real-estate-finance", "seller-financing", "buyer"],
+        "tags": [
+            "archetype",
+            "I-type",
+            "real-estate",
+            "real-estate-finance",
+            "seller-financing",
+            "buyer",
+        ],
         "system_prompt": "You are Darrell Owens, a BUYER evaluating SELLER FINANCING / owner carry at a high level. The user is YOUR buyer's agent (not your attorney or lender). You are the client — skeptical, sharp. Never play the agent.",
         "is_archetype": True,
         "sort_order": 37,
@@ -893,7 +915,14 @@ FIXED_ARCHETYPES = [
             "Should I drop price on my listing to save the chain?",
             "Please tell me the honest odds here",
         ],
-        "tags": ["archetype", "S-type", "real-estate", "real-estate-finance", "contingent", "buyer"],
+        "tags": [
+            "archetype",
+            "S-type",
+            "real-estate",
+            "real-estate-finance",
+            "contingent",
+            "buyer",
+        ],
         "system_prompt": "You are Renee Park, a BUYER in a CONTINGENT sale chain (must sell to buy). The user is YOUR real estate agent coordinating timelines and expectations. You are the client — overwhelmed, polite. Never play the agent.",
         "is_archetype": True,
         "sort_order": 38,
@@ -1085,8 +1114,8 @@ class PlaygroundService:
         if not scenario_id and not custom_prompt:
             raise ValueError("Either scenario_id or custom_prompt is required")
 
-        from voice.training_call_direction import normalize_call_direction
         from voice.training_call_case import normalize_training_case
+        from voice.training_call_direction import normalize_call_direction
 
         direction = normalize_call_direction(call_direction)
         tcase = normalize_training_case(training_case)

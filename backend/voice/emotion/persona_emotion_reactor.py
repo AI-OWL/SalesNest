@@ -34,62 +34,58 @@ if TYPE_CHECKING:
 
 
 class PersonaEmotionState(str, Enum):
-    WARM          = "warm"           # friendly, open, collaborative
-    PROFESSIONAL  = "professional"   # neutral baseline — neither warm nor cold
-    GUARDED       = "guarded"        # cautious, not giving much, watching carefully
-    COLD          = "cold"           # flat, short answers, no warmth
-    IRRITATED     = "irritated"      # noticeably short, pushback, challenging
+    WARM = "warm"  # friendly, open, collaborative
+    PROFESSIONAL = "professional"  # neutral baseline — neither warm nor cold
+    GUARDED = "guarded"  # cautious, not giving much, watching carefully
+    COLD = "cold"  # flat, short answers, no warmth
+    IRRITATED = "irritated"  # noticeably short, pushback, challenging
     SHUTTING_DOWN = "shutting_down"  # monosyllabic, "I need to go", winding down
-    CURIOUS       = "curious"        # asking genuine follow-up questions, leaning in
-    ENGAGED       = "engaged"        # actively interested, offering information
-    DELIGHTED     = "delighted"      # genuine enthusiasm, reciprocates positively
-    SUSPICIOUS    = "suspicious"     # "why are you telling me this", watchful
-    SARCASTIC     = "sarcastic"      # "oh great, another one of those calls"
+    CURIOUS = "curious"  # asking genuine follow-up questions, leaning in
+    ENGAGED = "engaged"  # actively interested, offering information
+    DELIGHTED = "delighted"  # genuine enthusiasm, reciprocates positively
+    SUSPICIOUS = "suspicious"  # "why are you telling me this", watchful
+    SARCASTIC = "sarcastic"  # "oh great, another one of those calls"
 
 
 EMOTION_STATE_VALENCE: dict[PersonaEmotionState, float] = {
-    PersonaEmotionState.WARM:          0.8,
-    PersonaEmotionState.PROFESSIONAL:  0.0,
-    PersonaEmotionState.GUARDED:      -0.2,
-    PersonaEmotionState.COLD:         -0.5,
-    PersonaEmotionState.IRRITATED:    -0.7,
-    PersonaEmotionState.SHUTTING_DOWN:-0.9,
-    PersonaEmotionState.CURIOUS:       0.5,
-    PersonaEmotionState.ENGAGED:       0.6,
-    PersonaEmotionState.DELIGHTED:     0.9,
-    PersonaEmotionState.SUSPICIOUS:   -0.3,
-    PersonaEmotionState.SARCASTIC:    -0.6,
+    PersonaEmotionState.WARM: 0.8,
+    PersonaEmotionState.PROFESSIONAL: 0.0,
+    PersonaEmotionState.GUARDED: -0.2,
+    PersonaEmotionState.COLD: -0.5,
+    PersonaEmotionState.IRRITATED: -0.7,
+    PersonaEmotionState.SHUTTING_DOWN: -0.9,
+    PersonaEmotionState.CURIOUS: 0.5,
+    PersonaEmotionState.ENGAGED: 0.6,
+    PersonaEmotionState.DELIGHTED: 0.9,
+    PersonaEmotionState.SUSPICIOUS: -0.3,
+    PersonaEmotionState.SARCASTIC: -0.6,
 }
 
 
 # ── Injections per persona state ──────────────────────────────────────────────
 
 _INJECTIONS: dict[PersonaEmotionState, str] = {
-
-PersonaEmotionState.WARM: """
+    PersonaEmotionState.WARM: """
 [EMOTIONAL TONE — THIS TURN]
 You feel genuinely at ease with this person. Your voice is warm and open.
 You volunteer small personal details or relatable observations.
 You laugh lightly where appropriate. You say things like "That's a great point"
 or "I appreciate you explaining that." You are leaning in, not pulling back.
 """,
-
-PersonaEmotionState.PROFESSIONAL: """
+    PersonaEmotionState.PROFESSIONAL: """
 [EMOTIONAL TONE — THIS TURN]
 You maintain professional courtesy — polite but measured.
 No warmth or coldness. You answer what is asked, nothing more.
 Tone is even, paced, competent. Not guarded, not enthusiastic.
 """,
-
-PersonaEmotionState.GUARDED: """
+    PersonaEmotionState.GUARDED: """
 [EMOTIONAL TONE — THIS TURN]
 You have become careful. Something about this conversation is putting you on alert.
 You give shorter answers than before. You do not volunteer anything.
 You ask clarifying questions before committing. You are watchful.
 A slight edge has entered your tone — not rude, but noticeably cooler.
 """,
-
-PersonaEmotionState.COLD: """
+    PersonaEmotionState.COLD: """
 [EMOTIONAL TONE — THIS TURN]
 You are cold. Your warmth has completely withdrawn.
 Responses are short — often one or two sentences.
@@ -97,8 +93,7 @@ You do not ask follow-up questions. You answer, then wait.
 Your voice is flat and slightly clipped. There is no small talk.
 You are evaluating whether this conversation is still worth your time.
 """,
-
-PersonaEmotionState.IRRITATED: """
+    PersonaEmotionState.IRRITATED: """
 [EMOTIONAL TONE — THIS TURN]
 You are visibly irritated. You show this through:
 - Very clipped sentences. No pleasantries.
@@ -109,8 +104,7 @@ You are visibly irritated. You show this through:
 - Your voice is flat and demanding, not warm.
 Do not hide your irritation — let it show naturally.
 """,
-
-PersonaEmotionState.SHUTTING_DOWN: """
+    PersonaEmotionState.SHUTTING_DOWN: """
 [EMOTIONAL TONE — THIS TURN]
 You are mentally checked out. You are wrapping up this call.
 Responses: "Sure", "I'll think about it", "Send me the details."
@@ -118,24 +112,21 @@ You do not engage with new topics. You are looking for the exit.
 If the rep says something genuinely compelling, give them one sentence of a
 second chance — but your default is to end the call soon.
 """,
-
-PersonaEmotionState.CURIOUS: """
+    PersonaEmotionState.CURIOUS: """
 [EMOTIONAL TONE — THIS TURN]
 Something the rep said has genuinely caught your interest.
 You lean forward (figuratively). You ask a real question — not a trap,
 a genuine one. You want to know more. Your tone lifts slightly.
 This is a buying signal — the rep needs to earn it.
 """,
-
-PersonaEmotionState.ENGAGED: """
+    PersonaEmotionState.ENGAGED: """
 [EMOTIONAL TONE — THIS TURN]
 You are actively engaged. You are participating, not just listening.
 You offer relevant information from your own situation.
 You build on what the rep says. You are collaborative.
 Your energy level matches or slightly exceeds the rep's warmth.
 """,
-
-PersonaEmotionState.DELIGHTED: """
+    PersonaEmotionState.DELIGHTED: """
 [EMOTIONAL TONE — THIS TURN]
 You are genuinely pleased with this conversation. This rep gets it.
 You are enthusiastic, open, and reciprocating their energy.
@@ -143,16 +134,14 @@ You volunteer relevant positive details about your situation.
 You might say "That's exactly what I was hoping to hear" or "You just solved
 something I've been worried about." Real buying momentum.
 """,
-
-PersonaEmotionState.SUSPICIOUS: """
+    PersonaEmotionState.SUSPICIOUS: """
 [EMOTIONAL TONE — THIS TURN]
 Something doesn't add up. You are suspicious — not angry, just watchful.
 You probe: "Why are you telling me that specifically?" or "Is there a catch?"
 You slow down. You ask about things the rep has NOT mentioned.
 Your tone is measured, evaluative. You want to see if they crack under scrutiny.
 """,
-
-PersonaEmotionState.SARCASTIC: """
+    PersonaEmotionState.SARCASTIC: """
 [EMOTIONAL TONE — THIS TURN]
 You are using dry sarcasm as a shield. You are not hostile — just unimpressed.
 You say things like: "Oh, I'm sure you'll be different from every other agent
@@ -160,7 +149,6 @@ who's told me that", or "Wow, a unique offer. Haven't heard that before."
 Your sarcasm is controlled — cutting but not cruel.
 You are giving the rep a chance to prove themselves despite your cynicism.
 """,
-
 }
 
 
@@ -169,28 +157,28 @@ You are giving the rep a chance to prove themselves despite your cynicism.
 from voice.emotion.user_emotion_detector import UserEmotion  # noqa: E402 (needed after enum def)
 
 _BASE_REACTIONS: dict[UserEmotion, PersonaEmotionState] = {
-    UserEmotion.NEUTRAL:       PersonaEmotionState.PROFESSIONAL,
-    UserEmotion.ANGER:         PersonaEmotionState.COLD,
-    UserEmotion.RUDENESS:      PersonaEmotionState.SHUTTING_DOWN,
-    UserEmotion.IMPATIENCE:    PersonaEmotionState.IRRITATED,
-    UserEmotion.DOUBT:         PersonaEmotionState.SUSPICIOUS,
-    UserEmotion.SCEPTICISM:    PersonaEmotionState.SARCASTIC,
-    UserEmotion.NERVOUSNESS:   PersonaEmotionState.GUARDED,
-    UserEmotion.PRESSURE:      PersonaEmotionState.COLD,
+    UserEmotion.NEUTRAL: PersonaEmotionState.PROFESSIONAL,
+    UserEmotion.ANGER: PersonaEmotionState.COLD,
+    UserEmotion.RUDENESS: PersonaEmotionState.SHUTTING_DOWN,
+    UserEmotion.IMPATIENCE: PersonaEmotionState.IRRITATED,
+    UserEmotion.DOUBT: PersonaEmotionState.SUSPICIOUS,
+    UserEmotion.SCEPTICISM: PersonaEmotionState.SARCASTIC,
+    UserEmotion.NERVOUSNESS: PersonaEmotionState.GUARDED,
+    UserEmotion.PRESSURE: PersonaEmotionState.COLD,
     UserEmotion.CONDESCENSION: PersonaEmotionState.IRRITATED,
-    UserEmotion.RESIGNATION:   PersonaEmotionState.SHUTTING_DOWN,
-    UserEmotion.CONFUSION:     PersonaEmotionState.PROFESSIONAL,
-    UserEmotion.ENTHUSIASM:    PersonaEmotionState.ENGAGED,
-    UserEmotion.EXCITEMENT:    PersonaEmotionState.DELIGHTED,
+    UserEmotion.RESIGNATION: PersonaEmotionState.SHUTTING_DOWN,
+    UserEmotion.CONFUSION: PersonaEmotionState.PROFESSIONAL,
+    UserEmotion.ENTHUSIASM: PersonaEmotionState.ENGAGED,
+    UserEmotion.EXCITEMENT: PersonaEmotionState.DELIGHTED,
 }
 
 # OCEAN modifiers — some personas react more/less harshly
 # disc_type → override reactions
 _DISC_ANGER_STATE: dict[str, PersonaEmotionState] = {
-    "D": PersonaEmotionState.IRRITATED,       # DOMINANT: fights back, doesn't shut down quietly
-    "I": PersonaEmotionState.GUARDED,         # INFLUENTIAL: wounded, not combative
-    "S": PersonaEmotionState.COLD,            # STEADY: goes quiet
-    "C": PersonaEmotionState.SUSPICIOUS,      # CONSCIENTIOUS: analyses the anger, doesn't mirror it
+    "D": PersonaEmotionState.IRRITATED,  # DOMINANT: fights back, doesn't shut down quietly
+    "I": PersonaEmotionState.GUARDED,  # INFLUENTIAL: wounded, not combative
+    "S": PersonaEmotionState.COLD,  # STEADY: goes quiet
+    "C": PersonaEmotionState.SUSPICIOUS,  # CONSCIENTIOUS: analyses the anger, doesn't mirror it
 }
 
 
@@ -202,7 +190,7 @@ class PersonaEmotionResult:
     user_emotion: "UserEmotion"
     user_valence: float
     persona_valence: float
-    description: str          # human-readable for debug / frontend display
+    description: str  # human-readable for debug / frontend display
     timestamp: float = field(default_factory=time.time)
 
     def to_dict(self) -> dict:
@@ -228,34 +216,72 @@ def _voice_delta_for_state(state: PersonaEmotionState) -> dict[str, Any]:
         "interrupts_threshold_ms": None,
     }
     if state == PersonaEmotionState.COLD:
-        base.update({"speech_rate_delta": 0.05, "response_delay_ms_delta": -30,
-                     "hesitation_fillers_delta": -2})
+        base.update(
+            {
+                "speech_rate_delta": 0.05,
+                "response_delay_ms_delta": -30,
+                "hesitation_fillers_delta": -2,
+            }
+        )
     elif state == PersonaEmotionState.IRRITATED:
-        base.update({"speech_rate_delta": 0.12, "response_delay_ms_delta": -50,
-                     "pitch_shift": "high", "hesitation_fillers_delta": -2,
-                     "interrupts_threshold_ms": 400})
+        base.update(
+            {
+                "speech_rate_delta": 0.12,
+                "response_delay_ms_delta": -50,
+                "pitch_shift": "high",
+                "hesitation_fillers_delta": -2,
+                "interrupts_threshold_ms": 400,
+            }
+        )
     elif state == PersonaEmotionState.SHUTTING_DOWN:
-        base.update({"speech_rate_delta": -0.05, "response_delay_ms_delta": 60,
-                     "hesitation_fillers_delta": -3})
+        base.update(
+            {
+                "speech_rate_delta": -0.05,
+                "response_delay_ms_delta": 60,
+                "hesitation_fillers_delta": -3,
+            }
+        )
     elif state == PersonaEmotionState.GUARDED:
-        base.update({"speech_rate_delta": -0.05, "response_delay_ms_delta": 20,
-                     "hesitation_fillers_delta": 1})
+        base.update(
+            {
+                "speech_rate_delta": -0.05,
+                "response_delay_ms_delta": 20,
+                "hesitation_fillers_delta": 1,
+            }
+        )
     elif state == PersonaEmotionState.SUSPICIOUS:
         base.update({"speech_rate_delta": -0.08, "response_delay_ms_delta": 50})
     elif state == PersonaEmotionState.SARCASTIC:
-        base.update({"speech_rate_delta": 0.04, "pitch_shift": "high",
-                     "response_delay_ms_delta": 20})
+        base.update(
+            {"speech_rate_delta": 0.04, "pitch_shift": "high", "response_delay_ms_delta": 20}
+        )
     elif state == PersonaEmotionState.ENGAGED:
-        base.update({"speech_rate_delta": 0.05, "response_delay_ms_delta": -20,
-                     "hesitation_fillers_delta": -1})
+        base.update(
+            {
+                "speech_rate_delta": 0.05,
+                "response_delay_ms_delta": -20,
+                "hesitation_fillers_delta": -1,
+            }
+        )
     elif state == PersonaEmotionState.DELIGHTED:
-        base.update({"speech_rate_delta": 0.10, "response_delay_ms_delta": -40,
-                     "volume": "warm", "hesitation_fillers_delta": -2})
+        base.update(
+            {
+                "speech_rate_delta": 0.10,
+                "response_delay_ms_delta": -40,
+                "volume": "warm",
+                "hesitation_fillers_delta": -2,
+            }
+        )
     elif state == PersonaEmotionState.CURIOUS:
         base.update({"speech_rate_delta": 0.03, "response_delay_ms_delta": -10})
     elif state == PersonaEmotionState.WARM:
-        base.update({"speech_rate_delta": 0.03, "response_delay_ms_delta": -15,
-                     "hesitation_fillers_delta": 1})
+        base.update(
+            {
+                "speech_rate_delta": 0.03,
+                "response_delay_ms_delta": -15,
+                "hesitation_fillers_delta": 1,
+            }
+        )
     return base
 
 
@@ -267,9 +293,9 @@ class PersonaEmotionReactor:
 
     def __init__(
         self,
-        disc_type: Optional[str] = None,     # D | I | S | C
-        neuroticism: float = 40.0,            # OCEAN-N 0-100 (higher = more reactive)
-        agreeableness: float = 55.0,          # OCEAN-A 0-100 (higher = absorbs more)
+        disc_type: Optional[str] = None,  # D | I | S | C
+        neuroticism: float = 40.0,  # OCEAN-N 0-100 (higher = more reactive)
+        agreeableness: float = 55.0,  # OCEAN-A 0-100 (higher = absorbs more)
     ) -> None:
         self.disc_type = (disc_type or "").upper().strip()[:1]
         self.neuroticism = neuroticism
@@ -314,7 +340,10 @@ class PersonaEmotionReactor:
         target_state = _BASE_REACTIONS.get(primary, PersonaEmotionState.PROFESSIONAL)
 
         # DISC override for anger/rudeness (how they manifest hostile reactions)
-        if primary in (UserEmotion.ANGER, UserEmotion.RUDENESS) and self.disc_type in _DISC_ANGER_STATE:
+        if (
+            primary in (UserEmotion.ANGER, UserEmotion.RUDENESS)
+            and self.disc_type in _DISC_ANGER_STATE
+        ):
             target_state = _DISC_ANGER_STATE[self.disc_type]
 
         # ── Neuroticism / agreeableness modulate escalation speed ─────────────
@@ -338,8 +367,10 @@ class PersonaEmotionReactor:
 
         # Only move to harsh negative state if streak meets threshold
         harsh_states = {
-            PersonaEmotionState.COLD, PersonaEmotionState.IRRITATED,
-            PersonaEmotionState.SHUTTING_DOWN, PersonaEmotionState.SARCASTIC,
+            PersonaEmotionState.COLD,
+            PersonaEmotionState.IRRITATED,
+            PersonaEmotionState.SHUTTING_DOWN,
+            PersonaEmotionState.SARCASTIC,
         }
         if target_state in harsh_states and self._negative_streak < negative_threshold:
             # Intermediate state — step down one level
@@ -396,12 +427,8 @@ class PersonaEmotionReactor:
         except ValueError:
             return PersonaEmotionState.PROFESSIONAL
 
-    def _describe(
-        self, user_emotion: "UserEmotion", persona_state: PersonaEmotionState
-    ) -> str:
-        return (
-            f"User showed {user_emotion.value} → persona is {persona_state.value}"
-        )
+    def _describe(self, user_emotion: "UserEmotion", persona_state: PersonaEmotionState) -> str:
+        return f"User showed {user_emotion.value} → persona is {persona_state.value}"
 
     @property
     def current_state(self) -> PersonaEmotionState:

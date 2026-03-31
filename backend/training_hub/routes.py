@@ -11,9 +11,6 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from voice.training_call_direction import normalize_call_direction
-from voice.training_call_case import normalize_training_case
-
 from app.features.auth.routes import get_current_user, get_token
 from app.features.personas.dto import PersonaCreate
 from app.features.personas.engine import PersonaEngine
@@ -23,6 +20,8 @@ from app.features.training.voice_persona_bridge import SCENARIO_PRACTICE_TAG
 from training_hub.data.real_estate_scenarios import ALL_SCENARIOS, get_scenario_by_id
 from training_hub.models.scenario import PersonalityType, PredefinedScenario
 from training_hub.services.scenario_prompt_builder import ScenarioSystemPromptBuilder
+from voice.training_call_case import normalize_training_case
+from voice.training_call_direction import normalize_call_direction
 
 router = APIRouter()
 

@@ -7,11 +7,11 @@ from typing import Any, Callable, Optional
 
 from voice.frustration.detector import FrustrationDetector
 from voice.frustration.models import (
+    FRUSTRATION_BANDS,
     FrustrationLevel,
     FrustrationState,
     FrustrationTrigger,
     RecoveryAction,
-    FRUSTRATION_BANDS,
 )
 
 FRUSTRATION_INJECTIONS = {

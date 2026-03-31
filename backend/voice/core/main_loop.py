@@ -28,13 +28,13 @@ from voice.core.llm_client import detect_sentence_boundary, stream_llm
 from voice.core.session import State
 from voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
 from voice.core.tts_engine import TTSEngine
+from voice.frustration.integration import persona_first_name_used
+from voice.frustration.models import FrustrationLevel
 from voice.intelligence.conversation_closer import close_conversation
 from voice.intelligence.sentiment_tracker import SentimentTracker
 from voice.intelligence.utterance_classifier import ClassificationType, UtteranceClassifier
 from voice.persona.ssml_builder import normalise_for_tts
 from voice.scenarios import backchannel as backchannel_mod
-from voice.frustration.integration import persona_first_name_used
-from voice.frustration.models import FrustrationLevel
 from voice.scenarios import edge_cases, error_recovery
 
 if TYPE_CHECKING:
@@ -283,11 +283,15 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
             await edge_cases.handle_angry_user(session, transcript)
         elif emotion == "impatient":
             # Fast-forward to LLM but add impatience context
-            session.history.add_system_note("[User is showing impatience — be more direct and concise]")
+            session.history.add_system_note(
+                "[User is showing impatience — be more direct and concise]"
+            )
             await process_full_utterance(transcript, session)
         elif emotion == "excited":
             # User is buying — add positive signal
-            session.history.add_system_note("[User is showing genuine excitement/buying signals — lean in]")
+            session.history.add_system_note(
+                "[User is showing genuine excitement/buying signals — lean in]"
+            )
             await process_full_utterance(transcript, session)
         elif emotion == "confused":
             await edge_cases.handle_confused_user(session, transcript)
@@ -343,22 +347,20 @@ async def process_full_utterance(
             # Merge emotion injection on top of frustration injection
             _emo_inj = _persona_emo.injection.strip()
             if _emo_inj:
-                system_suffix = (
-                    system_suffix + "\n\n" + _emo_inj
-                    if system_suffix
-                    else _emo_inj
-                )
+                system_suffix = system_suffix + "\n\n" + _emo_inj if system_suffix else _emo_inj
 
             # Apply voice delta from persona emotional state
             _apply_persona_emotion_voice_delta(session, _persona_emo.voice_delta)
 
             # Push combined emotion update to frontend (non-blocking)
             asyncio.create_task(
-                session.ws.send_json({
-                    "type": "emotion_state",
-                    "user_emotion": _user_emo.to_dict(),
-                    "persona_emotion": _persona_emo.to_dict(),
-                })
+                session.ws.send_json(
+                    {
+                        "type": "emotion_state",
+                        "user_emotion": _user_emo.to_dict(),
+                        "persona_emotion": _persona_emo.to_dict(),
+                    }
+                )
             )
             log.info(
                 "emotion.turn",
@@ -469,9 +471,8 @@ async def process_full_utterance(
 
             if eng is not None:
                 eng.record_persona_turn(clean_full)
-                if (
-                    eng.state.current_level == FrustrationLevel.DISENGAGED
-                    and not getattr(session, "_frustration_call_lost_sent", False)
+                if eng.state.current_level == FrustrationLevel.DISENGAGED and not getattr(
+                    session, "_frustration_call_lost_sent", False
                 ):
                     session._frustration_call_lost_sent = True  # type: ignore[attr-defined]
                     eng.state.call_lost = True

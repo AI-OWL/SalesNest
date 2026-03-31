@@ -3,14 +3,14 @@
 from voice.frustration.engine import FrustrationEngine
 from voice.frustration.models import (
     FRUSTRATION_BANDS,
+    RECOVERY_WEIGHTS,
+    TRIGGER_WEIGHTS,
     FrustrationEvent,
     FrustrationLevel,
     FrustrationState,
     FrustrationTrigger,
     RecoveryAction,
     RecoveryEvent,
-    RECOVERY_WEIGHTS,
-    TRIGGER_WEIGHTS,
 )
 
 __all__ = [

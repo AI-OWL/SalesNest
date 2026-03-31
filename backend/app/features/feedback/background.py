@@ -44,10 +44,10 @@ async def generate_report_card_background(session_id: str) -> None:
         get_training_session_owner_sync,
         save_report_card_sync,
     )
-    from app.features.training.frustration_persist import fetch_frustration_summary_sync
     from app.features.feedback.services.report_card_generator import ReportCardGenerator
     from app.features.feedback.transcript_util import normalize_transcript_for_generator
     from app.features.training.data import TrainingData
+    from app.features.training.frustration_persist import fetch_frustration_summary_sync
 
     try:
         existing = await run_in_threadpool(fetch_report_card_sync, session_id)

@@ -8,6 +8,14 @@ import { generatePersonaFromLead } from "@/features/personas/api";
 import { createTrainingSession } from "@/features/training/api";
 import { useAuthStore } from "@/store/authStore";
 import { TrainingFlowBackButton } from "@/components/navigation/TrainingFlowBackButton";
+import {
+  CallDirectionSelector,
+  type CallDirection,
+} from "@/features/training/components/CallDirectionSelector";
+import {
+  TrainingCaseSelector,
+  type TrainingCallCase,
+} from "@/features/training/components/TrainingCaseSelector";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -132,6 +140,8 @@ export default function TrainingPreparationPage() {
   const [loading,            setLoading]             = useState(true);
   const [error,              setError]               = useState<string | null>(null);
   const [authToken,          setAuthToken]           = useState<string>("");
+  const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>("outbound");
+  const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>("typical");
 
   const hasStartedGenRef = useRef(false);
 
@@ -280,6 +290,10 @@ export default function TrainingPreparationPage() {
         persona_id:   finalPersonaId ?? undefined,
         session_type: "voice",
         lead_id:      mode === "lead" ? leadId || undefined : undefined,
+        metadata:     {
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
       };
 
       const session = await createTrainingSession(sessionData, { token });
@@ -662,7 +676,17 @@ export default function TrainingPreparationPage() {
           </div>
 
           {/* Start button */}
-          <div className="flex flex-col items-center gap-3 pb-4">
+          <div className="flex w-full max-w-xl flex-col items-stretch gap-4 pb-4">
+            <CallDirectionSelector
+              idPrefix="prep-flow"
+              value={callPracticeDirection}
+              onChange={setCallPracticeDirection}
+            />
+            <TrainingCaseSelector
+              idPrefix="prep-flow-case"
+              value={trainingPracticeCase}
+              onChange={setTrainingPracticeCase}
+            />
             {isPersonaGenerating && (
               <p className="text-xs font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
                 Building OCEAN persona profile — call will unlock once ready
@@ -671,7 +695,7 @@ export default function TrainingPreparationPage() {
             <button
               onClick={handleStartCall}
               disabled={loading || isPersonaGenerating}
-              className="px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 shadow-lg"
+              className="self-center px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 shadow-lg"
               style={{
                 background: "var(--sn-red)",
                 boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",

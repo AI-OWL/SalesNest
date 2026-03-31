@@ -6,7 +6,7 @@ Uses the same TrainingSession + Persona + /api/voice/agent/ws/{session_id} path 
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -20,6 +20,8 @@ from app.features.training.voice_persona_bridge import SCENARIO_PRACTICE_TAG
 from training_hub.data.real_estate_scenarios import ALL_SCENARIOS, get_scenario_by_id
 from training_hub.models.scenario import PersonalityType, PredefinedScenario
 from training_hub.services.scenario_prompt_builder import ScenarioSystemPromptBuilder
+from voice.training_call_case import normalize_training_case
+from voice.training_call_direction import normalize_call_direction
 
 router = APIRouter()
 
@@ -78,6 +80,14 @@ class StartScenarioBody(BaseModel):
         max_length=120,
         description="Rep name embedded in the scenario prompt (optional).",
     )
+    call_direction: Literal["inbound", "outbound"] = Field(
+        "outbound",
+        description="outbound = you are the callee; inbound = you dialed the rep.",
+    )
+    training_case: Literal["worst_case", "typical", "best_case"] = Field(
+        "typical",
+        description="worst_case = red-team hardness; typical = balanced; best_case = more cooperative counterpart.",
+    )
 
 
 class StartScenarioResponse(BaseModel):
@@ -132,7 +142,9 @@ def _persona_payload(scenario: PredefinedScenario, user_name: str) -> PersonaCre
     )
 
 
-def _session_metadata(scenario: PredefinedScenario) -> dict:
+def _session_metadata(
+    scenario: PredefinedScenario, *, call_direction: str, training_case: str
+) -> dict:
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
     return {
@@ -147,6 +159,8 @@ def _session_metadata(scenario: PredefinedScenario) -> dict:
         "interrupts_user": bool(vd.interrupts_user),
         "long_silences": bool(vd.long_silences),
         "talks_over_emotions": bool(vd.talks_over_emotions),
+        "call_direction": call_direction,
+        "training_case": training_case,
     }
 
 
@@ -182,7 +196,11 @@ async def start_scenario_session(
         raise HTTPException(status_code=500, detail="Failed to create scenario persona")
 
     engine = TrainingEngine(token=token)
-    meta = _session_metadata(scenario)
+    meta = _session_metadata(
+        scenario,
+        call_direction=normalize_call_direction(body.call_direction),
+        training_case=normalize_training_case(body.training_case),
+    )
     created = await engine.create_session(
         TrainingSessionCreate(
             user_id=str(current_user.id),

@@ -23,6 +23,7 @@ class FocusArea(str, Enum):
     COMMERCIAL = "commercial"
     WHOLESALER = "wholesaler"
     INVESTOR = "investor"
+    RE_FINANCE = "re_finance"
 
 
 class Industry(str, Enum):

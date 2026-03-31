@@ -40,6 +40,36 @@ export interface VoiceSessionState {
   // Prospect hangup state
   prospectHungUp: boolean;
 
+  /** Live frustration (human-agent voice sessions). */
+  frustrationLevel: number;
+  frustrationScore: number;
+  frustrationDirection: 'up' | 'down' | 'stable';
+  /** True after server sends `call_lost` or frustration disengagement end. */
+  frustrationCallLost: boolean;
+
+  /** From server `ready` — inbound vs outbound practice frame (human-agent only). */
+  sessionCallDirection: 'inbound' | 'outbound' | null;
+
+  /** From server `ready` — worst_case | typical | best_case (human-agent training). */
+  sessionTrainingCase: 'worst_case' | 'typical' | 'best_case' | null;
+
+  /** Live bi-directional emotion state. Updated every turn via `emotion_state`. */
+  liveUserEmotion: {
+    primary: string;
+    secondary: string | null;
+    valence: number;
+    intensity: number;
+    is_negative: boolean;
+    is_recovering: boolean;
+  } | null;
+  livePersonaEmotion: {
+    persona_state: string;
+    user_emotion: string;
+    user_valence: number;
+    persona_valence: number;
+    description: string;
+  } | null;
+
   // Actions
   connect: (sessionId: string, token: string) => void;
   startRinging: (sessionId: string, token: string) => void;
@@ -104,6 +134,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     transcript: [],
     sessionSummary: null,
     prospectHungUp: false,
+    frustrationLevel: 0,
+    frustrationScore: 0,
+    frustrationDirection: 'stable',
+    frustrationCallLost: false,
+    sessionCallDirection: null,
+    sessionTrainingCase: null,
+    liveUserEmotion: null,
+    livePersonaEmotion: null,
 
   /**
    * Connect to voice session WebSocket
@@ -136,6 +174,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       transcript: [],  // Clear previous transcript
       isAIThinking: false,
       isAISpeaking: false,
+      frustrationLevel: 0,
+      frustrationScore: 0,
+      frustrationDirection: 'stable',
+      frustrationCallLost: false,
+      sessionCallDirection: null,
+      sessionTrainingCase: null,
+      liveUserEmotion: null,
+      livePersonaEmotion: null,
     });
 
     try {
@@ -198,7 +244,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               if (message.persona_name) {
                 set({ personaName: message.persona_name });
               }
-              set({ isWsReady: true });
+              {
+                const d = message.call_direction;
+                const sessionCallDirection =
+                  d === 'inbound' || d === 'outbound' ? d : null;
+                const tc = message.training_case;
+                const sessionTrainingCase =
+                  tc === 'worst_case' || tc === 'typical' || tc === 'best_case' ? tc : null;
+                set({ isWsReady: true, sessionCallDirection, sessionTrainingCase });
+              }
               // Human-agent (/api/voice/agent/ws) keeps call_live=false until pickup — audio is ignored until then.
               // Only the ringing modal calls confirmPickup(); direct connect() (training page, placement, etc.) did not.
               // Legacy openai_realtime only defers greeting for playground; do not auto-pickup there (avoid double greeting).
@@ -255,10 +309,37 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
 
+            case 'frustration_update': {
+              const dir = message.direction as string;
+              set({
+                frustrationLevel:
+                  typeof message.level_value === 'number' ? message.level_value : get().frustrationLevel,
+                frustrationScore:
+                  typeof message.score === 'number' ? message.score : get().frustrationScore,
+                frustrationDirection:
+                  dir === 'up' || dir === 'down' ? dir : 'stable',
+              });
+              break;
+            }
+
+            case 'emotion_state':
+              if (message.user_emotion) set({ liveUserEmotion: message.user_emotion });
+              if (message.persona_emotion) set({ livePersonaEmotion: message.persona_emotion });
+              break;
+
+            case 'call_lost':
+              set({ frustrationCallLost: true });
+              break;
+
             case 'session_ended':
               console.log('Session ended:', message.data);
               if (message.data?.ended_by === 'prospect') {
-                set({ prospectHungUp: true, sessionSummary: message.data });
+                set({
+                  prospectHungUp: true,
+                  sessionSummary: message.data,
+                  frustrationCallLost:
+                    message.data?.reason === 'frustration_disengaged' ? true : get().frustrationCallLost,
+                });
               } else {
                 set({ sessionSummary: message.data });
               }
@@ -370,6 +451,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       sessionSummary: null,
       prospectHungUp: false,
       sessionId: null,
+      frustrationLevel: 0,
+      frustrationScore: 0,
+      frustrationDirection: 'stable',
+      frustrationCallLost: false,
+      sessionCallDirection: null,
+      sessionTrainingCase: null,
+      liveUserEmotion: null,
+      livePersonaEmotion: null,
     });
   },
 
@@ -500,6 +589,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       transcript: [],
       sessionSummary: null,
       prospectHungUp: false,
+      frustrationLevel: 0,
+      frustrationScore: 0,
+      frustrationDirection: 'stable',
+      frustrationCallLost: false,
+      sessionCallDirection: null,
+      sessionTrainingCase: null,
+      liveUserEmotion: null,
+      livePersonaEmotion: null,
     });
   },
   });

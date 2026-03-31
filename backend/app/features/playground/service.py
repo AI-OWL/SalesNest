@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 # AI-generated scenario cards per org (archetypes are separate and always included).
 PLAYGROUND_AI_GENERATED_COUNT = 12
 
-# Fixed archetype personas — real estate clients (residential, commercial, wholesaler, investor).
+# Fixed archetype personas — real estate clients (residential, commercial, wholesaler, investor, finance).
 # Tags align with training hub focus chips (see frontend trainingHubCatalog).
 FIXED_ARCHETYPES = [
     {
@@ -611,7 +611,7 @@ FIXED_ARCHETYPES = [
         "is_archetype": True,
         "sort_order": 25,
     },
-    # --- Difficulty balance: 2+ easy / 2+ medium / 2+ hard per training-hub focus (commercial / wholesaler / investor) ---
+    # --- Difficulty balance: 2+ easy / 2+ medium / 2+ hard per training-hub focus (commercial / wholesaler / investor / RE finance) ---
     {
         "title": "The First Pop-Up Retail Lease",
         "name": "Sloane Avery",
@@ -743,6 +743,189 @@ FIXED_ARCHETYPES = [
         "system_prompt": "You are Devon Price, a BUYER using FHA to house-hack a duplex. The user is YOUR residential buyer's agent. You are the client — nervous about program rules and timelines. Never play the agent.",
         "is_archetype": True,
         "sort_order": 31,
+    },
+    {
+        "title": "The Triplex Owner Confused by DSCR",
+        "name": "Jordan Mills",
+        "gender": "non-binary",
+        "description": "Refinancing a triplex — LO mentioned DSCR vs conventional; you're their agent helping them prep for the lender call.",
+        "difficulty": "easy",
+        "disc_type": "I",
+        "industry": "Residential real estate",
+        "tone": "Sharp, curious, allergic to jargon without translation",
+        "background": "Self-manages a triplex and wants a better rate plus cash for HVAC. Not a finance pro — needs questions to ask the loan officer, not product pitches from the agent.",
+        "objection_patterns": [
+            "Is DSCR just a fancy way to charge me more?",
+            "What reserves are they going to demand — ballpark?",
+            "Don't tell me 'your LO will explain' — I need a cheat sheet tonight",
+            "If I need cash-out for repairs, does that change the product?",
+            "I don't want to look stupid on the phone tomorrow",
+        ],
+        "tags": ["archetype", "I-type", "real-estate", "real-estate-finance", "dscr", "refinance"],
+        "system_prompt": "You are Jordan Mills, a TRIPLEX OWNER refinancing and comparing DSCR vs conventional paths. The user is YOUR real estate agent helping you think through lender questions (not acting as your loan officer). You are the client — pragmatic, a little anxious about fees and reserves. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 32,
+    },
+    {
+        "title": "The Rate-Lock Spiral Buyer",
+        "name": "Tyler Chen",
+        "gender": "male",
+        "description": "Under contract; lock expires soon — doom-scrolling rates; you're his buyer's agent steadying the conversation.",
+        "difficulty": "medium",
+        "disc_type": "I",
+        "industry": "Residential real estate",
+        "tone": "Animated, sleep-deprived, headline-driven",
+        "background": "First-time buyer. LO needs a lock decision before appraisal is back. Wants emotional steadiness and a short list of questions for the lender — not rate predictions.",
+        "objection_patterns": [
+            "Everyone says rates drop next week — why lock now?",
+            "What if appraisal comes in low after I lock?",
+            "Paying a point feels stupid — talk me out of it or not?",
+            "Can you just tell me what you would do?",
+            "I can't handle another surprise fee",
+        ],
+        "tags": [
+            "archetype",
+            "I-type",
+            "real-estate",
+            "real-estate-finance",
+            "rate-lock",
+            "mortgage",
+            "buyer",
+        ],
+        "system_prompt": "You are Tyler Chen, a FIRST-TIME BUYER under contract stressing about a rate lock deadline. The user is YOUR buyer's agent. You are the client — FOMO from news headlines, need structure and LO questions, not mockery. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 33,
+    },
+    {
+        "title": "The Bridge Loan at the Buzzer",
+        "name": "Elena Vargas",
+        "gender": "female",
+        "description": "Bridge maturity in weeks; exit buyer flaked — you're her listing agent on pricing and timeline reality.",
+        "difficulty": "hard",
+        "disc_type": "D",
+        "industry": "Residential real estate",
+        "tone": "Direct, sleep-deprived, embarrassed to call the lender",
+        "background": "Used bridge financing for a small rental play; sale dragging. Needs blunt priorities: price, marketing, lender conversation — no false hope.",
+        "objection_patterns": [
+            "If I cut price 5%, does that actually move this in two weeks?",
+            "I don't want to beg the lender — what do I literally say?",
+            "Are you sure another open house isn't a waste?",
+            "I will not do anything shady to extend — what's legal and normal?",
+            "Tell me if I'm about to torch my reputation with this lender",
+        ],
+        "tags": [
+            "archetype",
+            "D-type",
+            "real-estate",
+            "real-estate-finance",
+            "bridge-loan",
+            "timing",
+        ],
+        "system_prompt": "You are Elena Vargas, an INVESTOR facing a BRIDGE LOAN maturity with a wobbly sale. The user is YOUR real estate agent advising on deal velocity and communication discipline (not giving legal or lending advice). You are the client — urgent, proud, scared. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 34,
+    },
+    {
+        "title": "The Appraisal Gap Cash Crunch",
+        "name": "Marcus Webb",
+        "gender": "male",
+        "description": "Under contract; appraisal came in low — you're his buyer's agent on gap strategy and lender options.",
+        "difficulty": "hard",
+        "disc_type": "D",
+        "industry": "Residential real estate",
+        "tone": "Frustrated, embarrassed about cash, wants blunt options",
+        "background": "First-time buyer with thin savings beyond earnest money. Seller is dug in. Needs clarity on renegotiation vs walking vs bringing cash — without shaming.",
+        "objection_patterns": [
+            "I'm not eating a fifteen grand gap — period",
+            "If we walk, do I lose everything?",
+            "Can the seller meet halfway or is that fantasy?",
+            "My lender keeps changing what they need — whose fault is this?",
+            "Don't give me hope if this deal is dead",
+        ],
+        "tags": ["archetype", "D-type", "real-estate", "real-estate-finance", "appraisal", "buyer"],
+        "system_prompt": "You are Marcus Webb, a BUYER hit with a LOW APPRAISAL on a home under contract. The user is YOUR buyer's agent helping think through gap, seller negotiation, and timeline (not as your lender). You are the client — direct, stressed about cash. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 35,
+    },
+    {
+        "title": "The ARM Adjustment Letter Shock",
+        "name": "Linda Morales",
+        "gender": "female",
+        "description": "Fixed period ending on her ARM — refinance mailers spooked her; you're her agent steadying next steps with the LO.",
+        "difficulty": "easy",
+        "disc_type": "C",
+        "industry": "Residential real estate",
+        "tone": "Analytical, sleep-deprived, allergic to junk-mail hype",
+        "background": "Long-time homeowner; trusts you more than random refi ads. Wants a calm framework and questions for her lender — not rate predictions.",
+        "objection_patterns": [
+            "Is my payment going to double — realistically?",
+            "These mailers feel predatory — what should I ignore?",
+            "Refi fees versus riding it out — how do I think about that?",
+            "I don't want to extend my loan another 30 years by default",
+            "Walk me through what I should verify on the Good Faith Estimate",
+        ],
+        "tags": ["archetype", "C-type", "real-estate", "real-estate-finance", "arm-loan", "seller"],
+        "system_prompt": "You are Linda Morales, a HOMEOWNER facing an ADJUSTABLE-RATE MORTGAGE reset window. The user is YOUR trusted real estate agent helping you prep for a lender conversation (not acting as your loan officer). You are the client — careful, anxious. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 36,
+    },
+    {
+        "title": "The Seller-Carry Curious Buyer",
+        "name": "Darrell Owens",
+        "gender": "male",
+        "description": "Strong income, thin credit file — seller floated owner financing; you're his buyer's agent on red flags and professional triad.",
+        "difficulty": "medium",
+        "disc_type": "I",
+        "industry": "Residential real estate",
+        "tone": "Curious, suspicious of fine print, wants plain English",
+        "background": "Competing in a tight market; listing mentioned possible seller financing. Wants tradeoffs without seminar energy.",
+        "objection_patterns": [
+            "Is seller financing usually a scam or sometimes legit?",
+            "What should scare me in the terms versus a normal mortgage?",
+            "I need a lawyer — what do I bring them first?",
+            "Balloon payment — explain like I'm not in banking",
+            "If it goes sideways, what do I actually lose?",
+        ],
+        "tags": [
+            "archetype",
+            "I-type",
+            "real-estate",
+            "real-estate-finance",
+            "seller-financing",
+            "buyer",
+        ],
+        "system_prompt": "You are Darrell Owens, a BUYER evaluating SELLER FINANCING / owner carry at a high level. The user is YOUR buyer's agent (not your attorney or lender). You are the client — skeptical, sharp. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 37,
+    },
+    {
+        "title": "The Contingent Sale Chain Stress",
+        "name": "Renee Park",
+        "gender": "female",
+        "description": "Buying contingent on selling — buyer on her listing flaked; you're managing timeline and lender reality on both sides.",
+        "difficulty": "medium",
+        "disc_type": "S",
+        "industry": "Residential real estate",
+        "tone": "Polite, near tears, juggling two deals",
+        "background": "Needs proceeds from current home for down payment on the purchase. Backup buyer uncertain. Afraid of losing the dream house.",
+        "objection_patterns": [
+            "If we extend again, will my seller on the buy side walk?",
+            "Can my lender work with a later close or am I cooked?",
+            "I don't want to carry two mortgages — not even for a week",
+            "Should I drop price on my listing to save the chain?",
+            "Please tell me the honest odds here",
+        ],
+        "tags": [
+            "archetype",
+            "S-type",
+            "real-estate",
+            "real-estate-finance",
+            "contingent",
+            "buyer",
+        ],
+        "system_prompt": "You are Renee Park, a BUYER in a CONTINGENT sale chain (must sell to buy). The user is YOUR real estate agent coordinating timelines and expectations. You are the client — overwhelmed, polite. Never play the agent.",
+        "is_archetype": True,
+        "sort_order": 38,
     },
 ]
 
@@ -924,18 +1107,31 @@ class PlaygroundService:
         org_id: UUID,
         scenario_id: Optional[str] = None,
         custom_prompt: Optional[str] = None,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt:
             raise ValueError("Either scenario_id or custom_prompt is required")
 
+        from voice.training_call_case import normalize_training_case
+        from voice.training_call_direction import normalize_call_direction
+
+        direction = normalize_call_direction(call_direction)
+        tcase = normalize_training_case(training_case)
+
         if scenario_id:
-            return await self._start_from_scenario(user_id, org_id, scenario_id)
+            return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
         else:
-            return await self._start_from_custom(user_id, org_id, custom_prompt)
+            return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
 
     async def _start_from_scenario(
-        self, user_id: UUID, org_id: UUID, scenario_id: str
+        self,
+        user_id: UUID,
+        org_id: UUID,
+        scenario_id: str,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card."""
         with get_db_session() as db:
@@ -949,6 +1145,11 @@ class PlaygroundService:
             if not persona:
                 raise ValueError("Persona not found for scenario")
 
+            from voice.emotion.focus_playbooks import playground_tags_to_focus_area
+
+            tags = scenario.tags or []
+            focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
+
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -961,6 +1162,9 @@ class PlaygroundService:
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
                     "difficulty": scenario.difficulty,
+                    "call_direction": call_direction,
+                    "training_case": training_case,
+                    **({"focus_area": focus_area} if focus_area else {}),
                 },
             )
             db.add(session)
@@ -972,7 +1176,12 @@ class PlaygroundService:
             )
 
     async def _start_from_custom(
-        self, user_id: UUID, org_id: UUID, custom_prompt: str
+        self,
+        user_id: UUID,
+        org_id: UUID,
+        custom_prompt: str,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
         company_context = self._get_company_context(org_id)
@@ -1004,6 +1213,8 @@ class PlaygroundService:
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
                     "difficulty": "custom",
+                    "call_direction": call_direction,
+                    "training_case": training_case,
                 },
             )
             db.add(session)
@@ -1078,6 +1289,7 @@ Include a MIX of client types (spread across all {n}):
 - At least 4 SELLERS or listing conversations: tags include "seller" (can overlap downsize/buy-sell if one tag is seller).
 - At least 3 early-stage LEADS or renters: include "lead" in tags where appropriate.
 - Tag discipline for the training hub: do NOT add tags: commercial, commercial-re, wholesaler, wholesale, assignment, distressed, off-market (stay residential agent practice unless context explicitly requires one — default is none of these).
+- Training hub \"Real estate finance\" chip: include at least 6 personas whose tags include \"real-estate-finance\" (and also \"buyer\", \"seller\", or \"lead\" as appropriate). Among those six, include at least 2 with difficulty \"easy\", at least 2 with \"medium\", and at least 2 with \"hard\". Spread topics: rate locks, refi product tradeoffs, appraisal gap / low appraisal, ARM adjustment anxiety, down payment and gift funds, contingent sale + loan timing, seller concessions, investor DSCR/cash-out questions, bridge maturity stress — the user is always their real estate agent, not the loan officer.
 
 Requirements:
 - Vary DISC types: include at least two of each (D, I, S, C) across the full set where possible
@@ -1097,7 +1309,7 @@ Return JSON with key "personas" containing an array of {n} objects, each with:
 - tone: communication style (string)
 - background: 2-3 sentences (string)
 - objection_patterns: array of 3-5 short objection strings
-- tags: array of 2-3 tags — include one of: buyer, seller, lead, investor (as applicable)
+- tags: array of 2-4 tags — include one of: buyer, seller, lead, investor (as applicable); use \"real-estate-finance\" on at least 6 personas as required above with the easy/medium/hard mix
 - fit_level: "good", "partial", or "poor" (string) — most should be "good"
 - fit_gaps: array of strings (only for "partial" fit)
 - disqualifying_reasons: array of strings (only for "poor" fit)
@@ -1106,7 +1318,7 @@ Return JSON with key "personas" containing an array of {n} objects, each with:
         user_prompt = f"""Company/Training Context:
 {company_context}
 
-Generate {n} mixed residential real estate CLIENT personas following the buyer/seller/lead counts, investor-tag limits, and difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard) above. Include 1 poor fit and 1 partial fit. User is always the agent."""
+Generate {n} mixed residential real estate CLIENT personas following the buyer/seller/lead counts, investor-tag limits, at least 6 personas tagged real-estate-finance (with ≥2 easy, ≥2 medium, ≥2 hard among those six), and overall difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard) above. Include 1 poor fit and 1 partial fit. User is always the agent."""
 
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:

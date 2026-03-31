@@ -249,6 +249,59 @@ ANGER_SIGNALS = [
     "worst",
     "pathetic",
     "terrible service",
+    # Extended real-world anger signals
+    "what is wrong with you",
+    "stop wasting my time",
+    "i've had enough",
+    "i'm done with this",
+    "you people",
+    "this is unacceptable",
+    "how hard is it",
+    "why can't you just",
+    "i can't believe this",
+    "what a disaster",
+    "you're wasting my time",
+    "i don't have time for this",
+    "enough already",
+]
+
+RUDENESS_SIGNALS = [
+    "don't lecture me",
+    "i already know that",
+    "obviously",
+    "do you even",
+    "give me a break",
+    "with all due respect",
+    "let me explain something",
+    "are you listening",
+    "you clearly don't understand",
+    "i've worked with better",
+    "go away",
+    "not interested",
+]
+
+IMPATIENCE_SIGNALS = [
+    "get to the point",
+    "just tell me",
+    "how much longer",
+    "make it quick",
+    "i'm in a rush",
+    "just answer the question",
+    "bottom line",
+    "cut to the chase",
+    "i don't have all day",
+]
+
+EXCITEMENT_SIGNALS = [
+    "that's exactly what i need",
+    "this is perfect",
+    "let's do it",
+    "i'm ready",
+    "count me in",
+    "when can we start",
+    "i'm sold",
+    "this solves everything",
+    "you had me at",
 ]
 
 CONFUSION_SIGNALS = [
@@ -419,6 +472,12 @@ class UtteranceClassifier:
     def _detect_emotion(self, lower: str) -> Optional[str]:
         if any(sig in lower for sig in ANGER_SIGNALS):
             return "frustrated"
+        if any(sig in lower for sig in RUDENESS_SIGNALS):
+            return "rude"
+        if any(sig in lower for sig in IMPATIENCE_SIGNALS):
+            return "impatient"
+        if any(sig in lower for sig in EXCITEMENT_SIGNALS):
+            return "excited"
         if any(sig in lower for sig in CONFUSION_SIGNALS):
             return "confused"
         return None

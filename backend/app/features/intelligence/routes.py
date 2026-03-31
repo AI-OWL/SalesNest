@@ -30,6 +30,15 @@ from .engine import IntelligenceEngine
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+# Long-lived SSE: help nginx/ALB/Cloudflare over HTTP/2 avoid buffering until first byte
+# (which can trigger ERR_HTTP2_PROTOCOL_ERROR if the server is quiet during DB/research startup).
+_RESEARCH_SSE_HEADERS = {
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "Access-Control-Allow-Origin": "*",
+    "X-Accel-Buffering": "no",
+}
+
 
 def get_user_id(user) -> str:
     """Extract user ID from user object (handles both MockUser and dict)."""
@@ -180,6 +189,8 @@ async def start_research(
     async def event_generator():
         """Generate SSE events"""
         print(f"[SSE] event_generator started for lead {lead_id}")
+        # SSE comment: flushes stream immediately so intermediaries see an active body.
+        yield ": stream-open\n\n"
         try:
             async for event in engine.start_research(lead_id, request):
                 # Format as SSE
@@ -195,12 +206,8 @@ async def start_research(
 
     return StreamingResponse(
         event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "Access-Control-Allow-Origin": "*",
-        },
+        media_type="text/event-stream; charset=utf-8",
+        headers=dict(_RESEARCH_SSE_HEADERS),
     )
 
 
@@ -222,6 +229,7 @@ async def start_social_research(
         raise HTTPException(status_code=403, detail="Not authorized")
 
     async def event_generator():
+        yield ": stream-open\n\n"
         try:
             async for event in engine.start_social_research(lead_id, body):
                 data = json.dumps(event.model_dump(), default=str)
@@ -233,12 +241,8 @@ async def start_social_research(
 
     return StreamingResponse(
         event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "Access-Control-Allow-Origin": "*",
-        },
+        media_type="text/event-stream; charset=utf-8",
+        headers=dict(_RESEARCH_SSE_HEADERS),
     )
 
 

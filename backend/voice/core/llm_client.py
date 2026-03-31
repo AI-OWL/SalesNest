@@ -172,14 +172,28 @@ async def _stream_gemini(
 async def stream_llm(
     messages: List[Dict[str, str]],
     session,
+    system_prompt_suffix: Optional[str] = None,
 ) -> AsyncIterator[str]:
     """
     Yield tokens from primary (GPT-4o) or fallback (Gemini).
     Switches to fallback if primary raises or exceeds 2s first-token.
+
+    system_prompt_suffix: appended to the first system message for this request only
+    (does not mutate ConversationHistory).
     """
+    msgs = messages
+    if system_prompt_suffix and system_prompt_suffix.strip():
+        msgs = [dict(m) for m in messages]
+        suf = system_prompt_suffix.strip()
+        if msgs and msgs[0].get("role") == "system":
+            base = msgs[0].get("content") or ""
+            msgs[0] = {**msgs[0], "content": base + "\n\n" + suf}
+        else:
+            msgs = [{"role": "system", "content": suf}] + msgs
+
     t0 = time.monotonic()
     try:
-        gen = _stream_openai(messages, session)
+        gen = _stream_openai(msgs, session)
         async for token in gen:
             if (time.monotonic() - t0) < 2.0 or True:  # always prefer openai if working
                 yield token
@@ -189,5 +203,5 @@ async def stream_llm(
         if not voice_settings.GOOGLE_AI_KEY:
             raise
         log.warning("event.fallback", service="openai", reason=str(exc), fallback_to="gemini")
-        async for token in _stream_gemini(messages, session):
+        async for token in _stream_gemini(msgs, session):
             yield token

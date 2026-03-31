@@ -61,6 +61,8 @@ async def start_session(
             org_id=auth.org_id,
             scenario_id=payload.scenario_id,
             custom_prompt=payload.custom_prompt,
+            call_direction=payload.call_direction,
+            training_case=payload.training_case,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

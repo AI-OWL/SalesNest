@@ -19,7 +19,11 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { MOBILE_SETTINGS_TABS, type TabId } from '@/components/settings/settings-menu-config';
+import {
+  MOBILE_SETTINGS_TABS,
+  normalizeSettingsTabQuery,
+  type TabId,
+} from '@/components/settings/settings-menu-config';
 import {
   US_PROFILE_TIMEZONE_OPTIONS,
   normalizeUsMainlandTimezone,
@@ -28,6 +32,9 @@ import {
 } from '@/config/us-timezones';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
+import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
+import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
+import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
@@ -49,11 +56,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  User, Shield, Users, Bell, Palette, Bot, Lock, FileText,
-  Plug, ChevronRight, Check, X, Loader2,
+  User, Shield, Users, Bell, Palette, Bot, Lock,
+  ChevronRight, Check, X, Loader2,
   Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
-  Eye, EyeOff, Trash2, Download, UserPlus, Search, RefreshCw,
-  Monitor, Moon, Sun, Sliders, Volume2, Database, BarChart2,
+  Eye, EyeOff, Trash2, UserPlus, Search, RefreshCw,
+  BarChart2,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -185,7 +192,7 @@ function ToggleRow({
       <div className="flex items-center gap-4 shrink-0">
         {!emailOnly && (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Push</span>
+            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
             <Toggle
               checked={pushEnabled ?? false}
               onChange={onPushChange ?? (() => {})}
@@ -195,7 +202,7 @@ function ToggleRow({
         )}
         {!pushOnly && (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Email</span>
+            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">EMAIL</span>
             <Toggle
               checked={emailEnabled ?? false}
               onChange={onEmailChange ?? (() => {})}
@@ -529,7 +536,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
 // ── SECTION 2: Account & Security ────────────────────────────────────────────
 
 function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const { user } = useAuthStore();
+  const { user, changePasswordWithCurrent } = useAuthStore();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
@@ -555,13 +562,14 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
     if (newPw !== confirmPw) { showToast('Passwords do not match', 'error'); return; }
     if (newPw.length < 8) { showToast('Password must be at least 8 characters', 'error'); return; }
     setSavingPw(true);
-    const { error } = await api.patch('/api/settings/password', {
-      current_password: currentPw,
-      new_password: newPw,
-    });
+    const { error } = await changePasswordWithCurrent(currentPw, newPw);
     setSavingPw(false);
     if (error) {
-      showToast(error || 'Failed to update password', 'error');
+      const msg =
+        error && typeof error === 'object' && 'message' in error
+          ? String((error as { message: unknown }).message)
+          : 'Failed to update password';
+      showToast(msg || 'Failed to update password', 'error');
     } else {
       showToast('Password updated!');
       setCurrentPw(''); setNewPw(''); setConfirmPw('');
@@ -1247,14 +1255,22 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await api.get<{ preferences: Record<string, any> }>('/api/notifications/preferences');
-      if (data?.preferences) setPrefs(data.preferences);
+      const { data, error } = await api.get<{ preferences: Record<string, any> }>(
+        '/api/notifications/preferences',
+      );
+      if (data?.preferences && typeof data.preferences === 'object') {
+        setPrefs(data.preferences);
+      }
+      if (error && process.env.NODE_ENV === 'development') {
+        console.warn('[NotificationsSection] preferences load:', error);
+      }
       setLoaded(true);
     };
-    load();
+    void load();
   }, []);
 
-  const updatePref = async (key: string, channel: 'push' | 'email' | 'single', value: boolean) => {
+  const updatePref = async (key: string, channel: 'push' | 'email' | 'single', value: boolean | string) => {
+    const previous = prefs;
     const next = { ...prefs };
     if (channel === 'single') {
       next[key] = value;
@@ -1263,8 +1279,15 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
     }
     setPrefs(next);
     setSaving(true);
-    await api.patch('/api/notifications/preferences', { preferences: { [key]: next[key] } });
+    const { error } = await api.patch<{ preferences?: Record<string, any> }>(
+      '/api/notifications/preferences',
+      { preferences: { [key]: next[key] } },
+    );
     setSaving(false);
+    if (error) {
+      setPrefs(previous);
+      showToast(error || 'Could not save notification settings', 'error');
+    }
   };
 
   const channelPref = (key: string, channel: 'push' | 'email') =>
@@ -1346,18 +1369,19 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
               onChange={(v) => updatePref('mute_all', 'single', v)}
             />
           </div>
-          <div className="mt-4 flex items-center gap-4">
-            <p className="text-sm font-semibold text-foreground">Notification frequency</p>
-            <div className="flex gap-2">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <p className="text-sm font-semibold text-foreground shrink-0">Notification frequency</p>
+            <div className="flex flex-wrap gap-2">
               {(['realtime', 'daily', 'weekly'] as const).map((f) => (
                 <button
                   key={f}
-                  onClick={() => updatePref('frequency', 'single', f as any)}
+                  type="button"
+                  onClick={() => updatePref('frequency', 'single', f)}
                   className={cn(
-                    'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors capitalize',
+                    'px-4 py-2 rounded-full text-xs font-semibold transition-colors',
                     (prefs.frequency || 'realtime') === f
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-card'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground'
                   )}
                 >
                   {f === 'realtime' ? 'Real-time' : f === 'daily' ? 'Daily digest' : 'Weekly digest'}
@@ -1405,590 +1429,6 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
   );
 }
 
-// ── SECTION 5: Appearance ─────────────────────────────────────────────────────
-
-function AppearanceSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const [theme, setTheme] = useState<'dark' | 'light' | 'system'>('dark');
-  const [accentColor, setAccentColor] = useState('red');
-  const [fontSize, setFontSize] = useState('default');
-  const [density, setDensity] = useState('default');
-
-  useEffect(() => {
-    const stored = localStorage.getItem('sn-appearance');
-    if (stored) {
-      try {
-        const p = JSON.parse(stored);
-        if (p.theme) setTheme(p.theme);
-        if (p.accent_color) setAccentColor(p.accent_color);
-        if (p.font_size) setFontSize(p.font_size);
-        if (p.density) setDensity(p.density);
-      } catch {/* ignore */}
-    }
-  }, []);
-
-  const save = async (updates: Record<string, string>) => {
-    const current = JSON.parse(localStorage.getItem('sn-appearance') || '{}');
-    const next = { ...current, ...updates };
-    localStorage.setItem('sn-appearance', JSON.stringify(next));
-    await api.patch('/api/settings/appearance', next);
-    showToast('Appearance saved!');
-  };
-
-  const ACCENTS = [
-    { id: 'red',    label: 'SalesNest Red', color: '#E53935' },
-    { id: 'blue',   label: 'Blue',          color: '#3B82F6' },
-    { id: 'teal',   label: 'Teal',          color: '#22D3EE' },
-    { id: 'green',  label: 'Green',         color: '#22C55E' },
-    { id: 'purple', label: 'Purple',        color: '#8B5CF6' },
-    { id: 'orange', label: 'Orange',        color: '#F97316' },
-  ];
-
-  return (
-    <SectionLayout title="Appearance" description="Customize how SalesNest looks for you.">
-      {/* Theme */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Theme</CardTitle>
-          <CardDescription>Choose your preferred color scheme</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-3 gap-3">
-            {([
-              { id: 'dark',   label: 'Dark',   icon: Moon,    desc: 'SalesNest default' },
-              { id: 'light',  label: 'Light',  icon: Sun,     desc: 'Brighter interface' },
-              { id: 'system', label: 'System', icon: Monitor, desc: 'Follows OS setting' },
-            ] as const).map(({ id, label, icon: Icon, desc }) => (
-              <button
-                key={id}
-                onClick={() => {
-                  setTheme(id);
-                  save({ theme: id });
-                  // Update document class
-                  if (id === 'dark') document.documentElement.classList.add('dark');
-                  else if (id === 'light') document.documentElement.classList.remove('dark');
-                }}
-                className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
-                  theme === id ? 'border-primary bg-primary/5' : 'border-border hover:border-border-strong'
-                )}
-              >
-                <Icon className={cn('w-6 h-6', theme === id ? 'text-primary' : 'text-muted-foreground')} />
-                <p className="text-sm font-semibold text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground">{desc}</p>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Accent color */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Accent Color</CardTitle>
-          <CardDescription>Highlight color for buttons and active states</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-3">
-            {ACCENTS.map(({ id, label, color }) => (
-              <button
-                key={id}
-                onClick={() => { setAccentColor(id); save({ accent_color: id }); }}
-                title={label}
-                className={cn(
-                  'w-9 h-9 rounded-full border-2 transition-all',
-                  accentColor === id ? 'border-foreground scale-110' : 'border-transparent hover:scale-105'
-                )}
-                style={{ backgroundColor: color }}
-              >
-                {accentColor === id && <Check className="w-4 h-4 text-white m-auto" />}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground mt-3">
-            Note: Accent color changes apply on next full page load.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Font size */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Font Size</CardTitle>
-          <CardDescription>Adjust the text size across the app</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            {(['compact', 'default', 'comfortable'] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => { setFontSize(s); save({ font_size: s }); }}
-                className={cn(
-                  'flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold capitalize transition-colors',
-                  fontSize === s ? 'border-primary text-primary bg-primary/5' : 'border-border text-muted-foreground hover:border-border-strong'
-                )}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-muted-foreground bg-muted rounded-xl p-3">
-            {fontSize === 'compact' && <span className="text-xs">Preview text in compact size. Ideal for power users.</span>}
-            {fontSize === 'default' && <span className="text-sm">Preview text in default size. Recommended for most people.</span>}
-            {fontSize === 'comfortable' && <span className="text-base">Preview text in comfortable size. Easier on the eyes.</span>}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Density */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Table Density</CardTitle>
-          <CardDescription>Row height in lists and tables</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex gap-2">
-            {(['compact', 'default'] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => { setDensity(s); save({ density: s }); }}
-                className={cn(
-                  'flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold capitalize transition-colors',
-                  density === s ? 'border-primary text-primary bg-primary/5' : 'border-border text-muted-foreground hover:border-border-strong'
-                )}
-              >
-                {s === 'compact' ? 'Compact' : 'Default'}
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </SectionLayout>
-  );
-}
-
-// ── SECTION 6: AI Assistant ───────────────────────────────────────────────────
-
-function AssistantSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const [preset, setPreset] = useState('professional');
-  const [ttsSpeed, setTtsSpeed] = useState(1.0);
-  const [autoStart, setAutoStart] = useState(false);
-  const [bargeIn, setBargeIn] = useState(true);
-  const [fillerWords, setFillerWords] = useState(true);
-  const [responseLength, setResponseLength] = useState('moderate');
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const load = async () => {
-      const { data } = await api.get<{ assistant: Record<string, any> }>('/api/settings/assistant');
-      if (data?.assistant) {
-        const a = data.assistant;
-        setPreset(a.ocean_preset || 'professional');
-        setTtsSpeed(a.tts_speed || 1.0);
-        setAutoStart(a.auto_start || false);
-        setBargeIn(a.barge_in !== false);
-        setFillerWords(a.filler_words !== false);
-        setResponseLength(a.response_length || 'moderate');
-        setMemoryEnabled(a.memory_enabled !== false);
-      }
-    };
-    load();
-  }, []);
-
-  const handleSave = async () => {
-    setSaving(true);
-    await api.patch('/api/settings/assistant', {
-      ocean_preset: preset,
-      tts_speed: ttsSpeed,
-      auto_start: autoStart,
-      barge_in: bargeIn,
-      filler_words: fillerWords,
-      response_length: responseLength,
-      memory_enabled: memoryEnabled,
-    });
-    setSaving(false);
-    showToast('AI settings saved!');
-  };
-
-  const PRESETS = [
-    { id: 'friendly',     label: 'Friendly',     desc: 'Warm, approachable, conversational' },
-    { id: 'professional', label: 'Professional',  desc: 'Polished, direct, business-focused' },
-    { id: 'direct',       label: 'Direct',        desc: 'Concise, no-fluff, straight to the point' },
-    { id: 'empathetic',   label: 'Empathetic',    desc: 'Listening, patient, understanding' },
-  ];
-
-  return (
-    <SectionLayout title="AI Assistant" description="Configure your AI roleplay partner's behaviour and voice.">
-      {/* OCEAN Preset */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-primary" /> Persona Behaviour
-          </CardTitle>
-          <CardDescription>Choose how your AI prospect behaves during calls</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-3">
-            {PRESETS.map(({ id, label, desc }) => (
-              <button
-                key={id}
-                onClick={() => setPreset(id)}
-                className={cn(
-                  'p-4 rounded-xl border-2 text-left transition-colors',
-                  preset === id ? 'border-primary bg-primary/5' : 'border-border hover:border-border-strong'
-                )}
-              >
-                <p className="text-sm font-semibold text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Voice Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-primary" /> Voice Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>TTS Speed: {ttsSpeed}x</Label>
-            <input
-              type="range"
-              min={0.75}
-              max={1.5}
-              step={0.05}
-              value={ttsSpeed}
-              onChange={(e) => setTtsSpeed(parseFloat(e.target.value))}
-              className="w-full accent-primary"
-            />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>0.75x (Slow)</span>
-              <span>1.0x (Normal)</span>
-              <span>1.5x (Fast)</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Call Behaviour */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Call Behaviour</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ToggleRow
-            label="Auto-start conversation"
-            description="AI begins speaking when call starts"
-            pushEnabled={autoStart}
-            onPushChange={setAutoStart}
-            emailOnly={false}
-            pushOnly
-          />
-          <ToggleRow
-            label="Barge-in enabled"
-            description="You can interrupt the AI mid-sentence"
-            pushEnabled={bargeIn}
-            onPushChange={setBargeIn}
-            pushOnly
-          />
-          <ToggleRow
-            label="Filler words"
-            description="AI uses natural fillers (um, you know, like)"
-            pushEnabled={fillerWords}
-            onPushChange={setFillerWords}
-            pushOnly
-          />
-          <div className="flex items-center justify-between py-4 border-b border-border">
-            <div>
-              <p className="text-sm font-semibold text-foreground">Response length</p>
-              <p className="text-xs text-muted-foreground mt-0.5">How long AI responses are</p>
-            </div>
-            <Select value={responseLength} onValueChange={setResponseLength}>
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="brief">Brief</SelectItem>
-                <SelectItem value="moderate">Moderate</SelectItem>
-                <SelectItem value="elaborate">Elaborate</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Memory */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Database className="w-4 h-4 text-primary" /> Memory
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ToggleRow
-            label="Remember conversation context"
-            description="AI remembers previous turns in the call"
-            pushEnabled={memoryEnabled}
-            onPushChange={setMemoryEnabled}
-            pushOnly
-          />
-        </CardContent>
-      </Card>
-
-      <Button onClick={handleSave} disabled={saving}>
-        {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Check className="w-4 h-4 mr-2" />Save AI Settings</>}
-      </Button>
-    </SectionLayout>
-  );
-}
-
-// ── SECTION 7: Privacy & Data ─────────────────────────────────────────────────
-
-function PrivacySection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
-  const [exportLoading, setExportLoading] = useState(false);
-  const [deleteHistoryConfirm, setDeleteHistoryConfirm] = useState('');
-  const [showDeleteHistoryModal, setShowDeleteHistoryModal] = useState(false);
-  const [storeTranscripts, setStoreTranscripts] = useState(true);
-  const [shareAnalytics, setShareAnalytics] = useState(true);
-
-  const handleExport = async () => {
-    setExportLoading(true);
-    const { error } = await api.post('/api/settings/export-data');
-    setExportLoading(false);
-    if (error) { showToast(error, 'error'); return; }
-    showToast('Export started! You\'ll receive a download link by email.');
-  };
-
-  return (
-    <SectionLayout title="Privacy & Data" description="Control your data and privacy preferences.">
-      {/* Data Export */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Download className="w-4 h-4 text-primary" /> Export My Data
-          </CardTitle>
-          <CardDescription>Download a complete copy of your SalesNest data</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            Your export will include profile data, training session transcripts, scores, personas, and leads.
-            You'll receive a download link by email within a few minutes.
-          </p>
-          <Button variant="outline" onClick={handleExport} disabled={exportLoading}>
-            {exportLoading ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Preparing export...</>
-            ) : (
-              <><Download className="w-4 h-4 mr-2" />Export All Data</>
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Call Recordings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Call Recordings</CardTitle>
-          <CardDescription>Control how your call transcripts are stored</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <ToggleRow
-            label="Store call transcripts"
-            description="Keep transcripts for review and coaching"
-            pushEnabled={storeTranscripts}
-            onPushChange={setStoreTranscripts}
-            pushOnly
-          />
-        </CardContent>
-      </Card>
-
-      {/* Analytics */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Analytics</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ToggleRow
-            label="Share usage analytics"
-            description="Anonymous data that helps us improve SalesNest. Never sold."
-            pushEnabled={shareAnalytics}
-            onPushChange={setShareAnalytics}
-            pushOnly
-          />
-        </CardContent>
-      </Card>
-
-      {/* Danger Zone */}
-      <Card className="border-destructive/30 bg-destructive/5">
-        <CardHeader>
-          <CardTitle className="text-base text-destructive flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" /> Danger Zone
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-background">
-            <div>
-              <p className="text-sm font-semibold text-foreground">Delete All Call History</p>
-              <p className="text-xs text-muted-foreground">Permanently remove all training sessions and transcripts</p>
-            </div>
-            <Button variant="destructive" size="sm" onClick={() => setShowDeleteHistoryModal(true)}>
-              <Trash2 className="w-4 h-4 mr-1" /> Delete
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Dialog open={showDeleteHistoryModal} onOpenChange={setShowDeleteHistoryModal}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-destructive">Delete All History</DialogTitle>
-            <DialogDescription>
-              This will permanently delete all your training sessions, transcripts, and scores.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-2">
-            <p className="text-sm text-muted-foreground">Type <strong className="text-foreground">DELETE</strong> to confirm:</p>
-            <Input value={deleteHistoryConfirm} onChange={(e) => setDeleteHistoryConfirm(e.target.value)} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteHistoryModal(false)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              disabled={deleteHistoryConfirm !== 'DELETE'}
-              onClick={() => {
-                api.delete('/api/settings/history');
-                showToast('History deleted.');
-                setShowDeleteHistoryModal(false);
-                setDeleteHistoryConfirm('');
-              }}
-            >
-              Delete All History
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </SectionLayout>
-  );
-}
-
-// ── SECTION 8: Audit Logs ─────────────────────────────────────────────────────
-
-function AuditLogsSection() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      const { data } = await api.get<{ logs: any[] }>(`/api/audit/logs?page=${page}&per_page=25`);
-      if (data?.logs) setLogs(data.logs);
-      setLoading(false);
-    };
-    load();
-  }, [page]);
-
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
-
-  return (
-    <SectionLayout title="Audit Logs" description="A read-only trail of account activity.">
-      <Card>
-        <CardContent className="pt-6">
-          {loading ? (
-            <div className="space-y-3">
-              {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}
-            </div>
-          ) : logs.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-12">No audit logs found.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    {['Timestamp', 'Action', 'User', 'Status'].map((h) => (
-                      <th key={h} className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.map((log: any) => (
-                    <tr key={log.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="py-2.5 px-3 text-muted-foreground whitespace-nowrap text-xs">
-                        {formatDate(log.created_at || log.timestamp)}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-foreground whitespace-nowrap">{log.action}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground truncate max-w-[160px]">
-                        {log.actor_email || log.actor || '-'}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className={cn(
-                          'text-xs font-semibold px-2 py-0.5 rounded-full border',
-                          log.status === 'success' || !log.status
-                            ? 'text-success border-success/30 bg-success/10'
-                            : 'text-destructive border-destructive/30 bg-destructive/10'
-                        )}>
-                          {log.status || 'Success'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex items-center justify-between mt-4">
-                <Button
-                  variant="outline" size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  Previous
-                </Button>
-                <span className="text-xs text-muted-foreground">Page {page}</span>
-                <Button
-                  variant="outline" size="sm"
-                  disabled={logs.length < 25}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </SectionLayout>
-  );
-}
-
-// ── SECTION 9: Integrations stub ─────────────────────────────────────────────
-
-function IntegrationsSection() {
-  const router = useRouter();
-  return (
-    <SectionLayout title="Integrations" description="Connect SalesNest with your CRM and tools.">
-      <Card>
-        <CardContent className="pt-6 flex flex-col items-center gap-4 py-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Plug className="w-7 h-7 text-primary" />
-          </div>
-          <div>
-            <p className="text-base font-semibold text-foreground">CRM Integrations</p>
-            <p className="text-sm text-muted-foreground mt-1">Connect HubSpot, Salesforce, and more.</p>
-          </div>
-          <Button onClick={() => router.push('/settings/integrations')}>
-            Manage Integrations <ChevronRight className="w-4 h-4 ml-1" />
-          </Button>
-        </CardContent>
-      </Card>
-    </SectionLayout>
-  );
-}
-
 // ── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 function SettingsContent() {
@@ -1997,11 +1437,18 @@ function SettingsContent() {
   const { signOut } = useAuthStore();
   const { toast, show: showToast } = useToast();
 
-  const currentTab = (searchParams.get('tab') || 'profile') as TabId;
+  const searchTab = searchParams.get('tab');
+  const currentTab = normalizeSettingsTabQuery(searchTab);
 
   const setTab = useCallback((tab: TabId) => {
     router.push(`/settings?tab=${tab}`, { scroll: false });
   }, [router]);
+
+  useEffect(() => {
+    if (searchTab === 'audit' || searchTab === 'integrations') {
+      router.replace('/settings?tab=profile', { scroll: false });
+    }
+  }, [searchTab, router]);
 
   useEffect(() => {
     try {
@@ -2023,11 +1470,9 @@ function SettingsContent() {
       case 'security':      return <SecuritySection {...sectionProps} />;
       case 'team':          return <TeamSection {...sectionProps} />;
       case 'notifications': return <NotificationsSection {...sectionProps} />;
-      case 'appearance':    return <AppearanceSection {...sectionProps} />;
-      case 'assistant':     return <AssistantSection {...sectionProps} />;
-      case 'privacy':       return <PrivacySection {...sectionProps} />;
-      case 'audit':         return <AuditLogsSection />;
-      case 'integrations':  return <IntegrationsSection />;
+      case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
+      case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
+      case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
       case 'help':            return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }

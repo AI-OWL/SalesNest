@@ -4,6 +4,8 @@ import { ReactNode, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { CommandPalette } from '@/components/command/CommandPalette'
+import { NotificationPopupHost } from '@/components/notifications/NotificationPopupHost'
+import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
@@ -30,7 +32,9 @@ export function Providers({ children }: { children: ReactNode }) {
         enableSystem
         storageKey="salesnest-theme"
       >
+        <AppearanceRootSync />
         {children}
+        <NotificationPopupHost />
         <CommandPalette />
       </ThemeProvider>
     </QueryClientProvider>

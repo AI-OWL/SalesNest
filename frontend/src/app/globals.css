@@ -944,6 +944,29 @@ tr.row-interactive {
   }
 }
 
+/* Settings → Appearance: root font scale + row padding (leads table, etc.) */
+html {
+  --sn-density-cell-py: 0.75rem;
+  --sn-density-cell-px: 1rem;
+}
+html[data-sn-font="compact"] {
+  font-size: 14px;
+}
+html[data-sn-font="default"] {
+  font-size: 16px;
+}
+html[data-sn-font="comfortable"] {
+  font-size: 18px;
+}
+html[data-sn-density="compact"] {
+  --sn-density-cell-py: 0.5rem;
+  --sn-density-cell-px: 0.75rem;
+}
+html[data-sn-density="default"] {
+  --sn-density-cell-py: 0.75rem;
+  --sn-density-cell-px: 1rem;
+}
+
 /* =====================================================================
    SALESNEST DESIGN SYSTEM — Extended Tokens (Feature Suite 2026)
    Surface + text tokens follow theme; semantic accents stay shared.

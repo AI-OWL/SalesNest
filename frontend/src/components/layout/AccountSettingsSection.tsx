@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
-import type { TabId } from '@/components/settings/settings-menu-config';
+import { normalizeSettingsTabQuery, type TabId } from '@/components/settings/settings-menu-config';
 import { cn } from '@/lib/utils';
 
 export interface AccountSettingsSectionProps {
@@ -135,12 +135,12 @@ function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
   const [open, setOpen] = useState(false);
   const { popoverCollisionBoundary, unreadNotificationCount = 0, ...sectionProps } = props;
 
-  const activeTab: TabId | null =
-    pathname === '/settings' ? ((searchParams.get('tab') || 'profile') as TabId) : null;
+  const settingsTab = normalizeSettingsTabQuery(searchParams.get('tab'));
+
+  const activeTab: TabId | null = pathname === '/settings' ? settingsTab : null;
 
   const notificationsRowActive =
-    pathname === '/notifications' ||
-    (pathname === '/settings' && (searchParams.get('tab') || 'profile') === 'notifications');
+    pathname === '/notifications' || (pathname === '/settings' && settingsTab === 'notifications');
 
   const panel = (
     <SettingsMenuPanel

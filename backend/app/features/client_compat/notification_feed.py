@@ -1,0 +1,631 @@
+"""
+Synthetic notification feed from DB tables: gamification, XP, achievements, team invites,
+session scores, completed training sessions, lead enrichment, and personas used in training.
+Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
+
+from app.models import (
+    Achievement,
+    Lead,
+    Organization,
+    Persona,
+    Profile,
+    SessionScore,
+    TeamInvitation,
+    TrainingSession,
+    UserAchievement,
+    UserGamification,
+    XpEvent,
+)
+
+INBOX_KEY = "notification_inbox"
+PREFS_KEY = "notification_preferences"
+
+
+def _as_uuid(user_id: Any) -> uuid.UUID:
+    if isinstance(user_id, uuid.UUID):
+        return user_id
+    return uuid.UUID(str(user_id))
+
+
+def _today_utc() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+def _float_score(v: Any) -> float:
+    if v is None:
+        return 0.0
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _load_inbox_state(onboarding_data: Any) -> Tuple[Set[str], Set[str]]:
+    if not isinstance(onboarding_data, dict):
+        return set(), set()
+    raw = onboarding_data.get(INBOX_KEY) or {}
+    if not isinstance(raw, dict):
+        return set(), set()
+    read_ids = set(raw.get("read_ids") or [])
+    dismissed_ids = set(raw.get("dismissed_ids") or [])
+    return {str(x) for x in read_ids}, {str(x) for x in dismissed_ids}
+
+
+def _serialize(
+    nid: str,
+    ntype: str,
+    title: str,
+    body: Optional[str],
+    created_at: datetime,
+    read_ids: Set[str],
+    action_url: Optional[str] = None,
+    action_label: Optional[str] = None,
+) -> Dict[str, Any]:
+    ts = created_at
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return {
+        "id": nid,
+        "type": ntype,
+        "title": title,
+        "body": body,
+        "action_url": action_url,
+        "action_label": action_label,
+        "is_read": nid in read_ids,
+        "created_at": ts.isoformat(),
+    }
+
+
+def tab_matches_filter(tab: str, ntype: str) -> bool:
+    t = tab.lower().strip()
+    if t in ("", "all"):
+        return True
+    if t == "unread":
+        return True
+    if t == "achievements":
+        return ntype in (
+            "achievement",
+            "badge",
+            "points",
+            "call_completed",
+            "call_score_ready",
+            "perfect_call",
+            "persona_ready",
+        )
+    if t == "streak":
+        return ntype in ("streak", "streak_risk", "streak_milestone")
+    if t == "team":
+        return ntype in ("team", "invite_accepted", "invite_received")
+    if t == "system":
+        return ntype in ("system", "security", "update", "research")
+    return True
+
+
+def build_notifications(db: Session, user_id: Any, profile: Optional[Profile]) -> List[Dict[str, Any]]:
+    """Assemble notification dicts for the user (unsorted; caller sorts)."""
+    uid = _as_uuid(user_id)
+    read_ids: Set[str] = set()
+    dismissed: Set[str] = set()
+    if profile:
+        read_ids, dismissed = _load_inbox_state(profile.onboarding_data)
+
+    items: List[Dict[str, Any]] = []
+
+    gam = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
+    streak = int(gam.streak_current or 0) if gam else 0
+    longest = int(gam.streak_longest or 0) if gam else 0
+    last_login = gam.last_login_date if gam else None
+    gam_updated = gam.updated_at if gam and gam.updated_at else datetime.now(timezone.utc)
+
+    if "streak_summary" not in dismissed:
+        if streak > 0:
+            sub = f"Longest streak: {longest} days." if longest else "Keep practicing daily."
+            items.append(
+                _serialize(
+                    "streak_summary",
+                    "streak",
+                    f"🔥 {streak}-day practice streak",
+                    sub,
+                    gam_updated,
+                    read_ids,
+                    action_url="/training",
+                    action_label="Practice now",
+                )
+            )
+        else:
+            items.append(
+                _serialize(
+                    "streak_summary",
+                    "streak",
+                    "Start your daily streak",
+                    "Complete a practice session today to begin building streak bonuses.",
+                    gam_updated,
+                    read_ids,
+                    action_url="/training",
+                    action_label="Start training",
+                )
+            )
+
+    today = _today_utc()
+    if (
+        streak > 0
+        and last_login is not None
+        and last_login < today
+        and "streak_risk_today" not in dismissed
+    ):
+        items.append(
+            _serialize(
+                "streak_risk_today",
+                "streak_risk",
+                "Your streak needs attention today",
+                f"You have a {streak}-day streak. Practice before midnight UTC to keep it alive.",
+                datetime.now(timezone.utc),
+                read_ids,
+                action_url="/training",
+                action_label="Protect streak",
+            )
+        )
+
+    for milestone in (7, 30, 100):
+        nid = f"streak_milestone_{milestone}"
+        if streak == milestone and nid not in dismissed:
+            items.append(
+                _serialize(
+                    nid,
+                    "streak_milestone",
+                    f"Milestone: {milestone}-day streak 🎉",
+                    "Amazing consistency — keep leveling up.",
+                    gam_updated,
+                    read_ids,
+                    action_url="/training",
+                    action_label="Keep going",
+                )
+            )
+
+    # Completed calls before scoring/XP — shows up immediately after hang-up
+    completed_sessions = (
+        db.query(TrainingSession)
+        .filter(TrainingSession.user_id == uid, TrainingSession.status == "completed")
+        .order_by(TrainingSession.completed_at.desc().nullslast(), TrainingSession.updated_at.desc())
+        .limit(25)
+        .all()
+    )
+    for sess in completed_sessions:
+        sid = str(sess.id)
+        nid = f"call_completed_{sid}"
+        if nid in dismissed:
+            continue
+        has_score = (
+            db.query(SessionScore.id)
+            .filter(SessionScore.session_id == sess.id)
+            .first()
+        )
+        if has_score:
+            continue
+        done_at = sess.completed_at or sess.updated_at or sess.started_at
+        if done_at is None:
+            done_at = datetime.now(timezone.utc)
+        dur = sess.duration_seconds
+        if dur and dur > 0:
+            if dur >= 60:
+                dur_txt = f"About {dur // 60} min {dur % 60} s on the call."
+            else:
+                dur_txt = f"About {dur} s on the call."
+        else:
+            dur_txt = None
+        body = " ".join(
+            x
+            for x in (
+                dur_txt,
+                "Your score and debrief will show on the results page when processing finishes.",
+            )
+            if x
+        )
+        items.append(
+            _serialize(
+                nid,
+                "call_completed",
+                "Practice call completed",
+                body or None,
+                done_at,
+                read_ids,
+                action_url=f"/training/{sid}/results",
+                action_label="View results",
+            )
+        )
+
+    scored_joined = (
+        db.query(SessionScore, TrainingSession)
+        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+        .filter(TrainingSession.user_id == uid)
+        .order_by(SessionScore.updated_at.desc())
+        .limit(25)
+        .all()
+    )
+    for score_row, ts in scored_joined:
+        sid = str(ts.id)
+        overall = _float_score(score_row.overall_score)
+        ts_at = score_row.updated_at or score_row.created_at or ts.completed_at
+        if ts_at is None:
+            ts_at = datetime.now(timezone.utc)
+        results_url = f"/training/{sid}/results"
+
+        if overall >= 99.5:
+            nid = f"perfect_call_{sid}"
+            if nid in dismissed:
+                continue
+            items.append(
+                _serialize(
+                    nid,
+                    "perfect_call",
+                    "Perfect call — 100% score",
+                    "Flawless execution on your last practice. Open results for the full breakdown.",
+                    ts_at,
+                    read_ids,
+                    action_url=results_url,
+                    action_label="View debrief",
+                )
+            )
+        else:
+            nid = f"call_score_ready_{sid}"
+            if nid in dismissed:
+                continue
+            rounded = int(round(overall))
+            items.append(
+                _serialize(
+                    nid,
+                    "call_score_ready",
+                    "Call score breakdown ready",
+                    f"Overall score: {rounded}%. Review pacing, tone, and objection-handling tips.",
+                    ts_at,
+                    read_ids,
+                    action_url=results_url,
+                    action_label="Open results",
+                )
+            )
+
+    xp_rows = (
+        db.query(XpEvent)
+        .filter(XpEvent.user_id == uid)
+        .order_by(XpEvent.created_at.desc())
+        .limit(15)
+        .all()
+    )
+    for ev in xp_rows:
+        nid = f"xp_{ev.id}"
+        if nid in dismissed:
+            continue
+        label = (ev.event_type or "xp").replace("_", " ").title()
+        meta = ev.event_metadata if isinstance(ev.event_metadata, dict) else {}
+        reason = meta.get("reason") if isinstance(meta.get("reason"), str) else None
+        session_uuid: Optional[str] = None
+        if ev.source_type == "training_session" and ev.source_id:
+            session_uuid = str(ev.source_id)
+        elif ev.event_key and str(ev.event_key).startswith("training_score:"):
+            session_uuid = str(ev.event_key).split(":", 1)[1]
+        elif isinstance(meta.get("session_id"), str):
+            session_uuid = meta["session_id"]
+        action_url = f"/training/{session_uuid}/results" if session_uuid else "/training"
+        action_label = "View debrief" if session_uuid else "View activity"
+        items.append(
+            _serialize(
+                nid,
+                "points",
+                f"+{ev.xp_amount} XP — {label}",
+                reason,
+                ev.created_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url=action_url,
+                action_label=action_label,
+            )
+        )
+
+    lead_cutoff = datetime.now(timezone.utc) - timedelta(days=90)
+    leads_done = (
+        db.query(Lead)
+        .filter(
+            Lead.user_id == uid,
+            Lead.enrichment_status == "completed",
+            Lead.updated_at >= lead_cutoff,
+        )
+        .order_by(Lead.updated_at.desc())
+        .limit(20)
+        .all()
+    )
+    for lead in leads_done:
+        nid = f"research_complete_{lead.id}"
+        if nid in dismissed:
+            continue
+        name_parts = [x for x in (lead.first_name, lead.last_name) if x]
+        person = " ".join(name_parts) if name_parts else None
+        if person and lead.company_name:
+            headline = f"Research ready: {person} at {lead.company_name}"
+        elif person:
+            headline = f"Research ready: {person}"
+        elif lead.company_name:
+            headline = f"Research ready: {lead.company_name}"
+        else:
+            headline = "Lead research ready"
+        items.append(
+            _serialize(
+                nid,
+                "research",
+                headline,
+                "Lead enrichment finished. Open Leads to review firmographics and talking points.",
+                lead.updated_at or lead.created_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url="/leads",
+                action_label="View leads",
+            )
+        )
+
+    persona_cutoff = datetime.now(timezone.utc) - timedelta(days=90)
+    persona_id_rows = (
+        db.query(TrainingSession.persona_id)
+        .filter(
+            TrainingSession.user_id == uid,
+            TrainingSession.persona_id.isnot(None),
+        )
+        .distinct()
+        .limit(40)
+        .all()
+    )
+    pids = [r[0] for r in persona_id_rows if r[0]]
+    if pids:
+        personas_recent = (
+            db.query(Persona)
+            .filter(Persona.id.in_(pids), Persona.created_at >= persona_cutoff)
+            .order_by(Persona.created_at.desc())
+            .limit(15)
+            .all()
+        )
+        for p in personas_recent:
+            nid = f"persona_ready_{p.id}"
+            if nid in dismissed:
+                continue
+            items.append(
+                _serialize(
+                    nid,
+                    "persona_ready",
+                    f"Practice persona: {p.name}",
+                    f"{p.industry} buyer profile — use it in your next training session.",
+                    p.created_at or datetime.now(timezone.utc),
+                    read_ids,
+                    action_url="/training",
+                    action_label="Start training",
+                )
+            )
+
+    ua_rows = (
+        db.query(UserAchievement)
+        .options(joinedload(UserAchievement.achievement))
+        .filter(UserAchievement.user_id == uid, UserAchievement.unlocked_at.isnot(None))
+        .order_by(UserAchievement.unlocked_at.desc())
+        .limit(15)
+        .all()
+    )
+    for ua in ua_rows:
+        if not ua.achievement:
+            continue
+        nid = f"achievement_{ua.id}"
+        if nid in dismissed:
+            continue
+        ach: Achievement = ua.achievement
+        items.append(
+            _serialize(
+                nid,
+                "achievement",
+                f"Achievement unlocked: {ach.title}",
+                ach.description,
+                ua.unlocked_at or ua.updated_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url="/training",
+                action_label="View progress",
+            )
+        )
+
+    email = (profile.email or "").strip().lower() if profile else ""
+
+    pending_sent = (
+        db.query(TeamInvitation)
+        .filter(TeamInvitation.invited_by_id == uid, TeamInvitation.status == "pending")
+        .order_by(TeamInvitation.created_at.desc())
+        .all()
+    )
+
+    if pending_sent and "team_invites_pending_summary" not in dismissed:
+        n_pending = len(pending_sent)
+        preview = ", ".join(inv.email for inv in pending_sent[:3])
+        if n_pending > 3:
+            preview += f" (+{n_pending - 3} more)"
+        items.append(
+            _serialize(
+                "team_invites_pending_summary",
+                "team",
+                f"{n_pending} pending team invitation{'s' if n_pending != 1 else ''}",
+                f"Waiting for: {preview}" if preview else "Invites you sent are still pending.",
+                pending_sent[0].created_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url="/settings?tab=team",
+                action_label="Manage invites",
+            )
+        )
+
+    for inv in pending_sent:
+        nid = f"team_invite_{inv.id}"
+        if nid in dismissed:
+            continue
+        org_name = ""
+        org = db.query(Organization).filter(Organization.id == inv.organization_id).first()
+        if org and org.name:
+            org_name = org.name
+        items.append(
+            _serialize(
+                nid,
+                "team",
+                f"Invite pending: {inv.email}",
+                f"Role: {inv.role}. {('Organization: ' + org_name) if org_name else 'Waiting for acceptance.'}",
+                inv.created_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url="/settings?tab=team",
+                action_label="View invite",
+            )
+        )
+
+    if email:
+        pending_recv = (
+            db.query(TeamInvitation)
+            .filter(
+                func.lower(TeamInvitation.email) == email,
+                TeamInvitation.status == "pending",
+            )
+            .order_by(TeamInvitation.created_at.desc())
+            .limit(10)
+            .all()
+        )
+        for inv in pending_recv:
+            if inv.invited_by_id == uid:
+                continue
+            nid = f"invite_received_{inv.id}"
+            if nid in dismissed:
+                continue
+            org_name = ""
+            org = db.query(Organization).filter(Organization.id == inv.organization_id).first()
+            if org and org.name:
+                org_name = org.name
+            items.append(
+                _serialize(
+                    nid,
+                    "invite_received",
+                    f"You're invited to join {org_name or 'a team'}",
+                    f"Role offered: {inv.role}. Accept from your team invites.",
+                    inv.created_at or datetime.now(timezone.utc),
+                    read_ids,
+                    action_url="/settings?tab=team",
+                    action_label="Review invite",
+                )
+            )
+
+    accepted = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.invited_by_id == uid,
+            TeamInvitation.status == "accepted",
+            TeamInvitation.accepted_at.isnot(None),
+        )
+        .order_by(TeamInvitation.accepted_at.desc())
+        .limit(10)
+        .all()
+    )
+    for inv in accepted:
+        nid = f"invite_accepted_{inv.id}"
+        if nid in dismissed:
+            continue
+        items.append(
+            _serialize(
+                nid,
+                "invite_accepted",
+                f"{inv.email} accepted your invitation",
+                "They now have access according to the role you assigned.",
+                inv.accepted_at or datetime.now(timezone.utc),
+                read_ids,
+                action_url="/settings?tab=team",
+                action_label="View team",
+            )
+        )
+
+    return items
+
+
+def sort_and_filter(
+    items: List[Dict[str, Any]],
+    tab: str,
+) -> List[Dict[str, Any]]:
+    tab_l = tab.lower().strip()
+    out: List[Dict[str, Any]] = []
+    for n in items:
+        nt = n.get("type") or ""
+        if not tab_matches_filter(tab_l, str(nt)):
+            continue
+        if tab_l == "unread" and n.get("is_read"):
+            continue
+        out.append(n)
+    out.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    return out
+
+
+def count_unread(items: List[Dict[str, Any]]) -> int:
+    return sum(1 for n in items if not n.get("is_read"))
+
+
+def get_inbox_summary(db: Session, user_id: Any, profile: Optional[Profile]) -> Dict[str, Any]:
+    """Short stats for the notifications header (streak, invite counts)."""
+    uid = _as_uuid(user_id)
+    gam = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
+    streak_current = int(gam.streak_current or 0) if gam else 0
+    streak_longest = int(gam.streak_longest or 0) if gam else 0
+    xp_total = int(gam.xp_total or 0) if gam else 0
+
+    pending_sent = (
+        db.query(func.count(TeamInvitation.id))
+        .filter(TeamInvitation.invited_by_id == uid, TeamInvitation.status == "pending")
+        .scalar()
+        or 0
+    )
+
+    email = (profile.email or "").strip().lower() if profile else ""
+    pending_recv = 0
+    if email:
+        pending_recv = (
+            db.query(func.count(TeamInvitation.id))
+            .filter(
+                func.lower(TeamInvitation.email) == email,
+                TeamInvitation.status == "pending",
+                TeamInvitation.invited_by_id != uid,
+            )
+            .scalar()
+            or 0
+        )
+
+    return {
+        "streak_current": streak_current,
+        "streak_longest": streak_longest,
+        "xp_total": xp_total,
+        "pending_team_invites_sent": int(pending_sent),
+        "pending_team_invites_received": int(pending_recv),
+    }
+
+
+def compute_tab_counts(all_items: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Unread counts per tab (for UI badges)."""
+    unread = [n for n in all_items if not n.get("is_read")]
+    total_unread = len(unread)
+    counts: Dict[str, int] = {
+        "all": total_unread,
+        "unread": total_unread,
+        "achievements": 0,
+        "streak": 0,
+        "team": 0,
+        "system": 0,
+    }
+    for n in unread:
+        nt = str(n.get("type") or "")
+        if tab_matches_filter("achievements", nt):
+            counts["achievements"] += 1
+        if tab_matches_filter("streak", nt):
+            counts["streak"] += 1
+        if tab_matches_filter("team", nt):
+            counts["team"] += 1
+        if tab_matches_filter("system", nt):
+            counts["system"] += 1
+    return counts

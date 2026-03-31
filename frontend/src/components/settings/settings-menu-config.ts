@@ -7,8 +7,6 @@ import {
   Palette,
   Bot,
   Lock,
-  FileText,
-  Plug,
   HelpCircle,
   LogOut,
   CircleArrowUp,
@@ -22,8 +20,6 @@ export type TabId =
   | 'appearance'
   | 'assistant'
   | 'privacy'
-  | 'audit'
-  | 'integrations'
   | 'help';
 
 export type SettingsMenuRow =
@@ -49,8 +45,6 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
     rows: [
       { kind: 'tab', id: 'assistant', label: 'AI assistant', icon: Bot },
       { kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Lock },
-      { kind: 'tab', id: 'audit', label: 'Audit logs', icon: FileText },
-      { kind: 'tab', id: 'integrations', label: 'Integrations', icon: Plug },
       { kind: 'link', href: '/pricing', label: 'Upgrade plan', icon: CircleArrowUp },
     ],
   },
@@ -68,3 +62,15 @@ export const MOBILE_SETTINGS_TABS: { id: TabId; label: string }[] = SETTINGS_MEN
       .filter((r): r is SettingsMenuRow & { kind: 'tab' } => r.kind === 'tab')
       .map((r) => ({ id: r.id, label: r.label }))
 );
+
+/** Map query param to a valid tab; legacy `audit` / `integrations` → profile. */
+export function normalizeSettingsTabQuery(tab: string | null | undefined): TabId {
+  const v = tab?.trim() || 'profile';
+  if (v === 'audit' || v === 'integrations') return 'profile';
+  for (const s of SETTINGS_MENU_SECTIONS) {
+    for (const r of s.rows) {
+      if (r.kind === 'tab' && r.id === v) return v as TabId;
+    }
+  }
+  return 'profile';
+}

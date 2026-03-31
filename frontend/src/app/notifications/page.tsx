@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   Trophy, Flame, AlertTriangle, Star, BarChart2, UserPlus,
   Search, Info, Shield, Bell, Settings, CheckCheck, Trash2,
-  ChevronRight, Loader2,
+  ChevronRight, Loader2, Sparkles,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -85,6 +85,30 @@ const TYPE_CONFIG: Record<string, {
     borderColor: 'border-l-level-gold',
     bgColor: 'bg-level-gold/5',
   },
+  call_completed: {
+    icon: Bell,
+    iconColor: 'text-primary',
+    borderColor: 'border-l-primary',
+    bgColor: 'bg-primary/5',
+  },
+  call_score_ready: {
+    icon: BarChart2,
+    iconColor: 'text-accent',
+    borderColor: 'border-l-accent',
+    bgColor: 'bg-accent/5',
+  },
+  perfect_call: {
+    icon: Trophy,
+    iconColor: 'text-level-gold',
+    borderColor: 'border-l-level-gold',
+    bgColor: 'bg-level-gold/5',
+  },
+  persona_ready: {
+    icon: Sparkles,
+    iconColor: 'text-[#8B5CF6]',
+    borderColor: 'border-l-[#8B5CF6]',
+    bgColor: 'bg-[#8B5CF6]/5',
+  },
   leaderboard: {
     icon: BarChart2,
     iconColor: 'text-accent',
@@ -98,6 +122,12 @@ const TYPE_CONFIG: Record<string, {
     bgColor: 'bg-success/5',
   },
   invite_accepted: {
+    icon: UserPlus,
+    iconColor: 'text-success',
+    borderColor: 'border-l-success',
+    bgColor: 'bg-success/5',
+  },
+  invite_received: {
     icon: UserPlus,
     iconColor: 'text-success',
     borderColor: 'border-l-success',
@@ -403,6 +433,14 @@ function NotificationsContent() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
+  const [summary, setSummary] = useState<{
+    streak_current: number;
+    streak_longest: number;
+    xp_total: number;
+    pending_team_invites_sent: number;
+    pending_team_invites_received: number;
+  } | null>(null);
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const [useMock, setUseMock] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -416,13 +454,41 @@ function NotificationsContent() {
       total: number;
       unread_count: number;
       has_more: boolean;
+      counts?: Record<string, number>;
+      summary?: {
+        streak_current: number;
+        streak_longest: number;
+        xp_total: number;
+        pending_team_invites_sent: number;
+        pending_team_invites_received: number;
+      };
     }>(`/api/notifications?page=${pg}&limit=20&filter=${tab}`);
 
     if (error || !data) {
-      // Backend table doesn't exist yet — use mock data
+      // Backend unavailable — use mock data for demo
       setUseMock(true);
       setNotifications(MOCK_NOTIFICATIONS);
-      setUnreadCount(MOCK_NOTIFICATIONS.filter((n) => !n.is_read).length);
+      const unreadList = MOCK_NOTIFICATIONS.filter((n) => !n.is_read);
+      setUnreadCount(unreadList.length);
+      setTabCounts({
+        all: unreadList.length,
+        unread: unreadList.length,
+        achievements: unreadList.filter((n) =>
+          [
+            'achievement',
+            'badge',
+            'points',
+            'call_completed',
+            'call_score_ready',
+            'perfect_call',
+            'persona_ready',
+          ].includes(n.type),
+        ).length,
+        streak: unreadList.filter((n) => ['streak', 'streak_risk', 'streak_milestone'].includes(n.type)).length,
+        team: unreadList.filter((n) => ['team', 'invite_accepted', 'invite_received'].includes(n.type)).length,
+        system: unreadList.filter((n) => ['system', 'security', 'update', 'research'].includes(n.type)).length,
+      });
+      setSummary(null);
       setHasMore(false);
     } else {
       setUseMock(false);
@@ -430,8 +496,10 @@ function NotificationsContent() {
         setNotifications((prev) => [...prev, ...data.notifications]);
       } else {
         setNotifications(data.notifications);
+        setUnreadCount(data.unread_count);
+        if (data.counts) setTabCounts(data.counts);
+        setSummary(data.summary ?? null);
       }
-      setUnreadCount(data.unread_count);
       setHasMore(data.has_more);
     }
 
@@ -506,10 +574,22 @@ function NotificationsContent() {
     ? notifications.filter((n) => {
         if (activeTab === 'all') return true;
         if (activeTab === 'unread') return !n.is_read;
-        if (activeTab === 'achievements') return ['achievement', 'badge', 'points'].includes(n.type);
+        if (activeTab === 'achievements') {
+          return [
+            'achievement',
+            'badge',
+            'points',
+            'call_completed',
+            'call_score_ready',
+            'perfect_call',
+            'persona_ready',
+          ].includes(n.type);
+        }
         if (activeTab === 'streak') return ['streak', 'streak_risk', 'streak_milestone'].includes(n.type);
-        if (activeTab === 'team') return ['team', 'invite_accepted'].includes(n.type);
-        if (activeTab === 'system') return ['system', 'security', 'update'].includes(n.type);
+        if (activeTab === 'team') return ['team', 'invite_accepted', 'invite_received'].includes(n.type);
+        if (activeTab === 'system') {
+          return ['system', 'security', 'update', 'research'].includes(n.type);
+        }
         return true;
       })
     : notifications;
@@ -558,8 +638,7 @@ function NotificationsContent() {
       {/* Tab filter */}
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {TABS.map((tab) => {
-          const tabUnread = tab.id === 'unread' ? unreadCount :
-            tab.id === 'all' ? unreadCount : 0;
+          const c = tabCounts[tab.id] ?? (tab.id === 'all' || tab.id === 'unread' ? unreadCount : 0);
           return (
             <button
               key={tab.id}
@@ -572,15 +651,42 @@ function NotificationsContent() {
               )}
             >
               {tab.label}
-              {tabUnread > 0 && activeTab !== tab.id && (
-                <span className="w-4 h-4 rounded-full bg-primary/20 text-primary text-[9px] font-bold flex items-center justify-center">
-                  {tabUnread > 9 ? '9+' : tabUnread}
+              {c > 0 && activeTab !== tab.id && (
+                <span className="min-w-[1rem] h-4 px-1 rounded-full bg-primary/20 text-primary text-[9px] font-bold flex items-center justify-center">
+                  {c > 99 ? '99+' : c}
                 </span>
               )}
             </button>
           );
         })}
       </div>
+
+      {!useMock && summary && (
+        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground border border-border rounded-xl px-4 py-3 bg-muted/30">
+          <span>
+            <span className="font-semibold text-foreground">{summary.streak_current}</span> day streak
+            {summary.streak_longest > 0 ? (
+              <span className="ml-1">(best {summary.streak_longest}d)</span>
+            ) : null}
+          </span>
+          <span className="text-border">·</span>
+          <span>
+            <span className="font-semibold text-foreground">{summary.xp_total.toLocaleString()}</span> XP
+          </span>
+          <span className="text-border">·</span>
+          <span>
+            Team invites:{' '}
+            <span className="font-semibold text-foreground">{summary.pending_team_invites_sent}</span> pending
+            (sent)
+            {summary.pending_team_invites_received > 0 ? (
+              <span className="ml-1">
+                · <span className="font-semibold text-foreground">{summary.pending_team_invites_received}</span>{' '}
+                for you
+              </span>
+            ) : null}
+          </span>
+        </div>
+      )}
 
       {/* Mock mode banner */}
       {useMock && (

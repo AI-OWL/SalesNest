@@ -607,18 +607,23 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
-          {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
+    <div className="mx-auto max-w-[1280px] space-y-6 px-8 py-8">
+      {/* Header — matches leads/pricing title + muted subtitle */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">Notifications</h1>
+            {unreadCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </div>
+          <p className="text-muted-foreground mt-1">
+            Training results, streaks, team invites, and product updates.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {activeUnread > 0 && (
             <Button variant="ghost" size="sm" onClick={markAllRead} className="text-sm">
               <CheckCheck className="w-4 h-4 mr-1.5" />
@@ -634,6 +639,8 @@ function NotificationsContent() {
           </button>
         </div>
       </div>
+
+      <div className="h-px bg-border" />
 
       {/* Tab filter */}
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">

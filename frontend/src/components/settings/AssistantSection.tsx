@@ -214,8 +214,8 @@ export function SettingsAssistantSection({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">AI Assistant</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">AI Assistant</h1>
+        <p className="text-muted-foreground mt-1">
           Configure your AI roleplay partner&apos;s behaviour and voice.
         </p>
       </div>
@@ -223,7 +223,7 @@ export function SettingsAssistantSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <Sliders className="w-4 h-4 text-primary shrink-0" />
             Persona Behaviour
           </CardTitle>
@@ -253,7 +253,7 @@ export function SettingsAssistantSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <Volume2 className="w-4 h-4 text-primary shrink-0" />
             Voice Settings
           </CardTitle>
@@ -331,7 +331,7 @@ export function SettingsAssistantSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <Database className="w-4 h-4 text-primary shrink-0" />
             Memory
           </CardTitle>

@@ -80,13 +80,13 @@ export function SettingsAppearanceSection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">Appearance</h1>
-        <p className="text-sm text-muted-foreground mt-1">Customize how SalesNest looks for you.</p>
+        <p className="text-muted-foreground mt-1">Customize how SalesNest looks for you.</p>
       </div>
       <div className="h-px bg-border" />
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Theme</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Theme</CardTitle>
           <CardDescription>Choose your preferred color scheme</CardDescription>
         </CardHeader>
         <CardContent>
@@ -130,7 +130,7 @@ export function SettingsAppearanceSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Accent Color</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Accent Color</CardTitle>
           <CardDescription>Highlight color for buttons and active states</CardDescription>
         </CardHeader>
         <CardContent>
@@ -166,7 +166,7 @@ export function SettingsAppearanceSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Font Size</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Font Size</CardTitle>
           <CardDescription>Adjust the text size across the app</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -212,7 +212,7 @@ export function SettingsAppearanceSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Table Density</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Table Density</CardTitle>
           <CardDescription>Row height in lists and tables</CardDescription>
         </CardHeader>
         <CardContent>

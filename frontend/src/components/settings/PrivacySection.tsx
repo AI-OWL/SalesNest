@@ -208,14 +208,14 @@ export function SettingsPrivacySection({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Privacy & Data</h1>
-        <p className="text-sm text-muted-foreground mt-1">Control your data and privacy preferences.</p>
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">Privacy & Data</h1>
+        <p className="text-muted-foreground mt-1">Control your data and privacy preferences.</p>
       </div>
       <div className="h-px bg-border" />
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <Download className="w-4 h-4 text-primary shrink-0" />
             Export My Data
           </CardTitle>
@@ -251,7 +251,7 @@ export function SettingsPrivacySection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base">Call Recordings</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Call Recordings</CardTitle>
           <CardDescription>Control how your call transcripts are stored</CardDescription>
         </CardHeader>
         <CardContent>
@@ -280,7 +280,7 @@ export function SettingsPrivacySection({
 
       <Card className="border-destructive/30 bg-destructive/5 shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base text-destructive flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-destructive tracking-tight flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             Danger Zone
           </CardTitle>

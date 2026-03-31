@@ -114,9 +114,9 @@ function SectionLayout({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">{title}</h1>
         {description && (
-          <p className="text-sm text-muted-foreground mt-1">{description}</p>
+          <p className="text-muted-foreground mt-1">{description}</p>
         )}
       </div>
       <div className="h-px bg-border" />
@@ -580,7 +580,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       {/* Email Card */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Email Address</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Email Address</CardTitle>
           <CardDescription>Your sign-in email address</CardDescription>
         </CardHeader>
         <CardContent>
@@ -599,7 +599,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       {/* Password Card */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Change Password</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Change Password</CardTitle>
           <CardDescription>Use a strong password to protect your account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -671,7 +671,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       {/* Danger Zone */}
       <Card className="border-destructive/30 bg-destructive/5">
         <CardHeader>
-          <CardTitle className="text-base text-destructive flex items-center gap-2">
+          <CardTitle className="text-base font-semibold text-destructive tracking-tight flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" /> Danger Zone
           </CardTitle>
           <CardDescription>Irreversible actions — proceed with caution</CardDescription>
@@ -871,7 +871,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-base">Team Members</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Team Members</CardTitle>
             <CardDescription>{members.length} member{members.length !== 1 ? 's' : ''}</CardDescription>
           </div>
           {canManage && (
@@ -959,7 +959,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       {canManage && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Invite by Email</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Invite by Email</CardTitle>
             <CardDescription>Send an invitation link to join your team</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -1029,8 +1029,8 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       {canManage && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Link2 className="w-4 h-4" /> Shareable Invite Link
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-primary shrink-0" /> Shareable Invite Link
             </CardTitle>
             <CardDescription>Generate a link anyone can use to join your team</CardDescription>
           </CardHeader>
@@ -1103,7 +1103,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       {/* Pending Invitations */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Pending Invitations</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Pending Invitations</CardTitle>
           <CardDescription>
             {invitesLoading ? '...' : `${pendingInvites.length} pending`}
           </CardDescription>
@@ -1162,7 +1162,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       {inviteLinks.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Active Invite Links</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Active Invite Links</CardTitle>
             <CardDescription>{inviteLinks.filter((l) => l.active).length} active link(s)</CardDescription>
           </CardHeader>
           <CardContent>
@@ -1395,8 +1395,8 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
       {GROUP_CONFIG.map(({ label, icon: GroupIcon, items }) => (
         <Card key={label}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <GroupIcon className="w-4 h-4 text-primary" />
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
+              <GroupIcon className="w-4 h-4 text-primary shrink-0" />
               {label}
             </CardTitle>
           </CardHeader>
@@ -1534,12 +1534,7 @@ export function SettingsContent() {
 
       {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
       <div className="flex-1 overflow-y-auto">
-        <div
-          className={cn(
-            'mx-auto px-6 py-8',
-            currentTab === 'help' ? 'max-w-5xl' : 'max-w-2xl',
-          )}
-        >
+        <div className="mx-auto max-w-[1280px] px-8 py-8">
           <SettingsSectionSwitch tab={currentTab} showToast={showToast} />
         </div>
       </div>
@@ -1653,12 +1648,7 @@ export function SettingsModalBody({
         </nav>
       </aside>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        <div
-          className={cn(
-            'mx-auto px-4 py-6 sm:px-6 sm:py-8',
-            tab === 'help' ? 'max-w-3xl' : 'max-w-2xl',
-          )}
-        >
+        <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-8 sm:py-8">
           <SettingsSectionSwitch tab={tab} showToast={showToast} />
         </div>
       </div>

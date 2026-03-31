@@ -1078,18 +1078,31 @@ class PlaygroundService:
         org_id: UUID,
         scenario_id: Optional[str] = None,
         custom_prompt: Optional[str] = None,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt:
             raise ValueError("Either scenario_id or custom_prompt is required")
 
+        from voice.training_call_direction import normalize_call_direction
+        from voice.training_call_case import normalize_training_case
+
+        direction = normalize_call_direction(call_direction)
+        tcase = normalize_training_case(training_case)
+
         if scenario_id:
-            return await self._start_from_scenario(user_id, org_id, scenario_id)
+            return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
         else:
-            return await self._start_from_custom(user_id, org_id, custom_prompt)
+            return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
 
     async def _start_from_scenario(
-        self, user_id: UUID, org_id: UUID, scenario_id: str
+        self,
+        user_id: UUID,
+        org_id: UUID,
+        scenario_id: str,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card."""
         with get_db_session() as db:
@@ -1103,6 +1116,11 @@ class PlaygroundService:
             if not persona:
                 raise ValueError("Persona not found for scenario")
 
+            from voice.emotion.focus_playbooks import playground_tags_to_focus_area
+
+            tags = scenario.tags or []
+            focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
+
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -1115,6 +1133,9 @@ class PlaygroundService:
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
                     "difficulty": scenario.difficulty,
+                    "call_direction": call_direction,
+                    "training_case": training_case,
+                    **({"focus_area": focus_area} if focus_area else {}),
                 },
             )
             db.add(session)
@@ -1126,7 +1147,12 @@ class PlaygroundService:
             )
 
     async def _start_from_custom(
-        self, user_id: UUID, org_id: UUID, custom_prompt: str
+        self,
+        user_id: UUID,
+        org_id: UUID,
+        custom_prompt: str,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
         company_context = self._get_company_context(org_id)
@@ -1158,6 +1184,8 @@ class PlaygroundService:
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
                     "difficulty": "custom",
+                    "call_direction": call_direction,
+                    "training_case": training_case,
                 },
             )
             db.add(session)

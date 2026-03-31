@@ -58,7 +58,12 @@ export async function generatePlaygroundScenarios(
 }
 
 export async function startPlaygroundSession(
-  data: { scenario_id?: string; custom_prompt?: string },
+  data: {
+    scenario_id?: string;
+    custom_prompt?: string;
+    call_direction?: 'inbound' | 'outbound';
+    training_case?: 'worst_case' | 'typical' | 'best_case';
+  },
   token: string
 ): Promise<PlaygroundStartResponse> {
   const response = await fetch(`${API_URL}/api/playground/sessions`, {

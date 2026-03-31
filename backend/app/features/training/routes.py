@@ -17,6 +17,7 @@ from app.features.auth.routes import get_current_user, get_token
 from app.features.feedback.background import schedule_report_card_generation
 from app.features.feedback.feedback_dataclasses import orm_report_card_to_api_dict
 from app.features.feedback.repository import fetch_report_card_sync, insert_feedback_sync
+from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
@@ -542,7 +543,11 @@ async def get_session_report_card(
 
     row = await run_in_threadpool(fetch_report_card_sync, session_id)
     if row:
-        return orm_report_card_to_api_dict(row)
+        payload = orm_report_card_to_api_dict(row)
+        fs = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
+        if fs:
+            payload["frustration_summary"] = fs
+        return payload
 
     # Never block this HTTP request on LLM work — proxies often close HTTP/2 streams
     # past ~30–60s. Background task (or voice WS) already schedules generation;

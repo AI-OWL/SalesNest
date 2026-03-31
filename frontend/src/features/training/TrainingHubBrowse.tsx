@@ -40,6 +40,8 @@ import {
   type TrainingHubCategory,
   type TrainingHubIndustryIconId,
 } from './trainingHubCatalog';
+import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
+import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
@@ -98,6 +100,8 @@ export function TrainingHubBrowse() {
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
+  const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
+  const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
 
@@ -234,14 +238,27 @@ export function TrainingHubBrowse() {
       const row = scenario as TrainingHubMergedScenario;
       useVoiceSessionStore.getState().disconnect();
       if (row.source === 'predefined') {
-        const result = await startPredefinedScenarioSession(row.id, token, userDisplayName);
+        const result = await startPredefinedScenarioSession(
+          row.id,
+          token,
+          userDisplayName,
+          callPracticeDirection,
+          trainingPracticeCase
+        );
         router.push(`/training/${result.session_id}?mode=scenario-practice`);
         return;
       }
-      const result = await startPlaygroundSession({ scenario_id: row.id }, token);
+      const result = await startPlaygroundSession(
+        {
+          scenario_id: row.id,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token
+      );
       router.push(`/training/${result.session_id}?mode=ai-practice`);
     },
-    [getToken, router, userDisplayName]
+    [getToken, router, userDisplayName, callPracticeDirection, trainingPracticeCase]
   );
 
   const handleCustomSubmit = useCallback(
@@ -249,10 +266,17 @@ export function TrainingHubBrowse() {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
       useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
+      const result = await startPlaygroundSession(
+        {
+          custom_prompt: prompt,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token
+      );
       router.push(`/training/${result.session_id}?mode=ai-practice`);
     },
-    [getToken, router]
+    [getToken, router, callPracticeDirection, trainingPracticeCase]
   );
 
   const showDnaGate =
@@ -282,6 +306,18 @@ export function TrainingHubBrowse() {
               </p>
             </div>
           </div>
+        </div>
+        <div className="max-w-3xl space-y-4">
+          <CallDirectionSelector
+            idPrefix="hub-dna-gate"
+            value={callPracticeDirection}
+            onChange={setCallPracticeDirection}
+          />
+          <TrainingCaseSelector
+            idPrefix="hub-dna-gate-case"
+            value={trainingPracticeCase}
+            onChange={setTrainingPracticeCase}
+          />
         </div>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
         <div className="rounded-2xl border border-dashed border-border/90 bg-muted/15 px-6 py-10 text-center shadow-sm sm:px-10">
@@ -326,6 +362,18 @@ export function TrainingHubBrowse() {
               Pick an industry and focus, then start a voice session from a curated drill or describe your
               own client below.
             </p>
+            <div className="mt-5 max-w-3xl space-y-4 border-t border-border/60 pt-5">
+              <CallDirectionSelector
+                idPrefix="hub-practice"
+                value={callPracticeDirection}
+                onChange={setCallPracticeDirection}
+              />
+              <TrainingCaseSelector
+                idPrefix="hub-practice-case"
+                value={trainingPracticeCase}
+                onChange={setTrainingPracticeCase}
+              />
+            </div>
           </div>
         </div>
       </div>

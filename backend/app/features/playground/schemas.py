@@ -3,7 +3,7 @@ Playground Schemas - Pydantic DTOs for playground endpoints
 """
 
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -39,6 +39,8 @@ class PlaygroundScenariosListResponse(BaseModel):
 class PlaygroundStartRequest(BaseModel):
     scenario_id: Optional[str] = None
     custom_prompt: Optional[str] = Field(None, max_length=2000)
+    call_direction: Literal["inbound", "outbound"] = "outbound"
+    training_case: Literal["worst_case", "typical", "best_case"] = "typical"
 
 
 class PlaygroundStartResponse(BaseModel):

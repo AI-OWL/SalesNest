@@ -118,6 +118,7 @@ class ReportCardGenerator:
         ocean_match_score: Optional[float] = None,
         emotion_signals: Optional[dict[str, Any]] = None,
         previous_score: Optional[int] = None,
+        frustration_summary: Optional[dict[str, Any]] = None,
     ) -> ReportCard:
         _ = ocean_match_score  # reserved for future blending
         metrics_task = asyncio.create_task(self._score_metrics(transcript, session_metadata))
@@ -139,6 +140,13 @@ class ReportCardGenerator:
         overall_score = self._compute_overall(metrics)
         grade = _score_to_grade_static(overall_score)
 
+        if frustration_summary:
+            fh = self._score_frustration_handling(frustration_summary)
+            overall_score = int(round(overall_score * 0.80 + fh * 0.20))
+            overall_score = max(0, min(100, overall_score))
+            grade = _score_to_grade_static(overall_score)
+            highlights = list(highlights) + self._frustration_to_highlights(frustration_summary)
+
         try:
             headline, summary = await self._generate_narrative(
                 transcript, metrics, overall_score, session_metadata
@@ -157,6 +165,11 @@ class ReportCardGenerator:
         score_delta = None
         if previous_score is not None:
             score_delta = overall_score - previous_score
+
+        if frustration_summary:
+            coaching_points = list(coaching_points) + [
+                "Review frustration triggers in the report — managing prospect temperature is core to closing."
+            ]
 
         return ReportCard(
             session_id=session_id,
@@ -376,3 +389,41 @@ Write two things, return ONLY valid JSON:
     def _top_coaching_points(self, metrics: list[PerformanceMetric]) -> list[str]:
         sorted_metrics = sorted(metrics, key=lambda m: m.score)
         return [m.insight for m in sorted_metrics[:3] if m.insight]
+
+    def _score_frustration_handling(self, summary: dict[str, Any]) -> int:
+        base = 80
+        trigger_penalty = min(50, int(summary.get("total_triggers", 0) or 0) * 8)
+        recovery_bonus = min(30, int(summary.get("total_recoveries", 0) or 0) * 10)
+        if summary.get("call_lost"):
+            base = 30
+        if summary.get("successfully_de_escalated"):
+            recovery_bonus += 15
+        if summary.get("call_threatened") and not summary.get("call_lost"):
+            recovery_bonus += 10
+        return max(0, min(100, base - trigger_penalty + recovery_bonus))
+
+    def _frustration_to_highlights(self, summary: dict[str, Any]) -> list[MomentHighlight]:
+        out: list[MomentHighlight] = []
+        for event in (summary.get("frustration_events") or [])[:3]:
+            trig = str(event.get("trigger", "trigger")).replace("_", " ").title()
+            out.append(
+                MomentHighlight(
+                    timestamp_seconds=0,
+                    label=f"Frustration trigger: {trig}",
+                    type="miss",
+                    quote=str(event.get("user_quote", "")),
+                    coaching_note=str(event.get("description", "")),
+                )
+            )
+        for rec in (summary.get("recovery_events") or [])[:2]:
+            act = str(rec.get("action", "recovery")).replace("_", " ").title()
+            out.append(
+                MomentHighlight(
+                    timestamp_seconds=0,
+                    label=f"De-escalation: {act}",
+                    type="win",
+                    quote=str(rec.get("user_quote", "")),
+                    coaching_note=str(rec.get("description", "")),
+                )
+            )
+        return out

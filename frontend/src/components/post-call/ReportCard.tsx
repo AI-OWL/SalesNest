@@ -18,6 +18,16 @@ interface ReportHighlight {
   coaching_note: string;
 }
 
+interface FrustrationSummaryApi {
+  peak_frustration_level: string;
+  final_frustration_score?: number;
+  total_triggers: number;
+  total_recoveries: number;
+  call_threatened: boolean;
+  call_lost: boolean;
+  successfully_de_escalated: boolean;
+}
+
 interface ReportApi {
   scenario_title: string;
   persona_name: string;
@@ -38,6 +48,7 @@ interface ReportApi {
   priority_coaching_points?: string[];
   recommended_next_scenario_id?: string | null;
   recommended_next_scenario_title?: string | null;
+  frustration_summary?: FrustrationSummaryApi | null;
 }
 
 interface ReportCardProps {
@@ -228,6 +239,72 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
                 </div>
               ))}
             </div>
+          </section>
+        )}
+
+        {report.frustration_summary && (
+          <section className="report-section mb-8">
+            <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Frustration management
+            </h3>
+            <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="flex flex-col gap-0.5 rounded-[10px] bg-muted/50 p-3 text-center">
+                <span
+                  className="text-base font-medium text-foreground"
+                  style={{ color: getFrustLevelColor(report.frustration_summary.peak_frustration_level) }}
+                >
+                  {formatFrustLevel(report.frustration_summary.peak_frustration_level)}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Peak frustration
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 rounded-[10px] bg-muted/50 p-3 text-center">
+                <span className="text-base font-medium tabular-nums text-foreground">
+                  {report.frustration_summary.total_triggers}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Triggers caused
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 rounded-[10px] bg-muted/50 p-3 text-center">
+                <span className="text-base font-medium tabular-nums text-emerald-600">
+                  {report.frustration_summary.total_recoveries}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Recoveries made
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 rounded-[10px] bg-muted/50 p-3 text-center">
+                <span
+                  className="text-base font-medium"
+                  style={{
+                    color: report.frustration_summary.call_lost ? '#EF4444' : '#22C55E',
+                  }}
+                >
+                  {report.frustration_summary.call_lost ? 'Lost' : 'Saved'}
+                </span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Call outcome
+                </span>
+              </div>
+            </div>
+            {report.frustration_summary.successfully_de_escalated && (
+              <div className="mb-2 rounded-[10px] border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm leading-snug text-emerald-700 dark:text-emerald-400">
+                You de-escalated the prospect successfully — this is a high-value skill.
+              </div>
+            )}
+            {report.frustration_summary.call_lost && (
+              <div className="mb-2 rounded-[10px] border border-red-500/25 bg-red-500/10 p-3 text-sm leading-snug text-red-700 dark:text-red-400">
+                The prospect ended the call. Review the trigger events above to understand what escalated
+                the situation.
+              </div>
+            )}
+            {report.frustration_summary.call_threatened && !report.frustration_summary.call_lost && (
+              <div className="rounded-[10px] border border-amber-500/25 bg-amber-500/10 p-3 text-sm leading-snug text-amber-800 dark:text-amber-400">
+                You almost lost this call — the prospect threatened to disengage but you brought them back.
+              </div>
+            )}
           </section>
         )}
 
@@ -426,4 +503,23 @@ function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+function formatFrustLevel(level: string): string {
+  if (!level) return '—';
+  return level
+    .split('_')
+    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function getFrustLevelColor(level: string): string {
+  const u = (level || '').toUpperCase();
+  if (u.includes('CALM')) return '#22C55E';
+  if (u.includes('MILD')) return '#84CC16';
+  if (u.includes('IRRITATED')) return '#F59E0B';
+  if (u.includes('FRUSTRATED') && !u.includes('MILD')) return '#F97316';
+  if (u.includes('HOSTILE')) return '#EF4444';
+  if (u.includes('DISENGAGED')) return '#991B1B';
+  return '#94a3b8';
 }

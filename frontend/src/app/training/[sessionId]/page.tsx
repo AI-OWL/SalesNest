@@ -15,9 +15,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PostCallFlow } from '@/components/post-call/PostCallFlow';
+import { FrustrationMeter } from '@/components/session/FrustrationMeter';
+import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -36,6 +38,14 @@ export default function TrainingSessionPage() {
     isAISpeaking,
     personaName,
     sessionSummary,
+    frustrationLevel,
+    frustrationScore,
+    frustrationDirection,
+    frustrationCallLost,
+    sessionCallDirection,
+    sessionTrainingCase,
+    liveUserEmotion,
+    livePersonaEmotion,
     connect,
     disconnect,
     sendAudio,
@@ -296,7 +306,30 @@ export default function TrainingSessionPage() {
           Exit
         </Button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+          {sessionCallDirection && (
+            <Badge variant="secondary" className="text-xs font-medium capitalize">
+              {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'} practice
+            </Badge>
+          )}
+          {sessionTrainingCase && (
+            <Badge
+              variant="outline"
+              className={`text-xs font-medium ${
+                sessionTrainingCase === 'worst_case'
+                  ? 'border-destructive/40 text-destructive'
+                  : sessionTrainingCase === 'best_case'
+                    ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400'
+                    : ''
+              }`}
+            >
+              {sessionTrainingCase === 'worst_case'
+                ? 'Worst case drill'
+                : sessionTrainingCase === 'best_case'
+                  ? 'Best case drill'
+                  : 'Typical drill'}
+            </Badge>
+          )}
           {/* Timer */}
           <Badge variant="outline" className="text-sm font-mono">
             {formatTime(sessionTime)}
@@ -327,6 +360,33 @@ export default function TrainingSessionPage() {
 
       {/* Main content - Persona Avatar */}
       <div className="flex-1 flex flex-col items-center justify-center gap-8 px-4 py-8">
+        <div className="w-full max-w-lg flex flex-col gap-2">
+          <LiveEmotionPanel
+            userEmotion={liveUserEmotion}
+            personaEmotion={livePersonaEmotion}
+            personaName={personaName ?? 'Prospect'}
+          />
+          <FrustrationMeter
+            level={frustrationLevel}
+            score={frustrationScore}
+            direction={frustrationDirection}
+            personaName={personaName ?? 'Prospect'}
+          />
+        </div>
+        {frustrationCallLost && (
+          <div
+            className="flex w-full max-w-lg items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 animate-in fade-in duration-300"
+            role="alert"
+          >
+            <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden />
+            <div>
+              <p className="m-0 text-sm font-medium text-foreground">The prospect ended the call</p>
+              <p className="m-0 mt-1 text-xs leading-snug text-muted-foreground">
+                Their frustration reached a breaking point. See your report for what triggered it.
+              </p>
+            </div>
+          </div>
+        )}
         {/* Avatar with status rings */}
         <div className="relative">
           {/* Speaking animation ring */}

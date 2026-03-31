@@ -9,9 +9,10 @@ const STEP_MAP: Record<string, number> = {
   'step-2': 2,
   'step-3': 3,
   'step-4': 4,
-  'step-5': 5,
-  'signup': 6,
-  'complete': 6,
+  'hatch-decision': 5,
+  'step-5': 6,
+  'signup': 7,
+  'complete': 7,
 };
 
 export default function TeamLayout({
@@ -25,7 +26,7 @@ export default function TeamLayout({
 
   return (
     <>
-      <OnboardingProgressBar currentStep={step} totalSteps={6} pathLabel="Team Setup" />
+      <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Team Setup" />
       <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
         <OnboardingContainer title="Team Setup" subtitle="Set up your sales team">
           {children}

@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
+import {
+  NOTIFICATION_POLL_EVENT,
+  NOTIFICATION_TOAST_EVENT,
+  type NotificationToastEventDetail,
+} from '@/lib/notifications/inboxEvents';
 import { TransitionScreen } from './TransitionScreen';
 import { FeedbackForm } from './FeedbackForm';
 import { ReportCard } from './ReportCard';
@@ -32,6 +37,19 @@ export function PostCallFlow({
   const router = useRouter();
   const [step, setStep] = useState<Step>('transition');
   const [scenarioTitle, setScenarioTitle] = useState(scenarioTitleProp ?? '');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const detail: NotificationToastEventDetail = {
+      id: `call_completed_${sessionId}`,
+      title: 'Practice call completed',
+      body: 'Your debrief and score will appear on the results page when processing finishes.',
+      action_url: `/training/${sessionId}/results`,
+      action_label: 'View results',
+    };
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_TOAST_EVENT, { detail }));
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_POLL_EVENT));
+  }, [sessionId]);
 
   useEffect(() => {
     if (scenarioTitleProp) {

@@ -5,17 +5,65 @@ Implements safe defaults so dashboards load without 404 spam and the skill radar
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func
 
 from app.database import get_db_session
 from app.features.auth.routes import get_current_user
-from app.models import SessionScore, TrainingSession
+from app.features.client_compat import notification_feed as nf
+from app.features.client_compat import user_data_export as user_export
+from app.models import Profile, SessionScore, TrainingSession
 
 router = APIRouter(prefix="/api", tags=["Client compatibility"])
+
+AI_ASSISTANT_KEY = "ai_assistant"
+PRIVACY_SETTINGS_KEY = "privacy"
+_ALLOWED_OCEAN_PRESETS = frozenset({"friendly", "professional", "direct", "empathetic"})
+_ALLOWED_RESPONSE_LENGTH = frozenset({"brief", "moderate", "elaborate"})
+
+
+def _default_assistant_settings() -> Dict[str, Any]:
+    return {
+        "ocean_preset": "professional",
+        "tts_speed": 1.0,
+        "auto_start": False,
+        "barge_in": True,
+        "filler_words": True,
+        "response_length": "moderate",
+        "memory_enabled": True,
+    }
+
+
+def _normalize_assistant_settings(raw: Any) -> Dict[str, Any]:
+    base = _default_assistant_settings()
+    if not isinstance(raw, dict):
+        return base
+    out = {**base}
+    for key in base:
+        if key not in raw:
+            continue
+        val = raw[key]
+        if key == "ocean_preset":
+            if isinstance(val, str) and val in _ALLOWED_OCEAN_PRESETS:
+                out[key] = val
+        elif key == "response_length":
+            if isinstance(val, str) and val in _ALLOWED_RESPONSE_LENGTH:
+                out[key] = val
+        elif key == "tts_speed":
+            try:
+                f = float(val)
+                out[key] = round(max(0.75, min(1.5, f)), 2)
+            except (TypeError, ValueError):
+                pass
+        elif key in ("auto_start", "barge_in", "filler_words", "memory_enabled"):
+            out[key] = bool(val)
+    return out
 
 
 def _num(v: Any, default: float = 50.0) -> float:
@@ -27,9 +75,22 @@ def _num(v: Any, default: float = 50.0) -> float:
         return default
 
 
+class NotificationPreferencesPatchPayload(BaseModel):
+    preferences: Dict[str, Any] = Field(default_factory=dict)
+
+
 @router.get("/notifications/unread-count")
 async def notifications_unread_count(current_user=Depends(get_current_user)):
-    return {"count": 0}
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        raw = nf.build_notifications(db, uid, profile)
+        all_sorted = sorted(
+            raw,
+            key=lambda x: x.get("created_at") or "",
+            reverse=True,
+        )
+        return {"count": nf.count_unread(all_sorted)}
 
 
 @router.get("/notifications")
@@ -39,37 +100,246 @@ async def notifications_list(
     filter: str = Query("all"),
     current_user=Depends(get_current_user),
 ):
-    return {
-        "notifications": [],
-        "total": 0,
-        "unread_count": 0,
-        "has_more": False,
-    }
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        raw = nf.build_notifications(db, uid, profile)
+        all_sorted = sorted(
+            raw,
+            key=lambda x: x.get("created_at") or "",
+            reverse=True,
+        )
+        filtered = nf.sort_and_filter(all_sorted, filter)
+        total = len(filtered)
+        start = (page - 1) * limit
+        page_items = filtered[start : start + limit]
+        counts = nf.compute_tab_counts(all_sorted)
+        unread = nf.count_unread(all_sorted)
+        summary = nf.get_inbox_summary(db, uid, profile)
+        return {
+            "notifications": page_items,
+            "total": total,
+            "unread_count": unread,
+            "has_more": start + limit < total,
+            "counts": counts,
+            "summary": summary,
+        }
 
 
 @router.post("/notifications/{notification_id}/read")
 async def notification_mark_read(notification_id: str, current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+        read_ids = list(inbox.get("read_ids") or [])
+        if notification_id not in read_ids:
+            read_ids.append(notification_id)
+        inbox = {**inbox, "read_ids": read_ids}
+        profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
+        db.commit()
     return {"ok": True}
 
 
 @router.delete("/notifications/{notification_id}")
 async def notification_delete(notification_id: str, current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+        dismissed = list(inbox.get("dismissed_ids") or [])
+        if notification_id not in dismissed:
+            dismissed.append(notification_id)
+        inbox = {**inbox, "dismissed_ids": dismissed}
+        profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
+        db.commit()
     return {"ok": True}
 
 
 @router.post("/notifications/read-all")
 async def notifications_read_all(current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        raw = nf.build_notifications(db, uid, profile)
+        ids = [str(n["id"]) for n in raw if n.get("id")]
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+        read_ids = list(inbox.get("read_ids") or [])
+        read_set = set(read_ids)
+        for i in ids:
+            read_set.add(i)
+        inbox = {**inbox, "read_ids": list(read_set)}
+        profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
+        db.commit()
     return {"ok": True}
 
 
 @router.get("/notifications/preferences")
 async def notifications_preferences_get(current_user=Depends(get_current_user)):
-    return {"preferences": {}}
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            return {"preferences": {}}
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        prefs = od.get(nf.PREFS_KEY)
+        return {"preferences": prefs if isinstance(prefs, dict) else {}}
 
 
 @router.patch("/notifications/preferences")
-async def notifications_preferences_patch(current_user=Depends(get_current_user)):
-    return {"ok": True, "preferences": {}}
+async def notifications_preferences_patch(
+    payload: Optional[NotificationPreferencesPatchPayload] = Body(None),
+    current_user=Depends(get_current_user),
+):
+    uid = nf._as_uuid(current_user.id)
+    updates = payload.preferences if payload and isinstance(payload.preferences, dict) else {}
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        existing_prefs = od.get(nf.PREFS_KEY)
+        if not isinstance(existing_prefs, dict):
+            existing_prefs = {}
+        merged = {**existing_prefs}
+        for key, value in updates.items():
+            if isinstance(value, dict) and isinstance(merged.get(key), dict):
+                merged[key] = {**merged.get(key, {}), **value}
+            else:
+                merged[key] = value
+        profile.onboarding_data = {**od, nf.PREFS_KEY: merged}
+        db.commit()
+        return {"ok": True, "preferences": merged}
+
+
+@router.get("/settings/assistant")
+async def settings_assistant_get(current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            return {"assistant": _default_assistant_settings()}
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        raw = od.get(AI_ASSISTANT_KEY)
+        return {"assistant": _normalize_assistant_settings(raw)}
+
+
+@router.patch("/settings/assistant")
+async def settings_assistant_patch(
+    payload: Optional[Dict[str, Any]] = Body(None),
+    current_user=Depends(get_current_user),
+):
+    uid = nf._as_uuid(current_user.id)
+    patch = payload if isinstance(payload, dict) else {}
+    allowed = set(_default_assistant_settings().keys())
+    filtered = {k: v for k, v in patch.items() if k in allowed}
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        existing = _normalize_assistant_settings(od.get(AI_ASSISTANT_KEY))
+        merged = _normalize_assistant_settings({**existing, **filtered})
+        profile.onboarding_data = {**od, AI_ASSISTANT_KEY: merged}
+        db.commit()
+        return {"ok": True, "assistant": merged}
+
+
+def _default_privacy_settings() -> Dict[str, Any]:
+    return {"store_transcripts": True, "share_analytics": True}
+
+
+def _normalize_privacy_settings(raw: Any) -> Dict[str, Any]:
+    base = _default_privacy_settings()
+    if not isinstance(raw, dict):
+        return base
+    out = {**base}
+    if "store_transcripts" in raw:
+        out["store_transcripts"] = bool(raw["store_transcripts"])
+    if "share_analytics" in raw:
+        out["share_analytics"] = bool(raw["share_analytics"])
+    return out
+
+
+@router.get("/settings/privacy")
+async def settings_privacy_get(current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            return {"privacy": _default_privacy_settings()}
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        return {"privacy": _normalize_privacy_settings(od.get(PRIVACY_SETTINGS_KEY))}
+
+
+@router.patch("/settings/privacy")
+async def settings_privacy_patch(
+    payload: Optional[Dict[str, Any]] = Body(None),
+    current_user=Depends(get_current_user),
+):
+    uid = nf._as_uuid(current_user.id)
+    patch = payload if isinstance(payload, dict) else {}
+    allowed = {"store_transcripts", "share_analytics"}
+    filtered = {k: v for k, v in patch.items() if k in allowed}
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        if not profile:
+            profile = Profile(id=uid)
+            db.add(profile)
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        existing = _normalize_privacy_settings(od.get(PRIVACY_SETTINGS_KEY))
+        merged = _normalize_privacy_settings({**existing, **filtered})
+        profile.onboarding_data = {**od, PRIVACY_SETTINGS_KEY: merged}
+        db.commit()
+        return {"ok": True, "privacy": merged}
+
+
+@router.post("/settings/export-data")
+async def settings_export_data(current_user=Depends(get_current_user)):
+    """Return a JSON file attachment with the current user's exportable data."""
+    uid = nf._as_uuid(current_user.id)
+    with get_db_session() as db:
+        bundle = user_export.build_user_data_export(db, uid)
+    bundle["_export_meta"] = {
+        "format": "salesnest-user-export",
+        "version": 1,
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "user_id": str(uid),
+    }
+    body = json.dumps(bundle, ensure_ascii=False, indent=2).encode("utf-8")
+    safe_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    filename = f"salesnest-data-export-{safe_date}.json"
+    return Response(
+        content=body,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.delete("/settings/history")
+async def settings_delete_history(current_user=Depends(get_current_user)):
+    uid = nf._as_uuid(current_user.id)
+    deleted = 0
+    with get_db_session() as db:
+        rows = db.query(TrainingSession).filter(TrainingSession.user_id == uid).all()
+        deleted = len(rows)
+        for row in rows:
+            db.delete(row)
+    return {"ok": True, "deleted_sessions": deleted}
 
 
 @router.get("/confidence/me")

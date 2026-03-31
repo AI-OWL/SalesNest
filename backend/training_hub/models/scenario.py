@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
@@ -23,6 +23,7 @@ class FocusArea(str, Enum):
     COMMERCIAL = "commercial"
     WHOLESALER = "wholesaler"
     INVESTOR = "investor"
+    RE_FINANCE = "re_finance"
 
 
 class Industry(str, Enum):
@@ -63,6 +64,19 @@ class ScenarioObjection:
 
 
 @dataclass
+class FrustrationConfig:
+    """Per-scenario frustration tuning for the voice frustration engine."""
+
+    initial_score: float = 0.0
+    max_score: float = 100.0
+    primary_trigger: Optional[str] = None
+    hair_trigger_topics: list[str] = field(default_factory=list)
+    slow_burn: bool = True
+    recoverable: bool = True
+    frustration_persona_notes: str = ""
+
+
+@dataclass
 class PredefinedScenario:
     id: str
     title: str
@@ -89,3 +103,4 @@ class PredefinedScenario:
     coaching_tips: list[str]
     estimated_duration_minutes: int
     tags: list[str]
+    frustration_config: FrustrationConfig = field(default_factory=FrustrationConfig)

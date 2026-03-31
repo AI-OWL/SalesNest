@@ -13,12 +13,16 @@ import {
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
+import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
+import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
 
 export function PlaygroundView() {
   const router = useRouter();
   const { getToken } = useAuthStore();
 
   const [scenarios, setScenarios] = useState<PlaygroundScenario[]>([]);
+  const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
+  const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [hasCompanyDna, setHasCompanyDna] = useState(true);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -74,7 +78,14 @@ export function PlaygroundView() {
     const token = await getToken();
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession({ scenario_id: scenario.id }, token);
+    const result = await startPlaygroundSession(
+      {
+        scenario_id: scenario.id,
+        call_direction: callPracticeDirection,
+        training_case: trainingPracticeCase,
+      },
+      token
+    );
     router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
@@ -82,7 +93,14 @@ export function PlaygroundView() {
     const token = await getToken();
     if (!token) return;
     useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession({ custom_prompt: prompt }, token);
+    const result = await startPlaygroundSession(
+      {
+        custom_prompt: prompt,
+        call_direction: callPracticeDirection,
+        training_case: trainingPracticeCase,
+      },
+      token
+    );
     router.push(`/training/${result.session_id}?mode=ai-practice`);
   };
 
@@ -90,6 +108,16 @@ export function PlaygroundView() {
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-4">
+        <CallDirectionSelector
+          idPrefix="playground-dna"
+          value={callPracticeDirection}
+          onChange={setCallPracticeDirection}
+        />
+        <TrainingCaseSelector
+          idPrefix="playground-dna-case"
+          value={trainingPracticeCase}
+          onChange={setTrainingPracticeCase}
+        />
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
@@ -121,6 +149,16 @@ export function PlaygroundView() {
 
   return (
     <div className="space-y-4 not-italic font-sans">
+      <CallDirectionSelector
+        idPrefix="playground-main"
+        value={callPracticeDirection}
+        onChange={setCallPracticeDirection}
+      />
+      <TrainingCaseSelector
+        idPrefix="playground-main-case"
+        value={trainingPracticeCase}
+        onChange={setTrainingPracticeCase}
+      />
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
 

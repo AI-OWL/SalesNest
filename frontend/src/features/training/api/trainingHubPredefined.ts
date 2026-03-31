@@ -34,12 +34,17 @@ export async function fetchPredefinedScenarios(token: string): Promise<Predefine
 export async function startPredefinedScenarioSession(
   scenarioId: string,
   token: string,
-  userDisplayName?: string | null
+  userDisplayName?: string | null,
+  callDirection: 'inbound' | 'outbound' = 'outbound',
+  trainingCase: 'worst_case' | 'typical' | 'best_case' = 'typical'
 ): Promise<StartPredefinedSessionResponse> {
-  const body =
-    userDisplayName && userDisplayName.trim()
-      ? { user_display_name: userDisplayName.trim() }
-      : {};
+  const body: Record<string, string> = {
+    call_direction: callDirection,
+    training_case: trainingCase,
+  };
+  if (userDisplayName && userDisplayName.trim()) {
+    body.user_display_name = userDisplayName.trim();
+  }
 
   const response = await fetch(
     `${API_URL}/api/training-hub/scenarios/${encodeURIComponent(scenarioId)}/start-session`,
@@ -67,6 +72,7 @@ export const REAL_ESTATE_SUBCATEGORY_TO_FOCUS: Record<string, string> = {
   'commercial-agents': 'commercial',
   wholesaler: 'wholesaler',
   investor: 'investor',
+  'real-estate-finance': 're_finance',
 };
 
 export function predefinedMatchesFocus(subcategoryId: string, card: PredefinedScenarioCard): boolean {

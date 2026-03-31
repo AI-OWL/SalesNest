@@ -74,6 +74,35 @@ PROSPECT_OPENERS = {
     ],
 }
 
+# Prospect initiated the call (inbound to the rep) — you are not a surprised callee.
+INBOUND_PROSPECT_OPENERS = {
+    "warm_energetic": [
+        "Hi — {name} here. Thanks for picking up.",
+        "Hey, it's {name}. I had a quick question.",
+        "Hi there, {name} calling — is now still an okay time?",
+    ],
+    "formal_precise": [
+        "Hello, this is {name}. I'm returning your message.",
+        "Good afternoon — {name}. I wanted to follow up on something.",
+        "Hello, {name} here. Do you have a moment?",
+    ],
+    "creative_curious": [
+        "Hey! {name} — I saw your info and wanted to reach out.",
+        "Hi, it's {name}. I'm curious about something you posted.",
+        "Hello — {name} here. Hoping you can point me in the right direction.",
+    ],
+    "gentle_careful": [
+        "Hi… {name} here. Sorry to bother — is this a good time?",
+        "Hello, this is {name}. I was hoping to ask a quick question.",
+        "Hi, {name} speaking — I won't take long.",
+    ],
+    "default": [
+        "Hi, this is {name}. Thanks for taking my call.",
+        "Hello — {name}. I reached out because I had a question.",
+        "Hey, {name} here. Is now okay for a quick chat?",
+    ],
+}
+
 
 async def deliver_opening(session: "ConversationSession") -> None:
     """
@@ -93,7 +122,13 @@ async def deliver_opening(session: "ConversationSession") -> None:
     else:
         name = session.persona.get("name", "there")
         if session.persona.get("voice_opening_mode") == "prospect":
-            templates = PROSPECT_OPENERS.get(opening_style, PROSPECT_OPENERS["default"])
+            direction = getattr(session, "_call_direction", "outbound")
+            if direction == "inbound":
+                templates = INBOUND_PROSPECT_OPENERS.get(
+                    opening_style, INBOUND_PROSPECT_OPENERS["default"]
+                )
+            else:
+                templates = PROSPECT_OPENERS.get(opening_style, PROSPECT_OPENERS["default"])
         else:
             templates = OPENERS.get(opening_style, OPENERS["default"])
         opener = random.choice(templates).format(name=name)
@@ -120,6 +155,10 @@ async def deliver_opening(session: "ConversationSession") -> None:
     )
 
     session.add_to_history("assistant", opener)
+
+    eng = getattr(session, "_frustration_engine", None)
+    if eng is not None:
+        eng.record_persona_turn(opener)
 
     session.transition(State.LISTENING)
     await send_state(session.ws, State.LISTENING)

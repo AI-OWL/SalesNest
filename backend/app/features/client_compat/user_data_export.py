@@ -194,7 +194,10 @@ def build_user_data_export(db: Session, user_id: uuid.UUID) -> Dict[str, Any]:
     xp_events = _safe_run(
         db,
         "xp_events",
-        lambda: db.query(XpEvent).filter(XpEvent.user_id == user_id).order_by(XpEvent.created_at.desc()).all(),
+        lambda: db.query(XpEvent)
+        .filter(XpEvent.user_id == user_id)
+        .order_by(XpEvent.created_at.desc())
+        .all(),
         [],
     )
 

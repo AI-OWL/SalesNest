@@ -111,7 +111,9 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
     return True
 
 
-def build_notifications(db: Session, user_id: Any, profile: Optional[Profile]) -> List[Dict[str, Any]]:
+def build_notifications(
+    db: Session, user_id: Any, profile: Optional[Profile]
+) -> List[Dict[str, Any]]:
     """Assemble notification dicts for the user (unsorted; caller sorts)."""
     uid = _as_uuid(user_id)
     read_ids: Set[str] = set()
@@ -196,7 +198,9 @@ def build_notifications(db: Session, user_id: Any, profile: Optional[Profile]) -
     completed_sessions = (
         db.query(TrainingSession)
         .filter(TrainingSession.user_id == uid, TrainingSession.status == "completed")
-        .order_by(TrainingSession.completed_at.desc().nullslast(), TrainingSession.updated_at.desc())
+        .order_by(
+            TrainingSession.completed_at.desc().nullslast(), TrainingSession.updated_at.desc()
+        )
         .limit(25)
         .all()
     )
@@ -205,11 +209,7 @@ def build_notifications(db: Session, user_id: Any, profile: Optional[Profile]) -
         nid = f"call_completed_{sid}"
         if nid in dismissed:
             continue
-        has_score = (
-            db.query(SessionScore.id)
-            .filter(SessionScore.session_id == sess.id)
-            .first()
-        )
+        has_score = db.query(SessionScore.id).filter(SessionScore.session_id == sess.id).first()
         if has_score:
             continue
         done_at = sess.completed_at or sess.updated_at or sess.started_at

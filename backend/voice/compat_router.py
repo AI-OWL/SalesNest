@@ -26,12 +26,22 @@ from voice.config import voice_settings
 from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
+from voice.emotion.focus_playbooks import focus_playbook_suffix
 from voice.intelligence.silence_handler import SilenceHandler
 from voice.memory.conversation_history import ConversationHistory
 from voice.memory.session_store import register_session, remove_session
 from voice.persona.prompt_builder import build_system_prompt
 from voice.persona.voice_selector import get_all_voice_params
 from voice.scenarios.opening import deliver_opening
+from voice.training_call_case import (
+    normalize_training_case,
+    persona_reactor_ocean_adjustment,
+    training_case_system_prompt_suffix,
+)
+from voice.training_call_direction import (
+    call_direction_system_prompt_suffix,
+    normalize_call_direction,
+)
 from voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -149,12 +159,62 @@ async def voice_agent_websocket(
     )
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
+    session._persona_display_name = display_name  # type: ignore[attr-defined]
+    from voice.frustration.integration import attach_frustration_engine
+
+    attach_frustration_engine(session, session_metadata=prep.get("session_metadata") or {})
     # Shorter model replies + sentence cap in main_loop — reduces run-on monologue.
     session._llm_max_tokens_override = 115  # type: ignore[attr-defined]
     session.idle_close_sec = float(voice_settings.TRAINING_COMPAT_IDLE_CLOSE_SEC)
     session.silence_handler = SilenceHandler(session)
 
+    meta = prep.get("session_metadata") or {}
+    session._call_direction = normalize_call_direction(meta.get("call_direction"))  # type: ignore[attr-defined]
+    _tcase = normalize_training_case(meta.get("training_case"))
+    session._training_case = _tcase  # type: ignore[attr-defined]
+
+    # ── Emotion reactor ────────────────────────────────────────────────────────
+    from voice.emotion.persona_emotion_reactor import PersonaEmotionReactor
+    from voice.emotion.user_emotion_detector import UserEmotionDetector
+
+    session._user_emotion_detector = UserEmotionDetector()  # type: ignore[attr-defined]
+    _reactor_disc = persona.get("disc_type") or ""
+    _reactor_n = float(prep.get("ocean", {}).get("N", 40.0) or 40.0)
+    _reactor_a = float(prep.get("ocean", {}).get("A", 55.0) or 55.0)
+    _reactor_n, _reactor_a = persona_reactor_ocean_adjustment(_tcase, _reactor_n, _reactor_a)
+    session._persona_emotion_reactor = PersonaEmotionReactor(  # type: ignore[attr-defined]
+        disc_type=_reactor_disc,
+        neuroticism=_reactor_n,
+        agreeableness=_reactor_a,
+    )
+
+    # ── Optional named emotional arc (advanced) + focus vertical playbook ───────
+    _emo_scenario_context = ""
+    _emo_scenario_id = meta.get("emotion_scenario_id")
+    if _emo_scenario_id:
+        from voice.emotion.sales_emotion_scenarios import (
+            build_scenario_system_context,
+            get_emotional_scenario,
+        )
+
+        _esc = get_emotional_scenario(str(_emo_scenario_id))
+        if _esc:
+            _emo_scenario_context = "\n\n" + build_scenario_system_context(_esc)
+
+    _focus = meta.get("focus_area")
+    _playbook = focus_playbook_suffix(str(_focus) if _focus else None)
+
     system_prompt = build_system_prompt(persona, voice_params, context=None)
+    dir_suffix = call_direction_system_prompt_suffix(session._call_direction)  # type: ignore[attr-defined]
+    if dir_suffix:
+        system_prompt = f"{system_prompt}\n\n{dir_suffix}"
+    _case_suffix = training_case_system_prompt_suffix(_tcase)
+    if _case_suffix:
+        system_prompt = f"{system_prompt}\n\n{_case_suffix}"
+    if _playbook:
+        system_prompt = f"{system_prompt}{_playbook}"
+    if _emo_scenario_context:
+        system_prompt = f"{system_prompt}{_emo_scenario_context}"
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=voice_settings.LLM_HISTORY_WINDOW,
@@ -224,6 +284,9 @@ async def voice_agent_websocket(
             "type": "ready",
             "persona_name": display_name,
             "message": "Voice agent ready — speak with your persona",
+            "call_direction": getattr(session, "_call_direction", "outbound"),
+            "training_case": getattr(session, "_training_case", "typical"),
+            "focus_area": meta.get("focus_area"),
         },
     )
 
@@ -315,6 +378,15 @@ async def voice_agent_websocket(
             persist_voice_transcript_to_db(session_id, msgs)
         except Exception as pe:
             log.warning("transcript.persist_skip", error=str(pe))
+
+        try:
+            eng = getattr(session, "_frustration_engine", None)
+            if eng is not None:
+                from app.features.training.frustration_persist import persist_frustration_summary
+
+                persist_frustration_summary(session_id, eng.get_summary_for_report())
+        except Exception as fe:
+            log.warning("frustration.persist_skip", error=str(fe))
 
         # Mark training session as completed so downstream reports/grades pipelines
         # include this voice call in the same way as legacy flows.

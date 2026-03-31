@@ -27,6 +27,7 @@ class TrainingSession(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     session_metadata = Column("metadata", JSONB, nullable=True, default=dict)
+    frustration_summary_json = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

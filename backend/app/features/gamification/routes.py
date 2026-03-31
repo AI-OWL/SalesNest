@@ -282,7 +282,7 @@ async def get_user_achievements(
 
 @router.get("/activity", response_model=UserActivityResponse)
 async def get_user_activity(
-    days: int = Query(365, ge=30, le=365),
+    days: int = Query(365, ge=30, le=400),
     current_user=Depends(get_current_user),
 ):
     """

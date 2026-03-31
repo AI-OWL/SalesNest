@@ -9,6 +9,9 @@ from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
 
+# Avoid duplicate concurrent generators for the same session (GET retries, WS + HTTP).
+_report_card_inflight: set[str] = set()
+
 
 def schedule_report_card_generation(session_id: str) -> None:
     """Schedule async generation on the running event loop (call from async WS handler)."""
@@ -17,7 +20,18 @@ def schedule_report_card_generation(session_id: str) -> None:
     except RuntimeError:
         logger.warning("report_card: no running loop, skip schedule for %s", session_id)
         return
-    loop.create_task(generate_report_card_background(session_id))
+    sid = str(session_id).strip()
+    if sid in _report_card_inflight:
+        return
+    _report_card_inflight.add(sid)
+
+    async def _run() -> None:
+        try:
+            await generate_report_card_background(sid)
+        finally:
+            _report_card_inflight.discard(sid)
+
+    loop.create_task(_run())
 
 
 async def generate_report_card_background(session_id: str) -> None:
@@ -33,6 +47,7 @@ async def generate_report_card_background(session_id: str) -> None:
     from app.features.feedback.services.report_card_generator import ReportCardGenerator
     from app.features.feedback.transcript_util import normalize_transcript_for_generator
     from app.features.training.data import TrainingData
+    from app.features.training.frustration_persist import fetch_frustration_summary_sync
 
     try:
         existing = await run_in_threadpool(fetch_report_card_sync, session_id)
@@ -68,6 +83,7 @@ async def generate_report_card_background(session_id: str) -> None:
         duration_seconds = int(session_dto.duration_seconds or session_dto.duration or 0)
 
         prev = await run_in_threadpool(get_previous_overall_score_sync, user_id, session_id)
+        frustration_summary = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
 
         generator = ReportCardGenerator.from_settings()
         try:
@@ -81,6 +97,7 @@ async def generate_report_card_background(session_id: str) -> None:
                     "duration_seconds": duration_seconds,
                 },
                 previous_score=prev,
+                frustration_summary=frustration_summary,
             )
         except Exception as exc:
             logger.warning("report_card: LLM path failed (%s), using heuristic report", exc)
@@ -92,6 +109,7 @@ async def generate_report_card_background(session_id: str) -> None:
                 difficulty=str(difficulty),
                 duration_seconds=duration_seconds,
                 previous_score=prev,
+                frustration_summary=frustration_summary,
             )
 
         await run_in_threadpool(save_report_card_sync, report, user_id)
@@ -108,11 +126,15 @@ async def _minimal_report_no_llm(
     difficulty: str,
     duration_seconds: int,
     previous_score: int | None,
+    frustration_summary: dict | None = None,
 ):
     from datetime import datetime, timezone
 
     from app.features.feedback.feedback_dataclasses import PerformanceMetric, ReportCard
-    from app.features.feedback.services.report_card_generator import ReportCardGenerator
+    from app.features.feedback.services.report_card_generator import (
+        ReportCardGenerator,
+        _score_to_grade_static,
+    )
 
     rg = ReportCardGenerator.from_settings()
     behavioral = rg._compute_behavioral_stats(transcript)  # noqa: SLF001
@@ -127,6 +149,13 @@ async def _minimal_report_no_llm(
     ]
     overall = 58
     grade = "C+"
+    highlights: list = []
+    if frustration_summary:
+        highlights = rg._frustration_to_highlights(frustration_summary)  # noqa: SLF001
+        fh = rg._score_frustration_handling(frustration_summary)  # noqa: SLF001
+        overall = int(round(overall * 0.80 + fh * 0.20))
+        overall = max(0, min(100, overall))
+        grade = _score_to_grade_static(overall)
     delta = (overall - previous_score) if previous_score is not None else None
     return ReportCard(
         session_id=session_id,
@@ -144,7 +173,7 @@ async def _minimal_report_no_llm(
             "you will see deeper metrics here. Run another session to build momentum."
         ),
         metrics=metrics,
-        highlights=[],
+        highlights=highlights,
         talk_listen_ratio=float(behavioral["talk_listen_ratio"]),
         average_response_time_seconds=float(behavioral["avg_response_time"]),
         filler_word_count=int(behavioral["filler_count"]),

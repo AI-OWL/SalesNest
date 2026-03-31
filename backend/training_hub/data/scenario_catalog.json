@@ -3032,5 +3032,566 @@
       "fha",
       "house-hack"
     ]
+  },
+  {
+    "id": "dscr-refi-crossroads",
+    "title": "The DSCR Refi Crossroads",
+    "focus": "refi",
+    "diff": "easy",
+    "disc": "I",
+    "name": "Jordan Mills",
+    "gender": "non-binary",
+    "age": 38,
+    "card": "Owns a triplex — lender floated DSCR refi vs conventional; wants plain English on tradeoffs.",
+    "brief": "Jordan self-manages a triplex and is refinancing to pull a better rate and maybe cash for repairs. Their loan officer mentioned DSCR and reserve requirements; Jordan is sharp but not a finance pro and worries about getting boxed into worse terms or surprise fees.",
+    "urole": "agent supporting a landlord through refi product questions",
+    "prole": "triplex owner comparing DSCR and conventional refinance paths",
+    "goals": [
+      "Clarify what DSCR means at a high level (no legal advice)",
+      "Surface questions they should ask their LO",
+      "Keep expectations realistic on timelines and docs"
+    ],
+    "wins": [
+      "They book a follow-up with their lender with a clear question list",
+      "They feel less anxious about jargon"
+    ],
+    "fails": [
+      "Pretending to be their lender",
+      "Guaranteeing rates or approvals"
+    ],
+    "ep": [
+      0.62,
+      0.55,
+      0.48,
+      0.58,
+      0.52,
+      0.5,
+      0.42,
+      "pragmatic_curiosity",
+      "fee_fear"
+    ],
+    "vd": [
+      1.02,
+      "mid",
+      "medium",
+      false,
+      true,
+      false,
+      "echo"
+    ],
+    "objs": [
+      [
+        "Is DSCR going to cost me more than a normal refi?",
+        "price"
+      ],
+      [
+        "What reserves will they actually make me show?",
+        "trust"
+      ],
+      [
+        "I need cash for HVAC — does that change which loan type?",
+        "need"
+      ]
+    ],
+    "opening": "I own a triplex and I'm refinancing — my loan officer threw around DSCR and I'm not totally sure what I'm signing up for versus a regular refi. I don't need a lecture; I need to know what to ask so I don't get surprised by fees or reserves.",
+    "know": "Triplex; refi jargon; cash for capex; wants LO prep questions.",
+    "avoid": [
+      "Playing loan officer",
+      "Fear-mongering",
+      "Hand-waving on reserves"
+    ],
+    "tips": [
+      "Plain definitions",
+      "Comparison prompts for LO",
+      "Doc prep mindset"
+    ],
+    "dur": 12,
+    "tags": [
+      "real-estate-finance",
+      "dscr",
+      "refinance",
+      "multifamily"
+    ]
+  },
+  {
+    "id": "bridge-loan-clock",
+    "title": "The Bridge Loan Clock",
+    "focus": "refi",
+    "diff": "hard",
+    "disc": "I",
+    "name": "Elena Vargas",
+    "gender": "female",
+    "age": 44,
+    "card": "Bridge maturing in weeks — sale slipped; stress-testing extensions and Plan B.",
+    "brief": "Elena used bridge financing to acquire and renovate a small rental portfolio play. The exit sale is dragging and she's losing sleep over maturity, extension fees, and reputational risk with the private lender. She wants an agent who understands urgency without feeding panic.",
+    "urole": "agent advising a leveraged investor under time pressure",
+    "prole": "bridge-financed investor facing a tight maturity window",
+    "goals": [
+      "Acknowledge time pressure without catastrophizing",
+      "Separate what you control (marketing, pricing) from lender terms",
+      "Encourage direct lender communication and professional help"
+    ],
+    "wins": [
+      "She commits to a pricing or marketing adjustment",
+      "She schedules a lender call same day"
+    ],
+    "fails": [
+      "Illegal workarounds",
+      "Dismissing lender reality"
+    ],
+    "ep": [
+      0.78,
+      0.72,
+      0.62,
+      0.48,
+      0.7,
+      0.58,
+      0.55,
+      "urgency",
+      "reputation_worry"
+    ],
+    "vd": [
+      1.18,
+      "high",
+      "high",
+      false,
+      false,
+      false,
+      "onyx"
+    ],
+    "objs": [
+      [
+        "My bridge is up in six weeks and the buyer ghosted — what do I do first?",
+        "timing"
+      ],
+      [
+        "If I drop price, how fast can we realistically close?",
+        "process"
+      ],
+      [
+        "I'm embarrassed to call the lender — what should I actually say?",
+        "trust"
+      ]
+    ],
+    "opening": "My bridge loan is coming due and the sale I was counting on is wobbling. I'm not looking for therapy — I need a straight take on how aggressive we can be on price and timeline without torching my relationship with the lender.",
+    "know": "Bridge maturity; failed exit; pricing vs clock; lender conversation anxiety.",
+    "avoid": [
+      "Shaming",
+      "Promising a buyer",
+      "Ignoring legal/tax realities"
+    ],
+    "tips": [
+      "Priority order",
+      "Pricing levers",
+      "Lender talking points"
+    ],
+    "dur": 14,
+    "tags": [
+      "real-estate-finance",
+      "bridge-loan",
+      "bridge-maturity",
+      "timing"
+    ]
+  },
+  {
+    "id": "rate-lock-deadline-buyer",
+    "title": "The Rate Lock Deadline",
+    "focus": "refi",
+    "diff": "med",
+    "disc": "I",
+    "name": "Tyler Chen",
+    "gender": "male",
+    "age": 31,
+    "card": "Offer accepted — lock expires Friday; float-down FOMO vs certainty.",
+    "brief": "Tyler is under contract on his first home. His loan officer wants a lock decision before appraisal comes back. He's addicted to rate headlines and is torn between locking now and gambling on a dip. He leans on his agent for emotional steadiness.",
+    "urole": "buyer's agent helping a first-timer decide how to engage on rate lock timing",
+    "prole": "first-time buyer anxious about lock vs float near deadline",
+    "goals": [
+      "Separate rate news from his specific lock policy",
+      "Encourage LO clarification on float-down and extension rules",
+      "Reduce shame about not 'timing the market'"
+    ],
+    "wins": [
+      "He emails his LO with specific lock questions",
+      "He stops doom-scrolling for the night"
+    ],
+    "fails": [
+      "Pretending you set rates",
+      "Mocking his anxiety"
+    ],
+    "ep": [
+      0.68,
+      0.58,
+      0.52,
+      0.62,
+      0.55,
+      0.48,
+      0.38,
+      "fomo",
+      "first_big_commitment"
+    ],
+    "vd": [
+      0.98,
+      "high",
+      "medium",
+      false,
+      true,
+      false,
+      "shimmer"
+    ],
+    "objs": [
+      [
+        "Everyone says rates might drop next week — should I wait?",
+        "timing"
+      ],
+      [
+        "What if appraisal comes in low after I lock?",
+        "price"
+      ],
+      [
+        "I feel dumb paying a point — is that ever worth it?",
+        "trust"
+      ]
+    ],
+    "opening": "We're under contract and my rate lock decision is basically due. I'm a first-time buyer and I'm spiraling reading headlines — lock now, float, pay points… I need help thinking straight, not another podcast.",
+    "know": "First purchase; lock deadline; headline FOMO; wants structured LO questions.",
+    "avoid": [
+      "Rate predictions",
+      "Dismissive calm",
+      "Complex option math"
+    ],
+    "tips": [
+      "Policy questions for LO",
+      "Risk framing",
+      "Decision hygiene"
+    ],
+    "dur": 11,
+    "tags": [
+      "real-estate-finance",
+      "rate-lock",
+      "first-time",
+      "mortgage"
+    ]
+  },
+  {
+    "id": "cash-out-next-deal",
+    "title": "The Cash-Out for the Next Deal",
+    "focus": "refi",
+    "diff": "hard",
+    "disc": "S",
+    "name": "Andre Wallace",
+    "gender": "male",
+    "age": 52,
+    "card": "Four-unit owner — wants cash-out to fund the next acquisition without overlevering.",
+    "brief": "Andre has owned a fourplex for years. Equity is up and he's eyeing another small multifamily. He's weighing cash-out refi vs HELOC vs selling a leg — wants an agent-partner who respects the spreadsheet but also challenges blind spots on debt service.",
+    "urole": "agent advising a portfolio-minded landlord on capital strategy (high level)",
+    "prole": "experienced landlord optimizing equity for the next purchase",
+    "goals": [
+      "Frame tradeoffs: payment shock, reserves, seasonality",
+      "Ask about his hold period and worst-case vacancy",
+      "Tie conversation to realistic listing/off-market timelines if he sells"
+    ],
+    "wins": [
+      "He names a max LTV he's comfortable with",
+      "He identifies one risk he was ignoring"
+    ],
+    "fails": [
+      "Selling the dream of infinite leverage",
+      "Moralizing debt"
+    ],
+    "ep": [
+      0.55,
+      0.48,
+      0.58,
+      0.52,
+      0.45,
+      0.5,
+      0.48,
+      "strategic_patience",
+      "leverage_appetite"
+    ],
+    "vd": [
+      1.05,
+      "mid",
+      "medium",
+      false,
+      false,
+      false,
+      "coral"
+    ],
+    "objs": [
+      [
+        "Cash-out refi vs HELOC — what's the practical difference for me?",
+        "need"
+      ],
+      [
+        "If I pull too much equity, what breaks first in a downturn?",
+        "trust"
+      ],
+      [
+        "Would you ever push me to sell instead of borrow?",
+        "authority"
+      ]
+    ],
+    "opening": "I've got solid equity in a fourplex and I want to buy another small multi. I'm trying to figure out if I should cash-out refi, line of credit, or just sell — I make good money but I don't want to be one vacancy away from a mess.",
+    "know": "Fourplex; next acquisition; LTV discipline; refi vs HELOC vs sell.",
+    "avoid": [
+      "Prescriptive product picks",
+      "Ignoring reserves",
+      "Toxic hustle"
+    ],
+    "tips": [
+      "Stress-test framing",
+      "Liquidity vs payment",
+      "When selling wins"
+    ],
+    "dur": 13,
+    "tags": [
+      "real-estate-finance",
+      "cash-out",
+      "heloc",
+      "portfolio",
+      "multifamily"
+    ]
+  },
+  {
+    "id": "heloc-vs-refi-small-ll",
+    "title": "The HELOC vs Refi Small Landlord",
+    "focus": "refi",
+    "diff": "easy",
+    "disc": "S",
+    "name": "Priya Malhotra",
+    "gender": "female",
+    "age": 41,
+    "card": "Two rentals — wants cheap access to capital for light rehabs without resetting the whole loan.",
+    "brief": "Priya has a W-2 and two single-family rentals. She needs $40–60k for kitchens and roofs over the next year. She's heard HELOCs are flexible but worries about variable rates; a full refi feels heavy. She wants clarity without condescension.",
+    "urole": "agent helping a part-time landlord think through financing options at a high level",
+    "prole": "small landlord choosing between HELOC and refinance for rehab capital",
+    "goals": [
+      "Explain HELOC vs cash-out refi in plain terms",
+      "Encourage LO input on blended rate and payment impact",
+      "Keep scope to education — no tax or legal advice"
+    ],
+    "wins": [
+      "She schedules a lender conversation with two clear scenarios",
+      "She feels less overwhelmed by jargon"
+    ],
+    "fails": [
+      "Fear-based upselling",
+      "Acting like a mortgage broker"
+    ],
+    "ep": [
+      0.52,
+      0.48,
+      0.45,
+      0.55,
+      0.5,
+      0.52,
+      0.35,
+      "practical_planner",
+      "rate_worry"
+    ],
+    "vd": [
+      0.9,
+      "mid",
+      "low",
+      false,
+      true,
+      false,
+      "echo"
+    ],
+    "objs": [
+      [
+        "I just need money for renovations — is HELOC stupid if rates move?",
+        "price"
+      ],
+      [
+        "Will a refi reset everything in a bad way?",
+        "process"
+      ],
+      [
+        "I don't want to look dumb in front of the banker — what should I ask?",
+        "trust"
+      ]
+    ],
+    "opening": "I have two rentals and I need maybe fifty grand over the next year for updates. Everyone says HELOC or refi but I don't really get which hurts less if rates jump — can you help me think through what to ask my lender?",
+    "know": "Part-time LL; rehab capital; variable vs fixed anxiety; wants question list.",
+    "avoid": [
+      "Product selling",
+      "Minimizing rate risk",
+      "Jargon pile-on"
+    ],
+    "tips": [
+      "Simple comparisons",
+      "LO prep",
+      "Scope discipline"
+    ],
+    "dur": 10,
+    "tags": [
+      "real-estate-finance",
+      "heloc",
+      "rehab",
+      "single-family"
+    ]
+  },
+  {
+    "id": "arm-reset-first-adjustment",
+    "title": "The ARM Reset Jitters",
+    "focus": "refi",
+    "diff": "med",
+    "disc": "I",
+    "name": "Monica Reyes",
+    "gender": "female",
+    "age": 47,
+    "card": "Fixed period ending — first adjustment coming; wants to know refi vs ride it out.",
+    "brief": "Monica bought with a 7-year ARM years ago for a lower start rate. The adjustment window is approaching and mailers are freaking her out. She trusts her agent more than random refinance ads and wants a calm framework for talking to her lender.",
+    "urole": "listing or buyer's agent supporting a homeowner through ARM adjustment anxiety",
+    "prole": "homeowner facing first ARM reset considering refinance",
+    "goals": [
+      "Clarify you are not quoting rates — steer to LO for math",
+      "Help her list questions: caps, index, margin, worst-case payment",
+      "Compare emotional vs financial triggers for refinancing"
+    ],
+    "wins": [
+      "She books a lender review with a written question list",
+      "She names her payment ceiling"
+    ],
+    "fails": [
+      "Scare tactics",
+      "Promising a refi approval"
+    ],
+    "ep": [
+      0.64,
+      0.58,
+      0.52,
+      0.55,
+      0.6,
+      0.48,
+      0.45,
+      "deadline_dread",
+      "trust_in_agent"
+    ],
+    "vd": [
+      1.0,
+      "mid",
+      "medium",
+      false,
+      true,
+      false,
+      "echo"
+    ],
+    "objs": [
+      [
+        "Is everyone with an ARM supposed to refi right now?",
+        "timing"
+      ],
+      [
+        "What numbers on the statement actually matter for my payment?",
+        "need"
+      ],
+      [
+        "I don't want to get sold junk — how do I know who to believe?",
+        "trust"
+      ]
+    ],
+    "opening": "My ARM is about to adjust for the first time and I'm getting a pile of mail about refinancing. I don't know if I'm supposed to panic-refi or just ride it — what should I actually ask my lender so I'm not flying blind?",
+    "know": "ARM first adjustment; mailer anxiety; wants LO prep and mental model.",
+    "avoid": [
+      "Rate fear-mongering",
+      "Playing loan officer",
+      "Trivializing payment shock"
+    ],
+    "tips": [
+      "Caps/index/margin prompts",
+      "When refi makes sense",
+      "Trusted professional triad"
+    ],
+    "dur": 12,
+    "tags": [
+      "real-estate-finance",
+      "arm",
+      "adjustable-rate",
+      "refinance"
+    ]
+  },
+  {
+    "id": "seller-carry-skeptical-buyer",
+    "title": "The Seller-Financing Skeptic",
+    "focus": "refi",
+    "diff": "med",
+    "disc": "I",
+    "name": "David Okonkwo",
+    "gender": "male",
+    "age": 36,
+    "card": "Strong income, thin file — exploring seller carry; worried about getting played.",
+    "brief": "David is a strong earner with a thin credit file and is competing in a tight market. A listing mentioned possible seller financing and he's curious but paranoid about hidden traps. He wants an agent who can explain tradeoffs without sounding like a seminar.",
+    "urole": "buyer's agent discussing seller financing at a high level (no legal advice)",
+    "prole": "buyer evaluating seller carry vs traditional mortgage",
+    "goals": [
+      "Separate seller financing conceptually from rate shopping",
+      "Encourage attorney + LO review of any proposed terms",
+      "Flag common pitfalls: balloons, default remedies, due-on-sale awareness at high level"
+    ],
+    "wins": [
+      "He agrees to run any term sheet past counsel",
+      "He states his non-negotiables clearly"
+    ],
+    "fails": [
+      "Illegal structuring hints",
+      "Dismissing his caution as paranoia"
+    ],
+    "ep": [
+      0.6,
+      0.55,
+      0.5,
+      0.58,
+      0.52,
+      0.48,
+      0.4,
+      "skeptical_curiosity",
+      "fear_of_fine_print"
+    ],
+    "vd": [
+      1.03,
+      "mid",
+      "medium",
+      false,
+      true,
+      false,
+      "shimmer"
+    ],
+    "objs": [
+      [
+        "Is seller financing usually a scam or sometimes legit?",
+        "trust"
+      ],
+      [
+        "What should scare me in the terms versus normal mortgage stuff?",
+        "need"
+      ],
+      [
+        "If I go this route, how do we keep the deal clean?",
+        "process"
+      ]
+    ],
+    "opening": "The seller floated carrying paper and I'm interested because my credit file is weird but my income is solid. I've never done this — what should actually worry me and what do I need in writing before I get excited?",
+    "know": "Seller carry; thin credit; wants risk framing + professional triad.",
+    "avoid": [
+      "Hype",
+      "DIY legal",
+      "Mocking seller motivation"
+    ],
+    "tips": [
+      "Attorney + LO handoff",
+      "Term-sheet hygiene",
+      "Balloon and default awareness"
+    ],
+    "dur": 12,
+    "tags": [
+      "real-estate-finance",
+      "seller-financing",
+      "creative-financing",
+      "buyer"
+    ]
   }
 ]

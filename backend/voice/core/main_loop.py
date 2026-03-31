@@ -11,6 +11,8 @@ Key behaviours:
 """
 
 import asyncio
+import copy
+import re
 import time
 from typing import TYPE_CHECKING
 
@@ -26,6 +28,8 @@ from voice.core.llm_client import detect_sentence_boundary, stream_llm
 from voice.core.session import State
 from voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
 from voice.core.tts_engine import TTSEngine
+from voice.frustration.integration import persona_first_name_used
+from voice.frustration.models import FrustrationLevel
 from voice.intelligence.conversation_closer import close_conversation
 from voice.intelligence.sentiment_tracker import SentimentTracker
 from voice.intelligence.utterance_classifier import ClassificationType, UtteranceClassifier
@@ -39,6 +43,103 @@ if TYPE_CHECKING:
 log = structlog.get_logger(__name__)
 
 _classifier = UtteranceClassifier()
+
+
+def _apply_persona_emotion_voice_delta(session: "ConversationSession", delta: dict) -> None:
+    """Merge persona emotion voice deltas onto the current voice_params (additive on top of frustration)."""
+    if not delta:
+        return
+    vp = session.voice_params
+    sr = str(vp.get("speech_rate", "100%"))
+    m = re.search(r"(\d+)", sr)
+    if m:
+        pct = int(m.group(1))
+        d = float(delta.get("speech_rate_delta") or 0)
+        pct = int(max(78, min(130, round(pct * (1 + d)))))
+        vp["speech_rate"] = f"{pct}%"
+    rd = int(delta.get("response_delay_ms_delta") or 0)
+    vp["response_start_delay_ms"] = max(0, int(vp.get("response_start_delay_ms", 0) or 0) + rd)
+    fh = int(vp.get("filler_hesitation_per_min", 3) or 0)
+    vp["filler_hesitation_per_min"] = max(0, fh + int(delta.get("hesitation_fillers_delta") or 0))
+    if delta.get("pitch_shift") == "high":
+        p = str(vp.get("pitch", "+0%"))
+        mm = re.search(r"([+-]?\d+)", p)
+        if mm:
+            base = int(mm.group(1))
+            sign = "+" if base + 2 >= 0 else ""
+            vp["pitch"] = f"{sign}{base + 2}%"
+    if delta.get("volume") == "warm":
+        v = str(vp.get("volume", "+0dB"))
+        mm = re.search(r"([+-]?\d+)", v)
+        if mm:
+            base = int(mm.group(1))
+            vp["volume"] = f"+{max(0, base + 1)}dB"
+    interrupt_ms = delta.get("interrupts_threshold_ms")
+    if interrupt_ms and hasattr(session, "_barge_in"):
+        frames = max(1, int(interrupt_ms) // 20)
+        session._barge_in.BARGE_IN_SPEECH_FRAMES_REQUIRED = frames  # type: ignore[attr-defined]
+
+
+def _apply_frustration_voice_modulation(session: "ConversationSession", delta: dict) -> None:
+    """Merge frustration deltas onto a copy of the baseline voice_params (OCEAN + emotion)."""
+    if not delta:
+        return
+    baseline = getattr(session, "_frustration_voice_baseline", None)
+    if baseline is None:
+        return
+    session.voice_params = copy.deepcopy(baseline)
+    vp = session.voice_params
+    sr = str(vp.get("speech_rate", "100%"))
+    m = re.search(r"(\d+)", sr)
+    if m:
+        pct = int(m.group(1))
+        d = float(delta.get("speech_rate_delta") or 0)
+        pct = int(max(78, min(130, round(pct * (1 + d)))))
+        vp["speech_rate"] = f"{pct}%"
+    rd = int(delta.get("response_delay_ms_delta") or 0)
+    vp["response_start_delay_ms"] = max(0, int(vp.get("response_start_delay_ms", 0) or 0) + rd)
+    fh = int(vp.get("filler_hesitation_per_min", 3) or 0)
+    vp["filler_hesitation_per_min"] = max(0, fh + int(delta.get("hesitation_fillers_delta") or 0))
+    if delta.get("pitch_shift") == "high":
+        p = str(vp.get("pitch", "+0%"))
+        mm = re.search(r"([+-]?\d+)", p)
+        if mm:
+            base = int(mm.group(1))
+            sign = "+" if base + 3 >= 0 else ""
+            vp["pitch"] = f"{sign}{base + 3}%"
+    if delta.get("volume") == "loud":
+        v = str(vp.get("volume", "+0dB"))
+        mm = re.search(r"([+-]?\d+)", v)
+        if mm:
+            base = int(mm.group(1))
+            vp["volume"] = f"+{max(base, 0) + 2}dB"
+
+
+async def _frustration_disengaged_followup(session: "ConversationSession") -> None:
+    """Notify client after persona hits DISENGAGED, then end session like a prospect hang-up."""
+    from voice.core.audio_output import send_session_end
+
+    try:
+        await session.ws.send_json(
+            {
+                "type": "call_lost",
+                "message": "The prospect ended the call due to frustration.",
+            }
+        )
+    except Exception:
+        pass
+    await asyncio.sleep(2.5)
+    try:
+        payload = dict(session.to_summary())
+        payload["persona_name"] = session.persona.get("name")
+        payload["ended_by"] = "prospect"
+        payload["reason"] = "frustration_disengaged"
+        await send_session_end(session.ws, payload)
+    except Exception:
+        pass
+    from voice.core.session import State
+
+    session.transition(State.ENDED)
 
 
 def _boost_quiet_utterance(audio_np: np.ndarray) -> np.ndarray:
@@ -178,8 +279,20 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
 
     elif ctype == ClassificationType.EMOTIONAL_OUTBURST:
         emotion = classification.emotion or session.sentiment
-        if emotion == "frustrated":
+        if emotion in ("frustrated", "rude"):
             await edge_cases.handle_angry_user(session, transcript)
+        elif emotion == "impatient":
+            # Fast-forward to LLM but add impatience context
+            session.history.add_system_note(
+                "[User is showing impatience — be more direct and concise]"
+            )
+            await process_full_utterance(transcript, session)
+        elif emotion == "excited":
+            # User is buying — add positive signal
+            session.history.add_system_note(
+                "[User is showing genuine excitement/buying signals — lean in]"
+            )
+            await process_full_utterance(transcript, session)
         elif emotion == "confused":
             await edge_cases.handle_confused_user(session, transcript)
         else:
@@ -211,6 +324,54 @@ async def process_full_utterance(
     else:
         session.history.add_user(transcript)
 
+    eng = getattr(session, "_frustration_engine", None)
+    system_suffix = ""
+    if eng is not None:
+        if eng.state.call_lost:
+            session.transition(State.LISTENING)
+            return
+        disp = getattr(session, "_persona_display_name", None) or session.persona.get("name") or ""
+        name_used = persona_first_name_used(str(disp), transcript)
+        _, inj = eng.process_user_turn(transcript, persona_name_used=name_used)
+        system_suffix = inj.strip() if inj else ""
+        _apply_frustration_voice_modulation(session, eng.get_voice_modulation_delta())
+
+    # ── User emotion detection + persona emotional reaction ───────────────────
+    _user_detector = getattr(session, "_user_emotion_detector", None)
+    _persona_reactor = getattr(session, "_persona_emotion_reactor", None)
+    if _user_detector is not None and _persona_reactor is not None:
+        try:
+            _user_emo = _user_detector.detect(transcript)
+            _persona_emo = _persona_reactor.react(_user_emo)
+
+            # Merge emotion injection on top of frustration injection
+            _emo_inj = _persona_emo.injection.strip()
+            if _emo_inj:
+                system_suffix = system_suffix + "\n\n" + _emo_inj if system_suffix else _emo_inj
+
+            # Apply voice delta from persona emotional state
+            _apply_persona_emotion_voice_delta(session, _persona_emo.voice_delta)
+
+            # Push combined emotion update to frontend (non-blocking)
+            asyncio.create_task(
+                session.ws.send_json(
+                    {
+                        "type": "emotion_state",
+                        "user_emotion": _user_emo.to_dict(),
+                        "persona_emotion": _persona_emo.to_dict(),
+                    }
+                )
+            )
+            log.info(
+                "emotion.turn",
+                session_id=session.session_id,
+                user_emotion=_user_emo.primary.value,
+                persona_state=_persona_emo.state.value,
+                user_valence=round(_user_emo.valence, 2),
+            )
+        except Exception:
+            pass  # Emotion must never break the call
+
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
 
@@ -227,7 +388,11 @@ async def process_full_utterance(
     training_cap = bool(getattr(session, "_compat_training_ws", False))
 
     try:
-        async for token in stream_llm(session.history.get(), session):
+        async for token in stream_llm(
+            session.history.get(),
+            session,
+            system_prompt_suffix=system_suffix or None,
+        ):
             if session.state == State.BARGE_IN:
                 break
 
@@ -303,6 +468,15 @@ async def process_full_utterance(
                 turn=session.turn_count,
                 duration_ms=int((time.monotonic() - t0) * 1000),
             )
+
+            if eng is not None:
+                eng.record_persona_turn(clean_full)
+                if eng.state.current_level == FrustrationLevel.DISENGAGED and not getattr(
+                    session, "_frustration_call_lost_sent", False
+                ):
+                    session._frustration_call_lost_sent = True  # type: ignore[attr-defined]
+                    eng.state.call_lost = True
+                    asyncio.create_task(_frustration_disengaged_followup(session))
 
         session.transition(State.LISTENING)
         await send_response_complete(session.ws)

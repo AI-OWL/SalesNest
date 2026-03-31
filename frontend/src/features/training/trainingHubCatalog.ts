@@ -115,6 +115,7 @@ export function isRealEstateIndustryScenario(tags: string[]): boolean {
     'wholesale',
     'assignment',
     'distressed',
+    'real-estate-finance',
   ];
   if ([...t].some((x) => reHints.includes(x))) return true;
   return true;
@@ -179,7 +180,8 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
           return (
             !matchesCommercialLeasingTags(tags) &&
             !matchesWholesalerTags(tags) &&
-            !t.has('investor')
+            !t.has('investor') &&
+            !t.has('real-estate-finance')
           );
         },
       },
@@ -207,6 +209,12 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
         label: 'Investor',
         description: 'Investor buyers, landlords, and portfolio clients',
         matchTags: ['investor'],
+      },
+      {
+        id: 'real-estate-finance',
+        label: 'Real estate finance',
+        description: 'Mortgages, refi, rate locks, bridge loans, and capital strategy with clients',
+        matchTags: ['real-estate-finance'],
       },
     ],
   },

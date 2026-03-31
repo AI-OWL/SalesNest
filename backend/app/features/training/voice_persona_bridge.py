@@ -387,6 +387,7 @@ async def prepare_human_agent_session(
         "defer_greeting": defer_greeting,
         "training_session_id": training_session_id,
         "opening_line_override": opening_line_override,
+        "session_metadata": session_metadata,
     }
 
 

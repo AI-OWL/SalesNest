@@ -48,11 +48,13 @@ class GamificationData:
         with get_db_session() as db:
             row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             if row:
+                db.expunge(row)
                 return row
             row = UserGamification(user_id=user_id)
             db.add(row)
             db.commit()
             db.refresh(row)
+            db.expunge(row)
             return row
 
     def upsert_xp_event(

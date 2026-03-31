@@ -80,8 +80,8 @@ def sync_build_leaderboard(
             {
                 "user_id": current_user_id,
                 "name": current_user_name,
-                "xp_total": int(current_user_gamification["xp_total"] or 0),
-                "streak_current": int(current_user_gamification["streak_current"] or 0),
+                "xp_total": int(current_user_gamification.xp_total or 0),
+                "streak_current": int(current_user_gamification.streak_current or 0),
                 "total_sessions": current_user_data["total_sessions"],
                 "average_score": current_user_data["average_score"],
                 "best_score": current_user_data["best_score"],

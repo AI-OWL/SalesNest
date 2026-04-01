@@ -116,7 +116,7 @@ export function LandingDemoSection() {
               Email us to schedule
             </Button>
             <Button type="button" variant="outline" size="lg" className="rounded-lg gap-2" asChild>
-              <Link href="/teams#contact">
+              <Link href="/help#contact">
                 <Calendar className="h-4 w-4" />
                 Enterprise contact form
               </Link>

@@ -29,7 +29,7 @@ const resources = [
     title: 'For revenue teams',
     description: 'Rollout playbooks, admin reporting, and security for B2B orgs.',
     icon: BookOpen,
-    href: '/teams',
+    href: '/#teams',
     cta: 'Teams & enterprise',
   },
   {

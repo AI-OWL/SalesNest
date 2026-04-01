@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from app.database import get_db_session
 from app.models.training_sessions import TrainingSession
@@ -20,7 +20,7 @@ def persist_frustration_summary(session_id: str, summary: Dict[str, Any]) -> Non
             row.frustration_summary_json = summary
 
 
-def fetch_frustration_summary_sync(session_id: str) -> Dict[str, Any] | None:
+def fetch_frustration_summary_sync(session_id: str) -> Optional[Dict[str, Any]]:
     try:
         sid = uuid.UUID(str(session_id).strip())
     except ValueError:

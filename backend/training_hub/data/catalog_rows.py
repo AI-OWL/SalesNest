@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 
 def R(
@@ -13,7 +13,7 @@ def R(
     disc: str,
     name: str,
     gender: str,
-    age: int | None,
+    age: Optional[int],
     card: str,
     brief: str,
     urole: str,

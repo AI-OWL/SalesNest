@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { Loader2, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 
 export default function InvitePage() {
   const router = useRouter();
+  const paths = useHatchSetupPaths();
   const { dashboard, checklist, loading, fetchDashboard } =
     useHatchAdminStore();
 
@@ -109,13 +111,13 @@ export default function InvitePage() {
       <div className="flex gap-3 pt-4 border-t border-border">
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin/training-structure')}
+          onClick={() => router.push(paths.configure)}
         >
           Back
         </Button>
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin')}
+          onClick={() => router.push(paths.dashboard)}
         >
           Dashboard
         </Button>

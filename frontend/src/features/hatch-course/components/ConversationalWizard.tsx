@@ -18,12 +18,14 @@ import { CreationProgress } from './conversation/CreationProgress';
 import { ApprovalFooter } from './conversation/ApprovalFooter';
 import { InlineModuleCard, type ScaffoldingModule } from './inline-modules/InlineModuleCard';
 import { InlineModuleEditor } from './inline-modules/InlineModuleEditor';
+import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 
 interface ConversationalWizardProps {
   onComplete?: () => void;
 }
 
 export function ConversationalWizard({ onComplete }: ConversationalWizardProps) {
+  const paths = useHatchSetupPaths();
   const {
     wizardCourseId,
     wizardQuestion,
@@ -333,13 +335,13 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
             </div>
 
             <div className="flex gap-3">
-              <Link href="/hatch/admin/invite" className="flex-1">
+              <Link href={paths.invite} className="flex-1">
                 <Button className="gap-2 w-full">
                   Continue Setup
                   <ExternalLink className="w-4 h-4" />
                 </Button>
               </Link>
-              <Link href="/hatch/admin/course">
+              <Link href={paths.courseOverview}>
                 <Button variant="outline" className="gap-2">
                   View Course Management
                   <ExternalLink className="w-4 h-4" />

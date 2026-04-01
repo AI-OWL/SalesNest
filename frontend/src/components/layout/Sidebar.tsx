@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Settings, Bell, LogOut,
-  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact, GraduationCap,
+  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact, GraduationCap, Zap, BarChart3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -18,6 +18,7 @@ const MAIN_NAV = [
   { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
   { label: 'Train on Leads', href: '/leads', icon: Contact },
   { label: 'Training Hub', href: '/training', icon: Layers },
+  { label: 'Fast Track', href: '/fast-track', icon: Zap },
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'CRM Integrations', href: '/settings/integrations', icon: Link2 },
@@ -30,7 +31,8 @@ const MANAGER_ITEMS = [
 
 // Hatch admin (matches /hatch/admin RoleProtectedRoute)
 const HATCH_NAV = [
-  { label: 'Hatch', href: '/hatch/admin', icon: GraduationCap },
+  { label: 'Hatch', href: '/hatch/dashboard', icon: GraduationCap },
+  { label: 'Team Progress', href: '/hatch/team-progress', icon: BarChart3 },
 ] as const;
 
 // ── Nav button ────────────────────────────────────────────────────────────────
@@ -219,7 +221,10 @@ export function Sidebar() {
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/leads') return pathname.startsWith('/leads');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
-    if (href === '/hatch/admin') return pathname.startsWith('/hatch/admin');
+    if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+    if (href === '/hatch/dashboard')
+      return pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup');
+    if (href === '/fast-track') return pathname.startsWith('/fast-track');
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
@@ -322,7 +327,11 @@ export function Sidebar() {
                   href={item.href}
                   label={item.label}
                   icon={item.icon}
-                  isActive={isActive(item.href)}
+                  isActive={
+                    item.href === '/hatch/team-progress'
+                      ? pathname.startsWith('/hatch/team-progress')
+                      : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
+                  }
                   isExpanded={isExpanded}
                   onClick={() => router.push(item.href)}
                 />

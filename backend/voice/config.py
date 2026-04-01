@@ -68,7 +68,7 @@ class VoiceAgentSettings(BaseSettings):
     # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
-    LLM_MAX_TOKENS: int = 240
+    LLM_MAX_TOKENS: int = 150
     LLM_TEMPERATURE: float = 0.85
     LLM_HISTORY_WINDOW: int = 20  # last N messages kept in context
 

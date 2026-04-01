@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Optional
 
 from starlette.concurrency import run_in_threadpool
 
@@ -125,8 +126,8 @@ async def _minimal_report_no_llm(
     persona_name: str,
     difficulty: str,
     duration_seconds: int,
-    previous_score: int | None,
-    frustration_summary: dict | None = None,
+    previous_score: Optional[int],
+    frustration_summary: Optional[dict] = None,
 ):
     from datetime import datetime, timezone
 

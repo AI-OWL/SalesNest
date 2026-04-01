@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AppShell } from '@/components/layout';
 import { ReportCard } from '@/components/post-call/ReportCard';
 import '@/components/post-call/post-call.css';
 
@@ -16,13 +17,16 @@ export default function TrainingSessionReportPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background">
-        <ReportCard
-          sessionId={sessionId}
-          onRestart={() => router.push('/training')}
-          onGoHome={() => router.push('/sessions')}
-        />
-      </div>
+      <AppShell>
+        <div className="mx-auto w-full max-w-6xl space-y-6 p-6 not-italic font-sans lg:p-8">
+          <ReportCard
+            sessionId={sessionId}
+            wideLayout
+            onRestart={() => router.push('/training')}
+            onGoHome={() => router.push('/sessions')}
+          />
+        </div>
+      </AppShell>
     </ProtectedRoute>
   );
 }

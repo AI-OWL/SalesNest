@@ -13,6 +13,7 @@ import {
   Link2,
   Contact,
 } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -248,7 +249,13 @@ export function Sidebar() {
         >
           {isExpanded ? (
             <>
-              <SalesNestLogo className="h-9 w-auto" />
+              <Link
+                href="/home"
+                className="flex items-center shrink-0 rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="SalesNest — home"
+              >
+                <SalesNestLogo className="h-9 w-auto" />
+              </Link>
               <button
                 onClick={() => setIsExpanded(false)}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"

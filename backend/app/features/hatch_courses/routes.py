@@ -88,6 +88,24 @@ async def get_draft_course(
     return course
 
 
+@router.get("/static-scaffolding", response_model=ScaffoldingResponse)
+async def get_static_scaffolding_preview(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Return the live module structure from `course_template.get_static_scaffolding` (no DB).
+
+    Used so the admin wizard preview matches what `approve-scaffolding` creates when
+    `use_static_template` is true (the default).
+    """
+    from .course_template import get_static_scaffolding
+
+    scaffolding = get_static_scaffolding()
+    return ScaffoldingResponse(
+        scaffolding=scaffolding,
+        message="Live static template (course_template.py)",
+    )
+
+
 @router.get("/list")
 async def list_courses(
     auth: AuthContext = Depends(require_admin()),

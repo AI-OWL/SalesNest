@@ -44,7 +44,11 @@ export type ContentBlockType =
   | 'activity_iceberg_dig'
   | 'activity_push_or_pause'
   | 'activity_wire_tap'
-  | 'activity_dressing_room';
+  | 'activity_dressing_room'
+  | 'read_personality_types'
+  | 'note_icp_verify'
+  | 'note_personality_adapt'
+  | 'activity_bridge_builder';
 
 export interface CourseSummary {
   id: string;
@@ -114,7 +118,26 @@ export interface CourseScaffolding {
     content_types: string[];
     has_milestone_call: boolean;
     has_assessment_quiz: boolean;
+    archetype?: string | null;
   }>;
+}
+
+/** Wizard returns AI scaffolding; approve uses `get_static_scaffolding` by default — merge so preview matches creation. */
+async function mergeStaticScaffoldingPreview(
+  aiScaffolding: CourseScaffolding
+): Promise<CourseScaffolding> {
+  const res = await api.get<{ scaffolding: CourseScaffolding }>(
+    '/api/hatch/courses/static-scaffolding'
+  );
+  if (res.error || !res.data?.scaffolding) {
+    return aiScaffolding;
+  }
+  const live = res.data.scaffolding;
+  return {
+    ...live,
+    title: aiScaffolding.title,
+    description: aiScaffolding.description,
+  };
 }
 
 export interface AiEditChange {
@@ -464,7 +487,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       }
 
       if (result.data?.scaffolding) {
-        set({ scaffolding: result.data.scaffolding, wizardLoading: false });
+        const scaffolding = await mergeStaticScaffoldingPreview(result.data.scaffolding);
+        set({ scaffolding, wizardLoading: false });
       } else {
         set({ wizardQuestion: result.data, wizardLoading: false });
       }
@@ -493,7 +517,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       }
 
       if (result.data?.scaffolding) {
-        set({ scaffolding: result.data.scaffolding, wizardQuestion: null, wizardLoading: false });
+        const scaffolding = await mergeStaticScaffoldingPreview(result.data.scaffolding);
+        set({ scaffolding, wizardQuestion: null, wizardLoading: false });
       } else {
         set({ wizardQuestion: result.data, wizardLoading: false });
       }
@@ -515,8 +540,12 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, wizardLoading: false });
         return;
       }
+      const raw = result.data?.scaffolding;
+      const scaffolding = raw
+        ? await mergeStaticScaffoldingPreview(raw)
+        : undefined;
       set({
-        scaffolding: result.data?.scaffolding,
+        scaffolding,
         wizardQuestion: null,
         wizardLoading: false,
       });

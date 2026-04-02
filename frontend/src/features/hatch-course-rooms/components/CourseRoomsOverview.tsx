@@ -16,6 +16,8 @@ export interface CourseRoomsOverviewProps {
   headerAction?: React.ReactNode;
   justCompletedModuleId?: string | null;
   onClearJustCompleted?: () => void;
+  /** Demo / QA: unlock every module on the map and light the full path. */
+  demoUnlockAllModules?: boolean;
 }
 
 function getCourseProgressPercent(course: Course, courseId: string): number {
@@ -35,6 +37,7 @@ export function CourseRoomsOverview({
   headerAction,
   justCompletedModuleId,
   onClearJustCompleted,
+  demoUnlockAllModules = false,
 }: CourseRoomsOverviewProps) {
   const { darkMode } = useHatchLearnTheme();
   const completedModuleCount = course.modules.filter(
@@ -267,13 +270,22 @@ export function CourseRoomsOverview({
                 </div>
                 <div>
                   <h2 className={`text-base font-bold ${textPrimary}`}>Your Journey</h2>
-                  <p className={`text-xs ${textMuted}`}>Complete each module to unlock the next</p>
+                  <p className={`text-xs ${textMuted}`}>
+                    {demoUnlockAllModules
+                      ? 'Demo mode: every module is open — open any building to test.'
+                      : 'Complete each module to unlock the next'}
+                  </p>
                 </div>
               </div>
             </div>
             {/* Pipeline path */}
             <div className="px-0 sm:px-1 overflow-x-hidden">
-              <PipelineView course={course} onEnterModule={onEnterModule} darkMode={darkMode} />
+              <PipelineView
+                course={course}
+                onEnterModule={onEnterModule}
+                darkMode={darkMode}
+                unlockAllModules={demoUnlockAllModules}
+              />
             </div>
           </motion.div>
 

@@ -88,6 +88,7 @@ export default function CourseRoomsDemoPage() {
         key={`${currentCourse.id}-${resetKey}`}
         course={currentCourse}
         skillTreeRefId={SKILL_TREE_ID}
+        demoUnlockAllModules
         justCompletedModuleId={justCompletedModuleId}
         onClearJustCompleted={() => setJustCompletedModuleId(null)}
         headerAction={

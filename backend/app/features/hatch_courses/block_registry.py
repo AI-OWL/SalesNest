@@ -74,6 +74,44 @@ BLOCK_CATALOG = {
             ],
         },
     },
+    # ── READ: PERSONALITY TYPES (same payload as read) ─────
+    "read_personality_types": {
+        "description": (
+            "Read screen (same payload as read) for DISC-style personality types: cues, email/calendar tells, "
+            "and how to adapt opening, pacing, and objection handling."
+        ),
+        "content_schema": {
+            "title": "string — section title",
+            "label": "string? — optional tag",
+            "blocks": (
+                "same as read: array of { type: 'paragraph'|'rule'|'steps'|'example_pair', ... }"
+            ),
+        },
+        "generation_guidelines": (
+            "Cover the four personality types with observable cues: what they say, how they email, what their calendar looks like. "
+            "For each type: how to adapt opening, pacing, and objection handling. "
+            "Key takeaway: you cannot handle every objection the same way. "
+            "Use 4-6 blocks; mix paragraph, steps, and example_pair."
+        ),
+        "example": {
+            "title": "Reading buyer personality",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "content": "You adapt to how someone processes trust — not just what they say.",
+                },
+                {
+                    "type": "steps",
+                    "steps": [
+                        "Driver: time-boxed, outcome bullets, minimal small talk.",
+                        "Expressive: story and meaning before mechanics; energy matched.",
+                        "Analytical: proof, definitions, async review — no hype.",
+                        "Amiable: safety, inclusion, no steamrolling; validate before you push.",
+                    ],
+                },
+            ],
+        },
+    },
     # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
         "description": "Quiz (MCQ) screen with a single scenario-based question.",
@@ -702,6 +740,88 @@ BLOCK_CATALOG = {
                     "correctItemIds": ["lead_data", "give_control", "match_pace"],
                 },
             ],
+        },
+    },
+    # ── NOTE: ICP VERIFY (reflection, not scored) ─────────
+    "note_icp_verify": {
+        "description": "ICP checkpoint: prompt + 2-3 short text fields (label + placeholder). Not scored; local reflection only.",
+        "content_schema": {
+            "promptText": "string — mindset framing (brief pause, not a test)",
+            "fields": "array of { label: string, placeholder: string } — typically 3 fields: ideal customer, problem solved, who you serve",
+        },
+        "generation_guidelines": (
+            "Write a calm checkpoint prompt asking the rep to state ICP in their own words. "
+            "Provide 2-3 fields with concrete placeholders tied to the company's product and market."
+        ),
+        "example": {
+            "promptText": "Before you qualify the next prospects, lock in how your org defines fit.",
+            "fields": [
+                {"label": "Ideal customer type", "placeholder": "e.g. RevOps at 200-800 employee B2B SaaS"},
+                {"label": "Problem you solve", "placeholder": "e.g. honest forecast view without spreadsheet chaos"},
+                {"label": "Who you serve", "placeholder": "e.g. teams under board prep pressure"},
+            ],
+        },
+    },
+    # ── NOTE: PERSONALITY ADAPT (reflection, not scored) ─
+    "note_personality_adapt": {
+        "description": "Mindset pause before live objection work: prompt + list of personality type names (typically four).",
+        "content_schema": {
+            "promptText": "string — ask rep to pick which type the prospect is most like",
+            "personalityTypes": "string[] — usually ['Driver','Expressive','Analytical','Amiable']",
+        },
+        "generation_guidelines": (
+            "Prompt should tie to handling the same objection differently per type. "
+            "personalityTypes should match the four-type model; order as given."
+        ),
+        "example": {
+            "promptText": "Who is this prospect most like? You'll adapt your objection response to match.",
+            "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
+        },
+    },
+    # ── ACTIVITY: BRIDGE BUILDER (follow-up message) ────
+    "activity_bridge_builder": {
+        "description": (
+            "Follow-up builder: rep picks bridge phrase, reason-for-outreach phrase, and next step. "
+            "Jargon triggers flag weak follow-up lines. correct*Ids list acceptable indices per step."
+        ),
+        "content_schema": {
+            "scenario": "string — follow-up context",
+            "prospectName": "string",
+            "lastTouchSummary": "string — what happened last conversation",
+            "bridgeOptions": "string[] — 3-4 choices (mix strong bridge-to-last-chat and weak/jargon)",
+            "reasonOptions": "string[] — 3-4 choices",
+            "nextStepOptions": "string[] — 3-4 choices",
+            "jargonTriggers": "string[] — substrings that trigger jargon warning (e.g. just following up, checking in)",
+            "correctBridgeIds": "number[] — 0-based indices of acceptable bridge lines",
+            "correctReasonIds": "number[] — 0-based indices of acceptable reason lines",
+            "correctNextStepIds": "number[] — 0-based indices of acceptable next-step lines",
+        },
+        "generation_guidelines": (
+            "Scenario: realistic stalled thread after a real last touch. "
+            "Include at least one jargon-style distractor per step that matches jargonTriggers. "
+            "Strong options: reference last conversation, specific trigger, concrete next step with timebox. "
+            "correct*Ids can include multiple acceptable indices per step."
+        ),
+        "example": {
+            "scenario": "After discovery you sent a case study they asked for; three days, no reply.",
+            "prospectName": "Morgan Ellis",
+            "lastTouchSummary": "They asked for a vertical case study; you sent the PDF they requested.",
+            "bridgeOptions": [
+                "Picking up from our call — you asked for a healthcare SaaS story; the PDF has the three metrics we discussed.",
+                "Just following up to see if you had a chance to review.",
+            ],
+            "reasonOptions": [
+                "Your SKO timeline came up — if prep is still manual, that window matters.",
+                "No particular reason; staying on your radar.",
+            ],
+            "nextStepOptions": [
+                "If you're open, a 15-min walkthrough Thursday 10am — does that work?",
+                "Let me know if you need anything.",
+            ],
+            "jargonTriggers": ["just following up", "checking in", "touch base", "circle back", "loop back"],
+            "correctBridgeIds": [0],
+            "correctReasonIds": [0],
+            "correctNextStepIds": [0],
         },
     },
     # ── ARENA: INTRO ─────────────────────────────────────

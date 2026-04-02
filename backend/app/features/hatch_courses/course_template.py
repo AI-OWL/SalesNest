@@ -1,15 +1,15 @@
 """
-Static course template: 6 defined modules with fixed block flows.
+Static course template: 7 defined modules with fixed block flows.
 
 Structure is fixed; content is personalized by AI when generating.
 """
 
 # Screen types (from screenFlowTypes) for block_flow
-# intro, read, quiz, activity_* (incl. personality_jukebox, iceberg_dig, push_or_pause, wire_tap, dressing_room), complete, arena_*
+# intro, read, quiz, activity_*, note_*, read_personality_types, complete, arena_*
 
 STATIC_COURSE_TEMPLATE = {
     "title": "Sales Fundamentals",
-    "description": "Build product knowledge, ICP understanding, objection handling, and conversation mastery. Content is personalized to your company.",
+    "description": "Build product knowledge, problem-fit qualifying, reading the buyer, timing follow-ups, objection mastery, and conversation practice. Content is personalized to your company.",
     "modules": [
         # Module 1 — Understanding the Product
         {
@@ -32,22 +32,19 @@ STATIC_COURSE_TEMPLATE = {
         # Module 2 — Who the Buyer Is
         {
             "title": "Who the Buyer Is",
-            "description": "Define the ICP and practice qualifying and disqualifying prospects against it.",
+            "description": "Qualify by problem-fit — not company demographics. Confirm who you serve, then practice spotting fit, personality, and approach.",
             "order_index": 2,
             "content_types": [
                 "intro",
                 "read",
                 "quiz",
+                "note_icp_verify",
                 "activity_qualification_funnel",
-                "read",
+                "read_personality_types",
                 "quiz",
                 "activity_personality_jukebox",
-                "read",
-                "quiz",
+                "note_icp_verify",
                 "activity_dressing_room",
-                "read",
-                "quiz",
-                "activity_qualification_funnel",
                 "complete",
             ],
             "has_milestone_call": False,
@@ -56,7 +53,7 @@ STATIC_COURSE_TEMPLATE = {
         # Module 3 — Reading the Buyer
         {
             "title": "Reading the Buyer",
-            "description": "Spot buying signals and practice reading a prospect's intent from activity and LinkedIn.",
+            "description": "Read signals from profiles and LinkedIn, then from live conversation; finish with the iceberg — surface vs true motivation.",
             "order_index": 3,
             "content_types": [
                 "intro",
@@ -68,41 +65,17 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_wire_tap",
                 "read",
                 "quiz",
-                "activity_linkedin_autopsy",
-                "read",
-                "quiz",
                 "activity_iceberg_dig",
-                "read",
-                "quiz",
-                "activity_signal_decoder",
                 "complete",
             ],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 4 — Understanding Objections
+        # Module 4 — Push, Back Off & Follow Up
         {
-            "title": "Understanding Objections",
-            "description": "Study common objection patterns and practice breaking down what went wrong in failed calls.",
+            "title": "Push, Back Off & Follow Up",
+            "description": "When to advance vs pause, and how to follow up without lazy jargon — bridge the gap to the last real conversation.",
             "order_index": 4,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "activity_objection_autopsy",
-                "read",
-                "quiz",
-                "activity_objection_autopsy",
-                "complete",
-            ],
-            "has_milestone_call": False,
-            "has_assessment_quiz": False,
-        },
-        # Module 5 — Handling Objections Live
-        {
-            "title": "Handling Objections Live",
-            "description": "Handle objections under pressure in live scenarios, then reflect on what to adjust.",
-            "order_index": 5,
             "content_types": [
                 "intro",
                 "read",
@@ -110,6 +83,41 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_push_or_pause",
                 "read",
                 "quiz",
+                "activity_bridge_builder",
+                "complete",
+            ],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
+        # Module 5 — Understanding Objections
+        {
+            "title": "Understanding Objections",
+            "description": "What objections are, the five types reps actually hear, and the acknowledge → clarify → reframe muscle — before autopsy practice.",
+            "order_index": 5,
+            "content_types": [
+                "intro",
+                "read",
+                "quiz",
+                "read",
+                "quiz",
+                "read",
+                "quiz",
+                "activity_objection_autopsy",
+                "complete",
+            ],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
+        # Module 6 — Handling Objections Live
+        {
+            "title": "Handling Objections Live",
+            "description": "Personality-aware mindset before live drills: same objection, different approach by type — then call simulators and autopsy.",
+            "order_index": 6,
+            "content_types": [
+                "intro",
+                "read",
+                "quiz",
+                "note_personality_adapt",
                 "activity_call_kill",
                 "read",
                 "quiz",
@@ -121,11 +129,11 @@ STATIC_COURSE_TEMPLATE = {
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 6 — Conversation Arena
+        # Module 7 — Conversation Arena
         {
             "title": "Conversation Arena",
             "description": "Train the conversation end-to-end: your pitch, discovery, objection handling (reframe + solution), closing — then a final full call. Brief → practice call → mentor debrief after each stage.",
-            "order_index": 6,
+            "order_index": 7,
             "content_types": ["arena_intro"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,

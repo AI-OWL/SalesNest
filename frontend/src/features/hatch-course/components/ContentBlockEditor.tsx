@@ -28,6 +28,10 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   situation_brief_2: 'Situation Brief 2',
   arena_call: 'Arena Call',
   arena_mentor: 'Arena Mentor',
+  read_personality_types: 'Read (personality types)',
+  note_icp_verify: 'ICP checkpoint',
+  note_personality_adapt: 'Personality mindset',
+  activity_bridge_builder: 'Bridge Builder',
 };
 
 const inputClass = cn(

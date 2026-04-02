@@ -31,6 +31,10 @@ export type ScreenType =
   | "activity_push_or_pause"
   | "activity_wire_tap"
   | "activity_dressing_room"
+  | "read_personality_types"
+  | "note_icp_verify"
+  | "note_personality_adapt"
+  | "activity_bridge_builder"
   | "arena_intro"
   | "situation_brief"
   | "situation_brief_2"
@@ -93,6 +97,62 @@ export interface ReadScreen {
   type: "read";
   id: string;
   payload: ReadScreenPayload;
+}
+
+/** Same payload as read; distinct block type for AI-generated personality-type copy. */
+export interface ReadPersonalityTypesScreen {
+  type: "read_personality_types";
+  id: string;
+  payload: ReadScreenPayload;
+}
+
+// ---------------------------------------------------------------------------
+// Note checkpoints (reflection — not scored)
+// ---------------------------------------------------------------------------
+
+export interface NoteIcpVerifyField {
+  label: string;
+  placeholder: string;
+}
+
+export interface NoteIcpVerifyScreen {
+  type: "note_icp_verify";
+  id: string;
+  payload: {
+    promptText: string;
+    fields: NoteIcpVerifyField[];
+  };
+}
+
+export interface NotePersonalityAdaptScreen {
+  type: "note_personality_adapt";
+  id: string;
+  payload: {
+    promptText: string;
+    /** Typically the four type names (e.g. Driver, Expressive, Analytical, Amiable). */
+    personalityTypes: string[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Bridge builder (follow-up message)
+// ---------------------------------------------------------------------------
+
+export interface BridgeBuilderScreen {
+  type: "activity_bridge_builder";
+  id: string;
+  payload: {
+    scenario: string;
+    prospectName: string;
+    lastTouchSummary: string;
+    bridgeOptions: string[];
+    reasonOptions: string[];
+    nextStepOptions: string[];
+    jargonTriggers: string[];
+    correctBridgeIds: number[];
+    correctReasonIds: number[];
+    correctNextStepIds: number[];
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -516,6 +576,10 @@ export interface CompleteScreen {
 export type Screen =
   | IntroScreen
   | ReadScreen
+  | ReadPersonalityTypesScreen
+  | NoteIcpVerifyScreen
+  | NotePersonalityAdaptScreen
+  | BridgeBuilderScreen
   | QuizScreen
   | SoWhatScreen
   | PitchJudgeScreen

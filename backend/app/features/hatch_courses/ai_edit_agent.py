@@ -391,10 +391,24 @@ class EditAgent:
             dur = c.get("duration_seconds", 0)
             snippet = scenario[:60] + "..." if len(scenario) > 60 else scenario
             return f' — call scenario: "{snippet}" ({dur}s)' if scenario else ""
-        elif bt == "read" or bt == "reading":
+        elif bt in ("read", "reading", "read_personality_types"):
             body = c.get("body", c.get("markdown", ""))
+            if not body:
+                blocks = c.get("blocks") or []
+                if blocks and isinstance(blocks[0], dict):
+                    body = str(blocks[0].get("content") or "")
             words = len(body.split()) if body else 0
             return f" — {words} words"
+        elif bt == "note_icp_verify":
+            n = len(c.get("fields") or [])
+            return f" — {n} ICP field(s)"
+        elif bt == "note_personality_adapt":
+            n = len(c.get("personalityTypes") or [])
+            return f" — {n} personality label(s)"
+        elif bt == "activity_bridge_builder":
+            sn = c.get("scenario") or ""
+            snip = (sn[:52] + "…") if len(sn) > 52 else sn
+            return f' — bridge: "{snip}"' if snip else ""
         elif bt == "intro":
             body = c.get("body", c.get("markdown", ""))
             words = len(body.split()) if body else 0
@@ -1134,12 +1148,20 @@ After making changes, provide a brief summary of what you changed."""
                                 "target": func_args["module_title"],
                                 "details": f"No content changes provided for block {func_args['block_order_index']} [{block.block_type}] in '{func_args['module_title']}' (AI omitted content field)",
                             }
+                        # Read-style screens: learner UI uses `blocks` with paragraph content
+                        if block.block_type in ("read", "read_personality_types", "reading"):
+                            prose = None
+                            if "markdown" in new_content and "blocks" not in new_content:
+                                prose = new_content.pop("markdown")
+                            elif "body" in new_content and "blocks" not in new_content:
+                                prose = new_content.pop("body")
+                            if prose is not None:
+                                new_content["blocks"] = [
+                                    {"type": "paragraph", "content": prose},
+                                ]
+                                logger.info("[EDIT_BLOCK] normalized prose -> blocks[] for read-type screen")
                         # Normalize: if AI sent "markdown" but block type uses "body", map it
-                        if "markdown" in new_content and block.block_type in (
-                            "intro",
-                            "read",
-                            "reading",
-                        ):
+                        if "markdown" in new_content and block.block_type in ("intro",):
                             if "body" not in new_content:
                                 new_content["body"] = new_content.pop("markdown")
                                 logger.info("[EDIT_BLOCK] normalized markdown -> body")

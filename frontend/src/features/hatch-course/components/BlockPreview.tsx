@@ -22,10 +22,14 @@ export function BlockPreview({
   editable?: EditableBlockMeta;
   isEditing?: boolean;
 }) {
-  if (editable && isEditing && (block.type === 'read' || block.type === 'quiz')) {
+  if (
+    editable &&
+    isEditing &&
+    (block.type === 'read' || block.type === 'read_personality_types' || block.type === 'quiz')
+  ) {
     return (
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        {block.type === 'read' ? (
+        {block.type === 'read' || block.type === 'read_personality_types' ? (
           <InlineEditableRead block={block} meta={editable} />
         ) : (
           <InlineEditableQuiz block={block} meta={editable} />
@@ -57,7 +61,10 @@ function InlineEditableRead({ block, meta }: { block: Block; meta: EditableBlock
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
-  const canSave = useMemo(() => meta.blockType === 'read', [meta.blockType]);
+  const canSave = useMemo(
+    () => meta.blockType === 'read' || meta.blockType === 'read_personality_types',
+    [meta.blockType],
+  );
 
   const save = async () => {
     if (!canSave) return;

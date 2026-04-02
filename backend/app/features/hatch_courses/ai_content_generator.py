@@ -361,6 +361,127 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "prospectCompany": "",
             "quickQuestions": ["What could I improve?", "What did I miss?"],
         },
+        "activity_personality_jukebox": {
+            "rounds": [
+                {
+                    "scenario": f"Placeholder scenario for: {topic}",
+                    "tracks": [
+                        {
+                            "id": "driver",
+                            "name": "Direct Drive",
+                            "vibe": "Outcome-first, fast.",
+                            "personalityType": "driver",
+                        },
+                        {
+                            "id": "expressive",
+                            "name": "Spotlight FM",
+                            "vibe": "Story and energy.",
+                            "personalityType": "expressive",
+                        },
+                        {
+                            "id": "analytical",
+                            "name": "Precision Mode",
+                            "vibe": "Proof and detail.",
+                            "personalityType": "analytical",
+                        },
+                        {
+                            "id": "amiable",
+                            "name": "Steady Groove",
+                            "vibe": "Warm and patient.",
+                            "personalityType": "amiable",
+                        },
+                    ],
+                    "correctTrackId": "analytical",
+                    "feedback": "Content generation failed — replace with module-specific copy.",
+                },
+            ],
+        },
+        "activity_iceberg_dig": {
+            "initialSurface": f"Placeholder surface: {topic}",
+            "rounds": [
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Pitch features now.", "correct": False},
+                        {"letter": "B", "text": "What would need to be true to move?", "correct": True},
+                        {"letter": "C", "text": "How many employees?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder insight layer.",
+                    "nextSurfaceText": "Placeholder deeper quote.",
+                },
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Who else is in the decision?", "correct": True},
+                        {"letter": "B", "text": "Can I send a deck?", "correct": False},
+                        {"letter": "C", "text": "What CRM?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder stakeholder layer.",
+                    "nextSurfaceText": "Placeholder risk quote.",
+                },
+                {
+                    "probes": [
+                        {"letter": "A", "text": "What happens if this misses again?", "correct": True},
+                        {"letter": "B", "text": "We integrate with everything.", "correct": False},
+                        {"letter": "C", "text": "What's your ARR?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder core motivation.",
+                    "nextSurfaceText": "Final truth placeholder.",
+                },
+            ],
+        },
+        "activity_push_or_pause": {
+            "scenarios": [
+                {
+                    "tension": "medium",
+                    "situation": f"Placeholder: {topic}",
+                    "correct": "pause",
+                    "feedback": "Replace with generated feedback.",
+                },
+                {
+                    "tension": "low",
+                    "situation": "They named a clear deadline and asked for next steps.",
+                    "correct": "push",
+                    "feedback": "Replace with generated feedback.",
+                },
+            ],
+        },
+        "activity_wire_tap": {
+            "prospectName": "Prospect",
+            "prospectRole": "Role · Company",
+            "signalBrief": f"Mark signals related to: {topic}",
+            "totalDuration": 20,
+            "lines": [
+                {"speaker": "rep", "text": "Thanks for joining.", "t": 0},
+                {"speaker": "prospect", "text": "We need to fix this before Q3.", "t": 5, "showSignalPulse": True},
+                {"speaker": "rep", "text": "Tell me more.", "t": 8},
+                {"speaker": "prospect", "text": "What's the ballpark price?", "t": 12, "showSignalPulse": True},
+            ],
+            "signals": [
+                {"id": "s1", "t": 5, "label": "Urgency / timeline"},
+                {"id": "s2", "t": 12, "label": "Price without value (red flag)"},
+            ],
+        },
+        "activity_dressing_room": {
+            "rounds": [
+                {
+                    "personality": "analytical",
+                    "prospectName": "Alex Kim",
+                    "role": "VP Ops · Placeholder Co",
+                    "cues": [
+                        "Asked for written proof before any call.",
+                        "Wants definitions for metrics.",
+                        "Prefers async review.",
+                    ],
+                    "correctItemIds": ["lead_data", "time", "ask_pitch"],
+                },
+                {
+                    "personality": "driver",
+                    "prospectName": "Jordan Cole",
+                    "role": "CEO · Placeholder Co",
+                    "cues": ["Wants the point in 60 seconds.", "No small talk.", "Asks what's next."],
+                    "correctItemIds": ["lead_data", "give_control", "match_pace"],
+                },
+            ],
+        },
     }
     return defaults.get(block_type, {"placeholder": True, "topic": topic})
 

@@ -5,7 +5,7 @@ Structure is fixed; content is personalized by AI when generating.
 """
 
 # Screen types (from screenFlowTypes) for block_flow
-# intro, read, quiz, activity_*, complete, arena_*
+# intro, read, quiz, activity_* (incl. personality_jukebox, iceberg_dig, push_or_pause, wire_tap, dressing_room), complete, arena_*
 
 STATIC_COURSE_TEMPLATE = {
     "title": "Sales Fundamentals",

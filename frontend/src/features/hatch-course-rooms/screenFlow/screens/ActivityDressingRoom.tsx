@@ -2,77 +2,77 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { DoorOpen, DoorClosed, X, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Sparkles, DoorOpen, DoorClosed, Shirt, Check, X, Minus } from "lucide-react";
 import type { DressingRoomScreen, WardrobePersonality } from "../screenFlowTypes";
 import { mockDressingRoomPayload } from "../screenFlowMockData";
 
 const fontApp = "var(--font-app)";
 
-const WARDROBE: { id: string; label: string; icon: string }[] = [
-  { id: "lead_data",   label: "Lead with data",          icon: "📊" },
-  { id: "open_story",  label: "Open with a story",        icon: "📖" },
-  { id: "ask_pitch",   label: "Ask before you pitch",     icon: "🎯" },
-  { id: "match_pace",  label: "Match their pace",         icon: "⏱" },
-  { id: "give_control",label: "Give them control",        icon: "🎮" },
-  { id: "rapport",     label: "Build rapport first",      icon: "🤝" },
-  { id: "vision",      label: "Paint the vision",         icon: "🚀" },
-  { id: "challenge",   label: "Challenge them gently",    icon: "⚡" },
-  { id: "validate",    label: "Validate their feelings",  icon: "💬" },
-  { id: "team",        label: "Include their team",       icon: "👥" },
-  { id: "proof",       label: "Bring social proof",       icon: "✅" },
-  { id: "time",        label: "Give them time",           icon: "🌿" },
+const WARDROBE: {
+  id: string;
+  label: string;
+  cat: "content" | "pace" | "relationship" | "structure";
+}[] = [
+  { id: "lead_data",    label: "Lead with data",         cat: "content"      },
+  { id: "open_story",   label: "Open with a story",       cat: "content"      },
+  { id: "ask_pitch",    label: "Ask before you pitch",    cat: "structure"    },
+  { id: "match_pace",   label: "Match their pace",        cat: "pace"         },
+  { id: "give_control", label: "Give them control",       cat: "pace"         },
+  { id: "rapport",      label: "Build rapport first",     cat: "relationship" },
+  { id: "vision",       label: "Paint the vision",        cat: "content"      },
+  { id: "challenge",    label: "Challenge them gently",   cat: "structure"    },
+  { id: "validate",     label: "Validate their feelings", cat: "relationship" },
+  { id: "team",         label: "Include their team",      cat: "relationship" },
+  { id: "proof",        label: "Bring social proof",      cat: "content"      },
+  { id: "time",         label: "Give them time",          cat: "pace"         },
 ];
 
-// Personality accent colors using CSS vars + specific hues
-const P_STYLES: Record<WardrobePersonality, {
-  label: string;
-  emoji: string;
-  accentHsl: string;
-  bgGradient: string;
-  pillBg: string;
-  pillColor: string;
-}> = {
-  driver:     { label: "Driver",     emoji: "🏎️", accentHsl: "hsl(12 90% 55%)",    bgGradient: "linear-gradient(145deg, hsl(12 80% 30% / 0.2), hsl(var(--card)))",     pillBg: "hsl(12 80% 30% / 0.2)",   pillColor: "hsl(12 80% 70%)" },
-  expressive: { label: "Expressive", emoji: "🎤", accentHsl: "hsl(280 70% 60%)",   bgGradient: "linear-gradient(145deg, hsl(280 60% 25% / 0.2), hsl(var(--card)))",    pillBg: "hsl(280 60% 25% / 0.2)",  pillColor: "hsl(280 70% 78%)" },
-  analytical: { label: "Analytical", emoji: "🔬", accentHsl: "hsl(210 80% 55%)",   bgGradient: "linear-gradient(145deg, hsl(210 70% 22% / 0.2), hsl(var(--card)))",    pillBg: "hsl(210 70% 22% / 0.2)",  pillColor: "hsl(210 80% 70%)" },
-  amiable:    { label: "Amiable",    emoji: "🌊", accentHsl: "hsl(160 60% 45%)",   bgGradient: "linear-gradient(145deg, hsl(160 50% 20% / 0.2), hsl(var(--card)))",    pillBg: "hsl(160 50% 20% / 0.2)",  pillColor: "hsl(160 60% 65%)" },
+const CAT_COLORS: Record<string, { pill: string; dot: string }> = {
+  content:      { pill: "hsl(var(--primary) / 0.12)",    dot: "hsl(var(--primary))" },
+  pace:         { pill: "hsl(200 72% 55% / 0.12)",       dot: "hsl(200 72% 55%)" },
+  relationship: { pill: "hsl(158 55% 46% / 0.12)",       dot: "hsl(158 55% 46%)" },
+  structure:    { pill: "hsl(280 55% 62% / 0.12)",       dot: "hsl(280 55% 62%)" },
 };
 
-function labelFor(id: string) { return WARDROBE.find(w => w.id === id)?.label ?? id; }
-function iconFor(id: string)  { return WARDROBE.find(w => w.id === id)?.icon ?? ""; }
+const FILTER_LABEL: Record<"all" | "content" | "pace" | "relationship" | "structure", string> = {
+  all: "All",
+  content: "Content",
+  pace: "Pace",
+  relationship: "Trust",
+  structure: "Structure",
+};
+
+const P_STYLES: Record<WardrobePersonality, {
+  label: string;
+  accent: string;
+  accentMid: string;
+  accentDim: string;
+  accentText: string;
+  headerBg: string;
+}> = {
+  driver:     { label: "Driver",     accent: "hsl(14 85% 55%)",    accentMid: "hsl(14 85% 55% / 0.25)",  accentDim: "hsl(14 85% 55% / 0.08)",  accentText: "hsl(14 80% 62%)",  headerBg: "hsl(14 80% 14%)"  },
+  expressive: { label: "Expressive", accent: "hsl(270 65% 62%)",   accentMid: "hsl(270 65% 62% / 0.25)", accentDim: "hsl(270 65% 62% / 0.08)", accentText: "hsl(270 65% 72%)", headerBg: "hsl(270 60% 14%)" },
+  analytical: { label: "Analytical", accent: "hsl(205 75% 55%)",   accentMid: "hsl(205 75% 55% / 0.25)", accentDim: "hsl(205 75% 55% / 0.08)", accentText: "hsl(205 75% 68%)", headerBg: "hsl(205 70% 12%)" },
+  amiable:    { label: "Amiable",    accent: "hsl(155 55% 45%)",   accentMid: "hsl(155 55% 45% / 0.25)", accentDim: "hsl(155 55% 45% / 0.08)", accentText: "hsl(155 55% 60%)", headerBg: "hsl(155 50% 10%)" },
+};
+
+function wLabel(id: string) { return WARDROBE.find(w => w.id === id)?.label ?? id; }
+function wCat(id: string)   { return WARDROBE.find(w => w.id === id)?.cat ?? "content"; }
 
 function scoreOutfit(picked: string[], correct: [string, string, string]) {
-  const setC = new Set(correct);
-  const match = picked.filter(p => setC.has(p)).length;
-  if (match === 3) return { door: "open" as const, pts: 3 };
-  if (match === 2) return { door: "ajar" as const, pts: 2 };
-  return { door: "slam" as const, pts: match };
+  const s = new Set(correct);
+  const m = picked.filter(p => s.has(p)).length;
+  return m === 3 ? "open" : m === 2 ? "ajar" : "slam";
 }
 
-function reactionCopy(personality: WardrobePersonality, door: "open" | "ajar" | "slam") {
-  const map: Record<WardrobePersonality, Record<"open" | "ajar" | "slam", { quote: string; why: string }>> = {
-    driver: {
-      open: { quote: "\u201cOkay \u2014 you\u2019re speaking my language. Let\u2019s keep going.\u201d", why: "All three moves signalled speed, outcomes, and respect for their time. Drivers open up when they feel like you\u2019re on their level from the first word." },
-      ajar: { quote: "\u201cI\u2019ll hear you out. But get to the point fast.\u201d", why: "Two right moves bought you patience, but the miss softened an approach that should have stayed sharp. Drivers need every touch to feel direct." },
-      slam: { quote: "\u201cThis isn\u2019t the right energy. We\u2019re done.\u201d", why: "When you walk into a Driver\u2019s room with the wrong approach, they close immediately. They read rapport-building and vision as a waste of their time." },
-    },
-    expressive: {
-      open: { quote: "\u201cYES. This is exactly the energy I needed. Tell me everything.\u201d", why: "Vision, story, and validation hit every part of how Expressives process trust. They felt understood and inspired at exactly the same moment." },
-      ajar: { quote: "\u201cI love this direction \u2014 but what\u2019s the bigger story here?\u201d", why: "Close \u2014 but Expressives need the full emotional arc before they fully commit. One move wasn\u2019t quite big-picture enough." },
-      slam: { quote: "\u201cWhoa \u2014 I\u2019m still just getting excited and you went cold.\u201d", why: "Data and process before the vision kills an Expressive\u2019s momentum immediately. They need to feel the possibility before any business talk enters the room." },
-    },
-    analytical: {
-      open: { quote: "\u201cGood. I appreciate that you\u2019re not rushing me.\u201d", why: "Data, time, and ask-first energy sent one clear message: you\u2019re here on their terms, not yours. That\u2019s the only way an Analytical opens." },
-      ajar: { quote: "\u201cAlright. But I\u2019ll need everything documented before we go further.\u201d", why: "Two right moves, but the miss introduced a friction point in their verification process. Analyticals need all three to feel safe." },
-      slam: { quote: "\u201cI still have twelve questions.\u201d", why: "Story, vision, and rapport without data feel like deflection to an Analytical. They\u2019re trying to verify \u2014 don\u2019t interrupt that process." },
-    },
-    amiable: {
-      open: { quote: "\u201cOh, that\u2019s so refreshing. Most people just push me.\u201d", why: "Rapport, validation, and team inclusion together told this Amiable: you\u2019re safe, seen, and no one will be steamrolled. The door flew open." },
-      ajar: { quote: "\u201cThat\u2019s nice \u2014 can we loop in my colleague too?\u201d", why: "You were warm but didn\u2019t go deep enough on either validation or team inclusion. Amiables need all three before they fully trust." },
-      slam: { quote: "\u201cI\u2019m not sure I\u2019m ready for this yet.\u201d", why: "Speed and data without warmth reads as pressure to an Amiable. They close quietly when they feel pushed \u2014 which is the worst outcome because they won\u2019t tell you why." },
-    },
+function reactionCopy(p: WardrobePersonality, door: "open" | "ajar" | "slam") {
+  const M: Record<WardrobePersonality, Record<"open" | "ajar" | "slam", { quote: string; why: string }>> = {
+    driver:     { open: { quote: "\u201cOkay \u2014 you\u2019re speaking my language. Let\u2019s go.\u201d", why: "All three moves signalled speed, outcomes, and respect for their time. Drivers open up when they feel like you\u2019re on their level from the first word." }, ajar: { quote: "\u201cI\u2019ll hear you out. But get to the point fast.\u201d", why: "Two right moves bought patience, but the miss softened an approach that should have stayed sharp." }, slam: { quote: "\u201cThis isn\u2019t the right energy. We\u2019re done.\u201d", why: "Rapport-building and vision read as delays to a Driver. Every touch needs to signal direct value." } },
+    expressive: { open: { quote: "\u201cYES. This is exactly the energy I needed.\u201d", why: "Vision, story, and validation hit every part of how Expressives process trust. They felt understood and inspired at the same moment." }, ajar: { quote: "\u201cI love this direction \u2014 but what\u2019s the bigger story?\u201d", why: "Close \u2014 but Expressives need the full emotional arc before they fully commit." }, slam: { quote: "\u201cWhoa \u2014 I\u2019m still getting excited and you went cold.\u201d", why: "Data and process before vision kills an Expressive\u2019s momentum immediately." } },
+    analytical: { open: { quote: "\u201cGood. I appreciate you\u2019re not rushing me.\u201d", why: "Data, time, and ask-first sent one message: you\u2019re here on their terms. That\u2019s the only way an Analytical opens." }, ajar: { quote: "\u201cAlright. But I\u2019ll need everything documented.\u201d", why: "Two right moves, but the miss introduced friction in their verification process." }, slam: { quote: "\u201cI still have twelve questions.\u201d", why: "Story and rapport without data feel like deflection to an Analytical." } },
+    amiable:    { open: { quote: "\u201cThat\u2019s so refreshing. Most people just push me.\u201d", why: "Rapport, validation, and team inclusion told this Amiable: you\u2019re safe and no one will be steamrolled." }, ajar: { quote: "\u201cThat\u2019s nice \u2014 can we loop in my colleague?\u201d", why: "Warm but didn\u2019t go deep enough on team inclusion and validation." }, slam: { quote: "\u201cI\u2019m not sure I\u2019m ready for this yet.\u201d", why: "Speed without warmth reads as pressure. Amiables close quietly \u2014 which is the worst outcome." } },
   };
-  return map[personality][door];
+  return M[p][door];
 }
 
 export interface ActivityDressingRoomProps {
@@ -82,143 +82,149 @@ export interface ActivityDressingRoomProps {
 
 export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoomProps) {
   const rounds = useMemo(
-    () => (screen.payload?.rounds?.length ? screen.payload.rounds! : mockDressingRoomPayload.rounds!),
+    () => screen.payload?.rounds?.length ? screen.payload.rounds! : mockDressingRoomPayload.rounds!,
     [screen.payload?.rounds],
   );
 
-  const [rIdx, setRIdx] = useState(0);
-  const [slots, setSlots] = useState<(string | null)[]>([null, null, null]);
-  const [phase, setPhase] = useState<"pick" | "reveal">("pick");
-  const [result, setResult] = useState<{
+  const [rIdx,    setRIdx]    = useState(0);
+  const [slots,   setSlots]   = useState<(string | null)[]>([null, null, null]);
+  const [phase,   setPhase]   = useState<"pick" | "reveal">("pick");
+  const [result,  setResult]  = useState<{
     door: "open" | "ajar" | "slam";
     breakdown: { id: string; status: "right" | "wrong" | "missed" }[];
     quote: string;
     why: string;
   } | null>(null);
-  const [roundScores, setRoundScores] = useState<number[]>([]);
+  const [scores,  setScores]  = useState<number[]>([]);
   const [showEnd, setShowEnd] = useState(false);
+  const [catFilter, setCatFilter] = useState<"all" | "content" | "pace" | "relationship" | "structure">("all");
 
-  const round = rounds[rIdx];
-  const pStyle = P_STYLES[round?.personality ?? "driver"];
+  const round  = rounds[rIdx];
+  const ps     = P_STYLES[round?.personality ?? "driver"];
   const filled = slots.every(Boolean);
 
-  function addToSlot(itemId: string) {
-    if (phase !== "pick") return;
-    if (slots.includes(itemId)) return;
-    const empty = slots.findIndex(s => s === null);
-    if (empty < 0) return;
-    setSlots(prev => { const n = [...prev]; n[empty] = itemId; return n; });
-  }
+  const wardrobeFiltered = useMemo(
+    () => catFilter === "all" ? WARDROBE : WARDROBE.filter(w => w.cat === catFilter),
+    [catFilter],
+  );
 
-  function clearSlot(i: number) {
-    if (phase !== "pick") return;
-    setSlots(prev => { const n = [...prev]; n[i] = null; return n; });
+  function addItem(id: string) {
+    if (phase !== "pick" || slots.includes(id)) return;
+    const e = slots.findIndex(s => s === null);
+    if (e < 0) return;
+    setSlots(p => { const n = [...p]; n[e] = id; return n; });
   }
-
-  function walkIn() {
+  function removeSlot(i: number) {
+    if (phase !== "pick") return;
+    setSlots(p => { const n = [...p]; n[i] = null; return n; });
+  }
+  function submit() {
     if (!filled || !round) return;
     const picked = slots.filter(Boolean) as string[];
-    const { door, pts } = scoreOutfit(picked, round.correctItemIds);
-    const correctSet = new Set(round.correctItemIds);
-    const pickedSet = new Set(picked);
+    const door   = scoreOutfit(picked, round.correctItemIds);
+    const cs     = new Set(round.correctItemIds);
+    const ps2    = new Set(picked);
     const breakdown: { id: string; status: "right" | "wrong" | "missed" }[] = [
-      ...picked.map(id => ({ id, status: correctSet.has(id) ? "right" as const : "wrong" as const })),
-      ...round.correctItemIds.filter(id => !pickedSet.has(id)).map(id => ({ id, status: "missed" as const })),
+      ...picked.map(id => ({ id, status: cs.has(id) ? "right" as const : "wrong" as const })),
+      ...round.correctItemIds.filter(id => !ps2.has(id)).map(id => ({ id, status: "missed" as const })),
     ];
     const { quote, why } = reactionCopy(round.personality, door);
     setResult({ door, breakdown, quote, why });
-    setRoundScores(s => [...s, pts]);
+    setScores(s => [...s, door === "open" ? 3 : door === "ajar" ? 2 : 0]);
     setPhase("reveal");
   }
-
   function nextRound() {
     if (rIdx >= rounds.length - 1) { setShowEnd(true); return; }
     setRIdx(i => i + 1);
     setSlots([null, null, null]);
     setPhase("pick");
     setResult(null);
+    setCatFilter("all");
   }
 
-  /* ── END SCREEN ── */
+  // ── END SCREEN ──
   if (showEnd) {
-    const total = roundScores.reduce((a, b) => a + b, 0);
-    const max = rounds.length * 3;
-    const pct = Math.round((total / max) * 100);
-    const msgMap: Record<number, string> = { 0: "Back to the rack", 1: "One door cracked", 2: "Two doors opened", 3: "Almost there", 4: "Sharp read — all doors opened" };
-    const endMsg = pct === 100 ? "Perfect read — all doors opened" : pct >= 75 ? "Sharp instincts" : pct >= 50 ? "Getting there" : "The wardrobe needs work";
-
+    const total = scores.reduce((a, b) => a + b, 0);
+    const max   = rounds.length * 3;
+    const pct   = Math.round((total / max) * 100);
+    const ringColor = pct >= 75 ? "hsl(var(--success))" : pct >= 50 ? "hsl(var(--warning))" : "hsl(var(--destructive))";
+    const verdict   = pct === 100 ? "Perfect read" : pct >= 75 ? "Sharp instincts" : pct >= 50 ? "Solid — keep refining" : "Replay and retry";
     return (
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        style={{
-          flex: 1, padding: "28px 16px 100px",
-          maxWidth: 520, margin: "0 auto", width: "100%",
-          background: "radial-gradient(ellipse 80% 50% at 50% -5%, hsl(var(--primary) / 0.1), transparent 55%)",
-        }}
+        style={{ flex: 1, padding: "28px 20px 100px", maxWidth: 480, margin: "0 auto", width: "100%" }}
       >
-        {/* Score circle */}
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <motion.div
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 16 }}
-            style={{
-              width: 96, height: 96, margin: "0 auto 16px",
-              borderRadius: "50%",
-              background: "hsl(var(--card))",
-              border: `5px solid ${pct >= 75 ? "hsl(var(--success))" : pct >= 50 ? "hsl(var(--warning))" : "hsl(var(--destructive))"}`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: `0 0 32px ${pct >= 75 ? "hsl(var(--success) / 0.2)" : "hsl(var(--destructive) / 0.15)"}`,
-            }}
-          >
-            <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1.4rem", color: "hsl(var(--foreground))" }}>
-              {pct}%
-            </span>
-          </motion.div>
-          <h2 style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1.3rem", color: "hsl(var(--foreground))", margin: "0 0 6px" }}>
-            Dressing room debrief
-          </h2>
-          <p style={{ fontFamily: fontApp, fontSize: "0.88rem", color: "hsl(var(--muted-foreground))", margin: 0 }}>
-            {endMsg} · {total}/{max} style points
-          </p>
+        {/* Score ring */}
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ position: "relative", width: 120, height: 120, margin: "0 auto 16px" }}>
+            <svg width="120" height="120" viewBox="0 0 120 120" style={{ transform: "rotate(-90deg)" }}>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="hsl(var(--muted) / 0.3)" strokeWidth="6" />
+              <motion.circle
+                cx="60" cy="60" r="52"
+                fill="none"
+                stroke={ringColor}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 52}`}
+                initial={{ strokeDashoffset: 2 * Math.PI * 52 }}
+                animate={{ strokeDashoffset: 2 * Math.PI * 52 * (1 - pct / 100) }}
+                transition={{ duration: 1.2, ease: "easeOut", delay: 0.2 }}
+              />
+            </svg>
+            <div style={{
+              position: "absolute", inset: 0,
+              display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center",
+            }}>
+              <span style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.6rem", color: "hsl(var(--foreground))", lineHeight: 1 }}>{pct}%</span>
+              <span style={{ fontFamily: fontApp, fontSize: "0.6rem", color: "hsl(var(--muted-foreground))", marginTop: 2 }}>accuracy</span>
+            </div>
+          </div>
+          <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.25rem", color: "hsl(var(--foreground))", marginBottom: 6 }}>{verdict}</div>
+          <div style={{ fontFamily: fontApp, fontSize: "0.82rem", color: "hsl(var(--muted-foreground))" }}>{total} / {max} style points</div>
         </div>
 
-        {/* Round breakdown */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 24 }}>
+        {/* Round recap rows */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
           {rounds.map((rr, i) => {
-            const ps = P_STYLES[rr.personality];
-            const pts = roundScores[i] ?? 0;
-            const doorResult = pts === 3 ? "open" : pts === 2 ? "ajar" : "slam";
+            const rps  = P_STYLES[rr.personality];
+            const pts  = scores[i] ?? 0;
+            const door = pts === 3 ? "open" : pts === 2 ? "ajar" : "slam";
+            const doorColor = door === "open" ? "hsl(var(--success))" : door === "ajar" ? "hsl(var(--warning))" : "hsl(var(--destructive))";
             return (
               <motion.div
                 key={i}
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.07 }}
+                transition={{ delay: i * 0.06 }}
                 style={{
-                  padding: "14px 16px", borderRadius: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  padding: "14px 18px",
+                  borderRadius: 16,
                   border: "1px solid hsl(var(--border))",
-                  background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--muted) / 0.15))",
-                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  background: "hsl(var(--card))",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span style={{ fontSize: "1.4rem" }}>{ps.emoji}</span>
-                  <div>
-                    <div style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--foreground))" }}>{rr.prospectName}</div>
-                    <div style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: 2 }}>{ps.label}</div>
-                  </div>
+                <div style={{
+                  width: 42, height: 42, borderRadius: 12, flexShrink: 0,
+                  background: rps.accentDim,
+                  border: `1px solid ${rps.accent}33`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontFamily: fontApp, fontWeight: 800, fontSize: "1rem", color: rps.accentText,
+                }}>
+                  {rr.prospectName.charAt(0)}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {doorResult === "open"
-                    ? <DoorOpen size={18} style={{ color: "hsl(var(--success))" }} />
-                    : doorResult === "ajar"
-                      ? <DoorOpen size={18} style={{ color: "hsl(var(--warning))", opacity: 0.7 }} />
-                      : <DoorClosed size={18} style={{ color: "hsl(var(--destructive))" }} />
-                  }
-                  <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1rem", color: "hsl(var(--primary))" }}>
-                    {pts}/3
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--foreground))" }}>{rr.prospectName}</div>
+                  <div style={{ fontFamily: fontApp, fontSize: "0.7rem", color: rps.accentText, marginTop: 2 }}>{rps.label}</div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                  <span style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "0.88rem", color: doorColor }}>{pts}/3</span>
+                  <span style={{ fontFamily: fontApp, fontSize: "0.6rem", color: doorColor, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                    {door === "open" ? "In" : door === "ajar" ? "Partial" : "Closed"}
                   </span>
                 </div>
               </motion.div>
@@ -228,15 +234,12 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
 
         <motion.button
           type="button"
-          whileHover={{ y: -2, boxShadow: "0 12px 32px hsl(var(--primary) / 0.25)" }}
-          whileTap={{ scale: 0.98 }}
+          whileHover={{ y: -1 }}
           onClick={onComplete}
           style={{
             width: "100%", padding: "15px", borderRadius: 14, border: "none",
-            cursor: "pointer", fontFamily: fontApp, fontWeight: 800,
-            fontSize: "0.9rem",
-            background: "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.85))",
-            color: "hsl(var(--primary-foreground))",
+            cursor: "pointer", fontFamily: fontApp, fontWeight: 700, fontSize: "0.9rem",
+            background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))",
           }}
         >
           Continue
@@ -249,439 +252,638 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      key={rIdx}
+      initial={{ opacity: 0, x: 18 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.28 }}
       style={{
-        flex: 1, padding: "12px 14px 100px",
-        width: "100%", maxWidth: 680, margin: "0 auto",
-        background: `radial-gradient(ellipse 80% 40% at 80% 10%, ${pStyle.accentHsl.replace("hsl(", "hsl(").replace(")", " / 0.06)")}, transparent)`,
+        flex: 1,
+        width: "100%",
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "12px 16px 100px",
         overflowY: "auto",
+        background: "radial-gradient(ellipse 120% 80% at 50% -20%, hsl(var(--primary) / 0.06), transparent 55%)",
       }}
     >
-      {/* Header bar */}
-      <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        marginBottom: 16, padding: "10px 14px",
-        borderRadius: 14, border: "1px solid hsl(var(--border))",
-        background: "hsl(var(--card))",
-        boxShadow: "0 4px 16px hsl(var(--foreground) / 0.04)",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10,
-            background: pStyle.pillBg, border: `1px solid ${pStyle.accentHsl}40`,
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.1rem",
-          }}>
-            {pStyle.emoji}
-          </div>
-          <div>
-            <div style={{ fontFamily: fontApp, fontSize: "0.58rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", textTransform: "uppercase" }}>
-              Dressing Room
-            </div>
-            <div style={{ fontFamily: fontApp, fontSize: "0.88rem", fontWeight: 700, color: "hsl(var(--foreground))" }}>
-              Door {rIdx + 1} of {rounds.length}
-            </div>
-          </div>
+      <div style={{ marginBottom: 18, textAlign: "center" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+          <Sparkles size={16} style={{ color: ps.accent }} />
+          <span
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.5rem",
+              letterSpacing: "0.18em",
+              fontWeight: 800,
+              color: "hsl(var(--muted-foreground))",
+              textTransform: "uppercase",
+            }}
+          >
+            Dressing room
+          </span>
         </div>
-        {/* Progress dots */}
-        <div style={{ display: "flex", gap: 6 }}>
-          {rounds.map((_, i) => (
-            <div key={i} style={{
-              width: i === rIdx ? 22 : 8, height: 6, borderRadius: 99,
-              background: i < rIdx ? "hsl(var(--success))" : i === rIdx ? pStyle.accentHsl : "hsl(var(--muted) / 0.4)",
-              boxShadow: i === rIdx ? `0 0 8px ${pStyle.accentHsl}` : "none",
-              transition: "all 0.3s",
-            }} />
-          ))}
+        <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.2rem", color: "hsl(var(--foreground))", letterSpacing: "-0.02em" }}>
+          Dress for the door
+        </div>
+        <div style={{ fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--muted-foreground))", marginTop: 4, lineHeight: 1.45 }}>
+          Read the cues. Pick three moves. See if they let you in.
         </div>
       </div>
 
-      {/* Two-column: prospect card + outfit slots */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18 }}>
+      {/* Step chips */}
+      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        {rounds.map((_, i) => (
+          <motion.div
+            key={i}
+            animate={{ scale: i === rIdx ? 1.06 : 1 }}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 999,
+              fontFamily: fontApp,
+              fontSize: "0.68rem",
+              fontWeight: 700,
+              border:
+                i < rIdx
+                  ? "1px solid hsl(var(--success) / 0.45)"
+                  : i === rIdx
+                    ? `1px solid ${ps.accent}`
+                    : "1px solid hsl(var(--border))",
+              background: i < rIdx ? "hsl(var(--success) / 0.1)" : i === rIdx ? ps.accentDim : "hsl(var(--card))",
+              color: i < rIdx ? "hsl(var(--success))" : i === rIdx ? ps.accentText : "hsl(var(--muted-foreground))",
+            }}
+          >
+            Buyer {i + 1}
+          </motion.div>
+        ))}
+      </div>
 
-        {/* LEFT — Prospect card */}
+      {/* ── BUYER CARD ── */}
+      <div style={{
+        borderRadius: 22,
+        overflow: "hidden",
+        border: "1px solid hsl(var(--border))",
+        marginBottom: 18,
+        boxShadow: `0 16px 48px ${ps.accent}22`,
+      }}>
+        {/* Colored header strip */}
         <div style={{
-          borderRadius: 18, overflow: "hidden",
-          border: `1px solid ${pStyle.accentHsl}30`,
-          background: pStyle.bgGradient,
-          boxShadow: `0 8px 32px ${pStyle.accentHsl}10`,
+          background: ps.headerBg,
+          padding: "20px 20px 18px",
+          position: "relative",
+          overflow: "hidden",
         }}>
-          {/* Accent top stripe */}
-          <div style={{ height: 3, background: pStyle.accentHsl }} />
-          <div style={{ padding: "16px" }}>
-            {/* Avatar + name */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+          {/* Decorative circle */}
+          <div style={{
+            position: "absolute", right: -30, top: -30,
+            width: 140, height: 140, borderRadius: "50%",
+            background: `${ps.accent}18`,
+            pointerEvents: "none",
+          }} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 14, position: "relative" }}>
+            {/* Avatar */}
+            <div style={{
+              width: 54, height: 54, borderRadius: 16, flexShrink: 0,
+              background: ps.accentMid,
+              border: `1.5px solid ${ps.accent}55`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: fontApp, fontWeight: 900, fontSize: "1.4rem", color: ps.accentText,
+            }}>
+              {round.prospectName.charAt(0)}
+            </div>
+            <div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
+              {/* Type badge */}
               <div style={{
-                width: 50, height: 50, borderRadius: 14, flexShrink: 0,
-                background: pStyle.pillBg,
-                border: `1px solid ${pStyle.accentHsl}40`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: "1.5rem",
+                display: "inline-block", marginBottom: 6,
+                padding: "3px 10px", borderRadius: 999,
+                background: ps.accentMid, border: `1px solid ${ps.accent}55`,
+                fontFamily: fontApp, fontSize: "0.6rem", fontWeight: 800,
+                letterSpacing: "0.1em", color: ps.accentText, textTransform: "uppercase",
               }}>
-                {pStyle.emoji}
+                {ps.label}
               </div>
-              <div>
-                <div style={{
-                  display: "inline-block", fontFamily: fontApp, fontSize: "0.6rem",
-                  letterSpacing: "0.08em", fontWeight: 800,
-                  padding: "3px 9px", borderRadius: 99,
-                  background: pStyle.pillBg, color: pStyle.pillColor,
-                  marginBottom: 5, textTransform: "uppercase",
-                }}>
-                  {pStyle.label}
-                </div>
-                <div style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1rem", color: "hsl(var(--foreground))", lineHeight: 1.2 }}>
-                  {round.prospectName}
-                </div>
-                <div style={{ fontFamily: fontApp, fontSize: "0.74rem", color: "hsl(var(--muted-foreground))", marginTop: 3 }}>
-                  {round.role}
-                </div>
+              <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.1rem", color: "hsl(0 0% 97%)", lineHeight: 1.2 }}>
+                {round.prospectName}
+              </div>
+              <div style={{ fontFamily: fontApp, fontSize: "0.75rem", color: `${ps.accentText}bb`, marginTop: 3 }}>
+                {round.role}
               </div>
             </div>
-
-            {/* Cues */}
-            <div style={{ fontFamily: fontApp, fontSize: "0.55rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", marginBottom: 10, textTransform: "uppercase" }}>
-              Cues
+            {/* Round indicator */}
+            <div style={{
+              fontFamily: fontApp, fontWeight: 700, fontSize: "0.68rem",
+              color: `${ps.accentText}88`, flexShrink: 0,
+            }}>
+              {rIdx + 1} / {rounds.length}
             </div>
-            <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
-              {round.cues.map((c, i) => (
-                <li key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: pStyle.accentHsl, flexShrink: 0, marginTop: 6 }} />
-                  <span style={{ fontFamily: fontApp, fontSize: "0.78rem", lineHeight: 1.55, color: "hsl(var(--foreground) / 0.88)" }}>{c}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
 
-        {/* RIGHT — Outfit slots */}
-        <div style={{
-          borderRadius: 18, overflow: "hidden",
-          border: "1px solid hsl(var(--border))",
-          background: "linear-gradient(160deg, hsl(var(--muted) / 0.2), hsl(var(--card)))",
-        }}>
-          <div style={{ padding: "14px 14px 10px" }}>
-            <div style={{ fontFamily: fontApp, fontSize: "0.55rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", marginBottom: 12, textTransform: "uppercase" }}>
-              Your outfit — pick 3
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-              {slots.map((s, i) => {
-                const isResult = phase === "reveal" && result;
-                let slotClass: "right" | "wrong" | "missed" | null = null;
-                if (isResult && s) {
-                  const bd = result?.breakdown.find(b => b.id === s);
-                  slotClass = bd?.status ?? null;
-                }
-                const slotBorderColor = slotClass === "right"
+        {/* Cues */}
+        <div style={{ background: "hsl(var(--card))", padding: "16px 18px 18px" }}>
+          <div
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.55rem",
+              letterSpacing: "0.14em",
+              fontWeight: 800,
+              color: "hsl(var(--muted-foreground))",
+              textTransform: "uppercase",
+              marginBottom: 10,
+            }}
+          >
+            Clues from their world
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {round.cues.map((c, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.06 }}
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  alignItems: "flex-start",
+                  padding: "12px 14px",
+                  borderRadius: 14,
+                  background: `linear-gradient(135deg, hsl(var(--muted) / 0.14) 0%, ${ps.accentDim} 100%)`,
+                  border: `1px solid hsl(var(--border))`,
+                  boxShadow: "0 2px 12px hsl(var(--foreground) / 0.03)",
+                }}
+              >
+                <div
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 8,
+                    flexShrink: 0,
+                    background: ps.accentMid,
+                    border: `1px solid ${ps.accent}44`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontFamily: fontApp,
+                    fontWeight: 800,
+                    fontSize: "0.65rem",
+                    color: ps.accentText,
+                  }}
+                >
+                  {i + 1}
+                </div>
+                <span style={{ fontFamily: fontApp, fontSize: "0.84rem", lineHeight: 1.55, color: "hsl(var(--foreground) / 0.92)" }}>{c}</span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── HANGER RAIL ── three slots */}
+      <div style={{ marginBottom: 20 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          <Shirt size={14} style={{ color: ps.accent }} />
+          <span
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.55rem",
+              letterSpacing: "0.14em",
+              fontWeight: 800,
+              color: "hsl(var(--muted-foreground))",
+              textTransform: "uppercase",
+            }}
+          >
+            Your outfit — tap a hook to clear
+          </span>
+        </div>
+        <div
+          style={{
+            position: "relative",
+            padding: "20px 12px 16px",
+            borderRadius: 20,
+            border: `1px solid ${ps.accent}33`,
+            background: `linear-gradient(180deg, ${ps.accentDim} 0%, hsl(var(--card)) 45%)`,
+            boxShadow: `0 12px 36px ${ps.accent}15`,
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: "12%",
+              right: "12%",
+              top: 28,
+              height: 2,
+              borderRadius: 99,
+              background: `linear-gradient(90deg, transparent, ${ps.accent}55, transparent)`,
+              opacity: 0.6,
+            }}
+          />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, position: "relative" }}>
+            {slots.map((s, i) => {
+              const bd = phase === "reveal" && result ? result.breakdown.find((b) => b.id === s) : null;
+              const isEmpty = !s;
+              const ring =
+                bd?.status === "right"
                   ? "hsl(var(--success))"
-                  : slotClass === "wrong"
+                  : bd?.status === "wrong"
                     ? "hsl(var(--destructive))"
-                    : s ? pStyle.accentHsl : "hsl(var(--border))";
-                return (
-                  <motion.div
-                    key={i}
-                    layout
+                    : bd?.status === "missed"
+                      ? "hsl(var(--warning))"
+                      : s
+                        ? ps.accent
+                        : "hsl(var(--border))";
+              return (
+                <motion.div
+                  key={i}
+                  layout
+                  style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 0 }}
+                >
+                  <div style={{ height: 10, width: 2, background: `${ps.accent}66`, borderRadius: 99 }} />
+                  <motion.button
+                    type="button"
+                    disabled={!s || phase !== "pick"}
+                    onClick={() => s && removeSlot(i)}
+                    whileHover={s && phase === "pick" ? { scale: 1.05 } : {}}
+                    whileTap={s && phase === "pick" ? { scale: 0.95 } : {}}
                     style={{
-                      minHeight: 52, borderRadius: 12,
-                      border: s ? `1.5px solid ${slotBorderColor}` : "1.5px dashed hsl(var(--border))",
-                      background: slotClass === "right"
-                        ? "hsl(var(--success) / 0.08)"
-                        : slotClass === "wrong"
-                          ? "hsl(var(--destructive) / 0.08)"
-                          : s ? "hsl(var(--card))" : "hsl(var(--muted) / 0.06)",
-                      display: "flex", alignItems: "center", padding: "0 12px",
-                      gap: 10, cursor: s && phase === "pick" ? "pointer" : "default",
-                      transition: "border-color 0.25s, background 0.25s",
-                      boxShadow: s && !slotClass ? `0 2px 12px ${pStyle.accentHsl}10` : "none",
+                      width: "100%",
+                      maxWidth: 104,
+                      minHeight: 92,
+                      borderRadius: 16,
+                      border: `2px solid ${ring}`,
+                      background: isEmpty ? "hsl(var(--muted) / 0.12)" : bd ? "hsl(var(--card))" : ps.accentDim,
+                      cursor: s && phase === "pick" ? "pointer" : "default",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "8px 6px",
+                      gap: 6,
                     }}
-                    onClick={() => s && clearSlot(i)}
                   >
-                    <span style={{
-                      width: 24, height: 24, borderRadius: 7, flexShrink: 0,
-                      background: s ? pStyle.pillBg : "hsl(var(--muted) / 0.3)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontFamily: fontApp, fontSize: "0.65rem", fontWeight: 900,
-                      color: s ? pStyle.pillColor : "hsl(var(--muted-foreground))",
-                    }}>
+                    <span
+                      style={{
+                        fontFamily: fontApp,
+                        fontSize: "0.55rem",
+                        fontWeight: 800,
+                        letterSpacing: "0.08em",
+                        color: "hsl(var(--muted-foreground))",
+                        textTransform: "uppercase",
+                      }}
+                    >
                       {i + 1}
                     </span>
                     {s ? (
                       <>
-                        <span style={{ fontSize: "1rem" }}>{iconFor(s)}</span>
-                        <span style={{ fontFamily: fontApp, fontSize: "0.8rem", fontWeight: 600, color: "hsl(var(--foreground))", flex: 1, lineHeight: 1.3 }}>
-                          {labelFor(s)}
+                        <div
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: "50%",
+                            background:
+                              bd?.status === "right"
+                                ? "hsl(var(--success))"
+                                : bd?.status === "wrong"
+                                  ? "hsl(var(--destructive))"
+                                  : bd?.status === "missed"
+                                    ? "hsl(var(--warning))"
+                                    : CAT_COLORS[wCat(s)].dot,
+                          }}
+                        />
+                        <span
+                          style={{
+                            fontFamily: fontApp,
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            textAlign: "center",
+                            lineHeight: 1.3,
+                            color: "hsl(var(--foreground))",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {wLabel(s)}
                         </span>
-                        <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                          {slotClass === "right" && <CheckCircle2 size={14} style={{ color: "hsl(var(--success))" }} />}
-                          {slotClass === "wrong" && <XCircle size={14} style={{ color: "hsl(var(--destructive))" }} />}
-                          {phase === "pick" && <X size={13} style={{ color: "hsl(var(--muted-foreground))", opacity: 0.5 }} />}
-                        </span>
+                        {bd?.status === "right" && <Check size={14} style={{ color: "hsl(var(--success))" }} />}
+                        {bd?.status === "wrong" && <X size={14} style={{ color: "hsl(var(--destructive))" }} />}
                       </>
                     ) : (
-                      <span style={{ fontFamily: fontApp, fontSize: "0.76rem", color: "hsl(var(--muted-foreground))", fontStyle: "italic" }}>
-                        Empty hanger
+                      <span style={{ fontFamily: fontApp, fontSize: "0.68rem", color: "hsl(var(--muted-foreground) / 0.55)", fontStyle: "italic" }}>
+                        Empty
                       </span>
                     )}
-                  </motion.div>
-                );
-              })}
-            </div>
+                  </motion.button>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Wardrobe */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12,
-        }}>
-          <div style={{ fontFamily: fontApp, fontSize: "0.58rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", textTransform: "uppercase" }}>
-            Wardrobe — tap to dress
+      {/* ── WARDROBE ── category filter + grid */}
+      {phase === "pick" && (
+        <div style={{ marginBottom: 20 }}>
+          <div
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.55rem",
+              letterSpacing: "0.14em",
+              fontWeight: 800,
+              color: "hsl(var(--muted-foreground))",
+              textTransform: "uppercase",
+              marginBottom: 10,
+            }}
+          >
+            Wardrobe — swipe, then tap
           </div>
-          <div style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>
-            {slots.filter(Boolean).length} / 3 picked
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            {(["all", "content", "pace", "relationship", "structure"] as const).map((f) => {
+              const active = catFilter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setCatFilter(f)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    border: active ? `1.5px solid ${ps.accent}` : "1px solid hsl(var(--border))",
+                    background: active ? ps.accentDim : "hsl(var(--card))",
+                    color: active ? ps.accentText : "hsl(var(--muted-foreground))",
+                    fontFamily: fontApp,
+                    fontSize: "0.68rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {FILTER_LABEL[f]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              overflowX: "auto",
+              paddingBottom: 8,
+              margin: "0 -4px",
+              paddingLeft: 4,
+              paddingRight: 4,
+              scrollSnapType: "x mandatory",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
+            {wardrobeFiltered.map((w, wi) => {
+              const inSlots = slots.includes(w.id);
+              const catStyle = CAT_COLORS[w.cat];
+              return (
+                <motion.button
+                  key={w.id}
+                  type="button"
+                  disabled={inSlots}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: inSlots ? 0.4 : 1, scale: 1 }}
+                  transition={{ delay: Math.min(wi * 0.02, 0.15) }}
+                  whileHover={!inSlots ? { y: -3 } : {}}
+                  whileTap={!inSlots ? { scale: 0.97 } : {}}
+                  onClick={() => addItem(w.id)}
+                  style={{
+                    flex: "0 0 auto",
+                    width: 148,
+                    scrollSnapAlign: "start",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: 8,
+                    padding: "14px 12px",
+                    borderRadius: 16,
+                    border: inSlots ? `2px solid ${ps.accent}` : "1px solid hsl(var(--border))",
+                    background: inSlots ? ps.accentDim : "hsl(var(--card))",
+                    cursor: inSlots ? "default" : "pointer",
+                    boxShadow: inSlots ? `0 8px 24px ${ps.accent}22` : "0 4px 16px hsl(var(--foreground) / 0.04)",
+                    textAlign: "left",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      background: catStyle.dot,
+                      boxShadow: `0 0 0 3px ${catStyle.pill}`,
+                    }}
+                  />
+                  <span
+                    style={{
+                      fontFamily: fontApp,
+                      fontSize: "0.8rem",
+                      fontWeight: inSlots ? 800 : 600,
+                      lineHeight: 1.35,
+                      color: inSlots ? ps.accentText : "hsl(var(--foreground))",
+                    }}
+                  >
+                    {w.label}
+                  </span>
+                  {inSlots && (
+                    <span style={{ fontFamily: fontApp, fontSize: "0.6rem", fontWeight: 700, color: ps.accentText, letterSpacing: "0.06em" }}>
+                      ON RAIL
+                    </span>
+                  )}
+                </motion.button>
+              );
+            })}
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-          {WARDROBE.map((w, wi) => {
-            const inSlots = slots.includes(w.id);
-            const isCorrectReveal = phase === "reveal" && result?.breakdown.find(b => b.id === w.id)?.status === "right";
-            const isMissedReveal = phase === "reveal" && result?.breakdown.find(b => b.id === w.id)?.status === "missed";
-            const isWrongReveal = phase === "reveal" && result?.breakdown.find(b => b.id === w.id)?.status === "wrong";
-            const disabled = phase !== "pick" || inSlots;
+      )}
 
-            return (
-              <motion.button
-                key={w.id}
-                type="button"
-                disabled={disabled}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: wi * 0.018 }}
-                whileHover={!disabled ? { y: -3, boxShadow: `0 8px 20px ${pStyle.accentHsl}15` } : {}}
-                whileTap={!disabled ? { scale: 0.97 } : {}}
-                onClick={() => addToSlot(w.id)}
-                style={{
-                  padding: "11px 10px",
-                  borderRadius: 12,
-                  border: isCorrectReveal
-                    ? "1.5px solid hsl(var(--success) / 0.6)"
-                    : isMissedReveal
-                      ? "1.5px solid hsl(var(--warning) / 0.6)"
-                      : isWrongReveal
-                        ? "1.5px solid hsl(var(--destructive) / 0.6)"
-                        : inSlots
-                          ? `1.5px solid ${pStyle.accentHsl}50`
-                          : "1px solid hsl(var(--border))",
-                  background: isCorrectReveal
-                    ? "hsl(var(--success) / 0.1)"
-                    : isMissedReveal
-                      ? "hsl(var(--warning) / 0.08)"
-                      : isWrongReveal
-                        ? "hsl(var(--destructive) / 0.08)"
-                        : inSlots
-                          ? pStyle.pillBg
-                          : "linear-gradient(180deg, hsl(var(--card)), hsl(var(--muted) / 0.1))",
-                  cursor: disabled ? "default" : "pointer",
-                  opacity: phase === "reveal" && !isCorrectReveal && !isMissedReveal && !isWrongReveal && !inSlots ? 0.25 : 1,
-                  display: "flex", flexDirection: "column", alignItems: "center",
-                  gap: 5, minHeight: 62, justifyContent: "center",
-                  transition: "all 0.2s",
-                }}
-              >
-                <span style={{ fontSize: "1.2rem" }}>{w.icon}</span>
-                <span style={{
-                  fontFamily: fontApp, fontSize: "0.7rem", lineHeight: 1.3,
-                  textAlign: "center",
-                  color: isCorrectReveal
-                    ? "hsl(var(--success))"
-                    : isMissedReveal
-                      ? "hsl(var(--warning))"
-                      : isWrongReveal
-                        ? "hsl(var(--destructive))"
-                        : inSlots ? pStyle.pillColor : "hsl(var(--foreground))",
-                  fontWeight: inSlots ? 600 : 400,
-                }}>
-                  {w.label}
-                </span>
-                {isMissedReveal && (
-                  <AlertCircle size={12} style={{ color: "hsl(var(--warning))" }} />
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Walk in button */}
+      {/* CTA */}
       {phase === "pick" && (
         <motion.button
           type="button"
           disabled={!filled}
-          whileHover={filled ? { scale: 1.01, boxShadow: `0 14px 36px ${pStyle.accentHsl}25` } : {}}
-          whileTap={filled ? { scale: 0.99 } : {}}
-          onClick={walkIn}
+          whileHover={filled ? { y: -2 } : {}}
+          onClick={submit}
           style={{
-            width: "100%", padding: "17px", borderRadius: 14, border: "none",
+            width: "100%", padding: "15px", borderRadius: 14, border: "none",
             cursor: filled ? "pointer" : "not-allowed",
-            fontFamily: fontApp, fontWeight: 900, letterSpacing: "0.12em", fontSize: "0.85rem",
-            background: filled
-              ? `linear-gradient(135deg, ${pStyle.accentHsl}, ${pStyle.accentHsl.replace("hsl(", "hsl(").replace(")", " / 0.75)")})`
-              : "hsl(var(--muted) / 0.4)",
-            color: filled ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-            boxShadow: filled ? `0 8px 28px ${pStyle.accentHsl}20` : "none",
-            transition: "all 0.3s",
+            fontFamily: fontApp, fontWeight: 700, fontSize: "0.9rem",
+            background: filled ? ps.accent : "hsl(var(--muted) / 0.3)",
+            color: filled ? "white" : "hsl(var(--muted-foreground))",
+            boxShadow: filled ? `0 10px 32px ${ps.accent}44` : "none",
+            transition: "box-shadow 0.2s, background 0.2s",
           }}
         >
-          {filled ? "WALK IN" : `Pick ${3 - slots.filter(Boolean).length} more item${3 - slots.filter(Boolean).length === 1 ? "" : "s"}`}
+          {filled ? "Walk in" : `${3 - slots.filter(Boolean).length} more move${3 - slots.filter(Boolean).length === 1 ? "" : "s"} needed`}
         </motion.button>
       )}
 
-      {/* Reaction card */}
+      {/* ── REVEAL ── */}
       <AnimatePresence>
         {phase === "reveal" && result && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 20 }}
-            style={{
-              marginTop: 16, borderRadius: 20,
-              border: "1px solid hsl(var(--border))",
-              overflow: "hidden", background: "hsl(var(--card))",
-              boxShadow: "0 16px 48px hsl(var(--foreground) / 0.1)",
-            }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 22 }}
+            style={{ marginTop: 16 }}
           >
-            {/* Door header */}
+            {/* Door outcome card */}
             <div style={{
-              padding: "18px 20px",
-              background: result.door === "open"
-                ? "linear-gradient(135deg, hsl(var(--success) / 0.15), transparent)"
-                : result.door === "ajar"
-                  ? "linear-gradient(135deg, hsl(var(--warning) / 0.12), transparent)"
-                  : "linear-gradient(135deg, hsl(var(--destructive) / 0.15), transparent)",
-              borderBottom: "1px solid hsl(var(--border))",
-              display: "flex", alignItems: "center", gap: 14,
+              borderRadius: 20, overflow: "hidden",
+              border: `1.5px solid ${
+                result.door === "open" ? "hsl(var(--success) / 0.45)" :
+                result.door === "ajar" ? "hsl(var(--warning) / 0.45)" :
+                "hsl(var(--destructive) / 0.45)"}`,
+              marginBottom: 12,
             }}>
-              <motion.div
-                initial={result.door === "slam" ? { rotate: -12, x: -4 } : { scale: 0.8 }}
-                animate={{ rotate: 0, scale: 1, x: 0 }}
-                transition={{ type: "spring", stiffness: 260, damping: 14 }}
-                style={{
-                  width: 58, height: 58, borderRadius: 16, flexShrink: 0,
-                  background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                }}
-              >
-                {result.door === "open"
-                  ? <DoorOpen size={32} style={{ color: "hsl(var(--success))" }} />
-                  : result.door === "ajar"
-                    ? <DoorOpen size={32} style={{ color: "hsl(var(--warning))" }} />
-                    : <DoorClosed size={32} style={{ color: "hsl(var(--destructive))" }} />
-                }
-              </motion.div>
-              <div>
-                <div style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1.1rem", color: "hsl(var(--foreground))" }}>
-                  {result.door === "open" ? "Door swings open" : result.door === "ajar" ? "Door cracks open" : "Door slams shut"}
+              {/* Outcome header */}
+              <div style={{
+                padding: "20px 20px 18px",
+                background:
+                  result.door === "open"  ? "hsl(var(--success) / 0.08)"    :
+                  result.door === "ajar"  ? "hsl(var(--warning) / 0.07)"    :
+                  "hsl(var(--destructive) / 0.07)",
+                display: "flex", alignItems: "center", gap: 14,
+                borderBottom: "1px solid hsl(var(--border))",
+              }}>
+                {/* Animated door icon */}
+                <motion.div
+                  initial={{ scale: 0.88 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 16,
+                    flexShrink: 0,
+                    background: "hsl(var(--background))",
+                    border: "1px solid hsl(var(--border))",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {result.door === "open" ? (
+                    <DoorOpen size={28} style={{ color: "hsl(var(--success))" }} strokeWidth={2} />
+                  ) : result.door === "ajar" ? (
+                    <DoorOpen size={28} style={{ color: "hsl(var(--warning))" }} strokeWidth={2} />
+                  ) : (
+                    <DoorClosed size={28} style={{ color: "hsl(var(--destructive))" }} strokeWidth={2} />
+                  )}
+                </motion.div>
+                <div>
+                  <div style={{
+                    fontFamily: fontApp, fontWeight: 800, fontSize: "1.1rem",
+                    color: "hsl(var(--foreground))", marginBottom: 4,
+                  }}>
+                    {result.door === "open" ? "They let you in" : result.door === "ajar" ? "Partial read" : "Wrong energy"}
+                  </div>
+                  <div style={{
+                    fontFamily: fontApp, fontSize: "0.72rem",
+                    color: "hsl(var(--muted-foreground))",
+                  }}>
+                    {ps.label} · {result.door === "open" ? "3/3 match" : result.door === "ajar" ? "2/3 match" : "0–1/3 match"}
+                  </div>
                 </div>
-                <div style={{ fontFamily: fontApp, fontSize: "0.74rem", color: "hsl(var(--muted-foreground))", marginTop: 4 }}>
-                  {pStyle.label} · {result.door === "open" ? "3/3 — perfect outfit" : result.door === "ajar" ? "2/3 — close" : "0–1/3 — needs work"}
-                </div>
+              </div>
+
+              {/* Quote */}
+              <div style={{ padding: "18px 20px", background: "hsl(var(--card))" }}>
+                <p style={{
+                  margin: "0 0 12px",
+                  padding: "14px 16px",
+                  borderRadius: 12,
+                  background: "hsl(var(--muted) / 0.12)",
+                  border: "1px solid hsl(var(--border))",
+                  fontFamily: fontApp, fontSize: "0.9rem",
+                  fontStyle: "italic", lineHeight: 1.6,
+                  color: "hsl(var(--foreground))",
+                }}>
+                  {result.quote}
+                </p>
+                <p style={{
+                  margin: 0,
+                  fontFamily: fontApp, fontSize: "0.82rem",
+                  lineHeight: 1.6, color: "hsl(var(--muted-foreground))",
+                }}>
+                  {result.why}
+                </p>
               </div>
             </div>
 
-            {/* Quote + why */}
-            <div style={{ padding: "18px 20px 20px" }}>
-              <p style={{
-                margin: "0 0 12px",
-                fontFamily: fontApp, fontSize: "0.94rem", fontStyle: "italic",
-                lineHeight: 1.65, color: "hsl(var(--foreground))",
-                padding: "14px 16px", borderRadius: 12,
-                background: "hsl(var(--muted) / 0.2)", border: "1px solid hsl(var(--border))",
+            {/* Move breakdown */}
+            <div style={{ marginBottom: 14 }}>
+              <div style={{
+                fontFamily: fontApp, fontSize: "0.55rem", letterSpacing: "0.14em",
+                fontWeight: 800, color: "hsl(var(--muted-foreground))",
+                textTransform: "uppercase", marginBottom: 8,
               }}>
-                {result.quote}
-              </p>
-              <p style={{ margin: "0 0 18px", fontFamily: fontApp, fontSize: "0.84rem", lineHeight: 1.65, color: "hsl(var(--muted-foreground))" }}>
-                {result.why}
-              </p>
-
-              {/* Breakdown */}
-              <div style={{ fontFamily: fontApp, fontSize: "0.55rem", letterSpacing: "0.12em", fontWeight: 800, color: "hsl(var(--muted-foreground))", marginBottom: 10, textTransform: "uppercase" }}>
-                Outfit breakdown
+                Breakdown
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                {result.breakdown.map((b, bi) => (
-                  <motion.div
-                    key={`${b.id}-${bi}`}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: bi * 0.06 }}
-                    style={{
-                      padding: "10px 14px", borderRadius: 11,
-                      display: "flex", alignItems: "center", gap: 10,
-                      border: b.status === "right"
-                        ? "1px solid hsl(var(--success) / 0.4)"
-                        : b.status === "wrong"
-                          ? "1px solid hsl(var(--destructive) / 0.4)"
-                          : "1px dashed hsl(var(--warning) / 0.5)",
-                      background: b.status === "right"
-                        ? "hsl(var(--success) / 0.08)"
-                        : b.status === "wrong"
-                          ? "hsl(var(--destructive) / 0.07)"
-                          : "hsl(var(--warning) / 0.07)",
-                    }}
-                  >
-                    {b.status === "right"
-                      ? <CheckCircle2 size={15} style={{ color: "hsl(var(--success))", flexShrink: 0 }} />
-                      : b.status === "wrong"
-                        ? <XCircle size={15} style={{ color: "hsl(var(--destructive))", flexShrink: 0 }} />
-                        : <AlertCircle size={15} style={{ color: "hsl(var(--warning))", flexShrink: 0 }} />
-                    }
-                    <span style={{ fontSize: "0.9rem" }}>{iconFor(b.id)}</span>
-                    <span style={{
-                      fontFamily: fontApp, fontSize: "0.82rem",
-                      color: b.status === "right"
-                        ? "hsl(var(--success))"
-                        : b.status === "wrong"
-                          ? "hsl(var(--destructive))"
-                          : "hsl(var(--warning))",
-                      flex: 1,
-                    }}>
-                      {labelFor(b.id)}
-                    </span>
-                    <span style={{
-                      fontFamily: fontApp, fontSize: "0.6rem", letterSpacing: "0.08em",
-                      fontWeight: 800, textTransform: "uppercase",
-                      color: b.status === "right"
-                        ? "hsl(var(--success) / 0.7)"
-                        : b.status === "wrong"
-                          ? "hsl(var(--destructive) / 0.7)"
-                          : "hsl(var(--warning) / 0.7)",
-                    }}>
-                      {b.status === "missed" ? "needed" : b.status}
-                    </span>
-                  </motion.div>
-                ))}
+                {result.breakdown.map((b, bi) => {
+                  const color =
+                    b.status === "right"  ? "hsl(var(--success))"    :
+                    b.status === "wrong"  ? "hsl(var(--destructive))" :
+                    "hsl(var(--warning))";
+                  return (
+                    <motion.div
+                      key={`${b.id}-${bi}`}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: bi * 0.05 }}
+                      style={{
+                        display: "flex", alignItems: "center", gap: 10,
+                        padding: "11px 14px", borderRadius: 12,
+                        border: `1px solid ${color}44`,
+                        background: `${color}08`,
+                      }}
+                    >
+                      {b.status === "right" ? (
+                        <Check size={16} style={{ color, flexShrink: 0 }} strokeWidth={2.5} />
+                      ) : b.status === "wrong" ? (
+                        <X size={16} style={{ color, flexShrink: 0 }} strokeWidth={2.5} />
+                      ) : (
+                        <Minus size={16} style={{ color, flexShrink: 0 }} strokeWidth={2.5} />
+                      )}
+                      <div style={{ width: 6, height: 6, borderRadius: "50%", background: CAT_COLORS[wCat(b.id)].dot, flexShrink: 0 }} />
+                      <span style={{ flex: 1, fontFamily: fontApp, fontSize: "0.84rem", color: "hsl(var(--foreground))" }}>
+                        {wLabel(b.id)}
+                      </span>
+                      <span style={{
+                        fontFamily: fontApp, fontSize: "0.58rem", fontWeight: 800,
+                        letterSpacing: "0.1em", textTransform: "uppercase", color,
+                      }}>
+                        {b.status === "missed" ? "needed" : b.status}
+                      </span>
+                    </motion.div>
+                  );
+                })}
               </div>
-
-              {/* Next button */}
-              <motion.button
-                type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={nextRound}
-                style={{
-                  marginTop: 18, width: "100%", padding: "14px",
-                  borderRadius: 12,
-                  border: "1px solid hsl(var(--border))",
-                  cursor: "pointer", fontFamily: fontApp, fontWeight: 800,
-                  fontSize: "0.86rem",
-                  background: "linear-gradient(180deg, hsl(var(--primary) / 0.12), hsl(var(--primary) / 0.05))",
-                  color: "hsl(var(--foreground))",
-                }}
-              >
-                {rIdx >= rounds.length - 1 ? "See final results" : "Next door"}
-              </motion.button>
             </div>
+
+            <button
+              type="button"
+              onClick={nextRound}
+              style={{
+                width: "100%", padding: "14px", borderRadius: 14,
+                border: "1px solid hsl(var(--border))",
+                cursor: "pointer", fontFamily: fontApp, fontWeight: 700,
+                fontSize: "0.88rem",
+                background: "hsl(var(--primary) / 0.1)",
+                color: "hsl(var(--foreground))",
+              }}
+            >
+              {rIdx >= rounds.length - 1 ? "See final results" : "Next buyer →"}
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

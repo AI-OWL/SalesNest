@@ -39,7 +39,12 @@ export type ContentBlockType =
   | 'concept'
   | 'checkpoint'
   | 'good_bad'
-  | 'roleplay';
+  | 'roleplay'
+  | 'activity_personality_jukebox'
+  | 'activity_iceberg_dig'
+  | 'activity_push_or_pause'
+  | 'activity_wire_tap'
+  | 'activity_dressing_room';
 
 export interface CourseSummary {
   id: string;

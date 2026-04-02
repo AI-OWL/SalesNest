@@ -145,6 +145,24 @@ export const mockCourseSalesFundamentals = {
       ],
     },
     {
+      id: 'mod-prototype-ui-blocks',
+      title: 'Game activities (prototype)',
+      description:
+        'Preview game-like Hatch activities: Jukebox, Iceberg Dig, Push or Pause, Wire Tap, Dressing Room. Flow is driven from screenFlowMockData.',
+      difficulty: 'easy',
+      estMinutes: 10,
+      blocks: [
+        {
+          type: 'intro',
+          id: 'proto-mod-placeholder',
+          payload: {
+            title: 'Prototype blocks',
+            body: 'Real flow is loaded from getFlowForModule(mod-prototype-ui-blocks).',
+          },
+        },
+      ],
+    },
+    {
       id: 'mod-icp',
       title: 'Understanding ICP',
       description: 'Who you sell to: tendencies, worries, and what they’ve tried.',

@@ -2,7 +2,227 @@
  * Mock screen flows for Product, ICP, Objections modules (course room demo only).
  */
 
-import type { ArenaMentorScreen, ModuleFlowConfig, SituationBriefProfile } from "./screenFlowTypes";
+import type {
+  ArenaMentorScreen,
+  DressingRoomScreen,
+  IcebergDigScreen,
+  JukeboxTrack,
+  ModuleFlowConfig,
+  PersonalityJukeboxScreen,
+  PushOrPauseScreen,
+  SituationBriefProfile,
+  WireTapScreen,
+} from "./screenFlowTypes";
+
+// ---------------------------------------------------------------------------
+// Prototype / game-activity mock payloads (mod-prototype-ui-blocks)
+// ---------------------------------------------------------------------------
+
+export const mockPersonalityJukeboxTracks: JukeboxTrack[] = [
+  { id: "driver", name: "Direct Drive", vibe: "Fast tempo, no fluff — cut to the outcome.", personalityType: "driver" },
+  { id: "expressive", name: "Spotlight FM", vibe: "Big energy, stories, paint the picture.", personalityType: "expressive" },
+  { id: "analytical", name: "Precision Mode", vibe: "Quiet, evidence-first, respect the details.", personalityType: "analytical" },
+  { id: "amiable", name: "Steady Groove", vibe: "Warm, patient, make it safe to say maybe.", personalityType: "amiable" },
+];
+
+export const mockPersonalityJukeboxPayload: PersonalityJukeboxScreen["payload"] = {
+  rounds: [
+    {
+      scenario:
+        "“Send me a one-pager with ROI math and three customer refs. I’ll read it tonight — no call until I’ve seen data.”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "analytical",
+      feedback:
+        "They’re asking for proof artifacts before rapport — classic analytical energy. Match with Precision Mode: structured, evidence-led, no hype track.",
+    },
+    {
+      scenario:
+        "“Whoa, slow down — I don’t even know if we have a problem yet. Tell me why I should care in plain English.”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "expressive",
+      feedback:
+        "They want meaning and narrative before mechanics — expressive buyers need the emotional hook. Spotlight FM: story, vision, then substance.",
+    },
+    {
+      scenario: "“I’ve got four minutes. What do you want from this conversation and what happens next?”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "driver",
+      feedback:
+        "Time-boxed, outcome-obsessed — driver energy. Direct Drive matches: headline value, clear ask, zero meandering.",
+    },
+  ],
+};
+
+export const mockIcebergDigPayload: IcebergDigScreen["payload"] = {
+  initialSurface: "“We’re just exploring options — no rush on budget this quarter.”",
+  rounds: [
+    {
+      probes: [
+        { letter: "A", text: "Let me show you our three pricing tiers and a ROI calculator.", correct: false },
+        { letter: "B", text: "What would need to be true for ‘exploring’ to turn into a decision timeline?", correct: true },
+        { letter: "C", text: "How many employees are in your sales org?", correct: false },
+      ],
+      revealedLayerText: "They’re protecting themselves from being sold — but something still has to be true for them to move.",
+      nextSurfaceText: "“Exploring” really means we’re not sure who owns this internally yet.",
+    },
+    {
+      probes: [
+        { letter: "A", text: "Who else cares about this outcome besides you, and what do they need to see?", correct: true },
+        { letter: "B", text: "I can send a deck tonight — what’s your email?", correct: false },
+        { letter: "C", text: "Are you on Salesforce or HubSpot?", correct: false },
+      ],
+      revealedLayerText: "Stakeholder fog: they’re buying time because the committee isn’t aligned.",
+      nextSurfaceText: "Honestly? If we don’t fix forecast hygiene before Q3 board prep, I’m the one in the hot seat.",
+    },
+    {
+      probes: [
+        { letter: "A", text: "What happens to your credibility if the board sees the same miss again?", correct: true },
+        { letter: "B", text: "We integrate with 200 tools — want the list?", correct: false },
+        { letter: "C", text: "What’s your current ARR band?", correct: false },
+      ],
+      revealedLayerText: "Core fear: personal risk and reputation — not ‘software curiosity.’",
+      nextSurfaceText: "“We’re just exploring” was never the truth — fear of another miss was.",
+    },
+  ],
+};
+
+export const mockPushOrPausePayload: PushOrPauseScreen["payload"] = {
+  scenarios: [
+    {
+      tension: "medium",
+      situation:
+        "Prospect says: “This week is insane — can we pick this up next month?” They’re not angry, just overloaded.",
+      correct: "pause",
+      feedback:
+        "Medium tension + capacity signal → pause respects their world. Pushing for ‘this week’ trains them to ghost. Book a real time or get a crisp async ask.",
+    },
+    {
+      tension: "low",
+      situation:
+        "They volunteered: “We’re actually trying to fix pipeline hygiene before Q2 board.” Tone is curious, not defensive.",
+      correct: "push",
+      feedback:
+        "Low tension and they named a deadline — safe to push into consequence and criteria. Momentum is a gift; don’t over-pause.",
+    },
+    {
+      tension: "high",
+      situation:
+        "They snap: “Stop. I’m not buying another tool this quarter.” Voice is sharp; you’ve only had one discovery.",
+      correct: "pause",
+      feedback:
+        "High heat isn’t a logic problem yet. Pause, validate, and earn another touch. Pushing deeper here sounds like disrespect.",
+    },
+    {
+      tension: "critical",
+      situation:
+        "CFO joins late and says: “If you can’t show me payback in 10 minutes, we’re done.” Clock is real; they’re still in the room.",
+      correct: "push",
+      feedback:
+        "Critical tension with explicit permission to prove value — push cleanly: one metric, one story, one next step. Pausing wastes the window.",
+    },
+    {
+      tension: "low",
+      situation:
+        "Champion texts: “Loved the idea — loop in my boss when you can.” No urgency language, but positive.",
+      correct: "pause",
+      feedback:
+        "Positive ≠ timing. Pause to co-design the stakeholder map. Blind pushing for a meeting with the boss without prep burns social capital.",
+    },
+    {
+      tension: "medium",
+      situation: "They ask: “What happens if we don’t solve this before the SKO?” That’s a self-generated deadline.",
+      correct: "push",
+      feedback:
+        "They surfaced consequence — push with one follow-up that quantifies pain, then anchor a specific next step. Don’t let that hook float away.",
+    },
+  ],
+};
+
+export const mockWireTapPayload: WireTapScreen["payload"] = {
+  prospectName: "Riley Park",
+  prospectRole: "Director, Revenue Operations · Northwind",
+  signalBrief:
+    "Tap when you hear real buying momentum (pain, urgency, stakeholder motion) or red flags (price fishing, vague stall).",
+  totalDuration: 30,
+  lines: [
+    { speaker: "rep", text: "Thanks for taking this — I'll keep it tight.", t: 0 },
+    { speaker: "prospect", text: "Sure, I've got maybe fifteen minutes.", t: 2 },
+    { speaker: "rep", text: "Great. What prompted you to take the call?", t: 4 },
+    { speaker: "prospect", text: "Honestly we're drowning in spreadsheets before every forecast call.", t: 6, showSignalPulse: true },
+    { speaker: "rep", text: "Got it. How are you handling roll-ups today?", t: 9 },
+    { speaker: "prospect", text: "Mostly manual — RevOps pulls from four systems. It's fragile.", t: 11, showSignalPulse: true },
+    { speaker: "rep", text: "Have you looked at vendors before?", t: 14 },
+    { speaker: "prospect", text: "We piloted something last year; adoption died after month two.", t: 16 },
+    {
+      speaker: "prospect",
+      text: "If you could show me one customer like us who cut prep time in half, I'd want to loop my VP.",
+      t: 19,
+      showSignalPulse: true,
+    },
+    { speaker: "rep", text: "Makes sense. What would you need to see in a first pass?", t: 22 },
+    { speaker: "prospect", text: "A short walkthrough — no generic deck. And pricing ballpark.", t: 24, showSignalPulse: true },
+    { speaker: "rep", text: "I can do that. Does Thursday morning work?", t: 26 },
+    { speaker: "prospect", text: "Thursday works — send an invite.", t: 28 },
+  ],
+  signals: [
+    { id: "s1", t: 6, label: "Pain / workload signal" },
+    { id: "s2", t: 11, label: "Process fragility + tech stack hint" },
+    { id: "s3", t: 19, label: "Buying signal: wants proof + stakeholder pull-in" },
+    { id: "s4", t: 24, label: "Red flag: asks for ballpark without value frame" },
+  ],
+};
+
+/** ±seconds for wire-tap hit windows (scoring lives in ActivityWireTap). */
+export const mockWireTapSignalWindowSec = 3;
+
+export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
+  rounds: [
+    {
+      personality: "expressive",
+      prospectName: "Jordan Lee",
+      role: "VP Marketing · Lumen Apps",
+      cues: [
+        "Opened the call with: “I need this to feel exciting for my team.”",
+        "Email subject line: “Big idea — 10 min?”",
+        "LinkedIn banner: launch campaign imagery; posts are story-led.",
+      ],
+      correctItemIds: ["vision", "open_story", "validate"],
+    },
+    {
+      personality: "driver",
+      prospectName: "Sam Ortiz",
+      role: "COO · Ridge Freight",
+      cues: [
+        "“Bottom line in the first two minutes or we’re done.”",
+        "Calendar invite titled only: NW / ROI",
+        "No greeting in email — bullet asks only.",
+      ],
+      correctItemIds: ["lead_data", "give_control", "match_pace"],
+    },
+    {
+      personality: "analytical",
+      prospectName: "Dr. Priya Nair",
+      role: "Head of BizOps · Helix Bio",
+      cues: [
+        "Requested your methodology appendix before the demo.",
+        "Asked for definitions of every metric you cited.",
+        "“I’ll need to read this asynchronously — no surprises in the room.”",
+      ],
+      correctItemIds: ["lead_data", "time", "ask_pitch"],
+    },
+    {
+      personality: "amiable",
+      prospectName: "Morgan Ellis",
+      role: "Director CS · Harbor Health",
+      cues: [
+        "Started with five minutes of genuine small talk about your shared nonprofit.",
+        "“I want to make sure no one on my team feels steamrolled.”",
+        "CC’d two peers without being asked.",
+      ],
+      correctItemIds: ["rapport", "validate", "team"],
+    },
+  ],
+};
 
 export const productFlow: ModuleFlowConfig = {
   moduleId: "mod-product",
@@ -916,18 +1136,57 @@ export const arenaFlow: ModuleFlowConfig = {
   ],
 };
 
+/** One screen per new block type — mock-only module for UI review (see mockData course module). */
+export const prototypeBlocksFlow: ModuleFlowConfig = {
+  moduleId: "mod-prototype-ui-blocks",
+  screens: [
+    {
+      type: "intro",
+      id: "proto-intro",
+      payload: {
+        title: "Game-like activities (prototype)",
+        body: "Preview five interactive Hatch activities with mock data. Use Continue in the footer and in-screen buttons to move through each block.",
+        whatYoullDo: [
+          "Personality Jukebox — match vibe to a track",
+          "Iceberg Dig — probe below the surface",
+          "Push or Pause — rapid judgment calls",
+          "Wire Tap — tap signals on a live transcript",
+          "Dressing Room — build a 3-piece approach per buyer",
+        ],
+      },
+    },
+    { type: "activity_personality_jukebox", id: "proto-jukebox", payload: mockPersonalityJukeboxPayload },
+    { type: "activity_iceberg_dig", id: "proto-iceberg", payload: mockIcebergDigPayload },
+    { type: "activity_push_or_pause", id: "proto-push-pause", payload: mockPushOrPausePayload },
+    { type: "activity_wire_tap", id: "proto-wire", payload: mockWireTapPayload },
+    { type: "activity_dressing_room", id: "proto-dressing", payload: mockDressingRoomPayload },
+    {
+      type: "complete",
+      id: "proto-complete",
+      payload: { message: "Prototype blocks tour complete.", title: "Done", accentColor: "green" },
+    },
+  ],
+};
+
 const flowsByModuleId: Record<string, ModuleFlowConfig> = {
   "mod-product": productFlow,
   "mod-icp": icpFlow,
   "mod-objections": objectionsFlow,
   "mod-perfect-process-arena": arenaFlow,
+  "mod-prototype-ui-blocks": prototypeBlocksFlow,
 };
 
 export function getFlowForModule(moduleId: string): ModuleFlowConfig | null {
   return flowsByModuleId[moduleId] ?? null;
 }
 
-export const SCREEN_FLOW_MODULE_IDS = ["mod-product", "mod-icp", "mod-objections", "mod-perfect-process-arena"] as const;
+export const SCREEN_FLOW_MODULE_IDS = [
+  "mod-product",
+  "mod-icp",
+  "mod-objections",
+  "mod-perfect-process-arena",
+  "mod-prototype-ui-blocks",
+] as const;
 
 export function isScreenFlowModule(moduleId: string): boolean {
   return SCREEN_FLOW_MODULE_IDS.includes(moduleId as (typeof SCREEN_FLOW_MODULE_IDS)[number]);

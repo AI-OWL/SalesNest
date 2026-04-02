@@ -13,6 +13,11 @@ import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
 import { LinkedInAutopsy } from "./LinkedInAutopsy";
 import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
+import { ActivityPersonalityJukebox } from "./ActivityPersonalityJukebox";
+import { ActivityIcebergDig } from "./ActivityIcebergDig";
+import { ActivityPushOrPause } from "./ActivityPushOrPause";
+import { ActivityWireTap } from "./ActivityWireTap";
+import { ActivityDressingRoom } from "./ActivityDressingRoom";
 import { ArenaIntro } from "./ArenaIntro";
 import { SituationBrief } from "./SituationBrief";
 import { ArenaCall } from "./ArenaCall";
@@ -95,6 +100,16 @@ export function ScreenContent({
       return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_discovery_call_scanner":
       return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+    case "activity_personality_jukebox":
+      return <ActivityPersonalityJukebox screen={screen} onComplete={onStepComplete} />;
+    case "activity_iceberg_dig":
+      return <ActivityIcebergDig screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_push_or_pause":
+      return <ActivityPushOrPause screen={screen} onComplete={onStepComplete} />;
+    case "activity_wire_tap":
+      return <ActivityWireTap screen={screen} onComplete={onStepComplete} />;
+    case "activity_dressing_room":
+      return <ActivityDressingRoom screen={screen} onComplete={onStepComplete} />;
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":

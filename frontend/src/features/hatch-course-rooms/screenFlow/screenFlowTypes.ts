@@ -26,6 +26,11 @@ export type ScreenType =
   | "activity_qualification_funnel"
   | "activity_linkedin_autopsy"
   | "activity_discovery_call_scanner"
+  | "activity_personality_jukebox"
+  | "activity_iceberg_dig"
+  | "activity_push_or_pause"
+  | "activity_wire_tap"
+  | "activity_dressing_room"
   | "arena_intro"
   | "situation_brief"
   | "situation_brief_2"
@@ -268,6 +273,119 @@ export interface DiscoveryCallScannerScreen {
 }
 
 // ---------------------------------------------------------------------------
+// Activity: Personality Jukebox (match vibe → track)
+// ---------------------------------------------------------------------------
+
+export interface JukeboxTrack {
+  id: string;
+  name: string;
+  vibe: string;
+  personalityType: "driver" | "expressive" | "analytical" | "amiable";
+}
+
+export interface PersonalityJukeboxRound {
+  scenario: string;
+  tracks: JukeboxTrack[];
+  correctTrackId: string;
+  feedback: string;
+}
+
+export interface PersonalityJukeboxScreen {
+  type: "activity_personality_jukebox";
+  id: string;
+  payload: { rounds?: PersonalityJukeboxRound[] };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Iceberg dig (probe deeper motivations)
+// ---------------------------------------------------------------------------
+
+export interface IcebergProbeRound {
+  probes: Array<{ letter: "A" | "B" | "C"; text: string; correct: boolean }>;
+  revealedLayerText: string;
+  nextSurfaceText: string;
+}
+
+export interface IcebergDigScreen {
+  type: "activity_iceberg_dig";
+  id: string;
+  payload: {
+    initialSurface?: string;
+    rounds?: IcebergProbeRound[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Push or pause (rapid judgment)
+// ---------------------------------------------------------------------------
+
+export type TensionLevel = "low" | "medium" | "high" | "critical";
+
+export interface PushPauseScenario {
+  tension: TensionLevel;
+  situation: string;
+  correct: "push" | "pause";
+  feedback: string;
+}
+
+export interface PushOrPauseScreen {
+  type: "activity_push_or_pause";
+  id: string;
+  payload: { scenarios?: PushPauseScenario[] };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Wire tap (tap on buying signals during playback)
+// ---------------------------------------------------------------------------
+
+export interface WireTapLine {
+  speaker: "rep" | "prospect";
+  text: string;
+  t: number;
+  showSignalPulse?: boolean;
+}
+
+export interface WireTapSignal {
+  id: string;
+  t: number;
+  label: string;
+}
+
+export interface WireTapScreen {
+  type: "activity_wire_tap";
+  id: string;
+  payload: {
+    prospectName?: string;
+    prospectRole?: string;
+    signalBrief?: string;
+    totalDuration?: number;
+    lines?: WireTapLine[];
+    signals?: WireTapSignal[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Dressing room (pick 3 approach items per personality)
+// ---------------------------------------------------------------------------
+
+export type WardrobePersonality = "driver" | "amiable" | "analytical" | "expressive";
+
+export interface DressingRoomRound {
+  personality: WardrobePersonality;
+  prospectName: string;
+  role: string;
+  cues: [string, string, string];
+  correctItemIds: [string, string, string];
+}
+
+export interface DressingRoomScreen {
+  type: "activity_dressing_room";
+  id: string;
+  payload: { rounds?: DressingRoomRound[] };
+}
+
+
+// ---------------------------------------------------------------------------
 // Arena: intro (Perfect Process Arena module)
 // ---------------------------------------------------------------------------
 
@@ -403,6 +521,11 @@ export type Screen =
   | QualificationFunnelScreen
   | LinkedInAutopsyScreen
   | DiscoveryCallScannerScreen
+  | PersonalityJukeboxScreen
+  | IcebergDigScreen
+  | PushOrPauseScreen
+  | WireTapScreen
+  | DressingRoomScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen

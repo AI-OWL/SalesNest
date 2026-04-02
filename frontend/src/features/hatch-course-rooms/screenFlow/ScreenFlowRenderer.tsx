@@ -228,6 +228,11 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
+  if (screen.type === "activity_personality_jukebox") return "Personality Jukebox";
+  if (screen.type === "activity_iceberg_dig") return "Iceberg Dig";
+  if (screen.type === "activity_push_or_pause") return "Push or Pause";
+  if (screen.type === "activity_wire_tap") return "Wire Tap";
+  if (screen.type === "activity_dressing_room") return "Dressing Room";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

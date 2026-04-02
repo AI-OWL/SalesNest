@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Pause, Zap } from "lucide-react";
 import type { PushOrPauseScreen, TensionLevel } from "../screenFlowTypes";
 import { mockPushOrPausePayload } from "../screenFlowMockData";
 
@@ -13,38 +14,69 @@ function tensionIndex(t: TensionLevel) {
   return TENSION_ORDER.indexOf(t);
 }
 
-function TensionMeter({ level }: { level: TensionLevel }) {
+/** Semicircle dial: needle angle 180° (low, left) → 0° (critical, right). */
+function TensionDial({ level }: { level: TensionLevel }) {
   const idx = tensionIndex(level);
+  const t = idx < 0 ? 0 : idx / (TENSION_ORDER.length - 1);
+  /** Needle pivots at dial base; t=0 (calm) → left, t=1 (hot) → right. */
+  const needleRotate = -90 + t * 180;
+  const needleColor =
+    level === "low" ? "hsl(var(--success))" :
+    level === "medium" ? "hsl(var(--warning))" :
+    "hsl(var(--destructive))";
+
   return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: fontApp, fontSize: "0.62rem", letterSpacing: "0.1em", fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 6 }}>
-        <span>TENSION</span>
-        <span style={{ color: "hsl(var(--foreground))" }}>{level.toUpperCase()}</span>
-      </div>
-      <div style={{ display: "flex", gap: 4, height: 10 }}>
-        {TENSION_ORDER.map((_, i) => (
-          <motion.div
-            key={i}
-            initial={false}
-            animate={{
-              background:
-                i <= idx
-                  ? i >= 3
-                    ? "hsl(var(--destructive))"
-                    : i >= 2
-                      ? "hsl(var(--warning))"
-                      : "hsl(var(--accent))"
-                  : "hsl(var(--muted) / 0.4)",
-              scale: i === idx ? [1, 1.08, 1] : 1,
-            }}
-            transition={{ duration: 0.35 }}
-            style={{ flex: 1, borderRadius: 4, border: "1px solid hsl(var(--border))" }}
+    <div style={{ width: "100%", display: "flex", justifyContent: "center", padding: "4px 0 2px" }}>
+      <div style={{ position: "relative", width: 200, height: 102 }}>
+        <svg width="200" height="102" viewBox="0 0 200 102" style={{ overflow: "visible" }}>
+          <defs>
+            <linearGradient id="ppDial" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="hsl(var(--success))" stopOpacity="0.35" />
+              <stop offset="35%" stopColor="hsl(var(--warning))" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="hsl(var(--destructive))" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 20 100 A 80 80 0 0 1 180 100"
+            fill="none"
+            stroke="url(#ppDial)"
+            strokeWidth="14"
+            strokeLinecap="round"
           />
-        ))}
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: fontApp, fontSize: "0.55rem", color: "hsl(var(--muted-foreground))" }}>
-        <span>Low</span>
-        <span>Critical</span>
+          <path
+            d="M 20 100 A 80 80 0 0 1 180 100"
+            fill="none"
+            stroke="hsl(var(--border))"
+            strokeWidth="1"
+            strokeOpacity="0.6"
+          />
+        </svg>
+        <motion.div
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: 0,
+            width: 4,
+            height: 56,
+            marginLeft: -2,
+            borderRadius: 2,
+            background: needleColor,
+            boxShadow: `0 0 12px ${needleColor}`,
+            transformOrigin: "50% 100%",
+          }}
+          initial={false}
+          animate={{ rotate: needleRotate }}
+          transition={{ type: "spring", stiffness: 120, damping: 16 }}
+        />
+        <div style={{
+          position: "absolute", left: 0, right: 0, bottom: -2,
+          display: "flex", justifyContent: "space-between", padding: "0 8px",
+          fontFamily: fontApp, fontSize: "0.55rem", letterSpacing: "0.12em", fontWeight: 700,
+          color: "hsl(var(--muted-foreground))", textTransform: "uppercase",
+        }}>
+          <span>Calm</span>
+          <span>Hot</span>
+        </div>
       </div>
     </div>
   );
@@ -52,190 +84,233 @@ function TensionMeter({ level }: { level: TensionLevel }) {
 
 export interface ActivityPushOrPauseProps {
   screen: PushOrPauseScreen;
-  onComplete: () => void;
+  onComplete: (passed?: boolean) => void;
 }
 
 export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseProps) {
   const scenarios = useMemo(
-    () =>
-      screen.payload?.scenarios?.length ? screen.payload.scenarios : mockPushOrPausePayload.scenarios!,
+    () => screen.payload?.scenarios?.length ? screen.payload.scenarios : mockPushOrPausePayload.scenarios!,
     [screen.payload?.scenarios],
   );
 
-  const [i, setI] = useState(0);
+  const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<"push" | "pause" | null>(null);
-  const [pushCount, setPushCount] = useState(0);
-  const [pauseCount, setPauseCount] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
-  const [showEnd, setShowEnd] = useState(false);
-  const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const endNotifiedRef = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const s = scenarios[i];
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  function choose(choice: "push" | "pause") {
-    if (picked) return;
-    setPicked(choice);
-    const ok = choice === s.correct;
-    setFlash(ok ? "ok" : "bad");
-    if (choice === "push") setPushCount((c) => c + 1);
-    else setPauseCount((c) => c + 1);
-    if (ok) setCorrectCount((c) => c + 1);
-  }
-
-  function next() {
-    setFlash(null);
-    if (i >= scenarios.length - 1) {
-      setShowEnd(true);
+  useEffect(() => {
+    if (!done) {
+      endNotifiedRef.current = false;
       return;
     }
-    setI((x) => x + 1);
-    setPicked(null);
+    if (endNotifiedRef.current) return;
+    endNotifiedRef.current = true;
+    const need = Math.max(1, Math.ceil(scenarios.length * 0.66));
+    onComplete(correctCount >= need);
+  }, [done, correctCount, scenarios.length, onComplete]);
+
+  const s = scenarios[idx]!;
+  const total = scenarios.length;
+  const lastChoiceOk = picked != null && picked === s.correct;
+
+  function later(ms: number, fn: () => void) {
+    const t = setTimeout(fn, ms);
+    timers.current.push(t);
   }
 
-  if (showEnd) {
-    const acc = Math.round((correctCount / scenarios.length) * 100);
-    return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ flex: 1, padding: "28px 18px 100px", width: "100%", maxWidth: 520, margin: "0 auto" }}>
-        <h2 style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1.35rem", margin: "0 0 6px", color: "hsl(var(--foreground))" }}>Instinct report</h2>
-        <p style={{ fontFamily: fontApp, fontSize: "0.82rem", color: "hsl(var(--muted-foreground))", margin: "0 0 20px" }}>
-          {correctCount}/{scenarios.length} right · {acc}% accuracy
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 20 }}>
-          {[
-            { label: "PUSH", val: pushCount },
-            { label: "PAUSE", val: pauseCount },
-            { label: "ACCURACY", val: `${acc}%` },
-          ].map((x) => (
-            <div key={x.label} style={{ borderRadius: 12, border: "1px solid hsl(var(--border))", padding: "12px 10px", textAlign: "center", background: "hsl(var(--card))" }}>
-              <div style={{ fontFamily: fontApp, fontSize: "0.58rem", letterSpacing: "0.1em", color: "hsl(var(--muted-foreground))" }}>{x.label}</div>
-              <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.25rem", color: "hsl(var(--foreground))", marginTop: 4 }}>{x.val}</div>
-            </div>
-          ))}
-        </div>
-        <p style={{ fontFamily: fontApp, fontSize: "0.86rem", lineHeight: 1.55, color: "hsl(var(--foreground) / 0.85)" }}>
-          Push when heat is low or they hand you urgency. Pause when capacity or emotion says “not now” — then redesign the approach.
-        </p>
-        <motion.button
-          type="button"
-          whileHover={{ y: -2 }}
-          onClick={onComplete}
-          style={{
-            marginTop: 22,
-            width: "100%",
-            padding: "14px",
-            borderRadius: 12,
-            border: "none",
-            cursor: "pointer",
-            fontFamily: fontApp,
-            fontWeight: 800,
-            background: "hsl(var(--primary))",
-            color: "hsl(var(--primary-foreground))",
-          }}
-        >
-          Continue
-        </motion.button>
-      </motion.div>
-    );
+  function choose(choice: "push" | "pause") {
+    if (busy || done) return;
+    setBusy(true);
+    setPicked(choice);
+    const ok = choice === s.correct;
+    later(220, () => setShowFeedback(true));
+    later(380, () => { if (ok) setCorrectCount(c => c + 1); });
+    later(1500, () => {
+      setShowFeedback(false);
+      setPicked(null);
+      setBusy(false);
+      const next = idx + 1;
+      if (next >= total) setDone(true);
+      else {
+        setIdx(next);
+      }
+    });
   }
+
+  const accentTop =
+    s.tension === "low" ? "hsl(var(--success))" :
+    s.tension === "medium" ? "hsl(var(--warning))" :
+    "hsl(var(--destructive))";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ flex: 1, padding: "16px 16px 100px", width: "100%", maxWidth: 540, margin: "0 auto" }}>
-      <div style={{ fontFamily: fontApp, fontSize: "0.65rem", letterSpacing: "0.12em", fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 10 }}>
-        PUSH OR PAUSE · {i + 1}/{scenarios.length}
-      </div>
-      <div style={{ height: 8, borderRadius: 99, background: "hsl(var(--muted) / 0.45)", overflow: "hidden", marginBottom: 16 }}>
-        <motion.div animate={{ width: `${((i + (picked ? 1 : 0)) / scenarios.length) * 100}%` }} style={{ height: "100%", background: "hsl(var(--primary))", borderRadius: 99 }} />
-      </div>
+    <div style={{
+      flex: 1, display: "flex", flexDirection: "column", alignItems: "center",
+      padding: "20px 18px 100px", width: "100%",
+    }}>
+      <div style={{ width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", gap: 14 }}>
 
-      <TensionMeter level={s.tension} />
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontFamily: fontApp, fontSize: "0.62rem", letterSpacing: "0.2em", fontWeight: 800, color: "hsl(var(--muted-foreground))", textTransform: "uppercase" }}>
+            Push or pause · control room
+          </div>
+          <div style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: 4 }}>
+            Round <span style={{ color: "hsl(var(--foreground))", fontWeight: 700 }}>{done ? total : idx + 1}</span> / {total}
+          </div>
+        </div>
 
-      <motion.div
-        animate={
-          flash === "ok"
-            ? { boxShadow: ["0 0 0 0 hsl(var(--success) / 0)", "0 0 0 6px hsl(var(--success) / 0.25)", "0 0 0 0 hsl(var(--success) / 0)"] }
-            : flash === "bad"
-              ? { boxShadow: ["0 0 0 0 hsl(var(--destructive) / 0)", "0 0 0 6px hsl(var(--destructive) / 0.2)", "0 0 0 0 hsl(var(--destructive) / 0)"] }
-              : {}
-        }
-        transition={{ duration: 0.45 }}
-        style={{
-          borderRadius: 16,
-          border: "1px solid hsl(var(--border))",
-          padding: "20px 18px",
-          marginBottom: 16,
-          background: "hsl(var(--card))",
-        }}
-      >
-        <p style={{ margin: 0, fontFamily: fontApp, fontSize: "clamp(1rem, 3vw, 1.15rem)", lineHeight: 1.55, fontWeight: 600, color: "hsl(var(--foreground))" }}>{s.situation}</p>
-      </motion.div>
+        <div style={{ height: 4, borderRadius: 99, background: "hsl(var(--muted) / 0.4)", overflow: "hidden" }}>
+          <motion.div
+            animate={{ width: `${((idx + (picked && !done ? 0.35 : 0)) / total) * 100}%` }}
+            style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)))" }}
+          />
+        </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <motion.button
-          type="button"
-          disabled={picked !== null}
-          whileHover={!picked ? { scale: 1.02 } : {}}
-          onClick={() => choose("pause")}
-          style={{
-            padding: "18px 12px",
-            borderRadius: 14,
-            border: "2px solid hsl(var(--muted-foreground) / 0.35)",
-            background: picked === "pause" ? "hsl(var(--muted) / 0.5)" : "hsl(var(--card))",
-            cursor: picked ? "default" : "pointer",
-            fontFamily: fontApp,
-            fontWeight: 900,
-            letterSpacing: "0.12em",
-            fontSize: "0.95rem",
-            color: "hsl(var(--foreground))",
-          }}
-        >
-          PAUSE
-        </motion.button>
-        <motion.button
-          type="button"
-          disabled={picked !== null}
-          whileHover={!picked ? { scale: 1.02 } : {}}
-          onClick={() => choose("push")}
-          style={{
-            padding: "18px 12px",
-            borderRadius: 14,
-            border: "2px solid hsl(var(--primary) / 0.45)",
-            background: picked === "push" ? "hsl(var(--primary) / 0.15)" : "hsl(var(--card))",
-            cursor: picked ? "default" : "pointer",
-            fontFamily: fontApp,
-            fontWeight: 900,
-            letterSpacing: "0.12em",
-            fontSize: "0.95rem",
-            color: "hsl(var(--primary))",
-          }}
-        >
-          PUSH
-        </motion.button>
-      </div>
+        {!done && (
+          <>
+            <TensionDial level={s.tension} />
 
-      <AnimatePresence>
-        {picked && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ marginTop: 16, padding: "14px 16px", borderRadius: 14, border: "1px solid hsl(var(--border))", background: "hsl(var(--muted) / 0.25)" }}>
-            <p style={{ margin: "0 0 12px", fontFamily: fontApp, fontSize: "0.86rem", lineHeight: 1.55, color: "hsl(var(--foreground))" }}>{s.feedback}</p>
-            <button
-              type="button"
-              onClick={next}
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
               style={{
-                width: "100%",
-                padding: "11px",
-                borderRadius: 10,
-                border: "none",
-                cursor: "pointer",
-                fontFamily: fontApp,
-                fontWeight: 700,
-                background: "hsl(var(--foreground))",
-                color: "hsl(var(--background))",
+                borderRadius: 18,
+                border: "1px solid hsl(var(--border))",
+                background: "linear-gradient(165deg, hsl(var(--card)) 0%, hsl(var(--muted) / 0.12) 100%)",
+                overflow: "hidden",
+                boxShadow: "0 10px 36px hsl(var(--foreground) / 0.06)",
               }}
             >
-              {i >= scenarios.length - 1 ? "See results" : "Next scenario"}
-            </button>
+              <div style={{ height: 3, background: `linear-gradient(90deg, ${accentTop}, hsl(var(--muted) / 0.2))` }} />
+              <div style={{ padding: "18px 20px 20px" }}>
+                <div style={{ fontFamily: fontApp, fontSize: "0.58rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", marginBottom: 10 }}>
+                  Situation
+                </div>
+                <p style={{ margin: 0, fontFamily: fontApp, fontSize: "1.02rem", lineHeight: 1.6, fontWeight: 500, color: "hsl(var(--foreground))" }}>
+                  {s.situation}
+                </p>
+              </div>
+            </motion.div>
+
+            <AnimatePresence>
+              {showFeedback && picked && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  style={{ overflow: "hidden" }}
+                >
+                  <div style={{
+                    borderRadius: 12,
+                    border: `1px solid ${lastChoiceOk ? "hsl(var(--success) / 0.35)" : "hsl(var(--destructive) / 0.35)"}`,
+                    background: lastChoiceOk ? "hsl(var(--success) / 0.08)" : "hsl(var(--destructive) / 0.07)",
+                    padding: "12px 14px",
+                  }}>
+                    <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "0.72rem", letterSpacing: "0.1em", color: lastChoiceOk ? "hsl(var(--success))" : "hsl(var(--destructive))", textTransform: "uppercase", marginBottom: 6 }}>
+                      {lastChoiceOk ? "Aligned" : "Mismatched"}
+                    </div>
+                    <p style={{ margin: 0, fontFamily: fontApp, fontSize: "0.82rem", lineHeight: 1.55, color: "hsl(var(--foreground) / 0.9)" }}>{s.feedback}</p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <motion.button
+                type="button"
+                disabled={busy}
+                whileHover={!busy ? { scale: 1.02 } : {}}
+                whileTap={!busy ? { scale: 0.98 } : {}}
+                onClick={() => choose("pause")}
+                style={{
+                  borderRadius: 16,
+                  padding: "20px 16px",
+                  border: "1px solid hsl(var(--border))",
+                  background: "hsl(var(--muted) / 0.25)",
+                  cursor: busy ? "not-allowed" : "pointer",
+                  opacity: busy ? 0.55 : 1,
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+                }}
+              >
+                <Pause size={28} style={{ color: "hsl(var(--muted-foreground))" }} />
+                <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.12em", color: "hsl(var(--foreground))" }}>PAUSE</span>
+                <span style={{ fontFamily: fontApp, fontSize: "0.62rem", color: "hsl(var(--muted-foreground))", textAlign: "center", lineHeight: 1.4 }}>Back off · make space</span>
+              </motion.button>
+              <motion.button
+                type="button"
+                disabled={busy}
+                whileHover={!busy ? { scale: 1.02 } : {}}
+                whileTap={!busy ? { scale: 0.98 } : {}}
+                onClick={() => choose("push")}
+                style={{
+                  borderRadius: 16,
+                  padding: "20px 16px",
+                  border: "1px solid hsl(var(--primary) / 0.35)",
+                  background: "hsl(var(--primary) / 0.08)",
+                  cursor: busy ? "not-allowed" : "pointer",
+                  opacity: busy ? 0.55 : 1,
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+                }}
+              >
+                <Zap size={28} style={{ color: "hsl(var(--primary))" }} />
+                <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.12em", color: "hsl(var(--primary))" }}>PUSH</span>
+                <span style={{ fontFamily: fontApp, fontSize: "0.62rem", color: "hsl(var(--muted-foreground))", textAlign: "center", lineHeight: 1.4 }}>Advance · create urgency</span>
+              </motion.button>
+            </div>
+          </>
+        )}
+
+        {done && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={{
+              borderRadius: 18,
+              border: "1px solid hsl(var(--border))",
+              background: "hsl(var(--card))",
+              padding: "22px 18px",
+              textAlign: "center",
+            }}
+          >
+            <div style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "1.1rem", color: "hsl(var(--foreground))", marginBottom: 6 }}>
+              {correctCount}/{total} correct
+            </div>
+            <div style={{ fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--muted-foreground))", marginBottom: 14 }}>
+              {Math.round((correctCount / total) * 100)}% match rate
+            </div>
+            <p style={{ margin: 0, fontFamily: fontApp, fontSize: "0.82rem", lineHeight: 1.55, color: "hsl(var(--foreground) / 0.88)" }}>
+              Push when the room gives you a clear lane. Pause when pressure or emotion says protect the relationship first.
+            </p>
+            <p style={{ margin: "14px 0 0", fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>
+              Use <strong style={{ color: "hsl(var(--foreground))" }}>Continue</strong> below to move on.
+            </p>
           </motion.div>
         )}
-      </AnimatePresence>
-    </motion.div>
+
+        {!done && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontFamily: fontApp, fontSize: "0.6rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+              Run accuracy
+            </span>
+            <div style={{ flex: 1, height: 4, background: "hsl(var(--muted) / 0.35)", borderRadius: 99, overflow: "hidden" }}>
+              <motion.div
+                animate={{ width: idx > 0 ? `${Math.round((correctCount / idx) * 100)}%` : "0%" }}
+                style={{ height: "100%", background: "linear-gradient(90deg, hsl(var(--accent)), hsl(var(--primary)))", borderRadius: 99 }}
+              />
+            </div>
+            <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", minWidth: 32 }}>
+              {idx > 0 ? `${Math.round((correctCount / idx) * 100)}%` : "—"}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

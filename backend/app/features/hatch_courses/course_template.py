@@ -9,7 +9,7 @@ Structure is fixed; content is personalized by AI when generating.
 
 STATIC_COURSE_TEMPLATE = {
     "title": "Sales Fundamentals",
-    "description": "Build product knowledge, ICP understanding, objection handling, and your perfect process. Content is personalized to your company.",
+    "description": "Build product knowledge, ICP understanding, objection handling, and conversation mastery. Content is personalized to your company.",
     "modules": [
         # Module 1 — Understanding the Product
         {
@@ -41,6 +41,12 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_qualification_funnel",
                 "read",
                 "quiz",
+                "activity_personality_jukebox",
+                "read",
+                "quiz",
+                "activity_dressing_room",
+                "read",
+                "quiz",
                 "activity_qualification_funnel",
                 "complete",
             ],
@@ -59,7 +65,13 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_signal_decoder",
                 "read",
                 "quiz",
+                "activity_wire_tap",
+                "read",
+                "quiz",
                 "activity_linkedin_autopsy",
+                "read",
+                "quiz",
+                "activity_iceberg_dig",
                 "read",
                 "quiz",
                 "activity_signal_decoder",
@@ -95,6 +107,9 @@ STATIC_COURSE_TEMPLATE = {
                 "intro",
                 "read",
                 "quiz",
+                "activity_push_or_pause",
+                "read",
+                "quiz",
                 "activity_call_kill",
                 "read",
                 "quiz",
@@ -106,10 +121,10 @@ STATIC_COURSE_TEMPLATE = {
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 6 — Perfect Process Arena (unchanged)
+        # Module 6 — Conversation Arena
         {
-            "title": "Perfect Process Arena",
-            "description": "Put it all together in the Perfect Process Arena: a full sales conversation in 4 stages against an AI prospect.",
+            "title": "Conversation Arena",
+            "description": "Train the conversation end-to-end: your pitch, discovery, objection handling (reframe + solution), closing — then a final full call. Brief → practice call → mentor debrief after each stage.",
             "order_index": 6,
             "content_types": ["arena_intro"],
             "has_milestone_call": False,

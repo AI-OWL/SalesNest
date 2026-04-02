@@ -386,7 +386,7 @@ export interface DressingRoomScreen {
 
 
 // ---------------------------------------------------------------------------
-// Arena: intro (Perfect Process Arena module)
+// Arena: intro (Conversation Arena module)
 // ---------------------------------------------------------------------------
 
 export interface ArenaIntroScreen {
@@ -482,8 +482,13 @@ export interface ArenaMentorScreen {
     prospectCompany?: string;
     transcript?: ArenaMentorTranscriptLine[];
     coachOpener?: string;
+    /** Shown as a second coach bubble: invite optional follow-ups before Continue. */
+    mentorFollowUpPrompt?: string;
     quickQuestions?: string[];
     coachResponses?: Record<string, string>;
+    score?: number;
+    strengths?: string[];
+    weaknesses?: string[];
   };
 }
 

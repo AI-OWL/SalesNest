@@ -714,19 +714,22 @@ BLOCK_CATALOG = {
             "footer": "string? — motivational footer text",
         },
         "generation_guidelines": (
-            "Make it feel like entering a challenge arena. "
-            "Stages should be: Research/Intel → Practice Call → Debrief (2-3 stages). "
-            "Body should set the stakes. Footer should motivate."
+            "Set up the Conversation Arena: skill stages (pitch, discovery, objection handling, closing), "
+            "then a final full conversation. Each stage: situation brief → practice call → mentor debrief. "
+            "Body should set stakes; stages should mirror that progression; footer motivates."
         ),
         "example": {
-            "title": "The Perfect Process Arena",
-            "body": "Time to put it all together. You'll research a real prospect, run a discovery call, then close the deal.",
+            "title": "Conversation Arena",
+            "body": "You'll run five conversation drills with the same prospect — then one final full call. "
+            "Master your pitch, discovery, objection handling, and closing before the capstone.",
             "stages": [
-                {"title": "Intel Gathering", "desc": "Research your prospect before the call."},
-                {"title": "Discovery Call", "desc": "Run a full discovery conversation."},
-                {"title": "The Close", "desc": "Navigate to a commitment."},
+                {"title": "Your pitch", "desc": "Hook, outcome, permission — no feature dump."},
+                {"title": "Discovery", "desc": "Pain, consequence, decision process."},
+                {"title": "Objection handling", "desc": "Reframe and bridge to a concrete path forward."},
+                {"title": "Closing", "desc": "Tie to pain, lock next step with owner and time."},
+                {"title": "Final conversation", "desc": "Full run: all skills in one continuous call."},
             ],
-            "footer": "Your AI mentor will debrief you after each stage.",
+            "footer": "After each call, your mentor shares feedback up front — then you can ask follow-ups.",
         },
     },
     # ── SITUATION BRIEF ──────────────────────────────────

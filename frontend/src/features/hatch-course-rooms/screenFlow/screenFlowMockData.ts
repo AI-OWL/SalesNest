@@ -976,15 +976,16 @@ export const objectionsFlow: ModuleFlowConfig = {
 };
 
 const arenaStages = [
-  { id: "opening", title: "Opening", debrief: "You kept the opening tight and asked an open-ended question. Next time, try to tie the outcome even more clearly to their role." },
+  { id: "opening", title: "Your pitch", debrief: "Sharp hook tied to their world. Next time, name one outcome hypothesis before your first question." },
   { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy-in. Keep summarizing back before you propose.' },
-  { id: "objections", title: "Overcoming objections", debrief: 'Acknowledging first was strong. Remember: "What would need to be true?" often uncovers the real objection.' },
+  { id: "objections", title: "Objection handling", debrief: 'Acknowledge → clarify → reframe → path forward. You stayed curious instead of defending.' },
   { id: "closing", title: "Closing", debrief: "Clear next step with owner and date. Well done. Keep the pain summary in their words." },
+  { id: "full", title: "Final conversation", debrief: "Full run: you connected discovery to the close and handled pushback without collapsing." },
 ];
 
 const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
   {
-    stageTitle: "Opening",
+    stageTitle: "Your pitch",
     prospectName: "Marcus Webb",
     prospectRole: "VP Sales",
     prospectCompany: "TechFlow",
@@ -993,8 +994,11 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "Ha — yeah, that's exactly where it breaks for us." },
       { id: 3, speaker: "you" as const, text: "Can I send you some details?", annotation: { type: "miss" as const, text: "❌ Soft close. Say 'Does Thursday at 2 work?' not 'Can I send details?'" } },
     ],
-    coachOpener: "Two clean wins, two hard misses. You cracked his guard but didn't book the meeting. Ask me anything.",
-    quickQuestions: ["How should I have closed?", "Why did he say 'send it over'?", "What do I fix next round?"],
+    coachOpener:
+      "RESULT: Needs work · Score 68/100\nStage: Your pitch\n\nWHAT WORKED:\n• Challenge-style hook landed — he engaged immediately.\n• You sounded human, not scripted.\n\nSHARPEN NEXT:\n• You offered 'send details' instead of a calendar choice.\n• Tie the hook to one outcome he cares about before you ask for time.\n\nFOCUS NEXT ATTEMPT: End with two specific times — not 'can I send something.'",
+    mentorFollowUpPrompt:
+      "Anything else you want to unpack about this opener? Ask below, or tap I'm good — ready to continue and use Continue when you're done.",
+    quickQuestions: ["I'm good — ready to continue", "How should I have asked for time?", "What do I fix next round?"],
     coachResponses: {
       "How should I have closed?": "Right when he agreed — stop. Say: 'I have Thursday at 2 or Friday morning — which works?' He was warm.",
     },
@@ -1010,15 +1014,17 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "We're having a different conversation. Not one I want." },
       { id: 3, speaker: "you" as const, text: "So the stakes are real. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe to uncover the real blocker." } },
     ],
-    coachOpener: "You drove emotional buy-in and summarized back. One thing: tie the outcome to their role before you propose.",
-    quickQuestions: ["What did I do well?", "What should I do differently?", "How do I keep the momentum?"],
+    coachOpener:
+      "RESULT: Passed · Score 81/100\nStage: Discovery\n\nWHAT WORKED:\n• Consequence question hit — he named real stakes.\n• You reframed instead of pitching early.\n\nSHARPEN NEXT:\n• Label what you heard in their words one more time before you transition.\n\nNext up: Objection handling — same prospect, new scenario.",
+    mentorFollowUpPrompt: "Want to dig into any discovery moment? Otherwise continue when ready.",
+    quickQuestions: ["I'm good — ready to continue", "What did I do well?", "How do I keep momentum?"],
     coachResponses: {
       "What did I do well?": "You asked about consequence and didn't pitch too early. That's the right order.",
     },
     isLastStage: false,
   },
   {
-    stageTitle: "Overcoming objections",
+    stageTitle: "Objection handling",
     prospectName: "Marcus Webb",
     prospectRole: "VP Sales",
     prospectCompany: "TechFlow",
@@ -1027,8 +1033,10 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "you" as const, text: "Which ones? What's been missing so far?", annotation: { type: "win" as const, text: "Clarifying before defending." } },
       { id: 3, speaker: "you" as const, text: "I hear you. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe uncovers the real blocker." } },
     ],
-    coachOpener: "Acknowledging first was strong. 'What would need to be true?' often uncovers budget, timing, or approval.",
-    quickQuestions: ["How do I handle 'send something'?", "What if they stay vague?", "When do I push for a meeting?"],
+    coachOpener:
+      "RESULT: Passed · Score 79/100\nStage: Objection handling\n\nWHAT WORKED:\n• Clarified before defending — good.\n• Reframe question uncovered the real blocker.\n\nSHARPEN NEXT:\n• Bridge to a concrete next step (proof, pilot, stakeholder) in one sentence.\n\nNext up: Closing.",
+    mentorFollowUpPrompt: "Questions on how you handled pushback? Or continue when you're set.",
+    quickQuestions: ["I'm good — ready to continue", "How do I handle 'send something'?", "When do I push for a meeting?"],
     coachResponses: {
       "How do I handle 'send something'?": "Never end on 'I'll send something.' Get a time or a no. Offer two specific times.",
     },
@@ -1044,11 +1052,45 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "Thursday 2pm works." },
       { id: 3, speaker: "you" as const, text: "Thursday at 2 — you're in. I'll send the invite. Good talking.", annotation: { type: "win" as const, text: "Owner and date. Clean close." } },
     ],
-    coachOpener: "Clear next step with owner and date. Well done. Keep the pain summary in their words next time too.",
-    quickQuestions: ["What made that close work?", "How do I do this under pressure?", "What's next after the meeting?"],
+    coachOpener:
+      "RESULT: Passed · Score 86/100\nStage: Closing\n\nWHAT WORKED:\n• Pain recap in their words.\n• Two-option time ask — clean.\n\nSHARPEN NEXT:\n• Confirm who owns the follow-up on their side.\n\nNext up: Final conversation — full run in one call.",
+    mentorFollowUpPrompt: "Anything about the close you want to revisit? Then continue to the capstone call.",
+    quickQuestions: ["I'm good — ready to continue", "What made that close work?", "How do I do this under pressure?"],
     coachResponses: {
       "What made that close work?": "You resurfaced the pain, attached the solution, and asked for one clear next step. No wiggle room.",
     },
+    isLastStage: false,
+  },
+  {
+    stageTitle: "Final conversation",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      {
+        id: 1,
+        speaker: "you" as const,
+        text: "You said pipeline by Q2 is non-negotiable — walk me through what breaks today.",
+        annotation: { type: "win" as const, text: "Connected discovery to their stated urgency." },
+      },
+      {
+        id: 2,
+        speaker: "prospect" as const,
+        text: "Manual rollups — we're flying blind every Monday.",
+      },
+      {
+        id: 3,
+        speaker: "you" as const,
+        text: "If we cut prep in half, what has to be true on your side?",
+        annotation: { type: "win" as const, text: "Solution framing + qualification." },
+      },
+    ],
+    coachOpener:
+      "RESULT: Passed · Score 84/100\nStage: Final conversation\n\nWHAT WORKED:\n• Full arc: hook → pain → objection path → commitment.\n• You stayed in their language end to end.\n\nSHARPEN NEXT:\n• Name the economic buyer earlier in long calls.\n\nYou've completed the Conversation Arena — outstanding.",
+    mentorFollowUpPrompt:
+      "Last chance to ask anything about this run. When you're done, use Continue to finish the module.",
+    quickQuestions: ["I'm good — ready to continue", "What would you tighten on a real deal?", "How do I prep for the next prospect?"],
+    coachResponses: {},
     isLastStage: true,
   },
 ];
@@ -1087,15 +1129,16 @@ export const arenaFlow: ModuleFlowConfig = {
       type: "arena_intro",
       id: "arena-intro",
       payload: {
-        title: "Perfect Process Arena",
-        body: "Four stages. One call at a time. You'll get a situation brief, run a practice call with a voice bot, then receive AI mentor feedback. Pass each stage to advance.",
+        title: "Conversation Arena",
+        body: "Five skill stages — your pitch, discovery, objection handling, closing — then one final full conversation. After each call, your mentor leads with structured feedback; ask follow-ups if you want, then continue.",
         stages: [
-          { title: "Opening", desc: "Get their attention. One problem, one outcome, one open question." },
-          { title: "Discovery", desc: "Surface pain and consequence. Get them to name the problem." },
-          { title: "Overcoming objections", desc: "Acknowledge, clarify, reframe. No defensiveness." },
-          { title: "Closing", desc: "Resurface pain, attach solution, one clear next step." },
+          { title: "Your pitch", desc: "Hook, outcome, permission — no feature dump." },
+          { title: "Discovery", desc: "Pain, consequence, how they buy." },
+          { title: "Objection handling", desc: "Reframe and bridge to a concrete path." },
+          { title: "Closing", desc: "Tie to pain, lock next step with owner and time." },
+          { title: "Final conversation", desc: "All skills in one continuous call." },
         ],
-        footer: "After this intro you'll see a situation brief (like a live intel pull), then practice the call. Good luck.",
+        footer: "Brief → call → debrief. Unlimited retries per stage until you pass.",
       },
     },
     ...arenaStages.flatMap((stage, i) => [
@@ -1127,8 +1170,8 @@ export const arenaFlow: ModuleFlowConfig = {
       type: "complete",
       id: "arena-complete",
       payload: {
-        title: "Arena complete",
-        message: "You cleared all four stages. Brief → Call → Feedback.",
+        title: "Conversation Arena complete",
+        message: "You cleared every stage, including the final full conversation.",
         ctaLabel: "Back to map",
         accentColor: "green",
       },

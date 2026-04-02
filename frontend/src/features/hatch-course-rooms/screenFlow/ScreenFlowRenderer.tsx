@@ -88,19 +88,21 @@ export function ScreenFlowRenderer({
     setStepComplete(false);
   }, [currentIndex, total, onCompleteModule]);
 
-  // Clear success flash after 2.5s so bar returns to normal
+  // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
+  // When stepComplete is true, keep green footer until the user clicks Continue.
   useEffect(() => {
     if (!successFlash) return;
+    if (stepComplete) return;
     const t = setTimeout(() => setSuccessFlash(false), 2500);
     return () => clearTimeout(t);
-  }, [successFlash]);
+  }, [successFlash, stepComplete]);
 
-  // Clear fail flash after 2.5s so bar returns to normal
   useEffect(() => {
     if (!failFlash) return;
+    if (stepComplete) return;
     const t = setTimeout(() => setFailFlash(false), 2500);
     return () => clearTimeout(t);
-  }, [failFlash]);
+  }, [failFlash, stepComplete]);
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
@@ -183,7 +185,7 @@ export function ScreenFlowRenderer({
               ? "w-full min-h-0 flex flex-col flex-1"
               : screen?.type === "arena_mentor"
                 ? "w-full min-h-0 flex flex-col flex-1"
-                : "w-full min-h-0 flex flex-col"
+                : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
@@ -194,7 +196,7 @@ export function ScreenFlowRenderer({
                   ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
                   : isArenaScreen && !isArenaIntroScreen
                     ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                    : undefined
+                    : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (

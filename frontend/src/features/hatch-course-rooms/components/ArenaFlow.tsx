@@ -122,14 +122,15 @@ export function ArenaFlow({
       type: 'arena_intro',
       payload: {
         title: moduleTitle,
-        body: 'Practice a full sales conversation in 4 stages against an AI prospect. Pass each stage to advance; retry with a harder scenario if you don\'t pass.',
+        body: 'Five focused conversation drills — your pitch, discovery, objection handling (reframe + solution), closing — then one final full call with the same prospect. Pass each stage to advance; unlimited retries until you pass.',
         stages: [
-          { title: 'Opening', desc: 'Build rapport, set the agenda' },
-          { title: 'Discovery', desc: 'Uncover pain, timeline, budget' },
-          { title: 'Overcoming Objections', desc: 'Handle pushback' },
-          { title: 'Closing/Offer', desc: 'Present solution, get commitment' },
+          { title: 'Your pitch', desc: 'Hook, outcome, permission — no feature dump' },
+          { title: 'Discovery', desc: 'Pain, consequence, how they buy' },
+          { title: 'Objection handling', desc: 'Clarify, reframe, path forward' },
+          { title: 'Closing', desc: 'Tie to pain, lock next step' },
+          { title: 'Final conversation', desc: 'Full run in one continuous call' },
         ],
-        footer: 'Brief → Call → Feedback · 4 stages',
+        footer: 'Brief → Call → Mentor debrief (feedback first, then your questions)',
       },
     };
     return (
@@ -272,8 +273,8 @@ export function ArenaFlow({
     return (
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-center">
         <GraduationCap className="mx-auto h-16 w-16 text-primary" />
-        <h1 className="text-2xl font-bold">Arena complete</h1>
-        <p className="text-muted-foreground">You&apos;ve passed all 4 stages. Great work!</p>
+        <h1 className="text-2xl font-bold">Conversation Arena complete</h1>
+        <p className="text-muted-foreground">You&apos;ve passed every stage, including the final full conversation. Great work!</p>
         <Button onClick={onCompleteModule}>Next mission</Button>
       </div>
     );

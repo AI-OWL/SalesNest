@@ -13,7 +13,7 @@ from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
 from app.features.hatch_courses.context_builder import build_company_context
 
-from .arena_engine import ArenaOrchestrator, ArenaState, StageScore
+from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .data import HatchLearningData
 from .schemas import (
     ArenaCallCompleteRequest,
@@ -316,7 +316,7 @@ async def arena_start(module_id: UUID, user=Depends(get_current_user)):
         state_dict = dict(existing) if isinstance(existing, dict) else {}
 
     if state_dict and state_dict.get("status") == "active" and state_dict.get("session_history"):
-        state = ArenaState(**state_dict)
+        state = ArenaState(**merge_arena_state_dict(state_dict))
         progress_data = orchestrator.get_progress(state)
         # Resume existing arena: generate a fresh scenario for the current stage/attempt
         # using the same difficulty level. No extra feedback context on first resume.
@@ -373,10 +373,10 @@ async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
-        state_dict = progress.arena_state
+        state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
-    state = ArenaState(**state_dict)
+    state = ArenaState(**merge_arena_state_dict(state_dict))
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
@@ -423,7 +423,7 @@ async def arena_call_complete(
         state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
-    state = ArenaState(**state_dict)
+    state = ArenaState(**merge_arena_state_dict(state_dict))
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
 
@@ -492,7 +492,7 @@ async def arena_mentor_complete(
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena")
         state_dict = dict(progress.arena_state)
-    state = ArenaState(**state_dict)
+    state = ArenaState(**merge_arena_state_dict(state_dict))
     last_record = state.session_history[-1] if state.session_history else {}
     grade_data = last_record.get("grade", {})
     passed = grade_data.get("passed", False)
@@ -554,7 +554,7 @@ async def arena_mentor_chat(
         state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
         org_id = profile.organization_id if profile else None
-    state = ArenaState(**state_dict)
+    state = ArenaState(**merge_arena_state_dict(state_dict))
     last_record = state.session_history[-1] if state.session_history else {}
     grade_data = last_record.get("grade", {})
 
@@ -578,8 +578,8 @@ async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
-        state_dict = progress.arena_state
-    state = ArenaState(**state_dict)
+        state_dict = dict(progress.arena_state)
+    state = ArenaState(**merge_arena_state_dict(state_dict))
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)

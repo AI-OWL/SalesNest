@@ -120,13 +120,17 @@ MODULE_PURPOSES: Dict[str, str] = {
     "Who the Buyer Is": (
         "Goal: Rep can quickly spot good fit vs bad fit and explain why.\n"
         "- First activity_qualification_funnel: easy batch — clear fits and clear misfits, build pattern recognition.\n"
+        "- activity_personality_jukebox: map a buyer quote to DISC-style energy (driver/expressive/analytical/amiable).\n"
+        "- activity_dressing_room: given cues, pick three opening moves that match that buyer's personality.\n"
         "- Quiz: borderline prospect — what's the one question that decides fit?\n"
         "- Second activity_qualification_funnel: harder batch — borderline fits, ambiguous signals."
     ),
     "Reading the Buyer": (
         "Goal: Rep can extract real intent from what a prospect says and from their digital footprint.\n"
         "- First activity_signal_decoder: match what prospects say to what they actually mean — straightforward set.\n"
+        "- activity_wire_tap: timed transcript — learner taps when they hear real buying signals or red flags.\n"
         "- activity_linkedin_autopsy: interactive LinkedIn profile — tag lines that are real ICP or buying signals.\n"
+        "- activity_iceberg_dig: surface quote → choose the probe that reveals deeper motive across three layers.\n"
         "- Quiz: prospect's LinkedIn shows X, they say Y — infer what it means.\n"
         "- Second activity_signal_decoder: harder set — more ambiguous statements, subtler intent signals."
     ),
@@ -140,6 +144,7 @@ MODULE_PURPOSES: Dict[str, str] = {
     ),
     "Handling Objections Live": (
         "Goal: Rep can stay composed and make the right call in real time when a conversation goes wrong.\n"
+        "- activity_push_or_pause: rapid judgment — when tension is high vs low, choose push vs pause.\n"
         "- Quiz: call is going sideways — choose the response that keeps it alive.\n"
         "- First activity_call_kill: branching simulator, call going off the rails, raw attempt.\n"
         "- activity_objection_autopsy: dissect the hardest moment from a call that was killed.\n"
@@ -315,11 +320,14 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "accentColor": "green",
         },
         "arena_intro": {
-            "title": "Arena",
+            "title": "Conversation Arena",
             "body": f"Content pending: {topic}",
             "stages": [
-                {"title": "Stage 1", "desc": "Coming soon"},
-                {"title": "Stage 2", "desc": "Coming soon"},
+                {"title": "Your pitch", "desc": "Coming soon"},
+                {"title": "Discovery", "desc": "Coming soon"},
+                {"title": "Objection handling", "desc": "Coming soon"},
+                {"title": "Closing", "desc": "Coming soon"},
+                {"title": "Final conversation", "desc": "Coming soon"},
             ],
             "footer": "Content will be generated.",
         },

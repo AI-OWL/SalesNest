@@ -448,7 +448,7 @@ export const mockCourseSalesFundamentals = {
     },
     {
       id: 'mod-perfect-process-arena',
-      title: 'Perfect Process Arena',
+      title: 'Conversation Arena',
       description: 'Immersive practice: scenario → voice call with AI prospect → AI mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
       difficulty: 'hard',
       estMinutes: 45,
@@ -456,7 +456,7 @@ export const mockCourseSalesFundamentals = {
         {
           type: 'intro',
           id: 'arena-intro',
-          title: 'Perfect Process Arena',
+          title: 'Conversation Arena',
           content: {
             body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive AI mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [

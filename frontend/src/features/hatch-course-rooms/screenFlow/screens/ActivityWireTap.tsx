@@ -75,14 +75,29 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
       markers: [] as Array<{ t: number; kind: MarkerKind; label: string; id: string }>,
     };
     const taps = tapsRef.current;
-    const hitIds = new Set<string>(); const usedTaps = new Set<number>();
-    for (const tp of taps) for (const sig of signals) {
-      if (!hitIds.has(sig.id) && Math.abs(tp.t - sig.t) <= WINDOW_SEC) {
-        const idx = taps.indexOf(tp);
-        if (!usedTaps.has(idx)) { hitIds.add(sig.id); usedTaps.add(idx); break; }
+    const hitIds = new Set<string>();
+    const usedTapIndices = new Set<number>();
+
+    // Each tap pairs with the closest *unmatched* signal within the window (not first-in-list).
+    for (let tapIdx = 0; tapIdx < taps.length; tapIdx++) {
+      const tp = taps[tapIdx]!;
+      let bestSigIdx = -1;
+      let bestDist = Infinity;
+      for (let sigIdx = 0; sigIdx < signals.length; sigIdx++) {
+        const sig = signals[sigIdx]!;
+        if (hitIds.has(sig.id)) continue;
+        const dist = Math.abs(tp.t - sig.t);
+        if (dist <= WINDOW_SEC && dist < bestDist) {
+          bestDist = dist;
+          bestSigIdx = sigIdx;
+        }
+      }
+      if (bestSigIdx >= 0) {
+        hitIds.add(signals[bestSigIdx]!.id);
+        usedTapIndices.add(tapIdx);
       }
     }
-    const phantoms = taps.filter((_, i) => !usedTaps.has(i));
+    const phantoms = taps.filter((_, i) => !usedTapIndices.has(i));
     const hits = hitIds.size; const score = hits - phantoms.length;
     const verdict =
       hits === signals.length && phantoms.length === 0 ? "Elite" :

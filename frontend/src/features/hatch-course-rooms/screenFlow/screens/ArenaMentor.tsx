@@ -106,11 +106,15 @@ export function ArenaMentorDebrief({
 
   const sendMessage = async (text: string) => {
     if (!text.trim()) return;
+    const trimmed = text.trim();
+    if (mentorTyping && trimmed !== CONTINUE_PHRASE) return;
+
     setInputVal("");
     setChatError(null);
     setChatMessages((prev) => [...prev, { role: "you", text }]);
 
-    if (text.trim() === CONTINUE_PHRASE) {
+    if (trimmed === CONTINUE_PHRASE) {
+      setMentorTyping(false);
       setChatMessages((prev) => [
         ...prev,
         {

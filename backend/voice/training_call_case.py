@@ -2,7 +2,7 @@
 Training simulation intensity for voice practice (enterprise red-team vs cooperative).
 
 Stored on session metadata as training_case: "worst_case" | "typical" | "best_case".
-- worst_case: harder prospect — higher baseline frustration, faster emotional escalation.
+- worst_case: harder customer — higher baseline frustration, faster emotional escalation.
 - typical: balanced realism (default).
 - best_case: more cooperative counterpart — lower baseline frustration, slower escalation;
   still use objections from the scenario; do not remove conflict entirely.
@@ -40,7 +40,7 @@ def normalize_training_case(raw: Any) -> TrainingCallCase:
 
 _WORST_SUFFIX = """
 ## Simulation intensity — WORST CASE (enterprise red-team)
-This is a deliberately hard practice. The user (sales rep) may be rushed, vague, or sharp.
+This is a deliberately hard practice. The user (real estate professional in training) may be rushed, vague, or sharp.
 - Stay 100% in your scenario persona, but assume less benefit of the doubt.
 - Escalate emotional realism faster when answers are generic, evasive, or high-pressure.
 - Use shorter turns when irritated; do not soften objections for politeness alone.

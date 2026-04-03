@@ -1,18 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
-import { TransitionScreen } from './TransitionScreen';
-import { FeedbackForm } from './FeedbackForm';
 import { ReportCard } from './ReportCard';
+import { MIN_SESSION_SECONDS_FOR_REPORT, TooShortSessionNotice } from './TooShortSessionNotice';
 import './post-call.css';
-
-type Step = 'transition' | 'feedback' | 'report';
 
 interface PostCallFlowProps {
   sessionId: string;
-  scenarioTitle?: string;
   personaName: string;
   durationSeconds: number;
   onRestart?: () => void;
@@ -22,7 +18,6 @@ interface PostCallFlowProps {
 
 export function PostCallFlow({
   sessionId,
-  scenarioTitle: scenarioTitleProp,
   personaName,
   durationSeconds,
   onRestart,
@@ -30,54 +25,37 @@ export function PostCallFlow({
   onGoHome,
 }: PostCallFlowProps) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>('transition');
-  const [scenarioTitle, setScenarioTitle] = useState(scenarioTitleProp ?? '');
+  const [step, setStep] = useState<'report' | 'too_short'>(() =>
+    durationSeconds < MIN_SESSION_SECONDS_FOR_REPORT ? 'too_short' : 'report',
+  );
+  /** Kick off report generation as soon as we land here, not only when ReportCard polls. */
+  const reportKickoffRef = useRef(false);
 
   useEffect(() => {
-    if (scenarioTitleProp) {
-      setScenarioTitle(scenarioTitleProp);
-      return;
+    if (durationSeconds < MIN_SESSION_SECONDS_FOR_REPORT) {
+      setStep('too_short');
+    } else {
+      setStep('report');
     }
-    let cancelled = false;
-    (async () => {
-      const res = await api.get<{ metadata?: { scenario_title?: string } }>(
-        `/api/training/sessions/${sessionId}`,
-      );
-      if (cancelled || !res.data) return;
-      const t = res.data.metadata?.scenario_title;
-      if (t) setScenarioTitle(t);
-      else if (!cancelled) setScenarioTitle('Voice practice');
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId, scenarioTitleProp]);
+  }, [durationSeconds]);
 
-  const goToFeedback = useCallback(() => setStep('feedback'), []);
-  const goToReport = useCallback(() => setStep('report'), []);
+  useEffect(() => {
+    if (durationSeconds < MIN_SESSION_SECONDS_FOR_REPORT) return;
+    if (reportKickoffRef.current) return;
+    reportKickoffRef.current = true;
+    void api.get(`/api/training/sessions/${sessionId}/report-card`);
+  }, [sessionId, durationSeconds]);
 
-  const defaultGoHome = useCallback(() => {
+  const defaultGoHome = () => {
     router.push('/training');
-  }, [router]);
+  };
 
-  if (step === 'transition') {
+  if (step === 'too_short') {
     return (
-      <TransitionScreen
-        personaName={personaName}
+      <TooShortSessionNotice
         durationSeconds={durationSeconds}
-        onComplete={goToFeedback}
-      />
-    );
-  }
-
-  if (step === 'feedback') {
-    return (
-      <FeedbackForm
-        sessionId={sessionId}
-        scenarioTitle={scenarioTitle}
         personaName={personaName}
-        onSubmit={goToReport}
-        onSkip={goToReport}
+        onBackToTraining={onGoHome ?? defaultGoHome}
       />
     );
   }

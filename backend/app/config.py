@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = "SalesNest Team <noreply@resend.dev>"
     # CRM "Request integration" form — replace with your real SalesNest inbox before production
     INTEGRATION_REQUEST_TO_EMAIL: str = "SalesNest Team <jaya@aiowl.org>"
+    # Post-call feedback / skip notifications (Resend)
+    POST_CALL_NOTIFY_EMAIL: str = "info@salesnest.org"
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

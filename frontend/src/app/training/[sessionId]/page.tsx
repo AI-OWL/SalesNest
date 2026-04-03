@@ -163,7 +163,7 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Handle session end → post-call flow (feedback + report card), not immediate redirect
+  // Handle session end → report card (no feedback form)
   useEffect(() => {
     if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
       setPostCallOpen(true);
@@ -195,7 +195,7 @@ export default function TrainingSessionPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Post-call journey (transition → feedback → report)
+  // Post-call: report card (or too-short notice)
   if (postCallOpen && token) {
     const summary = sessionSummary as Record<string, unknown> | null;
     const durRaw = summary?.duration_sec ?? sessionTime;

@@ -51,6 +51,14 @@ interface PersonaData {
   big5_traits?: Record<string, number>;
 }
 
+interface UserTurnCoaching {
+  user_said: string;
+  what_was_wrong?: string;
+  better_approach?: string;
+  /** @deprecated API may still return this instead of better_approach */
+  coaching?: string;
+}
+
 interface ScoreData {
   session_id: string;
   scores: SessionScores;
@@ -216,20 +224,12 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const [isGenerating,      setIsGenerating]      = useState(false);
   const [scoringError,      setScoringError]      = useState<string | null>(null);
   const [loadError,         setLoadError]         = useState<string | null>(null);
-  const [showTranscript,    setShowTranscript]    = useState(false);
+  const [showTranscript,    setShowTranscript]    = useState(true);
   const [showObjDetails,    setShowObjDetails]    = useState(false);
 
   const scoreTriggeredRef = useRef(false);
-  const reportTriggeredRef = useRef(false);
 
   useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
-
-  // Queue full coaching report (async on server) once scores exist
-  useEffect(() => {
-    if (!sessionId || !scoreData || reportTriggeredRef.current) return;
-    reportTriggeredRef.current = true;
-    void api.post(`/api/scoring/sessions/${sessionId}/coaching-report/generate`);
-  }, [sessionId, scoreData]);
 
   // Submit daily-challenge score once
   useEffect(() => {
@@ -447,6 +447,21 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const scores = scoreData?.scores;
   const overall = Math.round(scores?.overall ?? 0);
   const tier = scoreTier(overall);
+  const userTurnCoaching: UserTurnCoaching[] = (() => {
+    const raw = scoreData?.metrics?.user_turn_coaching;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((x): x is UserTurnCoaching => {
+      if (typeof x !== 'object' || x === null) return false;
+      const o = x as UserTurnCoaching;
+      if (typeof o.user_said !== 'string') return false;
+      const hasTip =
+        typeof o.what_was_wrong === 'string' ||
+        typeof o.better_approach === 'string' ||
+        typeof o.coaching === 'string';
+      return hasTip;
+    });
+  })();
+  const userTranscriptLines = transcript.filter((m) => m.speaker === 'user');
 
   return (
     <Suspense fallback={
@@ -455,7 +470,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       </div>
     }>
     <ProtectedRoute><AppShell>
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="w-full max-w-7xl mx-auto p-6 lg:px-8 space-y-6">
 
         {/* ── Header ── */}
         <div className="flex items-start justify-between">
@@ -729,6 +744,81 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 )}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            YOUR LINES — quick review
+        ══════════════════════════════════════════ */}
+        {(userTranscriptLines.length > 0 || userTurnCoaching.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {userTranscriptLines.length > 0 && (
+              <div className="bg-card rounded-2xl border border-border p-6">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
+                  What you said
+                </h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Each line you spoke on the call — use it with the tips beside or below to tighten your talk track.
+                </p>
+                <ul className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
+                  {userTranscriptLines.map((m, i) => (
+                    <li
+                      key={`${m.timestamp}-${i}`}
+                      className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm"
+                    >
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                        {fmt(m.timestamp)}
+                      </span>
+                      <p className="mt-1 text-foreground leading-relaxed">{m.text}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {userTurnCoaching.length > 0 && (
+              <div className="bg-card rounded-2xl border border-border p-6">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
+                  AI transcript fixes
+                </h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  What was off in what you said, and how to correct it — from your actual lines on the call.
+                </p>
+                <ul className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
+                  {userTurnCoaching.map((row, i) => {
+                    const wrong = row.what_was_wrong?.trim();
+                    const better = row.better_approach?.trim();
+                    const legacyTip = row.coaching?.trim();
+                    const improved = better || (!wrong && legacyTip ? legacyTip : '');
+                    return (
+                      <li key={i} className="rounded-xl border border-border p-4 space-y-2">
+                        <p className="text-xs font-semibold text-primary uppercase tracking-wide">
+                          You said
+                        </p>
+                        <p className="text-sm italic text-foreground border-l-2 border-primary/50 pl-3">
+                          &ldquo;{row.user_said}&rdquo;
+                        </p>
+                        {wrong ? (
+                          <>
+                            <p className="text-xs font-semibold text-destructive/90 uppercase tracking-wide">
+                              What was wrong
+                            </p>
+                            <p className="text-sm text-foreground leading-relaxed">{wrong}</p>
+                          </>
+                        ) : null}
+                        {improved ? (
+                          <>
+                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
+                              {wrong ? 'Say this instead' : 'Coaching tip'}
+                            </p>
+                            <p className="text-sm text-foreground leading-relaxed">{improved}</p>
+                          </>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 

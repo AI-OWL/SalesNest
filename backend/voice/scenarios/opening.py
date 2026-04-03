@@ -44,7 +44,7 @@ OPENERS = {
     ],
 }
 
-# When the bot plays the *prospect* (buyer) on a sales practice call — answer like a real callee.
+# When the bot plays the *customer* (buyer/seller/client) on a real estate practice call — answer like a real callee.
 PROSPECT_OPENERS = {
     "warm_energetic": [
         "Hello?",
@@ -71,6 +71,9 @@ PROSPECT_OPENERS = {
         "Hi, {name} speaking.",
         "Yeah, hello — {name} here.",
         "Hello, who's this?",
+        "This is {name}.",
+        "Yeah?",
+        "Hello — who's calling?",
     ],
 }
 

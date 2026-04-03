@@ -35,8 +35,7 @@ def schedule_report_card_generation(session_id: str) -> None:
 
 
 async def generate_report_card_background(session_id: str) -> None:
-    """Wait briefly for transcript commit, then build and persist a report card."""
-    await asyncio.sleep(1.2)
+    """Build and persist a report card after transcript rows are visible in the DB."""
 
     from app.features.feedback.repository import (
         fetch_report_card_sync,
@@ -66,8 +65,21 @@ async def generate_report_card_background(session_id: str) -> None:
             logger.warning("report_card: session dto missing %s", session_id)
             return
 
-        raw = await data.get_session_transcript(session_id)
-        transcript = normalize_transcript_for_generator(raw)
+        # Transcript commit from the voice WS may lag this task by a few ms; retry briefly
+        # so we don't generate from an empty transcript while the user is still on the feedback form.
+        raw = None
+        transcript: list = []
+        for _ in range(24):
+            raw = await data.get_session_transcript(session_id)
+            transcript = normalize_transcript_for_generator(raw)
+            if transcript:
+                break
+            await asyncio.sleep(0.2)
+        else:
+            if not transcript:
+                logger.warning(
+                    "report_card: transcript still empty after retries session_id=%s", session_id
+                )
 
         persona_name = session_dto.persona_name or meta.get("persona_name") or "AI Persona"
         scenario_title = (
@@ -130,7 +142,11 @@ async def _minimal_report_no_llm(
 ):
     from datetime import datetime, timezone
 
-    from app.features.feedback.feedback_dataclasses import PerformanceMetric, ReportCard
+    from app.features.feedback.feedback_dataclasses import (
+        GrowthInsights,
+        PerformanceMetric,
+        ReportCard,
+    )
     from app.features.feedback.services.report_card_generator import (
         ReportCardGenerator,
         _score_to_grade_static,
@@ -179,7 +195,18 @@ async def _minimal_report_no_llm(
         filler_word_count=int(behavioral["filler_count"]),
         questions_asked=int(behavioral["questions_asked"]),
         persona_trust_arc=trust,
+        transcript_corrections=[],
         previous_score=previous_score,
         score_delta=delta,
         priority_coaching_points=["Ask one more discovery question before pitching."],
+        growth_insights=GrowthInsights(
+            focus_areas=[
+                "Run another session when the AI service is available for a full skill radar and speaking analysis.",
+            ],
+            growth_narrative=(
+                "This report was saved without the full OpenAI coaching pass. "
+                "When generation succeeds, you will see a performance radar, delivery insights inferred from your words, "
+                "and ordered focus areas to grow faster."
+            ),
+        ),
     )

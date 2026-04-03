@@ -16,7 +16,7 @@ export default function TrainingSessionReportPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen w-full bg-background">
         <ReportCard
           sessionId={sessionId}
           onRestart={() => router.push('/training')}

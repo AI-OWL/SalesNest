@@ -4,6 +4,7 @@ Scoring Data Layer (Database Operations using SQLAlchemy)
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from uuid import UUID
 
 from app.database import get_db_session
 from app.models import SessionScore
@@ -43,10 +44,16 @@ class ScoringData:
             SessionScoreResponse if successful
         """
         try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            print(f"Invalid session_id for scoring: {session_id}")
+            return None
+
+        try:
             with get_db_session() as db:
                 # Check if score already exists
                 existing_score = (
-                    db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+                    db.query(SessionScore).filter(SessionScore.session_id == sid).first()
                 )
 
                 feedback_data = {
@@ -71,7 +78,7 @@ class ScoringData:
                 else:
                     # Create new
                     new_score = SessionScore(
-                        session_id=session_id,
+                        session_id=sid,
                         tonality_score=scores.get("tonality", 0),
                         pacing_score=scores.get("pacing", 0),
                         objection_handling_score=scores.get("objection_handling", 0),
@@ -101,10 +108,15 @@ class ScoringData:
             SessionScoreResponse if found
         """
         try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            return None
+
+        try:
             with get_db_session() as db:
                 from app.models import TrainingSession
 
-                score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+                score = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
 
                 if score:
                     response = self._model_to_response(score)
@@ -115,9 +127,7 @@ class ScoringData:
                         from app.features.gamification.engine import GamificationEngine
 
                         session = (
-                            db.query(TrainingSession)
-                            .filter(TrainingSession.id == session_id)
-                            .first()
+                            db.query(TrainingSession).filter(TrainingSession.id == sid).first()
                         )
 
                         if session:

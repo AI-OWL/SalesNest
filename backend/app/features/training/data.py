@@ -191,6 +191,10 @@ class TrainingData:
     async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return None
             with get_db_session() as db:
                 session = (
                     db.query(TrainingSession)
@@ -199,7 +203,7 @@ class TrainingData:
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                         joinedload(TrainingSession.lead),
                     )
-                    .filter(TrainingSession.id == session_id)
+                    .filter(TrainingSession.id == sid)
                     .first()
                 )
 
@@ -219,8 +223,12 @@ class TrainingData:
     ) -> bool:
         """Update training session status"""
         try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return False
             with get_db_session() as db:
-                session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
+                session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
 
                 if not session:
                     return False
@@ -262,10 +270,15 @@ class TrainingData:
         try:
             from app.models import SessionTranscript
 
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return None
+
             with get_db_session() as db:
                 entries = (
                     db.query(SessionTranscript)
-                    .filter(SessionTranscript.session_id == session_id)
+                    .filter(SessionTranscript.session_id == sid)
                     .order_by(SessionTranscript.timestamp.asc())
                     .all()
                 )

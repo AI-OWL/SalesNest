@@ -8,7 +8,7 @@ End-to-end with SalesNest training:
 - First message: {type: "auth", token: "<jwt>"} (or ?token= on URL for legacy clients)
 - JWT validated; session must belong to the user
 - Persona loaded from DB (research pipeline persona) or lead fallback / generic — same as legacy voice
-- Bot plays the *prospect*; user is the sales rep
+- Bot plays the *customer* (buyer/seller/client); user is the real estate professional in training
 """
 
 import asyncio
@@ -42,6 +42,7 @@ from voice.training_call_direction import (
     call_direction_system_prompt_suffix,
     normalize_call_direction,
 )
+from voice.training_roleplay import TRAINING_PROSPECT_ROLE_LOCK
 from voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -204,7 +205,9 @@ async def voice_agent_websocket(
     _focus = meta.get("focus_area")
     _playbook = focus_playbook_suffix(str(_focus) if _focus else None)
 
-    system_prompt = build_system_prompt(persona, voice_params, context=None)
+    system_prompt = build_system_prompt(
+        persona, voice_params, context=None, training_sales_counterpart=True
+    )
     dir_suffix = call_direction_system_prompt_suffix(session._call_direction)  # type: ignore[attr-defined]
     if dir_suffix:
         system_prompt = f"{system_prompt}\n\n{dir_suffix}"
@@ -215,6 +218,7 @@ async def voice_agent_websocket(
         system_prompt = f"{system_prompt}{_playbook}"
     if _emo_scenario_context:
         system_prompt = f"{system_prompt}{_emo_scenario_context}"
+    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=voice_settings.LLM_HISTORY_WINDOW,
@@ -388,6 +392,15 @@ async def voice_agent_websocket(
         except Exception as fe:
             log.warning("frustration.persist_skip", error=str(fe))
 
+        # Start report-card generation as soon as transcript (+ frustration) are persisted,
+        # before marking complete — runs in parallel while the client shows transition + feedback.
+        try:
+            from app.features.feedback.background import schedule_report_card_generation
+
+            schedule_report_card_generation(str(session_id))
+        except Exception as re:
+            log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
+
         # Mark training session as completed so downstream reports/grades pipelines
         # include this voice call in the same way as legacy flows.
         try:
@@ -397,13 +410,6 @@ async def voice_agent_websocket(
             )
         except Exception as ce:
             log.warning("session.complete_skip", session_id=session_id, error=str(ce))
-        else:
-            try:
-                from app.features.feedback.background import schedule_report_card_generation
-
-                schedule_report_card_generation(str(session_id))
-            except Exception as re:
-                log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
 
         summary = dict(summary_base)
         summary["persona_name"] = display_name

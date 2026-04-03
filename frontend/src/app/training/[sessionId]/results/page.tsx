@@ -898,6 +898,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
               if (session?.lead_id && !isAiPractice) {
                 router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
+              } else if (isScenarioPractice) {
+                router.push('/training');
               } else {
                 router.push('/training/preparation?mode=ai-practice');
               }

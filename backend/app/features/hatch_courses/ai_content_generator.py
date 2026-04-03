@@ -118,32 +118,44 @@ MODULE_PURPOSES: Dict[str, str] = {
         "- activity_pitch_judge: judge 4–5 pitches, mark strong or weak and why, focusing on value-led, differentiated pitches rather than feature dumps."
     ),
     "Who the Buyer Is": (
-        "Goal: Rep can quickly spot good fit vs bad fit and explain why.\n"
-        "- First activity_qualification_funnel: easy batch — clear fits and clear misfits, build pattern recognition.\n"
-        "- Quiz: borderline prospect — what's the one question that decides fit?\n"
-        "- Second activity_qualification_funnel: harder batch — borderline fits, ambiguous signals."
+        "Goal: Qualify by problem-fit, not company demographics. Confirm ICP, then practice fit and personality.\n"
+        "- First read (after intro/quiz): the four qualifying questions — problem exists? meaningful impact? looking to solve? do you have a solution? "
+        "Qualifying through conversation, not a checklist. Do NOT use company size, budget, tech stack, or legacy systems as primary qualifiers.\n"
+        "- note_icp_verify: reflection checkpoint — not scored.\n"
+        "- activity_qualification_funnel: practice qualify/disqualify from cues.\n"
+        "- read_personality_types: four types with observable cues (what they say, email, calendar); adapt opening, pacing, objection handling; "
+        "cannot handle every objection the same way.\n"
+        "- activity_personality_jukebox, note_icp_verify, activity_dressing_room."
     ),
     "Reading the Buyer": (
-        "Goal: Rep can extract real intent from what a prospect says and from their digital footprint.\n"
-        "- First activity_signal_decoder: match what prospects say to what they actually mean — straightforward set.\n"
-        "- activity_linkedin_autopsy: interactive LinkedIn profile — tag lines that are real ICP or buying signals.\n"
-        "- Quiz: prospect's LinkedIn shows X, they say Y — infer what it means.\n"
-        "- Second activity_signal_decoder: harder set — more ambiguous statements, subtler intent signals."
+        "Goal: Profile signals, then conversation signals, then iceberg (surface vs true motivation).\n"
+        "- First read+quiz+activity_signal_decoder: signals from profiles and LinkedIn-style footprint.\n"
+        "- Second read+quiz+activity_wire_tap: signals in live conversation — discovery, open-ended questions surface them.\n"
+        "- Third read+quiz+activity_iceberg_dig: iceberg metaphor — surface vs true motivation, when to back off; "
+        "real motivation shows as emotion, specificity, timeline, personal stakes; back off when emotions run high or problem misaligns."
+    ),
+    "Push, Back Off & Follow Up": (
+        "Goal: When to advance vs pause; follow-up without lazy jargon.\n"
+        "- First read+quiz+activity_push_or_pause: push when problem aligns and urgency exists; pause when backing off is right.\n"
+        "- Second read+quiz+activity_bridge_builder: most deals close in follow-up; never 'just following up', 'checking in', 'circling back'; "
+        "bridge formula: last conversation → why reaching out now → specific next step; sales is conversation not a process."
     ),
     "Understanding Objections": (
-        "Goal: Rep understands what objections really mean and has a repeatable framework.\n"
-        "- First quiz: scenario 'we don't have budget right now' — identify what type of objection it really is.\n"
-        "- First activity_objection_autopsy: post-mortem on a failed call — find the killer mistake.\n"
-        "- Second quiz: rep uses the framework — choose the correct reframe.\n"
-        "- Second activity_objection_autopsy: same failed call — rewrite the bad moment using the "
-        "acknowledge→explore→reframe framework."
+        "Goal: Define objections, cover five types, reinforce acknowledge→clarify→reframe, then autopsy.\n"
+        "- First read+quiz: objections are questions/concerns from lack of info or trust — treat as opportunities; "
+        "framework acknowledge→clarify→reframe; always recite back ('What I'm hearing is…').\n"
+        "- Second read+quiz: five types — Price (not enough value), Timing (not urgent), Trust (need certainty), "
+        "Authority (decision process incomplete), Avoidance (not enough pain); real rep-level examples; no jargon.\n"
+        "- Third read+quiz: reinforce framework.\n"
+        "- activity_objection_autopsy."
     ),
     "Handling Objections Live": (
-        "Goal: Rep can stay composed and make the right call in real time when a conversation goes wrong.\n"
-        "- Quiz: call is going sideways — choose the response that keeps it alive.\n"
-        "- First activity_call_kill: branching simulator, call going off the rails, raw attempt.\n"
-        "- activity_objection_autopsy: dissect the hardest moment from a call that was killed.\n"
-        "- Second activity_call_kill: new scenario, harder branching, apply the recovery moves."
+        "Goal: Personality-aware handling before live drills; same objection, different approach per type.\n"
+        "- read+quiz+note_personality_adapt: mindset pause — pick prospect personality type before responses.\n"
+        "- activity_call_kill, read, quiz, activity_objection_autopsy, quiz, activity_call_kill."
+    ),
+    "Conversation Arena": (
+        "Goal: End-to-end conversation practice — pitch, discovery, objections, closing, capstone call with brief → call → mentor debrief per stage."
     ),
 }
 
@@ -302,6 +314,43 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "title": topic,
             "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
         },
+        "read_personality_types": {
+            "title": topic,
+            "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
+        },
+        "note_icp_verify": {
+            "promptText": f"Checkpoint: {topic}",
+            "fields": [
+                {"label": "Ideal customer type", "placeholder": "Describe in one line"},
+                {"label": "Problem you solve", "placeholder": "In plain language"},
+                {"label": "Who you serve", "placeholder": "Team or situation"},
+            ],
+        },
+        "note_personality_adapt": {
+            "promptText": f"Mindset: {topic}",
+            "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
+        },
+        "activity_bridge_builder": {
+            "scenario": f"Follow-up scenario: {topic}",
+            "prospectName": "Prospect",
+            "lastTouchSummary": "You had a discovery call and sent materials they asked for; no reply yet.",
+            "bridgeOptions": [
+                "Picking up from our last conversation — you asked for X; here's what I sent and why it maps to what you said.",
+                "Just following up on my last note.",
+            ],
+            "reasonOptions": [
+                "A deadline or event you both discussed makes timing relevant now.",
+                "No specific reason — checking in.",
+            ],
+            "nextStepOptions": [
+                "Propose a 15-minute working session with a clear time option.",
+                "Let me know if you need anything.",
+            ],
+            "jargonTriggers": ["just following up", "checking in", "touch base", "circle back", "loop back"],
+            "correctBridgeIds": [0],
+            "correctReasonIds": [0],
+            "correctNextStepIds": [0],
+        },
         "quiz": {
             "question": f"Placeholder: {topic}",
             "options": ["Option A", "Option B", "Option C", "Option D"],
@@ -315,11 +364,14 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "accentColor": "green",
         },
         "arena_intro": {
-            "title": "Arena",
+            "title": "Conversation Arena",
             "body": f"Content pending: {topic}",
             "stages": [
-                {"title": "Stage 1", "desc": "Coming soon"},
-                {"title": "Stage 2", "desc": "Coming soon"},
+                {"title": "Your pitch", "desc": "Coming soon"},
+                {"title": "Discovery", "desc": "Coming soon"},
+                {"title": "Objection handling", "desc": "Coming soon"},
+                {"title": "Closing", "desc": "Coming soon"},
+                {"title": "Final conversation", "desc": "Coming soon"},
             ],
             "footer": "Content will be generated.",
         },
@@ -360,6 +412,127 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "prospectRole": "",
             "prospectCompany": "",
             "quickQuestions": ["What could I improve?", "What did I miss?"],
+        },
+        "activity_personality_jukebox": {
+            "rounds": [
+                {
+                    "scenario": f"Placeholder scenario for: {topic}",
+                    "tracks": [
+                        {
+                            "id": "driver",
+                            "name": "Direct Drive",
+                            "vibe": "Outcome-first, fast.",
+                            "personalityType": "driver",
+                        },
+                        {
+                            "id": "expressive",
+                            "name": "Spotlight FM",
+                            "vibe": "Story and energy.",
+                            "personalityType": "expressive",
+                        },
+                        {
+                            "id": "analytical",
+                            "name": "Precision Mode",
+                            "vibe": "Proof and detail.",
+                            "personalityType": "analytical",
+                        },
+                        {
+                            "id": "amiable",
+                            "name": "Steady Groove",
+                            "vibe": "Warm and patient.",
+                            "personalityType": "amiable",
+                        },
+                    ],
+                    "correctTrackId": "analytical",
+                    "feedback": "Content generation failed — replace with module-specific copy.",
+                },
+            ],
+        },
+        "activity_iceberg_dig": {
+            "initialSurface": f"Placeholder surface: {topic}",
+            "rounds": [
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Pitch features now.", "correct": False},
+                        {"letter": "B", "text": "What would need to be true to move?", "correct": True},
+                        {"letter": "C", "text": "How many employees?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder insight layer.",
+                    "nextSurfaceText": "Placeholder deeper quote.",
+                },
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Who else is in the decision?", "correct": True},
+                        {"letter": "B", "text": "Can I send a deck?", "correct": False},
+                        {"letter": "C", "text": "What CRM?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder stakeholder layer.",
+                    "nextSurfaceText": "Placeholder risk quote.",
+                },
+                {
+                    "probes": [
+                        {"letter": "A", "text": "What happens if this misses again?", "correct": True},
+                        {"letter": "B", "text": "We integrate with everything.", "correct": False},
+                        {"letter": "C", "text": "What's your ARR?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder core motivation.",
+                    "nextSurfaceText": "Final truth placeholder.",
+                },
+            ],
+        },
+        "activity_push_or_pause": {
+            "scenarios": [
+                {
+                    "tension": "medium",
+                    "situation": f"Placeholder: {topic}",
+                    "correct": "pause",
+                    "feedback": "Replace with generated feedback.",
+                },
+                {
+                    "tension": "low",
+                    "situation": "They named a clear deadline and asked for next steps.",
+                    "correct": "push",
+                    "feedback": "Replace with generated feedback.",
+                },
+            ],
+        },
+        "activity_wire_tap": {
+            "prospectName": "Prospect",
+            "prospectRole": "Role · Company",
+            "signalBrief": f"Mark signals related to: {topic}",
+            "totalDuration": 20,
+            "lines": [
+                {"speaker": "rep", "text": "Thanks for joining.", "t": 0},
+                {"speaker": "prospect", "text": "We need to fix this before Q3.", "t": 5, "showSignalPulse": True},
+                {"speaker": "rep", "text": "Tell me more.", "t": 8},
+                {"speaker": "prospect", "text": "What's the ballpark price?", "t": 12, "showSignalPulse": True},
+            ],
+            "signals": [
+                {"id": "s1", "t": 5, "label": "Urgency / timeline"},
+                {"id": "s2", "t": 12, "label": "Price without value (red flag)"},
+            ],
+        },
+        "activity_dressing_room": {
+            "rounds": [
+                {
+                    "personality": "analytical",
+                    "prospectName": "Alex Kim",
+                    "role": "VP Ops · Placeholder Co",
+                    "cues": [
+                        "Asked for written proof before any call.",
+                        "Wants definitions for metrics.",
+                        "Prefers async review.",
+                    ],
+                    "correctItemIds": ["lead_data", "time", "ask_pitch"],
+                },
+                {
+                    "personality": "driver",
+                    "prospectName": "Jordan Cole",
+                    "role": "CEO · Placeholder Co",
+                    "cues": ["Wants the point in 60 seconds.", "No small talk.", "Asks what's next."],
+                    "correctItemIds": ["lead_data", "give_control", "match_pace"],
+                },
+            ],
         },
     }
     return defaults.get(block_type, {"placeholder": True, "topic": topic})

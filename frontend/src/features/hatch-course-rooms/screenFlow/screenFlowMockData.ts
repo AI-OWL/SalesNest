@@ -2,7 +2,290 @@
  * Mock screen flows for Product, ICP, Objections modules (course room demo only).
  */
 
-import type { ArenaMentorScreen, ModuleFlowConfig, SituationBriefProfile } from "./screenFlowTypes";
+import type {
+  ArenaMentorScreen,
+  BridgeBuilderScreen,
+  DressingRoomScreen,
+  IcebergDigScreen,
+  JukeboxTrack,
+  ModuleFlowConfig,
+  NoteIcpVerifyScreen,
+  NotePersonalityAdaptScreen,
+  PersonalityJukeboxScreen,
+  PushOrPauseScreen,
+  SituationBriefProfile,
+  WireTapScreen,
+} from "./screenFlowTypes";
+
+// ---------------------------------------------------------------------------
+// Prototype / game-activity mock payloads (mod-prototype-ui-blocks)
+// ---------------------------------------------------------------------------
+
+export const mockPersonalityJukeboxTracks: JukeboxTrack[] = [
+  { id: "driver", name: "Direct Drive", vibe: "Fast tempo, no fluff — cut to the outcome.", personalityType: "driver" },
+  { id: "expressive", name: "Spotlight FM", vibe: "Big energy, stories, paint the picture.", personalityType: "expressive" },
+  { id: "analytical", name: "Precision Mode", vibe: "Quiet, evidence-first, respect the details.", personalityType: "analytical" },
+  { id: "amiable", name: "Steady Groove", vibe: "Warm, patient, make it safe to say maybe.", personalityType: "amiable" },
+];
+
+export const mockPersonalityJukeboxPayload: PersonalityJukeboxScreen["payload"] = {
+  rounds: [
+    {
+      scenario:
+        "“Send me a one-pager with ROI math and three customer refs. I’ll read it tonight — no call until I’ve seen data.”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "analytical",
+      feedback:
+        "They’re asking for proof artifacts before rapport — classic analytical energy. Match with Precision Mode: structured, evidence-led, no hype track.",
+    },
+    {
+      scenario:
+        "“Whoa, slow down — I don’t even know if we have a problem yet. Tell me why I should care in plain English.”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "expressive",
+      feedback:
+        "They want meaning and narrative before mechanics — expressive buyers need the emotional hook. Spotlight FM: story, vision, then substance.",
+    },
+    {
+      scenario: "“I’ve got four minutes. What do you want from this conversation and what happens next?”",
+      tracks: mockPersonalityJukeboxTracks,
+      correctTrackId: "driver",
+      feedback:
+        "Time-boxed, outcome-obsessed — driver energy. Direct Drive matches: headline value, clear ask, zero meandering.",
+    },
+  ],
+};
+
+export const mockIcebergDigPayload: IcebergDigScreen["payload"] = {
+  initialSurface: "“We’re just exploring options — no rush on budget this quarter.”",
+  rounds: [
+    {
+      probes: [
+        { letter: "A", text: "Let me show you our three pricing tiers and a ROI calculator.", correct: false },
+        { letter: "B", text: "What would need to be true for ‘exploring’ to turn into a decision timeline?", correct: true },
+        { letter: "C", text: "How many employees are in your sales org?", correct: false },
+      ],
+      revealedLayerText: "They’re protecting themselves from being sold — but something still has to be true for them to move.",
+      nextSurfaceText: "“Exploring” really means we’re not sure who owns this internally yet.",
+    },
+    {
+      probes: [
+        { letter: "A", text: "Who else cares about this outcome besides you, and what do they need to see?", correct: true },
+        { letter: "B", text: "I can send a deck tonight — what’s your email?", correct: false },
+        { letter: "C", text: "Are you on Salesforce or HubSpot?", correct: false },
+      ],
+      revealedLayerText: "Stakeholder fog: they’re buying time because the committee isn’t aligned.",
+      nextSurfaceText: "Honestly? If we don’t fix forecast hygiene before Q3 board prep, I’m the one in the hot seat.",
+    },
+    {
+      probes: [
+        { letter: "A", text: "What happens to your credibility if the board sees the same miss again?", correct: true },
+        { letter: "B", text: "We integrate with 200 tools — want the list?", correct: false },
+        { letter: "C", text: "What’s your current ARR band?", correct: false },
+      ],
+      revealedLayerText: "Core fear: personal risk and reputation — not ‘software curiosity.’",
+      nextSurfaceText: "“We’re just exploring” was never the truth — fear of another miss was.",
+    },
+  ],
+};
+
+export const mockPushOrPausePayload: PushOrPauseScreen["payload"] = {
+  scenarios: [
+    {
+      tension: "medium",
+      situation:
+        "Prospect says: “This week is insane — can we pick this up next month?” They’re not angry, just overloaded.",
+      correct: "pause",
+      feedback:
+        "Medium tension + capacity signal → pause respects their world. Pushing for ‘this week’ trains them to ghost. Book a real time or get a crisp async ask.",
+    },
+    {
+      tension: "low",
+      situation:
+        "They volunteered: “We’re actually trying to fix pipeline hygiene before Q2 board.” Tone is curious, not defensive.",
+      correct: "push",
+      feedback:
+        "Low tension and they named a deadline — safe to push into consequence and criteria. Momentum is a gift; don’t over-pause.",
+    },
+    {
+      tension: "high",
+      situation:
+        "They snap: “Stop. I’m not buying another tool this quarter.” Voice is sharp; you’ve only had one discovery.",
+      correct: "pause",
+      feedback:
+        "High heat isn’t a logic problem yet. Pause, validate, and earn another touch. Pushing deeper here sounds like disrespect.",
+    },
+    {
+      tension: "critical",
+      situation:
+        "CFO joins late and says: “If you can’t show me payback in 10 minutes, we’re done.” Clock is real; they’re still in the room.",
+      correct: "push",
+      feedback:
+        "Critical tension with explicit permission to prove value — push cleanly: one metric, one story, one next step. Pausing wastes the window.",
+    },
+    {
+      tension: "low",
+      situation:
+        "Champion texts: “Loved the idea — loop in my boss when you can.” No urgency language, but positive.",
+      correct: "pause",
+      feedback:
+        "Positive ≠ timing. Pause to co-design the stakeholder map. Blind pushing for a meeting with the boss without prep burns social capital.",
+    },
+    {
+      tension: "medium",
+      situation: "They ask: “What happens if we don’t solve this before the SKO?” That’s a self-generated deadline.",
+      correct: "push",
+      feedback:
+        "They surfaced consequence — push with one follow-up that quantifies pain, then anchor a specific next step. Don’t let that hook float away.",
+    },
+  ],
+};
+
+export const mockWireTapPayload: WireTapScreen["payload"] = {
+  prospectName: "Riley Park",
+  prospectRole: "Director, Revenue Operations · Northwind",
+  signalBrief:
+    "Tap when you hear real buying momentum (pain, urgency, stakeholder motion) or red flags (price fishing, vague stall).",
+  totalDuration: 30,
+  lines: [
+    { speaker: "rep", text: "Thanks for taking this — I'll keep it tight.", t: 0 },
+    { speaker: "prospect", text: "Sure, I've got maybe fifteen minutes.", t: 2 },
+    { speaker: "rep", text: "Great. What prompted you to take the call?", t: 4 },
+    { speaker: "prospect", text: "Honestly we're drowning in spreadsheets before every forecast call.", t: 6, showSignalPulse: true },
+    { speaker: "rep", text: "Got it. How are you handling roll-ups today?", t: 9 },
+    { speaker: "prospect", text: "Mostly manual — RevOps pulls from four systems. It's fragile.", t: 11, showSignalPulse: true },
+    { speaker: "rep", text: "Have you looked at vendors before?", t: 14 },
+    { speaker: "prospect", text: "We piloted something last year; adoption died after month two.", t: 16 },
+    {
+      speaker: "prospect",
+      text: "If you could show me one customer like us who cut prep time in half, I'd want to loop my VP.",
+      t: 19,
+      showSignalPulse: true,
+    },
+    { speaker: "rep", text: "Makes sense. What would you need to see in a first pass?", t: 22 },
+    { speaker: "prospect", text: "A short walkthrough — no generic deck. And pricing ballpark.", t: 24, showSignalPulse: true },
+    { speaker: "rep", text: "I can do that. Does Thursday morning work?", t: 26 },
+    { speaker: "prospect", text: "Thursday works — send an invite.", t: 28 },
+  ],
+  signals: [
+    { id: "s1", t: 6, label: "Pain / workload signal" },
+    { id: "s2", t: 11, label: "Process fragility + tech stack hint" },
+    { id: "s3", t: 19, label: "Buying signal: wants proof + stakeholder pull-in" },
+    { id: "s4", t: 24, label: "Red flag: asks for ballpark without value frame" },
+  ],
+};
+
+/** ±seconds for wire-tap hit windows (scoring lives in ActivityWireTap). */
+export const mockWireTapSignalWindowSec = 3;
+
+export const mockBridgeBuilderPayload: BridgeBuilderScreen["payload"] = {
+  scenario:
+    "After a solid discovery call you emailed a tailored case study. It has been three business days with no reply.",
+  prospectName: "Morgan Ellis",
+  lastTouchSummary:
+    "They confirmed pain around forecast prep, asked for a customer story in their vertical, and you sent the PDF they requested.",
+  bridgeOptions: [
+    "Picking up from our call — you asked for a story in healthcare SaaS; the case study I sent has the three metrics we discussed.",
+    "Just following up on my last email to see if you had a chance to review.",
+    "Checking in — wanted to circle back on the materials.",
+    "Looping back per my note — touch base when you have a sec?",
+  ],
+  reasonOptions: [
+    "I'm reaching out now because your SKO timeline came up on the call — if prep is still manual, that window matters.",
+    "I wanted to ping you randomly this week with no specific trigger.",
+    "No particular reason — staying on your radar.",
+    "Thought I'd check whether you got my email.",
+  ],
+  nextStepOptions: [
+    "If you’re open to it, a 15-minute walkthrough of how they cut prep time would make this concrete — does Thursday 10am work?",
+    "Let me know if you need anything.",
+    "Happy to send more info whenever.",
+    "I'll wait to hear from you.",
+  ],
+  jargonTriggers: [
+    "just following up",
+    "checking in",
+    "touch base",
+    "circle back",
+    "loop back",
+  ],
+  correctBridgeIds: [0],
+  correctReasonIds: [0],
+  correctNextStepIds: [0],
+};
+
+export const mockNoteIcpVerifyPayload: NoteIcpVerifyScreen["payload"] = {
+  promptText:
+    "Before you qualify the next prospects, lock in how your org defines fit — in your own words.",
+  fields: [
+    {
+      label: "Ideal customer type",
+      placeholder: "e.g. RevOps leaders at 200–800 employee B2B SaaS",
+    },
+    {
+      label: "Problem you solve",
+      placeholder: "e.g. Cut forecast prep from days to one honest view",
+    },
+    {
+      label: "Who you serve",
+      placeholder: "e.g. Teams stuck in spreadsheet roll-ups before board prep",
+    },
+  ],
+};
+
+export const mockNotePersonalityAdaptPayload: NotePersonalityAdaptScreen["payload"] = {
+  promptText: "Who is this prospect most like right now? Pick one — you’ll adapt your objection response to match.",
+  personalityTypes: ["Driver", "Expressive", "Analytical", "Amiable"],
+};
+
+export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
+  rounds: [
+    {
+      personality: "expressive",
+      prospectName: "Jordan Lee",
+      role: "VP Marketing · Lumen Apps",
+      cues: [
+        "Opened the call with: “I need this to feel exciting for my team.”",
+        "Email subject line: “Big idea — 10 min?”",
+        "LinkedIn banner: launch campaign imagery; posts are story-led.",
+      ],
+      correctItemIds: ["vision", "open_story", "validate"],
+    },
+    {
+      personality: "driver",
+      prospectName: "Sam Ortiz",
+      role: "COO · Ridge Freight",
+      cues: [
+        "“Bottom line in the first two minutes or we’re done.”",
+        "Calendar invite titled only: NW / ROI",
+        "No greeting in email — bullet asks only.",
+      ],
+      correctItemIds: ["lead_data", "give_control", "match_pace"],
+    },
+    {
+      personality: "analytical",
+      prospectName: "Dr. Priya Nair",
+      role: "Head of BizOps · Helix Bio",
+      cues: [
+        "Requested your methodology appendix before the demo.",
+        "Asked for definitions of every metric you cited.",
+        "“I’ll need to read this asynchronously — no surprises in the room.”",
+      ],
+      correctItemIds: ["lead_data", "time", "ask_pitch"],
+    },
+    {
+      personality: "amiable",
+      prospectName: "Morgan Ellis",
+      role: "Director CS · Harbor Health",
+      cues: [
+        "Started with five minutes of genuine small talk about your shared nonprofit.",
+        "“I want to make sure no one on my team feels steamrolled.”",
+        "CC’d two peers without being asked.",
+      ],
+      correctItemIds: ["rapport", "validate", "team"],
+    },
+  ],
+};
 
 export const productFlow: ModuleFlowConfig = {
   moduleId: "mod-product",
@@ -756,15 +1039,16 @@ export const objectionsFlow: ModuleFlowConfig = {
 };
 
 const arenaStages = [
-  { id: "opening", title: "Opening", debrief: "You kept the opening tight and asked an open-ended question. Next time, try to tie the outcome even more clearly to their role." },
+  { id: "opening", title: "Your pitch", debrief: "Sharp hook tied to their world. Next time, name one outcome hypothesis before your first question." },
   { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy-in. Keep summarizing back before you propose.' },
-  { id: "objections", title: "Overcoming objections", debrief: 'Acknowledging first was strong. Remember: "What would need to be true?" often uncovers the real objection.' },
+  { id: "objections", title: "Objection handling", debrief: 'Acknowledge → clarify → reframe → path forward. You stayed curious instead of defending.' },
   { id: "closing", title: "Closing", debrief: "Clear next step with owner and date. Well done. Keep the pain summary in their words." },
+  { id: "full", title: "Final conversation", debrief: "Full run: you connected discovery to the close and handled pushback without collapsing." },
 ];
 
 const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
   {
-    stageTitle: "Opening",
+    stageTitle: "Your pitch",
     prospectName: "Marcus Webb",
     prospectRole: "VP Sales",
     prospectCompany: "TechFlow",
@@ -773,8 +1057,11 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "Ha — yeah, that's exactly where it breaks for us." },
       { id: 3, speaker: "you" as const, text: "Can I send you some details?", annotation: { type: "miss" as const, text: "❌ Soft close. Say 'Does Thursday at 2 work?' not 'Can I send details?'" } },
     ],
-    coachOpener: "Two clean wins, two hard misses. You cracked his guard but didn't book the meeting. Ask me anything.",
-    quickQuestions: ["How should I have closed?", "Why did he say 'send it over'?", "What do I fix next round?"],
+    coachOpener:
+      "RESULT: Needs work · Score 68/100\nStage: Your pitch\n\nWHAT WORKED:\n• Challenge-style hook landed — he engaged immediately.\n• You sounded human, not scripted.\n\nSHARPEN NEXT:\n• You offered 'send details' instead of a calendar choice.\n• Tie the hook to one outcome he cares about before you ask for time.\n\nFOCUS NEXT ATTEMPT: End with two specific times — not 'can I send something.'",
+    mentorFollowUpPrompt:
+      "Anything else you want to unpack about this opener? Ask below, or tap I'm good — ready to continue and use Continue when you're done.",
+    quickQuestions: ["I'm good — ready to continue", "How should I have asked for time?", "What do I fix next round?"],
     coachResponses: {
       "How should I have closed?": "Right when he agreed — stop. Say: 'I have Thursday at 2 or Friday morning — which works?' He was warm.",
     },
@@ -790,15 +1077,17 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "We're having a different conversation. Not one I want." },
       { id: 3, speaker: "you" as const, text: "So the stakes are real. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe to uncover the real blocker." } },
     ],
-    coachOpener: "You drove emotional buy-in and summarized back. One thing: tie the outcome to their role before you propose.",
-    quickQuestions: ["What did I do well?", "What should I do differently?", "How do I keep the momentum?"],
+    coachOpener:
+      "RESULT: Passed · Score 81/100\nStage: Discovery\n\nWHAT WORKED:\n• Consequence question hit — he named real stakes.\n• You reframed instead of pitching early.\n\nSHARPEN NEXT:\n• Label what you heard in their words one more time before you transition.\n\nNext up: Objection handling — same prospect, new scenario.",
+    mentorFollowUpPrompt: "Want to dig into any discovery moment? Otherwise continue when ready.",
+    quickQuestions: ["I'm good — ready to continue", "What did I do well?", "How do I keep momentum?"],
     coachResponses: {
       "What did I do well?": "You asked about consequence and didn't pitch too early. That's the right order.",
     },
     isLastStage: false,
   },
   {
-    stageTitle: "Overcoming objections",
+    stageTitle: "Objection handling",
     prospectName: "Marcus Webb",
     prospectRole: "VP Sales",
     prospectCompany: "TechFlow",
@@ -807,8 +1096,10 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "you" as const, text: "Which ones? What's been missing so far?", annotation: { type: "win" as const, text: "Clarifying before defending." } },
       { id: 3, speaker: "you" as const, text: "I hear you. What would need to be true for this to fit your plan?", annotation: { type: "win" as const, text: "Reframe uncovers the real blocker." } },
     ],
-    coachOpener: "Acknowledging first was strong. 'What would need to be true?' often uncovers budget, timing, or approval.",
-    quickQuestions: ["How do I handle 'send something'?", "What if they stay vague?", "When do I push for a meeting?"],
+    coachOpener:
+      "RESULT: Passed · Score 79/100\nStage: Objection handling\n\nWHAT WORKED:\n• Clarified before defending — good.\n• Reframe question uncovered the real blocker.\n\nSHARPEN NEXT:\n• Bridge to a concrete next step (proof, pilot, stakeholder) in one sentence.\n\nNext up: Closing.",
+    mentorFollowUpPrompt: "Questions on how you handled pushback? Or continue when you're set.",
+    quickQuestions: ["I'm good — ready to continue", "How do I handle 'send something'?", "When do I push for a meeting?"],
     coachResponses: {
       "How do I handle 'send something'?": "Never end on 'I'll send something.' Get a time or a no. Offer two specific times.",
     },
@@ -824,11 +1115,45 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       { id: 2, speaker: "prospect" as const, text: "Thursday 2pm works." },
       { id: 3, speaker: "you" as const, text: "Thursday at 2 — you're in. I'll send the invite. Good talking.", annotation: { type: "win" as const, text: "Owner and date. Clean close." } },
     ],
-    coachOpener: "Clear next step with owner and date. Well done. Keep the pain summary in their words next time too.",
-    quickQuestions: ["What made that close work?", "How do I do this under pressure?", "What's next after the meeting?"],
+    coachOpener:
+      "RESULT: Passed · Score 86/100\nStage: Closing\n\nWHAT WORKED:\n• Pain recap in their words.\n• Two-option time ask — clean.\n\nSHARPEN NEXT:\n• Confirm who owns the follow-up on their side.\n\nNext up: Final conversation — full run in one call.",
+    mentorFollowUpPrompt: "Anything about the close you want to revisit? Then continue to the capstone call.",
+    quickQuestions: ["I'm good — ready to continue", "What made that close work?", "How do I do this under pressure?"],
     coachResponses: {
       "What made that close work?": "You resurfaced the pain, attached the solution, and asked for one clear next step. No wiggle room.",
     },
+    isLastStage: false,
+  },
+  {
+    stageTitle: "Final conversation",
+    prospectName: "Marcus Webb",
+    prospectRole: "VP Sales",
+    prospectCompany: "TechFlow",
+    transcript: [
+      {
+        id: 1,
+        speaker: "you" as const,
+        text: "You said pipeline by Q2 is non-negotiable — walk me through what breaks today.",
+        annotation: { type: "win" as const, text: "Connected discovery to their stated urgency." },
+      },
+      {
+        id: 2,
+        speaker: "prospect" as const,
+        text: "Manual rollups — we're flying blind every Monday.",
+      },
+      {
+        id: 3,
+        speaker: "you" as const,
+        text: "If we cut prep in half, what has to be true on your side?",
+        annotation: { type: "win" as const, text: "Solution framing + qualification." },
+      },
+    ],
+    coachOpener:
+      "RESULT: Passed · Score 84/100\nStage: Final conversation\n\nWHAT WORKED:\n• Full arc: hook → pain → objection path → commitment.\n• You stayed in their language end to end.\n\nSHARPEN NEXT:\n• Name the economic buyer earlier in long calls.\n\nYou've completed the Conversation Arena — outstanding.",
+    mentorFollowUpPrompt:
+      "Last chance to ask anything about this run. When you're done, use Continue to finish the module.",
+    quickQuestions: ["I'm good — ready to continue", "What would you tighten on a real deal?", "How do I prep for the next prospect?"],
+    coachResponses: {},
     isLastStage: true,
   },
 ];
@@ -867,15 +1192,16 @@ export const arenaFlow: ModuleFlowConfig = {
       type: "arena_intro",
       id: "arena-intro",
       payload: {
-        title: "Perfect Process Arena",
-        body: "Four stages. One call at a time. You'll get a situation brief, run a practice call with a voice bot, then receive AI mentor feedback. Pass each stage to advance.",
+        title: "Conversation Arena",
+        body: "Five skill stages — your pitch, discovery, objection handling, closing — then one final full conversation. After each call, your mentor leads with structured feedback; ask follow-ups if you want, then continue.",
         stages: [
-          { title: "Opening", desc: "Get their attention. One problem, one outcome, one open question." },
-          { title: "Discovery", desc: "Surface pain and consequence. Get them to name the problem." },
-          { title: "Overcoming objections", desc: "Acknowledge, clarify, reframe. No defensiveness." },
-          { title: "Closing", desc: "Resurface pain, attach solution, one clear next step." },
+          { title: "Your pitch", desc: "Hook, outcome, permission — no feature dump." },
+          { title: "Discovery", desc: "Pain, consequence, how they buy." },
+          { title: "Objection handling", desc: "Reframe and bridge to a concrete path." },
+          { title: "Closing", desc: "Tie to pain, lock next step with owner and time." },
+          { title: "Final conversation", desc: "All skills in one continuous call." },
         ],
-        footer: "After this intro you'll see a situation brief (like a live intel pull), then practice the call. Good luck.",
+        footer: "Brief → call → debrief. Unlimited retries per stage until you pass.",
       },
     },
     ...arenaStages.flatMap((stage, i) => [
@@ -907,11 +1233,43 @@ export const arenaFlow: ModuleFlowConfig = {
       type: "complete",
       id: "arena-complete",
       payload: {
-        title: "Arena complete",
-        message: "You cleared all four stages. Brief → Call → Feedback.",
+        title: "Conversation Arena complete",
+        message: "You cleared every stage, including the final full conversation.",
         ctaLabel: "Back to map",
         accentColor: "green",
       },
+    },
+  ],
+};
+
+/** One screen per new block type — mock-only module for UI review (see mockData course module). */
+export const prototypeBlocksFlow: ModuleFlowConfig = {
+  moduleId: "mod-prototype-ui-blocks",
+  screens: [
+    {
+      type: "intro",
+      id: "proto-intro",
+      payload: {
+        title: "Game-like activities (prototype)",
+        body: "Preview five interactive Hatch activities with mock data. Use Continue in the footer and in-screen buttons to move through each block.",
+        whatYoullDo: [
+          "Personality Jukebox — match vibe to a track",
+          "Iceberg Dig — probe below the surface",
+          "Push or Pause — rapid judgment calls",
+          "Wire Tap — tap signals on a live transcript",
+          "Dressing Room — build a 3-piece approach per buyer",
+        ],
+      },
+    },
+    { type: "activity_personality_jukebox", id: "proto-jukebox", payload: mockPersonalityJukeboxPayload },
+    { type: "activity_iceberg_dig", id: "proto-iceberg", payload: mockIcebergDigPayload },
+    { type: "activity_push_or_pause", id: "proto-push-pause", payload: mockPushOrPausePayload },
+    { type: "activity_wire_tap", id: "proto-wire", payload: mockWireTapPayload },
+    { type: "activity_dressing_room", id: "proto-dressing", payload: mockDressingRoomPayload },
+    {
+      type: "complete",
+      id: "proto-complete",
+      payload: { message: "Prototype blocks tour complete.", title: "Done", accentColor: "green" },
     },
   ],
 };
@@ -921,13 +1279,20 @@ const flowsByModuleId: Record<string, ModuleFlowConfig> = {
   "mod-icp": icpFlow,
   "mod-objections": objectionsFlow,
   "mod-perfect-process-arena": arenaFlow,
+  "mod-prototype-ui-blocks": prototypeBlocksFlow,
 };
 
 export function getFlowForModule(moduleId: string): ModuleFlowConfig | null {
   return flowsByModuleId[moduleId] ?? null;
 }
 
-export const SCREEN_FLOW_MODULE_IDS = ["mod-product", "mod-icp", "mod-objections", "mod-perfect-process-arena"] as const;
+export const SCREEN_FLOW_MODULE_IDS = [
+  "mod-product",
+  "mod-icp",
+  "mod-objections",
+  "mod-perfect-process-arena",
+  "mod-prototype-ui-blocks",
+] as const;
 
 export function isScreenFlowModule(moduleId: string): boolean {
   return SCREEN_FLOW_MODULE_IDS.includes(moduleId as (typeof SCREEN_FLOW_MODULE_IDS)[number]);

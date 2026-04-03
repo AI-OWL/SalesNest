@@ -2,11 +2,17 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  AudioLines,
   BookOpen,
-  HelpCircle,
-  Phone,
-  ChevronDown,
   ClipboardCheck,
+  ChevronDown,
+  HelpCircle,
+  Layers,
+  PauseCircle,
+  Phone,
+  Radio,
+  RefreshCw,
+  Shirt,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +43,15 @@ const CONTENT_TYPE_CONFIG: Record<
   activity_qualification_funnel: { label: 'Qual Funnel', icon: HelpCircle, variant: 'accent' },
   activity_linkedin_autopsy: { label: 'LinkedIn Autopsy', icon: BookOpen, variant: 'secondary' },
   activity_discovery_call_scanner: { label: 'Call Scanner', icon: Phone, variant: 'default' },
+  activity_personality_jukebox: { label: 'Personality Jukebox', icon: Radio, variant: 'accent' },
+  activity_iceberg_dig: { label: 'Iceberg Dig', icon: Layers, variant: 'accent' },
+  activity_push_or_pause: { label: 'Push or Pause', icon: PauseCircle, variant: 'accent' },
+  activity_wire_tap: { label: 'Wire Tap', icon: AudioLines, variant: 'default' },
+  activity_dressing_room: { label: 'Dressing Room', icon: Shirt, variant: 'accent' },
+  read_personality_types: { label: 'Read · Personalities', icon: BookOpen, variant: 'secondary' },
+  note_icp_verify: { label: 'ICP checkpoint', icon: ClipboardCheck, variant: 'outline' },
+  note_personality_adapt: { label: 'Personality pause', icon: ClipboardCheck, variant: 'outline' },
+  activity_bridge_builder: { label: 'Bridge Builder', icon: RefreshCw, variant: 'accent' },
   arena_intro: { label: 'Arena Intro', icon: BookOpen, variant: 'secondary' },
   situation_brief: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },
   situation_brief_2: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },

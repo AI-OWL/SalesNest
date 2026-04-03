@@ -259,19 +259,19 @@ FIXED MODULE LAYOUT:
    - Focus: What the product actually does for the buyer and why it wins; turn features into outcomes and judge strong vs weak pitches.
    - Example content flow: intro → read → quiz → activity_so_what → read → quiz → activity_pitch_judge → complete
 2) "Who the Buyer Is"
-   - Focus: ICP firmographics, qualification and disqualification.
-   - Example content flow: intro → read → quiz → activity_qualification_funnel → read → quiz → activity_qualification_funnel → complete
+   - Focus: ICP firmographics, qualification and disqualification, and reading buyer style (DISC).
+   - Example content flow: intro → read → quiz → activity_qualification_funnel → read → quiz → activity_personality_jukebox → read → quiz → activity_dressing_room → read → quiz → activity_qualification_funnel → complete
 3) "Reading the Buyer"
-   - Focus: Buying signals and LinkedIn / activity research.
-   - Example content flow: intro → read → quiz → activity_signal_decoder → read → quiz → activity_linkedin_autopsy → read → quiz → activity_signal_decoder → complete
+   - Focus: Buying signals, live-call listening, LinkedIn research, and what's beneath the surface.
+   - Example content flow: intro → read → quiz → activity_signal_decoder → read → quiz → activity_wire_tap → read → quiz → activity_linkedin_autopsy → read → quiz → activity_iceberg_dig → read → quiz → activity_signal_decoder → complete
 4) "Understanding Objections"
    - Focus: Types of objections and frameworks for breaking them down.
    - Example content flow: intro → read → quiz → activity_objection_autopsy → read → quiz → activity_objection_autopsy → complete
 5) "Handling Objections Live"
-   - Focus: Live objection handling under pressure in call scenarios.
-   - Example content flow: intro → read → quiz → activity_call_kill → read → quiz → activity_objection_autopsy → quiz → activity_call_kill → complete
-6) "Perfect Process Arena"
-   - Focus: Full simulated call arena.
+   - Focus: Live objection handling under pressure — timing (push vs pause) and call recovery.
+   - Example content flow: intro → read → quiz → activity_push_or_pause → read → quiz → activity_call_kill → read → quiz → activity_objection_autopsy → quiz → activity_call_kill → complete
+6) "Conversation Arena"
+   - Focus: Full simulated conversation — pitch, discovery, objections, closing, then a final integrated practice call.
    - content_types must be ["arena_intro"] for this module.
 
 You MUST return 6 modules in this exact order with these exact title strings.
@@ -290,6 +290,11 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "activity_qualification_funnel"
 - "activity_linkedin_autopsy"
 - "activity_discovery_call_scanner"
+- "activity_personality_jukebox"
+- "activity_iceberg_dig"
+- "activity_push_or_pause"
+- "activity_wire_tap"
+- "activity_dressing_room"
 - "arena_intro"
 - "situation_brief"
 - "situation_brief_2"
@@ -297,12 +302,13 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "arena_mentor"
 - "complete"
 
-For each module, content_types should be a short list of screen types you expect to use in that module
-following the example flows above (e.g. ["intro", "read", "quiz", "activity_so_what", "complete"]).
+For each module, content_types must list EVERY screen in order for that module (same sequence as the example flows above),
+including activity_personality_jukebox, activity_dressing_room, activity_wire_tap, activity_iceberg_dig, and activity_push_or_pause
+where those modules call for them. Do not omit screens from the template flows.
 
 - Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
 - Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
-- For module 6 "Perfect Process Arena", set has_milestone_call=false and has_assessment_quiz=false.
+- For module 6 "Conversation Arena", set has_milestone_call=false and has_assessment_quiz=false.
 
 Return ONLY valid JSON matching this exact schema:
 {{
@@ -319,14 +325,14 @@ Return ONLY valid JSON matching this exact schema:
         {{
             "title": "Who the Buyer Is",
             "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_qualification_funnel", "complete"],
+            "content_types": ["intro", "read", "quiz", "activity_qualification_funnel", "read", "quiz", "activity_personality_jukebox", "read", "quiz", "activity_dressing_room", "read", "quiz", "activity_qualification_funnel", "complete"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
         }},
         {{
             "title": "Reading the Buyer",
             "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_signal_decoder", "activity_linkedin_autopsy", "complete"],
+            "content_types": ["intro", "read", "quiz", "activity_signal_decoder", "read", "quiz", "activity_wire_tap", "read", "quiz", "activity_linkedin_autopsy", "read", "quiz", "activity_iceberg_dig", "read", "quiz", "activity_signal_decoder", "complete"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
         }},
@@ -340,12 +346,12 @@ Return ONLY valid JSON matching this exact schema:
         {{
             "title": "Handling Objections Live",
             "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_call_kill", "complete"],
+            "content_types": ["intro", "read", "quiz", "activity_push_or_pause", "read", "quiz", "activity_call_kill", "read", "quiz", "activity_objection_autopsy", "quiz", "activity_call_kill", "complete"],
             "has_milestone_call": false,
             "has_assessment_quiz": false
         }},
         {{
-            "title": "Perfect Process Arena",
+            "title": "Conversation Arena",
             "description": "Module description (2-3 sentences)",
             "content_types": ["arena_intro"],
             "has_milestone_call": false,

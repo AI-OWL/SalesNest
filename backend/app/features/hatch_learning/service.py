@@ -69,10 +69,11 @@ class HatchLearningService:
                     if p and getattr(p, "arena_state", None):
                         ast = p.arena_state or {}
                         stage_names = [
-                            ("opening", "Opening"),
+                            ("opening", "Your pitch"),
                             ("discovery", "Discovery"),
-                            ("objections", "Overcoming Objections"),
-                            ("closing", "Closing/Offer"),
+                            ("objections", "Objection handling"),
+                            ("closing", "Closing"),
+                            ("full_conversation", "Final conversation"),
                         ]
                         stages_out = []
                         current = ast.get("current_stage", "opening")

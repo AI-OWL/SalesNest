@@ -28,6 +28,10 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   situation_brief_2: 'Situation Brief 2',
   arena_call: 'Arena Call',
   arena_mentor: 'Arena Mentor',
+  read_personality_types: 'Read (personality types)',
+  note_icp_verify: 'ICP checkpoint',
+  note_personality_adapt: 'Personality mindset',
+  activity_bridge_builder: 'Bridge Builder',
 };
 
 const inputClass = cn(
@@ -305,10 +309,89 @@ export function ContentBlockEditor({
     getString(blockContent as Record<string, unknown>, 'callTitle'),
   );
 
+  // note_icp_verify
+  type IcpFieldRow = { label: string; placeholder: string };
+  const [icpPromptText, setIcpPromptText] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'promptText'),
+  );
+  const [icpFields, setIcpFields] = useState<IcpFieldRow[]>(() => {
+    const raw = getArray(blockContent as Record<string, unknown>, 'fields') as unknown[];
+    const rows = raw.map((f) => {
+      const o = (f ?? {}) as Record<string, unknown>;
+      return { label: getString(o, 'label'), placeholder: getString(o, 'placeholder') };
+    });
+    return rows.length ? rows : [{ label: '', placeholder: '' }];
+  });
+
+  // note_personality_adapt
+  const [persAdaptPrompt, setPersAdaptPrompt] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'promptText'),
+  );
+  const [persAdaptTypesText, setPersAdaptTypesText] = useState(() => {
+    const arr = getArray(blockContent as Record<string, unknown>, 'personalityTypes')
+      .map((t) => (typeof t === 'string' ? t : ''))
+      .filter(Boolean);
+    return arr.length ? arr.join('\n') : '';
+  });
+
+  // activity_bridge_builder
+  const [bbScenario, setBbScenario] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'scenario'),
+  );
+  const [bbProspectName, setBbProspectName] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'prospectName'),
+  );
+  const [bbLastTouch, setBbLastTouch] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'lastTouchSummary'),
+  );
+  const [bbBridgeOpts, setBbBridgeOpts] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'bridgeOptions')
+      .map((s) => (typeof s === 'string' ? s : ''))
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const [bbReasonOpts, setBbReasonOpts] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'reasonOptions')
+      .map((s) => (typeof s === 'string' ? s : ''))
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const [bbNextOpts, setBbNextOpts] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'nextStepOptions')
+      .map((s) => (typeof s === 'string' ? s : ''))
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const [bbJargon, setBbJargon] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'jargonTriggers')
+      .map((s) => (typeof s === 'string' ? s : ''))
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const [bbCorrectBridge, setBbCorrectBridge] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'correctBridgeIds')
+      .map((n) => (typeof n === 'number' ? n : -1))
+      .filter((n) => n >= 0)
+      .join(', '),
+  );
+  const [bbCorrectReason, setBbCorrectReason] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'correctReasonIds')
+      .map((n) => (typeof n === 'number' ? n : -1))
+      .filter((n) => n >= 0)
+      .join(', '),
+  );
+  const [bbCorrectNext, setBbCorrectNext] = useState(() =>
+    getArray(blockContent as Record<string, unknown>, 'correctNextStepIds')
+      .map((n) => (typeof n === 'number' ? n : -1))
+      .filter((n) => n >= 0)
+      .join(', '),
+  );
+
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
       blockType === 'read' ||
+      blockType === 'read_personality_types' ||
       blockType === 'quiz' ||
       blockType === 'activity_signal_decoder' ||
       blockType === 'activity_linkedin_autopsy' ||
@@ -318,7 +401,10 @@ export function ContentBlockEditor({
       blockType === 'activity_call_kill' ||
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
-      blockType === 'activity_discovery_call_scanner',
+      blockType === 'activity_discovery_call_scanner' ||
+      blockType === 'note_icp_verify' ||
+      blockType === 'note_personality_adapt' ||
+      blockType === 'activity_bridge_builder',
     [blockType]
   );
 
@@ -332,7 +418,7 @@ export function ContentBlockEditor({
         body: introBody,
         whatYoullDo: introBullets.filter((b) => b.trim().length > 0),
       };
-    } else if (blockType === 'read') {
+    } else if (blockType === 'read' || blockType === 'read_personality_types') {
       content = {
         ...content,
         title: readTitle || 'Read',
@@ -465,6 +551,46 @@ export function ContentBlockEditor({
         instruction: dcInstruction || undefined,
         callTitle: dcCallTitle || undefined,
       };
+    } else if (blockType === 'note_icp_verify') {
+      const fields = icpFields
+        .filter((f) => f.label.trim() || f.placeholder.trim())
+        .map((f) => ({ label: f.label.trim(), placeholder: f.placeholder.trim() }));
+      content = {
+        ...content,
+        promptText: icpPromptText,
+        fields: fields.length ? fields : [{ label: 'Field', placeholder: '' }],
+      };
+    } else if (blockType === 'note_personality_adapt') {
+      const personalityTypes = persAdaptTypesText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      content = {
+        ...content,
+        promptText: persAdaptPrompt,
+        personalityTypes: personalityTypes.length
+          ? personalityTypes
+          : ['Driver', 'Expressive', 'Analytical', 'Amiable'],
+      };
+    } else if (blockType === 'activity_bridge_builder') {
+      const parseIdxLine = (s: string) =>
+        s
+          .split(',')
+          .map((x) => Number(x.trim()))
+          .filter((n) => Number.isFinite(n) && n >= 0);
+      content = {
+        ...content,
+        scenario: bbScenario,
+        prospectName: bbProspectName,
+        lastTouchSummary: bbLastTouch,
+        bridgeOptions: bbBridgeOpts.split('\n').map((l) => l.trim()).filter(Boolean),
+        reasonOptions: bbReasonOpts.split('\n').map((l) => l.trim()).filter(Boolean),
+        nextStepOptions: bbNextOpts.split('\n').map((l) => l.trim()).filter(Boolean),
+        jargonTriggers: bbJargon.split('\n').map((l) => l.trim()).filter(Boolean),
+        correctBridgeIds: parseIdxLine(bbCorrectBridge),
+        correctReasonIds: parseIdxLine(bbCorrectReason),
+        correctNextStepIds: parseIdxLine(bbCorrectNext),
+      };
     }
 
     await updateContentBlock(moduleId, block.id, { content });
@@ -574,7 +700,7 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'read' && (
+            {(blockType === 'read' || blockType === 'read_personality_types') && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Title</Label>
@@ -582,7 +708,11 @@ export function ContentBlockEditor({
                     className={inputClass}
                     value={readTitle}
                     onChange={(e) => setReadTitle(e.target.value)}
-                    placeholder="Read screen title"
+                    placeholder={
+                      blockType === 'read_personality_types'
+                        ? 'Personality types read title'
+                        : 'Read screen title'
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -592,7 +722,7 @@ export function ContentBlockEditor({
                     rows={6}
                     value={readBody}
                     onChange={(e) => setReadBody(e.target.value)}
-                    placeholder="Main body text for this read screen"
+                    placeholder="Main body (saved as first paragraph block)"
                   />
                 </div>
                 <Button
@@ -1313,6 +1443,207 @@ export function ContentBlockEditor({
                   ) : (
                     'Save changes'
                   )}
+                </Button>
+              </div>
+            )}
+
+            {blockType === 'note_icp_verify' && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Prompt text</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={icpPromptText}
+                    onChange={(e) => setIcpPromptText(e.target.value)}
+                    placeholder="Checkpoint instructions for the rep"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">Fields (label + placeholder)</Label>
+                  {icpFields.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        className={inputClass}
+                        value={row.label}
+                        onChange={(e) => {
+                          const next = [...icpFields];
+                          next[idx] = { ...row, label: e.target.value };
+                          setIcpFields(next);
+                        }}
+                        placeholder="Label"
+                      />
+                      <input
+                        className={inputClass}
+                        value={row.placeholder}
+                        onChange={(e) => {
+                          const next = [...icpFields];
+                          next[idx] = { ...row, placeholder: e.target.value };
+                          setIcpFields(next);
+                        }}
+                        placeholder="Placeholder"
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary hover:underline"
+                    onClick={() => setIcpFields([...icpFields, { label: '', placeholder: '' }])}
+                  >
+                    + Add field
+                  </button>
+                  {icpFields.length > 1 ? (
+                    <button
+                      type="button"
+                      className="ml-3 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setIcpFields(icpFields.slice(0, -1))}
+                    >
+                      Remove last
+                    </button>
+                  ) : null}
+                </div>
+                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
+                </Button>
+              </div>
+            )}
+
+            {blockType === 'note_personality_adapt' && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Prompt text</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={persAdaptPrompt}
+                    onChange={(e) => setPersAdaptPrompt(e.target.value)}
+                    placeholder="Ask the rep to pick a personality type"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Personality types (one per line)
+                  </Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={5}
+                    value={persAdaptTypesText}
+                    onChange={(e) => setPersAdaptTypesText(e.target.value)}
+                    placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
+                  />
+                </div>
+                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
+                </Button>
+              </div>
+            )}
+
+            {blockType === 'activity_bridge_builder' && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Scenario</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={bbScenario}
+                    onChange={(e) => setBbScenario(e.target.value)}
+                    placeholder="Follow-up context"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Prospect name</Label>
+                    <input
+                      className={inputClass}
+                      value={bbProspectName}
+                      onChange={(e) => setBbProspectName(e.target.value)}
+                      placeholder="Name"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs text-muted-foreground">Last touch summary</Label>
+                    <textarea
+                      className={textareaClass}
+                      rows={2}
+                      value={bbLastTouch}
+                      onChange={(e) => setBbLastTouch(e.target.value)}
+                      placeholder="What happened last conversation"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Bridge options (one per line)</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={4}
+                    value={bbBridgeOpts}
+                    onChange={(e) => setBbBridgeOpts(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Reason options (one per line)</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={4}
+                    value={bbReasonOpts}
+                    onChange={(e) => setBbReasonOpts(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Next step options (one per line)</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={4}
+                    value={bbNextOpts}
+                    onChange={(e) => setBbNextOpts(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">
+                    Jargon triggers (one per line, substring match)
+                  </Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={bbJargon}
+                    onChange={(e) => setBbJargon(e.target.value)}
+                    placeholder="just following up"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Correct bridge indices</Label>
+                    <input
+                      className={inputClass}
+                      value={bbCorrectBridge}
+                      onChange={(e) => setBbCorrectBridge(e.target.value)}
+                      placeholder="0, 2"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Correct reason indices</Label>
+                    <input
+                      className={inputClass}
+                      value={bbCorrectReason}
+                      onChange={(e) => setBbCorrectReason(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Correct next-step indices</Label>
+                    <input
+                      className={inputClass}
+                      value={bbCorrectNext}
+                      onChange={(e) => setBbCorrectNext(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Indices are 0-based, comma-separated. Multiple acceptable answers allowed per step.
+                </p>
+                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
                 </Button>
               </div>
             )}

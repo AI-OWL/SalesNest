@@ -6,6 +6,16 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /**
+   * Hatch course lesson shell — scrollable main clears the fixed ActionBar + safe area.
+   * Keeps last lines of activities above the footer without giant overlays.
+   */
+  .hatch-lesson-main {
+    padding-top: 0.5rem;
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* ============================================================
@@ -789,6 +799,71 @@ tr.row-interactive {
     /* Screen flow (hatch course) shared */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
     --ring: 0 84% 50%;
+
+    /* ── Screen flow activities: Iceberg Dig (HSL components only) ── */
+    --sf-iceberg-layer1-accent: 205 55% 60%;
+    --sf-iceberg-layer1-bg: 215 62% 18%;
+    --sf-iceberg-layer2-accent: 180 55% 52%;
+    --sf-iceberg-layer2-bg: 200 65% 13%;
+    --sf-iceberg-layer3-accent: 270 65% 72%;
+    --sf-iceberg-layer3-bg: 258 53% 13%;
+    --sf-iceberg-scene-shadow: 215 50% 5%;
+    --sf-iceberg-sky-top: 210 26% 88%;
+    --sf-iceberg-sky-bottom: 207 30% 80%;
+    --sf-iceberg-sky-label: 208 50% 36%;
+    --sf-iceberg-surface-text: 214 28% 18%;
+    --sf-iceberg-tip-top: 210 22% 97%;
+    --sf-iceberg-tip-bottom: 210 25% 84%;
+    --sf-iceberg-tip-border: 210 18% 76%;
+    --sf-iceberg-tip-inset: 215 25% 74%;
+    --sf-iceberg-tip-shadow: 215 40% 12%;
+    --sf-iceberg-tip-highlight: 210 45% 99%;
+    --sf-iceberg-waterline-bg-top: 207 30% 80%;
+    --sf-iceberg-waterline-bg-bottom: 210 52% 20%;
+    --sf-iceberg-waterline-rule: 200 55% 58%;
+    --sf-iceberg-waterline-label: 200 50% 52%;
+    --sf-iceberg-ocean-top: 210 52% 14%;
+    --sf-iceberg-ocean-bottom: 218 62% 6%;
+    --sf-iceberg-glow: 200 70% 45%;
+    --sf-iceberg-submerged-top: 210 36% 28%;
+    --sf-iceberg-submerged-bottom: 220 54% 10%;
+    --sf-iceberg-submerged-border: 210 32% 36%;
+    --sf-iceberg-submerged-inset: 220 60% 4%;
+    --sf-iceberg-scan: 190 80% 62%;
+    --sf-iceberg-scan-glow: 190 80% 55%;
+    --sf-iceberg-veil: 215 45% 9%;
+    --sf-iceberg-placeholder: 205 35% 44%;
+    --sf-iceberg-layer-text: 210 22% 90%;
+    --sf-iceberg-hint: 205 35% 46%;
+    --sf-iceberg-card-shadow: 220 70% 4%;
+
+    /* ── Screen flow: Dressing Room — category dots (HSL components) ── */
+    --sf-cat-pace: 200 72% 55%;
+    --sf-cat-relationship: 158 55% 46%;
+    --sf-cat-structure: 280 55% 62%;
+
+    /* ── Dressing Room — personality header strips (DISC-style) ── */
+    --sf-pers-driver-accent: 14 85% 55%;
+    --sf-pers-driver-accent-text: 14 80% 62%;
+    --sf-pers-driver-header-bg: 14 80% 14%;
+    --sf-pers-expressive-accent: 270 65% 62%;
+    --sf-pers-expressive-accent-text: 270 65% 72%;
+    --sf-pers-expressive-header-bg: 270 60% 14%;
+    --sf-pers-analytical-accent: 205 75% 55%;
+    --sf-pers-analytical-accent-text: 205 75% 68%;
+    --sf-pers-analytical-header-bg: 205 70% 12%;
+    --sf-pers-amiable-accent: 155 55% 45%;
+    --sf-pers-amiable-accent-text: 155 55% 60%;
+    --sf-pers-amiable-header-bg: 155 50% 10%;
+    --sf-dressing-hero-title: 0 0% 97%;
+    /* Dressing room — “first impression board” surfaces (HSL components) */
+    --sf-dressing-cork-a: 28 16% 14%;
+    --sf-dressing-cork-b: 28 12% 19%;
+    --sf-dressing-polaroid: 40 25% 97%;
+    --sf-dressing-polaroid-border: 35 15% 78%;
+    --sf-dressing-note-bg: 48 55% 94%;
+    --sf-dressing-note-edge: 38 72% 42%;
+    --sf-dressing-note-ink: 224 71% 12%;
 
     /* ===== Gamification ===== */
     --xp: 187 92% 53%;                     /* Teal #22D3EE */

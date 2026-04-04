@@ -1052,8 +1052,9 @@ tr.row-interactive {
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
   --sn-dash-insight-positive: #10b981;
   --sn-dash-insight-advisory: #f59e0b;
-  --sn-dash-text-primary: #f0f4f8;
-  --sn-dash-text-secondary: #8892a0;
+  /* Light canvas: use ink tones (was #f0f4f8 — invisible on white) */
+  --sn-dash-text-primary: #111827;
+  --sn-dash-text-secondary: #6b7280;
   --sn-dash-text-tertiary: #4a5568;
   --sn-dash-text-brand: #ff6b6b;
   --sn-dash-text-xp: #f5a623;
@@ -1074,6 +1075,10 @@ tr.row-interactive {
   --sn-red-soft: var(--sn-dash-brand-subtle);
   --sn-red-border: var(--sn-dash-brand-border);
   --sn-gold: var(--sn-dash-gold);
+  /* Dark canvas: light headings / muted body (overrides light-mode ink above) */
+  --sn-dash-text-primary: #f0f4f8;
+  --sn-dash-text-secondary: #8892a0;
+  --sn-dash-text-tertiary: #8b90a7;
   --sn-text-1: var(--sn-dash-text-primary);
   --sn-text-2: var(--sn-dash-text-secondary);
   --sn-text-3: var(--sn-dash-text-tertiary);

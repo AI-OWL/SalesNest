@@ -6,9 +6,17 @@ Evaluates: tonality, pacing, objection handling, talk/listen ratio.
 """
 
 import json
-from typing import Any, Dict, List
+import logging
+from typing import Any, Dict, List, Optional
 
 from openai import AsyncOpenAI
+
+from app.features.feedback.feedback_text_filters import (
+    filter_feedback_string_list,
+    filter_user_turn_coaching,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class TranscriptAnalyzer:
@@ -19,6 +27,21 @@ class TranscriptAnalyzer:
     """
 
     SCORING_PROMPT = """You are an expert sales coach analyzing a training conversation between a sales rep and a buyer persona.
+
+CRITICAL SCORING RULES:
+- You MUST score ONLY based on what is explicitly present in the transcript provided below.
+- Do NOT infer, assume, or extrapolate behavior that is not directly evidenced by the transcript text.
+- Do NOT score a behavior as present (positive or negative) if it does not appear verbatim or near-verbatim in the transcript.
+- If a behavior cannot be confirmed from the transcript, omit it from strengths/improvements or describe it as uncertain — do not penalize for imagined issues.
+- Do NOT reference the persona description, scenario setup, or expected behavior as evidence of what the rep said.
+
+STRICT LANGUAGE AND CONTENT RULES:
+- This is an English-language sales training application. All strengths, improvements, and next steps must be in English only.
+- Do NOT reference any language other than English unless it literally appears in the transcript.
+- Do NOT attribute foreign language phrases to the rep or the buyer unless they explicitly appear in the transcript.
+- Strengths and improvements must cite ONLY behaviors present in the provided transcript.
+
+Do NOT reference sounds, expressions, or verbal patterns that do not appear explicitly in the transcript text. If you cannot quote or directly reference evidence from the transcript for a feedback point, omit that point entirely.
 
 Analyze the transcript and provide scores (0-100) for these dimensions:
 
@@ -112,6 +135,8 @@ Respond in JSON format only:
         transcript: List[Dict[str, Any]],
         persona_name: str,
         persona_disc_type: str,
+        *,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.
@@ -131,7 +156,7 @@ Respond in JSON format only:
         basic_metrics = self._calculate_basic_metrics(transcript)
 
         # Build analysis prompt
-        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
+        analysis_prompt = f"""Persona (for tone context only — do NOT treat as transcript evidence): {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
 
 Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
 Turn Count: {basic_metrics['turn_count']} exchanges
@@ -140,7 +165,7 @@ Duration: {basic_metrics.get('duration_seconds', 0)} seconds
 Transcript:
 {formatted_transcript}
 
-Analyze this sales conversation and provide scores."""
+Analyze this sales conversation and provide scores. Ground every strength, improvement, objection, and coaching line in the transcript above."""
 
         try:
             # Call OpenAI for analysis
@@ -151,10 +176,22 @@ Analyze this sales conversation and provide scores."""
                     {"role": "user", "content": analysis_prompt},
                 ],
                 response_format={"type": "json_object"},
+                temperature=0.25,
             )
 
             # Parse response
             result = json.loads(response.choices[0].message.content)
+
+            user_corpus = "\n".join(
+                str(t.get("content", "")).lower() for t in transcript if t.get("role") == "user"
+            )
+            sid = session_id or "unknown"
+
+            for key in ("strengths", "improvements", "next_steps"):
+                if key in result and isinstance(result[key], list):
+                    result[key] = filter_feedback_string_list(
+                        result[key], session_id=sid, context=f"transcript_analyzer.{key}"
+                    )
 
             coaching_turns = result.pop("user_turn_coaching", None)
             # Add basic metrics
@@ -183,9 +220,17 @@ Analyze this sales conversation and provide scores."""
                                 ),
                             }
                         )
+                cleaned = filter_user_turn_coaching(cleaned, user_corpus, session_id=sid)
                 if cleaned:
                     result["metrics"]["user_turn_coaching"] = cleaned
             result["_from_api"] = True  # Mark as real score (not fallback)
+
+            logger.info(
+                "transcript_analyzer.complete session_id=%s from_api=%s user_turns=%s",
+                sid,
+                result.get("_from_api"),
+                len([t for t in transcript if str(t.get("role")) == "user"]),
+            )
 
             return result
 

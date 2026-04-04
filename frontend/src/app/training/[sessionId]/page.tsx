@@ -11,6 +11,8 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
+import { api } from '@/lib/api/authFetch';
+import { ScenarioReviewGate } from '@/components/training/ScenarioReviewGate';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +21,33 @@ import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'l
 import { cn } from '@/lib/utils';
 import { FrustrationMeter } from '@/components/session/FrustrationMeter';
 import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
+
+type CallGatePhase = 'loading' | 'review' | 'live';
+
+interface SessionMeta {
+  scenario_title?: string;
+  scenario_description?: string;
+  user_role?: string;
+  persona_role?: string;
+  scenario_objectives?: string[];
+  difficulty?: string;
+}
+
+interface TrainingSessionFetch {
+  id: string;
+  status: string;
+  persona_name?: string | null;
+  metadata?: SessionMeta | null;
+}
+
+function difficultyToLabel(d: string | undefined): string {
+  const x = (d || '').toLowerCase();
+  if (x === 'easy') return 'Beginner';
+  if (x === 'hard') return 'Advanced';
+  if (x === 'medium') return 'Intermediate';
+  if (x === 'custom') return 'Custom';
+  return 'Intermediate';
+}
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -56,6 +85,17 @@ export default function TrainingSessionPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const [callGate, setCallGate] = useState<CallGatePhase>(() =>
+    mode === 'scenario-practice' || mode === 'ai-practice' ? 'loading' : 'live'
+  );
+  const [reviewPayload, setReviewPayload] = useState<{
+    title: string;
+    description: string;
+    userRole: string;
+    aiRole: string;
+    difficultyLabel: string;
+    objectives: string[];
+  } | null>(null);
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
 
@@ -70,6 +110,61 @@ export default function TrainingSessionPage() {
     };
     loadToken();
   }, [getToken]);
+
+  // Scenario review gate (curated + AI practice only): no WebSocket until user confirms or timer ends.
+  useEffect(() => {
+    const reviewModes = new Set(['scenario-practice', 'ai-practice']);
+    if (!sessionId || !token) return;
+
+    if (!mode || !reviewModes.has(mode)) {
+      setCallGate('live');
+      return;
+    }
+
+    let cancelled = false;
+    setCallGate('loading');
+
+    (async () => {
+      try {
+        const res = await api.get<TrainingSessionFetch>(`/api/training/sessions/${sessionId}`);
+        if (cancelled) return;
+        if (res.error || !res.data) {
+          setCallGate('live');
+          return;
+        }
+        const s = res.data;
+        if (s.status === 'completed') {
+          setCallGate('live');
+          return;
+        }
+        const tRes = await api.get<{ transcript?: unknown[] }>(
+          `/api/training/sessions/${sessionId}/transcript`
+        );
+        if (cancelled) return;
+        const transcript = Array.isArray(tRes.data?.transcript) ? tRes.data!.transcript! : [];
+        if (transcript.length > 0) {
+          setCallGate('live');
+          return;
+        }
+        const meta = (s.metadata || {}) as SessionMeta;
+        setReviewPayload({
+          title: meta.scenario_title || 'Practice scenario',
+          description: (meta.scenario_description || '').trim(),
+          userRole: meta.user_role || 'Real estate professional (you)',
+          aiRole: meta.persona_role || `Prospect — ${s.persona_name || 'AI persona'}`,
+          difficultyLabel: difficultyToLabel(meta.difficulty),
+          objectives: Array.isArray(meta.scenario_objectives) ? meta.scenario_objectives : [],
+        });
+        setCallGate('review');
+      } catch {
+        if (!cancelled) setCallGate('live');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, token, mode]);
 
   // Session timer
   useEffect(() => {
@@ -121,17 +216,17 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // WebSocket: direct connect; store auto-sends pickup on `ready` for human_agent (no fake ring delay).
+  // WebSocket: connect only after optional scenario review gate completes.
   useEffect(() => {
-    if (token && sessionId) {
+    if (token && sessionId && callGate === 'live') {
       connect(sessionId, token);
     }
 
     return () => {
       disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
-  }, [token, sessionId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: gate + token+sessionId
+  }, [token, sessionId, callGate]);
 
   // Start mic only after the server has acknowledged the session (avoids echo during opening TTS setup).
   useEffect(() => {
@@ -210,6 +305,35 @@ export default function TrainingSessionPage() {
           <p className="text-muted-foreground">Preparing your practice session</p>
         </div>
       </div>
+    );
+  }
+
+  if (callGate === 'loading') {
+    return (
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center px-4">
+        <div className="text-center">
+          <div className="relative mb-6">
+            <div className="mx-auto h-20 w-20 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
+          </div>
+          <h2 className="mb-2 text-2xl font-bold text-foreground">Loading scenario…</h2>
+          <p className="text-muted-foreground">One moment while we prepare your practice briefing.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (callGate === 'review' && reviewPayload) {
+    return (
+      <ScenarioReviewGate
+        title={reviewPayload.title}
+        description={reviewPayload.description}
+        userRole={reviewPayload.userRole}
+        aiRole={reviewPayload.aiRole}
+        difficultyLabel={reviewPayload.difficultyLabel}
+        objectives={reviewPayload.objectives}
+        onStart={() => setCallGate('live')}
+        onCancel={() => router.push('/training')}
+      />
     );
   }
 

@@ -5,6 +5,7 @@ Scoring API Routes
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.database import get_db_session
@@ -40,10 +41,19 @@ async def score_session(session_id: str, current_user=Depends(get_current_user))
     """
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
-    scores = await engine.score_session(session_id)
+    status, scores = await engine.score_session(session_id)
+
+    if status == "not_found":
+        raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")
+
+    if status == "pending_transcript":
+        return JSONResponse(
+            status_code=202,
+            content={"status": "pending_transcript"},
+        )
 
     if not scores:
-        raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")
+        raise HTTPException(status_code=500, detail="Scoring failed unexpectedly")
 
     return scores
 

@@ -90,9 +90,12 @@ class DeepgramSTTClient:
         pcm_bytes = audio_np.astype(np.int16).tobytes()
         duration_ms = int(len(audio_np) / self.sample_rate * 1000)
 
+        # Lock STT to English (SalesNest U.S. practice). Primary code keeps recognition on en, not multilingual auto-detect.
+        lang = (self.language or "en-US").strip()
+        primary = lang.split("-")[0].lower() or "en"
         params = {
             "model": "nova-2",
-            "language": self.language.split("-")[0],
+            "language": primary,
             "smart_format": "true",
             "punctuate": "true",
             "encoding": "linear16",

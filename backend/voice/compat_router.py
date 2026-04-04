@@ -161,6 +161,16 @@ async def voice_agent_websocket(
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
     session._persona_display_name = display_name  # type: ignore[attr-defined]
+    session._scenario_grounding_llm_suffix = str(  # type: ignore[attr-defined]
+        prep.get("scenario_grounding_suffix") or ""
+    ).strip()
+    # Snappier turns: cap persona-driven thinking gaps and inter-sentence TTS pauses for training WS.
+    _vp = session.voice_params
+    _rd = int(_vp.get("response_start_delay_ms", 0) or 0)
+    _vp["response_start_delay_ms"] = max(0, min(_rd, 80))
+    _bp = int(_vp.get("between_sentence_pause_ms", 120) or 120)
+    _vp["between_sentence_pause_ms"] = max(32, min(_bp, 65))
+
     from voice.frustration.integration import attach_frustration_engine
 
     attach_frustration_engine(session, session_metadata=prep.get("session_metadata") or {})
@@ -380,6 +390,15 @@ async def voice_agent_websocket(
         try:
             msgs = session.history.get()
             persist_voice_transcript_to_db(session_id, msgs)
+            _n = len(
+                [m for m in msgs if m.get("role") == "user" and (m.get("content") or "").strip()]
+            )
+            log.info(
+                "transcript.persist_complete",
+                session_id=session_id,
+                history_messages=len(msgs),
+                user_turns=_n,
+            )
         except Exception as pe:
             log.warning("transcript.persist_skip", error=str(pe))
 

@@ -1,0 +1,8 @@
+-- One-time diagnostic: find STT rows that look like laughter artifacts (run manually in prod/staging).
+-- Not executed by the app.
+--
+-- SELECT session_id, speaker, message
+-- FROM session_transcripts
+-- WHERE message ILIKE '%ha ha%' OR message ILIKE '%haha%'
+-- ORDER BY created_at DESC
+-- LIMIT 50;

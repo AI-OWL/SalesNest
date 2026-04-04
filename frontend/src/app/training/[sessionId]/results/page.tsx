@@ -99,6 +99,15 @@ function fmt(ts: string) {
   } catch { return ts; }
 }
 
+/** OCEAN traits from API may be 0–1 or 0–100; UI always shows 0–100. */
+function oceanTraitDisplayPercent(v: number): number {
+  let x = Number(v);
+  if (!Number.isFinite(x)) return 0;
+  if (x >= 0 && x <= 1) x *= 100;
+  while (x > 100) x /= 100;
+  return Math.min(100, Math.max(0, Math.round(x)));
+}
+
 // ── Radar (spider) chart ──────────────────────────────────────────────────────
 
 function RadarChart({ scores }: { scores: SessionScores }) {
@@ -262,7 +271,13 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     setIsGenerating(true);
     setScoringError(null);
     try {
-      const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
+      const res = await api.post<ScoreData | { status: string }>(
+        `/api/scoring/sessions/${sessionId}/score`
+      );
+      if (res.status === 202) {
+        setScoringError(null);
+        return;
+      }
       if (res.error) {
         const err =
           typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
@@ -274,10 +289,11 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               ? "Analysis isn't ready yet — wait a few seconds and tap Retry."
               : err
         );
-      } else if (res.data) {
-        setScoreData(res.data);
+      } else if (res.data && 'scores' in res.data) {
+        const sd = res.data as ScoreData;
+        setScoreData(sd);
         // Refresh gamification so streaks/XP reflect the completed training call immediately.
-        if ((res.data.xp_awarded ?? 0) > 0) {
+        if ((sd.xp_awarded ?? 0) > 0) {
           try {
             await refreshGamification();
           } catch {
@@ -703,7 +719,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                     OCEAN Profile
                   </p>
                   {Object.entries(persona.big5_traits).map(([k, v]) => {
-                    const pct = Math.round((v as number) * 100);
+                    const pct = oceanTraitDisplayPercent(v as number);
                     const colors: Record<string, string> = {
                       openness: '#3B82F6', conscientiousness: '#8B5CF6',
                       extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',

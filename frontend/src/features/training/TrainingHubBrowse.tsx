@@ -551,19 +551,23 @@ export function TrainingHubBrowse() {
               </div>
             ) : null}
 
-            {category.id === 'real-estate' && playgroundRows.length > 0 ? (
+            {category.id === 'real-estate' && (playgroundRows.length > 0 || hasCompanyDna) ? (
               <div className="space-y-4">
-                {curatedRows.length > 0 ? (
-                  <HubSubsectionTitle
-                    title="From Company DNA"
-                    subtitle="Scenarios generated from your product profile and ICP."
-                  />
-                ) : null}
-                <ScenarioGrid
-                  scenarios={playgroundRows}
-                  loading={false}
-                  onSelect={handleSelectScenario}
+                <HubSubsectionTitle
+                  title="Company DNA"
+                  subtitle="Your product profile still powers recommendations behind the scenes."
                 />
+                {/* Product note: we intentionally do not duplicate Company-DNA scenario cards here — they
+                    matched the Curated Library and read as redundant for enterprise users. If this section
+                    should hide entirely when there is no other DNA content, confirm with product before changing. */}
+                <div className="rounded-2xl border border-dashed border-border/80 bg-muted/10 px-6 py-10 text-center sm:px-10">
+                  <p className="text-sm font-semibold text-foreground">Scenarios live in the Curated Library</p>
+                  <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+                    Ready-made drills are in <span className="font-medium text-foreground">Curated library</span>{' '}
+                    above. Use <span className="font-medium text-foreground">Or describe your own</span> for a
+                    custom setup.
+                  </p>
+                </div>
               </div>
             ) : null}
 

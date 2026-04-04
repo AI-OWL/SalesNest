@@ -5,16 +5,22 @@ Business logic for analyzing sessions and generating scores.
 Combines transcript analysis with audio analysis for comprehensive grading.
 """
 
-from typing import Any, Dict, Optional
+import logging
+from typing import Any, Dict, Literal, Optional, Tuple
 
 from app.ai.audio_analyzer import AudioAnalyzer
 from app.ai.transcript_analyzer import TranscriptAnalyzer
+from app.features.feedback.feedback_text_filters import filter_feedback_string_list
 from app.features.personas.engine import PersonaEngine
 from app.features.storage import StorageEngine
 from app.features.training.data import TrainingData
 
 from .data import ScoringData
 from .dto import SessionScoreResponse
+
+logger = logging.getLogger(__name__)
+
+ScoreSessionStatus = Literal["success", "not_found", "pending_transcript"]
 
 
 class ScoringEngine:
@@ -40,7 +46,9 @@ class ScoringEngine:
         self.persona_engine = PersonaEngine()
         self.storage = StorageEngine()
 
-    async def score_session(self, session_id: str) -> Optional[SessionScoreResponse]:
+    async def score_session(
+        self, session_id: str
+    ) -> Tuple[ScoreSessionStatus, Optional[SessionScoreResponse]]:
         """
         Analyze a training session and generate comprehensive scores.
 
@@ -51,20 +59,21 @@ class ScoringEngine:
             session_id: UUID of the training session
 
         Returns:
-            SessionScoreResponse with scores and feedback
+            (status, SessionScoreResponse) — use pending_transcript when transcript is not ready
+            or has no user turns yet (caller should retry).
         """
         import asyncio
 
         # Return existing scores if already generated (avoid re-running AI analysis)
         existing = await self.scoring_data.get_scores(session_id)
         if existing:
-            return existing
+            return ("success", existing)
 
         # Get session from database
         session = await self.training_data.get_session_by_id(session_id)
         if not session:
-            print(f"Session {session_id} not found")
-            return None
+            logger.info("scoring.session_not_found session_id=%s", session_id)
+            return ("not_found", None)
 
         # Get transcript with retry logic (transcript may still be flushing after hang-up)
         transcript_data = None
@@ -74,16 +83,31 @@ class ScoringEngine:
             if transcript_data and transcript_data.get("transcript"):
                 break
             wait = min(2.0, 0.35 * (1.35**attempt))
-            print(
-                f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{max_attempts} (sleep {wait:.2f}s)"
+            logger.info(
+                "scoring.transcript_wait session_id=%s attempt=%s/%s sleep_s=%s",
+                session_id,
+                attempt + 1,
+                max_attempts,
+                round(wait, 2),
             )
             await asyncio.sleep(wait)
 
         if not transcript_data or not transcript_data.get("transcript"):
-            print(f"No transcript found for session {session_id} after retries")
-            return None
+            logger.info("scoring.pending_transcript_empty session_id=%s", session_id)
+            return ("pending_transcript", None)
 
         transcript = transcript_data["transcript"]
+        if not any(
+            str(t.get("role")) == "user" and str(t.get("content", "")).strip() for t in transcript
+        ):
+            logger.info("scoring.pending_transcript_no_user_turns session_id=%s", session_id)
+            return ("pending_transcript", None)
+
+        logger.info(
+            "scoring.transcript_ready session_id=%s turns=%s",
+            session_id,
+            len(transcript),
+        )
 
         # Get persona details (lead sessions should always have persona_id; fallback avoids hard 404)
         persona = None
@@ -103,6 +127,7 @@ class ScoringEngine:
                 transcript=transcript,
                 persona_name=persona.name,
                 persona_disc_type=persona.disc_type,
+                session_id=session_id,
             ),
             self._analyze_session_audio(session_id, session.duration_seconds),
         )
@@ -118,6 +143,16 @@ class ScoringEngine:
         if audio_analysis and not audio_analysis.get("analysis_error"):
             all_strengths.extend(audio_analysis.get("vocal_strengths", []))
             all_improvements.extend(audio_analysis.get("vocal_improvements", []))
+
+        all_strengths = filter_feedback_string_list(
+            all_strengths, session_id=session_id, context="scoring.strengths"
+        )
+        all_improvements = filter_feedback_string_list(
+            all_improvements, session_id=session_id, context="scoring.improvements"
+        )
+        all_next_steps = filter_feedback_string_list(
+            all_next_steps, session_id=session_id, context="scoring.next_steps"
+        )
 
         # 5. Combine metrics
         combined_metrics = transcript_analysis.get("metrics", {})
@@ -158,7 +193,7 @@ class ScoringEngine:
             # Never fail scoring just because gamification failed
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
 
-        return score_response
+        return ("success", score_response)
 
     async def _analyze_session_audio(
         self, session_id: str, duration_seconds: Optional[int] = None

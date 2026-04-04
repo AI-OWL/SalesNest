@@ -1161,6 +1161,9 @@ class PlaygroundService:
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
+                    "scenario_description": (scenario.description or "")[:12000],
+                    "user_role": "Real estate professional (you)",
+                    "persona_role": f"Client / prospect — {persona.name}",
                     "difficulty": scenario.difficulty,
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -1210,11 +1213,15 @@ class PlaygroundService:
                 created_at=datetime.utcnow(),
                 session_metadata={
                     "mode": "playground",
-                    "custom_prompt": custom_prompt[:200],
+                    "custom_scenario": True,
+                    "scenario_description": custom_prompt[:2000],
+                    "custom_prompt": custom_prompt[:2000],
                     "scenario_title": f"Custom: {persona.name}",
                     "difficulty": "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
+                    "user_role": "Real estate professional (you)",
+                    "persona_role": f"Client / prospect — {persona.name}",
                 },
             )
             db.add(session)
@@ -1414,19 +1421,30 @@ Generate one residential CLIENT persona matching the request. User practices as 
 
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")
+            safe = (custom_prompt or "").strip()[:1800]
             return {
                 "name": "Jordan Ellis",
                 "gender": "male",
                 "disc_type": "D",
                 "industry": "Residential real estate",
                 "tone": "Direct, time-pressed",
-                "background": "Pre-approved buyer looking for a single-family home under a tight lease-end deadline. Working with you as their realtor.",
+                "background": (
+                    "Client in a residential real estate conversation. "
+                    f"Scenario from the agent (verbatim): {safe}"
+                ),
                 "objection_patterns": [
                     "How fast can we actually close?",
                     "I'm not overpaying in this market",
                     "What if the inspection turns up foundation issues?",
                 ],
-                "system_prompt": f"You are Jordan Ellis, a residential BUYER. The user is your real estate agent. Scenario: '{custom_prompt}'. Be direct; ask about offers, timelines, risks. You are the client, not the agent.",
+                "system_prompt": (
+                    "You are a residential real estate CLIENT (buyer, seller, or lead — infer from the scenario). "
+                    "The human on the call is your real estate agent. Stay in that client role for the entire call; "
+                    "never pitch listings, fees, or coaching. Follow this scenario closely:\n\n"
+                    f"{safe}\n\n"
+                    "Ask realistic client questions and objections grounded in the scenario. Do not drift into generic "
+                    "B2B sales training scripts."
+                ),
             }
 
     def _fallback_personas(self) -> List[dict]:

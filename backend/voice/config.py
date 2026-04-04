@@ -28,8 +28,9 @@ class VoiceAgentSettings(BaseSettings):
     TTS_OPENAI_DEFAULT_VOICE: str = "nova"
     # Only used with gpt-4o-mini-tts — guides natural, non-robotic delivery
     TTS_NATURAL_INSTRUCTIONS: str = (
-        "Sound like a real person on a casual phone call: warm, natural intonation, "
-        "conversational rhythm—not robotic, not like a newsreader or GPS. "
+        "Speak in a natural American English (U.S.) accent only—like a real person on a casual U.S. phone call. "
+        "Warm, natural intonation and conversational rhythm—not robotic, not like a newsreader or GPS. "
+        "Do not use British or other regional accents; do not switch languages. "
         "Vary pace slightly between phrases; brief pauses between thoughts are fine."
     )
 
@@ -43,7 +44,8 @@ class VoiceAgentSettings(BaseSettings):
     # longer silence helps natural pauses mid-sentence without splitting the utterance.
     VAD_THRESHOLD: float = 0.38
     # Shorter silence = faster end-of-utterance (snappier turns). Increase if mic noise splits sentences.
-    VAD_SILENCE_MS: int = 560
+    # Lower = faster end-of-utterance (snappier bot replies). Raise if room noise splits sentences.
+    VAD_SILENCE_MS: int = 420
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_SPEECH_PAD_MS: int = 60
     VAD_FRAME_MS: int = 30  # process every N ms

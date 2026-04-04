@@ -124,7 +124,7 @@ export default function AIPracticePreparationPage() {
     };
 
     fetchScenarioData();
-  }, [leadId, getToken]);
+  }, [leadId, getToken, urlSessionId]);
 
   // Build insights from AI research report + form data
   const buildInsights = (lead: any, report: any, practiceData: any): string[] => {

@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
+import { big5TraitToDisplayPercent } from '@/lib/big5Display';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -703,7 +704,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                     OCEAN Profile
                   </p>
                   {Object.entries(persona.big5_traits).map(([k, v]) => {
-                    const pct = Math.round((v as number) * 100);
+                    const pct = big5TraitToDisplayPercent(v as number);
                     const colors: Record<string, string> = {
                       openness: '#3B82F6', conscientiousness: '#8B5CF6',
                       extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',

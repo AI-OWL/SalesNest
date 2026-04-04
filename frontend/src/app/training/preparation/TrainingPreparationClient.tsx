@@ -17,6 +17,7 @@ import {
   type TrainingCallCase,
 } from "@/features/training/components/TrainingCaseSelector";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
+import { big5TraitToDisplayPercent } from "@/lib/big5Display";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -79,7 +80,7 @@ const MOCK_SCENARIO: Scenario = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
-  const pct = Math.round(value * 100);
+  const pct = big5TraitToDisplayPercent(value);
   const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
   return (
     <div>

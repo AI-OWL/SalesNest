@@ -15,6 +15,7 @@ import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
 import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
+import { ScenarioReviewBeforeCallDialog } from '@/features/training/components/ScenarioReviewBeforeCallDialog';
 
 export function PlaygroundView() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function PlaygroundView() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewScenario, setReviewScenario] = useState<PlaygroundScenario | null>(null);
 
   const fetchScenarios = useCallback(async () => {
     try {
@@ -74,20 +76,32 @@ export function PlaygroundView() {
     }
   };
 
-  const handleSelectScenario = async (scenario: PlaygroundScenario) => {
-    const token = await getToken();
-    if (!token) return;
-    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession(
-      {
-        scenario_id: scenario.id,
-        call_direction: callPracticeDirection,
-        training_case: trainingPracticeCase,
-      },
-      token
-    );
-    router.push(`/training/${result.session_id}?mode=ai-practice`);
-  };
+  const startScenarioAfterReview = useCallback(
+    async (scenario: PlaygroundScenario) => {
+      const token = await getToken();
+      if (!token) throw new Error('Not signed in');
+      useVoiceSessionStore.getState().disconnect();
+      const result = await startPlaygroundSession(
+        {
+          scenario_id: scenario.id,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token
+      );
+      router.push(`/training/${result.session_id}?mode=ai-practice`);
+    },
+    [getToken, router, callPracticeDirection, trainingPracticeCase]
+  );
+
+  const handleSelectScenario = useCallback((scenario: PlaygroundScenario) => {
+    setReviewScenario(scenario);
+    return Promise.resolve();
+  }, []);
+
+  const handleReviewOpenChange = useCallback((open: boolean) => {
+    if (!open) setReviewScenario(null);
+  }, []);
 
   const handleCustomSubmit = async (prompt: string) => {
     const token = await getToken();
@@ -197,6 +211,13 @@ export function PlaygroundView() {
           </button>
         </div>
       )}
+
+      <ScenarioReviewBeforeCallDialog
+        scenario={reviewScenario}
+        open={reviewScenario !== null}
+        onOpenChange={handleReviewOpenChange}
+        onProceed={startScenarioAfterReview}
+      />
     </div>
   );
 }

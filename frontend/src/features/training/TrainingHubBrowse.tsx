@@ -42,6 +42,7 @@ import {
 } from './trainingHubCatalog';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
+import { ScenarioReviewBeforeCallDialog } from './components/ScenarioReviewBeforeCallDialog';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
@@ -104,6 +105,7 @@ export function TrainingHubBrowse() {
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [reviewScenario, setReviewScenario] = useState<PlaygroundScenario | null>(null);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
@@ -192,9 +194,10 @@ export function TrainingHubBrowse() {
     }));
   }, [filteredPlaygroundForView]);
 
+  /** Real estate: curated library and Company-DNA playground scenarios overlap for now—show one or the other. */
   const mergedForView = useMemo((): TrainingHubMergedScenario[] => {
     if (category.id === 'real-estate') {
-      return [...curatedRows, ...playgroundRows];
+      return curatedRows.length > 0 ? curatedRows : playgroundRows;
     }
     return playgroundRows;
   }, [category.id, curatedRows, playgroundRows]);
@@ -231,10 +234,10 @@ export function TrainingHubBrowse() {
     setFocusId(cat.subcategories[0]?.id ?? '');
   }, []);
 
-  const handleSelectScenario = useCallback(
+  const startScenarioAfterReview = useCallback(
     async (scenario: PlaygroundScenario) => {
       const token = await getToken();
-      if (!token) return;
+      if (!token) throw new Error('Not signed in');
       const row = scenario as TrainingHubMergedScenario;
       useVoiceSessionStore.getState().disconnect();
       if (row.source === 'predefined') {
@@ -260,6 +263,15 @@ export function TrainingHubBrowse() {
     },
     [getToken, router, userDisplayName, callPracticeDirection, trainingPracticeCase]
   );
+
+  const handleSelectScenario = useCallback((scenario: PlaygroundScenario) => {
+    setReviewScenario(scenario);
+    return Promise.resolve();
+  }, []);
+
+  const handleReviewOpenChange = useCallback((open: boolean) => {
+    if (!open) setReviewScenario(null);
+  }, []);
 
   const handleCustomSubmit = useCallback(
     async (prompt: string) => {
@@ -530,9 +542,8 @@ export function TrainingHubBrowse() {
             <p className="text-sm font-bold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
               Curated real-estate scenarios appear when you select Real estate and a focus (residential,
-              commercial, wholesaler, investor, real estate finance). Company-DNA scenarios fill in when your
-              profile has DNA;
-              you can always use a custom scenario below.
+              commercial, wholesaler, investor, real estate finance). You can always use a custom scenario
+              below.
             </p>
           </div>
         ) : (
@@ -551,20 +562,14 @@ export function TrainingHubBrowse() {
               </div>
             ) : null}
 
-            {category.id === 'real-estate' && playgroundRows.length > 0 ? (
-              <div className="space-y-4">
-                {curatedRows.length > 0 ? (
-                  <HubSubsectionTitle
-                    title="From Company DNA"
-                    subtitle="Scenarios generated from your product profile and ICP."
-                  />
-                ) : null}
-                <ScenarioGrid
-                  scenarios={playgroundRows}
-                  loading={false}
-                  onSelect={handleSelectScenario}
-                />
-              </div>
+            {category.id === 'real-estate' &&
+            curatedRows.length === 0 &&
+            playgroundRows.length > 0 ? (
+              <ScenarioGrid
+                scenarios={playgroundRows}
+                loading={false}
+                onSelect={handleSelectScenario}
+              />
             ) : null}
 
             {category.id !== 'real-estate' ? (
@@ -584,20 +589,29 @@ export function TrainingHubBrowse() {
           <CustomScenarioInput onSubmit={handleCustomSubmit} className="shadow-sm" />
         </div>
 
-        {hasCompanyDna && !isPending && (
-          <div className="flex justify-center border-t border-border/50 pt-5">
-            <button
-              type="button"
-              disabled={regenerate.isPending}
-              onClick={() => regenerate.mutate()}
-              className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-muted/20 px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/25 hover:bg-primary/5 hover:text-foreground disabled:opacity-50"
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
-              Regenerate AI scenario set
-            </button>
-          </div>
-        )}
+        {hasCompanyDna &&
+          !isPending &&
+          (category.id !== 'real-estate' || curatedRows.length === 0) && (
+            <div className="flex justify-center border-t border-border/50 pt-5">
+              <button
+                type="button"
+                disabled={regenerate.isPending}
+                onClick={() => regenerate.mutate()}
+                className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-muted/20 px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/25 hover:bg-primary/5 hover:text-foreground disabled:opacity-50"
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
+                Regenerate AI scenario set
+              </button>
+            </div>
+          )}
       </section>
+
+      <ScenarioReviewBeforeCallDialog
+        scenario={reviewScenario}
+        open={reviewScenario !== null}
+        onOpenChange={handleReviewOpenChange}
+        onProceed={startScenarioAfterReview}
+      />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { Clock, Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
+import { Clock, Zap, Shield, Users, Brain } from 'lucide-react';
 import type { PlaygroundScenario } from '../api';
 
 interface ScenarioCardProps {
@@ -24,8 +23,6 @@ const DIFFICULTY_COLOR: Record<string, string> = {
 };
 
 export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
-  const [loading, setLoading] = useState(false);
-
   const discKey = scenario.persona_disc_type;
   const disc =
     discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
@@ -37,23 +34,16 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
       ? scenario.estimated_duration_minutes
       : null;
 
-  const handleClick = async () => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      await onSelect(scenario);
-    } catch {
-      setLoading(false);
-    }
+  const handleClick = () => {
+    void onSelect(scenario);
   };
 
   return (
     <button
       onClick={handleClick}
-      disabled={loading}
       className="relative bg-card rounded-2xl border border-border shadow-card p-5 text-left not-italic font-sans
         hover:shadow-card-hover hover:border-primary/30 transition-all duration-150
-        active:translate-y-[1px] disabled:opacity-70 disabled:cursor-wait
+        active:translate-y-[1px]
         flex flex-col gap-3 group w-full"
     >
       {/* Top row: title + meta */}
@@ -102,12 +92,6 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
         </span>
       </div>
 
-      {/* Loading overlay */}
-      {loading && (
-        <div className="absolute inset-0 bg-card/80 rounded-2xl flex items-center justify-center">
-          <Loader2 className="w-5 h-5 text-primary animate-spin" />
-        </div>
-      )}
     </button>
   );
 }

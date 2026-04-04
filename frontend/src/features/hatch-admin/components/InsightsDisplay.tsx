@@ -31,11 +31,6 @@ export function InsightsDisplay({
 
   const industryTrends = (insights?.industry_trends as string[]) || [];
   const painPoints = (insights?.common_pain_points as string[]) || [];
-  const talkTracks =
-    (insights?.recommended_talk_tracks as Array<{
-      scenario: string;
-      approach: string;
-    }>) || [];
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -102,21 +97,6 @@ export function InsightsDisplay({
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {/* Talk Tracks */}
-      {talkTracks.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="font-semibold text-foreground">Recommended Talk Tracks</h3>
-          <div className="space-y-3">
-            {talkTracks.map((track, i) => (
-              <div key={i} className="p-3 rounded-lg bg-card border border-border">
-                <p className="text-sm font-medium text-foreground">{track.scenario}</p>
-                <p className="text-sm text-muted-foreground mt-1">{track.approach}</p>
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </div>

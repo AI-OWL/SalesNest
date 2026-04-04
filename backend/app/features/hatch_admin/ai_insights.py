@@ -67,12 +67,6 @@ Generate a JSON object with this exact structure:
     "insights": {{
         "industry_trends": ["Trend relevant to their sales motion (3-5 items)"],
         "common_pain_points": ["Pain points their ICP experiences (3-5 items)"],
-        "recommended_talk_tracks": [
-            {{
-                "scenario": "Brief scenario description",
-                "approach": "Recommended approach for this scenario"
-            }}
-        ],
         "competitive_landscape_notes": "Brief note on what competitors likely offer",
         "buying_cycle_estimate": "Typical buying cycle length for this ICP"
     }}

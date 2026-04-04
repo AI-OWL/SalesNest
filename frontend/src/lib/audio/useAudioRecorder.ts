@@ -65,6 +65,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
+          sampleRate: 24000,
         },
       });
 

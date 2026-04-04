@@ -25,12 +25,84 @@ from app.features.personas.dto import PersonaResponse
 from app.features.personas.engine import PersonaEngine
 from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
+from app.utils.ocean_normalize import normalize_ocean_score
+from voice.real_estate_constants import REAL_ESTATE_PLACEHOLDER_ADDRESS
 
 log = structlog.get_logger(__name__)
 
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
 # Long catalog "opening_line" paragraphs were read verbatim as first TTS — unnatural vs a real callee.
 _MAX_SCENARIO_TTS_OPENING_CHARS = 160
+_SCENARIO_GROUNDING_MAX_CHARS = 8000
+
+_RE_USER_STREET_ADDRESS = re.compile(
+    r"\b\d{1,6}\s+[A-Za-z0-9.'\s\-]+(?:Street|St\.|Avenue|Ave|Road|Rd\.|Drive|Dr\.|Lane|Ln\.|Boulevard|Blvd)\b",
+    re.IGNORECASE,
+)
+_RE_ARTIFACT_USER_LINE = re.compile(r"^(\s*ha\b[\s,.]*){3,}$", re.IGNORECASE)
+
+
+def sanitize_user_transcript_line(content: str) -> str:
+    """Replace obvious non-speech STT junk attributed to the user with [inaudible]."""
+    c = (content or "").strip()
+    if not c:
+        return content or ""
+    if _RE_ARTIFACT_USER_LINE.match(c):
+        log.info("voice_persona.transcript_artifact_sanitized", snippet=c[:80])
+        return "[inaudible]"
+    return content
+
+
+def build_scenario_grounding_suffix(session_metadata: Dict[str, Any]) -> str:
+    """
+    Per-turn LLM suffix so custom / rich scenario context is re-grounded every reply.
+    """
+    meta = session_metadata or {}
+    parts: List[str] = []
+    full = (
+        meta.get("scenario_description")
+        or meta.get("custom_prompt")
+        or meta.get("scenario_text")
+        or ""
+    )
+    if isinstance(full, str) and full.strip():
+        body = full.strip()[:_SCENARIO_GROUNDING_MAX_CHARS]
+        parts.append(
+            "[Scenario grounding — apply on every reply]\n"
+            "Stay within this context for the entire call. Do not pivot to generic sales-training scripts "
+            "or switch into coaching the human.\n"
+            f"{body}"
+        )
+
+    mode = str(meta.get("mode") or "")
+    if mode == "playground" and meta.get("custom_scenario"):
+        parts.append(
+            "This is a user-defined custom scenario. The scenario description above overrides generic persona habits."
+        )
+
+    low = full.lower() if isinstance(full, str) else ""
+    re_kw = (
+        "property",
+        "listing",
+        "buyer",
+        "seller",
+        "home",
+        "house",
+        "mortgage",
+        "real estate",
+    )
+    if any(k in low for k in re_kw):
+        parts.append(
+            "You are in a real estate conversation. Stay focused on the property and situation described. "
+            "Do not pivot to unrelated generic sales topics."
+        )
+        if isinstance(full, str) and full.strip() and not _RE_USER_STREET_ADDRESS.search(full):
+            parts.append(
+                f'When you need a concrete property address in this role-play, use "{REAL_ESTATE_PLACEHOLDER_ADDRESS}" '
+                "unless the scenario text already specifies a different address."
+            )
+
+    return "\n\n".join(parts) if parts else ""
 
 
 def decode_jwt_sub(token: str) -> Optional[str]:
@@ -71,11 +143,11 @@ def ocean_from_persona(persona: Union[PersonaResponse, Dict[str, Any]]) -> Dict[
 
     if b5:
         return {
-            "O": _trait(b5, "openness", "O"),
-            "C": _trait(b5, "conscientiousness", "C"),
-            "E": _trait(b5, "extraversion", "E"),
-            "A": _trait(b5, "agreeableness", "A"),
-            "N": _trait(b5, "neuroticism", "N"),
+            "O": normalize_ocean_score(_trait(b5, "openness", "O")),
+            "C": normalize_ocean_score(_trait(b5, "conscientiousness", "C")),
+            "E": normalize_ocean_score(_trait(b5, "extraversion", "E")),
+            "A": normalize_ocean_score(_trait(b5, "agreeableness", "A")),
+            "N": normalize_ocean_score(_trait(b5, "neuroticism", "N")),
         }
 
     if disc == "D":
@@ -329,6 +401,17 @@ async def prepare_human_agent_session(
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
         session_metadata = dict(ts.metadata)
 
+    grounding_suffix = build_scenario_grounding_suffix(session_metadata)
+    if grounding_suffix:
+        bg0 = (pv.get("backstory") or "").strip()
+        merged = f"{grounding_suffix}\n\n{bg0}" if bg0 else grounding_suffix
+        pv["backstory"] = merged[:14_000]
+        log.info(
+            "voice_persona.scenario_grounding_applied",
+            session_id=training_session_id,
+            grounding_chars=len(grounding_suffix),
+        )
+
     lead_uuid: Optional[PyUUID] = None
     if ts.lead_id:
         lead_uuid = PyUUID(str(ts.lead_id))
@@ -398,6 +481,7 @@ async def prepare_human_agent_session(
         "training_session_id": training_session_id,
         "opening_line_override": opening_line_override,
         "session_metadata": session_metadata,
+        "scenario_grounding_suffix": grounding_suffix,
     }
 
 
@@ -417,7 +501,11 @@ def persist_voice_transcript_to_db(
     idx = 0
     for msg in history_messages:
         role = msg.get("role")
-        content = (msg.get("content") or "").strip()
+        raw = (msg.get("content") or "").strip()
+        if role == "user":
+            content = sanitize_user_transcript_line(raw).strip()
+        else:
+            content = raw
         if role not in ("user", "assistant") or not content:
             continue
         speaker = "user" if role == "user" else "ai"
@@ -445,6 +533,7 @@ def persist_voice_transcript_to_db(
             "voice_persona.transcript_persisted",
             session_id=training_session_id,
             rows=len(rows),
+            user_turns=sum(1 for r in rows if r.speaker == "user"),
         )
     except Exception as e:
         log.error("voice_persona.transcript_persist_failed", error=str(e))

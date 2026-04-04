@@ -375,8 +375,15 @@ async def process_full_utterance(
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
 
+    _ground = str(getattr(session, "_scenario_grounding_llm_suffix", "") or "").strip()
+    if _ground:
+        system_suffix = f"{_ground}\n\n{system_suffix}".strip() if system_suffix else _ground
+
     # ── Response start delay (personality-driven thinking pause) ───────────────
-    delay_ms = session.voice_params.get("response_start_delay_ms", 0)
+    delay_ms = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
+    training_cap = bool(getattr(session, "_compat_training_ws", False))
+    if training_cap:
+        delay_ms = min(delay_ms, 75)
     if delay_ms > 0:
         await asyncio.sleep(delay_ms / 1000.0)
 
@@ -385,7 +392,6 @@ async def process_full_utterance(
     sentence_buffer = ""
     t0 = time.monotonic()
     sentences_spoken = 0
-    training_cap = bool(getattr(session, "_compat_training_ws", False))
 
     try:
         async for token in stream_llm(
@@ -399,7 +405,8 @@ async def process_full_utterance(
             sentence_buffer += token
             full_response += token
 
-            boundary = detect_sentence_boundary(sentence_buffer, min_len=8)
+            boundary_min = 6 if training_cap else 8
+            boundary = detect_sentence_boundary(sentence_buffer, min_len=boundary_min)
             if boundary > 0:
                 sentence = sentence_buffer[:boundary].strip()
                 sentence_buffer = sentence_buffer[boundary:].strip()
@@ -413,7 +420,11 @@ async def process_full_utterance(
                     session.mark_bot_speech_start()
 
                     # Between-sentence pause
-                    between_ms = session.voice_params.get("between_sentence_pause_ms", 120)
+                    between_ms = int(
+                        session.voice_params.get("between_sentence_pause_ms", 120) or 120
+                    )
+                    if training_cap:
+                        between_ms = min(between_ms, 62)
                     if full_response != sentence + " ":  # not first sentence
                         await asyncio.sleep(between_ms / 1000.0)
 

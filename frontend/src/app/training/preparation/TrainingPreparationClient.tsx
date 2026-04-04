@@ -172,7 +172,7 @@ export default function TrainingPreparationPage() {
       setLoading(false);
     };
     init();
-  }, [mode, leadId]);
+  }, [mode, leadId, getToken]);
 
   // ── Load lead scenario ─────────────────────────────────────────────────────
   const loadLeadScenario = async (id: string, token: string) => {

@@ -150,6 +150,7 @@ async def _minimal_report_no_llm(
     from app.features.feedback.services.report_card_generator import (
         ReportCardGenerator,
         _score_to_grade_static,
+        skill_radar_from_performance_metrics,
     )
 
     rg = ReportCardGenerator.from_settings()
@@ -200,13 +201,18 @@ async def _minimal_report_no_llm(
         score_delta=delta,
         priority_coaching_points=["Ask one more discovery question before pitching."],
         growth_insights=GrowthInsights(
+            skill_radar=skill_radar_from_performance_metrics(
+                metrics,
+                default_score=55,
+                default_insight="Limited transcript; run a longer call for more precise coaching.",
+            ),
             focus_areas=[
-                "Run another session when the AI service is available for a full skill radar and speaking analysis.",
+                "Run another session when the AI service is available for full delivery analysis and focus areas.",
             ],
             growth_narrative=(
                 "This report was saved without the full OpenAI coaching pass. "
-                "When generation succeeds, you will see a performance radar, delivery insights inferred from your words, "
-                "and ordered focus areas to grow faster."
+                "Skill radar scores below are estimated from available metrics; when generation succeeds, "
+                "you will also see delivery insights inferred from your words and ordered focus areas."
             ),
         ),
     )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from training_hub.models.scenario import Difficulty, PersonalityType, PredefinedScenario
+from voice.real_estate_constants import REAL_ESTATE_PLACEHOLDER_ADDRESS
 
 
 class ScenarioSystemPromptBuilder:
@@ -65,10 +66,20 @@ START THE CONVERSATION WITH THIS EXACT LINE:
 "{scenario.opening_line}"
 """
 
+        address_rule = (
+            f'When referring to a property address in this role-play, use "{REAL_ESTATE_PLACEHOLDER_ADDRESS}" '
+            "unless the scenario text above names a different specific address."
+        )
+
         prompt = f"""You are {scenario.persona_name}. You are NOT an AI assistant. You are a real person in a **real estate practice call**.
+
+LANGUAGE: Speak only **American English (U.S. accent)**. Do not use other languages or non‑U.S. regional accents.
 
 SITUATION:
 {scenario.situation_brief}
+
+PROPERTY ADDRESS (role-play convention):
+{address_rule}
 
 YOUR ROLE (you stay in this role the entire call): {scenario.persona_role}
 THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **real estate professional** on this call (agent, broker, or dealer — whoever is representing the deal side). **You are the customer** in the transaction: buyer, seller, landlord, tenant, or investor — exactly as your role above describes. Never swap roles. Never pitch properties, fees, or your own "services" to them. Never coach them, close for them, or run their listing/buyer process — they practice; you react like a real client would.

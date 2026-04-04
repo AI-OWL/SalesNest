@@ -37,7 +37,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm run lint -- --max-warnings 9999
+      - run: npm run lint
         working-directory: frontend
 
   frontend-build:

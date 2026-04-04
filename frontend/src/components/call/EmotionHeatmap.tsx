@@ -177,10 +177,9 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
       .catch(() => {})
   }, [mode, callId])
 
-  // Update insights every 3 seconds
   useEffect(() => {
     setInsights(getInsights(frames))
-  }, [frames.length])
+  }, [frames])
 
   const toggleLine = (key: string) => {
     setVisibleKeys(prev => {

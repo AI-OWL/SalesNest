@@ -19,8 +19,20 @@ from app.features.feedback.feedback_dataclasses import (
     TranscriptCorrection,
     VocalSpeechDimension,
 )
+from app.features.feedback.feedback_text_filters import filter_feedback_string_list
 
 logger = logging.getLogger(__name__)
+
+_REPORT_CARD_GROUNDING = """
+CRITICAL RULES:
+- Score and describe ONLY what is explicit in the transcript. Do not invent rep or AI lines.
+- All output must be in English. Do not reference other languages unless they appear verbatim in the transcript.
+- Do not reference sounds or patterns (e.g. laughter tokens) not present as text in the transcript.
+
+STRICT LANGUAGE AND CONTENT RULES:
+- Do NOT attribute foreign language phrases, greetings, or expressions to the rep or the AI unless they explicitly appear in the transcript.
+- Strengths and improvements must cite ONLY behaviors present in the provided transcript.
+"""
 
 FILLER_WORDS = (
     "um",
@@ -86,6 +98,39 @@ def _score_to_grade_static(score: int) -> str:
     return "F"
 
 
+# Aligns with LLM growth_insights.skill_radar keys used in the report UI.
+_SKILL_RADAR_AXIS: tuple[tuple[str, str, str], ...] = (
+    ("rapport_building", "rapport", "Rapport & trust"),
+    ("needs_discovery", "discovery", "Discovery"),
+    ("objection_handling", "objections", "Objections"),
+    ("value_articulation", "value", "Value"),
+    ("active_listening", "listening", "Listening"),
+    ("closing_attempt", "closing", "Closing"),
+    ("confidence", "verbal_clarity", "Clarity & confidence"),
+)
+
+
+def skill_radar_from_performance_metrics(
+    metrics: list[PerformanceMetric],
+    *,
+    default_score: int = 52,
+    default_insight: str = "Keep practicing — longer calls produce sharper coaching.",
+) -> list[SkillRadarPoint]:
+    """Build seven-axis skill radar from dimension metrics (fallback when LLM omits radar)."""
+    by_label = {m.label: m for m in metrics}
+    out: list[SkillRadarPoint] = []
+    for dim_key, radar_key, short_label in _SKILL_RADAR_AXIS:
+        full = DIMENSION_LABELS.get(dim_key)
+        if not full:
+            continue
+        m = by_label.get(full)
+        sc = int(m.score) if m else default_score
+        sc = max(0, min(100, sc))
+        ins = ((m.insight if m else None) or default_insight)[:500]
+        out.append(SkillRadarPoint(key=radar_key, label=short_label, score=sc, insight=ins))
+    return out
+
+
 class ReportCardGenerator:
     """LLM-backed report builder; uses AsyncOpenAI from settings.OPENAI_API_KEY."""
 
@@ -95,6 +140,18 @@ class ReportCardGenerator:
     @classmethod
     def from_settings(cls) -> ReportCardGenerator:
         return cls()
+
+    def _filter_highlights(
+        self, highlights: list[MomentHighlight], session_id: str
+    ) -> list[MomentHighlight]:
+        out: list[MomentHighlight] = []
+        for h in highlights:
+            combo = f"{h.label} {h.coaching_note} {h.quote}"
+            if filter_feedback_string_list(
+                [combo], session_id=session_id, context="report_card.highlight"
+            ):
+                out.append(h)
+        return out
 
     async def _call_llm(self, prompt: str, *, json_object: bool = False) -> str:
         key = (settings.OPENAI_API_KEY or "").strip()
@@ -108,7 +165,7 @@ class ReportCardGenerator:
         kwargs: dict[str, Any] = {
             "model": self._model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.35,
+            "temperature": 0.25,
             "max_tokens": 4096,
         }
         if json_object:
@@ -128,7 +185,9 @@ class ReportCardGenerator:
         frustration_summary: Optional[dict[str, Any]] = None,
     ) -> ReportCard:
         _ = ocean_match_score  # reserved for future blending
-        metrics_task = asyncio.create_task(self._score_metrics(transcript, session_metadata))
+        metrics_task = asyncio.create_task(
+            self._score_metrics(transcript, session_metadata, session_id)
+        )
         highlights_task = asyncio.create_task(self._extract_highlights(transcript))
         corrections_task = asyncio.create_task(self._extract_transcript_corrections(transcript))
         behavioral_stats = self._compute_behavioral_stats(transcript)
@@ -150,6 +209,16 @@ class ReportCardGenerator:
         except Exception as exc:
             logger.warning("report_card transcript corrections fallback: %s", exc)
             transcript_corrections = []
+
+        transcript_corrections = [
+            c
+            for c in transcript_corrections
+            if filter_feedback_string_list(
+                [f"{c.user_said} {c.what_was_wrong} {c.better_approach}"],
+                session_id=session_id,
+                context="report_card.correction",
+            )
+        ]
 
         overall_score = self._compute_overall(metrics)
         grade = _score_to_grade_static(overall_score)
@@ -192,6 +261,19 @@ class ReportCardGenerator:
             growth_insights = GrowthInsights()
         else:
             growth_insights = growth_result
+            growth_insights.focus_areas = filter_feedback_string_list(
+                growth_insights.focus_areas,
+                session_id=session_id,
+                context="report_card.focus_areas",
+            )
+
+        if not growth_insights.skill_radar:
+            growth_insights.skill_radar = skill_radar_from_performance_metrics(metrics)
+            logger.info(
+                "report_card.skill_radar_heuristic session_id=%s points=%s",
+                session_id,
+                len(growth_insights.skill_radar),
+            )
 
         coaching_points = self._top_coaching_points(metrics)
         trust_arc = self._compute_trust_arc(transcript, emotion_signals)
@@ -204,6 +286,12 @@ class ReportCardGenerator:
             coaching_points = list(coaching_points) + [
                 "Review frustration triggers in the report — managing prospect temperature is core to closing."
             ]
+
+        coaching_points = filter_feedback_string_list(
+            coaching_points, session_id=session_id, context="report_card.coaching_points"
+        )
+
+        highlights = self._filter_highlights(highlights, session_id)
 
         return ReportCard(
             session_id=session_id,
@@ -234,13 +322,16 @@ class ReportCardGenerator:
         )
 
     async def _score_metrics(
-        self, transcript: list[dict[str, Any]], meta: dict[str, Any]
+        self,
+        transcript: list[dict[str, Any]],
+        meta: dict[str, Any],
+        session_id: str,
     ) -> list[PerformanceMetric]:
         user_turns = [t["text"] for t in transcript if t.get("role") == "user"]
         if not user_turns:
             return _default_metrics()
 
-        prompt = f"""
+        prompt = f"""{_REPORT_CARD_GROUNDING}
 You are an expert sales coach evaluating a sales training call transcript.
 Scenario: {meta.get("scenario_title")}
 Difficulty: {meta.get("difficulty")}
@@ -280,6 +371,14 @@ Be honest, specific, and calibrated to the difficulty level.
                     insight=str(block.get("insight") or "")[:500],
                 )
             )
+        for m in out:
+            fi = filter_feedback_string_list(
+                [m.insight], session_id=session_id, context=f"report_card.metric.{m.label}"
+            )
+            if fi:
+                m.insight = fi[0][:500]
+            elif m.insight.strip():
+                m.insight = "Review your user lines in the transcript for specifics."
         return out if out else _default_metrics()
 
     async def _extract_highlights(self, transcript: list[dict[str, Any]]) -> list[MomentHighlight]:
@@ -287,7 +386,7 @@ Be honest, specific, and calibrated to the difficulty level.
             return []
 
         lines = "\n".join(f'[{t.get("role", "").upper()}] {t.get("text", "")}' for t in transcript)
-        prompt = f"""
+        prompt = f"""{_REPORT_CARD_GROUNDING}
 Analyse this sales training call transcript and identify 3–5 specific moments that are worth highlighting.
 Include both wins (things the user did well) and misses (missed opportunities).
 
@@ -345,7 +444,7 @@ Rules:
         numbered = "\n".join(
             f'{i + 1}. "{(t.get("text") or "").strip()}"' for i, t in enumerate(user_turns)
         )
-        prompt = f"""
+        prompt = f"""{_REPORT_CARD_GROUNDING}
 You are an expert sales coach reviewing the USER's spoken lines from a role-play call (user = real estate professional in training; AI = customer).
 
 For each numbered line below, decide if there is a **clear** problem: unclear intent, weak opener, wrong question, credibility issue, talk-over, missed tie-in, grammar that hurts professionalism, filler-heavy ramble, or pushy tone.
@@ -473,7 +572,8 @@ Return ONLY valid JSON, no markdown:
                 default=str,
             )[:1200]
 
-        prompt = f"""You are a senior sales coach and communication trainer. Build a structured growth report.
+        prompt = f"""{_REPORT_CARD_GROUNDING}
+You are a senior sales coach and communication trainer. Build a structured growth report.
 
 CONTEXT
 - Scenario: {meta.get("scenario_title")}
@@ -525,7 +625,7 @@ Scores must be integers 0–100. Be specific and actionable; avoid generic prais
         _ = transcript
         top = max(metrics, key=lambda m: m.score).label if metrics else "N/A"
         low = min(metrics, key=lambda m: m.score).label if metrics else "N/A"
-        prompt = f"""
+        prompt = f"""{_REPORT_CARD_GROUNDING}
 Write a short, honest post-call debrief for a sales trainee.
 
 Session: {meta.get("scenario_title")}

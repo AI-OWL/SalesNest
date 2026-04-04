@@ -42,7 +42,7 @@ import {
 } from './trainingHubCatalog';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
-import { ScenarioReviewBeforeCallDialog } from './components/ScenarioReviewBeforeCallDialog';
+import { TrainingSessionSetupPanel } from './components/TrainingSessionSetupPanel';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
@@ -105,7 +105,6 @@ export function TrainingHubBrowse() {
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [reviewScenario, setReviewScenario] = useState<PlaygroundScenario | null>(null);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
@@ -234,10 +233,10 @@ export function TrainingHubBrowse() {
     setFocusId(cat.subcategories[0]?.id ?? '');
   }, []);
 
-  const startScenarioAfterReview = useCallback(
+  const handleSelectScenario = useCallback(
     async (scenario: PlaygroundScenario) => {
       const token = await getToken();
-      if (!token) throw new Error('Not signed in');
+      if (!token) return;
       const row = scenario as TrainingHubMergedScenario;
       useVoiceSessionStore.getState().disconnect();
       if (row.source === 'predefined') {
@@ -263,15 +262,6 @@ export function TrainingHubBrowse() {
     },
     [getToken, router, userDisplayName, callPracticeDirection, trainingPracticeCase]
   );
-
-  const handleSelectScenario = useCallback((scenario: PlaygroundScenario) => {
-    setReviewScenario(scenario);
-    return Promise.resolve();
-  }, []);
-
-  const handleReviewOpenChange = useCallback((open: boolean) => {
-    if (!open) setReviewScenario(null);
-  }, []);
 
   const handleCustomSubmit = useCallback(
     async (prompt: string) => {
@@ -301,10 +291,10 @@ export function TrainingHubBrowse() {
   if (showDnaGate) {
     return (
       <div id="training-hub-practice" className="space-y-8">
-        <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/30 via-card to-card p-6 sm:p-8 shadow-card">
+        <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/35 via-card to-card p-6 shadow-card sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
             <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/[0.09] shadow-sm"
               aria-hidden
             >
               <Sparkles className="h-6 w-6 text-primary" />
@@ -319,7 +309,7 @@ export function TrainingHubBrowse() {
             </div>
           </div>
         </div>
-        <div className="max-w-3xl space-y-4">
+        <TrainingSessionSetupPanel>
           <CallDirectionSelector
             idPrefix="hub-dna-gate"
             value={callPracticeDirection}
@@ -330,7 +320,7 @@ export function TrainingHubBrowse() {
             value={trainingPracticeCase}
             onChange={setTrainingPracticeCase}
           />
-        </div>
+        </TrainingSessionSetupPanel>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
         <div className="rounded-2xl border border-dashed border-border/90 bg-muted/15 px-6 py-10 text-center shadow-sm sm:px-10">
           <div
@@ -359,34 +349,36 @@ export function TrainingHubBrowse() {
 
   return (
     <div id="training-hub-practice" className="space-y-8 sm:space-y-10">
-      <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/25 via-card to-card p-6 shadow-card sm:p-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10"
-            aria-hidden
-          >
-            <Sparkles className="h-6 w-6 text-primary" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <SectionLabel>Start a session</SectionLabel>
-            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Pick an industry and focus, then start a voice session from a curated drill or describe your
-              own client below.
-            </p>
-            <div className="mt-5 max-w-3xl space-y-4 border-t border-border/60 pt-5">
-              <CallDirectionSelector
-                idPrefix="hub-practice"
-                value={callPracticeDirection}
-                onChange={setCallPracticeDirection}
-              />
-              <TrainingCaseSelector
-                idPrefix="hub-practice-case"
-                value={trainingPracticeCase}
-                onChange={setTrainingPracticeCase}
-              />
+      <div className="rounded-2xl border border-border/80 bg-gradient-to-br from-muted/35 via-card to-card p-6 shadow-card sm:p-8">
+        <div className="flex flex-col gap-6">
+          <div className="flex gap-4 sm:items-start">
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/[0.09] shadow-sm"
+              aria-hidden
+            >
+              <Sparkles className="h-6 w-6 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <SectionLabel>Start a session</SectionLabel>
+              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
+              <p className="max-w-[80ch] text-[15px] leading-relaxed text-muted-foreground">
+                Pick an industry and focus, then start a voice session from a curated drill or describe your
+                own client below.
+              </p>
             </div>
           </div>
+          <TrainingSessionSetupPanel>
+            <CallDirectionSelector
+              idPrefix="hub-practice"
+              value={callPracticeDirection}
+              onChange={setCallPracticeDirection}
+            />
+            <TrainingCaseSelector
+              idPrefix="hub-practice-case"
+              value={trainingPracticeCase}
+              onChange={setTrainingPracticeCase}
+            />
+          </TrainingSessionSetupPanel>
         </div>
       </div>
 
@@ -605,13 +597,6 @@ export function TrainingHubBrowse() {
             </div>
           )}
       </section>
-
-      <ScenarioReviewBeforeCallDialog
-        scenario={reviewScenario}
-        open={reviewScenario !== null}
-        onOpenChange={handleReviewOpenChange}
-        onProceed={startScenarioAfterReview}
-      />
     </div>
   );
 }

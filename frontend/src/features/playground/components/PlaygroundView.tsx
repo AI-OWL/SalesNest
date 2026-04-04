@@ -15,7 +15,7 @@ import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
 import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
-import { ScenarioReviewBeforeCallDialog } from '@/features/training/components/ScenarioReviewBeforeCallDialog';
+import { TrainingSessionSetupPanel } from '@/features/training/components/TrainingSessionSetupPanel';
 
 export function PlaygroundView() {
   const router = useRouter();
@@ -28,7 +28,6 @@ export function PlaygroundView() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reviewScenario, setReviewScenario] = useState<PlaygroundScenario | null>(null);
 
   const fetchScenarios = useCallback(async () => {
     try {
@@ -76,10 +75,10 @@ export function PlaygroundView() {
     }
   };
 
-  const startScenarioAfterReview = useCallback(
+  const handleSelectScenario = useCallback(
     async (scenario: PlaygroundScenario) => {
       const token = await getToken();
-      if (!token) throw new Error('Not signed in');
+      if (!token) return;
       useVoiceSessionStore.getState().disconnect();
       const result = await startPlaygroundSession(
         {
@@ -93,15 +92,6 @@ export function PlaygroundView() {
     },
     [getToken, router, callPracticeDirection, trainingPracticeCase]
   );
-
-  const handleSelectScenario = useCallback((scenario: PlaygroundScenario) => {
-    setReviewScenario(scenario);
-    return Promise.resolve();
-  }, []);
-
-  const handleReviewOpenChange = useCallback((open: boolean) => {
-    if (!open) setReviewScenario(null);
-  }, []);
 
   const handleCustomSubmit = async (prompt: string) => {
     const token = await getToken();
@@ -122,16 +112,18 @@ export function PlaygroundView() {
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-4">
-        <CallDirectionSelector
-          idPrefix="playground-dna"
-          value={callPracticeDirection}
-          onChange={setCallPracticeDirection}
-        />
-        <TrainingCaseSelector
-          idPrefix="playground-dna-case"
-          value={trainingPracticeCase}
-          onChange={setTrainingPracticeCase}
-        />
+        <TrainingSessionSetupPanel>
+          <CallDirectionSelector
+            idPrefix="playground-dna"
+            value={callPracticeDirection}
+            onChange={setCallPracticeDirection}
+          />
+          <TrainingCaseSelector
+            idPrefix="playground-dna-case"
+            value={trainingPracticeCase}
+            onChange={setTrainingPracticeCase}
+          />
+        </TrainingSessionSetupPanel>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
@@ -163,16 +155,18 @@ export function PlaygroundView() {
 
   return (
     <div className="space-y-4 not-italic font-sans">
-      <CallDirectionSelector
-        idPrefix="playground-main"
-        value={callPracticeDirection}
-        onChange={setCallPracticeDirection}
-      />
-      <TrainingCaseSelector
-        idPrefix="playground-main-case"
-        value={trainingPracticeCase}
-        onChange={setTrainingPracticeCase}
-      />
+      <TrainingSessionSetupPanel>
+        <CallDirectionSelector
+          idPrefix="playground-main"
+          value={callPracticeDirection}
+          onChange={setCallPracticeDirection}
+        />
+        <TrainingCaseSelector
+          idPrefix="playground-main-case"
+          value={trainingPracticeCase}
+          onChange={setTrainingPracticeCase}
+        />
+      </TrainingSessionSetupPanel>
       {/* Custom scenario input */}
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
@@ -211,13 +205,6 @@ export function PlaygroundView() {
           </button>
         </div>
       )}
-
-      <ScenarioReviewBeforeCallDialog
-        scenario={reviewScenario}
-        open={reviewScenario !== null}
-        onOpenChange={handleReviewOpenChange}
-        onProceed={startScenarioAfterReview}
-      />
     </div>
   );
 }

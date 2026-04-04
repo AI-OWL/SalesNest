@@ -16,6 +16,7 @@ import {
   TrainingCaseSelector,
   type TrainingCallCase,
 } from "@/features/training/components/TrainingCaseSelector";
+import { TrainingSessionSetupPanel } from "@/features/training/components/TrainingSessionSetupPanel";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
 import { big5TraitToDisplayPercent } from "@/lib/big5Display";
 
@@ -676,18 +677,20 @@ export default function TrainingPreparationPage() {
             )}
           </div>
 
-          {/* Start button */}
-          <div className="flex w-full max-w-xl flex-col items-stretch gap-4 pb-4">
-            <CallDirectionSelector
-              idPrefix="prep-flow"
-              value={callPracticeDirection}
-              onChange={setCallPracticeDirection}
-            />
-            <TrainingCaseSelector
-              idPrefix="prep-flow-case"
-              value={trainingPracticeCase}
-              onChange={setTrainingPracticeCase}
-            />
+          {/* Session setup + start */}
+          <div className="flex w-full flex-col items-stretch gap-5 pb-4">
+            <TrainingSessionSetupPanel>
+              <CallDirectionSelector
+                idPrefix="prep-flow"
+                value={callPracticeDirection}
+                onChange={setCallPracticeDirection}
+              />
+              <TrainingCaseSelector
+                idPrefix="prep-flow-case"
+                value={trainingPracticeCase}
+                onChange={setTrainingPracticeCase}
+              />
+            </TrainingSessionSetupPanel>
             {isPersonaGenerating && (
               <p className="text-xs font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
                 Building OCEAN persona profile — call will unlock once ready
@@ -696,7 +699,7 @@ export default function TrainingPreparationPage() {
             <button
               onClick={handleStartCall}
               disabled={loading || isPersonaGenerating}
-              className="self-center px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 shadow-lg"
+              className="w-full max-w-md self-center px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-lg sm:w-auto"
               style={{
                 background: "var(--sn-red)",
                 boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",

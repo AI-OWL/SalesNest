@@ -22,6 +22,8 @@ _TRAINING_MAX_SENTENCES_PER_TURN = 3
 import numpy as np
 import structlog
 
+from voice.audio.input_validator import InputValidator
+from voice.audio.transcript_cleaner import clean_transcript
 from voice.config import voice_settings
 from voice.core.audio_output import send_response_complete, send_state, send_transcript
 from voice.core.llm_client import detect_sentence_boundary, stream_llm
@@ -36,6 +38,7 @@ from voice.intelligence.utterance_classifier import ClassificationType, Utteranc
 from voice.persona.ssml_builder import normalise_for_tts
 from voice.scenarios import backchannel as backchannel_mod
 from voice.scenarios import edge_cases, error_recovery
+from voice.timing.response_timer import ResponseTimer
 
 if TYPE_CHECKING:
     from voice.core.session import ConversationSession
@@ -43,6 +46,30 @@ if TYPE_CHECKING:
 log = structlog.get_logger(__name__)
 
 _classifier = UtteranceClassifier()
+
+
+def _sentiment_to_score(label: str) -> float:
+    return {
+        "positive": 0.45,
+        "neutral": 0.0,
+        "confused": -0.15,
+        "frustrated": -0.65,
+    }.get((label or "neutral").lower(), 0.0)
+
+
+def _apply_emotion_tts_overrides(session: "ConversationSession", od: dict) -> None:
+    if not od:
+        return
+    vp = session.voice_params
+    mult = float(od.get("speech_rate_mult") or 1.0)
+    sr = str(vp.get("speech_rate", "100%"))
+    m = re.search(r"(\d+)", sr)
+    if m:
+        pct = int(max(78, min(130, round(int(m.group(1)) * mult))))
+        vp["speech_rate"] = f"{pct}%"
+    ph = od.get("pitch_hint")
+    if ph:
+        vp["pitch"] = str(ph)
 
 
 def _apply_persona_emotion_voice_delta(session: "ConversationSession", delta: dict) -> None:
@@ -220,11 +247,19 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
     finally:
         await stt.close()
 
-    transcript = result.transcript.strip()
-    confidence = result.confidence
+    raw_tr = (result.transcript or "").strip()
+    confidence = float(result.confidence or 0.0)
 
-    if not transcript:
+    if not raw_tr:
         return
+
+    transcript = clean_transcript(raw_tr)
+    validator = InputValidator(min_stt_confidence=voice_settings.STT_CONFIDENCE_MIN)
+    vr = validator.validate(transcript, stt_confidence=confidence)
+    if not vr.is_valid:
+        return
+
+    transcript = vr.cleaned_transcript
 
     # Notify frontend of user transcript
     await send_transcript(session.ws, transcript, role="user")
@@ -324,17 +359,52 @@ async def process_full_utterance(
     else:
         session.history.add_user(transcript)
 
-    eng = getattr(session, "_frustration_engine", None)
+    disp = getattr(session, "_persona_display_name", None) or session.persona.get("name") or ""
+    name_used = persona_first_name_used(str(disp), transcript)
+
     system_suffix = ""
-    if eng is not None:
-        if eng.state.call_lost:
+    emo = getattr(session, "_emotion_state_machine", None)
+    prev_emo_id = emo.current_emotion_id if emo is not None else None
+
+    if emo is not None:
+        eng = getattr(session, "_frustration_engine", None)
+        if eng is not None and eng.state.call_lost:
             session.transition(State.LISTENING)
             return
-        disp = getattr(session, "_persona_display_name", None) or session.persona.get("name") or ""
-        name_used = persona_first_name_used(str(disp), transcript)
-        _, inj = eng.process_user_turn(transcript, persona_name_used=name_used)
-        system_suffix = inj.strip() if inj else ""
-        _apply_frustration_voice_modulation(session, eng.get_voice_modulation_delta())
+        emo.process_rep_utterance(
+            transcript,
+            _sentiment_to_score(session.sentiment),
+            persona_name_used=name_used,
+        )
+        system_suffix = emo.get_current_llm_injection()
+        _apply_emotion_tts_overrides(session, emo.get_tts_overrides())
+        if eng is not None:
+            _apply_frustration_voice_modulation(session, eng.get_voice_modulation_delta())
+        if emo.current_emotion_id != prev_emo_id:
+            try:
+                cp = emo.current_profile
+                asyncio.create_task(
+                    session.ws.send_json(
+                        {
+                            "type": "emotion_state_changed",
+                            "emotion_id": cp.id,
+                            "emotion_label": cp.label,
+                            "emotion_category": cp.category,
+                            "intensity": emo.display_intensity,
+                        }
+                    )
+                )
+            except Exception:
+                pass
+    else:
+        eng = getattr(session, "_frustration_engine", None)
+        if eng is not None:
+            if eng.state.call_lost:
+                session.transition(State.LISTENING)
+                return
+            _, inj = eng.process_user_turn(transcript, persona_name_used=name_used)
+            system_suffix = inj.strip() if inj else ""
+            _apply_frustration_voice_modulation(session, eng.get_voice_modulation_delta())
 
     # ── User emotion detection + persona emotional reaction ───────────────────
     _user_detector = getattr(session, "_user_emotion_detector", None)
@@ -375,10 +445,21 @@ async def process_full_utterance(
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
 
-    # ── Response start delay (personality-driven thinking pause) ───────────────
-    delay_ms = session.voice_params.get("response_start_delay_ms", 0)
-    if delay_ms > 0:
-        await asyncio.sleep(delay_ms / 1000.0)
+    # ── Human-like pre-response delay (emotion + utterance shape) ─────────────
+    timer = getattr(session, "_response_timer", None) or ResponseTimer()
+    emo_id = (
+        getattr(session, "_emotion_state_machine", None).current_emotion_id
+        if getattr(session, "_emotion_state_machine", None)
+        else "cautiously_optimistic"
+    )
+    wc = len(transcript.split())
+    is_q = transcript.strip().endswith("?")
+    delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
+    prof = timer.profile_for(emo_id)
+    await timer.apply_delay_with_thinking_sound(delay_ms, prof, session.ws)
+    extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
+    if extra > 0:
+        await asyncio.sleep(extra / 1000.0)
 
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     full_response = ""

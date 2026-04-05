@@ -8,11 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, require_admin
 
-from .monitoring_schemas import (
-    AllRepsProgressResponse,
-    RepDetailedProgress,
-    TeamAnalyticsResponse,
-)
+from .monitoring_schemas import AllRepsProgressResponse, RepDetailedProgress, TeamAnalyticsResponse
 from .monitoring_service import HatchMonitoringService
 
 logger = logging.getLogger(__name__)

@@ -104,9 +104,4 @@ Be factual; cite approximate timeframes when relevant."""
         )
         r.raise_for_status()
         data = r.json()
-        return (
-            data.get("choices", [{}])[0]
-            .get("message", {})
-            .get("content", "")
-            or ""
-        ).strip()
+        return (data.get("choices", [{}])[0].get("message", {}).get("content", "") or "").strip()

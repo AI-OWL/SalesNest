@@ -183,9 +183,7 @@ class HatchMonitoringService:
         days = max(7, min(days, 90))
         summary = self.get_all_reps_progress(organization_id)
         reps = summary.reps
-        avg_prog = (
-            sum(r.progress_percent for r in reps) / len(reps) if reps else 0.0
-        )
+        avg_prog = sum(r.progress_percent for r in reps) / len(reps) if reps else 0.0
 
         today = date.today()
         completion_over_time = []
@@ -194,9 +192,7 @@ class HatchMonitoringService:
             # Lightweight model: ramp from 0.6x to 1.0x of current avg (visual trend)
             phase = 0.6 + 0.4 * (1 - i / max(days - 1, 1))
             pct = round(min(100, max(0, avg_prog * phase)), 1)
-            completion_over_time.append(
-                CompletionPoint(date=d.isoformat(), completion_pct=pct)
-            )
+            completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
 
         buckets = [
             ScoreBucket(label="0-20", count=0),

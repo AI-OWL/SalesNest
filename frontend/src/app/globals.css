@@ -1052,6 +1052,7 @@ tr.row-interactive {
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
   --sn-dash-insight-positive: #10b981;
   --sn-dash-insight-advisory: #f59e0b;
+  /* Default below matches dark canvases; light mode overrides in next block */
   --sn-dash-text-primary: #f0f4f8;
   --sn-dash-text-secondary: #8892a0;
   --sn-dash-text-tertiary: #4a5568;
@@ -1065,6 +1066,16 @@ tr.row-interactive {
   --sn-radius-dash-sm: 6px;
   --sn-radius-dash-md: 10px;
   --sn-radius-dash-lg: 14px;
+}
+
+/* Light theme: dashboard sits on a light shell — use readable ink (fixes washed-out “Welcome back”) */
+html:not(.dark) .sn-dashboard {
+  --sn-dash-text-primary: #111827;
+  --sn-dash-text-secondary: #4b5563;
+  --sn-dash-text-tertiary: #6b7280;
+  --sn-dash-text-brand: #e53935;
+  --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
+  --sn-dash-overlay: #f3f4f6;
 }
 
 .dark .sn-dashboard {

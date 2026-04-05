@@ -10,6 +10,7 @@ from app.database import get_db_session
 from app.features.feedback.feedback_dataclasses import ReportCard, report_card_to_api_dict
 from app.models.session_feedback import SessionFeedback
 from app.models.session_report_cards import SessionReportCard
+from app.models.session_scores import SessionScore
 from app.models.training_sessions import TrainingSession
 
 
@@ -122,3 +123,19 @@ def get_training_session_owner_sync(session_id: str) -> Optional[tuple[str, dict
             return None
         meta = s.session_metadata if isinstance(s.session_metadata, dict) else {}
         return (str(s.user_id), meta)
+
+
+def get_session_score_snapshot_sync(session_id: str) -> Optional[dict[str, Any]]:
+    """Return normalized score dimensions when a SessionScore row exists."""
+    sid = _parse_uuid(session_id)
+    with get_db_session() as db:
+        r = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+        if not r:
+            return None
+        return {
+            "tonality": float(r.tonality_score or 0),
+            "pacing": float(r.pacing_score or 0),
+            "objection_handling": float(r.objection_handling_score or 0),
+            "talk_listen_ratio": float(r.talk_listen_ratio or 0),
+            "overall": float(r.overall_score or 0),
+        }

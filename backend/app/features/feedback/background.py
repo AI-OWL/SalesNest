@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from starlette.concurrency import run_in_threadpool
 
@@ -42,6 +42,7 @@ async def generate_report_card_background(session_id: str) -> None:
     from app.features.feedback.repository import (
         fetch_report_card_sync,
         get_previous_overall_score_sync,
+        get_session_score_snapshot_sync,
         get_training_session_owner_sync,
         save_report_card_sync,
     )
@@ -86,9 +87,17 @@ async def generate_report_card_background(session_id: str) -> None:
         prev = await run_in_threadpool(get_previous_overall_score_sync, user_id, session_id)
         frustration_summary = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
 
+        fresh_owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+        full_meta = dict(meta)
+        if fresh_owner:
+            full_meta = {**dict(fresh_owner[1] or {}), **full_meta}
+        score_snap = await run_in_threadpool(get_session_score_snapshot_sync, session_id)
+        emotion_timeline = full_meta.get("emotion_timeline") or []
+
         generator = ReportCardGenerator.from_settings()
-        try:
-            report = await generator.generate(
+
+        async def _run_generator() -> Any:
+            return await generator.generate(
                 session_id=session_id,
                 transcript=transcript,
                 session_metadata={
@@ -96,12 +105,27 @@ async def generate_report_card_background(session_id: str) -> None:
                     "persona_name": persona_name,
                     "difficulty": str(difficulty),
                     "duration_seconds": duration_seconds,
+                    "call_direction": full_meta.get("call_direction"),
+                    "training_case": full_meta.get("training_case"),
+                    "scenario_title_detail": full_meta.get("title"),
                 },
                 previous_score=prev,
                 frustration_summary=frustration_summary,
+                emotion_timeline=emotion_timeline if isinstance(emotion_timeline, list) else [],
+                session_scores=score_snap or {},
             )
+
+        try:
+            report = await _run_generator()
         except Exception as exc:
-            logger.warning("report_card: LLM path failed (%s), using heuristic report", exc)
+            logger.warning("report_card: first attempt failed (%s), retrying once", exc)
+            await asyncio.sleep(0.8)
+            try:
+                report = await _run_generator()
+            except Exception as exc2:
+                logger.warning("report_card: LLM path failed (%s), using heuristic report", exc2)
+                report = None
+        if report is None:
             report = await _minimal_report_no_llm(
                 session_id=session_id,
                 transcript=transcript,

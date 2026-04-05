@@ -13,6 +13,7 @@ from app.features.hatch_courses.service import HatchCourseService
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
+from .dna_course_generator import build_scaffolding_from_dna
 from .doc_extract import (
     ALLOWED_CONTENT_TYPES,
     ALLOWED_EXTENSIONS,
@@ -34,7 +35,6 @@ from .schemas import (
     HatchConfigUpdate,
     UploadDocumentResponse,
 )
-from .dna_course_generator import build_scaffolding_from_dna
 from .service import HatchAdminService
 
 logger = logging.getLogger(__name__)

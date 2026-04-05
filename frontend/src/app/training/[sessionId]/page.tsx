@@ -309,7 +309,7 @@ export default function TrainingSessionPage() {
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           {sessionCallDirection && (
             <Badge variant="secondary" className="text-xs font-medium capitalize">
-              {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'} practice
+              {sessionCallDirection === 'inbound' ? '📞 Inbound call' : '📤 Outbound call'} · practice
             </Badge>
           )}
           {sessionTrainingCase && (

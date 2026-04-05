@@ -15,6 +15,7 @@ from app.features.training.data import TrainingData
 
 from .data import ScoringData
 from .dto import SessionScoreResponse
+from .normalization import coerce_dimension_to_0_100, sanitize_audio_scores, sanitize_score_dict
 
 
 class ScoringEngine:
@@ -101,7 +102,7 @@ class ScoringEngine:
             self._analyze_session_audio(session_id, session.duration_seconds),
         )
 
-        # 3. Combine scores from both analyses
+        # 3. Combine scores from both analyses (always 0–100 dimensions)
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)
 
         # 4. Merge strengths, improvements, and next steps
@@ -209,30 +210,27 @@ class ScoringEngine:
         Returns:
             Combined score breakdown
         """
-        transcript_scores = transcript_analysis.get("scores", {})
+        transcript_scores = sanitize_score_dict(transcript_analysis.get("scores"))
 
         # If no audio analysis, return transcript scores directly
         if not audio_analysis or audio_analysis.get("analysis_error"):
-            return transcript_scores
+            return {k: int(round(v)) for k, v in transcript_scores.items()}
 
-        audio_scores = audio_analysis.get("scores", {})
+        audio_scores = sanitize_audio_scores(audio_analysis.get("scores"))
 
         # Combine tonality: prioritize audio (actual voice) over transcript inference
-        tonality = int(
-            audio_scores.get("vocal_confidence", 70) * 0.7
-            + transcript_scores.get("tonality", 70) * 0.3
-        )
+        av = audio_scores.get("vocal_confidence", transcript_scores["tonality"])
+        tonality = coerce_dimension_to_0_100(av * 0.7 + transcript_scores["tonality"] * 0.3)
 
         # Combine pacing: prioritize audio (actual pace) over transcript inference
-        pacing = int(
-            audio_scores.get("speaking_pace", 70) * 0.7 + transcript_scores.get("pacing", 70) * 0.3
-        )
+        sp = audio_scores.get("speaking_pace", transcript_scores["pacing"])
+        pacing = coerce_dimension_to_0_100(sp * 0.7 + transcript_scores["pacing"] * 0.3)
 
         # Objection handling: purely content-based from transcript
-        objection_handling = transcript_scores.get("objection_handling", 70)
+        objection_handling = transcript_scores["objection_handling"]
 
         # Talk/listen ratio: purely content-based from transcript
-        talk_listen_ratio = transcript_scores.get("talk_listen_ratio", 70)
+        talk_listen_ratio = transcript_scores["talk_listen_ratio"]
 
         # Calculate overall with weights
         # - Tonality & confidence: 25%
@@ -240,9 +238,9 @@ class ScoringEngine:
         # - Objection handling: 30%
         # - Talk/listen ratio: 15%
         # - Filler words (from audio): 10%
-        filler_score = audio_scores.get("filler_words", 70)
+        filler_score = audio_scores.get("filler_words", 70.0)
 
-        overall = int(
+        overall = coerce_dimension_to_0_100(
             tonality * 0.25
             + pacing * 0.20
             + objection_handling * 0.30
@@ -251,11 +249,11 @@ class ScoringEngine:
         )
 
         return {
-            "tonality": tonality,
-            "pacing": pacing,
-            "objection_handling": objection_handling,
-            "talk_listen_ratio": talk_listen_ratio,
-            "overall": overall,
+            "tonality": int(round(tonality)),
+            "pacing": int(round(pacing)),
+            "objection_handling": int(round(objection_handling)),
+            "talk_listen_ratio": int(round(talk_listen_ratio)),
+            "overall": int(round(overall)),
         }
 
     async def get_session_scores(self, session_id: str) -> Optional[SessionScoreResponse]:

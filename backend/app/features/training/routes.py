@@ -57,9 +57,7 @@ async def list_fast_track_sessions(
     engine = TrainingEngine(token=token)
     sessions = await engine.list_sessions(user_id=str(current_user.id), limit=300)
     filtered = [
-        s
-        for s in sessions
-        if _is_fast_track_session(s.metadata, s.session_type or "voice")
+        s for s in sessions if _is_fast_track_session(s.metadata, s.session_type or "voice")
     ]
     return {"sessions": [s.model_dump(mode="json") for s in filtered]}
 

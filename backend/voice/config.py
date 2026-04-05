@@ -36,15 +36,15 @@ class VoiceAgentSettings(BaseSettings):
     # ── STT ─────────────────────────────────────────────────────────────────
     STT_SAMPLE_RATE: int = 16000
     STT_LANGUAGE: str = "en-US"
-    STT_CONFIDENCE_MIN: float = 0.65
+    STT_CONFIDENCE_MIN: float = 0.75
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
-    # Slightly higher threshold + longer silence = fewer false triggers from room noise;
-    # longer silence helps natural pauses mid-sentence without splitting the utterance.
-    VAD_THRESHOLD: float = 0.38
-    # Shorter silence = faster end-of-utterance (snappier turns). Increase if mic noise splits sentences.
-    VAD_SILENCE_MS: int = 560
+    # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
+    VAD_THRESHOLD: float = 0.75
+    VAD_SILENCE_MS: int = 800
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
+    VAD_MIN_UTTERANCE_MS: int = 400
+    VAD_ENERGY_FLOOR_DBFS: float = -40.0
     VAD_SPEECH_PAD_MS: int = 60
     VAD_FRAME_MS: int = 30  # process every N ms
 

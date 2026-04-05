@@ -1,13 +1,64 @@
 """
-Opening — Conversation initiation logic.
-Bot ALWAYS opens the conversation — do not wait for user.
+Opening — Conversation initiation for voice training.
+
+Prospect-mode inbound: the AI customer speaks first with a caller-appropriate opener.
+Prospect-mode outbound: the rep speaks first; the prospect stays silent until the rep talks.
 """
 
 import random
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 import structlog
+
+CallDirection = Literal["inbound", "outbound"]
+
+
+class OpeningLineConfig(TypedDict, total=False):
+    """How the first spoken turn should be handled for training voice sessions."""
+
+    customer_speaks_first: bool
+    inbound_reason_hint: str
+    notes_for_system_prompt: str
+
+
+def should_customer_speak_first(call_direction: CallDirection, scenario_metadata: dict) -> bool:
+    """
+    Inbound: customer called us → customer speaks first.
+    Outbound: rep called customer → rep speaks first (prospect waits silently).
+    """
+    _ = scenario_metadata
+    return call_direction == "inbound"
+
+
+def get_opening_line_config(
+    call_direction: CallDirection,
+    persona: Any,
+    scenario_metadata: dict,
+    current_emotion: Any,
+) -> OpeningLineConfig:
+    """
+    Returns config for how the call starts (used by higher-level orchestrators / prompts).
+    """
+    _ = (persona, current_emotion)
+    reason = str(
+        scenario_metadata.get("inbound_reason")
+        or scenario_metadata.get("scenario_title")
+        or scenario_metadata.get("title")
+        or ""
+    ).strip()
+    if call_direction == "inbound":
+        return {
+            "customer_speaks_first": True,
+            "inbound_reason_hint": reason,
+            "notes_for_system_prompt": "You placed this call; open with a natural greeting and your motive.",
+        }
+    return {
+        "customer_speaks_first": False,
+        "inbound_reason_hint": "",
+        "notes_for_system_prompt": "The rep called you; wait for them to speak first, then answer like a real callee.",
+    }
+
 
 if TYPE_CHECKING:
     from voice.core.session import ConversationSession
@@ -123,6 +174,16 @@ async def deliver_opening(session: "ConversationSession") -> None:
         name = session.persona.get("name", "there")
         if session.persona.get("voice_opening_mode") == "prospect":
             direction = getattr(session, "_call_direction", "outbound")
+            if direction == "outbound":
+                # Rep placed the call — prospect stays silent until the rep speaks first.
+                session.history.add_system_note(
+                    "[Call context] The sales rep called you. The line is live but you have not spoken yet. "
+                    "Do not speak until the rep talks first; then answer like a real callee (brief, possibly guarded)."
+                )
+                session.transition(State.LISTENING)
+                await send_state(session.ws, State.LISTENING)
+                session.silence_handler.start()
+                return
             if direction == "inbound":
                 templates = INBOUND_PROSPECT_OPENERS.get(
                     opening_style, INBOUND_PROSPECT_OPENERS["default"]

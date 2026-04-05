@@ -173,6 +173,22 @@ async def voice_agent_websocket(
     _tcase = normalize_training_case(meta.get("training_case"))
     session._training_case = _tcase  # type: ignore[attr-defined]
 
+    # ── Universal emotion state machine (wraps frustration engine when present) ─
+    from voice.emotions.emotion_registry import EMOTION_REGISTRY
+    from voice.emotions.emotion_state_machine import EmotionStateMachine
+    from voice.timing.response_timer import ResponseTimer
+
+    _fe = getattr(session, "_frustration_engine", None)
+    _init_emo = str(meta.get("base_emotion_id") or "cautiously_optimistic")
+    if _init_emo not in EMOTION_REGISTRY:
+        _init_emo = "cautiously_optimistic"
+    session._emotion_state_machine = EmotionStateMachine(  # type: ignore[attr-defined]
+        _init_emo,
+        persona_intensity_multiplier=float(meta.get("persona_emotion_intensity", 1.0) or 1.0),
+        frustration_engine=_fe,
+    )
+    session._response_timer = ResponseTimer()  # type: ignore[attr-defined]
+
     # ── Emotion reactor ────────────────────────────────────────────────────────
     from voice.emotion.persona_emotion_reactor import PersonaEmotionReactor
     from voice.emotion.user_emotion_detector import UserEmotionDetector
@@ -215,6 +231,16 @@ async def voice_agent_websocket(
         system_prompt = f"{system_prompt}{_playbook}"
     if _emo_scenario_context:
         system_prompt = f"{system_prompt}{_emo_scenario_context}"
+    if session._call_direction == "inbound":  # type: ignore[attr-defined]
+        _inb_reason = str(
+            meta.get("inbound_reason") or meta.get("scenario_title") or meta.get("title") or ""
+        ).strip()
+        if _inb_reason:
+            system_prompt = (
+                f"{system_prompt}\n\n## Why you called (inbound)\n"
+                f"You initiated this contact. Consistent motive: {_inb_reason}\n"
+                "Open the call aligned with this motive and keep subsequent turns credible."
+            )
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=voice_settings.LLM_HISTORY_WINDOW,
@@ -378,6 +404,18 @@ async def voice_agent_websocket(
             persist_voice_transcript_to_db(session_id, msgs)
         except Exception as pe:
             log.warning("transcript.persist_skip", error=str(pe))
+
+        try:
+            emo_tl = getattr(session, "_emotion_state_machine", None)
+            if emo_tl is not None:
+                from app.features.training.data import TrainingData
+
+                TrainingData.merge_session_metadata(
+                    str(session_id),
+                    {"emotion_timeline": emo_tl.get_timeline()},
+                )
+        except Exception as me:
+            log.warning("emotion_timeline.persist_skip", error=str(me))
 
         try:
             eng = getattr(session, "_frustration_engine", None)

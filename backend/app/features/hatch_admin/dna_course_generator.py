@@ -97,10 +97,9 @@ Return JSON with this shape:
         )
 
     course_title = (parsed.get("course_title") or "").strip() or STATIC_COURSE_TEMPLATE["title"]
-    course_description = (
-        (parsed.get("course_description") or "").strip()
-        or STATIC_COURSE_TEMPLATE["description"]
-    )
+    course_description = (parsed.get("course_description") or "").strip() or STATIC_COURSE_TEMPLATE[
+        "description"
+    ]
 
     return {
         "title": course_title,

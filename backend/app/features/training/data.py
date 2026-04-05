@@ -3,7 +3,7 @@ Training Session Data Layer (Database Operations using SQLAlchemy)
 """
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,6 +18,29 @@ from .dto import TrainingSessionCreate, TrainingSessionResponse
 
 class TrainingData:
     """Data access layer for training sessions using SQLAlchemy"""
+
+    @staticmethod
+    def merge_session_metadata(session_id: str, patch: Dict[str, Any]) -> bool:
+        """Shallow-merge keys into training_sessions.metadata (JSONB)."""
+        try:
+            sid = UUID(str(session_id))
+        except ValueError:
+            return False
+        try:
+            from sqlalchemy.orm.attributes import flag_modified
+
+            with get_db_session() as db:
+                row = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if not row:
+                    return False
+                cur = dict(row.session_metadata or {})
+                cur.update(patch)
+                row.session_metadata = cur
+                flag_modified(row, "session_metadata")
+                return True
+        except Exception as e:
+            print(f"Error merging session metadata: {e}")
+            return False
 
     def __init__(self, use_admin: bool = False, token: Optional[str] = None):
         """

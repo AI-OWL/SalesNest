@@ -12,15 +12,19 @@ interface CustomScenarioInputProps {
 export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInputProps) {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     const trimmed = prompt.trim();
     if (!trimmed || loading) return;
 
     setLoading(true);
+    setError(null);
     try {
       await onSubmit(trimmed);
-    } catch {
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
+      setError(message);
       setLoading(false);
     }
   };
@@ -51,7 +55,10 @@ export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInput
           <input
             type="text"
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            onChange={(e) => {
+              setPrompt(e.target.value);
+              if (error) setError(null);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
             disabled={loading}
@@ -60,6 +67,7 @@ export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInput
           />
         </div>
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={!prompt.trim() || loading}
           className="shrink-0 px-5 py-2.5 bg-primary rounded-xl text-white text-xs font-bold
@@ -78,6 +86,11 @@ export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInput
           )}
         </button>
       </div>
+      {error ? (
+        <p className="mt-3 text-xs leading-relaxed text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

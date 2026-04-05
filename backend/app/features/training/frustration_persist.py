@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import load_only
@@ -27,7 +27,7 @@ def persist_frustration_summary(session_id: str, summary: Dict[str, Any]) -> Non
             row.frustration_summary_json = summary
 
 
-def fetch_frustration_summary_sync(session_id: str) -> Dict[str, Any] | None:
+def fetch_frustration_summary_sync(session_id: str) -> Optional[Dict[str, Any]]:
     try:
         sid = uuid.UUID(str(session_id).strip())
     except ValueError:

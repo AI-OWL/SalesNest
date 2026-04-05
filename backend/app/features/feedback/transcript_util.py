@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 
-def normalize_transcript_for_generator(raw: dict[str, Any] | None) -> list[dict[str, Any]]:
+def normalize_transcript_for_generator(raw: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Convert TrainingData.get_session_transcript() shape to generator input:
     each item: role, text, timestamp (float seconds).

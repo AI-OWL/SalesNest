@@ -4,13 +4,16 @@ Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 
 import io
 import logging
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app.features.auth import AuthContext, require_admin
+from app.features.hatch_courses.service import HatchCourseService
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
+from .dna_course_generator import build_scaffolding_from_dna
 from .doc_extract import (
     ALLOWED_CONTENT_TYPES,
     ALLOWED_EXTENSIONS,
@@ -289,6 +292,53 @@ async def get_course_preview(
     if not preview:
         raise HTTPException(status_code=404, detail="No active course found")
     return preview
+
+
+@router.post("/course/generate-modules")
+async def generate_course_modules_from_dna(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Build draft course modules from Company DNA + static block flows.
+    Creates a draft course if none exists, then replaces modules from AI titles/descriptions.
+    """
+    admin = HatchAdminService()
+    dna_model = admin.get_company_dna(auth.org_id)
+    if not dna_model:
+        raise HTTPException(status_code=400, detail="Complete Company DNA first")
+
+    cfg = admin.get_or_create_config(auth.org_id)
+    dna_dict = dna_model.model_dump(mode="json")
+    cfg_dict = cfg.model_dump(mode="json")
+
+    try:
+        scaffolding = await build_scaffolding_from_dna(dna_dict, cfg_dict)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("DNA course scaffolding failed: %s", e)
+        raise HTTPException(status_code=500, detail="Module generation failed. Try again.")
+
+    course_service = HatchCourseService()
+    draft = course_service.get_draft_course(auth.org_id)
+    if not draft:
+        draft = course_service.create_course(
+            auth.org_id,
+            auth.user_id,
+            title=scaffolding.get("title") or "Generated course",
+            description=scaffolding.get("description"),
+        )
+
+    course_id = UUID(str(draft["id"]))
+    full_course = course_service.create_modules_from_scaffolding(
+        course_id, auth.org_id, scaffolding
+    )
+    modules = full_course.get("modules") or []
+    return {
+        "course_id": str(course_id),
+        "modules": modules,
+        "count": len(modules),
+    }
 
 
 # --- Dev Tools ---

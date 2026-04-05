@@ -21,7 +21,9 @@ export const queryGc = {
 export const defaultQueryClientOptions = {
   queries: {
     staleTime: queryStale.reference,
-    gcTime: queryGc.default,
+    gcTime: queryGc.long,
+    /** Revisit = show cache immediately; explicit invalidation still refetches. */
+    refetchOnMount: false,
     retry: 2,
     refetchOnWindowFocus: false,
   },

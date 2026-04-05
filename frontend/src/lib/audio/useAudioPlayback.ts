@@ -100,7 +100,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
       source.connect(gainNode);
 
       const now = audioContext.currentTime;
-      const scheduledStart = Math.max(now + 0.008, nextStartTimeRef.current);
+      const scheduledStart = Math.max(now + 0.003, nextStartTimeRef.current);
       source.start(scheduledStart);
       nextStartTimeRef.current = scheduledStart + audioBuffer.duration;
 

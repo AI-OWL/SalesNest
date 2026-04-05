@@ -12,18 +12,18 @@ interface TrainingDurationCardProps {
 
 const DURATION_CONFIG = {
   fast_track: {
-    label: 'Fast Track',
-    description: '2-3 days of intensive training',
+    label: 'Fast Track ⚡',
+    description: '2–3 days, intensive',
     icon: Zap,
   },
   standard: {
-    label: 'Standard',
-    description: '1 week of balanced training',
+    label: 'Standard 🕐',
+    description: '1 week, balanced',
     icon: Clock,
   },
   deep_ramp: {
-    label: 'Deep Ramp',
-    description: '2-3 weeks of comprehensive training',
+    label: 'Deep Ramp △',
+    description: '2–3 weeks, comprehensive',
     icon: Mountain,
   },
 };

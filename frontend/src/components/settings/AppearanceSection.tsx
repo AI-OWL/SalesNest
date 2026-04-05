@@ -18,7 +18,7 @@ const ACCENTS = [
   { id: 'blue', label: 'Blue', color: '#3B82F6' },
   { id: 'teal', label: 'Teal', color: '#14B8A6' },
   { id: 'green', label: 'Green', color: '#22C55E' },
-  { id: 'purple', label: 'Purple', color: '#8B5CF6' },
+  { id: 'purple', label: 'Brand red', color: '#E53A36' },
   { id: 'orange', label: 'Orange', color: '#F97316' },
 ] as const;
 

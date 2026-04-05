@@ -18,7 +18,7 @@ export default function TrainingSessionReportPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto w-full max-w-6xl space-y-6 p-6 not-italic font-sans lg:p-8">
+        <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 p-6 not-italic font-sans lg:p-8">
           <ReportCard
             sessionId={sessionId}
             wideLayout

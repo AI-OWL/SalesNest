@@ -1,0 +1,93 @@
+'use client';
+
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { Check } from 'lucide-react';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { cn } from '@/lib/utils';
+
+const STEP_META = [
+  { path: '/hatch/setup/dna', label: 'Define Company DNA' },
+  { path: '/hatch/setup/messaging', label: 'Product & Messaging' },
+  { path: '/hatch/setup/configure', label: 'Configure Training' },
+  { path: '/hatch/setup/course', label: 'Create Course' },
+  { path: '/hatch/setup/invite', label: 'Invite New Hires' },
+] as const;
+
+export function HatchSetupProgressBar() {
+  const pathname = usePathname() || '';
+  const { checklist, fetchChecklist } = useHatchAdminStore();
+
+  useEffect(() => {
+    fetchChecklist();
+  }, [fetchChecklist]);
+
+  const activeIndex = STEP_META.findIndex((s) => pathname.startsWith(s.path));
+  const ix = activeIndex >= 0 ? activeIndex : 0;
+
+  const doneForStep = (i: number) => {
+    const item = checklist?.items?.[i];
+    return item?.completed ?? false;
+  };
+
+  const pct = ((ix + (doneForStep(ix) ? 1 : 0.35)) / STEP_META.length) * 100;
+
+  return (
+    <div className="mb-8 space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {STEP_META.map((step, i) => {
+          const active = pathname.startsWith(step.path);
+          const done = doneForStep(i) && !active;
+          return (
+            <motion.div
+              key={step.path}
+              initial={false}
+              animate={{
+                opacity: 1,
+                y: active ? -2 : 0,
+              }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <Link
+                href={step.path}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                  active &&
+                    'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20',
+                  done && !active && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                  !active && !done && 'border-border bg-card/80 text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {done ? (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
+                      active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {i + 1}
+                  </span>
+                )}
+                {step.label}
+              </Link>
+            </motion.div>
+          );
+        })}
+      </div>
+      <div className="h-0.5 w-full rounded-full bg-muted overflow-hidden">
+        <motion.div
+          className="h-full rounded-full bg-primary"
+          initial={{ width: 0 }}
+          animate={{ width: `${Math.min(100, pct)}%` }}
+          transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+        />
+      </div>
+    </div>
+  );
+}

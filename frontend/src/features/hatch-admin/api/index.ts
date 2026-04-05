@@ -56,6 +56,7 @@ export interface HatchConfig {
   common_objections: string[] | null;
   common_buying_scenarios: string[] | null;
   training_duration: string | null;
+  training_mix?: Record<string, unknown> | null;
   min_ai_calls: number | null;
   min_passing_score: number | null;
   must_complete_all_modules: boolean | null;
@@ -74,6 +75,7 @@ export interface HatchConfigInput {
   common_objections?: string[];
   common_buying_scenarios?: string[];
   training_duration?: 'fast_track' | 'standard' | 'deep_ramp';
+  training_mix?: Record<string, unknown>;
   must_complete_all_modules?: boolean;
   can_skip_optional?: boolean;
   can_retry_failed?: boolean;
@@ -265,4 +267,86 @@ export async function devResetCurriculum() {
   return api.post<{ success: boolean; message: string }>(
     '/api/hatch/admin/dev/reset-curriculum'
   );
+}
+
+export async function generateCourseModulesFromDna() {
+  return api.post<{
+    course_id: string;
+    modules: unknown[];
+    count: number;
+  }>('/api/hatch/admin/course/generate-modules');
+}
+
+export interface HatchRepProgressRow {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  enrollment_status: string;
+  enrolled_at: string;
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
+  avg_score?: number;
+  last_active_at?: string | null;
+}
+
+export async function fetchHatchAdminProgress() {
+  return api.get<{
+    reps: HatchRepProgressRow[];
+    total_enrolled: number;
+    total_completed: number;
+    total_graduated: number;
+  }>('/api/hatch/admin/progress');
+}
+
+export async function fetchRepDetailedProgress(userId: string) {
+  return api.get<Record<string, unknown>>(`/api/hatch/admin/progress/${userId}`);
+}
+
+export async function fetchTeamAnalytics(rangeDays = 30) {
+  return api.get<{
+    completion_over_time: { date: string; completion_pct: number }[];
+    score_distribution: { label: string; count: number }[];
+    heatmap: {
+      module_id: string;
+      module_title: string;
+      user_id: string;
+      rep_name: string;
+      score: number | null;
+      status: string;
+    }[];
+    modules_published: number;
+  }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
+}
+
+export async function postHatchEnrichCompany(body: { company_name: string; website?: string }) {
+  return api.post<{
+    description: string;
+    value_props: string;
+    recent_news: { title: string; url: string; summary: string }[];
+    risk_signals: string[];
+  }>('/api/hatch/ai/enrich-company', body);
+}
+
+export async function postHatchImproveText(body: { text: string; context?: string }) {
+  return api.post<{ improved: string }>('/api/hatch/ai/improve-text', body);
+}
+
+export async function postHatchOwnerInsights() {
+  return api.post<{
+    insights: {
+      type: string;
+      headline: string;
+      explanation: string;
+      suggested_action?: string | null;
+    }[];
+  }>('/api/hatch/ai/insights', {});
+}
+
+export async function postHatchRepAnalysis(userId: string) {
+  return api.post<{
+    strengths: string[];
+    growth_areas: string[];
+    recommendations: string[];
+  }>('/api/hatch/ai/rep-analysis', { user_id: userId });
 }

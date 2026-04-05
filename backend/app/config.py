@@ -78,6 +78,10 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
+    # Shown in transactional emails and user-facing copy (not the Supabase API URL).
+    PUBLIC_APP_DISPLAY_NAME: str = "SalesNest.org"
+    # Hour (0–23, UTC) after which we may email “streak at risk” if enabled in notification prefs.
+    STREAK_RISK_EMAIL_HOUR_UTC: int = 20
 
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""

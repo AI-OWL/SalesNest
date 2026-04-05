@@ -8,6 +8,8 @@ compliance boundaries). Keeps the AI voice agent aligned with real floor behavio
 
 from __future__ import annotations
 
+from typing import List, Optional
+
 # Valid focus_area values from Training Hub (see training_hub.models.scenario.FocusArea)
 _FOCUS_PLAYBOOKS: dict[str, str] = {
     "re_finance": """
@@ -46,7 +48,7 @@ You are the client speaking with YOUR real estate agent — not the loan officer
 }
 
 
-def focus_playbook_suffix(focus_area: str | None) -> str:
+def focus_playbook_suffix(focus_area: Optional[str]) -> str:
     if not focus_area:
         return ""
     key = str(focus_area).strip().lower()
@@ -56,7 +58,7 @@ def focus_playbook_suffix(focus_area: str | None) -> str:
     return f"\n\n{body}"
 
 
-def playground_tags_to_focus_area(tags: list[str] | None) -> str | None:
+def playground_tags_to_focus_area(tags: Optional[List[str]]) -> Optional[str]:
     """Infer Training Hub–style focus from playground scenario tags."""
     if not tags:
         return None

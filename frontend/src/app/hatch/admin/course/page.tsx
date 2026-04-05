@@ -33,6 +33,7 @@ export default function CourseOverviewPage() {
 
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
+  const [learnerError, setLearnerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialized && !loading) {
@@ -93,15 +94,16 @@ export default function CourseOverviewPage() {
   const handleTryAsLearner = async () => {
     if (!course || enrolling) return;
     setEnrolling(true);
+    setLearnerError(null);
     try {
       const result = await devSelfEnroll(course.id);
       if (result.error || !result.data?.success) {
-        alert(result.error || result.data?.message || 'Failed to start learner view');
+        setLearnerError(result.error || result.data?.message || 'Failed to start learner view');
         return;
       }
       router.push('/hatch/learn');
     } catch {
-      alert('Failed to start learner view');
+      setLearnerError('Failed to start learner view');
     } finally {
       setEnrolling(false);
     }
@@ -193,7 +195,13 @@ export default function CourseOverviewPage() {
       />
 
       {/* Bottom Bar */}
-      <div className="flex items-center justify-between border-t border-border pt-4">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        {learnerError && (
+          <p className="text-sm text-destructive" role="alert">
+            {learnerError}
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-4 flex-wrap">
         <p className="text-sm text-muted-foreground">
           {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
         </p>
@@ -226,6 +234,7 @@ export default function CourseOverviewPage() {
               Publish
             </Button>
           )}
+        </div>
         </div>
       </div>
 

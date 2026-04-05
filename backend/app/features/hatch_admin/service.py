@@ -40,31 +40,31 @@ CHECKLIST_ITEMS = [
         "key": "company_dna",
         "label": "Define Company DNA",
         "order": 1,
-        "route": "/hatch/admin/company-dna",
+        "route": "/hatch/setup/dna",
     },
     {
         "key": "product_context",
-        "label": "Product & Messaging Context",
+        "label": "Product & Messaging",
         "order": 2,
-        "route": "/hatch/admin/product-context",
+        "route": "/hatch/setup/messaging",
     },
     {
         "key": "training_config",
         "label": "Configure Training",
         "order": 3,
-        "route": "/hatch/admin/training-structure",
+        "route": "/hatch/setup/configure",
     },
     {
         "key": "generate_curriculum",
-        "label": "Create Training Course",
+        "label": "Create Course",
         "order": 4,
-        "route": "/hatch/admin/course/create",
+        "route": "/hatch/setup/course",
     },
     {
         "key": "invite_new_hires",
         "label": "Invite New Hires",
         "order": 5,
-        "route": "/hatch/admin/invite",
+        "route": "/hatch/setup/invite",
     },
 ]
 

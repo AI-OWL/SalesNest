@@ -303,14 +303,20 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
     profileHeadline,
   } = screen.payload ?? {};
 
-  const profileSections =
-    Array.isArray(rawProfileSections) && rawProfileSections.length > 0
-      ? (rawProfileSections as { title?: string; content: string }[])
-      : [];
-  const signalIndices =
-    Array.isArray(rawSignalIndices) && rawSignalIndices.length > 0
-      ? (rawSignalIndices as number[])
-      : [];
+  const profileSections = useMemo(
+    () =>
+      Array.isArray(rawProfileSections) && rawProfileSections.length > 0
+        ? (rawProfileSections as { title?: string; content: string }[])
+        : [],
+    [rawProfileSections]
+  );
+  const signalIndices = useMemo(
+    () =>
+      Array.isArray(rawSignalIndices) && rawSignalIndices.length > 0
+        ? (rawSignalIndices as number[])
+        : [],
+    [rawSignalIndices]
+  );
 
   const items = useMemo(() => buildTaggableItems(profileSections), [profileSections]);
   const signalSet = useMemo(() => new Set(signalIndices), [signalIndices]);

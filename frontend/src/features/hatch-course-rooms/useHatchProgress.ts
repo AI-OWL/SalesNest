@@ -58,12 +58,12 @@ export function useHatchProgress(course: Course): UseHatchProgressResult {
 
   const completedBlockIds = useCallback(
     (moduleId: string) => getCompletedBlocks(courseId, moduleId),
-    [courseId, tick]
+    [courseId]
   );
 
   const callStatus = useCallback(
     (moduleId: string) => getCallStatus(courseId, moduleId),
-    [courseId, tick]
+    [courseId]
   );
 
   const isModuleUnlocked = useCallback(
@@ -73,7 +73,7 @@ export function useHatchProgress(course: Course): UseHatchProgressResult {
       const prevModuleId = moduleOrder[idx - 1];
       return getCallStatus(courseId, prevModuleId) === 'success';
     },
-    [courseId, moduleOrder, tick]
+    [courseId, moduleOrder]
   );
 
   const isBlockUnlocked = useCallback(
@@ -86,7 +86,7 @@ export function useHatchProgress(course: Course): UseHatchProgressResult {
       const completed = getCompletedBlocks(courseId, module.id);
       return completed.has(prevBlockId);
     },
-    [courseId, isModuleUnlocked, tick]
+    [courseId, isModuleUnlocked]
   );
 
   const markBlockComplete = useCallback(

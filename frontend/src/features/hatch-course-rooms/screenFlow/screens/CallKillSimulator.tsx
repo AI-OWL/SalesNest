@@ -33,7 +33,7 @@ function buildScript(payload: CallKillScreen["payload"]): Step[] {
 
 export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPill = true }: CallKillSimulatorProps) {
   const payload = screen.payload;
-  const script = useMemo(() => buildScript(payload), [screen]);
+  const script = useMemo(() => buildScript(payload), [payload]);
 
   const contactName    = payload.contactName    ?? "Sarah K.";
   const contactTitle   = payload.contactTitle   ?? "VP of Sales";

@@ -567,15 +567,28 @@ export default function SessionsPage() {
                               onClick={(e) => e.stopPropagation()}
                             >
                               {session.status === 'completed' && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-8 text-xs"
-                                  onClick={() => router.push(`/training/${session.id}/report`)}
-                                >
-                                  View report
-                                </Button>
+                                <div className="flex flex-wrap justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 text-xs"
+                                    onClick={() => router.push(`/training/${session.id}/report`)}
+                                  >
+                                    View report
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 text-xs"
+                                    onClick={() =>
+                                      router.push(`/deals/debrief?session_id=${session.id}`)
+                                    }
+                                  >
+                                    Debrief
+                                  </Button>
+                                </div>
                               )}
                             </td>
                             <td className="px-2 py-3 align-middle text-muted-foreground">

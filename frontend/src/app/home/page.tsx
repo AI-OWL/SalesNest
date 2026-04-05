@@ -10,6 +10,7 @@ import { useGamificationStore } from '@/store/gamificationStore'
 import { authFetch } from '@/lib/api/authFetch'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { Skeleton } from '@/components/ui/skeleton'
 import { motion } from 'framer-motion'
 import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
 import { NBACard } from '@/components/confidence/NBACard'
@@ -156,6 +157,52 @@ function DashboardSkillBar({ label, value }: { label: string; value: number }) {
   )
 }
 
+function HomeDashboardSkeleton() {
+  return (
+    <div className="mt-5" aria-busy="true" aria-label="Loading dashboard">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <Skeleton className="h-3.5 w-36" />
+        <Skeleton className="h-3.5 w-52" />
+      </div>
+      <Skeleton className="h-1.5 w-full max-w-full rounded-md" />
+      <Skeleton className="mt-6 h-[72px] w-full rounded-[14px]" />
+      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-6 shadow-sm">
+            <div className="mb-5 flex items-center justify-between">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+            <div
+              className="mb-5 grid text-center"
+              style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
+            >
+              <Skeleton className="mx-auto h-14 w-20" />
+              <div className="w-px self-stretch bg-border" aria-hidden />
+              <Skeleton className="mx-auto h-14 w-20" />
+              <div className="w-px self-stretch bg-border" aria-hidden />
+              <Skeleton className="mx-auto h-14 w-20" />
+            </div>
+            <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-2">
+              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+            </div>
+          </div>
+          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-52 w-full rounded-2xl" />
+        </div>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <Skeleton className="min-h-[200px] w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-36 w-full rounded-2xl" />
+        </aside>
+      </div>
+    </div>
+  )
+}
+
 // ── Main dashboard ────────────────────────────────────────────────────────────
 export default function Home() {
   const router = useRouter()
@@ -172,6 +219,7 @@ export default function Home() {
   const [recentSessions, setRecentSessions] = useState<DashboardSessionItem[]>([])
   const [loadingSessions, setLoadingSessions] = useState(true)
   const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number; user_id?: string }>>([])
+  const [leaderboardReady, setLeaderboardReady] = useState(false)
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
@@ -203,8 +251,12 @@ export default function Home() {
 
   // Leaderboard: fetch after gamification init (token + login path stable); store fallback fills gap
   useEffect(() => {
-    if (!user || !authInitialized || !session || !gamInitialized) return
+    if (!user || !authInitialized || !session || !gamInitialized) {
+      setLeaderboardReady(false)
+      return
+    }
     let cancelled = false
+    setLeaderboardReady(false)
     ;(async () => {
       try {
         const entries = await getLeaderboard(DASHBOARD_LEADERBOARD_FETCH_LIMIT)
@@ -212,6 +264,8 @@ export default function Home() {
         setLeaderboardTop(entries.map(homeLbRowFromEntry))
       } catch {
         if (!cancelled) setLeaderboardTop([])
+      } finally {
+        if (!cancelled) setLeaderboardReady(true)
       }
     })()
     return () => {
@@ -393,6 +447,13 @@ export default function Home() {
     return list
   }, [totalSessions, rank, streak, avgScore])
 
+  const dashboardContentReady =
+    gamInitialized &&
+    !loadingSessions &&
+    !skillRadarLoading &&
+    !activityForStreakLoading &&
+    leaderboardReady
+
   return (
     <ProtectedRoute>
       <AppShell>
@@ -404,9 +465,8 @@ export default function Home() {
           <div className="mx-auto max-w-[1280px] px-8 pt-6">
           {/* ── Page header + pills ── */}
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
             className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
           >
             <div className="min-w-0">
@@ -420,35 +480,44 @@ export default function Home() {
                 Every conversation makes you better.
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <div
-                className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
-                style={{
-                  borderColor: 'var(--sn-dash-streak-border)',
-                  color: 'var(--sn-dash-streak)',
-                  background: 'var(--sn-dash-streak-bg)',
-                  transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-                }}
-              >
-                <Flame className="h-4 w-4 shrink-0" aria-hidden />
-                <span>
-                  {streak} {streak === 1 ? 'day' : 'days'} streak
-                </span>
+            {dashboardContentReady ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <div
+                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
+                  style={{
+                    borderColor: 'var(--sn-dash-streak-border)',
+                    color: 'var(--sn-dash-streak)',
+                    background: 'var(--sn-dash-streak-bg)',
+                    transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
+                >
+                  <Flame className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>
+                    {streak} {streak === 1 ? 'day' : 'days'} streak
+                  </span>
+                </div>
+                <div
+                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
+                  style={{
+                    borderColor: 'var(--sn-dash-gold-border)',
+                    color: 'var(--sn-dash-text-xp)',
+                    background: 'var(--sn-dash-gold-bg)',
+                  }}
+                >
+                  <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sn-dash-text-xp)' }} aria-hidden />
+                  {totalXP.toLocaleString()} XP
+                </div>
               </div>
-              <div
-                className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
-                style={{
-                  borderColor: 'var(--sn-dash-gold-border)',
-                  color: 'var(--sn-dash-text-xp)',
-                  background: 'var(--sn-dash-gold-bg)',
-                }}
-              >
-                <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sn-dash-text-xp)' }} aria-hidden />
-                {totalXP.toLocaleString()} XP
+            ) : (
+              <div className="flex shrink-0 items-center gap-2" aria-hidden>
+                <Skeleton className="h-9 w-[132px] rounded-full" />
+                <Skeleton className="h-9 w-[100px] rounded-full" />
               </div>
-            </div>
+            )}
           </motion.div>
 
+          {dashboardContentReady ? (
+          <>
           {/* ── XP progress ── */}
           <motion.div
             initial={{ opacity: 0, y: 4 }}
@@ -920,6 +989,10 @@ export default function Home() {
               <DailyChallengePanel className="min-w-0" />
             </aside>
           </div>
+          </>
+          ) : (
+            <HomeDashboardSkeleton />
+          )}
         </div>
         </div>
       </AppShell>

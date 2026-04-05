@@ -3,7 +3,7 @@
 import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Users, BookOpen, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, BookOpen, Settings, BarChart3 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -17,7 +17,7 @@ interface HatchAdminLayoutProps {
 const navItems = [
   {
     label: 'Dashboard',
-    href: '/hatch/admin',
+    href: '/hatch/dashboard',
     icon: LayoutDashboard,
     exact: true,
   },
@@ -31,6 +31,12 @@ const navItems = [
     label: 'Course',
     href: '/hatch/admin/course',
     icon: BookOpen,
+    exact: false,
+  },
+  {
+    label: 'Team Progress',
+    href: '/hatch/team-progress',
+    icon: BarChart3,
     exact: false,
   },
   {
@@ -68,10 +74,17 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
                         ? pathname === item.href
                         : pathname.startsWith(item.href);
 
-                      // For dashboard, also consider preview pages as active
-                      const isDashboardActive =
-                        item.href === '/hatch/admin' &&
-                        (pathname === '/hatch/admin' || isPreviewPage);
+                      let navActive = false;
+                      if (item.href === '/hatch/team-progress') {
+                        navActive = pathname.startsWith('/hatch/team-progress');
+                      } else if (item.href === '/hatch/dashboard') {
+                        navActive = pathname === '/hatch/dashboard';
+                      } else if (item.href === '/hatch/admin/course') {
+                        navActive =
+                          (isActive || isPreviewPage) && pathname.includes('/hatch/admin');
+                      } else {
+                        navActive = isActive && !isPreviewPage;
+                      }
 
                       return (
                         <Link
@@ -79,7 +92,7 @@ export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
                           href={item.href}
                           className={cn(
                             'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                            isDashboardActive || (isActive && !isPreviewPage)
+                            navActive
                               ? 'bg-primary/10 text-primary'
                               : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                           )}

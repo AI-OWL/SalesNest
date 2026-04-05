@@ -25,6 +25,7 @@ from app.features.personas.dto import PersonaResponse
 from app.features.personas.engine import PersonaEngine
 from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
+from voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)
 
@@ -328,6 +329,14 @@ async def prepare_human_agent_session(
     session_metadata: Dict[str, Any] = {}
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
         session_metadata = dict(ts.metadata)
+
+    if normalize_call_direction(session_metadata.get("call_direction")) == "inbound":
+        if not str(session_metadata.get("inbound_reason") or "").strip():
+            _ir = str(
+                session_metadata.get("scenario_title") or session_metadata.get("title") or ""
+            ).strip()
+            if _ir:
+                session_metadata["inbound_reason"] = _ir
 
     lead_uuid: Optional[PyUUID] = None
     if ts.lead_id:

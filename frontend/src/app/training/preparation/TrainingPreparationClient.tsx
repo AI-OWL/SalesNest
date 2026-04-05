@@ -17,6 +17,7 @@ import {
   type TrainingCallCase,
 } from "@/features/training/components/TrainingCaseSelector";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
+import { normalizeBig5To100 } from "@/lib/big5Display";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -79,7 +80,7 @@ const MOCK_SCENARIO: Scenario = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
-  const pct = Math.round(value * 100);
+  const score100 = normalizeBig5To100(value);
   const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
   return (
     <div>
@@ -88,12 +89,14 @@ function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
           <span className="text-sm font-semibold text-foreground">{meta.label}</span>
           <span className="text-xs text-muted-foreground ml-2">{meta.desc}</span>
         </div>
-        <span className="text-sm font-bold" style={{ color: meta.color }}>{pct}%</span>
+        <span className="text-sm font-bold tabular-nums" style={{ color: meta.color }}>
+          {score100}/100
+        </span>
       </div>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${pct}%`, background: meta.color }}
+          style={{ width: `${score100}%`, background: meta.color }}
         />
       </div>
     </div>

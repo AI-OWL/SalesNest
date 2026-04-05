@@ -3,15 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
-  Users,
-  ClipboardList,
-  Trophy,
-  Link2,
-  Contact,
+  LayoutDashboard, Settings, Bell, LogOut,
+  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact, GraduationCap, Zap, BarChart3,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -26,6 +19,7 @@ const MAIN_NAV = [
   { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
   { label: 'Train on Leads', href: '/leads', icon: Contact },
   { label: 'Training Hub', href: '/training', icon: Layers },
+  { label: 'Fast Track', href: '/fast-track', icon: Zap },
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'CRM Integrations', href: '/settings/integrations', icon: Link2 },
@@ -34,6 +28,12 @@ const MAIN_NAV = [
 // Manager / admin only
 const MANAGER_ITEMS = [
   { label: 'Team', href: '/analytics/team', icon: Users },
+] as const;
+
+// Hatch admin (matches /hatch/admin RoleProtectedRoute)
+const HATCH_NAV = [
+  { label: 'Hatch', href: '/hatch/dashboard', icon: GraduationCap },
+  { label: 'Team Progress', href: '/hatch/team-progress', icon: BarChart3 },
 ] as const;
 
 // ── Nav button ────────────────────────────────────────────────────────────────
@@ -200,6 +200,7 @@ export function Sidebar() {
     'SalesNest User';
 
   const showTeam = role === 'manager' || role === 'admin';
+  const showHatchSection = role === 'owner' || role === 'admin';
 
   // ── Unread notification count ──
   const fetchUnreadCount = useCallback(async () => {
@@ -223,6 +224,10 @@ export function Sidebar() {
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/leads') return pathname.startsWith('/leads');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
+    if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+    if (href === '/hatch/dashboard')
+      return pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup');
+    if (href === '/fast-track') return pathname.startsWith('/fast-track');
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
@@ -312,6 +317,31 @@ export function Sidebar() {
                   label={item.label}
                   icon={item.icon}
                   isActive={isActive(item.href)}
+                  isExpanded={isExpanded}
+                  onClick={() => router.push(item.href)}
+                />
+              ))}
+            </>
+          )}
+
+          {/* Hatch — owners / admins (admin console) */}
+          {showHatchSection && (
+            <>
+              {isExpanded
+                ? <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--sn-text-3)' }}>Hatch</p>
+                : <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
+              }
+              {HATCH_NAV.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
+                  isActive={
+                    item.href === '/hatch/team-progress'
+                      ? pathname.startsWith('/hatch/team-progress')
+                      : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
+                  }
                   isExpanded={isExpanded}
                   onClick={() => router.push(item.href)}
                 />

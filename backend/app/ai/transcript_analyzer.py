@@ -10,6 +10,8 @@ from typing import Any, Dict, List
 
 from openai import AsyncOpenAI
 
+from app.features.scoring.normalization import sanitize_score_dict
+
 
 class TranscriptAnalyzer:
     """
@@ -156,7 +158,9 @@ Analyze this sales conversation and provide scores."""
             # Parse response
             result = json.loads(response.choices[0].message.content)
 
-            coaching_turns = result.pop("user_turn_coaching", None)
+            if isinstance(result.get("scores"), dict):
+                result["scores"] = sanitize_score_dict(result["scores"])
+
             # Add basic metrics
             result["metrics"] = dict(basic_metrics)
             if isinstance(coaching_turns, list):
@@ -275,19 +279,22 @@ Analyze this sales conversation and provide scores."""
         ratio_score = 100 - abs(user_ratio - 40) * 2  # Penalty for deviation from 40%
         ratio_score = max(0, min(100, ratio_score))
 
-        # Estimate other scores based on engagement
-        engagement_score = min(100, (total_words / 10))  # More words = more engaged
+        # Bounded engagement proxy (never let raw word counts become unbounded scores)
+        engagement_score = min(100.0, 35.0 + min(65.0, float(total_words) / 25.0))
 
         return {
-            "scores": {
-                "tonality": int(engagement_score * 0.9),
-                "pacing": int(engagement_score * 0.85),
-                "objection_handling": 70,  # Default neutral score
-                "talk_listen_ratio": int(ratio_score),
-                "overall": int(
-                    (engagement_score * 0.9 + engagement_score * 0.85 + 70 + ratio_score) / 4
-                ),
-            },
+            "scores": sanitize_score_dict(
+                {
+                    "tonality": engagement_score * 0.9,
+                    "pacing": engagement_score * 0.85,
+                    "objection_handling": 70.0,
+                    "talk_listen_ratio": float(ratio_score),
+                    "overall": (
+                        engagement_score * 0.9 + engagement_score * 0.85 + 70.0 + float(ratio_score)
+                    )
+                    / 4.0,
+                }
+            ),
             "strengths": [
                 "Completed the training session",
                 f'Maintained conversation with {basic_metrics["turn_count"]} exchanges',

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import { normalizeBig5To100 } from '@/lib/big5Display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
@@ -703,7 +704,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                     OCEAN Profile
                   </p>
                   {Object.entries(persona.big5_traits).map(([k, v]) => {
-                    const pct = Math.round((v as number) * 100);
+                    const score100 = normalizeBig5To100(v as number);
                     const colors: Record<string, string> = {
                       openness: '#3B82F6', conscientiousness: '#8B5CF6',
                       extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',
@@ -713,10 +714,10 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                       <div key={k}>
                         <div className="flex justify-between mb-1">
                           <span className="text-xs font-semibold capitalize text-foreground">{k}</span>
-                          <span className="text-xs font-bold" style={{ color: col }}>{pct}%</span>
+                          <span className="text-xs font-bold tabular-nums" style={{ color: col }}>{score100}/100</span>
                         </div>
                         <div className="h-1.5 rounded-full overflow-hidden bg-muted">
-                          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: col }} />
+                          <div className="h-full rounded-full" style={{ width: `${score100}%`, background: col }} />
                         </div>
                       </div>
                     );

@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import func
+from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
@@ -126,7 +126,6 @@ def build_notifications(
     gam = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
     streak = int(gam.streak_current or 0) if gam else 0
     longest = int(gam.streak_longest or 0) if gam else 0
-    last_login = gam.last_login_date if gam else None
     gam_updated = gam.updated_at if gam and gam.updated_at else datetime.now(timezone.utc)
 
     if "streak_summary" not in dismissed:
@@ -159,18 +158,24 @@ def build_notifications(
             )
 
     today = _today_utc()
-    if (
-        streak > 0
-        and last_login is not None
-        and last_login < today
-        and "streak_risk_today" not in dismissed
-    ):
+    trained_today = (
+        db.query(XpEvent.id)
+        .filter(
+            XpEvent.user_id == uid,
+            XpEvent.event_type == "training",
+            cast(XpEvent.created_at, Date) == today,
+        )
+        .first()
+        is not None
+    )
+    if streak > 0 and not trained_today and "streak_risk_today" not in dismissed:
         items.append(
             _serialize(
                 "streak_risk_today",
                 "streak_risk",
                 "Your streak needs attention today",
-                f"You have a {streak}-day streak. Practice before midnight UTC to keep it alive.",
+                f"You have a {streak}-day voice practice streak on SalesNest.org. "
+                "Complete a scored practice before midnight UTC to keep it alive.",
                 datetime.now(timezone.utc),
                 read_ids,
                 action_url="/training",

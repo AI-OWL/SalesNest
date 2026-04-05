@@ -39,7 +39,7 @@ function initialsFromSessionName(name: string): string {
 }
 
 /** Stable hue for session row avatars (not all the same red). */
-const SESSION_AVATAR_BACKGROUNDS = ['#1d4ed8', '#7c3aed', '#059669', '#c026d3', '#0d9488', '#d97706'];
+const SESSION_AVATAR_BACKGROUNDS = ['#1d4ed8', '#E53A36', '#059669', '#c026d3', '#0d9488', '#d97706'];
 
 function sessionAvatarBackground(seed: string): string {
   let h = 0;

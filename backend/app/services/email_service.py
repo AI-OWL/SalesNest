@@ -11,6 +11,15 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
+
+def _public_app_label() -> str:
+    return (settings.PUBLIC_APP_DISPLAY_NAME or "SalesNest.org").strip() or "SalesNest.org"
+
+
+def _practice_url() -> str:
+    base = (settings.FRONTEND_URL or "").strip().rstrip("/")
+    return f"{base}/training" if base else "/training"
+
 # Default expiry text for template
 DEFAULT_EXPIRY_DAYS = 7
 
@@ -41,7 +50,7 @@ def _invite_email_html(
 ) -> str:
     role_label = "Manager" if role == "manager" else "Sales Rep"
     hatch_note = (
-        " You will also be asked to complete Hatch onboarding before accessing SalesNest."
+        f" You will also be asked to complete Hatch onboarding before accessing {_html_escape(_public_app_label())}."
         if hatch_required
         else ""
     )
@@ -50,7 +59,7 @@ def _invite_email_html(
 <html>
 <head><meta charset="utf-8"><title>Team Invitation</title></head>
 <body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p>{inviter_name} has invited you to join <strong>{org_name}</strong> on SalesNest as a <strong>{role_label}</strong>.</p>
+  <p>{inviter_name} has invited you to join <strong>{org_name}</strong> on {_html_escape(_public_app_label())} as a <strong>{role_label}</strong>.</p>
   <p>Click the link below to accept the invitation. This link expires in {expiry_days} days.</p>
   <p><a href="{invite_url}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Accept invitation</a></p>
   <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy this link: {invite_url}</p>
@@ -99,7 +108,7 @@ def send_invite_email(
         params = {
             "from": settings.EMAIL_FROM,
             "to": [to_email],
-            "subject": f"You're invited to join {org_name} on SalesNest",
+            "subject": f"You're invited to join {org_name} on {_public_app_label()}",
             "html": html,
         }
         resend.Emails.send(params)
@@ -145,7 +154,7 @@ def _integration_request_email_html(
     <tr><td style="padding:8px 0;font-weight:600;vertical-align:top;">Submitted by</td><td style="padding:8px 0;">{safe_name or "&#8212;"}</td></tr>
     <tr><td style="padding:8px 0;font-weight:600;vertical-align:top;">Email</td><td style="padding:8px 0;"><a href="mailto:{safe_email}">{safe_email}</a></td></tr>
   </table>
-  <p style="font-size: 12px; color: #999; margin-top: 24px;">This message was sent from the SalesNest CRM integrations page.</p>
+  <p style="font-size: 12px; color: #999; margin-top: 24px;">This message was sent from the {_html_escape(_public_app_label())} CRM integrations page.</p>
 </body>
 </html>
 """
@@ -193,7 +202,7 @@ def send_integration_request_email(
         params = {
             "from": settings.EMAIL_FROM,
             "to": [to_addr],
-            "subject": f"[SalesNest] CRM integration request: {crm_name}",
+            "subject": f"[{_public_app_label()}] CRM integration request: {crm_name}",
             "html": html,
         }
         resend.Emails.send(params)
@@ -243,7 +252,7 @@ def _post_call_notify_html(
     <tr><td style="padding:6px 0;font-weight:600;">User email</td><td style="padding:6px 0;"><a href="mailto:{safe_user_email}">{safe_user_email}</a></td></tr>
     {rows}
   </table>
-  <p style="font-size: 12px; color: #999; margin-top: 24px;">Sent from SalesNest training post-call flow.</p>
+  <p style="font-size: 12px; color: #999; margin-top: 24px;">Sent from {_html_escape(_public_app_label())} training post-call flow.</p>
 </body>
 </html>
 """
@@ -292,7 +301,7 @@ def send_post_call_notify_email(
             skipped_feedback=skipped_feedback,
             feedback_lines=feedback_lines,
         )
-        subj = f"[SalesNest] Post-call {'skip' if skipped_feedback else 'feedback'} — {session_id[:8]}…"
+        subj = f"[{_public_app_label()}] Post-call {'skip' if skipped_feedback else 'feedback'} — {session_id[:8]}…"
         params = {
             "from": settings.EMAIL_FROM,
             "to": [to_addr],
@@ -304,3 +313,141 @@ def send_post_call_notify_email(
     except Exception as e:
         logger.exception("Failed post-call notify email: %s", e)
         return str(e)
+
+
+def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:
+    app = _html_escape(_public_app_label())
+    safe_url = _html_escape(practice_url)
+    return f"""
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Practice streak</title></head>
+<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
+  <p>Hi,</p>
+  <p>You have a <strong>{int(streak_days)}-day</strong> voice practice streak on <strong>{app}</strong>.</p>
+  <p>Complete a scored practice session before <strong>midnight UTC</strong> today to keep it going.</p>
+  <p><a href="{safe_url}" style="display: inline-block; background: #dc2626; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Open training</a></p>
+  <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy: {safe_url}</p>
+  <p style="font-size: 12px; color: #999;">You received this because streak alerts are enabled in your notification settings on {app}.</p>
+</body>
+</html>
+"""
+
+
+def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Optional[str]:
+    """
+    User-facing reminder when a practice streak is at risk. Uses PUBLIC_APP_DISPLAY_NAME in copy.
+    Returns None on success or when skipped (no API key), else an error string.
+    """
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email"
+
+    if not settings.RESEND_API_KEY:
+        logger.info(
+            "Streak at-risk email (not sent - RESEND_API_KEY unset): to=%s streak=%s",
+            to_email,
+            streak_days,
+        )
+        return None
+
+    practice_url = _practice_url()
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _streak_at_risk_email_html(streak_days=streak_days, practice_url=practice_url)
+        params = {
+            "from": settings.EMAIL_FROM,
+            "to": [to_addr],
+            "subject": f"[{_public_app_label()}] Your {int(streak_days)}-day practice streak ends at midnight UTC",
+            "html": html,
+        }
+        resend.Emails.send(params)
+        return None
+    except Exception as e:
+        logger.exception("Failed streak at-risk email to %s: %s", to_email, e)
+        return str(e)
+
+
+def maybe_send_streak_at_risk_email(user_id: str) -> None:
+    """
+    One email per user per UTC day after STREAK_RISK_EMAIL_HOUR_UTC, if streak is greater than zero,
+    no training XP yet today, Resend is configured, and notification prefs allow it.
+    Idempotent via xp_events.event_key.
+    """
+    if not settings.RESEND_API_KEY:
+        return
+
+    from datetime import datetime, timezone
+
+    from sqlalchemy import Date, cast
+
+    from app.database import get_db_session
+    from app.features.client_compat.notification_feed import PREFS_KEY
+    from app.features.gamification.data import GamificationData
+    from app.models import Profile, UserGamification, XpEvent
+
+    now = datetime.now(timezone.utc)
+    if now.hour < int(settings.STREAK_RISK_EMAIL_HOUR_UTC):
+        return
+
+    today = now.date()
+    event_key = f"streak_at_risk_email:{user_id}:{today.isoformat()}"
+    email_to: str = ""
+    streak_n = 0
+
+    with get_db_session() as db:
+        exists = (
+            db.query(XpEvent.id)
+            .filter(XpEvent.user_id == user_id, XpEvent.event_key == event_key)
+            .first()
+        )
+        if exists:
+            return
+
+        gam = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+        if not gam or int(gam.streak_current or 0) <= 0:
+            return
+
+        trained = (
+            db.query(XpEvent.id)
+            .filter(
+                XpEvent.user_id == user_id,
+                XpEvent.event_type == "training",
+                cast(XpEvent.created_at, Date) == today,
+            )
+            .first()
+        )
+        if trained:
+            return
+
+        profile = db.query(Profile).filter(Profile.id == user_id).first()
+        if not profile or not (profile.email or "").strip():
+            return
+
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        prefs = od.get(PREFS_KEY) if isinstance(od.get(PREFS_KEY), dict) else {}
+        if prefs.get("mute_all"):
+            return
+        sar = prefs.get("streak_at_risk")
+        if isinstance(sar, dict) and sar.get("email") is False:
+            return
+
+        email_to = profile.email.strip()
+        streak_n = int(gam.streak_current or 0)
+
+    err = send_streak_at_risk_user_email(to_email=email_to, streak_days=streak_n)
+    if err:
+        logger.warning("Streak at-risk email failed for %s: %s", user_id, err)
+        return
+
+    GamificationData().upsert_xp_event(
+        user_id=user_id,
+        event_key=event_key,
+        event_type="email_streak_risk",
+        xp_amount=0,
+        source_type="email",
+        source_id="streak_at_risk",
+        metadata={"sent_at": now.isoformat()},
+    )

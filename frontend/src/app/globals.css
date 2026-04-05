@@ -197,7 +197,7 @@ tr.row-interactive {
   --card-foreground: 224 71% 4%;
   --popover: 0 0% 100%;
   --popover-foreground: 224 71% 4%;
-  --primary: 0 84% 50%;
+  --primary: 1 76% 55%;
   --primary-foreground: 0 0% 100%;
   --secondary: 224 71% 4%;
   --secondary-foreground: 0 0% 100%;
@@ -207,13 +207,13 @@ tr.row-interactive {
   --success-foreground: 0 0% 100%;
   --warning: 38 92% 50%;
   --warning-foreground: 0 0% 100%;
-  --destructive: 0 84% 50%;
+  --destructive: 1 76% 55%;
   --destructive-foreground: 0 0% 100%;
   --muted: 220 14% 96%;
   --muted-foreground: 220 9% 46%;
   --border: 220 13% 91%;
   --input: 220 13% 91%;
-  --ring: 0 84% 50%;
+  --ring: 1 76% 55%;
 }
 
 /* ============================================
@@ -649,14 +649,14 @@ tr.row-interactive {
 
 :root {
   /* Gradient stops: darker top/bottom, lighter mid for visible depth */
-  /* Bold variety: purple top/bottom, visible teal-blue band in middle */
-  --sales-training-dark-1: 262 45% 7%;
-  --sales-training-dark-2: 262 38% 10%;
+  /* Slate / blue-gray training canvas (no purple cast); teal band in middle */
+  --sales-training-dark-1: 222 45% 7%;
+  --sales-training-dark-2: 222 38% 10%;
   --sales-training-dark-3: 210 35% 16%;
   --sales-training-dark-4: 200 32% 18%;
-  --sales-training-dark-5: 262 32% 12%;
-  --sales-training-dark-6: 262 40% 8%;
-  --sales-training-dark-glow: 263 60% 55% / 0.28;
+  --sales-training-dark-5: 222 32% 12%;
+  --sales-training-dark-6: 222 40% 8%;
+  --sales-training-dark-glow: 1 76% 52% / 0.22;
   --sales-training-dark-glow-teal: 187 55% 40% / 0.15;
   --sales-training-dark-glow-warm: 30 65% 50% / 0.1;
 }
@@ -675,7 +675,7 @@ tr.row-interactive {
   );
 }
 
-/* Soft purple glow from top-center (clear “stage” focus, breaks up flat look) */
+/* Soft brand-red glow from top-center (stage focus) */
 .sales-training-dark-glow {
   position: absolute;
   inset: 0;
@@ -704,8 +704,8 @@ tr.row-interactive {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(hsl(262 25% 18% / 0.4) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(262 25% 18% / 0.4) 1px, transparent 1px);
+    linear-gradient(hsl(222 25% 18% / 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(222 25% 18% / 0.4) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -717,14 +717,14 @@ tr.row-interactive {
   background: radial-gradient(
     ellipse 88% 82% at 50% 48%,
     transparent 50%,
-    hsl(262 45% 4% / 0.28) 100%
+    hsl(222 45% 4% / 0.28) 100%
   );
 }
 
 /* ============================================
    SALESNEST BRAND KIT v7.0
    Theme: Close the Deal
-   Primary: #DC2626 — performance red
+   Primary: #E53A36 — performance red
    Anchor:  #111827 — near black
    Accent:  #22D3EE — teal
    Light:   #F9FAFB
@@ -750,8 +750,8 @@ tr.row-interactive {
     --popover-foreground: 224 71% 4%;
 
     /* ===== Primary (Performance Red) ===== */
-    --primary: 0 84% 50%;                   /* #DC2626 */
-    --primary-hover: 0 84% 42%;
+    --primary: 1 76% 55%;                   /* #E53A36 */
+    --primary-hover: 1 76% 47%;
     --primary-foreground: 0 0% 100%;
 
     /* ===== Secondary (Near Black) ===== */
@@ -774,7 +774,7 @@ tr.row-interactive {
     --warning: 38 92% 50%;                  /* True amber #D97706 */
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 50%;               /* Same as primary */
+    --destructive: 1 76% 55%;               /* Same as primary */
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
@@ -788,7 +788,7 @@ tr.row-interactive {
 
     /* Screen flow (hatch course) shared */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
-    --ring: 0 84% 50%;
+    --ring: 1 76% 55%;
 
     /* ===== Gamification ===== */
     --xp: 187 92% 53%;                     /* Teal #22D3EE */
@@ -803,7 +803,7 @@ tr.row-interactive {
     --level-diamond: 220 14% 88%;
 
     /* ===== Charts ===== */
-    --chart-1: 0 84% 50%;                   /* Red */
+    --chart-1: 1 76% 55%;                   /* Brand #E53A36 */
     --chart-2: 224 71% 4%;                  /* Black */
     --chart-3: 187 92% 53%;                 /* Teal */
     --chart-4: 220 9% 46%;                  /* Slate */
@@ -812,8 +812,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
     --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.1);
-    --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 38%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 38%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 34%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 34%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
@@ -862,8 +862,8 @@ tr.row-interactive {
     --popover: 224 35% 16%;
     --popover-foreground: 210 20% 95%;
 
-    --primary: 0 84% 56%;
-    --primary-hover: 0 84% 62%;
+    --primary: 1 76% 58%;
+    --primary-hover: 1 76% 64%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 70%;
@@ -880,7 +880,7 @@ tr.row-interactive {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: 0 84% 56%;
+    --destructive: 1 76% 58%;
     --destructive-foreground: 0 0% 100%;
 
     --muted: 224 28% 16%;
@@ -889,13 +889,13 @@ tr.row-interactive {
     --border: 224 22% 24%;
     --border-strong: 224 20% 30%;
     --input: 224 22% 24%;
-    --ring: 0 84% 56%;
+    --ring: 1 76% 58%;
 
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
-    --shadow-btn-3d: 0 4px 0 0 hsl(0 84% 36%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(0 84% 36%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 32%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 32%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 13%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 13%);
 
@@ -911,7 +911,7 @@ tr.row-interactive {
     --level-diamond: 220 14% 90%;
 
     /* ===== Charts ===== */
-    --chart-1: 0 84% 56%;
+    --chart-1: 1 76% 58%;
     --chart-2: 220 14% 70%;
     --chart-3: 187 92% 59%;
     --chart-4: 220 9% 46%;
@@ -980,10 +980,10 @@ html[data-sn-density="default"] {
   --sn-bg-active:      #D1D5DB;
 
   /* Accent */
-  --sn-red:            #E53935;
+  --sn-red:            #E53A36;
   --sn-red-hover:      #C62828;
-  --sn-red-soft:       rgba(229,57,53,0.10);
-  --sn-red-border:     rgba(229,57,53,0.30);
+  --sn-red-soft:       rgba(229,58,54,0.10);
+  --sn-red-border:     rgba(229,58,54,0.30);
 
   /* Semantic colors */
   --sn-gold:           #F59E0B;
@@ -993,8 +993,8 @@ html[data-sn-density="default"] {
   --sn-green-soft:     rgba(34,197,94,0.12);
   --sn-blue:           #3B82F6;
   --sn-blue-soft:      rgba(59,130,246,0.12);
-  --sn-purple:         #8B5CF6;
-  --sn-purple-soft:    rgba(139,92,246,0.12);
+  --sn-purple:         #E53A36;
+  --sn-purple-soft:    rgba(229, 58, 54, 0.12);
   --sn-pink:           #EC4899;
   --sn-pink-soft:      rgba(236,72,153,0.12);
 
@@ -1037,8 +1037,8 @@ html[data-sn-density="default"] {
   --sn-margin:            #22C55E;
   --sn-margin-soft:       rgba(34,197,94,0.10);
   --sn-margin-border:     rgba(34,197,94,0.25);
-  --sn-danger-soft:       rgba(229,57,53,0.10);
-  --sn-danger-border:     rgba(229,57,53,0.25);
+  --sn-danger-soft:       rgba(229,58,54,0.10);
+  --sn-danger-border:     rgba(229,58,54,0.25);
   --sn-warning:           #F59E0B;
   --sn-warning-soft:      rgba(245,158,11,0.10);
   --sn-warning-border:    rgba(245,158,11,0.25);
@@ -1066,10 +1066,10 @@ html[data-sn-density="default"] {
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
 .sn-dashboard {
   --sn-dash-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sn-dash-brand: #e83a3a;
-  --sn-dash-brand-hover: #c0392b;
-  --sn-dash-brand-subtle: rgba(232, 58, 58, 0.12);
-  --sn-dash-brand-border: rgba(232, 58, 58, 0.35);
+  --sn-dash-brand: #e53a36;
+  --sn-dash-brand-hover: #c42f2b;
+  --sn-dash-brand-subtle: rgba(229, 58, 54, 0.12);
+  --sn-dash-brand-border: rgba(229, 58, 54, 0.35);
   --sn-dash-gold: #f5a623;
   --sn-dash-gold-bg: rgba(245, 166, 35, 0.12);
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
@@ -1079,7 +1079,7 @@ html[data-sn-density="default"] {
   --sn-dash-text-primary: #f0f4f8;
   --sn-dash-text-secondary: #8892a0;
   --sn-dash-text-tertiary: #4a5568;
-  --sn-dash-text-brand: #ff6b6b;
+  --sn-dash-text-brand: #e53a36;
   --sn-dash-text-xp: #f5a623;
   --sn-dash-streak: #ff6b35;
   --sn-dash-streak-bg: rgba(255, 107, 53, 0.12);
@@ -1096,7 +1096,7 @@ html:not(.dark) .sn-dashboard {
   --sn-dash-text-primary: #111827;
   --sn-dash-text-secondary: #4b5563;
   --sn-dash-text-tertiary: #6b7280;
-  --sn-dash-text-brand: #e53935;
+  --sn-dash-text-brand: #e53a36;
   --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
   --sn-dash-overlay: #f3f4f6;
 }
@@ -1401,7 +1401,7 @@ html:not(.dark) .sn-dashboard {
 /* ── Score colour helpers ── */
 .score-high   { color: #22C55E; }
 .score-mid    { color: #F59E0B; }
-.score-low    { color: #E53935; }
+.score-low    { color: #E53A36; }
 .score-none   { color: var(--sn-text-3); }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

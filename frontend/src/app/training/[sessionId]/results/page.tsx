@@ -81,7 +81,7 @@ interface TranscriptMessage {
 
 const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] = [
   { key: 'tonality',          label: 'Tonality',          color: '#3B82F6' },
-  { key: 'pacing',            label: 'Pacing',            color: '#8B5CF6' },
+  { key: 'pacing',            label: 'Pacing',            color: '#0D9488' },
   { key: 'objection_handling',label: 'Objection Handling',color: '#E53935' },
   { key: 'talk_listen_ratio', label: 'Talk/Listen Ratio', color: '#22C55E' },
   { key: 'overall',           label: 'Overall Score',     color: '#F59E0B' },
@@ -485,7 +485,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               Session with {customerName} at {companyName}
               {persona?.personality_type_16 && (
                 <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold"
-                  style={{ background: 'rgba(139,92,246,0.1)', color: '#8B5CF6', border: '1px solid rgba(139,92,246,0.2)' }}>
+                  style={{ background: 'rgba(229,58,54,0.1)', color: '#E53A36', border: '1px solid rgba(229,58,54,0.2)' }}>
                   {persona.personality_type_16}
                 </span>
               )}
@@ -706,7 +706,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   {Object.entries(persona.big5_traits).map(([k, v]) => {
                     const score100 = normalizeBig5To100(v as number);
                     const colors: Record<string, string> = {
-                      openness: '#3B82F6', conscientiousness: '#8B5CF6',
+                      openness: '#3B82F6', conscientiousness: '#6366F1',
                       extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',
                     };
                     const col = colors[k] || '#E53935';

@@ -112,7 +112,7 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-10">
+        <div className="p-6 lg:p-8 max-w-[min(100%,92rem)] w-full mx-auto space-y-10">
 
           {/* ── Header ── */}
           <div>

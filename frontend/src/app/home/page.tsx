@@ -340,20 +340,21 @@ export default function Home() {
 
   const viewMonday = new Date(thisWeekMonday)
   viewMonday.setDate(viewMonday.getDate() - streakWeekOffset * 7)
-  const todayDow = todayStart.getDay()
-  const todayIdx = todayDow === 0 ? 6 : todayDow - 1
+  const useSummaryStreakWeek =
+    streakWeekOffset === 0 &&
+    Array.isArray(summary?.streak_week_days) &&
+    summary!.streak_week_days!.length === 7
+
   const streakWeek = DAY_LABELS.map((label, i) => {
     const cellDate = new Date(viewMonday)
     cellDate.setDate(cellDate.getDate() + i)
     const key = localDateKey(cellDate)
     const act = activityByDate.get(key)
-    let isActive = (act?.level ?? 0) > 0
-    const useStreakFallback =
-      streakWeekOffset === 0 &&
-      (activityForStreakLoading || activityForStreakError || activityForStreak === undefined)
-    if (useStreakFallback) {
-      const daysBack = todayIdx - i
-      isActive = daysBack >= 0 && daysBack < streak
+    let isActive: boolean
+    if (useSummaryStreakWeek) {
+      isActive = !!summary!.streak_week_days![i]
+    } else {
+      isActive = (act?.level ?? 0) > 0
     }
     const isToday =
       streakWeekOffset === 0 && cellDate.getTime() === todayStart.getTime()

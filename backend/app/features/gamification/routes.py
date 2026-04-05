@@ -43,7 +43,7 @@ async def login_info():
         "message": "This endpoint requires POST method",
         "endpoint": "/api/gamification/login",
         "method": "POST",
-        "description": "Register a login (awards daily login XP + updates streak). Idempotent per day.",
+        "description": "Register a login (awards daily login XP). Practice streak updates from voice training only. Idempotent per day.",
         "headers": {
             "Authorization": "Bearer <your_jwt_token>",
             "Content-Type": "application/json",
@@ -54,7 +54,7 @@ async def login_info():
 @router.post("/login", response_model=GamificationSummary)
 async def register_login(current_user=Depends(get_current_user)):
     """
-    Register a login (awards daily login XP + updates streak).
+    Register a login (awards daily login XP; practice streak is from scored training only).
     Idempotent per day.
 
     NOTE: This endpoint is now OPTIONAL. Gamification is automatically
@@ -209,6 +209,7 @@ async def get_user_profile(
 
     # Recompute level and get fresh stats
     with get_db_session() as db:
+        engine.sync_voice_practice_streak(user_id, db=db)
         stats = engine._recompute_and_persist_level(user_id, db=db)
         xp_total = int(stats.xp_total or 0)
         level = int(stats.level or 1)

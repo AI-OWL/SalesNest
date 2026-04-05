@@ -105,9 +105,9 @@ const TYPE_CONFIG: Record<string, {
   },
   persona_ready: {
     icon: Sparkles,
-    iconColor: 'text-[#8B5CF6]',
-    borderColor: 'border-l-[#8B5CF6]',
-    bgColor: 'bg-[#8B5CF6]/5',
+    iconColor: 'text-primary',
+    borderColor: 'border-l-primary',
+    bgColor: 'bg-primary/5',
   },
   leaderboard: {
     icon: BarChart2,
@@ -135,9 +135,9 @@ const TYPE_CONFIG: Record<string, {
   },
   research: {
     icon: Search,
-    iconColor: 'text-[#8B5CF6]',
-    borderColor: 'border-l-[#8B5CF6]',
-    bgColor: 'bg-[#8B5CF6]/5',
+    iconColor: 'text-primary',
+    borderColor: 'border-l-primary',
+    bgColor: 'bg-primary/5',
   },
   system: {
     icon: Info,

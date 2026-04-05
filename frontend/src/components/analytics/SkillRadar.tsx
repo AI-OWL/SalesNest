@@ -36,7 +36,7 @@ const AXES = [
   { key: 'objection_handling', label: 'Objection Handling', color: '#EF4444' },
   { key: 'clarity',            label: 'Clarity',            color: '#3B82F6' },
   { key: 'pacing',             label: 'Pacing',             color: '#F59E0B' },
-  { key: 'active_listening',   label: 'Active Listening',   color: '#8B5CF6' },
+  { key: 'active_listening',   label: 'Active Listening',   color: '#0D9488' },
   { key: 'closing',            label: 'Closing',            color: '#F97316' },
   { key: 'rapport',            label: 'Rapport',            color: '#06B6D4' },
 ]

@@ -228,7 +228,7 @@ export function TrainingHubBrowse() {
             </div>
           </div>
         </div>
-        <div className="max-w-3xl space-y-4">
+        <div className="max-w-5xl space-y-4">
           <CallDirectionSelector
             idPrefix="hub-dna-gate"
             value={callPracticeDirection}
@@ -279,11 +279,11 @@ export function TrainingHubBrowse() {
           <div className="min-w-0 flex-1">
             <SectionLabel>Start a session</SectionLabel>
             <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">
               Pick an industry and focus, then start a voice session from a scenario card or describe your
               own client below.
             </p>
-            <div className="mt-5 max-w-3xl space-y-4 border-t border-border/60 pt-5">
+            <div className="mt-5 max-w-5xl space-y-4 border-t border-border/60 pt-5">
               <CallDirectionSelector
                 idPrefix="hub-practice"
                 value={callPracticeDirection}

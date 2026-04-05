@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api/authFetch';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface ReportMetric {
   label: string;
@@ -78,28 +79,44 @@ interface ReportApi {
   recommended_next_scenario_id?: string | null;
   recommended_next_scenario_title?: string | null;
   frustration_summary?: FrustrationSummaryApi | null;
+  /** True until the persisted LLM report row exists (first response may be a fast snapshot). */
+  full_report_pending?: boolean;
+  report_source?: 'snapshot' | 'persisted';
 }
 
 interface ReportCardProps {
   sessionId: string;
+  /** Use inside AppShell: full content width (matches max-w-6xl pages). Post-call overlay stays narrow. */
+  wideLayout?: boolean;
   onRestart?: () => void;
   onNextScenario?: (scenarioId: string) => void;
   onGoHome?: () => void;
 }
 
+const REPORT_FETCH_TIMEOUT_MS = 45_000;
 /**
- * Poll GET /report-card only. The handler returns 503 while the LLM persists the row
- * (never blocks the request on generation — avoids proxy HTTP/2 timeouts).
+ * Poll GET /report-card. Prefer 200 + snapshot; tolerate 503 / transient errors until cap.
  */
 const POLL_MAX = 120;
 const POLL_MS = 1500;
-/** Stop early only on repeated hard 5xx (not 503 — that means "still generating" for up to POLL_MAX). */
+/** Stop early only on repeated hard 5xx (not 503 — keep polling until POLL_MAX). */
 const MAX_CONSECUTIVE_5XX = 12;
 
-export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: ReportCardProps) {
+function delay(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+export function ReportCard({
+  sessionId,
+  wideLayout = false,
+  onRestart,
+  onNextScenario,
+  onGoHome,
+}: ReportCardProps) {
   const [report, setReport] = useState<ReportApi | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [shouldPollFullReport, setShouldPollFullReport] = useState(false);
 
   const loadReport = useCallback(async () => {
     setLoading(true);
@@ -107,16 +124,22 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
     try {
       let consecutive5xx = 0;
       for (let i = 0; i < POLL_MAX; i++) {
-        const res = await api.get<ReportApi>(`/api/training/sessions/${sessionId}/report-card`);
+        const res = await api.get<ReportApi>(
+          `/api/training/sessions/${sessionId}/report-card`,
+          { timeoutMs: REPORT_FETCH_TIMEOUT_MS }
+        );
         if (res.data && !res.error) {
           setReport(res.data);
+          const pending =
+            res.data.full_report_pending === true &&
+            res.data.report_source !== 'persisted';
+          setShouldPollFullReport(pending);
           return;
         }
         if (res.status === 401 || res.status === 404) {
           setError(true);
           return;
         }
-        // 503 = still generating — keep polling until POLL_MAX (~3 min).
         const hardServerError = res.status === 500 || res.status === 502 || res.status === 504;
         if (hardServerError) {
           consecutive5xx += 1;
@@ -127,7 +150,7 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
         } else {
           consecutive5xx = 0;
         }
-        await new Promise((r) => setTimeout(r, POLL_MS));
+        await delay(POLL_MS);
       }
       setError(true);
     } catch {
@@ -138,15 +161,57 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
   }, [sessionId]);
 
   useEffect(() => {
-    loadReport();
+    void loadReport();
   }, [loadReport]);
+
+  useEffect(() => {
+    if (!shouldPollFullReport || !sessionId) return;
+    let cancelled = false;
+    const maxPolls = 36;
+    const delayMs = 6000;
+
+    const run = async () => {
+      for (let n = 0; n < maxPolls && !cancelled; n++) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        if (cancelled) return;
+        try {
+          const res = await api.get<ReportApi>(
+            `/api/training/sessions/${sessionId}/report-card`,
+            { timeoutMs: 35_000 }
+          );
+          if (cancelled) return;
+          if (res.data && !res.error) {
+            setReport(res.data);
+            const done =
+              res.data.report_source === 'persisted' || res.data.full_report_pending === false;
+            if (done) {
+              setShouldPollFullReport(false);
+              return;
+            }
+          }
+          /* 503 or other errors: wait for next interval and retry (legacy API used 503 while generating). */
+        } catch {
+          /* continue */
+        }
+      }
+      if (!cancelled) setShouldPollFullReport(false);
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldPollFullReport, sessionId]);
 
   if (loading) {
     return (
-      <div className="report-card report-card--loading">
+      <div className={cn('report-card report-card--loading', wideLayout && 'report-card--wide')}>
         <div className="report-loading">
           <div className="report-loading__spinner" />
-          <p className="report-loading__label">Analysing your session…</p>
+          <p className="report-loading__label">Loading your report…</p>
+          <p className="report-loading__hint mt-2 max-w-xs text-center text-xs text-muted-foreground">
+            Pulling your session summary and scores.
+          </p>
         </div>
       </div>
     );
@@ -154,7 +219,13 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
 
   if (error || !report) {
     return (
-      <div className="report-card flex min-h-screen items-center justify-center p-6">
+      <div
+        className={cn(
+          'report-card flex items-center justify-center p-6',
+          wideLayout ? 'min-h-[50vh]' : 'min-h-screen',
+          wideLayout && 'report-card--wide',
+        )}
+      >
         <div className="max-w-sm text-center text-sm text-muted-foreground">
           <p className="mb-3">Could not load your report yet. If scoring is still running, try again.</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -186,7 +257,14 @@ export function ReportCard({ sessionId, onRestart, onNextScenario, onGoHome }: R
       (gi.vocal_speech?.length ?? 0) > 0);
 
   return (
-    <div className="report-card">
+    <div className={cn('report-card', wideLayout && 'report-card--wide')}>
+      {report.full_report_pending && report.report_source === 'snapshot' && (
+        <div className={cn('mx-auto px-4 pt-4', wideLayout ? 'max-w-none' : 'max-w-2xl')}>
+          <p className="rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-center text-sm text-foreground">
+            Quick summary — your full AI report will appear automatically when ready (usually under a minute).
+          </p>
+        </div>
+      )}
       <div className="report-card__inner">
         <div className="report-hero border-b border-border pb-6 mb-6">
           <div className="report-hero__meta mb-4 flex flex-wrap items-center gap-2">

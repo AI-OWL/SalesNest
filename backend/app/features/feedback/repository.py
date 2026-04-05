@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import load_only
 
 from app.database import get_db_session
 from app.features.feedback.feedback_dataclasses import (
@@ -18,6 +20,8 @@ from app.features.feedback.feedback_dataclasses import (
 )
 from app.models.session_feedback import SessionFeedback
 from app.models.session_report_cards import SessionReportCard
+from app.models.session_scores import SessionScore
+from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
 
 logger = logging.getLogger(__name__)
@@ -66,85 +70,132 @@ def _parse_uuid(s: str) -> uuid.UUID:
     return uuid.UUID(str(s).strip())
 
 
-def fetch_report_card_sync(session_id: str) -> Optional[dict]:
-    """Return the report card as a serialized dict, or None if not found.
+def _db_error_text(exc: BaseException) -> str:
+    """Include wrapped psycopg2 messages (SQLAlchemy often hides them in .orig)."""
+    parts: list[str] = [str(exc)]
+    cur: BaseException | None = exc
+    for _ in range(6):
+        nxt = getattr(cur, "orig", None)
+        if nxt is None or nxt is cur:
+            nxt = getattr(cur, "__cause__", None)
+        if nxt is None or nxt is cur:
+            break
+        parts.append(str(nxt))
+        cur = nxt
+    return " ".join(parts).lower()
 
-    The ORM row is converted to a plain dict *inside* the active session so that
-    no SQLAlchemy-bound instance ever escapes the session context.  This prevents
-    the "Instance is not bound to a Session" error that occurs when expire_on_commit
-    marks attributes as expired before the detached object is accessed by the caller.
-    """
+
+def _session_report_cards_table_missing(exc: BaseException) -> bool:
+    """True when DB was never migrated (relation session_report_cards does not exist)."""
+    raw = _db_error_text(exc)
+    if "session_report_cards" not in raw:
+        return False
+    return (
+        "does not exist" in raw
+        or "no such table" in raw
+        or "undefinedtable" in raw.replace(" ", "")
+        or "undefined_relation" in raw.replace(" ", "")
+    )
+
+
+def fetch_report_card_sync(session_id: str) -> Optional[dict[str, Any]]:
+    """Return serialized report JSON or None. Must not return ORM rows — session closes before FastAPI uses them."""
     sid = _parse_uuid(session_id)
-    with get_db_session() as db:
-        _ensure_session_report_cards_extra_columns(db)
-        row = db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
-        if row is None:
+    try:
+        with get_db_session() as db:
+            _ensure_session_report_cards_extra_columns(db)
+            row = db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+            if not row:
+                return None
+            return orm_report_card_to_api_dict(row)
+    except Exception as e:
+        if _session_report_cards_table_missing(e):
+            logger.warning(
+                "session_report_cards table missing — run backend/migrations/ensure_session_report_cards.sql "
+                "(or add_session_feedback_and_report_cards.sql). Serving snapshot-only until then."
+            )
             return None
-        return orm_report_card_to_api_dict(row)
+        raise
 
 
 def get_previous_overall_score_sync(user_id: str, exclude_session_id: str) -> Optional[int]:
     uid = _parse_uuid(user_id)
     ex = _parse_uuid(exclude_session_id)
-    with get_db_session() as db:
-        _ensure_session_report_cards_extra_columns(db)
-        row = (
-            db.query(SessionReportCard)
-            .filter(SessionReportCard.user_id == uid)
-            .filter(SessionReportCard.session_id != ex)
-            .order_by(SessionReportCard.generated_at.desc())
-            .first()
-        )
-        return int(row.overall_score) if row else None
+    try:
+        with get_db_session() as db:
+            _ensure_session_report_cards_extra_columns(db)
+            row = (
+                db.query(SessionReportCard)
+                .filter(SessionReportCard.user_id == uid)
+                .filter(SessionReportCard.session_id != ex)
+                .order_by(SessionReportCard.generated_at.desc())
+                .first()
+            )
+            return int(row.overall_score) if row else None
+    except Exception as e:
+        if _session_report_cards_table_missing(e):
+            return None
+        raise
 
 
 def save_report_card_sync(card: ReportCard, user_id: str) -> None:
     uid = _parse_uuid(user_id)
     sid = _parse_uuid(card.session_id)
     payload = report_card_to_api_dict(card)
-    with get_db_session() as db:
-        _ensure_session_report_cards_extra_columns(db)
-        existing = db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
-        if existing:
+    try:
+        with get_db_session() as db:
+            _ensure_session_report_cards_extra_columns(db)
+            existing = (
+                db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+            )
+            if existing:
+                return
+            row = SessionReportCard(
+                id=uuid.uuid4(),
+                session_id=sid,
+                user_id=uid,
+                generated_at=(
+                    card.generated_at.replace(tzinfo=timezone.utc)
+                    if card.generated_at.tzinfo is None
+                    else card.generated_at
+                ),
+                scenario_title=card.scenario_title[:512],
+                persona_name=card.persona_name[:512],
+                difficulty=(card.difficulty or "medium")[:64],
+                duration_seconds=int(card.duration_seconds),
+                total_turns=int(card.total_turns),
+                overall_score=int(card.overall_score),
+                overall_grade=card.overall_grade[:8],
+                headline=card.headline[:512],
+                summary_paragraph=card.summary_paragraph,
+                metrics_json=payload["metrics"],
+                highlights_json=payload["highlights"] or None,
+                transcript_corrections_json=payload.get("transcript_corrections") or None,
+                growth_insights_json=payload.get("growth_insights") or None,
+                talk_listen_ratio=card.talk_listen_ratio,
+                average_response_time_seconds=card.average_response_time_seconds,
+                filler_word_count=card.filler_word_count,
+                questions_asked=card.questions_asked,
+                persona_trust_arc_json=card.persona_trust_arc or None,
+                previous_score=card.previous_score,
+                score_delta=card.score_delta,
+                priority_coaching_points_json=card.priority_coaching_points or None,
+                recommended_next_scenario_id=card.recommended_next_scenario_id,
+                recommended_next_scenario_title=(
+                    card.recommended_next_scenario_title[:512]
+                    if card.recommended_next_scenario_title
+                    else None
+                ),
+            )
+            db.add(row)
+    except Exception as e:
+        if _session_report_cards_table_missing(e):
+            logger.warning(
+                "session_report_cards table missing — cannot persist report card for session %s",
+                card.session_id,
+            )
             return
-        row = SessionReportCard(
-            id=uuid.uuid4(),
-            session_id=sid,
-            user_id=uid,
-            generated_at=(
-                card.generated_at.replace(tzinfo=timezone.utc)
-                if card.generated_at.tzinfo is None
-                else card.generated_at
-            ),
-            scenario_title=card.scenario_title[:512],
-            persona_name=card.persona_name[:512],
-            difficulty=(card.difficulty or "medium")[:64],
-            duration_seconds=int(card.duration_seconds),
-            total_turns=int(card.total_turns),
-            overall_score=int(card.overall_score),
-            overall_grade=card.overall_grade[:8],
-            headline=card.headline[:512],
-            summary_paragraph=card.summary_paragraph,
-            metrics_json=payload["metrics"],
-            highlights_json=payload["highlights"] or None,
-            transcript_corrections_json=payload.get("transcript_corrections") or None,
-            growth_insights_json=payload.get("growth_insights") or None,
-            talk_listen_ratio=card.talk_listen_ratio,
-            average_response_time_seconds=card.average_response_time_seconds,
-            filler_word_count=card.filler_word_count,
-            questions_asked=card.questions_asked,
-            persona_trust_arc_json=card.persona_trust_arc or None,
-            previous_score=card.previous_score,
-            score_delta=card.score_delta,
-            priority_coaching_points_json=card.priority_coaching_points or None,
-            recommended_next_scenario_id=card.recommended_next_scenario_id,
-            recommended_next_scenario_title=(
-                card.recommended_next_scenario_title[:512]
-                if card.recommended_next_scenario_title
-                else None
-            ),
-        )
-        db.add(row)
+        raise
 
 
 def insert_feedback_sync(
@@ -181,8 +232,74 @@ def get_training_session_owner_sync(session_id: str) -> Optional[tuple[str, dict
     """Returns (user_id_str, session_metadata_dict) if session exists."""
     sid = _parse_uuid(session_id)
     with get_db_session() as db:
-        s = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+        # load_only: avoid SELECTing columns missing from DB before migrations (e.g. frustration_summary_json).
+        s = (
+            db.query(TrainingSession)
+            .options(load_only(TrainingSession.user_id, TrainingSession.session_metadata))
+            .filter(TrainingSession.id == sid)
+            .first()
+        )
         if not s:
             return None
         meta = s.session_metadata if isinstance(s.session_metadata, dict) else {}
         return (str(s.user_id), meta)
+
+
+def fetch_session_transcript_raw_sync(session_id: str) -> Optional[dict[str, Any]]:
+    """Same shape as TrainingData.get_session_transcript — for sync report snapshot."""
+    sid = _parse_uuid(session_id)
+    try:
+        with get_db_session() as db:
+            entries = (
+                db.query(SessionTranscript)
+                .filter(SessionTranscript.session_id == sid)
+                .order_by(SessionTranscript.timestamp.asc())
+                .all()
+            )
+            if not entries:
+                return None
+            transcript: list[dict[str, Any]] = []
+            for entry in entries:
+                role = "user" if entry.speaker == "user" else "assistant"
+                transcript.append(
+                    {
+                        "role": role,
+                        "content": entry.message,
+                        "timestamp": entry.timestamp.isoformat() if entry.timestamp else None,
+                    }
+                )
+            return {
+                "session_id": session_id,
+                "transcript": transcript,
+                "entry_count": len(entries),
+            }
+    except SQLAlchemyError as e:
+        logger.warning("fetch_session_transcript_raw_sync: %s", _db_error_text(e)[:200])
+        return None
+
+
+def fetch_session_score_overall_sync(session_id: str) -> Optional[int]:
+    """Practice rubric overall score when session_scores row exists."""
+    sid = _parse_uuid(session_id)
+    try:
+        with get_db_session() as db:
+            sc = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+            if sc and sc.overall_score is not None:
+                return int(round(float(sc.overall_score)))
+    except SQLAlchemyError as e:
+        logger.warning("fetch_session_score_overall_sync: %s", _db_error_text(e)[:200])
+    return None
+
+
+def get_training_session_duration_sync(session_id: str) -> Optional[int]:
+    sid = _parse_uuid(session_id)
+    with get_db_session() as db:
+        s = (
+            db.query(TrainingSession)
+            .options(load_only(TrainingSession.duration_seconds))
+            .filter(TrainingSession.id == sid)
+            .first()
+        )
+        if not s:
+            return None
+        return int(s.duration_seconds or 0)

@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
+import {
+  NOTIFICATION_POLL_EVENT,
+  NOTIFICATION_TOAST_EVENT,
+  type NotificationToastEventDetail,
+} from '@/lib/notifications/inboxEvents';
 import { ReportCard } from './ReportCard';
 import { MIN_SESSION_SECONDS_FOR_REPORT, TooShortSessionNotice } from './TooShortSessionNotice';
 import './post-call.css';
@@ -30,6 +35,19 @@ export function PostCallFlow({
   );
   /** Kick off report generation as soon as we land here, not only when ReportCard polls. */
   const reportKickoffRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const detail: NotificationToastEventDetail = {
+      id: `call_completed_${sessionId}`,
+      title: 'Practice call completed',
+      body: 'Your debrief and score will appear on the results page when processing finishes.',
+      action_url: `/training/${sessionId}/results`,
+      action_label: 'View results',
+    };
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_TOAST_EVENT, { detail }));
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_POLL_EVENT));
+  }, [sessionId]);
 
   useEffect(() => {
     if (durationSeconds < MIN_SESSION_SECONDS_FOR_REPORT) {

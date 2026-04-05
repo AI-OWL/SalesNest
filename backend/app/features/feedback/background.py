@@ -113,7 +113,7 @@ async def generate_report_card_background(session_id: str) -> None:
             )
         except Exception as exc:
             logger.warning("report_card: LLM path failed (%s), using heuristic report", exc)
-            report = await _minimal_report_no_llm(
+            report = build_minimal_report_card(
                 session_id=session_id,
                 transcript=transcript,
                 scenario_title=str(scenario_title),
@@ -129,7 +129,7 @@ async def generate_report_card_background(session_id: str) -> None:
         logger.exception("report_card background failed session_id=%s", session_id)
 
 
-async def _minimal_report_no_llm(
+def build_minimal_report_card(
     *,
     session_id: str,
     transcript: list[dict],
@@ -210,3 +210,82 @@ async def _minimal_report_no_llm(
             ),
         ),
     )
+
+
+def build_report_snapshot_sync(session_id: str) -> dict | None:
+    """
+    Fast report payload when the persisted LLM row is not ready yet (same JSON shape as GET /report-card).
+    Uses transcript heuristics + session_scores.overall when available — no long polling required.
+    """
+    from app.features.feedback.feedback_dataclasses import (
+        PerformanceMetric,
+        report_card_to_api_dict,
+    )
+    from app.features.feedback.repository import (
+        fetch_session_score_overall_sync,
+        fetch_session_transcript_raw_sync,
+        get_previous_overall_score_sync,
+        get_training_session_duration_sync,
+        get_training_session_owner_sync,
+    )
+    from app.features.feedback.services.report_card_generator import _score_to_grade_static
+    from app.features.feedback.transcript_util import normalize_transcript_for_generator
+    from app.features.training.frustration_persist import fetch_frustration_summary_sync
+
+    owner = get_training_session_owner_sync(session_id)
+    if not owner:
+        return None
+    user_id, meta = owner
+    if not isinstance(meta, dict):
+        meta = {}
+
+    raw = fetch_session_transcript_raw_sync(session_id)
+    transcript = normalize_transcript_for_generator(raw or {})
+
+    scenario_title = str(meta.get("scenario_title") or meta.get("title") or "Voice training")
+    persona_name = str(meta.get("persona_name") or "AI Persona")
+    difficulty = str(meta.get("difficulty") or meta.get("scenario_difficulty") or "medium")
+    d = get_training_session_duration_sync(session_id)
+    duration_seconds = int(d or 0)
+
+    prev = get_previous_overall_score_sync(user_id, session_id)
+    frustration_summary = fetch_frustration_summary_sync(session_id)
+    rubric_overall = fetch_session_score_overall_sync(session_id)
+
+    fr_for_minimal = None if rubric_overall is not None else frustration_summary
+
+    card = build_minimal_report_card(
+        session_id=session_id,
+        transcript=transcript,
+        scenario_title=scenario_title,
+        persona_name=persona_name,
+        difficulty=difficulty,
+        duration_seconds=duration_seconds,
+        previous_score=prev,
+        frustration_summary=fr_for_minimal,
+    )
+
+    if rubric_overall is not None:
+        grade = _score_to_grade_static(rubric_overall)
+        delta = (rubric_overall - prev) if prev is not None else None
+        card.overall_score = rubric_overall
+        card.overall_grade = grade
+        card.headline = "Your practice score"
+        card.summary_paragraph = (
+            "Scores reflect your practice rubric. A fuller AI narrative and coaching moments "
+            "will replace or augment this view when generation completes."
+        )
+        card.metrics = [
+            PerformanceMetric(
+                label="Overall performance",
+                score=rubric_overall,
+                grade=grade,
+                insight="Based on your practice session rubric (tonality, pacing, objections, balance).",
+            )
+        ]
+        card.score_delta = delta
+
+    payload = report_card_to_api_dict(card)
+    payload["full_report_pending"] = True
+    payload["report_source"] = "snapshot"
+    return payload

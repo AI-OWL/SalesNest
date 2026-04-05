@@ -5,5 +5,5 @@
 export function getContactInboxEmail(): string {
   const v = process.env.NEXT_PUBLIC_CONTACT_INBOX_EMAIL?.trim()
   if (v) return v
-  return 'hello@salesnest.ai'
+  return 'info@salesnest.org'
 }

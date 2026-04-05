@@ -40,7 +40,7 @@ export function LeadsTable({
     <div className="flex flex-col h-full">
 
       {/* Table Header */}
-      <div className="grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center px-4 py-3 bg-muted border-b border-border sticky top-0 z-10">
+      <div className="grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center bg-muted border-b border-border sticky top-0 z-10 px-[var(--sn-density-cell-px)] py-[var(--sn-density-cell-py)]">
         <Checkbox
           checked={allSelected}
           onCheckedChange={() => {

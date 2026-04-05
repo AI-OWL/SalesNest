@@ -22,6 +22,23 @@
   padding: 0 1.5rem;
 }
 
+/* Inside AppShell (training report URL): match other pages — full column up to max-w-6xl parent */
+.report-card--wide {
+  min-height: auto;
+  padding-bottom: 2rem;
+}
+
+.report-card--wide .report-card__inner {
+  max-width: 100%;
+  width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.report-card--wide.report-card--loading .report-loading {
+  min-height: 50vh;
+}
+
 .report-loading {
   display: flex;
   min-height: 100vh;

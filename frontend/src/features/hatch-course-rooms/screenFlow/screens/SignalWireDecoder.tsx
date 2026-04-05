@@ -16,7 +16,10 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
   const payload = screen?.payload;
   const signals = Array.isArray(payload?.signals) ? payload.signals : [];
   const meanings = Array.isArray(payload?.meanings) ? payload.meanings : [];
-  const pairs = Array.isArray(payload?.pairs) ? payload.pairs : [];
+  const pairs = useMemo(
+    () => (Array.isArray(payload?.pairs) ? payload.pairs : []),
+    [payload?.pairs]
+  );
 
   const [leftSelected, setLeftSelected] = useState<number | null>(null);
   const [matches,      setMatches]      = useState<Map<number, number>>(new Map());

@@ -22,8 +22,15 @@ from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
-from app.features.feedback.background import schedule_report_card_generation
-from app.features.feedback.repository import fetch_report_card_sync, insert_feedback_sync
+from app.features.feedback.background import (
+    build_report_snapshot_sync,
+    schedule_report_card_generation,
+)
+from app.features.feedback.repository import (
+    fetch_report_card_sync,
+    get_training_session_owner_sync,
+    insert_feedback_sync,
+)
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     build_gamification_summary,
@@ -653,11 +660,11 @@ async def post_call_skip_notify(
 async def report_card_ready(
     session_id: str,
     current_user=Depends(get_current_user),
-    token: str = Depends(get_token),
 ):
-    engine = TrainingEngine(token=token)
-    session = await engine.get_session(session_id)
-    if not session or str(session.user_id) != str(current_user.id):
+    # Use lightweight owner lookup — not TrainingEngine.get_session (full ORM + joins can fail on
+    # schema drift and return None, breaking reports even when the row exists).
+    owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+    if not owner or str(owner[0]) != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
     report_data = await run_in_threadpool(fetch_report_card_sync, session_id)
     return {"ready": report_data is not None}
@@ -667,12 +674,10 @@ async def report_card_ready(
 async def get_session_report_card(
     session_id: str,
     current_user=Depends(get_current_user),
-    token: str = Depends(get_token),
 ):
     """Return persisted report card, generating on demand if missing."""
-    engine = TrainingEngine(token=token)
-    session = await engine.get_session(session_id)
-    if not session or str(session.user_id) != str(current_user.id):
+    owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+    if not owner or str(owner[0]) != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
 
     report_data = await run_in_threadpool(fetch_report_card_sync, session_id)
@@ -685,13 +690,21 @@ async def get_session_report_card(
             logger.exception(
                 "report_card: frustration_summary attach failed session_id=%s", session_id
             )
+        report_data["full_report_pending"] = False
+        report_data["report_source"] = "persisted"
         return report_data
 
-    # Never block this HTTP request on LLM work — proxies often close HTTP/2 streams
-    # past ~30–60s. Background task (or voice WS) already schedules generation;
-    # this only ensures a task exists if the client polls before the WS path runs.
+    # Background LLM report — never block on generation. Return an immediate heuristic snapshot
+    # (200 + JSON). Do not return 503 for "still generating" — older clients retried forever.
     schedule_report_card_generation(session_id)
-    raise HTTPException(
-        status_code=503,
-        detail="Report card is generating. Retry shortly.",
-    )
+    try:
+        snap = await run_in_threadpool(build_report_snapshot_sync, session_id)
+    except Exception:
+        logger.exception("get_session_report_card: snapshot build failed session_id=%s", session_id)
+        snap = None
+    if not snap:
+        raise HTTPException(status_code=404, detail="Session not found")
+    fs = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
+    if fs and not snap.get("frustration_summary"):
+        snap["frustration_summary"] = fs
+    return snap

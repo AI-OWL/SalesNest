@@ -81,6 +81,21 @@ export default function TrainingSessionPage() {
     }
   }, [isConnected]);
 
+  // Audio playback (before recorder so barge-in can read playbackBusyRef + clearQueue)
+  const {
+    queueAudio,
+    clearQueue,
+    playbackBusyRef,
+    error: playbackError,
+  } = useAudioPlayback({
+    onPlaybackStart: () => {
+      console.log('AI started speaking');
+    },
+    onPlaybackEnd: () => {
+      console.log('AI finished speaking');
+    },
+  });
+
   // Audio recording
   const {
     isRecording,
@@ -95,7 +110,9 @@ export default function TrainingSessionPage() {
     },
     onSpeechStart: () => {
       if (isMuted) return;
-      if (!isAISpeaking) return;
+      // Interrupt while PCM is still queued/playing, not only when Zustand says "speaking"
+      // (flag can clear between streamed sentences while audio is still playing).
+      if (!isAISpeaking && !playbackBusyRef.current) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
       bargeInCooldownRef.current = now + 900;
@@ -104,20 +121,6 @@ export default function TrainingSessionPage() {
     },
     onError: (error) => {
       console.error('Recording error:', error);
-    },
-  });
-
-  // Audio playback
-  const {
-    queueAudio,
-    clearQueue,
-    error: playbackError,
-  } = useAudioPlayback({
-    onPlaybackStart: () => {
-      console.log('AI started speaking');
-    },
-    onPlaybackEnd: () => {
-      console.log('AI finished speaking');
     },
   });
 

@@ -5,7 +5,7 @@ When RESEND_API_KEY is not set, emails are logged only (dev mode).
 
 import logging
 from email.utils import parseaddr
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from app.config import settings
 
@@ -200,4 +200,107 @@ def send_integration_request_email(
         return None
     except Exception as e:
         logger.exception("Failed to send integration request email to %s: %s", to_email, e)
+        return str(e)
+
+
+def _post_call_notify_html(
+    *,
+    session_id: str,
+    user_email: str,
+    user_name: str,
+    duration_seconds: int,
+    persona_name: str,
+    scenario_title: str,
+    skipped_feedback: bool,
+    feedback_lines: Optional[List[Tuple[str, str]]] = None,
+) -> str:
+    safe_session = _html_escape(session_id)
+    safe_user_email = _html_escape(user_email)
+    safe_user_name = _html_escape(user_name or "—")
+    safe_persona = _html_escape(persona_name or "—")
+    safe_scenario = _html_escape(scenario_title or "—")
+    mode = "Skipped feedback form" if skipped_feedback else "Submitted feedback"
+    rows = ""
+    if feedback_lines:
+        for label, val in feedback_lines:
+            rows += (
+                f"<tr><td style='padding:6px 0;font-weight:600;vertical-align:top;width:180px;'>"
+                f"{_html_escape(label)}</td><td style='padding:6px 0;white-space:pre-wrap;'>"
+                f"{_html_escape(val)}</td></tr>"
+            )
+    return f"""
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Post-call activity</title></head>
+<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
+  <h1 style="font-size: 18px; margin: 0 0 12px;">Training post-call — {mode}</h1>
+  <table style="width:100%; border-collapse: collapse; font-size: 15px;">
+    <tr><td style="padding:6px 0;font-weight:600;width:180px;">Session ID</td><td style="padding:6px 0;word-break:break-all;">{safe_session}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">Duration</td><td style="padding:6px 0;">{int(duration_seconds)} seconds</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">Scenario</td><td style="padding:6px 0;">{safe_scenario}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">Persona</td><td style="padding:6px 0;">{safe_persona}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">User</td><td style="padding:6px 0;">{safe_user_name}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">User email</td><td style="padding:6px 0;"><a href="mailto:{safe_user_email}">{safe_user_email}</a></td></tr>
+    {rows}
+  </table>
+  <p style="font-size: 12px; color: #999; margin-top: 24px;">Sent from SalesNest training post-call flow.</p>
+</body>
+</html>
+"""
+
+
+def send_post_call_notify_email(
+    *,
+    to_email: str,
+    session_id: str,
+    user_email: str,
+    user_name: str,
+    duration_seconds: int,
+    persona_name: str,
+    scenario_title: str,
+    skipped_feedback: bool,
+    feedback_lines: Optional[List[Tuple[str, str]]] = None,
+) -> Optional[str]:
+    """
+    Notify internal inbox about post-call feedback or skip.
+    Returns None on success, error string on failure. Logs only if RESEND_API_KEY unset.
+    """
+    if not settings.RESEND_API_KEY:
+        logger.info(
+            "Post-call notify (not sent - RESEND_API_KEY unset): session=%s skipped=%s user=%s",
+            session_id,
+            skipped_feedback,
+            user_email,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid POST_CALL_NOTIFY_EMAIL"
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _post_call_notify_html(
+            session_id=session_id,
+            user_email=user_email,
+            user_name=user_name,
+            duration_seconds=duration_seconds,
+            persona_name=persona_name,
+            scenario_title=scenario_title,
+            skipped_feedback=skipped_feedback,
+            feedback_lines=feedback_lines,
+        )
+        subj = f"[SalesNest] Post-call {'skip' if skipped_feedback else 'feedback'} — {session_id[:8]}…"
+        params = {
+            "from": settings.EMAIL_FROM,
+            "to": [to_addr],
+            "subject": subj,
+            "html": html,
+        }
+        resend.Emails.send(params)
+        return None
+    except Exception as e:
+        logger.exception("Failed post-call notify email: %s", e)
         return str(e)

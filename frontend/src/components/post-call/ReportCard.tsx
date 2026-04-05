@@ -19,6 +19,33 @@ interface ReportHighlight {
   coaching_note: string;
 }
 
+interface TranscriptCorrectionApi {
+  user_said: string;
+  what_was_wrong: string;
+  better_approach: string;
+}
+
+interface SkillRadarPointApi {
+  key: string;
+  label: string;
+  score: number;
+  insight?: string;
+}
+
+interface VocalSpeechApi {
+  category_key: string;
+  label: string;
+  score: number;
+  insight: string;
+}
+
+interface GrowthInsightsApi {
+  skill_radar?: SkillRadarPointApi[];
+  vocal_speech?: VocalSpeechApi[];
+  focus_areas?: string[];
+  growth_narrative?: string;
+}
+
 interface FrustrationSummaryApi {
   peak_frustration_level: string;
   final_frustration_score?: number;
@@ -45,6 +72,8 @@ interface ReportApi {
   score_delta?: number | null;
   metrics?: ReportMetric[];
   highlights?: ReportHighlight[];
+  transcript_corrections?: TranscriptCorrectionApi[];
+  growth_insights?: GrowthInsightsApi;
   persona_trust_arc?: number[];
   priority_coaching_points?: string[];
   recommended_next_scenario_id?: string | null;
@@ -65,9 +94,13 @@ interface ReportCardProps {
 }
 
 const REPORT_FETCH_TIMEOUT_MS = 45_000;
-/** Older API builds returned 503 while the LLM row was missing; keep polling until snapshot deploy or success. */
-const REPORT_503_MAX_ATTEMPTS = 18;
-const REPORT_503_BASE_DELAY_MS = 1_200;
+/**
+ * Poll GET /report-card. Prefer 200 + snapshot; tolerate 503 / transient errors until cap.
+ */
+const POLL_MAX = 120;
+const POLL_MS = 1500;
+/** Stop early only on repeated hard 5xx (not 503 — keep polling until POLL_MAX). */
+const MAX_CONSECUTIVE_5XX = 12;
 
 function delay(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -89,7 +122,8 @@ export function ReportCard({
     setLoading(true);
     setError(false);
     try {
-      for (let attempt = 0; attempt < REPORT_503_MAX_ATTEMPTS; attempt++) {
+      let consecutive5xx = 0;
+      for (let i = 0; i < POLL_MAX; i++) {
         const res = await api.get<ReportApi>(
           `/api/training/sessions/${sessionId}/report-card`,
           { timeoutMs: REPORT_FETCH_TIMEOUT_MS }
@@ -102,22 +136,21 @@ export function ReportCard({
           setShouldPollFullReport(pending);
           return;
         }
-        if (res.status === 503) {
-          if (attempt < REPORT_503_MAX_ATTEMPTS - 1) {
-            await delay(
-              Math.min(REPORT_503_BASE_DELAY_MS + attempt * 700, 10_000)
-            );
-            continue;
-          }
-          setError(true);
-          return;
-        }
         if (res.status === 401 || res.status === 404) {
           setError(true);
           return;
         }
-        setError(true);
-        return;
+        const hardServerError = res.status === 500 || res.status === 502 || res.status === 504;
+        if (hardServerError) {
+          consecutive5xx += 1;
+          if (consecutive5xx >= MAX_CONSECUTIVE_5XX) {
+            setError(true);
+            return;
+          }
+        } else {
+          consecutive5xx = 0;
+        }
+        await delay(POLL_MS);
       }
       setError(true);
     } catch {
@@ -215,6 +248,13 @@ export function ReportCard({
   }
 
   const gradeColor = getGradeColor(report.overall_grade);
+  const gi = report.growth_insights;
+  const showGrowthInsights =
+    !!gi &&
+    (!!(gi.growth_narrative && gi.growth_narrative.trim()) ||
+      (gi.focus_areas?.length ?? 0) > 0 ||
+      (gi.skill_radar?.length ?? 0) > 0 ||
+      (gi.vocal_speech?.length ?? 0) > 0);
 
   return (
     <div className={cn('report-card', wideLayout && 'report-card--wide')}>
@@ -300,6 +340,98 @@ export function ReportCard({
           </div>
         </div>
 
+        {showGrowthInsights && gi && (
+          <>
+            {gi.growth_narrative?.trim() && (
+              <section className="report-section mb-8">
+                <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Your growth plan
+                </h3>
+                <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm leading-relaxed text-foreground">
+                  {gi.growth_narrative.trim()}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Speaking and accent notes are inferred from your transcript (speech-to-text), not raw audio.
+                </p>
+              </section>
+            )}
+
+            {gi.focus_areas && gi.focus_areas.length > 0 && (
+              <section className="report-section mb-8">
+                <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Focus next (priority order)
+                </h3>
+                <ol className="m-0 list-decimal space-y-2 pl-5 text-sm text-foreground">
+                  {gi.focus_areas.map((item, i) => (
+                    <li key={i} className="leading-snug">
+                      {item}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {gi.skill_radar && gi.skill_radar.length > 0 && (
+              <section className="report-section mb-8">
+                <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Performance radar
+                </h3>
+                <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/10 p-4 sm:flex-row sm:items-start sm:justify-center sm:gap-8">
+                  <ReportSkillRadar points={gi.skill_radar} />
+                  <ul className="max-w-md flex-1 space-y-2 text-xs text-muted-foreground">
+                    {gi.skill_radar.map((p) => (
+                      <li key={p.key}>
+                        <span className="font-semibold text-foreground">{p.label}</span>{' '}
+                        <span className="tabular-nums text-primary">({Math.round(p.score)})</span>
+                        {p.insight ? <span> — {p.insight}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            )}
+
+            {gi.vocal_speech && gi.vocal_speech.length > 0 && (
+              <section className="report-section mb-8">
+                <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  How you sound (from your words)
+                </h3>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  Delivery, pace, clarity, and filler habits estimated from the transcript text.
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {gi.vocal_speech.map((v) => (
+                    <div
+                      key={v.category_key}
+                      className="rounded-xl border border-border bg-muted/20 p-3.5"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-foreground">{v.label}</span>
+                        <span
+                          className="text-sm font-semibold tabular-nums"
+                          style={{ color: getScoreColor(v.score) }}
+                        >
+                          {Math.round(v.score)}
+                        </span>
+                      </div>
+                      <div className="mb-2 h-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${Math.min(100, v.score)}%`,
+                            background: getScoreColor(v.score),
+                          }}
+                        />
+                      </div>
+                      <p className="m-0 text-xs leading-snug text-muted-foreground">{v.insight}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+
         {report.highlights && report.highlights.length > 0 && (
           <section className="report-section mb-8">
             <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -323,6 +455,40 @@ export function ReportCard({
                   <p className="highlight-card__note m-0 text-xs leading-snug text-muted-foreground">
                     {h.coaching_note}
                   </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {report.transcript_corrections && report.transcript_corrections.length > 0 && (
+          <section className="report-section mb-8">
+            <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Transcript — what to fix
+            </h3>
+            <p className="mb-4 text-sm text-muted-foreground">
+              AI review of lines you actually said: what was off and how to say it better.
+            </p>
+            <div className="flex flex-col gap-2.5">
+              {report.transcript_corrections.map((c, i) => (
+                <div
+                  key={i}
+                  className="rounded-xl border border-border border-l-[3px] border-l-amber-500/80 bg-muted/30 p-3.5"
+                >
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    You said
+                  </p>
+                  <blockquote className="mb-3 text-sm italic text-foreground">
+                    &ldquo;{c.user_said}&rdquo;
+                  </blockquote>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-destructive/90">
+                    What was wrong
+                  </p>
+                  <p className="mb-3 text-xs leading-snug text-muted-foreground">{c.what_was_wrong}</p>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                    Say this instead
+                  </p>
+                  <p className="m-0 text-sm leading-snug text-foreground">{c.better_approach}</p>
                 </div>
               ))}
             </div>
@@ -536,6 +702,92 @@ export function ReportCard({
         </div>
       </div>
     </div>
+  );
+}
+
+function ReportSkillRadar({ points }: { points: SkillRadarPointApi[] }) {
+  if (!points.length) return null;
+  const size = 260;
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = 92;
+  const n = points.length;
+  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
+  const pt = (i: number, r: number) => ({
+    x: cx + r * Math.cos(angle(i)),
+    y: cy + r * Math.sin(angle(i)),
+  });
+  const scorePolygon = points
+    .map((p, i) => {
+      const val = Math.max((p.score ?? 0) / 100, 0.04);
+      const pti = pt(i, R * val);
+      return `${pti.x},${pti.y}`;
+    })
+    .join(' ');
+  const rings = [20, 40, 60, 80, 100];
+  const avg = Math.round(points.reduce((s, p) => s + (p.score ?? 0), 0) / points.length);
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
+      {rings.map((r) => {
+        const pts = points
+          .map((_, i) => {
+            const p = pt(i, (R * r) / 100);
+            return `${p.x},${p.y}`;
+          })
+          .join(' ');
+        return (
+          <polygon
+            key={r}
+            points={pts}
+            fill="none"
+            stroke="rgba(255,255,255,0.06)"
+            strokeWidth="1"
+          />
+        );
+      })}
+      {points.map((_, i) => {
+        const p = pt(i, R);
+        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.1)" strokeWidth="1" />;
+      })}
+      <polygon
+        points={scorePolygon}
+        fill="rgba(229,57,53,0.15)"
+        stroke="#E53935"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {points.map((_, i) => {
+        const val = Math.max((points[i].score ?? 0) / 100, 0.04);
+        const p = pt(i, R * val);
+        return <circle key={i} cx={p.x} cy={p.y} r={4} fill="#E53935" stroke="#fff" strokeWidth="1.5" />;
+      })}
+      {points.map((m, i) => {
+        const p = pt(i, R + 20);
+        const isLeft = p.x < cx - 5;
+        const isRight = p.x > cx + 5;
+        const anchor = isLeft ? 'end' : isRight ? 'start' : 'middle';
+        return (
+          <text
+            key={i}
+            x={p.x}
+            y={p.y + 4}
+            textAnchor={anchor}
+            fontSize="9"
+            fontWeight="600"
+            fill="rgba(255,255,255,0.55)"
+          >
+            {m.label.length > 14 ? `${m.label.slice(0, 12)}…` : m.label}
+          </text>
+        );
+      })}
+      <text x={cx} y={cy - 6} textAnchor="middle" fontSize="20" fontWeight="800" fill="#F59E0B">
+        {avg}
+      </text>
+      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="8" fontWeight="600" fill="rgba(255,255,255,0.4)">
+        AVG
+      </text>
+    </svg>
   );
 }
 

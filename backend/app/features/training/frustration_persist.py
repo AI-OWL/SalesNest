@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from typing import Any, Dict
@@ -46,7 +47,20 @@ def fetch_frustration_summary_sync(session_id: str) -> Dict[str, Any] | None:
                 return None
             if isinstance(data, dict):
                 return data
-            return dict(data)
+            if isinstance(data, str):
+                try:
+                    parsed = json.loads(data)
+                    return parsed if isinstance(parsed, dict) else None
+                except (json.JSONDecodeError, TypeError):
+                    return None
+            if isinstance(data, (list, tuple)):
+                return None
+            try:
+                if hasattr(data, "keys"):
+                    return dict(data)
+            except (TypeError, ValueError):
+                pass
+            return None
     except SQLAlchemyError as e:
         # Column missing before migration, or other DB issues — report card should still load.
         logger.warning("fetch_frustration_summary_sync skipped: %s", e)

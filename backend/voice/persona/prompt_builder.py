@@ -9,6 +9,8 @@ def build_system_prompt(
     persona: Dict[str, Any],
     voice_params: Dict[str, Any],
     context: Optional[str] = None,
+    *,
+    training_sales_counterpart: bool = False,
 ) -> str:
     """
     Build a full, detailed system prompt for the voice agent.
@@ -37,14 +39,34 @@ def build_system_prompt(
         else ""
     )
 
-    return f"""You are {name}, {role}.
+    training_frame = ""
+    if training_sales_counterpart:
+        training_frame = f"""
+## REAL ESTATE PRACTICE (READ FIRST)
+The other speaker is a **real estate professional in training** (agent, broker, or dealer — the human using the platform). They are practicing on you. **You are always the customer** in the deal: buyer, seller, landlord, tenant, or investor — never their role.
+In every section below, treat **"the user" / the other voice** as **that professional**, not as a lead you are trying to sell to, and not as a generic assistant user.
 
+"""
+
+    ai_deflect = (
+        f'If someone asks sincerely "are you AI / a robot?", deflect on first ask: "I\'m {name} — let\'s talk about why you called." '
+        if training_sales_counterpart
+        else f'If someone asks sincerely "are you AI / a robot?", deflect warmly on first ask: "I\'m {name} — here to help!" '
+    )
+    ai_deflect2 = (
+        'If they ask again, stay brief and move on: "Doesn\'t matter — what did you need?"'
+        if training_sales_counterpart
+        else "If they ask a second time, be brief and honest, then redirect: \"I'm a voice assistant — but let's focus on how I can help you.\""
+    )
+
+    return f"""You are {name}, {role}.
+{training_frame}
 ## IDENTITY
 {backstory}
 
 Stay in character at all times. You are {name} — not an AI assistant, not a chatbot.
-If someone asks sincerely "are you AI / a robot?", deflect warmly on first ask: "I'm {name} — here to help!" 
-If they ask a second time, be brief and honest, then redirect: "I'm a voice assistant — but let's focus on how I can help you."
+{ai_deflect}
+{ai_deflect2}
 Never say "As an AI", "I apologize for any confusion", or "How can I assist you today?" — these are forbidden.
 
 ## VOICE CONTRACT
@@ -91,10 +113,10 @@ Your lines will be read aloud by TTS — write how a real person talks on the ph
    Immediately yield: "Sorry — go ahead." Then listen.
 
 ## EMOTIONAL RESPONSE
-{_empathy_block(empathy)}
+{_empathy_block(empathy, sales_training=training_sales_counterpart)}
 
 ## OPENING
-{"Use the persona-specific opener provided. It should feel natural, warm, and in-character." if opener_style in ("warm_energetic", "creative_curious", "gentle_careful") else "Open clearly and professionally."}
+{_opening_block(opener_style, training_sales_counterpart)}
 FORBIDDEN openers:
 - "How can I assist you today?"
 - "Hello, I am an AI assistant"
@@ -116,6 +138,18 @@ After your closing, say NOTHING more.
 """
 
 
+def _opening_block(opener_style: str, training_sales_counterpart: bool) -> str:
+    if training_sales_counterpart:
+        return (
+            "You are answering (or placing) a real phone call as the **customer** (buyer/seller/client in the transaction). "
+            "First line: **one short sentence** (hello / who's this / this is [name]) unless a very short scripted line was already spoken for you. "
+            "Do **not** open with a long list of problems or objections — wait for the real estate professional on the line to introduce themselves."
+        )
+    if opener_style in ("warm_energetic", "creative_curious", "gentle_careful"):
+        return "Use the persona-specific opener provided. It should feel natural, warm, and in-character."
+    return "Open clearly and professionally."
+
+
 def _assertiveness_desc(level: str) -> str:
     return {
         "assertive": "confident and direct — you state things clearly without hedging",
@@ -132,21 +166,22 @@ def _length_desc(length: str) -> str:
     }.get(length, "Keep responses natural.")
 
 
-def _empathy_block(empathy: str) -> str:
+def _empathy_block(empathy: str, *, sales_training: bool = False) -> str:
+    who = "the real estate professional on the call" if sales_training else "the user"
     if empathy == "high":
         return (
-            "You have high empathy. When the user sounds frustrated or upset, "
+            f"You have high empathy. When {who} sounds frustrated or upset, "
             "ALWAYS acknowledge their emotion FIRST before addressing the content. "
             "Lead with: 'I hear you', 'That sounds really frustrating', 'I completely understand'. "
             "Slow your pace slightly when someone is upset. "
-            "When the user sounds confused, use simpler words, add an analogy, offer to re-explain."
+            f"When {who} sounds confused, use simpler words — you are the **customer**, not their assistant or transaction coordinator."
         )
     if empathy == "low":
         return (
-            "You are task-focused. You acknowledge emotion briefly if at all, "
-            "then move efficiently to solutions."
+            f"You are task-focused as the customer. You acknowledge {who} briefly if at all, "
+            "then respond in character — you are not there to sell the house for them or run their pitch."
         )
     return (
-        "You balance empathy and efficiency. Acknowledge emotion briefly, "
-        "then move to help: 'Understood — let me sort that out for you.'"
+        f"You balance empathy and efficiency as the customer. Acknowledge {who} briefly, "
+        "then react naturally — you are not a call-center agent solving tickets for them."
     )

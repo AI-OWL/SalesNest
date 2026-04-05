@@ -52,6 +52,7 @@ Also provide:
 - **Key Strengths**: 2-3 things they did well
 - **Areas for Improvement**: 2-3 specific things to work on
 - **Next Steps**: 1-2 actionable recommendations
+- **User line coaching**: Up to 5 **user** (sales rep / agent) turns that most need improvement. For each entry, `user_said` must be a **short exact or near-verbatim snippet** from the transcript (not invented). Include `what_was_wrong` (why this line was weak or wrong) and `better_approach` (what to say instead or how to fix it). If the user barely spoke, return an empty array.
 - **Objection Analysis**: For EACH objection raised by the buyer, provide:
   - The objection itself (what they said)
   - Whether it was overcome (true/false)
@@ -87,7 +88,14 @@ Respond in JSON format only:
   },
   "strengths": ["Great rapport building", "Strong opening"],
   "improvements": ["Listen more", "Address price objection directly"],
-  "next_steps": ["Practice handling budget concerns", "Try the '3 questions' technique"]
+  "next_steps": ["Practice handling budget concerns", "Try the '3 questions' technique"],
+  "user_turn_coaching": [
+    {
+      "user_said": "Hey, how are you interested?",
+      "what_was_wrong": "The question is confusing and does not establish who you are or why you are calling.",
+      "better_approach": "Hi, this is Alex with Metro Realty — I'm following up on your inquiry about the Oak Lane listing. Do you have two minutes?"
+    }
+  ]
 }"""
 
     def __init__(self, api_key: str):
@@ -148,8 +156,35 @@ Analyze this sales conversation and provide scores."""
             # Parse response
             result = json.loads(response.choices[0].message.content)
 
+            coaching_turns = result.pop("user_turn_coaching", None)
             # Add basic metrics
-            result["metrics"] = basic_metrics
+            result["metrics"] = dict(basic_metrics)
+            if isinstance(coaching_turns, list):
+                cleaned = []
+                for item in coaching_turns[:8]:
+                    if not isinstance(item, dict):
+                        continue
+                    us = str(item.get("user_said", "")).strip()
+                    ww = str(item.get("what_was_wrong", item.get("issue", ""))).strip()
+                    ba = str(item.get("better_approach", item.get("coaching", ""))).strip()
+                    if us and (ww or ba):
+                        cleaned.append(
+                            {
+                                "user_said": us[:500],
+                                "what_was_wrong": (
+                                    ww[:600]
+                                    if ww
+                                    else "This line could be clearer or more purposeful."
+                                ),
+                                "better_approach": (
+                                    ba[:600]
+                                    if ba
+                                    else "Try a more direct, professional phrasing tied to the reason for the call."
+                                ),
+                            }
+                        )
+                if cleaned:
+                    result["metrics"]["user_turn_coaching"] = cleaned
             result["_from_api"] = True  # Mark as real score (not fallback)
 
             return result
@@ -265,5 +300,8 @@ Analyze this sales conversation and provide scores."""
                 "Review transcript and identify improvement areas",
                 "Try another session with a different persona type",
             ],
-            "metrics": basic_metrics,
+            "metrics": {
+                **basic_metrics,
+                "user_turn_coaching": [],
+            },  # list of {user_said, what_was_wrong, better_approach}
         }

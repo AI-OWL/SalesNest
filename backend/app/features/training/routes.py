@@ -6,9 +6,17 @@ import asyncio
 import base64
 import json
 import logging
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -31,6 +39,7 @@ from app.features.gamification.user_summary import (
 )
 from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.models.session_transcripts import SessionTranscript
+from app.services.email_service import send_post_call_notify_email
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
@@ -49,6 +58,55 @@ class SessionFeedbackBody(BaseModel):
     voice_quality_rating: Optional[int] = None
     skills_practiced: List[str] = Field(default_factory=list)
     session_mood: Optional[str] = None
+
+
+class PostCallSkipNotifyBody(BaseModel):
+    """Client-reported context for internal email when user skips the feedback form."""
+
+    duration_seconds: int = 0
+    persona_name: str = ""
+    scenario_title: str = ""
+
+
+def _duration_from_session(session: TrainingSessionResponse) -> int:
+    d = session.duration_seconds if session.duration_seconds is not None else session.duration
+    if d is not None:
+        try:
+            return max(0, int(d))
+        except (TypeError, ValueError):
+            pass
+    return 0
+
+
+def _scenario_title_from_session(session: TrainingSessionResponse) -> str:
+    meta = session.metadata or {}
+    if isinstance(meta, dict):
+        t = meta.get("scenario_title") or meta.get("title")
+        if t:
+            return str(t)
+    return "Voice practice"
+
+
+def _feedback_email_lines(body: dict) -> List[Tuple[str, str]]:
+    lines: List[Tuple[str, str]] = []
+    if body.get("overall_rating") is not None:
+        lines.append(("Overall rating (1–5)", str(body["overall_rating"])))
+    if body.get("ai_realisticness"):
+        lines.append(("AI realisticness", str(body["ai_realisticness"])))
+    if body.get("difficulty_felt"):
+        lines.append(("Difficulty felt", str(body["difficulty_felt"])))
+    if body.get("voice_quality_rating") is not None:
+        lines.append(("Voice quality (1–5)", str(body["voice_quality_rating"])))
+    skills = body.get("skills_practiced") or []
+    if isinstance(skills, list) and skills:
+        lines.append(("Skills practiced", ", ".join(str(s) for s in skills)))
+    if body.get("session_mood"):
+        lines.append(("Session mood", str(body["session_mood"])))
+    if body.get("improvement_suggestion"):
+        lines.append(("Improvement suggestion", str(body["improvement_suggestion"])[:2000]))
+    if body.get("would_recommend") is not None:
+        lines.append(("Would recommend", "Yes" if body["would_recommend"] else "No"))
+    return lines
 
 
 @router.get("/sessions", response_model=List[TrainingSessionResponse])
@@ -506,6 +564,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
 async def submit_session_feedback(
     session_id: str,
     payload: SessionFeedbackBody,
+    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
     token: str = Depends(get_token),
 ):
@@ -515,10 +574,86 @@ async def submit_session_feedback(
     if not session or str(session.user_id) != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
     body = payload.model_dump(exclude_none=False)
-    feedback_id = await run_in_threadpool(
-        insert_feedback_sync, session_id, str(current_user.id), body
-    )
+    try:
+        feedback_id = await run_in_threadpool(
+            insert_feedback_sync, session_id, str(current_user.id), body
+        )
+    except Exception:
+        logger.exception("feedback: insert failed session_id=%s", session_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Could not save feedback. Your report card can still load.",
+        )
+
+    dur = _duration_from_session(session)
+    stitle = _scenario_title_from_session(session)
+    pname = session.persona_name or "AI Persona"
+    email_lines = _feedback_email_lines(body)
+    uid = session_id
+    uemail = current_user.email or ""
+    uname = getattr(current_user, "full_name", "") or ""
+
+    async def _notify_internal() -> None:
+        def _send() -> None:
+            send_post_call_notify_email(
+                to_email=settings.POST_CALL_NOTIFY_EMAIL,
+                session_id=uid,
+                user_email=uemail,
+                user_name=uname,
+                duration_seconds=dur,
+                persona_name=pname,
+                scenario_title=stitle,
+                skipped_feedback=False,
+                feedback_lines=email_lines,
+            )
+
+        await run_in_threadpool(_send)
+
+    background_tasks.add_task(_notify_internal)
     return {"status": "saved", "feedback_id": feedback_id}
+
+
+@router.post("/sessions/{session_id}/post-call-skip-notify")
+async def post_call_skip_notify(
+    session_id: str,
+    body: PostCallSkipNotifyBody,
+    background_tasks: BackgroundTasks,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Internal notify when user skips feedback (no DB row). Session must belong to caller."""
+    engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    dur = max(0, int(body.duration_seconds or 0))
+    if dur <= 0:
+        dur = _duration_from_session(session)
+    stitle = (body.scenario_title or "").strip() or _scenario_title_from_session(session)
+    pname = (body.persona_name or "").strip() or (session.persona_name or "AI Persona")
+    uid = session_id
+    uemail = current_user.email or ""
+    uname = getattr(current_user, "full_name", "") or ""
+
+    async def _notify_skip() -> None:
+        def _send() -> None:
+            send_post_call_notify_email(
+                to_email=settings.POST_CALL_NOTIFY_EMAIL,
+                session_id=uid,
+                user_email=uemail,
+                user_name=uname,
+                duration_seconds=dur,
+                persona_name=pname,
+                scenario_title=stitle,
+                skipped_feedback=True,
+                feedback_lines=None,
+            )
+
+        await run_in_threadpool(_send)
+
+    background_tasks.add_task(_notify_skip)
+    return {"ok": True}
 
 
 @router.get("/sessions/{session_id}/report-card/status")
@@ -531,8 +666,8 @@ async def report_card_ready(
     owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
     if not owner or str(owner[0]) != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
-    payload = await run_in_threadpool(fetch_report_card_sync, session_id)
-    return {"ready": payload is not None}
+    report_data = await run_in_threadpool(fetch_report_card_sync, session_id)
+    return {"ready": report_data is not None}
 
 
 @router.get("/sessions/{session_id}/report-card")
@@ -545,14 +680,19 @@ async def get_session_report_card(
     if not owner or str(owner[0]) != str(current_user.id):
         raise HTTPException(status_code=404, detail="Session not found")
 
-    payload = await run_in_threadpool(fetch_report_card_sync, session_id)
-    if payload:
-        fs = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
-        if fs:
-            payload["frustration_summary"] = fs
-        payload["full_report_pending"] = False
-        payload["report_source"] = "persisted"
-        return payload
+    report_data = await run_in_threadpool(fetch_report_card_sync, session_id)
+    if report_data:
+        try:
+            fs = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
+            if fs:
+                report_data["frustration_summary"] = fs
+        except Exception:
+            logger.exception(
+                "report_card: frustration_summary attach failed session_id=%s", session_id
+            )
+        report_data["full_report_pending"] = False
+        report_data["report_source"] = "persisted"
+        return report_data
 
     # Background LLM report — never block on generation. Return an immediate heuristic snapshot
     # (200 + JSON). Do not return 503 for "still generating" — older clients retried forever.

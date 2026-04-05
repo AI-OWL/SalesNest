@@ -29,6 +29,8 @@ from app.models import SessionTranscript
 log = structlog.get_logger(__name__)
 
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
+# Long catalog "opening_line" paragraphs were read verbatim as first TTS — unnatural vs a real callee.
+_MAX_SCENARIO_TTS_OPENING_CHARS = 160
 
 
 def decode_jwt_sub(token: str) -> Optional[str]:
@@ -96,7 +98,7 @@ def _persona_response_to_voice(persona: PersonaResponse) -> Dict[str, Any]:
         first = (persona.name or "Prospect").split()[0] if persona.name else "Prospect"
         return {
             "name": first,
-            "role": f"Prospect — {persona.industry}",
+            "role": f"Customer (buyer/seller) — {persona.industry}",
             "backstory": body[:14_000],
             "voice_opening_mode": "prospect",
             "persona_id": str(persona.id),
@@ -116,19 +118,19 @@ def _persona_response_to_voice(persona: PersonaResponse) -> Dict[str, Any]:
     backstory = f"""{persona.system_prompt}
 
 ## Your situation
-You are a real buyer / stakeholder in the {persona.industry} space (not a coach, not the sales trainer).
-The person on this call is a sales rep practicing on you. Stay in character as {persona.name}.
+You are a real **customer** in the transaction — buyer, seller, or stakeholder in the {persona.industry} space (not a coach, not the trainer, not the agent).
+The person on this call is a **real estate professional** practicing on you. Stay in character as {persona.name}.
 {f"Background: {bg}" if bg else ""}
 {f"How you usually come across: {tone}." if tone else ""}
 {f"Personality type: {p16}. Cluster: {cluster}." if p16 or cluster else ""}
 {obj_txt}
 
-Rules: Respond as this person would on a real call — skeptical when it fits, engaged when the rep earns it.
-Do not break character. Do not say you are an AI. You are {persona.name}, the prospect."""
+Rules: Respond as this person would on a real call — skeptical when it fits, engaged when they earn it.
+Do not break character. Do not say you are an AI. You are {persona.name}, the **customer**; never pitch or act as their broker."""
 
     return {
         "name": persona.name,
-        "role": f"Prospect — {persona.industry}",
+        "role": f"Customer — {persona.industry}",
         "backstory": backstory[:14_000],
         "voice_opening_mode": "prospect",
         "persona_id": str(persona.id),
@@ -150,13 +152,13 @@ def _dict_persona_to_voice(persona: Dict[str, Any]) -> Dict[str, Any]:
 
     backstory = f"""You are {name}, {role} at {company}.
 {f"Style cluster: {cluster}." if cluster else ""}
-You're on a sales practice call playing the buyer. The other party is the sales rep.
+You're on a **real estate practice** call as the **customer** (buyer/seller/client). The other party is the **real estate professional** in training.
 
 Things you might care about or push back on: {", ".join(str(x) for x in objections[:8])}.
 Topics that might interest you: {", ".join(str(x) for x in talking_points[:8])}.
 
-Behave naturally: ask questions, raise objections when appropriate, show interest when the rep does well.
-Stay in character. You are the prospect, not an assistant."""
+Behave naturally: ask questions, raise objections when appropriate, show interest when they do well.
+Stay in character. You are the customer, not their assistant and not another agent."""
 
     first = name.split()[0] if name else "Prospect"
     return {
@@ -367,7 +369,15 @@ async def prepare_human_agent_session(
     if session_metadata.get("mode") == "scenario_practice":
         raw_ol = session_metadata.get("opening_line")
         if isinstance(raw_ol, str) and raw_ol.strip():
-            opening_line_override = raw_ol.strip()
+            ol = raw_ol.strip()
+            if len(ol) <= _MAX_SCENARIO_TTS_OPENING_CHARS:
+                opening_line_override = ol
+            else:
+                log.info(
+                    "voice_persona.opening_line_skipped_long",
+                    chars=len(ol),
+                    max=_MAX_SCENARIO_TTS_OPENING_CHARS,
+                )
         pvoice = session_metadata.get("preferred_openai_voice")
         if isinstance(pvoice, str) and pvoice.strip():
             voice_params["openai_voice"] = pvoice.strip().lower()

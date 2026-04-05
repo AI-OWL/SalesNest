@@ -85,11 +85,17 @@ class ScoringEngine:
 
         transcript = transcript_data["transcript"]
 
-        # Get persona details
-        persona = await self.persona_engine.get_persona(session.persona_id)
+        # Get persona details (lead sessions should always have persona_id; fallback avoids hard 404)
+        persona = None
+        if session.persona_id:
+            persona = await self.persona_engine.get_persona(session.persona_id)
         if not persona:
-            print(f"Persona {session.persona_id} not found")
-            return None
+            from types import SimpleNamespace
+
+            print(
+                f"Persona missing for session {session_id}; scoring with generic customer profile"
+            )
+            persona = SimpleNamespace(name="Customer", disc_type="S")
 
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(

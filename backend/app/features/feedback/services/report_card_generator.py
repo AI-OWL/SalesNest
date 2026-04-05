@@ -11,9 +11,13 @@ from typing import Any, Optional
 
 from app.config import settings
 from app.features.feedback.feedback_dataclasses import (
+    GrowthInsights,
     MomentHighlight,
     PerformanceMetric,
     ReportCard,
+    SkillRadarPoint,
+    TranscriptCorrection,
+    VocalSpeechDimension,
 )
 
 logger = logging.getLogger(__name__)
@@ -92,7 +96,7 @@ class ReportCardGenerator:
     def from_settings(cls) -> ReportCardGenerator:
         return cls()
 
-    async def _call_llm(self, prompt: str) -> str:
+    async def _call_llm(self, prompt: str, *, json_object: bool = False) -> str:
         key = (settings.OPENAI_API_KEY or "").strip()
         if not key or key == "your_openai_key_here":
             logger.warning("report_card: missing OPENAI_API_KEY, using heuristic fallbacks")
@@ -101,12 +105,15 @@ class ReportCardGenerator:
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI(api_key=key)
-        resp = await client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.35,
-            max_tokens=4096,
-        )
+        kwargs: dict[str, Any] = {
+            "model": self._model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.35,
+            "max_tokens": 4096,
+        }
+        if json_object:
+            kwargs["response_format"] = {"type": "json_object"}
+        resp = await client.chat.completions.create(**kwargs)
         choice = resp.choices[0].message.content
         return (choice or "").strip()
 
@@ -123,6 +130,7 @@ class ReportCardGenerator:
         _ = ocean_match_score  # reserved for future blending
         metrics_task = asyncio.create_task(self._score_metrics(transcript, session_metadata))
         highlights_task = asyncio.create_task(self._extract_highlights(transcript))
+        corrections_task = asyncio.create_task(self._extract_transcript_corrections(transcript))
         behavioral_stats = self._compute_behavioral_stats(transcript)
 
         try:
@@ -137,6 +145,12 @@ class ReportCardGenerator:
             logger.warning("report_card highlights fallback: %s", exc)
             highlights = []
 
+        try:
+            transcript_corrections = await corrections_task
+        except Exception as exc:
+            logger.warning("report_card transcript corrections fallback: %s", exc)
+            transcript_corrections = []
+
         overall_score = self._compute_overall(metrics)
         grade = _score_to_grade_static(overall_score)
 
@@ -147,17 +161,37 @@ class ReportCardGenerator:
             grade = _score_to_grade_static(overall_score)
             highlights = list(highlights) + self._frustration_to_highlights(frustration_summary)
 
-        try:
-            headline, summary = await self._generate_narrative(
-                transcript, metrics, overall_score, session_metadata
+        narrative_task = asyncio.create_task(
+            self._generate_narrative(transcript, metrics, overall_score, session_metadata)
+        )
+        growth_task = asyncio.create_task(
+            self._generate_growth_insights(
+                transcript,
+                metrics,
+                behavioral_stats,
+                session_metadata,
+                frustration_summary,
             )
-        except Exception as exc:
-            logger.warning("report_card narrative fallback: %s", exc)
+        )
+        nar_result, growth_result = await asyncio.gather(
+            narrative_task, growth_task, return_exceptions=True
+        )
+
+        if isinstance(nar_result, Exception):
+            logger.warning("report_card narrative fallback: %s", nar_result)
             headline = "Session captured — keep practicing"
             summary = (
                 "We processed your call. Review the skill breakdown for targeted improvements, "
                 "and run another session when you are ready."
             )
+        else:
+            headline, summary = nar_result
+
+        if isinstance(growth_result, Exception):
+            logger.warning("report_card growth_insights fallback: %s", growth_result)
+            growth_insights = GrowthInsights()
+        else:
+            growth_insights = growth_result
 
         coaching_points = self._top_coaching_points(metrics)
         trust_arc = self._compute_trust_arc(transcript, emotion_signals)
@@ -190,11 +224,13 @@ class ReportCardGenerator:
             filler_word_count=int(behavioral_stats["filler_count"]),
             questions_asked=int(behavioral_stats["questions_asked"]),
             persona_trust_arc=trust_arc,
+            transcript_corrections=transcript_corrections,
             previous_score=previous_score,
             score_delta=score_delta,
             priority_coaching_points=coaching_points,
             recommended_next_scenario_id=None,
             recommended_next_scenario_title=None,
+            growth_insights=growth_insights,
         )
 
     async def _score_metrics(
@@ -295,6 +331,189 @@ Rules:
                 )
             )
         return highlights
+
+    async def _extract_transcript_corrections(
+        self, transcript: list[dict[str, Any]]
+    ) -> list[TranscriptCorrection]:
+        """Line-level AI coaching: what the user said wrong / weak and how to fix it."""
+        user_turns = [
+            t for t in transcript if t.get("role") == "user" and (t.get("text") or "").strip()
+        ]
+        if not user_turns:
+            return []
+
+        numbered = "\n".join(
+            f'{i + 1}. "{(t.get("text") or "").strip()}"' for i, t in enumerate(user_turns)
+        )
+        prompt = f"""
+You are an expert sales coach reviewing the USER's spoken lines from a role-play call (user = real estate professional in training; AI = customer).
+
+For each numbered line below, decide if there is a **clear** problem: unclear intent, weak opener, wrong question, credibility issue, talk-over, missed tie-in, grammar that hurts professionalism, filler-heavy ramble, or pushy tone.
+Only include lines that genuinely need improvement. Skip fine lines. Maximum 6 entries.
+
+USER LINES:
+{numbered}
+
+Return ONLY valid JSON, no markdown:
+{{
+  "corrections": [
+    {{
+      "user_said": "short exact or near-verbatim snippet from the list above",
+      "what_was_wrong": "one sentence: what was weak, incorrect, or risky about saying it this way",
+      "better_approach": "one sentence: what to say instead or how to rephrase (concrete talk track)"
+    }}
+  ]
+}}
+"""
+        raw_text = await self._call_llm(prompt)
+        raw = json.loads(_strip_code_fence(raw_text))
+        block = raw.get("corrections") if isinstance(raw, dict) else None
+        if not isinstance(block, list):
+            return []
+        out: list[TranscriptCorrection] = []
+        for c in block[:8]:
+            if not isinstance(c, dict):
+                continue
+            us = str(c.get("user_said", "")).strip()
+            ww = str(c.get("what_was_wrong", "")).strip()
+            ba = str(c.get("better_approach", "")).strip()
+            if not us or (not ww and not ba):
+                continue
+            out.append(
+                TranscriptCorrection(
+                    user_said=us[:500],
+                    what_was_wrong=ww[:600] if ww else "This line could be sharper or clearer.",
+                    better_approach=(
+                        ba[:600] if ba else "Practice a clearer, purpose-led version of this point."
+                    ),
+                )
+            )
+        return out
+
+    def _parse_growth_insights_payload(self, raw: dict[str, Any]) -> GrowthInsights:
+        radar: list[SkillRadarPoint] = []
+        for item in raw.get("skill_radar") or []:
+            if not isinstance(item, dict):
+                continue
+            try:
+                sc = int(item.get("score", 0))
+            except (TypeError, ValueError):
+                sc = 0
+            sc = max(0, min(100, sc))
+            k = str(item.get("key", "")).strip()[:64] or "skill"
+            radar.append(
+                SkillRadarPoint(
+                    key=k,
+                    label=str(item.get("label", k.replace("_", " ").title()))[:120],
+                    score=sc,
+                    insight=str(item.get("insight", ""))[:500],
+                )
+            )
+        vocal: list[VocalSpeechDimension] = []
+        for item in raw.get("vocal_speech") or []:
+            if not isinstance(item, dict):
+                continue
+            try:
+                sc = int(item.get("score", 0))
+            except (TypeError, ValueError):
+                sc = 0
+            sc = max(0, min(100, sc))
+            ck = str(item.get("category_key", "")).strip()[:64] or "delivery"
+            vocal.append(
+                VocalSpeechDimension(
+                    category_key=ck,
+                    label=str(item.get("label", ck.replace("_", " ").title()))[:120],
+                    score=sc,
+                    insight=str(item.get("insight", ""))[:800],
+                )
+            )
+        focus: list[str] = []
+        for s in raw.get("focus_areas") or []:
+            if isinstance(s, str) and s.strip():
+                focus.append(s.strip()[:500])
+        narrative = str(raw.get("growth_narrative", "")).strip()[:4000]
+        return GrowthInsights(
+            skill_radar=radar[:10],
+            vocal_speech=vocal[:10],
+            focus_areas=focus[:12],
+            growth_narrative=narrative,
+        )
+
+    async def _generate_growth_insights(
+        self,
+        transcript: list[dict[str, Any]],
+        metrics: list[PerformanceMetric],
+        behavioral_stats: dict[str, Any],
+        meta: dict[str, Any],
+        frustration_summary: Optional[dict[str, Any]],
+    ) -> GrowthInsights:
+        """
+        OpenAI: skill radar + delivery insights + focus areas + growth narrative.
+        Infers vocal/accent patterns from **written transcript only** (speech-to-text), not raw audio.
+        """
+        user_bits = [
+            t for t in transcript if t.get("role") == "user" and (t.get("text") or "").strip()
+        ]
+        if not user_bits:
+            return GrowthInsights()
+
+        lines = "\n".join(f'[{t.get("role", "").upper()}] {t.get("text", "")}' for t in transcript)
+        if len(lines) > 14_000:
+            lines = lines[:14_000] + "\n...[transcript truncated for analysis]"
+
+        metric_lines = "\n".join(f"- {m.label}: {m.score}/100 — {m.insight}" for m in metrics[:12])
+        fr_note = ""
+        if frustration_summary and isinstance(frustration_summary, dict):
+            fr_note = json.dumps(
+                {
+                    "triggers": frustration_summary.get("total_triggers"),
+                    "recoveries": frustration_summary.get("total_recoveries"),
+                    "call_lost": frustration_summary.get("call_lost"),
+                },
+                default=str,
+            )[:1200]
+
+        prompt = f"""You are a senior sales coach and communication trainer. Build a structured growth report.
+
+CONTEXT
+- Scenario: {meta.get("scenario_title")}
+- Persona: {meta.get("persona_name")}
+- Difficulty: {meta.get("difficulty")}
+- Heuristic stats: talk_ratio≈{behavioral_stats.get("talk_listen_ratio")}, filler_uses≈{behavioral_stats.get("filler_count")}, question_marks_in_user_text≈{behavioral_stats.get("questions_asked")}
+- Skill breakdown (from prior model pass):
+{metric_lines or "(none)"}
+- Frustration summary (if any): {fr_note or "none"}
+
+IMPORTANT: You only see the **written transcript** (speech-to-text). Do NOT claim you listened to raw audio.
+For delivery/accent/clarity: infer from wording, grammar, punctuation, repetition, disfluencies (e.g. stutter patterns in text), sentence length, and register. If unclear, say what you can infer from text and what to validate on a future recording.
+
+FULL TRANSCRIPT:
+{lines}
+
+Return ONLY valid JSON with this exact shape:
+{{
+  "skill_radar": [
+    {{"key": "rapport", "label": "Rapport & trust", "score": 0-100, "insight": "one short line"}},
+    ... exactly 7 objects total, keys: rapport, discovery, objections, value, listening, closing, verbal_clarity
+  ],
+  "vocal_speech": [
+    {{"category_key": "accent_clarity", "label": "Clarity & articulation (from text)", "score": 0-100, "insight": "..."}},
+    {{"category_key": "pace_pauses", "label": "Pace & pauses", "score": 0-100, "insight": "..."}},
+    {{"category_key": "warmth_tone", "label": "Warmth & tone (inferred)", "score": 0-100, "insight": "..."}},
+    {{"category_key": "fillers_disfluency", "label": "Fillers & disfluency", "score": 0-100, "insight": "..."}},
+    {{"category_key": "structure_confidence", "label": "Structure & confidence", "score": 0-100, "insight": "..."}}
+  ],
+  "focus_areas": ["5–8 concise bullets: what to prioritize next, ordered by impact"],
+  "growth_narrative": "3–5 sentences: encouragement, biggest lever for growth, and how to practice (include delivery if relevant)"
+}}
+
+Scores must be integers 0–100. Be specific and actionable; avoid generic praise."""
+
+        raw_text = await self._call_llm(prompt, json_object=True)
+        data = json.loads(raw_text)
+        if not isinstance(data, dict):
+            return GrowthInsights()
+        return self._parse_growth_insights_payload(data)
 
     async def _generate_narrative(
         self,

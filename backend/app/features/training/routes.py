@@ -49,6 +49,34 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+def _is_fast_track_session(meta: Optional[dict], session_type: str) -> bool:
+    if session_type == "fast_track":
+        return True
+    if not meta:
+        return False
+    if meta.get("fast_track") is True:
+        return True
+    if meta.get("path") == "fast_track":
+        return True
+    if meta.get("training_path") == "fast_track":
+        return True
+    return False
+
+
+@router.get("/fast-track")
+async def list_fast_track_sessions(
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Training sessions tagged for the accelerated (fast track) path."""
+    engine = TrainingEngine(token=token)
+    sessions = await engine.list_sessions(user_id=str(current_user.id), limit=300)
+    filtered = [
+        s for s in sessions if _is_fast_track_session(s.metadata, s.session_type or "voice")
+    ]
+    return {"sessions": [s.model_dump(mode="json") for s in filtered]}
+
+
 class SessionFeedbackBody(BaseModel):
     overall_rating: Optional[int] = None
     ai_realisticness: Optional[str] = None

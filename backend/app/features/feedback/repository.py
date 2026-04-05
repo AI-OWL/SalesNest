@@ -21,7 +21,6 @@ from app.features.feedback.feedback_dataclasses import (
 from app.models.session_feedback import SessionFeedback
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
-from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
 
 logger = logging.getLogger(__name__)
@@ -245,61 +244,17 @@ def get_training_session_owner_sync(session_id: str) -> Optional[tuple[str, dict
         return (str(s.user_id), meta)
 
 
-def fetch_session_transcript_raw_sync(session_id: str) -> Optional[dict[str, Any]]:
-    """Same shape as TrainingData.get_session_transcript — for sync report snapshot."""
-    sid = _parse_uuid(session_id)
-    try:
-        with get_db_session() as db:
-            entries = (
-                db.query(SessionTranscript)
-                .filter(SessionTranscript.session_id == sid)
-                .order_by(SessionTranscript.timestamp.asc())
-                .all()
-            )
-            if not entries:
-                return None
-            transcript: list[dict[str, Any]] = []
-            for entry in entries:
-                role = "user" if entry.speaker == "user" else "assistant"
-                transcript.append(
-                    {
-                        "role": role,
-                        "content": entry.message,
-                        "timestamp": entry.timestamp.isoformat() if entry.timestamp else None,
-                    }
-                )
-            return {
-                "session_id": session_id,
-                "transcript": transcript,
-                "entry_count": len(entries),
-            }
-    except SQLAlchemyError as e:
-        logger.warning("fetch_session_transcript_raw_sync: %s", _db_error_text(e)[:200])
-        return None
-
-
-def fetch_session_score_overall_sync(session_id: str) -> Optional[int]:
-    """Practice rubric overall score when session_scores row exists."""
-    sid = _parse_uuid(session_id)
-    try:
-        with get_db_session() as db:
-            sc = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
-            if sc and sc.overall_score is not None:
-                return int(round(float(sc.overall_score)))
-    except SQLAlchemyError as e:
-        logger.warning("fetch_session_score_overall_sync: %s", _db_error_text(e)[:200])
-    return None
-
-
-def get_training_session_duration_sync(session_id: str) -> Optional[int]:
+def get_session_score_snapshot_sync(session_id: str) -> Optional[dict[str, Any]]:
+    """Return normalized score dimensions when a SessionScore row exists."""
     sid = _parse_uuid(session_id)
     with get_db_session() as db:
-        s = (
-            db.query(TrainingSession)
-            .options(load_only(TrainingSession.duration_seconds))
-            .filter(TrainingSession.id == sid)
-            .first()
-        )
-        if not s:
+        r = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+        if not r:
             return None
-        return int(s.duration_seconds or 0)
+        return {
+            "tonality": float(r.tonality_score or 0),
+            "pacing": float(r.pacing_score or 0),
+            "objection_handling": float(r.objection_handling_score or 0),
+            "talk_listen_ratio": float(r.talk_listen_ratio or 0),
+            "overall": float(r.overall_score or 0),
+        }

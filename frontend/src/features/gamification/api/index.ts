@@ -72,7 +72,7 @@ export interface UserActivityResponse {
 }
 
 /**
- * Register daily login (awards XP and updates streak)
+ * Register daily login (awards XP). Practice streak is updated from scored voice training.
  */
 export async function registerLogin(): Promise<GamificationSummary> {
   const result = await authFetch<GamificationSummary>(`/api/gamification/login`, {

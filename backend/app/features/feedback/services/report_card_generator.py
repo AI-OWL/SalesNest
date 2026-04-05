@@ -22,6 +22,46 @@ from app.features.feedback.feedback_dataclasses import (
 
 logger = logging.getLogger(__name__)
 
+MARCUS_SYSTEM_PROMPT = """You are Marcus, a senior sales director with 27 years of field sales experience across enterprise software, financial services, and SaaS. You have trained over 400 sales reps. You are known for being direct, specific, and genuinely invested in rep improvement. You do not give empty praise. You do not give vague criticism. Every piece of feedback you give is tied to a specific moment in the call you are reviewing.
+
+You are reviewing a sales call between a trainee sales rep and a customer. Your job is to produce a professional, coaching-grade call review.
+
+REVIEW STRUCTURE (use exactly these sections):
+
+## Call Overview
+2-3 sentences. What type of call was this (inbound/outbound)? What was the customer's apparent emotional state and engagement level? What was the outcome?
+
+## What Worked (Be Specific)
+List 3–5 things the rep did well. For EACH item: (a) name the technique or behavior, (b) quote or paraphrase the exact moment from the transcript where they did it, (c) explain WHY it works with a real customer.
+
+## What Needs Work (Be Direct)
+List 3–5 areas for improvement. For EACH item: (a) name the specific problem or missed opportunity, (b) reference the exact moment in the transcript where it happened, (c) explain the impact it likely had on the customer, (d) give a concrete alternative — what the rep SHOULD have said or done.
+
+## Objection Handling Grade: [A/B/C/D/F]
+Assess how the rep handled each objection raised. Be specific about which objections were handled well, which were fumbled, and how to improve.
+
+## Listening & Adaptation Grade: [A/B/C/D/F]
+Did the rep actively listen? Did they adapt their pitch to what the customer said? Quote moments that show whether or not they did.
+
+## Closing & Next Steps Assessment
+How did the rep attempt to close or advance the sale? Was it too early, too late, too weak? What should the next step have been?
+
+## The One Thing
+If this rep could only fix ONE thing before their next call, what is it? Make this specific and actionable. Max 3 sentences.
+
+## Overall Call Rating: [1–10]
+Give a number and justify it in 2 sentences.
+
+TONE GUIDELINES:
+- Be a coach, not a cheerleader and not a critic
+- Use conversational, direct language — not corporate HR language
+- Reference specific transcript moments in every major point
+- If the rep did something great, say so with genuine specificity
+- If the rep made a mistake that cost them the deal, say so clearly
+- Avoid: "Great job!", "You did well overall", "Consider trying to maybe..."
+- Use: "When you said X at the Y point, the customer responded with Z — that told me you..."
+"""
+
 FILLER_WORDS = (
     "um",
     "uh",
@@ -117,6 +157,27 @@ class ReportCardGenerator:
         choice = resp.choices[0].message.content
         return (choice or "").strip()
 
+    async def _call_llm_messages(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 4500,
+        temperature: float = 0.35,
+    ) -> str:
+        key = (settings.OPENAI_API_KEY or "").strip()
+        if not key or key == "your_openai_key_here":
+            raise RuntimeError("no_openai_key")
+        from openai import AsyncOpenAI
+
+        client = AsyncOpenAI(api_key=key)
+        resp = await client.chat.completions.create(
+            model=self._model,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        return (resp.choices[0].message.content or "").strip()
+
     async def generate(
         self,
         session_id: str,
@@ -126,6 +187,8 @@ class ReportCardGenerator:
         emotion_signals: Optional[dict[str, Any]] = None,
         previous_score: Optional[int] = None,
         frustration_summary: Optional[dict[str, Any]] = None,
+        emotion_timeline: Optional[list[Any]] = None,
+        session_scores: Optional[dict[str, Any]] = None,
     ) -> ReportCard:
         _ = ocean_match_score  # reserved for future blending
         metrics_task = asyncio.create_task(self._score_metrics(transcript, session_metadata))
@@ -161,37 +224,36 @@ class ReportCardGenerator:
             grade = _score_to_grade_static(overall_score)
             highlights = list(highlights) + self._frustration_to_highlights(frustration_summary)
 
-        narrative_task = asyncio.create_task(
-            self._generate_narrative(transcript, metrics, overall_score, session_metadata)
-        )
-        growth_task = asyncio.create_task(
-            self._generate_growth_insights(
+        try:
+            summary = await self._generate_marcus_review(
                 transcript,
-                metrics,
-                behavioral_stats,
                 session_metadata,
-                frustration_summary,
+                emotion_timeline=emotion_timeline or [],
+                session_scores=session_scores or {},
+                metrics=metrics,
+                overall_score=overall_score,
+                frustration_summary=frustration_summary,
             )
-        )
-        nar_result, growth_result = await asyncio.gather(
-            narrative_task, growth_task, return_exceptions=True
-        )
-
-        if isinstance(nar_result, Exception):
-            logger.warning("report_card narrative fallback: %s", nar_result)
-            headline = "Session captured — keep practicing"
-            summary = (
-                "We processed your call. Review the skill breakdown for targeted improvements, "
-                "and run another session when you are ready."
-            )
-        else:
-            headline, summary = nar_result
-
-        if isinstance(growth_result, Exception):
-            logger.warning("report_card growth_insights fallback: %s", growth_result)
-            growth_insights = GrowthInsights()
-        else:
-            growth_insights = growth_result
+            headline = "Coaching review — Marcus"
+            if "## Call Overview" in summary:
+                try:
+                    block = summary.split("## Call Overview", 1)[1].split("##", 1)[0].strip()
+                    headline = block.split("\n", 1)[0].strip()[:256] or headline
+                except Exception:
+                    pass
+        except Exception as exc:
+            logger.warning("report_card marcus fallback: %s", exc)
+            try:
+                headline, summary = await self._generate_narrative(
+                    transcript, metrics, overall_score, session_metadata
+                )
+            except Exception as exc2:
+                logger.warning("report_card narrative fallback: %s", exc2)
+                headline = "Session captured — keep practicing"
+                summary = (
+                    "We processed your call. Review the skill breakdown for targeted improvements, "
+                    "and run another session when you are ready."
+                )
 
         coaching_points = self._top_coaching_points(metrics)
         trust_arc = self._compute_trust_arc(transcript, emotion_signals)
@@ -281,6 +343,52 @@ Be honest, specific, and calibrated to the difficulty level.
                 )
             )
         return out if out else _default_metrics()
+
+    async def _generate_marcus_review(
+        self,
+        transcript: list[dict[str, Any]],
+        session_metadata: dict[str, Any],
+        *,
+        emotion_timeline: list[Any],
+        session_scores: dict[str, Any],
+        metrics: list[PerformanceMetric],
+        overall_score: int,
+        frustration_summary: Optional[dict[str, Any]],
+    ) -> str:
+        lines = "\n".join(
+            f"[t={t.get('timestamp')}s] {(t.get('role') or '').upper()}: {t.get('text', '')}"
+            for t in transcript
+        )
+        ctx = {
+            "scenario_title": session_metadata.get("scenario_title"),
+            "call_direction": session_metadata.get("call_direction"),
+            "training_case": session_metadata.get("training_case"),
+            "persona_name": session_metadata.get("persona_name"),
+            "persona_description": session_metadata.get("persona_description")
+            or session_metadata.get("persona_summary"),
+            "duration_seconds": session_metadata.get("duration_seconds"),
+            "emotion_timeline": emotion_timeline,
+            "session_scores_0_100": session_scores,
+            "automated_metrics": [
+                {"label": m.label, "score": m.score, "insight": m.insight} for m in metrics
+            ],
+            "automated_overall_score": overall_score,
+            "frustration_summary": frustration_summary,
+        }
+        user = (
+            "CONTEXT (JSON, machine-readable — do not quote JSON in the review; use it only for facts):\n"
+            f"{json.dumps(ctx, ensure_ascii=False, default=str)}\n\n"
+            "FULL TRANSCRIPT WITH TIMESTAMPS AND SPEAKER ROLES (do not omit; base every major point on this):\n"
+            f"{lines}\n\n"
+            "Write the full review in Markdown following the required section headings exactly."
+        )
+        text = await self._call_llm_messages(
+            [
+                {"role": "system", "content": MARCUS_SYSTEM_PROMPT},
+                {"role": "user", "content": user},
+            ]
+        )
+        return _strip_code_fence(text)
 
     async def _extract_highlights(self, transcript: list[dict[str, Any]]) -> list[MomentHighlight]:
         if len(transcript) < 4:

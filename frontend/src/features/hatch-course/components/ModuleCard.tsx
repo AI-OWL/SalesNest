@@ -18,6 +18,7 @@ import {
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import type { Module } from '@/store/hatchCourseStore';
 
 interface ModuleCardProps {
@@ -35,6 +36,7 @@ const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'success' | 'default'> 
 
 export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const readings = module.content_blocks.filter(
     (b) => b.block_type === 'reading',
@@ -51,12 +53,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
 
   function handleDelete() {
     if (!onDelete) return;
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${module.title}"? This action cannot be undone.`,
-    );
-    if (confirmed) {
-      onDelete(module.id);
-    }
+    onDelete(module.id);
   }
 
   return (
@@ -163,7 +160,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={handleDelete}
+            onClick={() => setDeleteOpen(true)}
             className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="w-4 h-4" />
@@ -250,6 +247,17 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             </div>
           )}
         </div>
+      )}
+      {onDelete && (
+        <ConfirmModal
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          title="Delete module?"
+          description={`Remove "${module.title}"? This cannot be undone.`}
+          confirmLabel="Delete"
+          confirmVariant="destructive"
+          onConfirm={handleDelete}
+        />
       )}
     </Card>
   );

@@ -105,6 +105,11 @@ export default function TrainingSessionPage() {
   } = useAudioRecorder({
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
+        // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
+        // Barge-in still works via onSpeechStart → sendInterrupt (client path).
+        if (playbackBusyRef.current) {
+          return;
+        }
         sendAudio(base64Audio);
       }
     },
@@ -286,7 +291,7 @@ export default function TrainingSessionPage() {
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           {sessionCallDirection && (
             <Badge variant="secondary" className="text-xs font-medium capitalize">
-              {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'} practice
+              {sessionCallDirection === 'inbound' ? '📞 Inbound call' : '📤 Outbound call'} · practice
             </Badge>
           )}
           {sessionTrainingCase && (

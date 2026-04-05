@@ -18,8 +18,10 @@ import { AppShell } from '@/components/layout';
 import { api } from '@/lib/api/authFetch';
 import { Button } from '@/components/ui/button';
 import { getTrainingDashboard } from '@/features/training/api';
+import { TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
 
 const MS_7D = 7 * 24 * 60 * 60 * 1000;
+const WEEKLY_REPORT_STALE_MS = TRAINING_DASHBOARD_STALE_MS;
 
 interface SessionRow {
   id?: string;
@@ -59,11 +61,15 @@ function WeeklyReportInner() {
       if (r.error || !r.data) throw new Error(r.error || 'Failed to load sessions');
       return r.data;
     },
+    staleTime: WEEKLY_REPORT_STALE_MS,
+    gcTime: 15 * 60_000,
   });
 
   const { data: dashboard, isLoading: loadingDash } = useQuery({
     queryKey: ['weekly-report-dashboard'],
     queryFn: () => getTrainingDashboard(),
+    staleTime: WEEKLY_REPORT_STALE_MS,
+    gcTime: 15 * 60_000,
   });
 
   const weeklySessions = useMemo(() => {

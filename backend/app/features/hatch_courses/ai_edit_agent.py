@@ -12,6 +12,7 @@ Follows stateless pattern with get_db_session() per method.
 import json
 import logging
 import re
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 import httpx
@@ -396,7 +397,7 @@ class EditAgent:
         return ""
 
     @staticmethod
-    def _extract_inline_options(text: str) -> tuple[str, list[str] | None]:
+    def _extract_inline_options(text: str) -> Tuple[str, Optional[List[str]]]:
         """Extract options embedded in question text as a fallback.
 
         Handles patterns like:
@@ -457,7 +458,7 @@ class EditAgent:
 
         return text, None
 
-    def _get_affected_module(self, func_args: dict) -> dict | None:
+    def _get_affected_module(self, func_args: dict) -> Optional[Dict[str, Any]]:
         """Serialize the module affected by a tool call (fresh DB read)."""
         module_title = func_args.get("module_title")
         if not module_title:

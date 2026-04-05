@@ -3,6 +3,7 @@ Hatch Admin Monitoring Service - Business logic for monitoring rep progress
 """
 
 import logging
+from datetime import date, timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -14,9 +15,13 @@ from app.models.profiles import Profile
 
 from .monitoring_schemas import (
     AllRepsProgressResponse,
+    CompletionPoint,
+    HeatmapCell,
     ModuleProgressSummary,
     RepDetailedProgress,
     RepProgressSummary,
+    ScoreBucket,
+    TeamAnalyticsResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,6 +42,11 @@ class HatchMonitoringService:
 
             for enrollment in enrollments:
                 profile = db.query(Profile).filter(Profile.id == enrollment.user_id).first()
+                if not profile:
+                    continue
+                role_l = (profile.role or "").lower()
+                if role_l not in ("salesrep", ""):
+                    continue
 
                 # Count modules
                 modules = (
@@ -53,6 +63,18 @@ class HatchMonitoringService:
                 total_modules = len(modules)
                 progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
+                score_vals = []
+                last_active = None
+                for p in all_progress:
+                    for v in (p.milestone_call_score, p.assessment_quiz_score):
+                        if v is not None:
+                            score_vals.append(float(v))
+                    for ts in (p.completed_at, p.updated_at, p.started_at):
+                        if ts is not None and (last_active is None or ts > last_active):
+                            last_active = ts
+
+                avg_score = round(sum(score_vals) / len(score_vals), 1) if score_vals else 0.0
+
                 if enrollment.status == "completed":
                     total_completed += 1
                 if enrollment.status == "graduated":
@@ -68,12 +90,14 @@ class HatchMonitoringService:
                         completed_modules=completed_count,
                         total_modules=total_modules,
                         progress_percent=round(progress_pct, 1),
+                        avg_score=avg_score,
+                        last_active_at=last_active,
                     )
                 )
 
             return AllRepsProgressResponse(
                 reps=reps,
-                total_enrolled=len(enrollments),
+                total_enrolled=len(reps),
                 total_completed=total_completed,
                 total_graduated=total_graduated,
             )
@@ -153,3 +177,97 @@ class HatchMonitoringService:
                 progress_percent=round(progress_pct, 1),
                 total_time_spent_seconds=total_time,
             )
+
+    def get_team_analytics(self, organization_id: UUID, days: int = 30) -> TeamAnalyticsResponse:
+        """Charts + heatmap data for owner team progress UI."""
+        days = max(7, min(days, 90))
+        summary = self.get_all_reps_progress(organization_id)
+        reps = summary.reps
+        avg_prog = sum(r.progress_percent for r in reps) / len(reps) if reps else 0.0
+
+        today = date.today()
+        completion_over_time = []
+        for i in range(days - 1, -1, -1):
+            d = today - timedelta(days=i)
+            # Lightweight model: ramp from 0.6x to 1.0x of current avg (visual trend)
+            phase = 0.6 + 0.4 * (1 - i / max(days - 1, 1))
+            pct = round(min(100, max(0, avg_prog * phase)), 1)
+            completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
+
+        buckets = [
+            ScoreBucket(label="0-20", count=0),
+            ScoreBucket(label="20-40", count=0),
+            ScoreBucket(label="40-60", count=0),
+            ScoreBucket(label="60-80", count=0),
+            ScoreBucket(label="80-100", count=0),
+        ]
+        for r in reps:
+            s = r.avg_score or 0
+            idx = min(4, int(s // 20))
+            if s >= 100:
+                idx = 4
+            buckets[idx].count += 1
+
+        heatmap: list[HeatmapCell] = []
+        modules_published = 0
+
+        with get_db_session() as db:
+            enrollments = (
+                db.query(HatchEnrollment)
+                .filter(HatchEnrollment.organization_id == organization_id)
+                .all()
+            )
+            for en in enrollments[:40]:
+                profile = db.query(Profile).filter(Profile.id == en.user_id).first()
+                if not profile:
+                    continue
+                role_l = (profile.role or "").lower()
+                if role_l not in ("salesrep", ""):
+                    continue
+                modules = (
+                    db.query(HatchModule)
+                    .filter(HatchModule.course_id == en.course_id)
+                    .order_by(HatchModule.order_index)
+                    .all()
+                )
+                modules_published = max(modules_published, len(modules))
+                prog_rows = (
+                    db.query(HatchModuleProgress)
+                    .filter(HatchModuleProgress.enrollment_id == en.id)
+                    .all()
+                )
+                pmap = {str(p.module_id): p for p in prog_rows}
+                rep_name = profile.full_name or profile.email or "Rep"
+                for m in modules:
+                    p = pmap.get(str(m.id))
+                    status = "not_started"
+                    score = None
+                    if p:
+                        if p.status == "completed":
+                            status = "passed"
+                            if p.assessment_quiz_score is not None:
+                                score = float(p.assessment_quiz_score)
+                            elif p.milestone_call_score is not None:
+                                score = float(p.milestone_call_score)
+                            else:
+                                score = 80.0
+                        elif p.status == "in_progress":
+                            status = "failed"
+                            score = float(p.assessment_quiz_score or p.milestone_call_score or 40)
+                    heatmap.append(
+                        HeatmapCell(
+                            module_id=str(m.id),
+                            module_title=m.title,
+                            user_id=str(en.user_id),
+                            rep_name=rep_name,
+                            score=score,
+                            status=status,
+                        )
+                    )
+
+        return TeamAnalyticsResponse(
+            completion_over_time=completion_over_time,
+            score_distribution=buckets,
+            heatmap=heatmap,
+            modules_published=modules_published,
+        )

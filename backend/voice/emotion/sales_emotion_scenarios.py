@@ -767,7 +767,7 @@ ALL_EMOTIONAL_SCENARIOS: list[SalesEmotionalScenario] = [
 _BY_ID: dict[str, SalesEmotionalScenario] = {s.id: s for s in ALL_EMOTIONAL_SCENARIOS}
 
 
-def get_emotional_scenario(scenario_id: str) -> SalesEmotionalScenario | None:
+def get_emotional_scenario(scenario_id: str) -> Optional[SalesEmotionalScenario]:
     return _BY_ID.get(scenario_id)
 
 

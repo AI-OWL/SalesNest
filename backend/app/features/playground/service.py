@@ -930,9 +930,57 @@ FIXED_ARCHETYPES = [
 ]
 
 
+def _coerce_custom_persona_payload(raw: dict, custom_prompt: str) -> dict:
+    """Normalize LLM JSON so Persona creation never fails on missing keys."""
+    name = str(raw.get("name") or "").strip() or "Practice Client"
+    system_prompt = str(raw.get("system_prompt") or "").strip()
+    if not system_prompt:
+        system_prompt = (
+            f"You are {name}, a residential real estate client. The user is your licensed agent. "
+            f"Stay in character as the client only. Scenario: {custom_prompt}"
+        )
+    disc = str(raw.get("disc_type") or "I").strip().upper()
+    if disc not in ("D", "I", "S", "C"):
+        disc = "I"
+    industry = (
+        str(raw.get("industry") or "Residential real estate").strip() or "Residential real estate"
+    )
+    gender = raw.get("gender")
+    if gender not in ("male", "female", "non-binary"):
+        gender = None
+    tone = str(raw.get("tone") or "").strip() or None
+    background = str(raw.get("background") or "").strip() or None
+    objections = raw.get("objection_patterns") or raw.get("objections") or []
+    if not isinstance(objections, list):
+        objections = []
+    objection_patterns = [str(o).strip() for o in objections if str(o).strip()][:8]
+    if not objection_patterns:
+        objection_patterns = [
+            "I need to think about the numbers",
+            "What makes you different from other agents?",
+            "I'm not sure about the timeline",
+        ]
+    return {
+        "name": name[:120],
+        "gender": gender,
+        "disc_type": disc,
+        "industry": industry[:200],
+        "tone": tone[:500] if tone else None,
+        "background": background[:8000] if background else None,
+        "objection_patterns": objection_patterns,
+        "system_prompt": system_prompt[:32000],
+    }
+
+
 class PlaygroundService:
-    def get_or_generate_scenarios(self, org_id: UUID) -> PlaygroundScenariosListResponse:
+    def get_or_generate_scenarios(self, org_id: Optional[UUID]) -> PlaygroundScenariosListResponse:
         """Get existing scenarios, always including fixed archetype presets."""
+        if org_id is None:
+            return PlaygroundScenariosListResponse(
+                scenarios=[],
+                has_company_dna=False,
+            )
+
         archetype_responses = self._ensure_archetypes(org_id)
 
         with get_db_session() as db:
@@ -1104,7 +1152,7 @@ class PlaygroundService:
     async def start_session(
         self,
         user_id: UUID,
-        org_id: UUID,
+        org_id: Optional[UUID],
         scenario_id: Optional[str] = None,
         custom_prompt: Optional[str] = None,
         call_direction: str = "outbound",
@@ -1121,9 +1169,13 @@ class PlaygroundService:
         tcase = normalize_training_case(training_case)
 
         if scenario_id:
+            if org_id is None:
+                raise ValueError(
+                    "Scenario cards need a team workspace. Use Describe your own below, "
+                    "or ask an admin to add you to an organization."
+                )
             return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
-        else:
-            return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
+        return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
 
     async def _start_from_scenario(
         self,
@@ -1178,7 +1230,7 @@ class PlaygroundService:
     async def _start_from_custom(
         self,
         user_id: UUID,
-        org_id: UUID,
+        org_id: Optional[UUID],
         custom_prompt: str,
         call_direction: str = "outbound",
         training_case: str = "typical",
@@ -1212,6 +1264,7 @@ class PlaygroundService:
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
+                    "inbound_reason": custom_prompt[:800],
                     "difficulty": "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -1241,8 +1294,10 @@ class PlaygroundService:
             created_at=scenario.created_at,
         )
 
-    def _has_company_dna(self, org_id: UUID) -> bool:
+    def _has_company_dna(self, org_id: Optional[UUID]) -> bool:
         """Check if organization has Company DNA configured."""
+        if org_id is None:
+            return False
         from app.models.company_dna import CompanyDna
 
         with get_db_session() as db:
@@ -1251,8 +1306,16 @@ class PlaygroundService:
                 is not None
             )
 
-    def _get_company_context(self, org_id: UUID) -> str:
+    def _get_company_context(self, org_id: Optional[UUID]) -> str:
         """Get company context if available, otherwise return generic context."""
+        if org_id is None:
+            return (
+                "Residential real estate practice. The user is a licensed residential real estate agent "
+                "(buyer's agent, listing agent, or both — full-service). "
+                "Every AI persona is a CLIENT: buyers, sellers, investors, renters becoming buyers, "
+                "or referral leads — never the agent. Scenarios: showings, listings, offers, inspections, "
+                "pricing, objections, negotiations, referrals."
+            )
         try:
             from app.features.hatch_courses.context_builder import build_company_context
 
@@ -1410,24 +1473,34 @@ Generate one residential CLIENT persona matching the request. User practices as 
                 )
                 response.raise_for_status()
                 data = response.json()
-                return json.loads(data["choices"][0]["message"]["content"])
+                raw = json.loads(data["choices"][0]["message"]["content"])
+                if not isinstance(raw, dict):
+                    raise ValueError("LLM returned non-object JSON for custom persona")
+                return _coerce_custom_persona_payload(raw, custom_prompt)
 
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")
-            return {
-                "name": "Jordan Ellis",
-                "gender": "male",
-                "disc_type": "D",
-                "industry": "Residential real estate",
-                "tone": "Direct, time-pressed",
-                "background": "Pre-approved buyer looking for a single-family home under a tight lease-end deadline. Working with you as their realtor.",
-                "objection_patterns": [
-                    "How fast can we actually close?",
-                    "I'm not overpaying in this market",
-                    "What if the inspection turns up foundation issues?",
-                ],
-                "system_prompt": f"You are Jordan Ellis, a residential BUYER. The user is your real estate agent. Scenario: '{custom_prompt}'. Be direct; ask about offers, timelines, risks. You are the client, not the agent.",
-            }
+            return _coerce_custom_persona_payload(
+                {
+                    "name": "Jordan Ellis",
+                    "gender": "male",
+                    "disc_type": "D",
+                    "industry": "Residential real estate",
+                    "tone": "Direct, time-pressed",
+                    "background": "Pre-approved buyer looking for a single-family home under a tight lease-end deadline. Working with you as their realtor.",
+                    "objection_patterns": [
+                        "How fast can we actually close?",
+                        "I'm not overpaying in this market",
+                        "What if the inspection turns up foundation issues?",
+                    ],
+                    "system_prompt": (
+                        f"You are Jordan Ellis, a residential BUYER. The user is your real estate agent. "
+                        f"Scenario: '{custom_prompt}'. Be direct; ask about offers, timelines, risks. "
+                        "You are the client, not the agent."
+                    ),
+                },
+                custom_prompt,
+            )
 
     def _fallback_personas(self) -> List[dict]:
         """Return fallback personas if AI generation fails (mixed buyers & sellers)."""

@@ -13,6 +13,16 @@ import {
   Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { CoursePreview } from '@/features/hatch-admin/components/preview';
 import { SetupChecklist } from '@/features/hatch-admin/components/SetupChecklist';
@@ -35,6 +45,11 @@ export default function HatchAdminDashboard() {
   const [resetting, setResetting] = useState(false);
   const [resettingFull, setResettingFull] = useState(false);
   const [resettingCurriculum, setResettingCurriculum] = useState(false);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [confirmProgressOpen, setConfirmProgressOpen] = useState(false);
+  const [confirmCurriculumOpen, setConfirmCurriculumOpen] = useState(false);
+  const [fullResetOpen, setFullResetOpen] = useState(false);
+  const [fullResetIncludeDna, setFullResetIncludeDna] = useState(false);
 
   useEffect(() => {
     if (!initialized) {
@@ -47,65 +62,75 @@ export default function HatchAdminDashboard() {
     router.push(`/hatch/admin/preview/${moduleId}`);
   };
 
-  const handleDevReset = async () => {
-    if (!confirm('Reset all Hatch learning progress for your account?')) return;
+  const runDevReset = async () => {
     setResetting(true);
+    setNotice(null);
     try {
       const result = await devResetProgress();
       if (result.data?.success) {
-        alert('Hatch progress reset successfully. (Learning progress only — checklist is unchanged.)');
+        setNotice({
+          type: 'success',
+          text: 'Hatch progress reset successfully. (Learning progress only — checklist is unchanged.)',
+        });
         useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
         fetchEnhancedDashboard();
         fetchCoursePreview();
       } else {
-        alert('Failed to reset: ' + (result.error || 'Unknown error'));
+        setNotice({
+          type: 'error',
+          text: 'Failed to reset: ' + (result.error || 'Unknown error'),
+        });
       }
     } catch {
-      alert('Failed to reset progress');
+      setNotice({ type: 'error', text: 'Failed to reset progress' });
     } finally {
       setResetting(false);
     }
   };
 
-  const handleDevResetFull = async () => {
-    if (!confirm('Reset all Hatch admin setup? This will clear all checklist progress, course, and team data.')) return;
-    const includeCompanyDna = confirm('Also reset Company DNA?\n\nOK = Reset everything including Company DNA\nCancel = Keep Company DNA, reset everything else');
-
+  const runDevResetFull = async () => {
     setResettingFull(true);
+    setNotice(null);
     try {
-      const result = await devResetFull(includeCompanyDna);
+      const result = await devResetFull(fullResetIncludeDna);
       if (result.data?.success) {
-        alert(result.data.message);
-        // Force full re-initialization
+        setNotice({ type: 'success', text: result.data.message || 'Reset complete.' });
         useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
         fetchEnhancedDashboard();
         fetchCoursePreview();
+        setFullResetOpen(false);
+        setFullResetIncludeDna(false);
       } else {
-        alert('Failed to reset: ' + (result.error || 'Unknown error'));
+        setNotice({
+          type: 'error',
+          text: 'Failed to reset: ' + (result.error || 'Unknown error'),
+        });
       }
     } catch {
-      alert('Failed to reset admin setup');
+      setNotice({ type: 'error', text: 'Failed to reset admin setup' });
     } finally {
       setResettingFull(false);
     }
   };
 
-  const handleDevResetCurriculum = async () => {
-    if (!confirm('Archive current course and reset curriculum step?')) return;
-
+  const runDevResetCurriculum = async () => {
     setResettingCurriculum(true);
+    setNotice(null);
     try {
       const result = await devResetCurriculum();
       if (result.data?.success) {
-        alert(result.data.message);
+        setNotice({ type: 'success', text: result.data.message || 'Curriculum reset.' });
         useHatchAdminStore.setState({ initialized: false, enhancedDashboard: null, coursePreview: null });
         fetchEnhancedDashboard();
         fetchCoursePreview();
       } else {
-        alert('Failed to reset: ' + (result.error || 'Unknown error'));
+        setNotice({
+          type: 'error',
+          text: 'Failed to reset: ' + (result.error || 'Unknown error'),
+        });
       }
     } catch {
-      alert('Failed to reset curriculum');
+      setNotice({ type: 'error', text: 'Failed to reset curriculum' });
     } finally {
       setResettingCurriculum(false);
     }
@@ -149,15 +174,74 @@ export default function HatchAdminDashboard() {
           onNavigate={(route) => router.push(route)}
         />
 
+        {notice && (
+          <div
+            className={`rounded-lg border px-4 py-3 text-sm ${
+              notice.type === 'success'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                : 'border-destructive/30 bg-destructive/10 text-destructive'
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
         <TestingTools
           setupComplete={false}
           resetting={resetting}
           resettingFull={resettingFull}
           resettingCurriculum={resettingCurriculum}
-          onResetProgress={handleDevReset}
-          onResetFull={handleDevResetFull}
-          onResetCurriculum={handleDevResetCurriculum}
+          onResetProgress={() => setConfirmProgressOpen(true)}
+          onResetFull={() => setFullResetOpen(true)}
+          onResetCurriculum={() => setConfirmCurriculumOpen(true)}
         />
+        <ConfirmModal
+          open={confirmProgressOpen}
+          onOpenChange={setConfirmProgressOpen}
+          title="Reset Hatch learning progress?"
+          description="Clears your personal Hatch learning progress only. The admin checklist is unchanged."
+          confirmLabel="Reset my progress"
+          confirmVariant="destructive"
+          onConfirm={runDevReset}
+        />
+        <ConfirmModal
+          open={confirmCurriculumOpen}
+          onOpenChange={setConfirmCurriculumOpen}
+          title="Reset curriculum step?"
+          description="Archives the current course and lets you create a new one from the checklist."
+          confirmLabel="Archive & reset"
+          confirmVariant="destructive"
+          onConfirm={runDevResetCurriculum}
+        />
+        <Dialog open={fullResetOpen} onOpenChange={setFullResetOpen}>
+          <DialogContent className="overflow-visible border-border bg-card sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Reset Hatch setup?</DialogTitle>
+              <DialogDescription>
+                This clears checklist progress, course drafts, enrollments, and team Hatch data. This cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+              <Checkbox
+                checked={fullResetIncludeDna}
+                onCheckedChange={(v) => setFullResetIncludeDna(v === true)}
+              />
+              Also delete Company DNA
+            </label>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" onClick={() => setFullResetOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={resettingFull}
+                onClick={() => runDevResetFull()}
+              >
+                Reset everything
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -282,15 +366,74 @@ export default function HatchAdminDashboard() {
         )}
       </section>
 
+      {notice && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            notice.type === 'success'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+              : 'border-destructive/30 bg-destructive/10 text-destructive'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
       <TestingTools
         setupComplete={true}
         resetting={resetting}
         resettingFull={resettingFull}
         resettingCurriculum={resettingCurriculum}
-        onResetProgress={handleDevReset}
-        onResetFull={handleDevResetFull}
-        onResetCurriculum={handleDevResetCurriculum}
+        onResetProgress={() => setConfirmProgressOpen(true)}
+        onResetFull={() => setFullResetOpen(true)}
+        onResetCurriculum={() => setConfirmCurriculumOpen(true)}
       />
+      <ConfirmModal
+        open={confirmProgressOpen}
+        onOpenChange={setConfirmProgressOpen}
+        title="Reset Hatch learning progress?"
+        description="Clears your personal Hatch learning progress only. The admin checklist is unchanged."
+        confirmLabel="Reset my progress"
+        confirmVariant="destructive"
+        onConfirm={runDevReset}
+      />
+      <ConfirmModal
+        open={confirmCurriculumOpen}
+        onOpenChange={setConfirmCurriculumOpen}
+        title="Reset curriculum step?"
+        description="Archives the current course and lets you create a new one from the checklist."
+        confirmLabel="Archive & reset"
+        confirmVariant="destructive"
+        onConfirm={runDevResetCurriculum}
+      />
+      <Dialog open={fullResetOpen} onOpenChange={setFullResetOpen}>
+        <DialogContent className="overflow-visible border-border bg-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reset Hatch setup?</DialogTitle>
+            <DialogDescription>
+              This clears checklist progress, course drafts, enrollments, and team Hatch data. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+            <Checkbox
+              checked={fullResetIncludeDna}
+              onCheckedChange={(v) => setFullResetIncludeDna(v === true)}
+            />
+            Also delete Company DNA
+          </label>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => setFullResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={resettingFull}
+              onClick={() => runDevResetFull()}
+            >
+              Reset everything
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

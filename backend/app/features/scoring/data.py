@@ -97,6 +97,23 @@ class ScoringData:
             print(f"Error saving scores: {e}")
             return None
 
+    async def delete_scores(self, session_id: str) -> bool:
+        """Remove stored scores so the session can be re-analysed (e.g. after a bugfix)."""
+        try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            return False
+        try:
+            with get_db_session() as db:
+                row = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+                if not row:
+                    return True
+                db.delete(row)
+                return True
+        except Exception as e:
+            print(f"Error deleting scores for {session_id}: {e}")
+            return False
+
     async def get_scores(self, session_id: str) -> Optional[SessionScoreResponse]:
         """
         Get scores for a session.

@@ -28,7 +28,7 @@ export function SetupChecklist({ checklist, onNavigate }: SetupChecklistProps) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-border bg-card p-6 sm:p-8"
+      className="rounded-xl border border-border bg-card p-6 sm:p-8 overflow-visible"
     >
       {/* Header + Progress */}
       <div className="mb-6">
@@ -80,23 +80,27 @@ function StepRow({
     return (
       <button
         onClick={() => onNavigate(item.route)}
-        className="w-full text-left rounded-lg border border-primary/30 bg-primary/5 p-4 transition-colors hover:bg-primary/10"
+        className="w-full text-left rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5 transition-colors hover:bg-primary/10 hover:border-primary/40"
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
               {item.order}
             </span>
-            <span className="text-sm font-semibold text-foreground">{item.label}</span>
+            <div className="min-w-0">
+              <span className="text-sm font-semibold text-foreground block">{item.label}</span>
+              {description && (
+                <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {description}
+                </p>
+              )}
+            </div>
           </div>
-          <Button size="sm" className="pointer-events-none">
+          <Button size="sm" className="pointer-events-none shrink-0 h-8 text-xs">
             Start
             <ChevronRight className="ml-1 h-4 w-4" />
           </Button>
         </div>
-        {description && (
-          <p className="mt-2 ml-10 text-sm text-muted-foreground">{description}</p>
-        )}
       </button>
     );
   }
@@ -105,9 +109,9 @@ function StepRow({
     return (
       <button
         onClick={() => onNavigate(item.route)}
-        className="w-full text-left flex items-center gap-3 rounded-lg p-3 transition-colors hover:bg-muted/50"
+        className="w-full text-left flex items-center gap-3 rounded-xl border border-border/80 bg-muted/20 p-4 transition-colors hover:bg-muted/40 opacity-90"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-success/15 text-success">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
           <Check className="h-4 w-4" />
         </span>
         <span className="text-sm text-muted-foreground">{item.label}</span>
@@ -119,9 +123,9 @@ function StepRow({
   return (
     <button
       onClick={() => onNavigate(item.route)}
-      className="w-full text-left flex items-center gap-3 rounded-lg p-3 transition-colors hover:bg-muted/50"
+      className="w-full text-left flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/30"
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-sm text-muted-foreground">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium text-muted-foreground">
         {item.order}
       </span>
       <span className="text-sm text-muted-foreground">{item.label}</span>

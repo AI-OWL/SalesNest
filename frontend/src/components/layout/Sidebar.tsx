@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Settings, Bell, LogOut,
-  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact, GraduationCap, Zap, BarChart3,
+  ChevronLeft, ChevronRight, Layers, Users, ClipboardList, Trophy, Link2, Contact, GraduationCap, BarChart3,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,6 @@ const MAIN_NAV = [
   { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
   { label: 'Train on Leads', href: '/leads', icon: Contact },
   { label: 'Training Hub', href: '/training', icon: Layers },
-  { label: 'Fast Track', href: '/fast-track', icon: Zap },
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'CRM Integrations', href: '/settings/integrations', icon: Link2 },
@@ -40,7 +39,7 @@ const HATCH_NAV = [
 
 function NavItem({
   href, label, icon: Icon, isActive, isExpanded,
-  badge, sublabel, showRedDot, onClick,
+  badge, sublabel, showRedDot,
 }: {
   href: string;
   label: string;
@@ -50,15 +49,14 @@ function NavItem({
   badge?: number;
   sublabel?: string;
   showRedDot?: boolean;
-  onClick: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLAnchorElement>(null);
   const [tooltipTop, setTooltipTop] = useState(0);
 
   const handleMouseEnter = () => {
-    if (!isExpanded && btnRef.current) {
-      const rect = btnRef.current.getBoundingClientRect();
+    if (!isExpanded && navRef.current) {
+      const rect = navRef.current.getBoundingClientRect();
       setTooltipTop(rect.top + rect.height / 2);
     }
     setHovered(true);
@@ -66,16 +64,16 @@ function NavItem({
 
   return (
     <div className="relative">
-      <button
-        ref={btnRef}
-        type="button"
-        onClick={onClick}
+      <Link
+        ref={navRef}
+        href={href}
+        prefetch
         onMouseEnter={handleMouseEnter}
         onMouseLeave={() => setHovered(false)}
         aria-label={!isExpanded ? label : undefined}
         title={!isExpanded ? label : undefined}
         className={cn(
-          'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150',
+          'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150 no-underline',
           isExpanded ? 'gap-3 px-3 py-2.5' : 'justify-center px-0 py-2.5 min-h-[40px]',
           isActive
             ? 'text-foreground'
@@ -134,7 +132,7 @@ function NavItem({
             {badge > 99 ? '99+' : badge}
           </span>
         )}
-      </button>
+      </Link>
 
       {/* Tooltip when collapsed */}
       {!isExpanded && hovered && (
@@ -169,7 +167,6 @@ function formatRoleLabel(raw: string | undefined | null): string {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, role, profile } = useAuthStore();
   useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
@@ -227,7 +224,6 @@ export function Sidebar() {
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/hatch/dashboard')
       return pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup');
-    if (href === '/fast-track') return pathname.startsWith('/fast-track');
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
@@ -299,7 +295,6 @@ export function Sidebar() {
               icon={item.icon}
               isActive={isActive(item.href)}
               isExpanded={isExpanded}
-              onClick={() => router.push(item.href)}
             />
           ))}
 
@@ -318,7 +313,6 @@ export function Sidebar() {
                   icon={item.icon}
                   isActive={isActive(item.href)}
                   isExpanded={isExpanded}
-                  onClick={() => router.push(item.href)}
                 />
               ))}
             </>
@@ -343,7 +337,6 @@ export function Sidebar() {
                       : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
                   }
                   isExpanded={isExpanded}
-                  onClick={() => router.push(item.href)}
                 />
               ))}
             </>

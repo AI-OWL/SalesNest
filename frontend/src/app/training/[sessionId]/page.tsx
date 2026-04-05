@@ -105,6 +105,11 @@ export default function TrainingSessionPage() {
   } = useAudioRecorder({
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
+        // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
+        // Barge-in still works via onSpeechStart → sendInterrupt (client path).
+        if (playbackBusyRef.current) {
+          return;
+        }
         sendAudio(base64Audio);
       }
     },

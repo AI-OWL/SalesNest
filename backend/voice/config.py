@@ -41,7 +41,7 @@ class VoiceAgentSettings(BaseSettings):
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
     VAD_THRESHOLD: float = 0.75
-    VAD_SILENCE_MS: int = 800
+    VAD_SILENCE_MS: int = 600
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 400
     VAD_ENERGY_FLOOR_DBFS: float = -40.0

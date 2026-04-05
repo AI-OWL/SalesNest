@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download } from 'lucide-react';
+import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { normalizeBig5To100 } from '@/lib/big5Display';
@@ -98,6 +98,92 @@ function fmt(ts: string) {
   try {
     return new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch { return ts; }
+}
+
+/** Normalize for fuzzy match between transcript lines and coaching quotes */
+function normText(s: string) {
+  return s.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Map transcript message index → coaching row (one-to-one greedy match by overlap).
+ */
+function coachingByTranscriptIndex(
+  transcript: TranscriptMessage[],
+  coaching: UserTurnCoaching[],
+): Map<number, UserTurnCoaching> {
+  const out = new Map<number, UserTurnCoaching>();
+  const usedCoach = new Set<number>();
+  transcript.forEach((msg, i) => {
+    if (msg.speaker !== 'user') return;
+    const t = normText(msg.text);
+    if (!t) return;
+    let bestJ = -1;
+    let bestScore = 0;
+    coaching.forEach((c, j) => {
+      if (usedCoach.has(j)) return;
+      const u = normText(c.user_said);
+      if (!u) return;
+      const score =
+        t === u
+          ? 4
+          : t.includes(u) || u.includes(t)
+            ? 3
+            : t.length >= 12 && u.length >= 12 && t.slice(0, 14) === u.slice(0, 14)
+              ? 2
+              : 0;
+      if (score > bestScore) {
+        bestScore = score;
+        bestJ = j;
+      }
+    });
+    if (bestJ >= 0 && bestScore >= 2) {
+      usedCoach.add(bestJ);
+      out.set(i, coaching[bestJ]);
+    }
+  });
+  return out;
+}
+
+function coachingTip(row: UserTurnCoaching) {
+  const wrong = row.what_was_wrong?.trim();
+  const better = row.better_approach?.trim();
+  const legacyTip = row.coaching?.trim();
+  const improved = better || (!wrong && legacyTip ? legacyTip : '');
+  return { wrong, improved };
+}
+
+function CoachingSuggestionBlock({ row, compact }: { row: UserTurnCoaching; compact?: boolean }) {
+  const { wrong, improved } = coachingTip(row);
+  if (!wrong && !improved) return null;
+  return (
+    <div
+      className={`rounded-xl border text-left ${compact ? 'mt-2 px-3 py-2' : 'mt-3 px-3 py-3'}`}
+      style={{
+        background: 'rgba(59,130,246,0.08)',
+        borderColor: 'rgba(59,130,246,0.25)',
+      }}
+    >
+      <div className="flex items-center gap-2 mb-1.5">
+        <Sparkles className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300/90">
+          Veteran rep suggestion
+        </span>
+      </div>
+      {wrong ? (
+        <p className={`text-muted-foreground ${compact ? 'text-xs' : 'text-sm'} leading-relaxed mb-2`}>
+          <span className="font-semibold text-foreground/90">Why tighten this: </span>
+          {wrong}
+        </p>
+      ) : null}
+      {improved ? (
+        <p className={`text-foreground ${compact ? 'text-xs' : 'text-sm'} leading-relaxed`}>
+          <span className="font-semibold text-emerald-400">Try saying: </span>
+          <span className="italic">&ldquo;{improved}&rdquo;</span>
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 // ── Radar (spider) chart ──────────────────────────────────────────────────────
@@ -258,12 +344,13 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     })();
   }, [scoreData, sessionId, searchParams, getToken]);
 
-  const triggerScoring = useCallback(async () => {
+  const triggerScoring = useCallback(async (opts?: { force?: boolean }) => {
     if (!sessionId) return;
     setIsGenerating(true);
     setScoringError(null);
     try {
-      const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score`);
+      const q = opts?.force ? '?force=true' : '';
+      const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score${q}`);
       if (res.error) {
         const err =
           typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
@@ -415,6 +502,31 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     URL.revokeObjectURL(url);
   };
 
+  const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
+    const raw = scoreData?.metrics?.user_turn_coaching;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((x): x is UserTurnCoaching => {
+      if (typeof x !== 'object' || x === null) return false;
+      const o = x as UserTurnCoaching;
+      if (typeof o.user_said !== 'string') return false;
+      const hasTip =
+        typeof o.what_was_wrong === 'string' ||
+        typeof o.better_approach === 'string' ||
+        typeof o.coaching === 'string';
+      return hasTip;
+    });
+  }, [scoreData]);
+
+  const userTranscriptLines = useMemo(
+    () => transcript.filter((m) => m.speaker === 'user'),
+    [transcript],
+  );
+
+  const coachingIndex = useMemo(
+    () => coachingByTranscriptIndex(transcript, userTurnCoaching),
+    [transcript, userTurnCoaching],
+  );
+
   // ── Loading ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
@@ -448,21 +560,6 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const scores = scoreData?.scores;
   const overall = Math.round(scores?.overall ?? 0);
   const tier = scoreTier(overall);
-  const userTurnCoaching: UserTurnCoaching[] = (() => {
-    const raw = scoreData?.metrics?.user_turn_coaching;
-    if (!Array.isArray(raw)) return [];
-    return raw.filter((x): x is UserTurnCoaching => {
-      if (typeof x !== 'object' || x === null) return false;
-      const o = x as UserTurnCoaching;
-      if (typeof o.user_said !== 'string') return false;
-      const hasTip =
-        typeof o.what_was_wrong === 'string' ||
-        typeof o.better_approach === 'string' ||
-        typeof o.coaching === 'string';
-      return hasTip;
-    });
-  })();
-  const userTranscriptLines = transcript.filter((m) => m.speaker === 'user');
 
   return (
     <Suspense fallback={
@@ -506,6 +603,19 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 <Download className="w-4 h-4" /> Download Transcript
               </button>
             )}
+            {scoreData && userTranscriptLines.length > 0 && (
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() => { scoreTriggeredRef.current = false; void triggerScoring({ force: true }); }}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted disabled:opacity-50"
+                style={{ borderColor: 'rgba(59,130,246,0.35)' }}
+                title="Discards saved scores and runs OpenAI analysis again"
+              >
+                <Sparkles className="w-4 h-4 text-sky-400" />
+                {userTurnCoaching.length === 0 ? 'Generate line-by-line coaching' : 'Re-run AI coaching'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -523,7 +633,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           <div className="flex items-center justify-between rounded-xl px-4 py-3"
             style={{ background: 'rgba(229,57,53,0.08)', border: '1px solid rgba(229,57,53,0.2)' }}>
             <span className="font-medium text-destructive">{scoringError}</span>
-            <Button variant="outline" size="sm" onClick={() => { scoreTriggeredRef.current = false; triggerScoring(); }}
+            <Button variant="outline" size="sm" onClick={() => { scoreTriggeredRef.current = false; void triggerScoring({ force: true }); }}
               className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
               <RotateCw className="w-4 h-4" /> Retry
             </Button>
@@ -759,30 +869,35 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   What you said
                 </h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Each line you spoke on the call — use it with the tips beside or below to tighten your talk track.
+                  Each line you spoke on the call. When coaching is available, you&apos;ll see how a veteran rep would tighten it — or use &ldquo;Generate line-by-line coaching&rdquo; above to run OpenAI analysis again.
                 </p>
                 <ul className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
-                  {userTranscriptLines.map((m, i) => (
-                    <li
-                      key={`${m.timestamp}-${i}`}
-                      className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm"
-                    >
-                      <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                        {fmt(m.timestamp)}
-                      </span>
-                      <p className="mt-1 text-foreground leading-relaxed">{m.text}</p>
-                    </li>
-                  ))}
+                  {transcript.map((m, i) => {
+                    if (m.speaker !== 'user') return null;
+                    const row = coachingIndex.get(i);
+                    return (
+                      <li
+                        key={`user-line-${i}-${m.timestamp}`}
+                        className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm"
+                      >
+                        <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                          {fmt(m.timestamp)}
+                        </span>
+                        <p className="mt-1 text-foreground leading-relaxed">{m.text}</p>
+                        {row ? <CoachingSuggestionBlock row={row} compact /> : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
             {userTurnCoaching.length > 0 && (
               <div className="bg-card rounded-2xl border border-border p-6">
                 <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                  AI transcript fixes
+                  Line-by-line coaching
                 </h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  What was off in what you said, and how to correct it — from your actual lines on the call.
+                  Alternatives phrased the way a 20-year veteran rep would handle the moment — tied to what you actually said on the call.
                 </p>
                 <ul className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
                   {userTurnCoaching.map((row, i) => {
@@ -809,9 +924,9 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                         {improved ? (
                           <>
                             <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                              {wrong ? 'Say this instead' : 'Coaching tip'}
+                              {wrong ? 'Veteran rep would say' : 'Coaching tip'}
                             </p>
-                            <p className="text-sm text-foreground leading-relaxed">{improved}</p>
+                            <p className="text-sm text-foreground leading-relaxed italic">&ldquo;{improved}&rdquo;</p>
                           </>
                         ) : null}
                       </li>
@@ -851,35 +966,51 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 <div className="text-center py-10">
                   <p className="text-muted-foreground text-sm">No transcript available for this session.</p>
                 </div>
-              ) : transcript.map((msg, i) => (
-                <div key={i} className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  {msg.speaker === 'ai' && (
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                      style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}>
-                      <Bot className="w-4 h-4 text-blue-400" />
+              ) : transcript.map((msg, i) => {
+                const userCoach = msg.speaker === 'user' ? coachingIndex.get(i) : undefined;
+                return (
+                  <div key={i} className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    {msg.speaker === 'ai' && (
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                        style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                        <Bot className="w-4 h-4 text-blue-400" />
+                      </div>
+                    )}
+                    <div
+                      className={`max-w-[85%] min-w-0 ${
+                        msg.speaker === 'user' ? 'flex flex-col items-end gap-0' : ''
+                      }`}
+                    >
+                      <div
+                        className={`rounded-2xl px-4 py-3 text-sm w-full ${
+                          msg.speaker === 'user'
+                            ? 'bg-primary text-white rounded-tr-sm'
+                            : 'bg-muted text-foreground rounded-tl-sm border border-border'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-4 mb-1">
+                          <span className="text-[10px] font-bold uppercase opacity-70">
+                            {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
+                          </span>
+                          <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
+                        </div>
+                        <p className="leading-relaxed">{msg.text}</p>
+                      </div>
+                      {userCoach ? (
+                        <div className="w-full max-w-[85%] mt-2">
+                          <CoachingSuggestionBlock row={userCoach} compact />
+                        </div>
+                      ) : null}
                     </div>
-                  )}
-                  <div className={`max-w-[72%] rounded-2xl px-4 py-3 text-sm ${
-                    msg.speaker === 'user'
-                      ? 'bg-primary text-white rounded-tr-sm'
-                      : 'bg-muted text-foreground rounded-tl-sm border border-border'
-                  }`}>
-                    <div className="flex items-center justify-between gap-4 mb-1">
-                      <span className="text-[10px] font-bold uppercase opacity-70">
-                        {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
-                      </span>
-                      <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
-                    </div>
-                    <p className="leading-relaxed">{msg.text}</p>
+                    {msg.speaker === 'user' && (
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                        style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
+                        <User className="w-4 h-4 text-red-700 dark:text-red-400" />
+                      </div>
+                    )}
                   </div>
-                  {msg.speaker === 'user' && (
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                      style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
-                      <User className="w-4 h-4 text-red-700 dark:text-red-400" />
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -41,7 +41,9 @@ class ScoringEngine:
         self.persona_engine = PersonaEngine()
         self.storage = StorageEngine()
 
-    async def score_session(self, session_id: str) -> Optional[SessionScoreResponse]:
+    async def score_session(
+        self, session_id: str, *, force: bool = False
+    ) -> Optional[SessionScoreResponse]:
         """
         Analyze a training session and generate comprehensive scores.
 
@@ -50,16 +52,19 @@ class ScoringEngine:
 
         Args:
             session_id: UUID of the training session
+            force: If True, delete any existing scores and re-run AI analysis.
 
         Returns:
             SessionScoreResponse with scores and feedback
         """
         import asyncio
 
-        # Return existing scores if already generated (avoid re-running AI analysis)
-        existing = await self.scoring_data.get_scores(session_id)
-        if existing:
-            return existing
+        if force:
+            await self.scoring_data.delete_scores(session_id)
+        else:
+            existing = await self.scoring_data.get_scores(session_id)
+            if existing:
+                return existing
 
         # Get session from database
         session = await self.training_data.get_session_by_id(session_id)

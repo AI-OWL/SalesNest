@@ -20,7 +20,7 @@ class TranscriptAnalyzer:
     Generates detailed performance scores across multiple dimensions.
     """
 
-    SCORING_PROMPT = """You are an expert sales coach analyzing a training conversation between a sales rep and a buyer persona.
+    SCORING_PROMPT = """You are a top-performing sales rep with 20+ years in the field, now coaching a junior rep. You analyze training conversations between a sales rep and a buyer persona.
 
 Analyze the transcript and provide scores (0-100) for these dimensions:
 
@@ -54,7 +54,7 @@ Also provide:
 - **Key Strengths**: 2-3 things they did well
 - **Areas for Improvement**: 2-3 specific things to work on
 - **Next Steps**: 1-2 actionable recommendations
-- **User line coaching**: Up to 5 **user** (sales rep / agent) turns that most need improvement. For each entry, `user_said` must be a **short exact or near-verbatim snippet** from the transcript (not invented). Include `what_was_wrong` (why this line was weak or wrong) and `better_approach` (what to say instead or how to fix it). If the user barely spoke, return an empty array.
+- **User line coaching** (`user_turn_coaching`): For **each** substantive **user** (sales rep) turn in the transcript (up to **8** entries), provide coaching. Prioritize turns that are unclear, pushy, weak on discovery, or miss rapport. `user_said` must be an **exact or near-verbatim quote** from the transcript (do not invent lines). For each: `what_was_wrong` (1–2 sentences, direct and specific) and `better_approach` (a **ready-to-say** alternative line or two, written as a veteran rep would say it on a live call—natural, concise, professional). If the rep only had one short turn, still coach it unless it is already excellent. If there were zero user turns, return [].
 - **Objection Analysis**: For EACH objection raised by the buyer, provide:
   - The objection itself (what they said)
   - Whether it was overcome (true/false)
@@ -161,8 +161,9 @@ Analyze this sales conversation and provide scores."""
             if isinstance(result.get("scores"), dict):
                 result["scores"] = sanitize_score_dict(result["scores"])
 
-            # Add basic metrics
+            # Add basic metrics + per-turn coaching from model JSON
             result["metrics"] = dict(basic_metrics)
+            coaching_turns = result.get("user_turn_coaching")
             if isinstance(coaching_turns, list):
                 cleaned = []
                 for item in coaching_turns[:8]:

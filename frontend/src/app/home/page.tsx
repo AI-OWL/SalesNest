@@ -7,7 +7,7 @@ import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, Tre
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
-import { authFetch } from '@/lib/api/authFetch'
+import { api, authFetch } from '@/lib/api/authFetch'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,10 +19,15 @@ import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 import {
-  fetchDashboardRecentSessionItems,
+  mapRawTrainingSessionToDashboardItem,
   DashboardSessionRow,
   type DashboardSessionItem,
 } from '@/features/training/DashboardRecentSessions'
+import { getTrainingDashboard } from '@/features/training/api'
+import {
+  trainingDashboardQueryKey,
+  TRAINING_DASHBOARD_STALE_MS,
+} from '@/features/training/dashboardQuery'
 import {
   getUserActivity,
   getLeaderboard,
@@ -216,10 +221,7 @@ export default function Home() {
   const { session, initialized: authInitialized } = useAuthStore()
   const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
-  const [recentSessions, setRecentSessions] = useState<DashboardSessionItem[]>([])
-  const [loadingSessions, setLoadingSessions] = useState(true)
-  const [leaderboardTop, setLeaderboardTop] = useState<Array<{ name: string; xp: number; rank: number; user_id?: string }>>([])
-  const [leaderboardReady, setLeaderboardReady] = useState(false)
+  const [homeLeadsMap, setHomeLeadsMap] = useState<Map<string, Record<string, unknown>>>(() => new Map())
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
@@ -236,53 +238,79 @@ export default function Home() {
       if (r.error || !r.data) return null
       return r.data
     },
-    staleTime: 60_000,
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
   })
 
-  useEffect(() => {
-    if (authInitialized && user && session && !gamInitialized) initGamification()
-  }, [authInitialized, user, session, gamInitialized, initGamification])
+  const { data: trainingDash, isPending: trainingDashPending } = useQuery({
+    queryKey: trainingDashboardQueryKey(user?.id),
+    queryFn: ({ signal }) => getTrainingDashboard(signal),
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
+    enabled: Boolean(user?.id && authInitialized),
+  })
+
+  const rawHomeSessions = useMemo(() => {
+    const arr = trainingDash?.recent_sessions
+    if (!Array.isArray(arr)) return [] as Record<string, unknown>[]
+    return arr.slice(0, 3) as Record<string, unknown>[]
+  }, [trainingDash?.recent_sessions])
 
   useEffect(() => {
-    if (!user || !authInitialized || !session) return
-    loadDashboardData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authInitialized, session])
-
-  // Leaderboard: fetch after gamification init (token + login path stable); store fallback fills gap
-  useEffect(() => {
-    if (!user || !authInitialized || !session || !gamInitialized) {
-      setLeaderboardReady(false)
+    if (!rawHomeSessions.length) {
+      setHomeLeadsMap(new Map())
+      return
+    }
+    const leadIds = [
+      ...new Set(
+        rawHomeSessions
+          .filter((row) => row.lead_id != null && String(row.lead_id).trim() !== '')
+          .map((row) => String(row.lead_id)),
+      ),
+    ]
+    if (!leadIds.length) {
+      setHomeLeadsMap(new Map())
       return
     }
     let cancelled = false
-    setLeaderboardReady(false)
     ;(async () => {
       try {
-        const entries = await getLeaderboard(DASHBOARD_LEADERBOARD_FETCH_LIMIT)
+        const batch = await api.get<{ leads?: Record<string, Record<string, unknown>> }>(
+          `/api/intelligence/leads/batch?ids=${leadIds.join(',')}`,
+        )
         if (cancelled) return
-        setLeaderboardTop(entries.map(homeLbRowFromEntry))
+        const m = new Map<string, Record<string, unknown>>()
+        Object.entries(batch.data?.leads ?? {}).forEach(([id, row]) => m.set(id, row))
+        setHomeLeadsMap(m)
       } catch {
-        if (!cancelled) setLeaderboardTop([])
-      } finally {
-        if (!cancelled) setLeaderboardReady(true)
+        if (!cancelled) setHomeLeadsMap(new Map())
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [user, authInitialized, session, gamInitialized])
+  }, [rawHomeSessions])
 
-  const loadDashboardData = async () => {
-    try {
-      const items = await fetchDashboardRecentSessionItems(3)
-      setRecentSessions(items)
-    } catch (err) {
-      console.error('Dashboard data error:', err)
-    } finally {
-      setLoadingSessions(false)
-    }
-  }
+  const recentSessions: DashboardSessionItem[] = useMemo(
+    () => rawHomeSessions.map((s) => mapRawTrainingSessionToDashboardItem(s, homeLeadsMap)),
+    [rawHomeSessions, homeLeadsMap],
+  )
+
+  const leaderboardQueryEnabled = Boolean(user?.id && authInitialized && session && gamInitialized)
+  const { data: leaderboardEntries = [], isPending: leaderboardPending } = useQuery({
+    queryKey: ['gamification-leaderboard', user?.id, DASHBOARD_LEADERBOARD_FETCH_LIMIT],
+    queryFn: () => getLeaderboard(DASHBOARD_LEADERBOARD_FETCH_LIMIT),
+    enabled: leaderboardQueryEnabled,
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
+  })
+  const leaderboardQueryReady = leaderboardQueryEnabled && !leaderboardPending
+
+  const leaderboardTop = useMemo(
+    () => leaderboardEntries.map(homeLbRowFromEntry),
+    [leaderboardEntries],
+  )
+
+  useEffect(() => {
+    if (authInitialized && user && session && !gamInitialized) initGamification()
+  }, [authInitialized, user, session, gamInitialized, initGamification])
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
@@ -450,10 +478,10 @@ export default function Home() {
 
   const dashboardContentReady =
     gamInitialized &&
-    !loadingSessions &&
+    !trainingDashPending &&
     !skillRadarLoading &&
     !activityForStreakLoading &&
-    leaderboardReady
+    leaderboardQueryReady
 
   return (
     <ProtectedRoute>
@@ -722,20 +750,7 @@ export default function Home() {
                     View all →
                   </button>
                 </div>
-                {loadingSessions ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map(i => (
-                      <div key={i} className="flex items-center gap-3 p-3">
-                        <div className="w-9 h-9 rounded-full sn-skeleton" />
-                        <div className="flex-1 space-y-1.5">
-                          <div className="h-3.5 w-32 rounded sn-skeleton" />
-                          <div className="h-3 w-24 rounded sn-skeleton" />
-                        </div>
-                        <div className="h-4 w-10 rounded sn-skeleton" />
-                      </div>
-                    ))}
-                  </div>
-                ) : recentSessions.length === 0 ? (
+                {recentSessions.length === 0 ? (
                   <div className="text-center py-8">
                     <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
                     <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>

@@ -172,7 +172,12 @@ class VADEngine:
         with self._torch.no_grad():
             prob = self._model(tensor, self.SAMPLE_RATE).item()
 
-        is_voice = prob >= self.vad_threshold
+        effective_threshold = float(self.vad_threshold)
+        if self.session.bot_speaking and not self._is_in_grace_window():
+            # Stricter while the bot is audible — speaker bleed is often misread as user speech / barge-in.
+            effective_threshold = min(0.94, effective_threshold + 0.14)
+
+        is_voice = prob >= effective_threshold
 
         if is_voice:
             self._silence_frames = 0

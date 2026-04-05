@@ -12,7 +12,7 @@ export interface AudioRecorderOptions {
   sampleRate?: number; // Target sample rate (default: 24000)
   onAudioData?: (base64Audio: string) => void; // Callback for each audio chunk
   onError?: (error: Error) => void;
-  chunkDuration?: number; // Duration of each chunk in ms (default: 100ms)
+  chunkDuration?: number; // Duration of each chunk in ms (default: 80ms)
   /**
    * Optional lightweight client-side VAD (for barge-in responsiveness).
    * Called when audio amplitude crosses the threshold (speech start).
@@ -32,7 +32,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     sampleRate = 24000,
     onAudioData,
     onError,
-    chunkDuration = 100, // 100ms chunks for better barge-in + lower perceived latency
+    chunkDuration = 80, // Smaller chunks → faster uplink for VAD / barge-in
     onSpeechStart,
     speechStartThreshold = 0.02,
   } = options;
@@ -59,14 +59,22 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
       console.log('[AudioRecorder] Starting recording...');
 
       // Request microphone access — echo cancellation is critical to avoid mic picking up bot output
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1, // Mono
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      const audioConstraints: MediaTrackConstraints = {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      };
+      // Chrome 117+ — stronger echo rejection for speaker→mic bleed (voice calls)
+      try {
+        const sup = navigator.mediaDevices.getSupportedConstraints?.();
+        if (sup && 'voiceIsolation' in sup && (sup as Record<string, boolean>).voiceIsolation) {
+          (audioConstraints as Record<string, unknown>).voiceIsolation = true;
+        }
+      } catch {
+        /* ignore */
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
 
       streamRef.current = stream;
       console.log('[AudioRecorder] Microphone access granted');

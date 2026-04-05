@@ -20,6 +20,7 @@ def _practice_url() -> str:
     base = (settings.FRONTEND_URL or "").strip().rstrip("/")
     return f"{base}/training" if base else "/training"
 
+
 # Default expiry text for template
 DEFAULT_EXPIRY_DAYS = 7
 

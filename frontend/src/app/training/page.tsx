@@ -8,6 +8,7 @@ import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import {
   RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
+  RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_RECENT_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 import {
@@ -106,7 +107,7 @@ export default function PracticeHubPage() {
     queryFn: () =>
       fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
     enabled: Boolean(user?.id),
-    staleTime: 30_000,
+    staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
   const { data: challenge } = useQuery<DailyChallengeToday | null>({
@@ -115,7 +116,7 @@ export default function PracticeHubPage() {
       const r = await authFetch<DailyChallengeToday>('/api/daily-challenge/today');
       return r.data ?? null;
     },
-    staleTime: 60_000,
+    staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
   return (

@@ -1,7 +1,8 @@
 """
-Static course template: 7 defined modules with fixed block flows.
+Reference course template: 7 defined modules (titles, descriptions, legacy block flows).
 
-Structure is fixed; content is personalized by AI when generating.
+Module structure and manifest live in `course_manifest.py`. Live scaffolding is produced by
+`get_static_scaffolding` via `ai_flow_planner.plan_block_flows`.
 """
 
 # Screen types (from screenFlowTypes) for block_flow
@@ -143,25 +144,12 @@ STATIC_COURSE_TEMPLATE = {
 }
 
 
-def get_static_scaffolding(
+async def get_static_scaffolding(
+    organization_id,
     course_title: str = None,
     course_description: str = None,
 ) -> dict:
-    """Return scaffolding dict from static template, with optional overrides."""
-    out = {
-        "title": course_title or STATIC_COURSE_TEMPLATE["title"],
-        "description": course_description or STATIC_COURSE_TEMPLATE["description"],
-        "modules": [],
-    }
-    for mod in STATIC_COURSE_TEMPLATE["modules"]:
-        out["modules"].append(
-            {
-                "title": mod["title"],
-                "description": mod["description"],
-                "content_types": mod["content_types"],
-                "has_milestone_call": mod["has_milestone_call"],
-                "has_assessment_quiz": mod["has_assessment_quiz"],
-                "archetype": mod.get("archetype"),
-            }
-        )
-    return out
+    """Return scaffolding dict with AI-planned block flows; optional course title/description overrides."""
+    from app.features.hatch_courses.ai_flow_planner import plan_block_flows
+
+    return await plan_block_flows(organization_id, course_title, course_description)

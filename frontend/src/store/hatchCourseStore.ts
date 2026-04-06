@@ -162,10 +162,10 @@ export type ConversationPhase = 'questioning' | 'scaffolding' | 'creating' | 'co
 
 // Valid phase transitions
 const VALID_PHASE_TRANSITIONS: Record<ConversationPhase, ConversationPhase[]> = {
-  questioning: ['scaffolding', 'questioning'], // Can stay in questioning or move to scaffolding
-  scaffolding: ['creating', 'questioning'], // Can move to creating or go back to questioning
-  creating: ['complete'], // Can only move to complete
-  complete: ['questioning'], // Can reset to questioning (start over)
+  questioning: ['scaffolding', 'questioning'],
+  scaffolding: ['creating', 'questioning', 'scaffolding'], // added scaffolding for error recovery
+  creating: ['complete', 'scaffolding'], // added scaffolding for error recovery
+  complete: ['questioning'],
 };
 
 export type ConversationMessageType = 'question' | 'answer' | 'thinking' | 'scaffolding' | 'progress' | 'complete';
@@ -248,7 +248,8 @@ interface HatchCourseState {
   startWizard: () => Promise<string | null>;
   submitWizardAnswer: (answer: string) => Promise<void>;
   forceGenerateScaffolding: () => Promise<void>;
-  approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<boolean>;
+  // Returns the approved Course on success, null on failure
+  approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<Course | null>;
 
   // --- Module actions ---
   addModule: (courseId: string, data: { title: string; description?: string; order_index?: number }) => Promise<boolean>;
@@ -554,9 +555,11 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
   },
 
+  // Returns the full Course object on success so approveAndCreate can use
+  // it directly without reading potentially stale Zustand state.
   approveScaffolding: async (overrides) => {
     const { wizardCourseId } = get();
-    if (!wizardCourseId) return false;
+    if (!wizardCourseId) return null;
 
     set({ saving: true, error: null });
     try {
@@ -564,15 +567,15 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         `/api/hatch/courses/${wizardCourseId}/approve-scaffolding`,
         overrides || {}
       );
-      if (result.error) {
-        set({ error: result.error, saving: false });
-        return false;
+      if (result.error || !result.data) {
+        set({ error: result.error ?? 'Approve returned no data', saving: false });
+        return null;
       }
       set({ course: result.data, saving: false });
-      return true;
+      return result.data;
     } catch {
       set({ error: 'Failed to approve scaffolding', saving: false });
-      return false;
+      return null;
     }
   },
 
@@ -880,7 +883,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       const updatedCourse = result.data?.updated_course || get().course;
-      // Also refresh currentModule so the module editor re-renders
       const { currentModule } = get();
       const updatedModule = currentModule && updatedCourse?.modules
         ? updatedCourse.modules.find((m: any) => m.id === currentModule.id) ?? currentModule
@@ -903,9 +905,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   editWithAiStream: async (courseId, instruction) => {
-    // Bump generation so any in-flight stream callbacks from a previous
-    // request become no-ops (prevents the first stream's onComplete from
-    // clobbering the second stream's editingWithAi flag).
     const gen = ++editStreamGeneration;
 
     set({
@@ -931,7 +930,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         method: 'POST',
         body: { instruction },
         onMessage: (raw: unknown) => {
-          if (editStreamGeneration !== gen) return; // stale stream
+          if (editStreamGeneration !== gen) return;
           const event = raw as Record<string, any>;
           switch (event.event_type) {
             case 'thinking':
@@ -1033,7 +1032,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         },
         onComplete: () => {
           if (editStreamGeneration !== gen) return;
-          // Safety net: only if this stream never sent a terminal event
           if (!resolved) {
             set({ editingWithAi: false, editStreamPhase: 'idle' });
             safeResolve(false);
@@ -1074,7 +1072,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      // Prepend new snapshot to list
       set((state) => ({
         snapshots: [result.data!, ...state.snapshots],
         saving: false,
@@ -1097,7 +1094,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       set({ currentModule: result.data, saving: false });
-      // Refresh snapshots list to include the pre_restore snapshot
       await get().fetchSnapshots(courseId, moduleId);
       return true;
     } catch {
@@ -1162,42 +1158,40 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     const { wizardCourseId, scaffolding } = get();
     if (!wizardCourseId || !scaffolding) return false;
 
-    // Initialize creation steps
-    const steps: CreationStep[] = [
-      { label: 'Course structure created', status: 'pending' },
-      ...scaffolding.modules.map((mod) => ({
-        label: mod.title,
-        status: 'pending' as const,
-      })),
-    ];
-    set({ creationSteps: steps, conversationPhase: 'creating', generatingContent: true });
-
-    // Step 1: Approve scaffolding (single call)
-    get().updateCreationStep(0, 'in_progress');
-    const approveSuccess = await get().approveScaffolding(overrides);
-    if (!approveSuccess) {
-      set({ generatingContent: false });
-      return false;
-    }
-    get().updateCreationStep(0, 'completed');
-
-    // Step 2-N: Generate content for all modules in parallel
-    const { course } = get();
-    if (!course) {
-      set({ generatingContent: false });
-      return false;
-    }
-
-    // Mark all modules as in_progress
-    course.modules.forEach((_, i) => {
-      get().updateCreationStep(i + 1, 'in_progress');
+    // Show single planning step immediately — approve is slow (LLM flow planning call)
+    set({
+      creationSteps: [{ label: 'Planning course structure...', status: 'in_progress' }],
+      conversationPhase: 'creating',
+      generatingContent: true,
     });
 
+    // approveScaffolding now returns the Course directly from the API response,
+    // so we never have to read potentially stale Zustand state afterwards.
+    const approvedCourse = await get().approveScaffolding(overrides);
+    if (!approvedCourse) {
+      // Drop back to scaffolding phase so the admin can retry
+      set({
+        generatingContent: false,
+        conversationPhase: 'scaffolding',
+      });
+      return false;
+    }
+
+    // Rebuild steps from the real approved course modules (not the wizard preview)
+    const newSteps: CreationStep[] = [
+      { label: 'Course structure created', status: 'completed' },
+      ...approvedCourse.modules.map((m) => ({
+        label: m.title,
+        status: 'in_progress' as const,
+      })),
+    ];
+    set({ creationSteps: newSteps });
+
     // Generate content for all modules in parallel
-    const contentPromises = course.modules.map(async (module, i) => {
+    const contentPromises = approvedCourse.modules.map(async (module, i) => {
       try {
         const result = await api.post<any>(
-          `/api/hatch/courses/${course.id}/generate-content`,
+          `/api/hatch/courses/${approvedCourse.id}/generate-content`,
           { module_id: module.id }
         );
         get().updateCreationStep(i + 1, 'completed');
@@ -1205,15 +1199,15 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
           set({ error: result.error });
         }
       } catch {
-        // Mark as completed even on error to show progress
+        // Mark as completed even on error so progress doesn't stall
         get().updateCreationStep(i + 1, 'completed');
       }
     });
 
     await Promise.all(contentPromises);
 
-    // Refresh course data
-    await get().fetchCourse(course.id);
+    // Refresh course to get populated content_blocks for the complete phase
+    await get().fetchCourse(approvedCourse.id);
     set({ conversationPhase: 'complete', generatingContent: false });
     return true;
   },

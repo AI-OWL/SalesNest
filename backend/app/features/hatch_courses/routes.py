@@ -99,7 +99,11 @@ async def get_static_scaffolding_preview(
     """
     from .course_template import get_static_scaffolding
 
-    scaffolding = get_static_scaffolding()
+    try:
+        scaffolding = await get_static_scaffolding(organization_id=auth.org_id)
+    except Exception as e:
+        logger.error(f"Static scaffolding preview failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
     return ScaffoldingResponse(
         scaffolding=scaffolding,
         message="Live static template (course_template.py)",
@@ -220,10 +224,15 @@ async def approve_scaffolding(
     if use_static:
         from app.features.hatch_courses.course_template import get_static_scaffolding
 
-        scaffolding = get_static_scaffolding(
-            course_title=payload.title if payload else None,
-            course_description=payload.description if payload else None,
-        )
+        try:
+            scaffolding = await get_static_scaffolding(
+                organization_id=auth.org_id,
+                course_title=payload.title if payload else None,
+                course_description=payload.description if payload else None,
+            )
+        except Exception as e:
+            logger.error(f"approve-scaffolding static flow planning failed: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
     else:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 

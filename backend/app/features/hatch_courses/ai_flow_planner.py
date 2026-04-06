@@ -6,6 +6,7 @@ Produces the same dict shape as the former hardcoded `get_static_scaffolding` ou
 
 import json
 import logging
+from collections import Counter
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -33,21 +34,67 @@ def _arena_manifest_entry() -> dict:
     raise RuntimeError("MODULE_MANIFEST missing Conversation Arena entry")
 
 
+def _required_activities_subsequence(required: List[str], content_types: List[str]) -> bool:
+    """True if every manifest activity appears in content_types in the same relative order (handles duplicates)."""
+    idx = 0
+    for block in content_types:
+        if idx < len(required) and block == required[idx]:
+            idx += 1
+    return idx == len(required)
+
+
 def _validate_activities_in_flow(manifest_mod: dict, content_types: List[str], module_title: str) -> None:
-    required = manifest_mod.get("activities") or []
-    flow_set = set(content_types)
-    missing = [a for a in required if a not in flow_set]
-    if missing:
+    required: List[str] = list(manifest_mod.get("activities") or [])
+    if not required:
+        logger.info("[FlowPlanner] Module %r — no required manifest activities", module_title)
+        return
+
+    req_counter = Counter(required)
+    flow_counter = Counter(content_types)
+    insufficient = sorted(
+        a for a in req_counter if flow_counter[a] < req_counter[a]
+    )
+    order_ok = _required_activities_subsequence(required, content_types)
+
+    if insufficient:
         logger.warning(
-            "[FlowPlanner] Module %r is missing required manifest activities: %s",
+            "[FlowPlanner] Module %r — insufficient occurrences for manifest activities "
+            "(required counts %s, in flow %s); short types: %s",
             module_title,
-            missing,
+            dict(req_counter),
+            {k: flow_counter[k] for k in req_counter},
+            insufficient,
         )
-    else:
+    if not order_ok:
+        logger.warning(
+            "[FlowPlanner] Module %r — manifest activities are not a subsequence of content_types "
+            "(relative order / duplicate positions); required sequence: %s",
+            module_title,
+            required,
+        )
+    if not insufficient and order_ok:
         logger.info(
-            "[FlowPlanner] Module %r — all %d required activities present ✓",
+            "[FlowPlanner] Module %r — all %d required manifest activities "
+            "(counts + relative order) ✓",
             module_title,
             len(required),
+        )
+
+
+def _validate_intro_complete_boundaries(content_types: List[str], module_title: str) -> None:
+    """
+    Downstream generation assumes every module flow starts with intro and ends with complete.
+    Fail fast if the LLM output violates this (do not rely on prompt compliance alone).
+    """
+    if content_types[0] != "intro":
+        raise ValueError(
+            f"Module {module_title!r}: content_types must start with 'intro', "
+            f"got {content_types[0]!r}"
+        )
+    if content_types[-1] != "complete":
+        raise ValueError(
+            f"Module {module_title!r}: content_types must end with 'complete', "
+            f"got {content_types[-1]!r}"
         )
 
 
@@ -196,6 +243,7 @@ Design block flows for all {len(manifest_slice)} modules."""
             raise ValueError(f"Invalid content_types for module {manifest_mod['title']!r}")
         content_types = [str(x) for x in content_types]
 
+        _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
         _warn_invalid_block_types(content_types, manifest_mod["title"])
         _validate_activities_in_flow(manifest_mod, content_types, manifest_mod["title"])
 

@@ -1167,104 +1167,128 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
     approveAndCreateInFlight = true;
 
-    const { wizardCourseId, scaffolding } = get();
-    console.log('[approveAndCreate] START — wizardCourseId:', wizardCourseId, 'scaffolding modules:', scaffolding?.modules?.length);
-
-    if (!wizardCourseId || !scaffolding) {
-      approveAndCreateInFlight = false;
-      return false;
-    }
-
-    // Show single planning step immediately — approve is slow (LLM flow planning call)
-    set({
-      creationSteps: [{ label: 'Planning course structure...', status: 'in_progress' }],
-      conversationPhase: 'creating',
-      generatingContent: true,
-    });
-
-    console.log('[approveAndCreate] Calling approveScaffolding...');
-    const approvedCourse = await get().approveScaffolding(overrides);
-    console.log('[approveAndCreate] approvedCourse:', approvedCourse?.id, 'modules:', approvedCourse?.modules?.length);
-
-    if (!approvedCourse) {
-      console.error('[approveAndCreate] approveScaffolding returned null — aborting');
-      set({
-        generatingContent: false,
-        conversationPhase: 'scaffolding',
-      });
-      approveAndCreateInFlight = false;
-      return false;
-    }
-
-    if (!approvedCourse.modules || approvedCourse.modules.length === 0) {
-      console.error('[approveAndCreate] approvedCourse has no modules — aborting');
-      set({
-        generatingContent: false,
-        conversationPhase: 'scaffolding',
-        error: 'Course was created but has no modules. Please try again.',
-      });
-      approveAndCreateInFlight = false;
-      return false;
-    }
-
-    // Rebuild steps from the real approved course modules (not the wizard preview)
-    const newSteps: CreationStep[] = [
-      { label: 'Course structure created', status: 'completed' },
-      ...approvedCourse.modules.map((m) => ({
-        label: m.title,
-        status: 'in_progress' as const,
-      })),
-    ];
-    set({ creationSteps: newSteps });
-
-    console.log('[approveAndCreate] Starting content generation for', approvedCourse.modules.length, 'modules — course:', approvedCourse.id);
-
-    // Sequential generation: parallel requests hammer OpenAI + the DB and often fail (rate limits /
-    // pool contention) while the UI still marked every step complete — leaving empty content_blocks.
-    const PER_MODULE_TIMEOUT_MS = 900_000; // 15m; full module pass is many LLM calls
-    let workingCourse: Course = approvedCourse;
-
-    for (let i = 0; i < approvedCourse.modules.length; i++) {
-      const mod = approvedCourse.modules[i];
+    try {
+      const { wizardCourseId, scaffolding } = get();
       console.log(
-        `[approveAndCreate] Generating module ${i + 1}/${approvedCourse.modules.length}: ${mod.title} (${mod.id})`
-      );
-      const result = await api.post<{ modules?: Module[] }>(
-        `/api/hatch/courses/${approvedCourse.id}/generate-content`,
-        { module_id: mod.id },
-        { timeoutMs: PER_MODULE_TIMEOUT_MS }
+        '[approveAndCreate] START — wizardCourseId:',
+        wizardCourseId,
+        'scaffolding modules:',
+        scaffolding?.modules?.length
       );
 
-      if (result.error || !result.data?.modules?.length) {
-        console.error('[approveAndCreate] Module generation failed:', result.error, result.data);
-        set({
-          error: result.error ?? 'Content generation failed for a module. Try again or generate from Course Management.',
-          generatingContent: false,
-        });
-        approveAndCreateInFlight = false;
+      if (!wizardCourseId || !scaffolding) {
         return false;
       }
 
-      const refreshed = result.data.modules[0];
-      workingCourse = {
-        ...workingCourse,
-        modules: workingCourse.modules.map((m) =>
-          m.id === refreshed.id ? { ...m, ...refreshed, content_blocks: refreshed.content_blocks ?? m.content_blocks } : m
-        ),
-      };
-      set({ course: workingCourse });
-      get().updateCreationStep(i + 1, 'completed');
-      console.log(`[approveAndCreate] Module ${i + 1} done — blocks:`, refreshed.content_blocks?.length ?? 0);
+      // Show single planning step immediately — approve is slow (LLM flow planning call)
+      set({
+        creationSteps: [{ label: 'Planning course structure...', status: 'in_progress' }],
+        conversationPhase: 'creating',
+        generatingContent: true,
+      });
+
+      console.log('[approveAndCreate] Calling approveScaffolding...');
+      const approvedCourse = await get().approveScaffolding(overrides);
+      console.log('[approveAndCreate] approvedCourse:', approvedCourse?.id, 'modules:', approvedCourse?.modules?.length);
+
+      if (!approvedCourse) {
+        console.error('[approveAndCreate] approveScaffolding returned null — aborting');
+        set({
+          generatingContent: false,
+          conversationPhase: 'scaffolding',
+        });
+        return false;
+      }
+
+      if (!approvedCourse.modules || approvedCourse.modules.length === 0) {
+        console.error('[approveAndCreate] approvedCourse has no modules — aborting');
+        set({
+          generatingContent: false,
+          conversationPhase: 'scaffolding',
+          error: 'Course was created but has no modules. Please try again.',
+        });
+        return false;
+      }
+
+      // Rebuild steps from the real approved course modules (not the wizard preview)
+      const newSteps: CreationStep[] = [
+        { label: 'Course structure created', status: 'completed' },
+        ...approvedCourse.modules.map((m) => ({
+          label: m.title,
+          status: 'in_progress' as const,
+        })),
+      ];
+      set({ creationSteps: newSteps });
+
+      console.log(
+        '[approveAndCreate] Starting content generation for',
+        approvedCourse.modules.length,
+        'modules — course:',
+        approvedCourse.id
+      );
+
+      // Sequential generation: parallel requests hammer OpenAI + the DB and often fail (rate limits /
+      // pool contention) while the UI still marked every step complete — leaving empty content_blocks.
+      const PER_MODULE_TIMEOUT_MS = 900_000; // 15m; full module pass is many LLM calls
+      let workingCourse: Course = approvedCourse;
+
+      for (let i = 0; i < approvedCourse.modules.length; i++) {
+        const mod = approvedCourse.modules[i];
+        console.log(
+          `[approveAndCreate] Generating module ${i + 1}/${approvedCourse.modules.length}: ${mod.title} (${mod.id})`
+        );
+        const result = await api.post<{ modules?: Module[] }>(
+          `/api/hatch/courses/${approvedCourse.id}/generate-content`,
+          { module_id: mod.id },
+          { timeoutMs: PER_MODULE_TIMEOUT_MS }
+        );
+
+        if (result.error || !result.data?.modules?.length) {
+          console.error('[approveAndCreate] Module generation failed:', result.error, result.data);
+          set({
+            error:
+              result.error ??
+              'Content generation failed for a module. Try again or generate from Course Management.',
+            generatingContent: false,
+            conversationPhase: 'scaffolding',
+          });
+          return false;
+        }
+
+        const refreshed = result.data.modules[0];
+        workingCourse = {
+          ...workingCourse,
+          modules: workingCourse.modules.map((m) =>
+            m.id === refreshed.id
+              ? { ...m, ...refreshed, content_blocks: refreshed.content_blocks ?? m.content_blocks }
+              : m
+          ),
+        };
+        set({ course: workingCourse });
+        get().updateCreationStep(i + 1, 'completed');
+        console.log(`[approveAndCreate] Module ${i + 1} done — blocks:`, refreshed.content_blocks?.length ?? 0);
+      }
+
+      console.log('[approveAndCreate] All modules done — fetching final course...');
+
+      await get().fetchCourse(approvedCourse.id);
+      set({ conversationPhase: 'complete', generatingContent: false });
+
+      console.log('[approveAndCreate] COMPLETE');
+      return true;
+    } catch (err) {
+      console.error('[approveAndCreate] Unexpected error:', err);
+      const message =
+        err instanceof Error ? err.message : 'Course creation failed unexpectedly. You can try again.';
+      set({
+        generatingContent: false,
+        conversationPhase: 'scaffolding',
+        error: message,
+      });
+      return false;
+    } finally {
+      approveAndCreateInFlight = false;
     }
-
-    console.log('[approveAndCreate] All modules done — fetching final course...');
-
-    await get().fetchCourse(approvedCourse.id);
-    set({ conversationPhase: 'complete', generatingContent: false });
-
-    console.log('[approveAndCreate] COMPLETE');
-    approveAndCreateInFlight = false;
-    return true;
   },
 
   // --- Utility ---

@@ -79,7 +79,7 @@ class FrustrationDetector:
     def __init__(
         self,
         scenario_objections: Optional[list[str]] = None,
-        weight_multiplier: Callable[[FrustrationTrigger, str], float] | None = None,
+        weight_multiplier: Optional[Callable[[FrustrationTrigger, str], float]] = None,
         recoverable: bool = True,
     ) -> None:
         self.scenario_objections = scenario_objections or []

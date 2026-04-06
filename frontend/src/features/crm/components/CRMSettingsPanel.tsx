@@ -49,16 +49,13 @@ export function CRMSettingsPanel() {
     const loadData = async () => {
       const token = await getToken()
       if (token) {
-        console.log('Fetching CRM providers and connections...')
         await fetchProviders(token)
         await fetchConnections(token)
-        console.log('Providers loaded:', providers)
-        console.log('Connections loaded:', connections)
       }
     }
 
     loadData()
-  }, [initialized, session])
+  }, [initialized, session, getToken, fetchProviders, fetchConnections])
 
   const handleConnect = async (provider: CRMProvider) => {
     const token = await getToken()

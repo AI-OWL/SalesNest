@@ -1,24 +1,23 @@
 /**
  * Audio Recording Hook
  *
- * Captures microphone audio and converts to PCM16 at 24kHz for OpenAI
- * Uses Web Audio API directly to avoid encoding/decoding issues
+ * Captures microphone audio and converts to PCM16 at 24kHz for the voice agent.
+ * Prefers AudioWorklet (low latency, main-thread friendly); falls back to ScriptProcessorNode.
  */
 
 import { useState, useRef, useCallback } from 'react';
-import { float32ToPCM16, resampleAudio, arrayBufferToBase64 } from './pcm-converter';
+import { float32ToPCM16, arrayBufferToBase64 } from './pcm-converter';
 
 export interface AudioRecorderOptions {
   sampleRate?: number; // Target sample rate (default: 24000)
-  onAudioData?: (base64Audio: string) => void; // Callback for each audio chunk
+  onAudioData?: (base64Audio: string) => void;
   onError?: (error: Error) => void;
-  chunkDuration?: number; // Duration of each chunk in ms (default: 100ms)
+  chunkDuration?: number; // Interval to flush uplink (default: 48ms)
   /**
-   * Optional lightweight client-side VAD (for barge-in responsiveness).
-   * Called when audio amplitude crosses the threshold (speech start).
+   * Client-side speech detection for barge-in. Called with peak amplitude in this chunk.
    */
   onSpeechStart?: (maxAmplitude: number) => void;
-  speechStartThreshold?: number; // Float32 amplitude threshold (default: 0.02)
+  speechStartThreshold?: number; // default 0.028
 }
 
 export interface AudioRecorderState {
@@ -27,14 +26,19 @@ export interface AudioRecorderState {
   error: string | null;
 }
 
+function captureWorkletUrl(): string {
+  if (typeof window === 'undefined') return '/audio/capture-processor.js';
+  return `${window.location.origin}/audio/capture-processor.js`;
+}
+
 export function useAudioRecorder(options: AudioRecorderOptions = {}) {
   const {
     sampleRate = 24000,
     onAudioData,
     onError,
-    chunkDuration = 100, // 100ms chunks for better barge-in + lower perceived latency
+    chunkDuration = 48,
     onSpeechStart,
-    speechStartThreshold = 0.02,
+    speechStartThreshold = 0.028,
   } = options;
 
   const [state, setState] = useState<AudioRecorderState>({
@@ -45,111 +49,146 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const workletNodeRef = useRef<AudioWorkletNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioBufferRef = useRef<Float32Array[]>([]);
   const isSpeechRef = useRef(false);
   const lastSpeechAtRef = useRef(0);
+  const usingWorkletRef = useRef(false);
 
-  /**
-   * Start recording from microphone
-   */
+  const resampleToTargetRate = useCallback(
+    (audioData: Float32Array, fromRate: number, toRate: number): Float32Array => {
+      if (fromRate === toRate) return audioData;
+      const sampleRateRatio = fromRate / toRate;
+      const newLength = Math.round(audioData.length / sampleRateRatio);
+      const resampled = new Float32Array(newLength);
+      for (let i = 0; i < newLength; i++) {
+        const sourceIndex = i * sampleRateRatio;
+        const index1 = Math.floor(sourceIndex);
+        const index2 = Math.min(index1 + 1, audioData.length - 1);
+        const fraction = sourceIndex - index1;
+        resampled[i] = audioData[index1] * (1 - fraction) + audioData[index2] * fraction;
+      }
+      return resampled;
+    },
+    [],
+  );
+
+  const flushBuffer = useCallback(
+    (audioContext: AudioContext) => {
+      if (audioBufferRef.current.length === 0) return;
+      try {
+        const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
+        const combined = new Float32Array(totalLength);
+        let offset = 0;
+        for (const chunk of audioBufferRef.current) {
+          combined.set(chunk, offset);
+          offset += chunk.length;
+        }
+        audioBufferRef.current = [];
+
+        let maxAmplitude = 0;
+        for (let i = 0; i < combined.length; i += 8) {
+          maxAmplitude = Math.max(maxAmplitude, Math.abs(combined[i]));
+        }
+
+        const now = Date.now();
+        if (maxAmplitude >= speechStartThreshold) {
+          lastSpeechAtRef.current = now;
+          if (!isSpeechRef.current) {
+            isSpeechRef.current = true;
+            onSpeechStart?.(maxAmplitude);
+          }
+        } else if (isSpeechRef.current && now - lastSpeechAtRef.current > 250) {
+          isSpeechRef.current = false;
+        }
+
+        const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
+        const pcm16 = float32ToPCM16(resampled);
+        const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
+        onAudioData?.(base64);
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error('Failed to process audio');
+        console.error('[AudioRecorder] Processing error:', error);
+        onError?.(error);
+      }
+    },
+    [onAudioData, onError, onSpeechStart, resampleToTargetRate, sampleRate, speechStartThreshold],
+  );
+
   const startRecording = useCallback(async () => {
     try {
-      console.log('[AudioRecorder] Starting recording...');
-
-      // Request microphone access — echo cancellation is critical to avoid mic picking up bot output
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1, // Mono
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-
+      const audioConstraints = {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        googEchoCancellation: true,
+        googNoiseSuppression: true,
+        googAutoGainControl: true,
+        googHighpassFilter: true,
+      } as MediaTrackConstraints & Record<string, unknown>;
+      try {
+        const sup = navigator.mediaDevices.getSupportedConstraints?.();
+        if (sup && 'voiceIsolation' in sup && (sup as Record<string, boolean>).voiceIsolation) {
+          audioConstraints.voiceIsolation = true;
+        }
+      } catch {
+        /* ignore */
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       streamRef.current = stream;
-      console.log('[AudioRecorder] Microphone access granted');
 
-      // Create AudioContext
       const audioContext = new AudioContext();
       audioContextRef.current = audioContext;
-      console.log('[AudioRecorder] AudioContext created, sample rate:', audioContext.sampleRate);
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
 
-      // Create MediaStreamSource
       const source = audioContext.createMediaStreamSource(stream);
-
-      // Create ScriptProcessor for raw audio data
-      // Buffer size 4096 gives us chunks every ~93ms at 44.1kHz
-      const processor = audioContext.createScriptProcessor(4096, 1, 1);
-      audioProcessorRef.current = processor;
-
-      processor.onaudioprocess = (e) => {
-        const inputData = e.inputBuffer.getChannelData(0);
-        audioBufferRef.current.push(new Float32Array(inputData));
-      };
-
-      // Connect nodes: source -> processor -> GainNode(0) -> destination
-      // Mic must NOT be audible: route through gain 0 so the graph runs but no mic audio is output.
-      // This removes echo completely (no programmatic path for mic to speakers).
       const silenceGain = audioContext.createGain();
       silenceGain.gain.value = 0;
-      source.connect(processor);
-      processor.connect(silenceGain);
-      silenceGain.connect(audioContext.destination);
 
-      // Send audio chunks at regular intervals
-      intervalRef.current = setInterval(() => {
-        if (audioBufferRef.current.length > 0) {
-          try {
-            // Combine all buffered chunks
-            const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
-            const combined = new Float32Array(totalLength);
-            let offset = 0;
-            for (const chunk of audioBufferRef.current) {
-              combined.set(chunk, offset);
-              offset += chunk.length;
-            }
-            audioBufferRef.current = [];
-
-            // Lightweight amplitude check (used for client-side barge-in)
-            let maxAmplitude = 0;
-            for (let i = 0; i < combined.length; i += 16) {
-              maxAmplitude = Math.max(maxAmplitude, Math.abs(combined[i]));
-            }
-
-            // Speech start detection
-            const now = Date.now();
-            if (maxAmplitude >= speechStartThreshold) {
-              lastSpeechAtRef.current = now;
-              if (!isSpeechRef.current) {
-                isSpeechRef.current = true;
-                onSpeechStart?.(maxAmplitude);
-              }
-            } else {
-              // Consider speech ended if we've been under threshold for ~250ms
-              if (isSpeechRef.current && now - lastSpeechAtRef.current > 250) {
-                isSpeechRef.current = false;
-              }
-            }
-
-            // Resample to target rate (24kHz)
-            const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
-
-            // Convert to PCM16
-            const pcm16 = float32ToPCM16(resampled);
-
-            // Convert to base64
-            const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
-
-            // Send to callback
-            onAudioData?.(base64);
-          } catch (err) {
-            const error = err instanceof Error ? err : new Error('Failed to process audio');
-            console.error('[AudioRecorder] Processing error:', error);
-            onError?.(error);
+      let workletOk = false;
+      try {
+        await audioContext.audioWorklet.addModule(captureWorkletUrl());
+        const workletNode = new AudioWorkletNode(audioContext, 'salesnest-capture', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          channelCount: 1,
+          processorOptions: { bufferSize: 4096 },
+        });
+        workletNode.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+          if (ev.data?.length) {
+            audioBufferRef.current.push(new Float32Array(ev.data));
           }
-        }
+        };
+        source.connect(workletNode);
+        workletNode.connect(silenceGain);
+        silenceGain.connect(audioContext.destination);
+        workletNodeRef.current = workletNode;
+        usingWorkletRef.current = true;
+        workletOk = true;
+      } catch (we) {
+        console.warn('[AudioRecorder] AudioWorklet unavailable, using ScriptProcessor fallback:', we);
+        usingWorkletRef.current = false;
+      }
+
+      if (!workletOk) {
+        const processor = audioContext.createScriptProcessor(4096, 1, 1);
+        audioProcessorRef.current = processor;
+        processor.onaudioprocess = (e) => {
+          const inputData = e.inputBuffer.getChannelData(0);
+          audioBufferRef.current.push(new Float32Array(inputData));
+        };
+        source.connect(processor);
+        processor.connect(silenceGain);
+        silenceGain.connect(audioContext.destination);
+      }
+
+      intervalRef.current = setInterval(() => {
+        flushBuffer(audioContext);
       }, chunkDuration);
 
       setState({
@@ -157,8 +196,6 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         isPaused: false,
         error: null,
       });
-
-      console.log('[AudioRecorder] Recording started successfully');
     } catch (err) {
       const error = err instanceof Error ? err : new Error('Failed to start recording');
       console.error('[AudioRecorder] Failed to start recording:', error);
@@ -169,76 +206,54 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
       }));
       onError?.(error);
     }
-  }, [sampleRate, chunkDuration, onAudioData, onError, onSpeechStart, speechStartThreshold]);
+  }, [chunkDuration, flushBuffer, onError]);
 
-  /**
-   * Simple resampler for Float32Array
-   */
-  const resampleToTargetRate = (audioData: Float32Array, fromRate: number, toRate: number): Float32Array => {
-    if (fromRate === toRate) return audioData;
-
-    const sampleRateRatio = fromRate / toRate;
-    const newLength = Math.round(audioData.length / sampleRateRatio);
-    const resampled = new Float32Array(newLength);
-
-    for (let i = 0; i < newLength; i++) {
-      const sourceIndex = i * sampleRateRatio;
-      const index1 = Math.floor(sourceIndex);
-      const index2 = Math.min(index1 + 1, audioData.length - 1);
-      const fraction = sourceIndex - index1;
-
-      resampled[i] = audioData[index1] * (1 - fraction) + audioData[index2] * fraction;
-    }
-
-    return resampled;
-  };
-
-  /**
-   * Stop recording and release microphone
-   */
   const stopRecording = useCallback(() => {
-    console.log('[AudioRecorder] Stopping recording...');
-
-    // Clear interval
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
 
-    // Disconnect audio processor
+    if (workletNodeRef.current) {
+      try {
+        workletNodeRef.current.port.onmessage = null;
+        workletNodeRef.current.disconnect();
+      } catch {
+        /* ignore */
+      }
+      workletNodeRef.current = null;
+    }
+
     if (audioProcessorRef.current) {
-      audioProcessorRef.current.disconnect();
+      try {
+        audioProcessorRef.current.disconnect();
+      } catch {
+        /* ignore */
+      }
       audioProcessorRef.current = null;
     }
 
-    // Close AudioContext
     if (audioContextRef.current) {
       audioContextRef.current.close();
       audioContextRef.current = null;
     }
 
-    // Stop all tracks
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
 
-    // Clear buffer
     audioBufferRef.current = [];
+    usingWorkletRef.current = false;
+    isSpeechRef.current = false;
 
     setState({
       isRecording: false,
       isPaused: false,
       error: null,
     });
-
-    console.log('[AudioRecorder] Recording stopped');
   }, []);
 
-  /**
-   * Pause recording temporarily
-   * Note: ScriptProcessor doesn't support pause, so we stop sending data
-   */
   const pauseRecording = useCallback(() => {
     if (state.isRecording && !state.isPaused) {
       if (intervalRef.current) {
@@ -249,46 +264,16 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     }
   }, [state.isRecording, state.isPaused]);
 
-  /**
-   * Resume recording after pause
-   */
   const resumeRecording = useCallback(() => {
     if (state.isRecording && state.isPaused && audioContextRef.current) {
       const audioContext = audioContextRef.current;
-
-      // Restart the interval
       intervalRef.current = setInterval(() => {
-        if (audioBufferRef.current.length > 0) {
-          try {
-            const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
-            const combined = new Float32Array(totalLength);
-            let offset = 0;
-            for (const chunk of audioBufferRef.current) {
-              combined.set(chunk, offset);
-              offset += chunk.length;
-            }
-            audioBufferRef.current = [];
-
-            const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
-            const pcm16 = float32ToPCM16(resampled);
-            const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
-
-            onAudioData?.(base64);
-          } catch (err) {
-            const error = err instanceof Error ? err : new Error('Failed to process audio');
-            console.error('[AudioRecorder] Processing error:', error);
-            onError?.(error);
-          }
-        }
+        flushBuffer(audioContext);
       }, chunkDuration);
-
       setState((prev) => ({ ...prev, isPaused: false }));
     }
-  }, [state.isRecording, state.isPaused, sampleRate, chunkDuration, onAudioData, onError]);
+  }, [state.isRecording, state.isPaused, chunkDuration, flushBuffer]);
 
-  /**
-   * Toggle recording on/off
-   */
   const toggleRecording = useCallback(async () => {
     if (state.isRecording) {
       stopRecording();
@@ -298,12 +283,9 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
   }, [state.isRecording, startRecording, stopRecording]);
 
   return {
-    // State
     isRecording: state.isRecording,
     isPaused: state.isPaused,
     error: state.error,
-
-    // Actions
     startRecording,
     stopRecording,
     pauseRecording,

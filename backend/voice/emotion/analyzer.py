@@ -52,7 +52,7 @@ def clear_session(session_id: str) -> None:
 
 
 def analyze_chunk(
-    pcm_int16: "np.ndarray | None",
+    pcm_int16: Optional["np.ndarray"],
     session_id: str,
     ts_ms: int,
     transcript_fragment: str = "",

@@ -130,6 +130,8 @@ interface AuthState {
   fetchPermissions: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
+  /** Verifies current password, then sets the new one (email/password accounts). */
+  changePasswordWithCurrent: (currentPassword: string, newPassword: string) => Promise<{ error: any }>;
   checkEmailExists: (email: string) => Promise<boolean>;
 }
 
@@ -723,6 +725,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error };
     } catch (error: any) {
       return { error };
+    }
+  },
+
+  changePasswordWithCurrent: async (currentPassword: string, newPassword: string) => {
+    if (isLocalMode) {
+      return { error: { message: 'Password change is not available in local dev mode (no Supabase).' } };
+    }
+    const email = get().user?.email?.trim();
+    if (!email) {
+      return { error: { message: 'Not signed in.' } };
+    }
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password: currentPassword,
+      });
+      if (signInError) {
+        const wrongCreds =
+          signInError.message?.toLowerCase().includes('invalid') ||
+          signInError.status === 400 ||
+          (signInError as { code?: string }).code === 'invalid_credentials';
+        return {
+          error: {
+            message: wrongCreds ? 'Current password is incorrect.' : signInError.message,
+          },
+        };
+      }
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      return { error: updateError };
+    } catch (error: any) {
+      return { error: error?.message ? { message: String(error.message) } : error };
     }
   },
 

@@ -2,20 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
+import { postHatchImproveText } from '@/features/hatch-admin/api';
+import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 
 export default function ProductContextPage() {
   const router = useRouter();
+  const paths = useHatchSetupPaths();
   const {
     hatchConfig,
+    companyDna,
     loading,
     saving,
     error,
     fetchHatchConfig,
+    fetchCompanyDna,
     saveHatchConfig,
     clearError,
   } = useHatchAdminStore();
@@ -24,10 +29,12 @@ export default function ProductContextPage() {
   const [coreValueProposition, setCoreValueProposition] = useState('');
   const [commonObjections, setCommonObjections] = useState<string[]>([]);
   const [commonBuyingScenarios, setCommonBuyingScenarios] = useState<string[]>([]);
+  const [improving, setImproving] = useState<'product' | 'value' | null>(null);
 
   useEffect(() => {
     fetchHatchConfig();
-  }, [fetchHatchConfig]);
+    fetchCompanyDna();
+  }, [fetchHatchConfig, fetchCompanyDna]);
 
   useEffect(() => {
     if (hatchConfig) {
@@ -48,8 +55,14 @@ export default function ProductContextPage() {
       common_buying_scenarios: commonBuyingScenarios,
     });
     if (success) {
-      router.push('/hatch/admin/training-structure');
+      router.push(paths.configure);
     }
+  };
+
+  const pullObjectionsFromDna = () => {
+    const fromAi = companyDna?.ai_generated_objections?.map((o) => o.objection) || [];
+    const merged = [...new Set([...commonObjections, ...fromAi])];
+    setCommonObjections(merged.slice(0, 15));
   };
 
   if (loading && !hatchConfig) {
@@ -79,7 +92,28 @@ export default function ProductContextPage() {
 
       <div className="space-y-6">
         <div className="space-y-2">
-          <Label htmlFor="product_description">What are you selling? *</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="product_description">What are you selling? *</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1 text-xs"
+              disabled={improving !== null || !productDescription.trim()}
+              onClick={async () => {
+                setImproving('product');
+                const res = await postHatchImproveText({
+                  text: productDescription.trim(),
+                  context: 'Product & messaging — what we sell',
+                });
+                setImproving(null);
+                if (res.data?.improved) setProductDescription(res.data.improved);
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {improving === 'product' ? '…' : 'Improve with AI'}
+            </Button>
+          </div>
           <textarea
             id="product_description"
             value={productDescription}
@@ -91,7 +125,28 @@ export default function ProductContextPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="core_value_proposition">Core Value Proposition *</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="core_value_proposition">Core Value Proposition *</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1 text-xs"
+              disabled={improving !== null || !coreValueProposition.trim()}
+              onClick={async () => {
+                setImproving('value');
+                const res = await postHatchImproveText({
+                  text: coreValueProposition.trim(),
+                  context: 'Core value proposition for buyers',
+                });
+                setImproving(null);
+                if (res.data?.improved) setCoreValueProposition(res.data.improved);
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {improving === 'value' ? '…' : 'Improve with AI'}
+            </Button>
+          </div>
           <textarea
             id="core_value_proposition"
             value={coreValueProposition}
@@ -103,7 +158,19 @@ export default function ProductContextPage() {
         </div>
 
         <div className="space-y-2">
-          <Label>Common Objections Your Reps Face</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label>Common Objections Your Reps Face</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1 text-xs"
+              onClick={pullObjectionsFromDna}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Generate from DNA
+            </Button>
+          </div>
           <DynamicListInput
             items={commonObjections}
             onChange={setCommonObjections}
@@ -139,7 +206,7 @@ export default function ProductContextPage() {
         </Button>
         <Button
           variant="outline"
-          onClick={() => router.push('/hatch/admin/company-dna')}
+          onClick={() => router.push(paths.dna)}
         >
           Back
         </Button>

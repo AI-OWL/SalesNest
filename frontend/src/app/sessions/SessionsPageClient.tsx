@@ -5,7 +5,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import { authFetch } from '@/lib/api/authFetch'
-import { trainingSessionsListQueryKey } from '@/features/training/dashboardQuery'
+import {
+  trainingSessionsListQueryKey,
+  TRAINING_SESSIONS_LIST_STALE_MS,
+} from '@/features/training/dashboardQuery'
+import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
@@ -53,18 +57,6 @@ function calculateXP(score: number | null): number {
   if (!score) return 0
   if (score >= 90) return 150; if (score >= 80) return 120
   if (score >= 70) return 90; if (score >= 60) return 60; return 40
-}
-
-/** Normalize list payload whether the API returns a raw array or a wrapped object. */
-function normalizeSessionsPayload(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object') {
-    const o = raw as Record<string, unknown>
-    if (Array.isArray(o.sessions)) return o.sessions as Record<string, unknown>[]
-    if (Array.isArray(o.items)) return o.items as Record<string, unknown>[]
-    if (Array.isArray(o.data)) return o.data as Record<string, unknown>[]
-  }
-  return []
 }
 
 function mapBackendSessionsToRows(
@@ -189,8 +181,6 @@ export default function SessionsPage() {
   const [sessionsPage, setSessionsPage] = useState(1)
   const SESSIONS_PER_PAGE = 10
 
-  const SESSIONS_LIST_STALE_MS = 30_000
-
   const {
     data: sessionsQueryData,
     isPending: sessionsQueryPending,
@@ -198,22 +188,10 @@ export default function SessionsPage() {
     error: sessionsQueryErr,
   } = useQuery({
     queryKey: trainingSessionsListQueryKey(user?.id),
-    queryFn: async ({ signal }) => {
-      const listRes = await authFetch<unknown>('/api/training/sessions', {
-        signal:
-          typeof AbortSignal !== 'undefined' && 'any' in AbortSignal
-            ? AbortSignal.any([signal, AbortSignal.timeout(60_000)])
-            : signal,
-      })
-      if (listRes.error || listRes.data == null) {
-        throw new Error(listRes.error || 'Failed to fetch sessions')
-      }
-      return normalizeSessionsPayload(listRes.data)
-    },
+    queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
     enabled: Boolean(user?.id),
-    staleTime: SESSIONS_LIST_STALE_MS,
-    gcTime: 5 * 60_000,
-    refetchOnMount: 'always',
+    staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
+    gcTime: 15 * 60_000,
     refetchOnWindowFocus: false,
     retry: 1,
   })
@@ -567,15 +545,28 @@ export default function SessionsPage() {
                               onClick={(e) => e.stopPropagation()}
                             >
                               {session.status === 'completed' && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  className="h-8 text-xs"
-                                  onClick={() => router.push(`/training/${session.id}/report`)}
-                                >
-                                  View report
-                                </Button>
+                                <div className="flex flex-wrap justify-end gap-1.5">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 text-xs"
+                                    onClick={() => router.push(`/training/${session.id}/report`)}
+                                  >
+                                    View report
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 text-xs"
+                                    onClick={() =>
+                                      router.push(`/deals/debrief?session_id=${session.id}`)
+                                    }
+                                  >
+                                    Debrief
+                                  </Button>
+                                </div>
                               )}
                             </td>
                             <td className="px-2 py-3 align-middle text-muted-foreground">

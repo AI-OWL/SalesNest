@@ -41,6 +41,7 @@ export function CallLoadingModal({
   const [callDuration, setCallDuration]   = useState(0)
   const [isMuted, setIsMuted]             = useState(false)
   const pickupFiredRef                    = useRef(false)
+  const playbackBargeInGuardUntilRef      = useRef(0)
 
   const {
     isConnected,
@@ -60,6 +61,15 @@ export function CallLoadingModal({
 
   const queueAudioRef = useRef<(b64: string) => void>(() => {})
   const clearQueueRef = useRef<() => void>(() => {})
+
+  const { queueAudio, clearQueue, playbackBusyRef } = useAudioPlayback({
+    sampleRate: 24000,
+    onPlaybackStart: () => {
+      playbackBargeInGuardUntilRef.current = Date.now() + 1300
+    },
+  })
+  queueAudioRef.current = queueAudio
+  clearQueueRef.current = clearQueue
 
   const initials = leadName
     .split(' ')
@@ -124,25 +134,25 @@ export function CallLoadingModal({
   // ── Audio recording ───────────────────────────────────────────────────────
   const handleAudioData = useCallback(
     (base64Audio: string) => {
-      if (!isMuted && isConnected) sendAudio(base64Audio)
+      if (!isMuted && isConnected && !playbackBusyRef.current) sendAudio(base64Audio)
     },
-    [isMuted, isConnected, sendAudio],
+    [isMuted, isConnected, sendAudio, playbackBusyRef],
   )
 
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
-    chunkDuration: 100,
+    chunkDuration: 48,
+    speechStartThreshold: 0.034,
     onAudioData: handleAudioData,
-    onSpeechStart: () => {
-      if (isMuted || !isAISpeaking) return
+    onSpeechStart: (maxAmplitude) => {
+      if (isMuted) return
+      if (Date.now() < playbackBargeInGuardUntilRef.current) return
+      if (!isAISpeaking && !playbackBusyRef.current) return
+      if (playbackBusyRef.current && maxAmplitude < 0.082) return
       sendInterrupt()
       clearQueue()
     },
   })
-
-  const { queueAudio, clearQueue } = useAudioPlayback({ sampleRate: 24000 })
-  queueAudioRef.current = queueAudio
-  clearQueueRef.current = clearQueue
 
   // Single stable listener — avoids duplicate playback if queueAudio identity changes.
   useEffect(() => {

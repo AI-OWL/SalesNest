@@ -3,7 +3,7 @@ Training Session Data Layer (Database Operations using SQLAlchemy)
 """
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,6 +18,29 @@ from .dto import TrainingSessionCreate, TrainingSessionResponse
 
 class TrainingData:
     """Data access layer for training sessions using SQLAlchemy"""
+
+    @staticmethod
+    def merge_session_metadata(session_id: str, patch: Dict[str, Any]) -> bool:
+        """Shallow-merge keys into training_sessions.metadata (JSONB)."""
+        try:
+            sid = UUID(str(session_id))
+        except ValueError:
+            return False
+        try:
+            from sqlalchemy.orm.attributes import flag_modified
+
+            with get_db_session() as db:
+                row = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if not row:
+                    return False
+                cur = dict(row.session_metadata or {})
+                cur.update(patch)
+                row.session_metadata = cur
+                flag_modified(row, "session_metadata")
+                return True
+        except Exception as e:
+            print(f"Error merging session metadata: {e}")
+            return False
 
     def __init__(self, use_admin: bool = False, token: Optional[str] = None):
         """
@@ -191,6 +214,10 @@ class TrainingData:
     async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return None
             with get_db_session() as db:
                 session = (
                     db.query(TrainingSession)
@@ -199,7 +226,7 @@ class TrainingData:
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                         joinedload(TrainingSession.lead),
                     )
-                    .filter(TrainingSession.id == session_id)
+                    .filter(TrainingSession.id == sid)
                     .first()
                 )
 
@@ -219,8 +246,12 @@ class TrainingData:
     ) -> bool:
         """Update training session status"""
         try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return False
             with get_db_session() as db:
-                session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
+                session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
 
                 if not session:
                     return False
@@ -262,10 +293,15 @@ class TrainingData:
         try:
             from app.models import SessionTranscript
 
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return None
+
             with get_db_session() as db:
                 entries = (
                     db.query(SessionTranscript)
-                    .filter(SessionTranscript.session_id == session_id)
+                    .filter(SessionTranscript.session_id == sid)
                     .order_by(SessionTranscript.timestamp.asc())
                     .all()
                 )

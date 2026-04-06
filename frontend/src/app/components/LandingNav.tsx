@@ -40,7 +40,7 @@ type NavLinkConfig = {
   href: string;
   /** In-page highlight on `/` when this returns true for the active section id */
   isActiveForSection?: (sectionId: string) => boolean;
-  /** Also highlight this link when the user is on this route (e.g. full `/teams` page) */
+  /** Also highlight this link when the user is on this route */
   highlightOnPathname?: string;
 };
 
@@ -55,7 +55,6 @@ function buildNavLinks(): NavLinkConfig[] {
       label: 'For Teams',
       href: '/#teams',
       isActiveForSection: (id) => id === 'teams',
-      highlightOnPathname: '/teams',
     },
     ...(SHOW_LANDING_PRICING
       ? [

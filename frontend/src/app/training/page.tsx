@@ -8,6 +8,7 @@ import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import {
   RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
+  RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_RECENT_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 import {
@@ -106,7 +107,7 @@ export default function PracticeHubPage() {
     queryFn: () =>
       fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
     enabled: Boolean(user?.id),
-    staleTime: 30_000,
+    staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
   const { data: challenge } = useQuery<DailyChallengeToday | null>({
@@ -115,18 +116,18 @@ export default function PracticeHubPage() {
       const r = await authFetch<DailyChallengeToday>('/api/daily-challenge/today');
       return r.data ?? null;
     },
-    staleTime: 60_000,
+    staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto max-w-6xl space-y-10 p-6 not-italic font-sans lg:p-8">
+        <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-10 p-6 not-italic font-sans lg:p-8">
 
           {/* ── Header ── */}
           <header className="space-y-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground">
               Everything you need to sharpen your sales game.
             </p>
           </header>

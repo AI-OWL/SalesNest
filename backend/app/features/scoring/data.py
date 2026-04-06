@@ -4,6 +4,7 @@ Scoring Data Layer (Database Operations using SQLAlchemy)
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from uuid import UUID
 
 from app.database import get_db_session
 from app.models import SessionScore
@@ -43,10 +44,16 @@ class ScoringData:
             SessionScoreResponse if successful
         """
         try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            print(f"Invalid session_id for scoring: {session_id}")
+            return None
+
+        try:
             with get_db_session() as db:
                 # Check if score already exists
                 existing_score = (
-                    db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+                    db.query(SessionScore).filter(SessionScore.session_id == sid).first()
                 )
 
                 feedback_data = {
@@ -71,7 +78,7 @@ class ScoringData:
                 else:
                     # Create new
                     new_score = SessionScore(
-                        session_id=session_id,
+                        session_id=sid,
                         tonality_score=scores.get("tonality", 0),
                         pacing_score=scores.get("pacing", 0),
                         objection_handling_score=scores.get("objection_handling", 0),
@@ -90,6 +97,23 @@ class ScoringData:
             print(f"Error saving scores: {e}")
             return None
 
+    async def delete_scores(self, session_id: str) -> bool:
+        """Remove stored scores so the session can be re-analysed (e.g. after a bugfix)."""
+        try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            return False
+        try:
+            with get_db_session() as db:
+                row = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+                if not row:
+                    return True
+                db.delete(row)
+                return True
+        except Exception as e:
+            print(f"Error deleting scores for {session_id}: {e}")
+            return False
+
     async def get_scores(self, session_id: str) -> Optional[SessionScoreResponse]:
         """
         Get scores for a session.
@@ -101,10 +125,15 @@ class ScoringData:
             SessionScoreResponse if found
         """
         try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            return None
+
+        try:
             with get_db_session() as db:
                 from app.models import TrainingSession
 
-                score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
+                score = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
 
                 if score:
                     response = self._model_to_response(score)
@@ -115,9 +144,7 @@ class ScoringData:
                         from app.features.gamification.engine import GamificationEngine
 
                         session = (
-                            db.query(TrainingSession)
-                            .filter(TrainingSession.id == session_id)
-                            .first()
+                            db.query(TrainingSession).filter(TrainingSession.id == sid).first()
                         )
 
                         if session:

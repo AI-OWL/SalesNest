@@ -112,7 +112,7 @@ export default function DebriefPage({ params }: PageProps) {
             </div>
           </div>
           <div className="rounded-2xl p-4 border flex items-center gap-3" style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}>
-            <User className="w-5 h-5 text-purple-400 shrink-0" />
+            <User className="w-5 h-5 text-primary shrink-0" />
             <div>
               <p className="text-xs text-muted-foreground">Persona</p>
               <p className="text-sm font-semibold text-foreground truncate">{(session?.persona as Record<string, string> | undefined)?.name ?? 'Unknown'}</p>

@@ -107,7 +107,7 @@ function LandingPricingSectionVisible() {
                     <div className="mt-8">
                       {key === 'ENTERPRISE' ? (
                         <Button variant="outline" className="w-full rounded-lg" asChild>
-                          <Link href="/teams#contact">Contact sales</Link>
+                          <Link href="/help#contact">Contact sales</Link>
                         </Button>
                       ) : (
                         <Button className="w-full rounded-lg" asChild>

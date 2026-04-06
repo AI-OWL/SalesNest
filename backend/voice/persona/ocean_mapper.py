@@ -194,13 +194,12 @@ class OCEANVoiceMapper:
     # ── Turn pacing ────────────────────────────────────────────────────────────
 
     def _response_delay_ms(self) -> int:
-        # C drives "thinking" pause before speaking
-        # High C: 200-280ms; High E: 0-80ms
-        base = (self.C / 100) * 280
-        base -= (self.E / 100) * 80
-        return int(_clamp(base, 0, 300))
+        # C drives "thinking" pause before speaking (capped low in main_loop too)
+        base = (self.C / 100) * 120
+        base -= (self.E / 100) * 50
+        return int(_clamp(base, 0, 90))
 
     def _between_sentence_pause_ms(self) -> int:
-        # C+N → longer pauses between sentences
-        base = 80 + (self.C / 100) * 100 + (self.N / 100) * 70
-        return int(_clamp(base, 80, 250))
+        # C+N → pauses between sentences (streaming adds its own cap)
+        base = 40 + (self.C / 100) * 50 + (self.N / 100) * 35
+        return int(_clamp(base, 35, 95))

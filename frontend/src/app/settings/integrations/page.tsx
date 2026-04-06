@@ -282,7 +282,7 @@ export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-8 max-w-6xl mx-auto space-y-6 relative">
+        <div className="mx-auto max-w-[1280px] space-y-6 px-8 py-8 relative">
 
           {/* Toast Notification */}
           {toast && (

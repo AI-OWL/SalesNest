@@ -37,7 +37,8 @@ class State(str, Enum):
 # state.illegal_transition spam and left session stuck in LISTENING while TTS ran.
 LEGAL_TRANSITIONS: Dict[State, set] = {
     State.IDLE: {State.OPENING},
-    State.OPENING: {State.LISTENING},
+    # Allow barge-in / client interrupt during scripted opening TTS
+    State.OPENING: {State.LISTENING, State.BARGE_IN},
     State.LISTENING: {
         State.USER_SPEAKING,
         State.PROCESSING,

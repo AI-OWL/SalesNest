@@ -174,7 +174,7 @@ export function LeadRow({
   return (
     <div
       className={cn(
-        'grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center px-4 py-3 border-b border-border hover:bg-muted cursor-pointer transition-colors',
+        'grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center border-b border-border hover:bg-muted cursor-pointer transition-colors px-[var(--sn-density-cell-px)] py-[var(--sn-density-cell-py)]',
         isSelected && 'bg-muted'
       )}
       onClick={onClick}

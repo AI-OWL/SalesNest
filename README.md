@@ -281,6 +281,21 @@ Post-session analysis scoring:
 
 Uses Supabase Auth with JWT tokens. All API routes are protected - tokens are verified against Supabase on each request.
 
+### Google SSO: “Continue to …supabase.co”
+
+Google’s account picker shows the **OAuth redirect host** that Supabase uses for the token exchange (`https://<project-ref>.supabase.co/auth/v1/callback`). Your app’s `redirectTo` (`/auth/callback` on SalesNest) runs **after** that step, so changing only frontend copy cannot replace that hostname.
+
+To show your own domain (e.g. `api.salesnest.org`):
+
+1. **Supabase custom domain** (paid add-on; use a **subdomain**, not the apex). Supabase documents this for OAuth branding: [Custom domains](https://supabase.com/docs/guides/platform/custom-domains). Alternatively, a **vanity subdomain** on `*.supabase.co` improves the string but still shows `supabase.co`.
+2. **Before activating** the custom domain, in [Google Cloud Console](https://console.cloud.google.com/) → your OAuth client → **Authorized redirect URIs**, add  
+   `https://<your-supabase-custom-host>/auth/v1/callback`  
+   alongside the existing `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. After activation, set **`NEXT_PUBLIC_SUPABASE_URL`** (and backend **`SUPABASE_URL`**) to `https://<your-supabase-custom-host>` so the browser talks to Auth on the branded host. Keys stay the same.
+4. In Supabase Dashboard → **Authentication** → **URL configuration**, keep **Site URL** and redirect URLs aligned with your real app origin (e.g. `https://salesnest.org`).
+
+Google’s **OAuth consent screen** (app name, logo, authorized domains) is configured separately in Google Cloud and affects branding in addition to the redirect host.
+
 ## License
 
 Proprietary - All rights reserved.

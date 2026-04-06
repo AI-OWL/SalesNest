@@ -3,7 +3,7 @@ Hatch Admin Schemas - Request/response models for Hatch admin configuration
 """
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -106,6 +106,7 @@ class HatchConfigUpdate(BaseModel):
 
     # Training Structure
     training_duration: Optional[Literal["fast_track", "standard", "deep_ramp"]] = None
+    training_mix: Optional[Dict[str, Any]] = None
 
     # Completion Rules
     must_complete_all_modules: Optional[bool] = None
@@ -121,6 +122,7 @@ class HatchConfigResponse(BaseModel):
     common_objections: Optional[List[str]] = None
     common_buying_scenarios: Optional[List[str]] = None
     training_duration: Optional[str] = None
+    training_mix: Optional[Dict[str, Any]] = None
     min_ai_calls: Optional[int] = None
     min_passing_score: Optional[int] = None
     must_complete_all_modules: Optional[bool] = None

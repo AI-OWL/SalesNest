@@ -20,7 +20,7 @@ services:
       - key: DATABASE_URL
         sync: false  # Set manually in Render dashboard
       - key: SUPABASE_URL
-        value: https://rbopamhbarwpppsftppe.supabase.co
+        sync: false  # e.g. https://<project-ref>.supabase.co
       - key: SUPABASE_ANON_KEY
         sync: false  # Set manually in Render dashboard
       - key: SUPABASE_SERVICE_ROLE_KEY

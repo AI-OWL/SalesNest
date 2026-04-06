@@ -4,7 +4,7 @@ Scoring API Routes
 
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.config import settings
 from app.database import get_db_session
@@ -27,7 +27,14 @@ router = APIRouter()
 
 
 @router.post("/sessions/{session_id}/score", response_model=SessionScoreResponse)
-async def score_session(session_id: str, current_user=Depends(get_current_user)):
+async def score_session(
+    session_id: str,
+    force: bool = Query(
+        False,
+        description="If true, discard saved scores and re-run OpenAI analysis (same session owner only).",
+    ),
+    current_user=Depends(get_current_user),
+):
     """
     Analyze a training session and generate performance scores.
 
@@ -38,9 +45,17 @@ async def score_session(session_id: str, current_user=Depends(get_current_user))
     4. Saves scores to database
     5. Returns detailed feedback
     """
+    if force:
+        from app.features.training.data import TrainingData
+
+        td = TrainingData(use_admin=True)
+        sess = await td.get_session_by_id(session_id)
+        if not sess or str(sess.user_id) != str(current_user.id):
+            raise HTTPException(status_code=403, detail="Not allowed to rescore this session")
+
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
-    scores = await engine.score_session(session_id)
+    scores = await engine.score_session(session_id, force=force)
 
     if not scores:
         raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")

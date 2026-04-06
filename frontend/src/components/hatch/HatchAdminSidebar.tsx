@@ -11,13 +11,10 @@ import {
   Wand2,
   Settings,
   GraduationCap,
-  Plus,
-  UserPlus,
   ChevronRight,
   ListChecks,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useEffect } from 'react';
 
@@ -37,10 +34,7 @@ const NAV: NavItem[] = [
 
 function navActive(pathname: string, item: NavItem): boolean {
   if ('match' in item && item.match === 'admin-course') {
-    return (
-      pathname.startsWith('/hatch/admin/course') ||
-      pathname.includes('/hatch/admin/preview/')
-    );
+    return pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/');
   }
   if (item.href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
   if (item.href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
@@ -65,9 +59,9 @@ function HatchSidebarSetupProgress() {
   const pct = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
-    <div className="mt-4 rounded-xl border border-border/70 bg-muted/25 p-3 shadow-sm dark:bg-muted/15">
+    <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 shadow-sm dark:bg-primary/[0.07]">
       <div className="flex items-center gap-2 text-foreground">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
           <ListChecks className="h-4 w-4" strokeWidth={2} />
         </div>
         <div className="min-w-0 flex-1">
@@ -80,7 +74,7 @@ function HatchSidebarSetupProgress() {
 
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-primary transition-all duration-300"
+          className="h-full rounded-full bg-primary shadow-sm transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -89,8 +83,8 @@ function HatchSidebarSetupProgress() {
         <Link
           href={nextStep.route}
           className={cn(
-            'mt-3 flex w-full items-center gap-2 rounded-lg border border-border/60 bg-background/80 px-3 py-2.5 text-left text-sm font-medium text-foreground',
-            'transition-colors hover:border-primary/30 hover:bg-accent/50 dark:bg-background/40'
+            'mt-3 flex w-full items-center gap-2 rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-2.5 text-left text-sm font-medium text-foreground',
+            'transition-colors hover:border-primary/30 hover:bg-primary/[0.10]'
           )}
         >
           <span className="min-w-0 flex-1 truncate">{nextStep.label}</span>
@@ -114,7 +108,6 @@ function HatchSidebarSetupProgress() {
 
 export function HatchAdminSidebar() {
   const pathname = usePathname() || '';
-  const paths = useHatchSetupPaths();
 
   return (
     <aside
@@ -151,8 +144,8 @@ export function HatchAdminSidebar() {
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-muted text-foreground border-l-2 border-primary -ml-px pl-[11px]'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border-l-2 border-transparent'
+                    ? 'bg-muted text-foreground border-l-[3px] border-primary -ml-px pl-[11px]'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border-l-[3px] border-transparent'
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0 opacity-90" />
@@ -161,35 +154,6 @@ export function HatchAdminSidebar() {
             );
           })}
         </nav>
-
-        <div className="mt-auto pt-6 border-t border-border">
-          <p className="px-1 mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Quick
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <Link
-              href={paths.courseCreate}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1.5 text-[11px] font-medium text-foreground hover:bg-muted/80"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Module
-            </Link>
-            <Link
-              href={paths.invite}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1.5 text-[11px] font-medium text-foreground hover:bg-muted/80"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Invite
-            </Link>
-            <Link
-              href={paths.teamProgress}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1.5 text-[11px] font-medium text-foreground hover:bg-muted/80"
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Progress
-            </Link>
-          </div>
-        </div>
       </div>
     </aside>
   );

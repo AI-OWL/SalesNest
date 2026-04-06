@@ -13,9 +13,11 @@ function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     pending: 'bg-warning/10 text-warning border-warning/30',
     accepted: 'bg-success/10 text-success border-success/30',
-    revoked: 'bg-destructive/10 text-destructive border-destructive/30',
+    cancelled: 'bg-destructive/10 text-destructive border-destructive/30',
     expired: 'bg-muted text-muted-foreground border-border',
   };
+
+  const label = status === 'cancelled' ? 'revoked' : status;
 
   return (
     <span
@@ -23,7 +25,7 @@ function StatusBadge({ status }: { status: string }) {
         styles[status] || styles.expired
       }`}
     >
-      {status}
+      {label}
     </span>
   );
 }

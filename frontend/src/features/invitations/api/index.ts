@@ -45,6 +45,7 @@ export interface InvitationListResponse {
 export interface ValidateTokenResponse {
   valid: boolean;
   type?: string | null;
+  organization_id?: string | null;
   organization_name?: string | null;
   role?: string | null;
   email?: string | null;

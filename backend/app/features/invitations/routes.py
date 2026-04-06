@@ -14,6 +14,7 @@ from app.features.auth import (
     AuthContext,
     UserRole,
     get_auth_context,
+    get_current_user,
     require_admin,
     require_minimum_role_ctx,
     require_org,
@@ -61,9 +62,17 @@ async def send_invitations(
             requires_payment=True,
         )
 
+    seen: set[str] = set()
+    unique_emails: list[str] = []
+    for raw in payload.emails:
+        normalized = str(raw).strip().lower()
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            unique_emails.append(normalized)
+
     sent = []
     failed = []
-    for email in payload.emails:
+    for email in unique_emails:
         try:
             service.create_email_invitation(
                 db=db,
@@ -128,6 +137,11 @@ async def list_invitations(
     db: Session = Depends(get_db),
 ):
     """List all invitations and invite links for the organization."""
+    if auth.org_id:
+        n = service.sync_pending_invites_for_joined_members(db, auth.org_id)
+        if n:
+            db.commit()
+
     invitations = (
         db.query(TeamInvitation)
         .filter(TeamInvitation.organization_id == auth.org_id)
@@ -207,7 +221,7 @@ async def revoke_invitation(
     if invitation:
         if invitation.status != "pending":
             raise HTTPException(status_code=400, detail="Can only revoke pending invitations")
-        invitation.status = "revoked"
+        invitation.status = "cancelled"
         db.commit()
         return {"success": True, "message": "Invitation revoked"}
 
@@ -242,10 +256,14 @@ async def validate_token(
 async def accept_invitation(
     token: str,
     auth: AuthContext = Depends(get_auth_context),
+    user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Accept an invitation and join the organization."""
-    result = service.accept_invitation(db, token, str(auth.user_id))
+    jwt_email = getattr(user, "email", None) or ""
+    result = service.accept_invitation(
+        db, token, auth.user_id, jwt_email=jwt_email
+    )
 
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])

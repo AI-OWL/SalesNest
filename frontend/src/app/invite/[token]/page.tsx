@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Zap, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, Zap, CheckCircle, XCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import {
   validateToken,
@@ -21,18 +21,30 @@ const ERROR_MESSAGES: Record<string, string> = {
   max_uses_reached: 'This invite link has reached its maximum uses.',
 };
 
+function inviteTokenFromParams(tokenParam: string | string[] | undefined): string {
+  if (typeof tokenParam === 'string') {
+    return decodeURIComponent(tokenParam.trim());
+  }
+  if (Array.isArray(tokenParam) && tokenParam[0]) {
+    return decodeURIComponent(String(tokenParam[0]).trim());
+  }
+  return '';
+}
+
 export default function InviteLandingPage() {
   const params = useParams();
   const router = useRouter();
-  const token = params.token as string;
+  const token = inviteTokenFromParams(params.token as string | string[] | undefined);
 
-  const { user, profile, initialize, initialized } = useAuthStore();
+  const { user, profile, initialize, initialized, signOut } = useAuthStore();
 
   const [validation, setValidation] = useState<ValidateTokenResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
+  const reconcileAttemptedRef = useRef(false);
 
   // Initialize auth
   useEffect(() => {
@@ -44,6 +56,11 @@ export default function InviteLandingPage() {
   // Validate token on mount
   useEffect(() => {
     async function validate() {
+      if (!token) {
+        setValidation({ valid: false, error: 'not_found' });
+        setLoading(false);
+        return;
+      }
       const result = await validateToken(token);
       if (result.data) {
         setValidation(result.data);
@@ -54,6 +71,55 @@ export default function InviteLandingPage() {
     }
     validate();
   }, [token]);
+
+  useEffect(() => {
+    reconcileAttemptedRef.current = false;
+    setReconcileError(null);
+  }, [token]);
+
+  // After OAuth, user may already have an org before POST /accept ran — reconcile so the invite row is "accepted"
+  useEffect(() => {
+    if (loading || !validation?.valid || !initialized || !user || !profile?.organization_id || !token) {
+      return;
+    }
+    const inviteOid = validation.organization_id;
+    const profOid = profile.organization_id;
+    if (
+      inviteOid &&
+      profOid &&
+      String(inviteOid).toLowerCase() !== String(profOid).toLowerCase()
+    ) {
+      return;
+    }
+    if (reconcileAttemptedRef.current) return;
+    reconcileAttemptedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      const result = await acceptInvitation(token);
+      if (cancelled) return;
+      if (result.error || !result.data?.success) {
+        setReconcileError(
+          result.error ||
+            (typeof result.data?.message === 'string' ? result.data.message : null) ||
+            'Could not finalize your invitation',
+        );
+        return;
+      }
+      router.replace('/home');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    loading,
+    validation?.valid,
+    validation?.organization_id,
+    initialized,
+    user,
+    profile?.organization_id,
+    token,
+    router,
+  ]);
 
   const handleAccept = async () => {
     setAccepting(true);
@@ -136,10 +202,80 @@ export default function InviteLandingPage() {
     );
   }
 
-  // Valid token
+  // Valid invite but user already belongs to an org (e.g. finished OAuth after joining)
   const isLoggedIn = !!user;
   const hasOrg = !!profile?.organization_id;
+  const inviteOrgId = validation?.organization_id;
+  const profileOrgId = profile?.organization_id;
+  const inviteOrgMismatch =
+    validation?.valid &&
+    initialized &&
+    isLoggedIn &&
+    hasOrg &&
+    inviteOrgId &&
+    profileOrgId &&
+    String(inviteOrgId).toLowerCase() !== String(profileOrgId).toLowerCase();
 
+  if (inviteOrgMismatch) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
+        <Card className="w-full max-w-md border-0" variant="elevated">
+          <CardHeader className="text-center">
+            <XCircle className="w-12 h-12 text-destructive mx-auto mb-2" />
+            <CardTitle>Wrong workspace</CardTitle>
+            <CardDescription className="text-left space-y-2">
+              <span className="block">
+                This invitation is for <strong>{validation.organization_name}</strong>, but you’re already
+                signed in to a different workspace. We can’t add you to this team while your account is
+                linked to the other one.
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                Try signing out and opening the link again with the Google account that should join this
+                team, or ask your admin for help. You can also continue to the workspace you’re already
+                using.
+              </span>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => signOut(`/invite/${token}`)}
+            >
+              Sign out and try again
+            </Button>
+            <Button variant="gradient" className="w-full" onClick={() => router.push('/home')}>
+              Continue to my current dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (validation?.valid && initialized && isLoggedIn && hasOrg) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
+        {reconcileError ? (
+          <>
+            <Alert variant="destructive" className="max-w-md">
+              <AlertDescription>{reconcileError}</AlertDescription>
+            </Alert>
+            <Button variant="outline" onClick={() => router.replace('/home')}>
+              Go to dashboard
+            </Button>
+          </>
+        ) : (
+          <>
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Taking you to your dashboard...</p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // Valid token — show accept / sign-in
   return (
     <div className="min-h-screen  flex items-center justify-center p-6">
       <Card className="w-full max-w-md border-0" variant="elevated">
@@ -166,15 +302,6 @@ export default function InviteLandingPage() {
           {acceptError && (
             <Alert variant="destructive">
               <AlertDescription>{acceptError}</AlertDescription>
-            </Alert>
-          )}
-
-          {isLoggedIn && hasOrg && (
-            <Alert className="border-warning/30 bg-warning/10">
-              <AlertTriangle className="h-4 w-4 text-warning" />
-              <AlertDescription>
-                You are already part of an organization. You cannot join another.
-              </AlertDescription>
             </Alert>
           )}
 

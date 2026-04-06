@@ -68,8 +68,8 @@ def apply_emotion_modulation(
 ) -> Dict[str, Any]:
     vp = copy.deepcopy(voice_params)
     vp.setdefault("openai_voice", "alloy")
-    vp.setdefault("response_start_delay_ms", 80)
-    vp.setdefault("between_sentence_pause_ms", 80)
+    vp.setdefault("response_start_delay_ms", 35)
+    vp.setdefault("between_sentence_pause_ms", 40)
     vp.setdefault("filler_hesitation_per_min", 3)
     vp.setdefault("pitch_range", "medium")
     er = float(getattr(emotion, "valence", 0.5) or 0.5)
@@ -89,16 +89,16 @@ def apply_emotion_modulation(
             vp["warmth_phrases"] = list(wp) + ["great to connect"]
 
     if ar > 0.70:
-        vp["response_start_delay_ms"] = max(0, int(vp.get("response_start_delay_ms", 80) or 0) - 40)
+        vp["response_start_delay_ms"] = max(0, int(vp.get("response_start_delay_ms", 35) or 0) - 18)
         vp["between_sentence_pause_ms"] = max(
-            40, int(vp.get("between_sentence_pause_ms", 80) or 0) - 25
+            28, int(vp.get("between_sentence_pause_ms", 40) or 0) - 12
         )
     elif ar < 0.35:
         vp["response_start_delay_ms"] = min(
-            140, int(vp.get("response_start_delay_ms", 80) or 0) + 40
+            75, int(vp.get("response_start_delay_ms", 35) or 0) + 22
         )
         vp["between_sentence_pause_ms"] = min(
-            160, int(vp.get("between_sentence_pause_ms", 80) or 0) + 35
+            95, int(vp.get("between_sentence_pause_ms", 40) or 0) + 20
         )
 
     if dom < 0.35:

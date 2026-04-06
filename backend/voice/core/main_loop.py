@@ -4,9 +4,9 @@ Main Conversation Loop — Full orchestration.
 Hot path: audio → STT → classify → sentiment → LLM → TTS
 
 Key behaviours:
-- Sentence-level streaming (first audio ≈ 450ms after user stops)
+- Sentence-level streaming (first audio as soon as LLM + TTS allow)
 - Barge-in checked on every token
-- Response start delay (personality-driven thinking pause)
+- Tiny capped pre-LLM delay (snappy turns; full emotion delay would add seconds)
 - Never calls LLM for backchannels, noise, thinking fillers
 """
 
@@ -447,7 +447,7 @@ async def process_full_utterance(
 
     training_cap = bool(getattr(session, "_compat_training_ws", False))
 
-    # ── Human-like pre-response delay (emotion + utterance shape) ─────────────
+    # ── Minimal pre-response delay (emotion + utterance shape, heavily capped) ─
     timer = getattr(session, "_response_timer", None) or ResponseTimer()
     emo_id = (
         getattr(session, "_emotion_state_machine", None).current_emotion_id
@@ -457,17 +457,11 @@ async def process_full_utterance(
     wc = len(transcript.split())
     is_q = transcript.strip().endswith("?")
     delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
-    if training_cap:
-        # Training WebSocket: cap artificial pause + skip thinking sound for snappier replies.
-        delay_ms = min(delay_ms, 150)
-        if delay_ms > 0:
-            await asyncio.sleep(delay_ms / 1000.0)
-    else:
-        prof = timer.profile_for(emo_id)
-        await timer.apply_delay_with_thinking_sound(delay_ms, prof, session.ws)
+    delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
+    if delay_ms > 0:
+        await asyncio.sleep(delay_ms / 1000.0)
     extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
-    if training_cap:
-        extra = min(extra, 70)
+    extra = min(extra, voice_settings.VOICE_EXTRA_START_DELAY_CAP_MS)
     if extra > 0:
         await asyncio.sleep(extra / 1000.0)
 
@@ -489,7 +483,7 @@ async def process_full_utterance(
             sentence_buffer += token
             full_response += token
 
-            boundary = detect_sentence_boundary(sentence_buffer, min_len=8)
+            boundary = detect_sentence_boundary(sentence_buffer, min_len=6)
             if boundary > 0:
                 sentence = sentence_buffer[:boundary].strip()
                 sentence_buffer = sentence_buffer[boundary:].strip()
@@ -502,10 +496,11 @@ async def process_full_utterance(
                     await send_state(session.ws, State.BOT_SPEAKING)
                     session.mark_bot_speech_start()
 
-                    # Between-sentence pause
-                    between_ms = session.voice_params.get("between_sentence_pause_ms", 120)
-                    if training_cap:
-                        between_ms = min(between_ms, 55)
+                    # Between-sentence pause (capped for low latency)
+                    between_ms = int(
+                        session.voice_params.get("between_sentence_pause_ms", 120) or 0
+                    )
+                    between_ms = min(between_ms, voice_settings.VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS)
                     if full_response != sentence + " ":  # not first sentence
                         await asyncio.sleep(between_ms / 1000.0)
 
@@ -577,7 +572,7 @@ async def process_full_utterance(
         if getattr(session, "_compat_training_ws", False):
             session._ignore_mic_until = max(
                 getattr(session, "_ignore_mic_until", 0.0),
-                time.monotonic() + 0.48,
+                time.monotonic() + 0.28,
             )
 
 

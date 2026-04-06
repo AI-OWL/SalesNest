@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Bell, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/authFetch';
@@ -29,13 +29,6 @@ type FeedRow = {
 
 type VisibleToast = FeedRow & { key: string };
 
-function isImmersiveTrainingPath(pathname: string): boolean {
-  const parts = pathname.split('/').filter(Boolean);
-  if (parts.length !== 2 || parts[0] !== 'training') return false;
-  const reserved = new Set(['preparation', 'playground', 'preparation-new']);
-  return !reserved.has(parts[1]);
-}
-
 function loadSeen(userId: string): Set<string> {
   try {
     const raw = sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${userId}`);
@@ -58,7 +51,6 @@ function saveSeen(userId: string, set: Set<string>) {
 }
 
 export function NotificationPopupHost() {
-  const pathname = usePathname() || '';
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const userId = user?.id ?? null;
@@ -67,8 +59,6 @@ export function NotificationPopupHost() {
   const bootstrappedRef = useRef(false);
   const userRef = useRef<string | null>(null);
   const [toasts, setToasts] = useState<VisibleToast[]>([]);
-
-  const immersive = isImmersiveTrainingPath(pathname);
 
   const removeToast = useCallback((key: string) => {
     setToasts((prev) => prev.filter((t) => t.key !== key));
@@ -196,8 +186,8 @@ export function NotificationPopupHost() {
   return (
     <div
       className={cn(
-        'pointer-events-none fixed z-[200] flex flex-col gap-2 items-start max-w-[min(100vw-2rem,22rem)]',
-        immersive ? 'top-4 left-4' : 'top-4 left-4 sm:left-[5.75rem]',
+        'pointer-events-none fixed z-[200] flex flex-col gap-2 items-end max-w-[min(100vw-2rem,22rem)]',
+        'top-4 right-4',
       )}
       aria-live="polite"
     >
@@ -206,7 +196,7 @@ export function NotificationPopupHost() {
           key={t.key}
           className={cn(
             'pointer-events-auto w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg',
-            'animate-in fade-in slide-in-from-left-2 duration-300',
+            'animate-in fade-in slide-in-from-right-2 duration-300',
           )}
         >
           <div className="flex gap-3 p-3">

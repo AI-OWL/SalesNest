@@ -1,8 +1,11 @@
 """
 Opening — Conversation initiation for voice training.
 
-Prospect-mode inbound: the AI customer speaks first with a caller-appropriate opener.
-Prospect-mode outbound: the rep speaks first; the prospect stays silent until the rep talks.
+Prospect-mode outbound: the rep dialed the prospect — the prospect answers like a real callee
+(name + brief “who’s this?”), then listens for the rep.
+
+Prospect-mode inbound: the prospect placed the call — they speak first with a natural opener
+and motive (aligned with session inbound_reason / scenario).
 """
 
 import random
@@ -24,11 +27,13 @@ class OpeningLineConfig(TypedDict, total=False):
 
 def should_customer_speak_first(call_direction: CallDirection, scenario_metadata: dict) -> bool:
     """
-    Inbound: customer called us → customer speaks first.
-    Outbound: rep called customer → rep speaks first (prospect waits silently).
+    Both frames: the AI plays the **customer**. They always have a natural first spoken line.
+
+    - Outbound: callee picks up (name / who’s calling).
+    - Inbound: caller opens the conversation they initiated.
     """
     _ = scenario_metadata
-    return call_direction == "inbound"
+    return call_direction in ("inbound", "outbound")
 
 
 def get_opening_line_config(
@@ -54,9 +59,12 @@ def get_opening_line_config(
             "notes_for_system_prompt": "You placed this call; open with a natural greeting and your motive.",
         }
     return {
-        "customer_speaks_first": False,
+        "customer_speaks_first": True,
         "inbound_reason_hint": "",
-        "notes_for_system_prompt": "The rep called you; wait for them to speak first, then answer like a real callee.",
+        "notes_for_system_prompt": (
+            "The rep called you. Your first line (already spoken) was a short phone pickup with your name; "
+            "now listen to their opener and respond in character."
+        ),
     }
 
 
@@ -95,36 +103,35 @@ OPENERS = {
     ],
 }
 
-# When the bot plays the *customer* (buyer/seller/client) on a real estate practice call — answer like a real callee.
-PROSPECT_OPENERS = {
+# Outbound frame: you are the callee — short pickup with name + who is this (speakerphone-friendly).
+OUTBOUND_CALLEE_OPENERS = {
     "warm_energetic": [
-        "Hello?",
-        "Yeah, hi — this is {name}.",
-        "Hello, {name} speaking.",
+        "Hi, this is {name} — who's this?",
+        "Hey, {name} speaking. Who am I talking to?",
+        "Yeah, hi — it's {name}. Who's calling?",
     ],
     "formal_precise": [
-        "Hello, {name}.",
-        "Yes, this is {name}.",
-        "Hello — {name} speaking. Who's calling?",
+        "Hello, this is {name}. May I ask who's calling?",
+        "Good afternoon — {name} speaking. Who is this?",
+        "Hello, {name}. Who am I speaking with?",
     ],
     "creative_curious": [
-        "Hey, hello?",
-        "Hi, {name} here — what's up?",
         "Hello?",
+        "Hi — {name}. Who's this?",
+        "Hey, {name} here. What's up — who's calling?",
     ],
     "gentle_careful": [
-        "Hello…",
-        "Hi, this is {name}.",
+        "Hello… this is {name}. Who's calling, please?",
+        "Hi, {name} speaking — may I ask who this is?",
         "Hello?",
     ],
     "default": [
+        "Hello, this is {name}. Who's this?",
+        "Hi — {name} speaking. Who am I talking to?",
+        "Yeah, {name} here. Who's calling?",
         "Hello?",
-        "Hi, {name} speaking.",
-        "Yeah, hello — {name} here.",
-        "Hello, who's this?",
-        "This is {name}.",
-        "Yeah?",
-        "Hello — who's calling?",
+        "Hi, it's {name} — who's this?",
+        "This is {name}. Who is this?",
     ],
 }
 
@@ -151,9 +158,10 @@ INBOUND_PROSPECT_OPENERS = {
         "Hi, {name} speaking — I won't take long.",
     ],
     "default": [
-        "Hi, this is {name}. Thanks for taking my call.",
-        "Hello — {name}. I reached out because I had a question.",
-        "Hey, {name} here. Is now okay for a quick chat?",
+        "Hi, this is {name}. Thanks for picking up — I had a quick question.",
+        "Hello — {name} here. I'm calling about something we talked about.",
+        "Hey, it's {name}. Glad I caught you — do you have a minute?",
+        "Hi, {name} speaking. I wanted to follow up on something.",
     ],
 }
 
@@ -178,21 +186,17 @@ async def deliver_opening(session: "ConversationSession") -> None:
         if session.persona.get("voice_opening_mode") == "prospect":
             direction = getattr(session, "_call_direction", "outbound")
             if direction == "outbound":
-                # Rep placed the call — prospect stays silent until the rep speaks first.
-                session.history.add_system_note(
-                    "[Call context] The sales rep called you. The line is live but you have not spoken yet. "
-                    "Do not speak until the rep talks first; then answer like a real callee (brief, possibly guarded)."
+                templates = OUTBOUND_CALLEE_OPENERS.get(
+                    opening_style, OUTBOUND_CALLEE_OPENERS["default"]
                 )
-                session.transition(State.LISTENING)
-                await send_state(session.ws, State.LISTENING)
-                session.silence_handler.start()
-                return
-            if direction == "inbound":
+            elif direction == "inbound":
                 templates = INBOUND_PROSPECT_OPENERS.get(
                     opening_style, INBOUND_PROSPECT_OPENERS["default"]
                 )
             else:
-                templates = PROSPECT_OPENERS.get(opening_style, PROSPECT_OPENERS["default"])
+                templates = OUTBOUND_CALLEE_OPENERS.get(
+                    opening_style, OUTBOUND_CALLEE_OPENERS["default"]
+                )
         else:
             templates = OPENERS.get(opening_style, OPENERS["default"])
         opener = random.choice(templates).format(name=name)
@@ -212,10 +216,11 @@ async def deliver_opening(session: "ConversationSession") -> None:
     await tts.stream_sentence(opener, session)
     session.bot_speaking = False
 
-    # Speaker bleed / room echo often triggers a bogus VAD utterance right after TTS ends.
+    # Speaker bleed / room echo often triggers a bogus VAD utterance right after TTS ends
+    # (worse without headphones — slightly longer gate on the first pickup line).
     session._ignore_mic_until = max(
         getattr(session, "_ignore_mic_until", 0.0),
-        time.monotonic() + 0.55,
+        time.monotonic() + 0.68,
     )
 
     session.add_to_history("assistant", opener)

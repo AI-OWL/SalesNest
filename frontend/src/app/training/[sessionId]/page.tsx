@@ -58,6 +58,8 @@ export default function TrainingSessionPage() {
   const [sessionTime, setSessionTime] = useState(0);
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
+  /** Ignore client barge-in right after local playback starts (speaker echo kills opening TTS). */
+  const playbackBargeInGuardUntilRef = useRef(0);
 
   // Get token from auth store
   const { getToken } = useAuthStore();
@@ -86,14 +88,13 @@ export default function TrainingSessionPage() {
     queueAudio,
     clearQueue,
     playbackBusyRef,
+    isPlaying: isLocalPlaybackActive,
     error: playbackError,
   } = useAudioPlayback({
     onPlaybackStart: () => {
-      console.log('AI started speaking');
+      playbackBargeInGuardUntilRef.current = Date.now() + 1300;
     },
-    onPlaybackEnd: () => {
-      console.log('AI finished speaking');
-    },
+    onPlaybackEnd: () => {},
   });
 
   // Audio recording
@@ -103,6 +104,9 @@ export default function TrainingSessionPage() {
     stopRecording,
     error: recordError,
   } = useAudioRecorder({
+    sampleRate: 24000,
+    chunkDuration: 48,
+    speechStartThreshold: 0.034,
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
         // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
@@ -113,11 +117,14 @@ export default function TrainingSessionPage() {
         sendAudio(base64Audio);
       }
     },
-    onSpeechStart: () => {
+    onSpeechStart: (maxAmplitude) => {
       if (isMuted) return;
+      if (Date.now() < playbackBargeInGuardUntilRef.current) return;
       // Interrupt while PCM is still queued/playing, not only when Zustand says "speaking"
       // (flag can clear between streamed sentences while audio is still playing).
       if (!isAISpeaking && !playbackBusyRef.current) return;
+      // Speakerphone: echo often crosses the speech threshold — require a stronger peak to barge-in while AI audio is playing.
+      if (playbackBusyRef.current && maxAmplitude < 0.082) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
       bargeInCooldownRef.current = now + 900;
@@ -246,7 +253,7 @@ export default function TrainingSessionPage() {
           <p className="text-muted-foreground mb-4 max-w-sm mx-auto">{phaseDetail}</p>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
             <Headphones className="w-4 h-4 shrink-0" />
-            For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+            Headphones optional — moderate volume works best with built-in echo cancellation.
           </p>
         </div>
       </div>
@@ -372,7 +379,7 @@ export default function TrainingSessionPage() {
         {/* Avatar with status rings */}
         <div className="relative">
           {/* Speaking animation ring */}
-          {isAISpeaking && (
+          {(isAISpeaking || isLocalPlaybackActive) && (
             <>
               <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
               <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
@@ -380,7 +387,7 @@ export default function TrainingSessionPage() {
           )}
 
           {/* Thinking ring */}
-          {isAIThinking && !isAISpeaking && (
+          {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
             <div className="absolute -inset-2">
               <div className="w-full h-full rounded-full border-4 border-primary/50 animate-spin border-t-primary" />
             </div>
@@ -389,7 +396,7 @@ export default function TrainingSessionPage() {
           {/* Avatar */}
           <Avatar className={cn(
             "w-40 h-40 md:w-52 md:h-52 border-4 shadow-elevated transition-all duration-300",
-            isAISpeaking ? "border-primary shadow-glow" : "border-border"
+            isAISpeaking || isLocalPlaybackActive ? "border-primary shadow-glow" : "border-border"
           )}>
             <AvatarFallback className="text-4xl md:text-5xl font-bold bg-gradient-primary text-white">
               {getInitials(personaName)}
@@ -405,7 +412,7 @@ export default function TrainingSessionPage() {
 
           {/* Status indicator */}
           <div className="flex items-center justify-center gap-2">
-            {isAIThinking && !isAISpeaking && (
+            {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
               <div className="flex items-center gap-2 text-primary">
                 <div className="flex gap-1">
                   <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -415,7 +422,7 @@ export default function TrainingSessionPage() {
                 <span className="font-medium">Thinking...</span>
               </div>
             )}
-            {isAISpeaking && (
+            {(isAISpeaking || isLocalPlaybackActive) && (
               <div className="flex items-center gap-3 text-primary">
                 <div className="flex items-end gap-0.5 h-6">
                   {[1, 2, 3, 4, 3].map((height, i) => (
@@ -432,7 +439,7 @@ export default function TrainingSessionPage() {
                 <span className="font-medium">Speaking...</span>
               </div>
             )}
-            {!isAIThinking && !isAISpeaking && (
+            {!isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Mic className="w-4 h-4" />
                 <span className="font-medium">Listening to you...</span>
@@ -444,7 +451,7 @@ export default function TrainingSessionPage() {
         {/* Headphones note - reduce echo */}
         <p className="text-sm text-muted-foreground max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
           <Headphones className="w-4 h-4 shrink-0" />
-          For the cleanest result with no acoustic echo, use headphones so the mic doesn&apos;t hear the bot from the room.
+          Headphones are optional — keep speaker volume moderate so browser echo cancellation can separate your voice from the AI.
         </p>
 
         {/* Tip Card */}

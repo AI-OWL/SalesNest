@@ -117,6 +117,8 @@ export function ReportCard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [shouldPollFullReport, setShouldPollFullReport] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenerateMessage, setRegenerateMessage] = useState<string | null>(null);
 
   const loadReport = useCallback(async () => {
     setLoading(true);
@@ -202,6 +204,22 @@ export function ReportCard({
       cancelled = true;
     };
   }, [shouldPollFullReport, sessionId]);
+
+  const handleRegenerateFullReport = useCallback(async () => {
+    setRegenerating(true);
+    setRegenerateMessage(null);
+    const res = await api.post<{ ok?: boolean; message?: string }>(
+      `/api/training/sessions/${sessionId}/report-card/regenerate`,
+      {},
+    );
+    setRegenerating(false);
+    if (res.error) {
+      setRegenerateMessage(res.error);
+      return;
+    }
+    setRegenerateMessage(res.data?.message ?? 'Regeneration scheduled. This page will update shortly.');
+    setShouldPollFullReport(true);
+  }, [sessionId]);
 
   if (loading) {
     return (
@@ -303,6 +321,26 @@ export function ReportCard({
           <p className="report-hero__summary mb-5 text-sm leading-relaxed text-muted-foreground">
             {report.summary_paragraph}
           </p>
+
+          <div className="mb-5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              disabled={regenerating}
+              onClick={() => void handleRegenerateFullReport()}
+            >
+              {regenerating ? 'Scheduling…' : 'Regenerate full AI coaching'}
+            </Button>
+            {regenerateMessage ? (
+              <p className="text-center text-xs text-muted-foreground sm:text-left">{regenerateMessage}</p>
+            ) : (
+              <p className="text-center text-xs text-muted-foreground sm:text-left">
+                Re-run if this report looks thin or was saved before a backend fix.
+              </p>
+            )}
+          </div>
 
           <div className="report-stats grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="report-stat rounded-lg bg-muted/50 p-2.5 text-center">

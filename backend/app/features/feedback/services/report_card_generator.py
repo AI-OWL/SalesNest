@@ -267,6 +267,24 @@ class ReportCardGenerator:
                 "Review frustration triggers in the report — managing prospect temperature is core to closing."
             ]
 
+        try:
+            growth_insights = await self._generate_growth_insights(
+                transcript,
+                metrics,
+                behavioral_stats,
+                session_metadata,
+                frustration_summary,
+            )
+        except Exception as exc:
+            logger.warning("report_card growth_insights fallback: %s", exc)
+            growth_insights = self._heuristic_growth_insights(
+                metrics=metrics,
+                behavioral_stats=behavioral_stats,
+                meta=session_metadata,
+                summary_paragraph=summary,
+                frustration_summary=frustration_summary,
+            )
+
         return ReportCard(
             session_id=session_id,
             generated_at=datetime.now(timezone.utc),
@@ -543,6 +561,117 @@ Return ONLY valid JSON, no markdown:
         return GrowthInsights(
             skill_radar=radar[:10],
             vocal_speech=vocal[:10],
+            focus_areas=focus[:12],
+            growth_narrative=narrative,
+        )
+
+    def _heuristic_growth_insights(
+        self,
+        *,
+        metrics: list[PerformanceMetric],
+        behavioral_stats: dict[str, Any],
+        meta: dict[str, Any],
+        summary_paragraph: str,
+        frustration_summary: Optional[dict[str, Any]],
+    ) -> GrowthInsights:
+        """
+        Non-LLM growth block so the report still has radar-shaped coaching when OpenAI fails.
+        """
+        label_to_key = {
+            "Rapport Building": "rapport",
+            "Needs Discovery": "discovery",
+            "Objection Handling": "objections",
+            "Value Articulation": "value",
+            "Active Listening": "listening",
+            "Confidence": "confidence",
+            "Closing": "closing",
+            "Overall impression": "overall_impression",
+            "Overall performance": "overall_performance",
+            "Tone & confidence": "tonality",
+            "Pacing & energy": "pacing",
+        }
+        radar: list[SkillRadarPoint] = []
+        for m in metrics[:12]:
+            k = label_to_key.get(
+                m.label, re.sub(r"[^a-z0-9]+", "_", m.label.lower())[:48].strip("_")
+            )
+            radar.append(
+                SkillRadarPoint(
+                    key=k or "skill",
+                    label=m.label[:120],
+                    score=max(0, min(100, int(m.score))),
+                    insight=(m.insight or "")[:500],
+                )
+            )
+
+        tl = float(behavioral_stats.get("talk_listen_ratio", 0.5) or 0.5)
+        fillers = int(behavioral_stats.get("filler_count", 0) or 0)
+        qs = int(behavioral_stats.get("questions_asked", 0) or 0)
+        balance_score = int(max(0, min(100, 100 - abs(tl - 0.42) * 180)))
+        filler_score = int(max(35, min(100, 92 - fillers * 6)))
+        discovery_score = int(max(25, min(100, 55 + qs * 12)))
+
+        vocal: list[VocalSpeechDimension] = [
+            VocalSpeechDimension(
+                category_key="talk_listen_balance",
+                label="Talk / listen balance",
+                score=balance_score,
+                insight=(
+                    f"You spoke about {int(round(tl * 100))}% of the words in the transcript. "
+                    f"Aim for roughly 35–45% on discovery-heavy calls."
+                ),
+            ),
+            VocalSpeechDimension(
+                category_key="fillers_disfluency",
+                label="Fillers & disfluency (text)",
+                score=filler_score,
+                insight=(
+                    f"About {fillers} filler-style tokens showed up in your lines. "
+                    "Pausing beats padding with “um” or “like.”"
+                ),
+            ),
+            VocalSpeechDimension(
+                category_key="discovery_questions",
+                label="Discovery questions",
+                score=discovery_score,
+                insight=(
+                    f"Question marks in your turns: ~{qs}. "
+                    "Layer one more open question before you pitch."
+                ),
+            ),
+        ]
+
+        sorted_low = sorted(metrics, key=lambda x: x.score)[:5]
+        focus: list[str] = []
+        for m in sorted_low:
+            if m.insight:
+                focus.append(f"{m.label}: {m.insight}"[:520])
+        if frustration_summary and isinstance(frustration_summary, dict):
+            if frustration_summary.get("total_triggers"):
+                focus.append(
+                    "Prospect frustration spiked — review triggers below and practice a calmer acknowledgment line."
+                )
+        if not focus:
+            focus = [
+                "Open with a crisp purpose for the call in one sentence.",
+                "Ask one open question before you explain your offer.",
+                "Mirror the prospect’s concern, then answer.",
+            ]
+
+        narrative = (summary_paragraph or "").strip()
+        if len(narrative) < 40:
+            narrative = (
+                "Here is a structured snapshot from your rubric and transcript stats. "
+                "Use the focus list and line-level corrections (if any) as your rehearsal checklist."
+            )
+        narrative = (
+            narrative
+            + " Keep rehearsing the lowest-scoring skills first — they move the needle fastest."
+        )[:4000]
+
+        return GrowthInsights(
+            skill_radar=radar[:10],
+            vocal_speech=vocal[:8],
             focus_areas=focus[:12],
             growth_narrative=narrative,
         )

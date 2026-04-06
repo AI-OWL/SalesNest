@@ -459,7 +459,7 @@ async def process_full_utterance(
     delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
     if training_cap:
         # Training WebSocket: cap artificial pause + skip thinking sound for snappier replies.
-        delay_ms = min(delay_ms, 200)
+        delay_ms = min(delay_ms, 150)
         if delay_ms > 0:
             await asyncio.sleep(delay_ms / 1000.0)
     else:
@@ -467,7 +467,7 @@ async def process_full_utterance(
         await timer.apply_delay_with_thinking_sound(delay_ms, prof, session.ws)
     extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
     if training_cap:
-        extra = min(extra, 100)
+        extra = min(extra, 70)
     if extra > 0:
         await asyncio.sleep(extra / 1000.0)
 
@@ -505,7 +505,7 @@ async def process_full_utterance(
                     # Between-sentence pause
                     between_ms = session.voice_params.get("between_sentence_pause_ms", 120)
                     if training_cap:
-                        between_ms = min(between_ms, 70)
+                        between_ms = min(between_ms, 55)
                     if full_response != sentence + " ":  # not first sentence
                         await asyncio.sleep(between_ms / 1000.0)
 

@@ -24,9 +24,11 @@ from app.config import settings
 from app.features.auth.routes import get_current_user, get_token
 from app.features.feedback.background import (
     build_report_snapshot_sync,
+    clear_report_card_inflight,
     schedule_report_card_generation,
 )
 from app.features.feedback.repository import (
+    delete_report_card_sync,
     fetch_report_card_sync,
     get_training_session_owner_sync,
     insert_feedback_sync,
@@ -696,6 +698,27 @@ async def report_card_ready(
         raise HTTPException(status_code=404, detail="Session not found")
     report_data = await run_in_threadpool(fetch_report_card_sync, session_id)
     return {"ready": report_data is not None}
+
+
+@router.post("/sessions/{session_id}/report-card/regenerate")
+async def regenerate_session_report_card(
+    session_id: str,
+    current_user=Depends(get_current_user),
+):
+    """
+    Delete the stored report row (if any) and schedule a fresh full generation.
+    Use after fixes to OpenAI config or to replace an old placeholder report.
+    """
+    owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+    if not owner or str(owner[0]) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    await run_in_threadpool(delete_report_card_sync, session_id)
+    clear_report_card_inflight(session_id)
+    schedule_report_card_generation(session_id)
+    return {
+        "ok": True,
+        "message": "Full report generation scheduled. Wait a few seconds and refresh this page.",
+    }
 
 
 @router.get("/sessions/{session_id}/report-card")

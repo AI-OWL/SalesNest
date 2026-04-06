@@ -21,6 +21,7 @@ from app.features.feedback.feedback_dataclasses import (
 from app.models.session_feedback import SessionFeedback
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
+from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
 
 logger = logging.getLogger(__name__)
@@ -134,6 +135,26 @@ def get_previous_overall_score_sync(user_id: str, exclude_session_id: str) -> Op
     except Exception as e:
         if _session_report_cards_table_missing(e):
             return None
+        raise
+
+
+def delete_report_card_sync(session_id: str) -> bool:
+    """Remove persisted report so background generation can insert a fresh row."""
+    sid = _parse_uuid(session_id)
+    try:
+        with get_db_session() as db:
+            _ensure_session_report_cards_extra_columns(db)
+            row = db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+            if not row:
+                return False
+            db.delete(row)
+        return True
+    except Exception as e:
+        if _session_report_cards_table_missing(e):
+            logger.warning(
+                "session_report_cards table missing — cannot delete report for %s", session_id
+            )
+            return False
         raise
 
 
@@ -258,3 +279,60 @@ def get_session_score_snapshot_sync(session_id: str) -> Optional[dict[str, Any]]
             "talk_listen_ratio": float(r.talk_listen_ratio or 0),
             "overall": float(r.overall_score or 0),
         }
+
+
+def fetch_session_transcript_raw_sync(session_id: str) -> Optional[dict[str, Any]]:
+    """
+    Same shape as TrainingData.get_session_transcript — used by report-card snapshot
+    (sync/threadpool path).
+    """
+    sid = _parse_uuid(session_id)
+    with get_db_session() as db:
+        entries = (
+            db.query(SessionTranscript)
+            .filter(SessionTranscript.session_id == sid)
+            .order_by(SessionTranscript.timestamp.asc())
+            .all()
+        )
+        if not entries:
+            return None
+        transcript = []
+        for entry in entries:
+            role = "user" if entry.speaker == "user" else "assistant"
+            transcript.append(
+                {
+                    "role": role,
+                    "content": entry.message,
+                    "timestamp": entry.timestamp.isoformat() if entry.timestamp else None,
+                }
+            )
+        return {
+            "session_id": session_id,
+            "transcript": transcript,
+            "entry_count": len(entries),
+        }
+
+
+def get_training_session_duration_sync(session_id: str) -> Optional[int]:
+    """Wall-clock practice duration from training_sessions.duration_seconds."""
+    sid = _parse_uuid(session_id)
+    with get_db_session() as db:
+        s = (
+            db.query(TrainingSession)
+            .options(load_only(TrainingSession.duration_seconds))
+            .filter(TrainingSession.id == sid)
+            .first()
+        )
+        if not s:
+            return None
+        return int(s.duration_seconds or 0)
+
+
+def fetch_session_score_overall_sync(session_id: str) -> Optional[int]:
+    """Overall rubric score when SessionScore exists (for snapshot headline copy)."""
+    sid = _parse_uuid(session_id)
+    with get_db_session() as db:
+        r = db.query(SessionScore).filter(SessionScore.session_id == sid).first()
+        if not r or r.overall_score is None:
+            return None
+        return int(r.overall_score)

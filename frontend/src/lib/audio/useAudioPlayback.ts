@@ -87,11 +87,20 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
         throw new Error('AudioContext not initialized');
       }
 
+      if (!base64Audio || typeof base64Audio !== 'string') {
+        return;
+      }
+
       if (audioContext.state === 'suspended') {
         await audioContext.resume();
       }
 
       const float32 = pcm16Base64ToFloat32(base64Audio) as Float32Array<ArrayBuffer>;
+      // Skip empty / near-empty chunks — they schedule 0-duration buffers and cause
+      // rapid play/end flicker plus false "AI finished" states.
+      if (float32.length < 32) {
+        return;
+      }
       const audioBuffer = audioContext.createBuffer(1, float32.length, sampleRate);
       audioBuffer.copyToChannel(float32, 0);
 
@@ -134,7 +143,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
             setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
             onPlaybackEnd?.();
             endTimerRef.current = null;
-          }, 30);
+          }, 48);
         } else {
           setState((prev) => ({ ...prev, queueLength: queueCountRef.current }));
         }
@@ -192,6 +201,9 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
         await audioContextRef.current.resume();
       }
       const float32 = pcm16Base64ToFloat32(base64Audio) as Float32Array<ArrayBuffer>;
+      if (float32.length < 32) {
+        return;
+      }
       const audioBuffer = audioContextRef.current.createBuffer(1, float32.length, sampleRate);
       audioBuffer.copyToChannel(float32, 0);
 

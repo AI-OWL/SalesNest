@@ -58,7 +58,6 @@ class HatchCourseService:
             db.add(convo)
             db.flush()
 
-            # Audit log (target_profile_id is for profile targets; course id goes in metadata)
             self._log_audit(
                 db,
                 actor_profile_id=created_by,
@@ -256,7 +255,6 @@ class HatchCourseService:
                     db.add(enrollment)
                     enrolled_count += 1
 
-            # Audit log (target_profile_id is for profile targets; course id in metadata)
             self._log_audit(
                 db,
                 actor_profile_id=course.created_by,
@@ -295,7 +293,6 @@ class HatchCourseService:
             if course.organization_id != organization_id:
                 raise PermissionError("Course does not belong to this organization")
 
-            # Auto-assign order_index if not provided
             if data.get("order_index") is None:
                 max_order = (
                     db.query(func.max(HatchModule.order_index))
@@ -308,7 +305,6 @@ class HatchCourseService:
             db.add(module)
             db.flush()
 
-            # Re-fetch with content_blocks
             module = (
                 db.query(HatchModule)
                 .options(joinedload(HatchModule.content_blocks))
@@ -463,7 +459,6 @@ class HatchCourseService:
             if not module:
                 raise ValueError("Module not found")
 
-            # Auto-increment version number
             max_version = (
                 db.query(func.max(HatchModuleSnapshot.version_number))
                 .filter(HatchModuleSnapshot.module_id == module_id)
@@ -471,7 +466,6 @@ class HatchCourseService:
             )
             version_number = (max_version or 0) + 1
 
-            # Serialize current state — coalesce nulls so future restores are safe
             module_data = {
                 "title": module.title,
                 "description": module.description,
@@ -506,14 +500,12 @@ class HatchCourseService:
             )
             db.add(snapshot)
 
-            # Prune to 20 max per module
             all_snapshots = (
                 db.query(HatchModuleSnapshot)
                 .filter(HatchModuleSnapshot.module_id == module_id)
                 .order_by(HatchModuleSnapshot.version_number.desc())
                 .all()
             )
-            # +1 because we just added one that isn't flushed yet
             if len(all_snapshots) >= 20:
                 for old in all_snapshots[19:]:
                     db.delete(old)
@@ -537,7 +529,6 @@ class HatchCourseService:
     ) -> dict:
         """Restore a module to a previous snapshot state."""
         with get_db_session() as db:
-            # Auth check
             course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
             if not course:
                 raise ValueError("Course not found")
@@ -564,7 +555,6 @@ class HatchCourseService:
             if not snapshot:
                 raise ValueError("Snapshot not found")
 
-            # Create a pre-restore snapshot of the current state
             max_version = (
                 db.query(func.max(HatchModuleSnapshot.version_number))
                 .filter(HatchModuleSnapshot.module_id == module_id)
@@ -605,9 +595,6 @@ class HatchCourseService:
             )
             db.add(pre_restore)
 
-            # Restore module metadata
-            # Use `if x is not None` coalescing — .get() defaults only apply
-            # when the key is missing, NOT when the key exists with a null value.
             module_data = snapshot.module_data
             module.title = module_data.get("title") or module.title
             module.description = (
@@ -639,7 +626,6 @@ class HatchCourseService:
             module.assessment_quiz_config = module_data.get("assessment_quiz_config")
             module.status = module_data.get("status", "draft")
 
-            # Delete current blocks and recreate from snapshot
             for block in list(module.content_blocks or []):
                 db.delete(block)
             db.flush()
@@ -655,7 +641,6 @@ class HatchCourseService:
 
             db.flush()
 
-            # Re-fetch for serialization
             db.refresh(module)
             return self._serialize_module(module)
 
@@ -787,7 +772,6 @@ class HatchCourseService:
                 if config:
                     config.curriculum_generated = True
 
-                # Audit log (target_profile_id is for profile targets; course id in metadata)
                 self._log_audit(
                     db,
                     actor_profile_id=course.created_by,
@@ -801,10 +785,30 @@ class HatchCourseService:
                 )
 
                 db.flush()
+                db.expire_all()
+                logger.info(f"[Scaffolding] Before re-fetch: course.modules count = {len(course.modules)}")
+
+                # THE FIX: Re-fetch the course with a fresh query so that
+                # course.modules reflects the newly inserted modules, not the
+                # stale in-memory collection from before the delete/add cycle.
+                # Without this, _serialize_course returns modules: [] because
+                # SQLAlchemy's identity map still holds the deleted module objects.
+                course = (
+                    db.query(HatchCourse)
+                    .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                    .filter(HatchCourse.id == course_id)
+                    .first()
+                )
+                logger.info(f"[Scaffolding] After re-fetch: course.modules count = {len(course.modules)}")
+
+                logger.info(
+                    f"create_modules_from_scaffolding: course {course_id} now has "
+                    f"{len(course.modules)} modules after re-fetch"
+                )
+
                 return self._serialize_course(course)
 
             except (ValueError, PermissionError):
-                # Re-raise expected exceptions
                 raise
             except Exception as e:
                 logger.error(f"Failed to create modules from scaffolding: {e}")
@@ -833,7 +837,6 @@ class HatchCourseService:
             )
             db.add(log)
         except Exception as e:
-            # Don't fail the main operation if audit logging fails
             logger.warning(f"Failed to create audit log: {e}")
 
     # ------------------------------------------------------------------

@@ -6,8 +6,7 @@ Providers:
   - coqui:  XTTS-v2 local (optional)
 
 Features:
-  - Sentence-level streaming (first audio < 450ms)
-  - Response start delay (personality-driven thinking pause)
+  - Sentence-level streaming (first audio as soon as the model returns PCM)
   - BARGE_IN check on every chunk
   - ±3% rate variation per sentence (prevents monotone rhythm)
 """

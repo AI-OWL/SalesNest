@@ -14,6 +14,11 @@ logger = logging.getLogger(__name__)
 _report_card_inflight: set[str] = set()
 
 
+def clear_report_card_inflight(session_id: str) -> None:
+    """Allow a new background generation (e.g. after user-triggered regenerate)."""
+    _report_card_inflight.discard(str(session_id).strip())
+
+
 def schedule_report_card_generation(session_id: str) -> None:
     """Schedule async generation on the running event loop (call from async WS handler)."""
     try:
@@ -138,7 +143,7 @@ async def generate_report_card_background(session_id: str) -> None:
                 logger.warning("report_card: LLM path failed (%s), using heuristic report", exc2)
                 report = None
         if report is None:
-            report = await _minimal_report_no_llm(
+            report = build_minimal_report_card(
                 session_id=session_id,
                 transcript=transcript,
                 scenario_title=str(scenario_title),
@@ -147,6 +152,7 @@ async def generate_report_card_background(session_id: str) -> None:
                 duration_seconds=duration_seconds,
                 previous_score=prev,
                 frustration_summary=frustration_summary,
+                score_snapshot=score_snap,
             )
 
         await run_in_threadpool(save_report_card_sync, report, user_id)
@@ -164,14 +170,11 @@ def build_minimal_report_card(
     duration_seconds: int,
     previous_score: Optional[int],
     frustration_summary: Optional[dict] = None,
+    score_snapshot: Optional[dict[str, Any]] = None,
 ):
     from datetime import datetime, timezone
 
-    from app.features.feedback.feedback_dataclasses import (
-        GrowthInsights,
-        PerformanceMetric,
-        ReportCard,
-    )
+    from app.features.feedback.feedback_dataclasses import PerformanceMetric, ReportCard
     from app.features.feedback.services.report_card_generator import (
         ReportCardGenerator,
         _score_to_grade_static,
@@ -180,16 +183,70 @@ def build_minimal_report_card(
     rg = ReportCardGenerator.from_settings()
     behavioral = rg._compute_behavioral_stats(transcript)  # noqa: SLF001
     trust = rg._compute_trust_arc(transcript, None)  # noqa: SLF001
-    metrics = [
-        PerformanceMetric(
-            label="Overall impression",
-            score=58,
-            grade="C+",
-            insight="Continue practicing — longer transcripts unlock richer coaching.",
+    snap = score_snapshot if isinstance(score_snapshot, dict) else {}
+
+    def _i(v: Any, default: int = 55) -> int:
+        try:
+            return max(0, min(100, int(round(float(v)))))
+        except (TypeError, ValueError):
+            return default
+
+    if snap:
+        ton = _i(snap.get("tonality"))
+        pac = _i(snap.get("pacing"))
+        obj = _i(snap.get("objection_handling"))
+        tlr = _i(snap.get("talk_listen_ratio"))
+        ov = _i(snap.get("overall"), 56)
+        metrics = [
+            PerformanceMetric(
+                label="Tonality & presence",
+                score=ton,
+                grade=_score_to_grade_static(ton),
+                insight="From your practice rubric — warmth and confidence in how you sounded.",
+            ),
+            PerformanceMetric(
+                label="Pacing & energy",
+                score=pac,
+                grade=_score_to_grade_static(pac),
+                insight="From your practice rubric — speed and momentum of your delivery.",
+            ),
+            PerformanceMetric(
+                label="Objection handling",
+                score=obj,
+                grade=_score_to_grade_static(obj),
+                insight="From your practice rubric — how you worked through pushback.",
+            ),
+            PerformanceMetric(
+                label="Talk / listen balance",
+                score=tlr,
+                grade=_score_to_grade_static(tlr),
+                insight="From your practice rubric — airtime vs. letting the prospect speak.",
+            ),
+        ]
+        overall = ov
+        grade = _score_to_grade_static(overall)
+        summary = (
+            "This report combines your **practice rubric scores** with transcript stats. "
+            "Use the growth plan and skill rows below to spot what to rehearse next."
         )
-    ]
-    overall = 58
-    grade = "C+"
+        headline = "Practice debrief (rubric + transcript)"
+    else:
+        metrics = [
+            PerformanceMetric(
+                label="Overall impression",
+                score=58,
+                grade="C+",
+                insight="Continue practicing — longer transcripts unlock richer coaching.",
+            )
+        ]
+        overall = 58
+        grade = "C+"
+        summary = (
+            "We saved your call. Rubric scores were not available yet — open this report again "
+            "after scoring completes, or use **Regenerate full AI report** from the training hub."
+        )
+        headline = "Session logged — keep going"
+
     highlights: list = []
     if frustration_summary:
         highlights = rg._frustration_to_highlights(frustration_summary)  # noqa: SLF001
@@ -198,6 +255,23 @@ def build_minimal_report_card(
         overall = max(0, min(100, overall))
         grade = _score_to_grade_static(overall)
     delta = (overall - previous_score) if previous_score is not None else None
+
+    growth_insights = rg._heuristic_growth_insights(  # noqa: SLF001
+        metrics=metrics,
+        behavioral_stats=behavioral,
+        meta={
+            "scenario_title": scenario_title,
+            "persona_name": persona_name,
+            "difficulty": difficulty,
+        },
+        summary_paragraph=summary,
+        frustration_summary=frustration_summary,
+    )
+
+    coaching = [m.insight for m in sorted(metrics, key=lambda m: m.score)[:3] if m.insight]
+    if not coaching:
+        coaching = ["Ask one more discovery question before pitching."]
+
     return ReportCard(
         session_id=session_id,
         generated_at=datetime.now(timezone.utc),
@@ -208,11 +282,8 @@ def build_minimal_report_card(
         total_turns=len([t for t in transcript if t.get("role") == "user"]),
         overall_score=overall,
         overall_grade=grade,
-        headline="Session logged — keep going",
-        summary_paragraph=(
-            "We saved your call. Once scoring services are fully available, "
-            "you will see deeper metrics here. Run another session to build momentum."
-        ),
+        headline=headline,
+        summary_paragraph=summary,
         metrics=metrics,
         highlights=highlights,
         talk_listen_ratio=float(behavioral["talk_listen_ratio"]),
@@ -223,17 +294,8 @@ def build_minimal_report_card(
         transcript_corrections=[],
         previous_score=previous_score,
         score_delta=delta,
-        priority_coaching_points=["Ask one more discovery question before pitching."],
-        growth_insights=GrowthInsights(
-            focus_areas=[
-                "Run another session when the AI service is available for a full skill radar and speaking analysis.",
-            ],
-            growth_narrative=(
-                "This report was saved without the full OpenAI coaching pass. "
-                "When generation succeeds, you will see a performance radar, delivery insights inferred from your words, "
-                "and ordered focus areas to grow faster."
-            ),
-        ),
+        priority_coaching_points=coaching,
+        growth_insights=growth_insights,
     )
 
 

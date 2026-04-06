@@ -68,25 +68,34 @@ export function FloatingCallWindow({
   const bargeInCooldownRef = useRef(0)
 
   // Memoize audio callback to prevent recreating hooks
-  const handleAudioData = useCallback((base64Audio: string) => {
-    if (!isMuted && isConnected) {
-      sendAudio(base64Audio)
-    }
-  }, [isMuted, isConnected, sendAudio])
+  const playbackBargeInGuardUntilRef = useRef(0)
 
   const { queueAudio, clearQueue, playbackBusyRef } = useAudioPlayback({
     sampleRate: 24000,
+    onPlaybackStart: () => {
+      playbackBargeInGuardUntilRef.current = Date.now() + 1300
+    },
   })
 
-  // Audio hooks with stable callbacks
+  const handleAudioData = useCallback(
+    (base64Audio: string) => {
+      if (!isMuted && isConnected && !playbackBusyRef.current) {
+        sendAudio(base64Audio)
+      }
+    },
+    [isMuted, isConnected, sendAudio, playbackBusyRef],
+  )
+
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
-    chunkDuration: 100,
+    chunkDuration: 48,
+    speechStartThreshold: 0.034,
     onAudioData: handleAudioData,
-    onSpeechStart: () => {
-      // Client-side barge-in: stop immediately, don't wait for server VAD.
+    onSpeechStart: (maxAmplitude) => {
       if (isMuted) return
+      if (Date.now() < playbackBargeInGuardUntilRef.current) return
       if (!isAISpeaking && !playbackBusyRef.current) return
+      if (playbackBusyRef.current && maxAmplitude < 0.082) return
       const now = Date.now()
       if (now < bargeInCooldownRef.current) return
       bargeInCooldownRef.current = now + 600

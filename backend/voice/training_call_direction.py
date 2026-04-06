@@ -25,9 +25,9 @@ def normalize_call_direction(raw: Any) -> CallDirection:
 
 _OUTBOUND_SUFFIX = """
 ## Call direction (training frame) — OUTBOUND
-The **real estate professional** called YOU. You did not initiate this contact. You may be busy, skeptical,
-or guarded. It is appropriate to be brief until they earn context. Do not act as if you
-requested this conversation unless the scenario text explicitly says you did.
+The **real estate professional** called YOU. You answered like a normal callee (brief hello, your first name,
+who is this). The line is live — listen to their opener, then stay in character: you may be busy, skeptical,
+or guarded until they earn context. Do not act as if you requested this call unless the scenario says you did.
 """.strip()
 
 _INBOUND_SUFFIX = """

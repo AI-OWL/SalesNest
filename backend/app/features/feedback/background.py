@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any, Optional
 
 from starlette.concurrency import run_in_threadpool
 
@@ -35,12 +36,12 @@ def schedule_report_card_generation(session_id: str) -> None:
 
 
 async def generate_report_card_background(session_id: str) -> None:
-    """Wait briefly for transcript commit, then build and persist a report card."""
-    await asyncio.sleep(1.2)
+    """Build and persist a report card after transcript rows are visible in the DB."""
 
     from app.features.feedback.repository import (
         fetch_report_card_sync,
         get_previous_overall_score_sync,
+        get_session_score_snapshot_sync,
         get_training_session_owner_sync,
         save_report_card_sync,
     )
@@ -66,8 +67,21 @@ async def generate_report_card_background(session_id: str) -> None:
             logger.warning("report_card: session dto missing %s", session_id)
             return
 
-        raw = await data.get_session_transcript(session_id)
-        transcript = normalize_transcript_for_generator(raw)
+        # Transcript commit from the voice WS may lag this task by a few ms; retry briefly
+        # so we don't generate from an empty transcript while the user is still on the feedback form.
+        raw = None
+        transcript: list = []
+        for _ in range(24):
+            raw = await data.get_session_transcript(session_id)
+            transcript = normalize_transcript_for_generator(raw)
+            if transcript:
+                break
+            await asyncio.sleep(0.2)
+        else:
+            if not transcript:
+                logger.warning(
+                    "report_card: transcript still empty after retries session_id=%s", session_id
+                )
 
         persona_name = session_dto.persona_name or meta.get("persona_name") or "AI Persona"
         scenario_title = (
@@ -85,9 +99,17 @@ async def generate_report_card_background(session_id: str) -> None:
         prev = await run_in_threadpool(get_previous_overall_score_sync, user_id, session_id)
         frustration_summary = await run_in_threadpool(fetch_frustration_summary_sync, session_id)
 
+        fresh_owner = await run_in_threadpool(get_training_session_owner_sync, session_id)
+        full_meta = dict(meta)
+        if fresh_owner:
+            full_meta = {**dict(fresh_owner[1] or {}), **full_meta}
+        score_snap = await run_in_threadpool(get_session_score_snapshot_sync, session_id)
+        emotion_timeline = full_meta.get("emotion_timeline") or []
+
         generator = ReportCardGenerator.from_settings()
-        try:
-            report = await generator.generate(
+
+        async def _run_generator() -> Any:
+            return await generator.generate(
                 session_id=session_id,
                 transcript=transcript,
                 session_metadata={
@@ -95,12 +117,27 @@ async def generate_report_card_background(session_id: str) -> None:
                     "persona_name": persona_name,
                     "difficulty": str(difficulty),
                     "duration_seconds": duration_seconds,
+                    "call_direction": full_meta.get("call_direction"),
+                    "training_case": full_meta.get("training_case"),
+                    "scenario_title_detail": full_meta.get("title"),
                 },
                 previous_score=prev,
                 frustration_summary=frustration_summary,
+                emotion_timeline=emotion_timeline if isinstance(emotion_timeline, list) else [],
+                session_scores=score_snap or {},
             )
+
+        try:
+            report = await _run_generator()
         except Exception as exc:
-            logger.warning("report_card: LLM path failed (%s), using heuristic report", exc)
+            logger.warning("report_card: first attempt failed (%s), retrying once", exc)
+            await asyncio.sleep(0.8)
+            try:
+                report = await _run_generator()
+            except Exception as exc2:
+                logger.warning("report_card: LLM path failed (%s), using heuristic report", exc2)
+                report = None
+        if report is None:
             report = await _minimal_report_no_llm(
                 session_id=session_id,
                 transcript=transcript,
@@ -117,7 +154,7 @@ async def generate_report_card_background(session_id: str) -> None:
         logger.exception("report_card background failed session_id=%s", session_id)
 
 
-async def _minimal_report_no_llm(
+def build_minimal_report_card(
     *,
     session_id: str,
     transcript: list[dict],
@@ -125,12 +162,16 @@ async def _minimal_report_no_llm(
     persona_name: str,
     difficulty: str,
     duration_seconds: int,
-    previous_score: int | None,
-    frustration_summary: dict | None = None,
+    previous_score: Optional[int],
+    frustration_summary: Optional[dict] = None,
 ):
     from datetime import datetime, timezone
 
-    from app.features.feedback.feedback_dataclasses import PerformanceMetric, ReportCard
+    from app.features.feedback.feedback_dataclasses import (
+        GrowthInsights,
+        PerformanceMetric,
+        ReportCard,
+    )
     from app.features.feedback.services.report_card_generator import (
         ReportCardGenerator,
         _score_to_grade_static,
@@ -179,7 +220,97 @@ async def _minimal_report_no_llm(
         filler_word_count=int(behavioral["filler_count"]),
         questions_asked=int(behavioral["questions_asked"]),
         persona_trust_arc=trust,
+        transcript_corrections=[],
         previous_score=previous_score,
         score_delta=delta,
         priority_coaching_points=["Ask one more discovery question before pitching."],
+        growth_insights=GrowthInsights(
+            focus_areas=[
+                "Run another session when the AI service is available for a full skill radar and speaking analysis.",
+            ],
+            growth_narrative=(
+                "This report was saved without the full OpenAI coaching pass. "
+                "When generation succeeds, you will see a performance radar, delivery insights inferred from your words, "
+                "and ordered focus areas to grow faster."
+            ),
+        ),
     )
+
+
+def build_report_snapshot_sync(session_id: str) -> dict | None:
+    """
+    Fast report payload when the persisted LLM row is not ready yet (same JSON shape as GET /report-card).
+    Uses transcript heuristics + session_scores.overall when available — no long polling required.
+    """
+    from app.features.feedback.feedback_dataclasses import (
+        PerformanceMetric,
+        report_card_to_api_dict,
+    )
+    from app.features.feedback.repository import (
+        fetch_session_score_overall_sync,
+        fetch_session_transcript_raw_sync,
+        get_previous_overall_score_sync,
+        get_training_session_duration_sync,
+        get_training_session_owner_sync,
+    )
+    from app.features.feedback.services.report_card_generator import _score_to_grade_static
+    from app.features.feedback.transcript_util import normalize_transcript_for_generator
+    from app.features.training.frustration_persist import fetch_frustration_summary_sync
+
+    owner = get_training_session_owner_sync(session_id)
+    if not owner:
+        return None
+    user_id, meta = owner
+    if not isinstance(meta, dict):
+        meta = {}
+
+    raw = fetch_session_transcript_raw_sync(session_id)
+    transcript = normalize_transcript_for_generator(raw or {})
+
+    scenario_title = str(meta.get("scenario_title") or meta.get("title") or "Voice training")
+    persona_name = str(meta.get("persona_name") or "AI Persona")
+    difficulty = str(meta.get("difficulty") or meta.get("scenario_difficulty") or "medium")
+    d = get_training_session_duration_sync(session_id)
+    duration_seconds = int(d or 0)
+
+    prev = get_previous_overall_score_sync(user_id, session_id)
+    frustration_summary = fetch_frustration_summary_sync(session_id)
+    rubric_overall = fetch_session_score_overall_sync(session_id)
+
+    fr_for_minimal = None if rubric_overall is not None else frustration_summary
+
+    card = build_minimal_report_card(
+        session_id=session_id,
+        transcript=transcript,
+        scenario_title=scenario_title,
+        persona_name=persona_name,
+        difficulty=difficulty,
+        duration_seconds=duration_seconds,
+        previous_score=prev,
+        frustration_summary=fr_for_minimal,
+    )
+
+    if rubric_overall is not None:
+        grade = _score_to_grade_static(rubric_overall)
+        delta = (rubric_overall - prev) if prev is not None else None
+        card.overall_score = rubric_overall
+        card.overall_grade = grade
+        card.headline = "Your practice score"
+        card.summary_paragraph = (
+            "Scores reflect your practice rubric. A fuller AI narrative and coaching moments "
+            "will replace or augment this view when generation completes."
+        )
+        card.metrics = [
+            PerformanceMetric(
+                label="Overall performance",
+                score=rubric_overall,
+                grade=grade,
+                insight="Based on your practice session rubric (tonality, pacing, objections, balance).",
+            )
+        ]
+        card.score_delta = delta
+
+    payload = report_card_to_api_dict(card)
+    payload["full_report_pending"] = True
+    payload["report_source"] = "snapshot"
+    return payload

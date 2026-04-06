@@ -74,6 +74,10 @@ export function FloatingCallWindow({
     }
   }, [isMuted, isConnected, sendAudio])
 
+  const { queueAudio, clearQueue, playbackBusyRef } = useAudioPlayback({
+    sampleRate: 24000,
+  })
+
   // Audio hooks with stable callbacks
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
@@ -82,17 +86,13 @@ export function FloatingCallWindow({
     onSpeechStart: () => {
       // Client-side barge-in: stop immediately, don't wait for server VAD.
       if (isMuted) return
-      if (!isAISpeaking) return
+      if (!isAISpeaking && !playbackBusyRef.current) return
       const now = Date.now()
       if (now < bargeInCooldownRef.current) return
       bargeInCooldownRef.current = now + 600
       sendInterrupt()
       clearQueue()
     },
-  })
-
-  const { queueAudio, clearQueue } = useAudioPlayback({
-    sampleRate: 24000,
   })
 
   // Listen for AI audio events

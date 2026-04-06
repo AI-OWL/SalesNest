@@ -4,6 +4,17 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+function formatFastApiDetail(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => (item && typeof item === 'object' && 'msg' in item ? String((item as { msg: string }).msg) : ''))
+      .filter(Boolean);
+    if (parts.length) return parts.join('; ');
+  }
+  return fallback;
+}
+
 export interface PlaygroundScenario {
   id: string;
   title: string;
@@ -37,7 +48,8 @@ export async function getPlaygroundScenarios(
     },
   });
   if (!response.ok) {
-    throw new Error('Failed to fetch playground scenarios');
+    const errBody = await response.json().catch(() => ({}));
+    throw new Error(formatFastApiDetail(errBody.detail, 'Failed to fetch playground scenarios'));
   }
   return response.json();
 }
@@ -52,7 +64,8 @@ export async function generatePlaygroundScenarios(
     },
   });
   if (!response.ok) {
-    throw new Error('Failed to generate scenarios');
+    const errBody = await response.json().catch(() => ({}));
+    throw new Error(formatFastApiDetail(errBody.detail, 'Failed to generate scenarios'));
   }
   return response.json();
 }
@@ -75,8 +88,8 @@ export async function startPlaygroundSession(
     body: JSON.stringify(data),
   });
   if (!response.ok) {
-    const err = await response.json().catch(() => ({ detail: 'Failed to start session' }));
-    throw new Error(err.detail || 'Failed to start session');
+    const errBody = await response.json().catch(() => ({}));
+    throw new Error(formatFastApiDetail(errBody.detail, 'Failed to start session'));
   }
   return response.json();
 }

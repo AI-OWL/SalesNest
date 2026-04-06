@@ -10,13 +10,47 @@ Rules:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
-from typing import Dict, List, Tuple
+from datetime import date, datetime, timedelta, timezone
+from typing import Dict, List, Set, Tuple
+
+from sqlalchemy import func
 
 from app.database import get_db_session
-from app.models import Achievement, SessionScore, TrainingSession, UserGamification
+from app.models import Achievement, SessionScore, TrainingSession, UserGamification, XpEvent
 
 from .data import GamificationData
+
+
+def voice_practice_streak_from_dates(practice_dates: Set[date], today: date) -> int:
+    """
+    Consecutive calendar days with voice practice, Snapchat-style.
+    Streak is alive only if the last practice was today or yesterday; any older gap resets to 0.
+    """
+    if not practice_dates:
+        return 0
+    last = max(practice_dates)
+    if last < today - timedelta(days=1):
+        return 0
+    streak = 0
+    d = last
+    while d in practice_dates:
+        streak += 1
+        d -= timedelta(days=1)
+    return streak
+
+
+def _training_practice_dates_for_user(db, user_id: str) -> Set[date]:
+    rows = (
+        db.query(func.date(XpEvent.created_at))
+        .filter(XpEvent.user_id == user_id, XpEvent.event_type == "training")
+        .distinct()
+        .all()
+    )
+    out: Set[date] = set()
+    for r in rows:
+        if r[0] is not None:
+            out.add(r[0])
+    return out
 
 
 def xp_required_for_level(level: int) -> int:
@@ -52,6 +86,30 @@ class GamificationEngine:
 
     def get_or_create_stats(self, user_id: str) -> UserGamification:
         return self.data.get_or_create_user_gamification(user_id)
+
+    def sync_voice_practice_streak(self, user_id: str, db=None) -> int:
+        """
+        Recompute streak_current from scored training XP events only (event_type=training).
+        Persists streak_longest. Uses UTC calendar dates.
+        """
+        today = datetime.now(timezone.utc).date()
+        if db is None:
+            with get_db_session() as session:
+                return self.sync_voice_practice_streak(user_id, db=session)
+
+        row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+        if not row:
+            row = UserGamification(user_id=user_id)
+            db.add(row)
+            db.flush()
+
+        dates = _training_practice_dates_for_user(db, user_id)
+        streak = voice_practice_streak_from_dates(dates, today)
+        row.streak_current = streak
+        row.streak_longest = max(int(row.streak_longest or 0), streak)
+        db.commit()
+        db.refresh(row)
+        return streak
 
     def _recompute_and_persist_level(self, user_id: str, db=None) -> UserGamification:
         """
@@ -91,36 +149,23 @@ class GamificationEngine:
 
     def register_login(self, user_id: str, login_xp: int = 10) -> Dict:
         """
-        Award XP once per day and maintain streak.
+        Award XP once per day. Practice streak is driven only by voice training (see sync_voice_practice_streak).
         """
-        today = date.today()
+        today = datetime.now(timezone.utc).date()
 
         with get_db_session() as db:
-            # Query or create stats within this session to avoid DetachedInstanceError
             stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
             if not stats:
                 stats = UserGamification(user_id=user_id)
                 db.add(stats)
                 db.flush()
 
-            # Access last_login_date while still in session
-            last = stats.last_login_date
-
-            # Update streak based on last_login_date
-            if last == today:
-                # Already processed today, ensure XP event exists too (idempotent)
-                pass
-            elif last and last == today - timedelta(days=1):
-                stats.streak_current = int(stats.streak_current or 0) + 1
+            if stats.last_login_date != today:
                 stats.last_login_date = today
-            else:
-                stats.streak_current = 1
-                stats.last_login_date = today
-
-            stats.streak_longest = max(
-                int(stats.streak_longest or 0), int(stats.streak_current or 0)
-            )
             db.commit()
+
+        # Refresh streak from training ledger (resets to 0 if a day was missed)
+        self.sync_voice_practice_streak(user_id)
 
         # Idempotent daily login XP
         event_key = f"login:{today.isoformat()}"
@@ -135,12 +180,12 @@ class GamificationEngine:
         )
 
         # Recompute totals/level from ledger
-        updated = self._recompute_and_persist_level(user_id)
+        self._recompute_and_persist_level(user_id)
 
         # Evaluate achievements (may award additional XP)
         unlocked = self.evaluate_achievements(user_id)
         if unlocked:
-            updated = self._recompute_and_persist_level(user_id)
+            self._recompute_and_persist_level(user_id)
 
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
@@ -202,6 +247,7 @@ class GamificationEngine:
             metadata={"overall_score": overall},
         )
 
+        self.sync_voice_practice_streak(user_id)
         updated = self._recompute_and_persist_level(user_id)
         unlocked = self.evaluate_achievements(user_id)
         if unlocked:
@@ -222,6 +268,7 @@ class GamificationEngine:
         Updates achievement progress and unlocks new achievements.
         Returns list of achievement codes unlocked in this evaluation pass.
         """
+        self.sync_voice_practice_streak(user_id)
         # Ensure definitions exist
         self.data.ensure_default_achievements()
 
@@ -293,7 +340,7 @@ class GamificationEngine:
             else:
                 continue
 
-            urow = self.data.upsert_user_achievement_progress(
+            self.data.upsert_user_achievement_progress(
                 user_id,
                 ach["id"],
                 progress=progress,

@@ -4,7 +4,7 @@
  * Plays PCM16 audio from AI with queuing for smooth playback
  */
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, type MutableRefObject } from 'react';
 import { pcm16Base64ToFloat32 } from './pcm-converter';
 
 export interface AudioPlaybackOptions {
@@ -42,6 +42,8 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   const gainNodeRef = useRef<GainNode | null>(null);
   const compressorRef = useRef<DynamicsCompressorNode | null>(null);
   const queueCountRef = useRef(0);
+  /** True while audio is scheduled or playing — for barge-in even if Zustand lags. */
+  const playbackBusyRef = useRef(false);
   const endTimerRef = useRef<number | null>(null);
 
   // Initialize AudioContext
@@ -98,12 +100,13 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
       source.connect(gainNode);
 
       const now = audioContext.currentTime;
-      const scheduledStart = Math.max(now + 0.008, nextStartTimeRef.current);
+      const scheduledStart = Math.max(now + 0.003, nextStartTimeRef.current);
       source.start(scheduledStart);
       nextStartTimeRef.current = scheduledStart + audioBuffer.duration;
 
       activeSourcesRef.current.push(source);
       queueCountRef.current += 1;
+      playbackBusyRef.current = true;
 
       if (!isPlayingRef.current) {
         isPlayingRef.current = true;
@@ -127,6 +130,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
           // Tiny settle delay avoids rapid false stop/start flips.
           endTimerRef.current = window.setTimeout(() => {
             isPlayingRef.current = false;
+            playbackBusyRef.current = false;
             setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
             onPlaybackEnd?.();
             endTimerRef.current = null;
@@ -163,6 +167,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
     activeSourcesRef.current = [];
 
     queueCountRef.current = 0;
+    playbackBusyRef.current = false;
     nextStartTimeRef.current = 0;
     isPlayingRef.current = false;
 
@@ -197,10 +202,12 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
 
       currentSourceRef.current = source;
 
+      playbackBusyRef.current = true;
       setState((prev) => ({ ...prev, isPlaying: true }));
       onPlaybackStart?.();
 
       source.onended = () => {
+        playbackBusyRef.current = false;
         setState((prev) => ({ ...prev, isPlaying: false }));
         onPlaybackEnd?.();
       };
@@ -224,5 +231,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
     queueAudio,
     clearQueue,
     playImmediate,
+    /** Ref stays true while PCM chunks are queued/playing (sync, for mic barge-in). */
+    playbackBusyRef: playbackBusyRef as MutableRefObject<boolean>,
   };
 }

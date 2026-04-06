@@ -17,6 +17,7 @@ import {
   type TrainingCallCase,
 } from "@/features/training/components/TrainingCaseSelector";
 import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
+import { normalizeBig5To100 } from "@/lib/big5Display";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ interface Scenario {
 
 const OCEAN_LABELS: Record<string, { label: string; desc: string; color: string }> = {
   openness:          { label: "Openness",          desc: "Curiosity & creativity",    color: "#3B82F6" },
-  conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#8B5CF6" },
+  conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#6366F1" },
   extraversion:      { label: "Extraversion",       desc: "Sociability & energy",      color: "#F59E0B" },
   agreeableness:     { label: "Agreeableness",      desc: "Cooperativeness & empathy", color: "#22C55E" },
   neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#E53935" },
@@ -79,7 +80,7 @@ const MOCK_SCENARIO: Scenario = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
-  const pct = Math.round(value * 100);
+  const score100 = normalizeBig5To100(value);
   const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
   return (
     <div>
@@ -88,12 +89,14 @@ function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
           <span className="text-sm font-semibold text-foreground">{meta.label}</span>
           <span className="text-xs text-muted-foreground ml-2">{meta.desc}</span>
         </div>
-        <span className="text-sm font-bold" style={{ color: meta.color }}>{pct}%</span>
+        <span className="text-sm font-bold tabular-nums" style={{ color: meta.color }}>
+          {score100}/100
+        </span>
       </div>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${pct}%`, background: meta.color }}
+          style={{ width: `${score100}%`, background: meta.color }}
         />
       </div>
     </div>
@@ -171,7 +174,7 @@ export default function TrainingPreparationPage() {
       setLoading(false);
     };
     init();
-  }, [mode, leadId]);
+  }, [mode, leadId, getToken]);
 
   // ── Load lead scenario ─────────────────────────────────────────────────────
   const loadLeadScenario = async (id: string, token: string) => {
@@ -380,7 +383,7 @@ export default function TrainingPreparationPage() {
         {/* ── Header ── */}
         <div style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}
           className="py-4 px-8">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="max-w-[min(100%,92rem)] w-full mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
               <TrainingFlowBackButton
                 href={preparationBackHref}
@@ -409,7 +412,7 @@ export default function TrainingPreparationPage() {
         </div>
 
         {/* ── Content ── */}
-        <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
+        <div className="max-w-[min(100%,92rem)] w-full mx-auto px-8 py-8 space-y-6">
 
           {/* Timer row */}
           <div className="flex justify-end">
@@ -556,7 +559,7 @@ export default function TrainingPreparationPage() {
                   )}
                   {loadedPersona.personality_type_16 && (
                     <span className="px-3 py-1.5 rounded-lg text-xs font-bold"
-                      style={{ background: "rgba(139,92,246,0.1)", color: "#8B5CF6", border: "1px solid rgba(139,92,246,0.2)" }}>
+                      style={{ background: "rgba(229,58,54,0.1)", color: "#E53A36", border: "1px solid rgba(229,58,54,0.2)" }}>
                       {loadedPersona.personality_type_16}
                     </span>
                   )}
@@ -676,7 +679,7 @@ export default function TrainingPreparationPage() {
           </div>
 
           {/* Start button */}
-          <div className="flex w-full max-w-xl flex-col items-stretch gap-4 pb-4">
+          <div className="flex w-full max-w-3xl flex-col items-stretch gap-4 pb-4">
             <CallDirectionSelector
               idPrefix="prep-flow"
               value={callPracticeDirection}

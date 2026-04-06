@@ -221,7 +221,7 @@ export function useLoginAnimation(user: any, summary: any) {
   const [animDone, setAnimDone] = useState(false);
 
   useEffect(() => {
-    if (!user || !summary) return;
+    if (!user) return;
 
     // Only play on a fresh login (flag cleared on actual login, set when done)
     try {
@@ -237,13 +237,14 @@ export function useLoginAnimation(user: any, summary: any) {
       user.email?.split('@')[0] ||
       'there';
 
+    const streak = summary?.streak_current ?? 0;
     setAnimData({
-      xpEarned:          10,
-      totalXp:           summary.xp_total ?? 0,
-      streak:            summary.streak_current ?? 0,
-      streakMaintained:  (summary.streak_current ?? 0) > 0,
+      xpEarned: 10,
+      totalXp: summary?.xp_total ?? 0,
+      streak,
+      streakMaintained: streak > 0,
       firstName,
-      isFirstLogin:      false,
+      isFirstLogin: false,
     });
   }, [user, summary]);
 

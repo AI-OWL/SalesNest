@@ -11,6 +11,7 @@ from app.database import get_db_session
 from app.features.gamification.data import GamificationData
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.engine import GamificationEngine
+from app.services.email_service import maybe_send_streak_at_risk_email
 
 
 def streak_ends_at_iso() -> str:
@@ -43,6 +44,7 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
     """Recompute level/stats and return enriched summary (sync; call via threadpool from async routes)."""
     engine = GamificationEngine()
     with get_db_session() as db:
+        engine.sync_voice_practice_streak(str(user_id), db=db)
         stats = engine._recompute_and_persist_level(str(user_id), db=db)
         xp_total = int(stats.xp_total or 0)
         level = int(stats.level or 1)
@@ -69,7 +71,9 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
         best_score=training_stats["best_score"],
         rank=rank,
     )
-    return enrich_gamification_summary(base, str(user_id))
+    summary = enrich_gamification_summary(base, str(user_id))
+    maybe_send_streak_at_risk_email(str(user_id))
+    return summary
 
 
 def leaderboard_top_rows(limit: int = 3) -> List[dict]:

@@ -6,7 +6,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.features.auth import AuthContext, require_org
+from app.features.auth import AuthContext, get_auth_context, require_org
 
 from .schemas import (
     PlaygroundScenariosListResponse,
@@ -22,9 +22,9 @@ router = APIRouter()
 
 @router.get("/scenarios", response_model=PlaygroundScenariosListResponse)
 async def get_scenarios(
-    auth: AuthContext = Depends(require_org()),
+    auth: AuthContext = Depends(get_auth_context),
 ):
-    """Get scenario cards for the organization. Returns existing or empty list."""
+    """Get scenario cards for the organization. Users without an org get an empty list (custom prompt still works)."""
     service = PlaygroundService()
     return service.get_or_generate_scenarios(auth.org_id)
 
@@ -45,7 +45,7 @@ async def generate_scenarios(
 @router.post("/sessions", response_model=PlaygroundStartResponse)
 async def start_session(
     payload: PlaygroundStartRequest,
-    auth: AuthContext = Depends(require_org()),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """Start a playground training session from a scenario card or custom prompt."""
     if not payload.scenario_id and not payload.custom_prompt:
@@ -66,3 +66,9 @@ async def start_session(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception("Playground start_session failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to start practice session. Try again in a moment.",
+        ) from e

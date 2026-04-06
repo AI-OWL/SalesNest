@@ -17,7 +17,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PostCallFlow } from '@/components/post-call/PostCallFlow';
 import { FrustrationMeter } from '@/components/session/FrustrationMeter';
 import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
 
@@ -57,7 +56,7 @@ export default function TrainingSessionPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
-  const [postCallOpen, setPostCallOpen] = useState(false);
+  const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
 
   // Get token from auth store
@@ -82,6 +81,21 @@ export default function TrainingSessionPage() {
     }
   }, [isConnected]);
 
+  // Audio playback (before recorder so barge-in can read playbackBusyRef + clearQueue)
+  const {
+    queueAudio,
+    clearQueue,
+    playbackBusyRef,
+    error: playbackError,
+  } = useAudioPlayback({
+    onPlaybackStart: () => {
+      console.log('AI started speaking');
+    },
+    onPlaybackEnd: () => {
+      console.log('AI finished speaking');
+    },
+  });
+
   // Audio recording
   const {
     isRecording,
@@ -91,12 +105,19 @@ export default function TrainingSessionPage() {
   } = useAudioRecorder({
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
+        // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
+        // Barge-in still works via onSpeechStart → sendInterrupt (client path).
+        if (playbackBusyRef.current) {
+          return;
+        }
         sendAudio(base64Audio);
       }
     },
     onSpeechStart: () => {
       if (isMuted) return;
-      if (!isAISpeaking) return;
+      // Interrupt while PCM is still queued/playing, not only when Zustand says "speaking"
+      // (flag can clear between streamed sentences while audio is still playing).
+      if (!isAISpeaking && !playbackBusyRef.current) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
       bargeInCooldownRef.current = now + 900;
@@ -105,20 +126,6 @@ export default function TrainingSessionPage() {
     },
     onError: (error) => {
       console.error('Recording error:', error);
-    },
-  });
-
-  // Audio playback
-  const {
-    queueAudio,
-    clearQueue,
-    error: playbackError,
-  } = useAudioPlayback({
-    onPlaybackStart: () => {
-      console.log('AI started speaking');
-    },
-    onPlaybackEnd: () => {
-      console.log('AI finished speaking');
     },
   });
 
@@ -163,12 +170,16 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Handle session end → post-call flow (feedback + report card), not immediate redirect
+  // Handle session end → redirect to the results page (same as leads flow)
   useEffect(() => {
     if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
-      setPostCallOpen(true);
+      if (sessionEndedRef.current) return;
+      sessionEndedRef.current = true;
+      disconnect();
+      const dest = `/training/${sessionId}/results${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`;
+      router.push(dest);
     }
-  }, [sessionSummary]);
+  }, [sessionSummary, sessionId, mode, router, disconnect]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -194,35 +205,6 @@ export default function TrainingSessionPage() {
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
-
-  // Post-call journey (transition → feedback → report)
-  if (postCallOpen && token) {
-    const summary = sessionSummary as Record<string, unknown> | null;
-    const durRaw = summary?.duration_sec ?? sessionTime;
-    const durationSeconds = Math.max(0, Math.round(Number(durRaw)));
-    const pname =
-      personaName ||
-      (typeof summary?.persona_name === 'string' ? summary.persona_name : null) ||
-      (typeof summary?.persona === 'string' ? summary.persona : null) ||
-      'AI Persona';
-    return (
-      <PostCallFlow
-        sessionId={sessionId}
-        personaName={pname}
-        durationSeconds={durationSeconds}
-        onGoHome={() => {
-          setPostCallOpen(false);
-          disconnect();
-          router.push(mode ? `/training?mode=${encodeURIComponent(mode)}` : '/training');
-        }}
-        onRestart={() => {
-          setPostCallOpen(false);
-          disconnect();
-          router.push(mode ? `/training?mode=${encodeURIComponent(mode)}` : '/training');
-        }}
-      />
-    );
-  }
 
   // Auth: wait for JWT before opening the socket
   if (!token) {
@@ -309,7 +291,7 @@ export default function TrainingSessionPage() {
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           {sessionCallDirection && (
             <Badge variant="secondary" className="text-xs font-medium capitalize">
-              {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'} practice
+              {sessionCallDirection === 'inbound' ? '📞 Inbound call' : '📤 Outbound call'} · practice
             </Badge>
           )}
           {sessionTrainingCase && (

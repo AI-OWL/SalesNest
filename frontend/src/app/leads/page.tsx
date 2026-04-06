@@ -72,31 +72,7 @@ export default function LeadsPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
   const hasLoadedRef = useRef(false)
 
-  useEffect(() => {
-    if (hasLoadedRef.current) return
-    hasLoadedRef.current = true
-    loadLeads()
-    // Cache token for panel child components
-    getToken().then(t => { if (t) setCurrentToken(t) })
-  }, [])
-
-  // Smart polling for pending/in_progress leads
-  useEffect(() => {
-    const pendingLeads = leads.filter(lead => {
-      const status = lead.enrichment_status as string
-      return status === 'pending' || status === 'in_progress' || status === 'processing'
-    })
-
-    if (pendingLeads.length === 0) return
-
-    const interval = setInterval(() => {
-      refreshPendingLeads(pendingLeads.map(l => l.id))
-    }, 5000)
-
-    return () => clearInterval(interval)
-  }, [leads])
-
-  const loadLeads = async () => {
+  const loadLeads = useCallback(async () => {
     try {
       setLoading(true)
       const token = await getToken()
@@ -116,9 +92,9 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [getToken, apiUrl])
 
-  const refreshPendingLeads = async (leadIds: string[]) => {
+  const refreshPendingLeads = useCallback(async (leadIds: string[]) => {
     try {
       const token = await getToken()
       if (!token) return
@@ -138,7 +114,31 @@ export default function LeadsPage() {
     } catch (err) {
       console.error('Error refreshing pending leads:', err)
     }
-  }
+  }, [getToken, apiUrl])
+
+  useEffect(() => {
+    if (hasLoadedRef.current) return
+    hasLoadedRef.current = true
+    loadLeads()
+    // Cache token for panel child components
+    getToken().then(t => { if (t) setCurrentToken(t) })
+  }, [loadLeads, getToken])
+
+  // Smart polling for pending/in_progress leads
+  useEffect(() => {
+    const pendingLeads = leads.filter(lead => {
+      const status = lead.enrichment_status as string
+      return status === 'pending' || status === 'in_progress' || status === 'processing'
+    })
+
+    if (pendingLeads.length === 0) return
+
+    const interval = setInterval(() => {
+      refreshPendingLeads(pendingLeads.map(l => l.id))
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [leads, refreshPendingLeads])
 
   // --- Row click → open side panel ---
   const handleLeadClick = useCallback(async (lead: Lead) => {

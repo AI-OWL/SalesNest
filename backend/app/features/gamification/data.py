@@ -4,10 +4,10 @@ Gamification Data Layer (SQLAlchemy)
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import Date, case, cast, func
+from sqlalchemy import Date, cast, func
 
 from app.database import get_db_session
 from app.models import (
@@ -25,9 +25,9 @@ class GamificationData:
     def week_activity_flags_mon_sun(self, user_id: str) -> List[bool]:
         """
         Seven booleans Mon–Sun for the current calendar week (ISO week starting Monday).
-        True if the user has at least one XP event that calendar day (DB date).
+        True if the user earned training XP that day (voice practice scored), UTC date.
         """
-        today = date.today()
+        today = datetime.now(timezone.utc).date()
         monday = today - timedelta(days=today.weekday())
         week_days = [monday + timedelta(days=i) for i in range(7)]
         out: List[bool] = []
@@ -37,6 +37,7 @@ class GamificationData:
                     db.query(XpEvent.id)
                     .filter(
                         XpEvent.user_id == user_id,
+                        XpEvent.event_type == "training",
                         cast(XpEvent.created_at, Date) == d,
                     )
                     .first()
@@ -172,7 +173,7 @@ class GamificationData:
             {
                 "code": "streak_3",
                 "title": "Getting Warm",
-                "description": "Maintain a 3-day login streak.",
+                "description": "Maintain a 3-day voice practice streak.",
                 "rarity": "common",
                 "category": "streak",
                 "icon": "Flame",
@@ -182,7 +183,7 @@ class GamificationData:
             {
                 "code": "streak_7",
                 "title": "On Fire",
-                "description": "Maintain a 7-day login streak.",
+                "description": "Maintain a 7-day voice practice streak.",
                 "rarity": "rare",
                 "category": "streak",
                 "icon": "Flame",
@@ -432,14 +433,19 @@ class GamificationData:
             return prev_rank
 
     def xp_timeseries(self, user_id: str, days: int = 30) -> List[Dict]:
-        cutoff = datetime.utcnow() - timedelta(days=days - 1)
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(days=days - 1)
         with get_db_session() as db:
             rows = (
                 db.query(
                     func.date_trunc("day", XpEvent.created_at).label("day"),
                     func.coalesce(func.sum(XpEvent.xp_amount), 0).label("xp"),
                 )
-                .filter(XpEvent.user_id == user_id, XpEvent.created_at >= cutoff)
+                .filter(
+                    XpEvent.user_id == user_id,
+                    XpEvent.created_at >= cutoff,
+                    XpEvent.event_type != "email_streak_risk",
+                )
                 .group_by(func.date_trunc("day", XpEvent.created_at))
                 .order_by(func.date_trunc("day", XpEvent.created_at).asc())
                 .all()
@@ -448,7 +454,7 @@ class GamificationData:
             # Fill missing days
             by_day = {r.day.date(): int(r.xp or 0) for r in rows}
             out = []
-            start = date.today() - timedelta(days=days - 1)
+            start = now.date() - timedelta(days=days - 1)
             for i in range(days):
                 d = start + timedelta(days=i)
                 out.append({"day": d, "xp": by_day.get(d, 0)})

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, require_admin
 
-from .monitoring_schemas import AllRepsProgressResponse, RepDetailedProgress
+from .monitoring_schemas import AllRepsProgressResponse, RepDetailedProgress, TeamAnalyticsResponse
 from .monitoring_service import HatchMonitoringService
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,15 @@ async def get_all_reps_progress(auth: AuthContext = Depends(require_admin())):
     """Get progress summary for all enrolled reps in the organization."""
     service = HatchMonitoringService()
     return service.get_all_reps_progress(auth.org_id)
+
+
+@router.get("/analytics/team", response_model=TeamAnalyticsResponse)
+async def get_team_analytics(
+    range_days: int = 30,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchMonitoringService()
+    return service.get_team_analytics(auth.org_id, days=range_days)
 
 
 @router.get("/progress/{user_id}", response_model=RepDetailedProgress)

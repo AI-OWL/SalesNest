@@ -30,6 +30,9 @@ class RepProgressSummary(BaseModel):
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0
+    # Average of milestone / assessment scores where present (0 if none)
+    avg_score: float = 0.0
+    last_active_at: Optional[datetime] = None
 
 
 class RepDetailedProgress(BaseModel):
@@ -54,3 +57,29 @@ class AllRepsProgressResponse(BaseModel):
     total_enrolled: int = 0
     total_completed: int = 0
     total_graduated: int = 0
+
+
+class CompletionPoint(BaseModel):
+    date: str
+    completion_pct: float
+
+
+class ScoreBucket(BaseModel):
+    label: str
+    count: int
+
+
+class HeatmapCell(BaseModel):
+    module_id: str
+    module_title: str
+    user_id: str
+    rep_name: str
+    score: Optional[float] = None
+    status: str  # passed | failed | not_started
+
+
+class TeamAnalyticsResponse(BaseModel):
+    completion_over_time: list[CompletionPoint] = []
+    score_distribution: list[ScoreBucket] = []
+    heatmap: list[HeatmapCell] = []
+    modules_published: int = 0

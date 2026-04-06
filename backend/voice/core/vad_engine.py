@@ -5,18 +5,42 @@ Rules:
 - Load model ONCE at startup (singleton).
 - Process frames in 30ms chunks (480 samples at 16kHz).
 - Fire on_speech_start within 10ms of voice onset.
-- Fire on_speech_end after VAD_SILENCE_MS of silence.
+- Fire on_speech_end after configured trailing silence.
 - Suppress false barge-in triggers during BARGE_IN_GRACE_MS window.
 """
 
 import asyncio
 import time
+from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional
 
 import numpy as np
 import structlog
 
+from voice.config import voice_settings
+
 log = structlog.get_logger(__name__)
+
+
+@dataclass
+class VADConfig:
+    """Tunable VAD parameters (defaults from voice_settings)."""
+
+    threshold: float = voice_settings.VAD_THRESHOLD
+    silence_ms: int = voice_settings.VAD_SILENCE_MS
+    grace_ms: int = voice_settings.BARGE_IN_GRACE_MS
+    max_utterance_sec: float = voice_settings.VAD_MAX_UTTERANCE_SEC
+    min_utterance_ms: int = voice_settings.VAD_MIN_UTTERANCE_MS
+    energy_floor_dbfs: float = voice_settings.VAD_ENERGY_FLOOR_DBFS
+
+
+def _pcm_rms_dbfs(pcm_int16: np.ndarray) -> float:
+    if pcm_int16.size == 0:
+        return -120.0
+    f = pcm_int16.astype(np.float32) / 32768.0
+    rms = float(np.sqrt(float(np.mean(f * f))) + 1e-12)
+    return float(20.0 * np.log10(rms))
+
 
 # ── Singleton model ───────────────────────────────────────────────────────────
 _vad_model = None
@@ -70,25 +94,41 @@ class VADEngine:
         session,  # ConversationSession (avoids circular import)
         on_speech_start: Callable,  # async callable
         on_speech_end: Callable,  # async callable (audio_np: np.ndarray)
-        vad_threshold: float = 0.45,
-        silence_ms: int = 400,
-        grace_ms: int = 150,
-        max_utterance_sec: float = 55.0,
+        vad_threshold: Optional[float] = None,
+        silence_ms: Optional[int] = None,
+        grace_ms: Optional[int] = None,
+        max_utterance_sec: Optional[float] = None,
+        config: Optional[VADConfig] = None,
     ) -> None:
+        cfg = config or VADConfig()
+        if vad_threshold is not None:
+            cfg.threshold = vad_threshold
+        if silence_ms is not None:
+            cfg.silence_ms = silence_ms
+        if grace_ms is not None:
+            cfg.grace_ms = grace_ms
+        if max_utterance_sec is not None:
+            cfg.max_utterance_sec = max_utterance_sec
+
         self.session = session
         self.on_speech_start = on_speech_start
         self.on_speech_end = on_speech_end
-        self.vad_threshold = vad_threshold
-        self.silence_duration_ms = silence_ms
-        self.grace_ms = grace_ms
+        self._config = cfg
+        self.vad_threshold = cfg.threshold
+        self.silence_duration_ms = cfg.silence_ms
+        self.grace_ms = cfg.grace_ms
         # Without this, very long monologues never see enough silence → STT never runs.
-        self._max_utterance_samples = int(max_utterance_sec * self.SAMPLE_RATE)
+        self._max_utterance_samples = int(cfg.max_utterance_sec * self.SAMPLE_RATE)
+        self._min_utterance_samples = max(
+            int(self.SAMPLE_RATE * (cfg.min_utterance_ms / 1000.0)), self.FRAME_SAMPLES
+        )
+        self._energy_floor_dbfs = float(cfg.energy_floor_dbfs)
 
         self._buffer: List[np.ndarray] = []  # accumulates speech frames
         self._is_speech = False
         self._silence_frames = 0
         self._silence_frames_needed = int(
-            silence_ms / (self.FRAME_SAMPLES / self.SAMPLE_RATE * 1000)
+            cfg.silence_ms / (self.FRAME_SAMPLES / self.SAMPLE_RATE * 1000)
         )
 
         # Load model (singleton)
@@ -132,7 +172,12 @@ class VADEngine:
         with self._torch.no_grad():
             prob = self._model(tensor, self.SAMPLE_RATE).item()
 
-        is_voice = prob >= self.vad_threshold
+        effective_threshold = float(self.vad_threshold)
+        if self.session.bot_speaking and not self._is_in_grace_window():
+            # Stricter while the bot is audible — speaker bleed is often misread as user speech / barge-in.
+            effective_threshold = min(0.94, effective_threshold + 0.14)
+
+        is_voice = prob >= effective_threshold
 
         if is_voice:
             self._silence_frames = 0
@@ -171,7 +216,7 @@ class VADEngine:
                         session_id=self.session.session_id,
                         samples=len(audio_np),
                     )
-                    asyncio.create_task(self.on_speech_end(audio_np))
+                    self._finalize_utterance(audio_np)
 
         else:
             if self._is_speech:
@@ -189,4 +234,24 @@ class VADEngine:
                         session_id=self.session.session_id,
                         frames=len(audio_np),
                     )
-                    asyncio.create_task(self.on_speech_end(audio_np))
+                    self._finalize_utterance(audio_np)
+
+    def _finalize_utterance(self, audio_np: np.ndarray) -> None:
+        db = _pcm_rms_dbfs(audio_np)
+        if db < self._energy_floor_dbfs:
+            log.debug(
+                "vad.reject_low_energy",
+                session_id=self.session.session_id,
+                dbfs=round(db, 2),
+                floor=self._energy_floor_dbfs,
+            )
+            return
+        if len(audio_np) < self._min_utterance_samples:
+            log.debug(
+                "vad.reject_short_utterance",
+                session_id=self.session.session_id,
+                samples=len(audio_np),
+                min_samples=self._min_utterance_samples,
+            )
+            return
+        asyncio.create_task(self.on_speech_end(audio_np))

@@ -55,8 +55,14 @@ export function ConfidencePulse({
   })()
 
   useEffect(() => {
-    setHistory(prev => [...prev.slice(-2), state])
-  }, [state.level])
+    const next =
+      hasDiscountSignal || (hesitationLevel > 60 && confidenceLevel < 40)
+        ? STATES.red
+        : hesitationLevel > 40 || confidenceLevel < 55
+          ? STATES.amber
+          : STATES.green
+    setHistory(prev => [...prev.slice(-2), next])
+  }, [confidenceLevel, hesitationLevel, hasDiscountSignal])
 
   const color = COLORS[state.level]
 

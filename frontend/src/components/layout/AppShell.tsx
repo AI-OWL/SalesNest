@@ -5,12 +5,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { useAuthStore } from '@/store/authStore';
+import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
+import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
+import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { getTrainingDashboard } from '@/features/training/api';
 import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
+  trainingSessionsListQueryKey,
+  TRAINING_SESSIONS_LIST_STALE_MS,
+  RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
+  RECENT_TRAINING_SESSIONS_STALE_MS,
+  TRAINING_HUB_RECENT_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -26,13 +34,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     initialize();
   }, [user, initialized, initialize]);
 
-  // Warm home dashboard cache in parallel with gamification init so /home often shows data immediately.
+  // Warm main nav surfaces so route changes reuse cache (no refetch while stale).
   useEffect(() => {
     const uid = user?.id;
     if (!uid) return;
+    const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
     void queryClient.prefetchQuery({
       queryKey: trainingDashboardQueryKey(uid),
       queryFn: ({ signal }) => getTrainingDashboard(signal),
+      ...common,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: trainingSessionsListQueryKey(uid),
+      queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
+      staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
+      queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
+      staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+    });
+    const lbLimit = 3;
+    void queryClient.prefetchQuery({
+      queryKey: ['gamification-leaderboard', uid, lbLimit],
+      queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
   }, [user?.id, queryClient]);

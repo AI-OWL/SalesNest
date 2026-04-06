@@ -35,7 +35,7 @@ export function LandingTeamsSection() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button size="lg" className="rounded-lg" asChild>
-              <Link href="/teams#contact">Contact us</Link>
+              <Link href="/help#contact">Contact us</Link>
             </Button>
             <Button size="lg" variant="outline" className="rounded-lg" asChild>
               <Link href="/#demo">Request a demo</Link>

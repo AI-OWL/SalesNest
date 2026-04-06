@@ -8,7 +8,7 @@ End-to-end with SalesNest training:
 - First message: {type: "auth", token: "<jwt>"} (or ?token= on URL for legacy clients)
 - JWT validated; session must belong to the user
 - Persona loaded from DB (research pipeline persona) or lead fallback / generic — same as legacy voice
-- Bot plays the *prospect*; user is the sales rep
+- Bot plays the *customer* (buyer/seller/client); user is the real estate professional in training
 """
 
 import asyncio
@@ -42,6 +42,7 @@ from voice.training_call_direction import (
     call_direction_system_prompt_suffix,
     normalize_call_direction,
 )
+from voice.training_roleplay import TRAINING_PROSPECT_ROLE_LOCK
 from voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -173,6 +174,22 @@ async def voice_agent_websocket(
     _tcase = normalize_training_case(meta.get("training_case"))
     session._training_case = _tcase  # type: ignore[attr-defined]
 
+    # ── Universal emotion state machine (wraps frustration engine when present) ─
+    from voice.emotions.emotion_registry import EMOTION_REGISTRY
+    from voice.emotions.emotion_state_machine import EmotionStateMachine
+    from voice.timing.response_timer import ResponseTimer
+
+    _fe = getattr(session, "_frustration_engine", None)
+    _init_emo = str(meta.get("base_emotion_id") or "cautiously_optimistic")
+    if _init_emo not in EMOTION_REGISTRY:
+        _init_emo = "cautiously_optimistic"
+    session._emotion_state_machine = EmotionStateMachine(  # type: ignore[attr-defined]
+        _init_emo,
+        persona_intensity_multiplier=float(meta.get("persona_emotion_intensity", 1.0) or 1.0),
+        frustration_engine=_fe,
+    )
+    session._response_timer = ResponseTimer()  # type: ignore[attr-defined]
+
     # ── Emotion reactor ────────────────────────────────────────────────────────
     from voice.emotion.persona_emotion_reactor import PersonaEmotionReactor
     from voice.emotion.user_emotion_detector import UserEmotionDetector
@@ -204,7 +221,9 @@ async def voice_agent_websocket(
     _focus = meta.get("focus_area")
     _playbook = focus_playbook_suffix(str(_focus) if _focus else None)
 
-    system_prompt = build_system_prompt(persona, voice_params, context=None)
+    system_prompt = build_system_prompt(
+        persona, voice_params, context=None, training_sales_counterpart=True
+    )
     dir_suffix = call_direction_system_prompt_suffix(session._call_direction)  # type: ignore[attr-defined]
     if dir_suffix:
         system_prompt = f"{system_prompt}\n\n{dir_suffix}"
@@ -215,6 +234,16 @@ async def voice_agent_websocket(
         system_prompt = f"{system_prompt}{_playbook}"
     if _emo_scenario_context:
         system_prompt = f"{system_prompt}{_emo_scenario_context}"
+    if session._call_direction == "inbound":  # type: ignore[attr-defined]
+        _inb_reason = str(
+            meta.get("inbound_reason") or meta.get("scenario_title") or meta.get("title") or ""
+        ).strip()
+        if _inb_reason:
+            system_prompt = (
+                f"{system_prompt}\n\n## Why you called (inbound)\n"
+                f"You initiated this contact. Consistent motive: {_inb_reason}\n"
+                "Open the call aligned with this motive and keep subsequent turns credible."
+            )
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=voice_settings.LLM_HISTORY_WINDOW,
@@ -336,7 +365,15 @@ async def voice_agent_websocket(
                         await vad.process_chunk(pcm_16k.tobytes())
 
             elif mtype == "interrupt":
-                if session.bot_speaking:
+                # bot_speaking is cleared between streamed sentences, but LLM/TTS may still
+                # be running — only gating on bot_speaking drops client interrupts in gaps.
+                _llm = getattr(session, "llm_task", None)
+                _busy = (
+                    session.bot_speaking
+                    or session.state in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING)
+                    or (_llm is not None and not _llm.done())
+                )
+                if session.state not in (State.ENDED, State.CLOSING) and _busy:
                     log.info("event.interrupt", session_id=session_id, source="client")
                     session.transition(State.BARGE_IN)
                     await session.cancel_bot_speech()
@@ -380,6 +417,18 @@ async def voice_agent_websocket(
             log.warning("transcript.persist_skip", error=str(pe))
 
         try:
+            emo_tl = getattr(session, "_emotion_state_machine", None)
+            if emo_tl is not None:
+                from app.features.training.data import TrainingData
+
+                TrainingData.merge_session_metadata(
+                    str(session_id),
+                    {"emotion_timeline": emo_tl.get_timeline()},
+                )
+        except Exception as me:
+            log.warning("emotion_timeline.persist_skip", error=str(me))
+
+        try:
             eng = getattr(session, "_frustration_engine", None)
             if eng is not None:
                 from app.features.training.frustration_persist import persist_frustration_summary
@@ -387,6 +436,15 @@ async def voice_agent_websocket(
                 persist_frustration_summary(session_id, eng.get_summary_for_report())
         except Exception as fe:
             log.warning("frustration.persist_skip", error=str(fe))
+
+        # Start report-card generation as soon as transcript (+ frustration) are persisted,
+        # before marking complete — runs in parallel while the client shows transition + feedback.
+        try:
+            from app.features.feedback.background import schedule_report_card_generation
+
+            schedule_report_card_generation(str(session_id))
+        except Exception as re:
+            log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
 
         # Mark training session as completed so downstream reports/grades pipelines
         # include this voice call in the same way as legacy flows.
@@ -397,13 +455,6 @@ async def voice_agent_websocket(
             )
         except Exception as ce:
             log.warning("session.complete_skip", session_id=session_id, error=str(ce))
-        else:
-            try:
-                from app.features.feedback.background import schedule_report_card_generation
-
-                schedule_report_card_generation(str(session_id))
-            except Exception as re:
-                log.warning("report_card.schedule_skip", session_id=session_id, error=str(re))
 
         summary = dict(summary_base)
         summary["persona_name"] = display_name

@@ -37,6 +37,10 @@ class SessionReportCard(Base):
 
     metrics_json = Column(JSONB, nullable=False)
     highlights_json = Column(JSONB, nullable=True)
+    # AI: per user turn — what was weak + how to correct (see TranscriptCorrection in feedback_dataclasses)
+    transcript_corrections_json = Column(JSONB, nullable=True)
+    # AI: skill radar, vocal/speech insights (text-inferred), focus areas, growth narrative
+    growth_insights_json = Column(JSONB, nullable=True)
 
     talk_listen_ratio = Column(Float, nullable=True)
     average_response_time_seconds = Column(Float, nullable=True)

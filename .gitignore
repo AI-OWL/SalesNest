@@ -63,3 +63,5 @@ terraform.tfvars
 # Local storage (audio files, etc.)
 backend/storage/audio/*.wav
 !backend/storage/audio/.gitkeep
+# Voice in-memory SQLite session store (created at runtime)
+backend/voice_sessions.db

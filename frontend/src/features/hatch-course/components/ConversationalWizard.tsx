@@ -326,7 +326,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
                       {module.title}
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      {module.content_blocks.length} content blocks
+                      {(module.content_blocks ?? []).length} content blocks
                     </p>
                   </div>
                   <CheckCircle2 className="w-5 h-5 text-success" />

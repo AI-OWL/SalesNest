@@ -283,6 +283,10 @@ class ApproveScaffoldingRequest(BaseModel):
 
 class GenerateContentRequest(BaseModel):
     module_id: Optional[str] = None
+    block_id: Optional[str] = Field(
+        default=None,
+        description="With module_id, regenerate only this block; omit for full module/course regen.",
+    )
 
 
 class GenerateContentResponse(BaseModel):

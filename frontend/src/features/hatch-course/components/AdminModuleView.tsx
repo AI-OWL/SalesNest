@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { Fragment, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -12,6 +12,10 @@ import {
   X,
   Pencil,
   Eye,
+  ChevronLeft,
+  ChevronRight,
+  LayoutList,
+  SquareStack,
 } from 'lucide-react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
@@ -76,7 +80,7 @@ function AddBlockButton({ onAdd }: { onAdd: (blockType: string) => void }) {
               boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
             }}
           >
-            <div className="grid grid-cols-2 gap-0.5 max-h-72 overflow-y-auto">
+            <div className="sn-scrollbar-none grid max-h-72 grid-cols-2 gap-0.5 overflow-y-auto">
               {ADD_BLOCK_TYPES.map(({ type, label }) => (
                 <button
                   key={type}
@@ -156,7 +160,6 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     updateModule,
     addContentBlock,
     deleteContentBlock,
-    reorderBlocks,
     generateContent,
   } = useHatchCourseStore();
 
@@ -170,6 +173,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const [aiOpen, setAiOpen]                                 = useState(false);
   const [showSaved, setShowSaved]                           = useState(false);
   const [adminView, setAdminView]                           = useState<'editor' | 'learner'>('editor');
+  const [blocksLayout, setBlocksLayout]                   = useState<'all' | 'single'>('all');
+  const [singleBlockIndex, setSingleBlockIndex]             = useState(0);
 
   const debouncedTitle       = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -222,6 +227,22 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     [sortedBlocks],
   );
 
+  useEffect(() => {
+    if (adaptedBlocks.length === 0) {
+      setSingleBlockIndex(0);
+      return;
+    }
+    setSingleBlockIndex((i) => Math.min(Math.max(0, i), adaptedBlocks.length - 1));
+  }, [adaptedBlocks.length]);
+
+  const activateSingleBlockLayout = useCallback(() => {
+    setBlocksLayout('single');
+    if (selectedBlockId) {
+      const idx = adaptedBlocks.findIndex(({ original }) => original.id === selectedBlockId);
+      if (idx >= 0) setSingleBlockIndex(idx);
+    }
+  }, [adaptedBlocks, selectedBlockId]);
+
   const handleStatusToggle = async () => {
     const next = status === 'ready' ? 'draft' : 'ready';
     setStatus(next);
@@ -248,19 +269,80 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     [moduleId, deleteContentBlock, selectedBlockId, editingBlockId],
   );
 
-  const handleMoveBlock = useCallback(
-    async (blockIndex: number, direction: 'up' | 'down') => {
-      const swapIndex = direction === 'up' ? blockIndex - 1 : blockIndex + 1;
-      if (swapIndex < 0 || swapIndex >= sortedBlocks.length) return;
-      const items = sortedBlocks.map((b, i) => {
-        if (i === blockIndex) return { id: b.id, order_index: sortedBlocks[swapIndex].order_index };
-        if (i === swapIndex)  return { id: b.id, order_index: sortedBlocks[blockIndex].order_index };
-        return { id: b.id, order_index: b.order_index };
-      });
-      await reorderBlocks(moduleId, items);
-    },
-    [sortedBlocks, moduleId, reorderBlocks],
-  );
+  const handleRegenerateFromBlockControls = useCallback(() => {
+    if (blocksLayout === 'single') {
+      const row = adaptedBlocks[singleBlockIndex];
+      if (!row) return;
+      void generateContent(courseId, moduleId, row.original.id);
+      return;
+    }
+    void generateContent(courseId, moduleId);
+  }, [blocksLayout, adaptedBlocks, singleBlockIndex, courseId, moduleId, generateContent]);
+
+  const editorBlockAt = (index: number) => {
+    const row = adaptedBlocks[index];
+    if (!row) return null;
+    const { original, adapted } = row;
+    const isEditing = editingBlockId === original.id;
+    const isSelected = selectedBlockId === original.id;
+    return (
+      <div id={`block-${original.id}`}>
+        <div
+          className="relative rounded-2xl transition-all duration-200 ring-offset-background"
+          style={{
+            outline: isSelected ? '2px solid hsl(var(--primary) / 0.22)' : '2px solid transparent',
+            outlineOffset: 2,
+          }}
+          onClick={() => setSelectedBlockId(original.id)}
+        >
+          <AdminBlockWrapper
+            blockId={original.id}
+            blockType={original.block_type}
+            onEdit={() =>
+              setEditingBlockId((prev) => (prev === original.id ? null : original.id))
+            }
+            onDelete={() => handleDeleteBlock(original.id)}
+            isEditing={isEditing}
+            onCancelEdit={() => setEditingBlockId(null)}
+            onAiEdit={() => {
+              const prompt = `Edit the '${original.block_type}' block (block_id=${original.id}) in module '${currentModule?.title ?? ''}'. Keep the same structure but improve clarity.`;
+              window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
+              setAiOpen(true);
+            }}
+            onAddBelow={() => setShowAddBelowForBlockId(original.id)}
+            editPanel={
+              <ContentBlockEditor
+                block={original}
+                moduleId={moduleId}
+                courseId={courseId}
+              />
+            }
+          >
+            <BlockPreview
+              block={adapted}
+              editable={{
+                moduleId,
+                blockId: original.id,
+                blockType: original.block_type,
+                content: original.content ?? null,
+              }}
+              isEditing={isEditing}
+            />
+          </AdminBlockWrapper>
+        </div>
+        {showAddBelowForBlockId === original.id && (
+          <div className="mt-1">
+            <AddBlockButton
+              onAdd={(type) => {
+                handleAddBlock(type, index);
+                setShowAddBelowForBlockId(null);
+              }}
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
 
   if (!currentModule) {
     return (
@@ -358,14 +440,6 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
           </button>
           <button
             type="button"
-            onClick={() => generateContent(courseId, moduleId)}
-            disabled={generatingContent || adminView === 'learner'}
-            className="rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            {generatingContent ? 'Regenerating…' : 'Regenerate'}
-          </button>
-          <button
-            type="button"
             onClick={handleStatusToggle}
             className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               status === 'ready'
@@ -397,7 +471,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
             'min-w-0 flex-1 bg-muted/15',
             adminView === 'learner'
               ? 'flex min-h-0 flex-col overflow-hidden p-3 sm:p-4'
-              : 'overflow-y-auto',
+              : 'sn-scrollbar-none overflow-y-auto',
           )}
         >
           {adminView === 'learner' ? (
@@ -409,6 +483,32 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
             />
           ) : (
             <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
+              <div
+                className="mb-4 flex gap-3 rounded-xl border border-border/40 bg-card/80 px-3.5 py-3 shadow-sm sm:px-4"
+                role="region"
+                aria-label="Editor instructions"
+              >
+                <div
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-hatchFlow-accent"
+                  aria-hidden
+                />
+                <div className="min-w-0 text-xs leading-relaxed text-muted-foreground">
+                  <p className="font-semibold text-foreground">Editing this module</p>
+                  <p className="mt-1.5">
+                    Edit the title and learner summary, then build the flow with blocks below. Click a block to
+                    select it; use <span className="font-medium text-foreground">Edit</span> on the toolbar to
+                    change fields. Under <span className="font-medium text-foreground">Block list</span>, pick{' '}
+                    <span className="font-medium text-foreground">One at a time</span> or{' '}
+                    <span className="font-medium text-foreground">All blocks</span>, then use{' '}
+                    <span className="font-medium text-foreground">Regenerate</span> (this block vs entire
+                    module). In one-at-a-time mode, <span className="font-medium text-foreground">Previous</span>{' '}
+                    and <span className="font-medium text-foreground">Next</span> sit below the block. Other
+                    modules are unchanged. Open <span className="font-medium text-foreground">Learner</span> in the header
+                    anytime to preview the rep experience. The AI side panel stays closed until you open it.
+                  </p>
+                </div>
+              </div>
+
               {/* Module description — one calm field */}
               <label className="mb-4 block">
                 <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -430,6 +530,65 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                 </div>
               )}
 
+              {/* One block vs all blocks + regenerate */}
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Block list
+                </span>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <div
+                    className="flex rounded-lg border border-border/50 bg-muted/25 p-0.5"
+                    role="group"
+                    aria-label="Show one block or all blocks"
+                  >
+                    <button
+                      type="button"
+                      onClick={activateSingleBlockLayout}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                        blocksLayout === 'single'
+                          ? 'bg-background text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <SquareStack className="h-3.5 w-3.5" />
+                      One at a time
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBlocksLayout('all')}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                        blocksLayout === 'all'
+                          ? 'bg-background text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <LayoutList className="h-3.5 w-3.5" />
+                      All blocks
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRegenerateFromBlockControls}
+                    disabled={
+                      generatingContent ||
+                      (blocksLayout === 'single' && adaptedBlocks.length === 0)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={cn('h-3.5 w-3.5', generatingContent && 'animate-spin')}
+                    />
+                    {generatingContent
+                      ? 'Regenerating…'
+                      : blocksLayout === 'single'
+                        ? 'Regenerate this block'
+                        : 'Regenerate entire module'}
+                  </button>
+                </div>
+              </div>
+
               {/* Empty state */}
               {adaptedBlocks.length === 0 && (
                 <div className="mb-4 flex min-h-[140px] items-center justify-center rounded-xl border border-dashed border-border/50 bg-background/50 px-4 text-center text-sm text-muted-foreground">
@@ -438,79 +597,62 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                 </div>
               )}
 
-              {/* Add before first */}
-              <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
-
-              {/* Block list */}
-              {adaptedBlocks.map(({ original, adapted }, index) => {
-                const isEditing = editingBlockId === original.id;
-                const isSelected = selectedBlockId === original.id;
-
-                return (
-                  <div key={original.id} id={`block-${original.id}`}>
-                    <div
-                      className="relative rounded-2xl transition-all duration-200 ring-offset-background"
-                      style={{
-                        outline: isSelected ? '2px solid hsl(var(--primary) / 0.22)' : '2px solid transparent',
-                        outlineOffset: 2,
-                      }}
-                      onClick={() => setSelectedBlockId(original.id)}
-                    >
-                      <AdminBlockWrapper
-                        blockId={original.id}
-                        blockType={original.block_type}
-                        isFirst={index === 0}
-                        isLast={index === adaptedBlocks.length - 1}
-                        onEdit={() =>
-                          setEditingBlockId((prev) => (prev === original.id ? null : original.id))
-                        }
-                        onDelete={() => handleDeleteBlock(original.id)}
-                        onMoveUp={() => handleMoveBlock(index, 'up')}
-                        onMoveDown={() => handleMoveBlock(index, 'down')}
-                        isEditing={isEditing}
-                        onCancelEdit={() => setEditingBlockId(null)}
-                        onAiEdit={() => {
-                          const prompt = `Edit the '${original.block_type}' block (block_id=${original.id}) in module '${currentModule.title}'. Keep the same structure but improve clarity.`;
-                          window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
-                          setAiOpen(true);
-                        }}
-                        onAddBelow={() => setShowAddBelowForBlockId(original.id)}
-                        editPanel={
-                          <ContentBlockEditor
-                            block={original}
-                            moduleId={moduleId}
-                            courseId={courseId}
-                          />
-                        }
-                      >
-                        <BlockPreview
-                          block={adapted}
-                          editable={{
-                            moduleId,
-                            blockId: original.id,
-                            blockType: original.block_type,
-                            content: original.content ?? null,
-                          }}
-                          isEditing={isEditing}
-                        />
-                      </AdminBlockWrapper>
-                    </div>
-
-                    {showAddBelowForBlockId === original.id && (
-                      <div className="mt-1">
-                        <AddBlockButton
-                          onAdd={(type) => {
-                            handleAddBlock(type, index);
-                            setShowAddBelowForBlockId(null);
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    <AddBlockButton onAdd={(type) => handleAddBlock(type, index)} />
+              {blocksLayout === 'single' && adaptedBlocks.length > 0 ? (
+                <div className="space-y-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <AddBlockButton
+                      onAdd={(type) =>
+                        handleAddBlock(type, singleBlockIndex <= 0 ? -1 : singleBlockIndex - 1)
+                      }
+                    />
+                    <span className="text-[10px] text-muted-foreground">Add above this block</span>
                   </div>
-                );
-              })}
+                  {editorBlockAt(singleBlockIndex)}
+                  <div className="flex flex-col items-center gap-1">
+                    <AddBlockButton onAdd={(type) => handleAddBlock(type, singleBlockIndex)} />
+                    <span className="text-[10px] text-muted-foreground">Add below this block</span>
+                  </div>
+                  <div
+                    className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/40 bg-card/70 px-3 py-2.5"
+                    role="navigation"
+                    aria-label="Move between blocks"
+                  >
+                    <button
+                      type="button"
+                      disabled={singleBlockIndex <= 0}
+                      onClick={() => setSingleBlockIndex((i) => Math.max(0, i - 1))}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </button>
+                    <span className="text-xs font-semibold tabular-nums text-foreground">
+                      Block {singleBlockIndex + 1} of {adaptedBlocks.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={singleBlockIndex >= adaptedBlocks.length - 1}
+                      onClick={() =>
+                        setSingleBlockIndex((i) => Math.min(adaptedBlocks.length - 1, i + 1))
+                      }
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
+                  {adaptedBlocks.map((row, index) => (
+                    <Fragment key={row.original.id}>
+                      {editorBlockAt(index)}
+                      <AddBlockButton onAdd={(type) => handleAddBlock(type, index)} />
+                    </Fragment>
+                  ))}
+                </>
+              )}
             </div>
           )}
         </main>

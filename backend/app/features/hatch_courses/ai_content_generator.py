@@ -574,9 +574,17 @@ class ContentGenerator:
 
         with get_db_session() as db:
             if module_id:
-                modules = [db.query(HatchModule).filter(HatchModule.id == module_id).first()]
-                if not modules[0]:
-                    raise ValueError("Module not found")
+                mod = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.id == module_id,
+                        HatchModule.course_id == self.course_id,
+                    )
+                    .first()
+                )
+                if not mod:
+                    raise ValueError("Module not found for this course")
+                modules = [mod]
             else:
                 modules = (
                     db.query(HatchModule)
@@ -608,6 +616,101 @@ class ContentGenerator:
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
+        }
+
+    async def regenerate_single_block(self, module_id: UUID, block_id: UUID) -> dict:
+        """Regenerate AI content for one block; leaves other blocks and order unchanged."""
+        from app.features.hatch_courses.service import HatchCourseService
+
+        company_context = self._get_company_context()
+
+        with get_db_session() as db:
+            module = (
+                db.query(HatchModule)
+                .filter(
+                    HatchModule.id == module_id,
+                    HatchModule.course_id == self.course_id,
+                )
+                .first()
+            )
+            if not module:
+                raise ValueError("Module not found for this course")
+
+            block = (
+                db.query(HatchModuleContentBlock)
+                .filter(
+                    HatchModuleContentBlock.id == block_id,
+                    HatchModuleContentBlock.module_id == module_id,
+                )
+                .first()
+            )
+            if not block:
+                raise ValueError("Block not found for this module")
+
+            service = HatchCourseService()
+            try:
+                service.create_snapshot(module.id, trigger="single_block_regeneration")
+            except Exception as e:
+                logger.warning("Failed to snapshot module before single-block regen: %s", e)
+
+            blocks_sorted = sorted(
+                module.content_blocks or [],
+                key=lambda b: b.order_index,
+            )
+            idx = next((i for i, b in enumerate(blocks_sorted) if b.id == block_id), None)
+            if idx is None:
+                raise ValueError("Block not found in module ordering")
+
+            block_type = block.block_type
+            preceding_parts: List[str] = []
+            for prev in blocks_sorted[:idx]:
+                topic = (getattr(prev, "title", None) or "") or prev.block_type
+                preceding_parts.append(f"Screen ({prev.block_type}): {topic}")
+            preceding = "\n".join(preceding_parts[-3:]) if preceding_parts else ""
+
+            logger.info(
+                "Regenerating single block %s (%s) in module '%s'",
+                block_id,
+                block_type,
+                module.title,
+            )
+
+            briefs = await plan_module_content(
+                api_key=self.api_key,
+                module_title=module.title,
+                module_description=module.description or "",
+                block_flow=[block_type],
+                company_context=company_context,
+            )
+            brief = briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
+
+            semaphore = asyncio.Semaphore(3)
+            payload = await generate_single_screen(
+                api_key=self.api_key,
+                block_type=block_type,
+                brief=brief,
+                company_context=company_context,
+                module_title=module.title,
+                preceding_context=preceding,
+                semaphore=semaphore,
+            )
+
+            block.content = payload
+            if isinstance(payload, dict):
+                t = payload.get("title")
+                if isinstance(t, str) and t.strip():
+                    block.title = t.strip()[:255]
+
+            module.status = "ready"
+            db.flush()
+            db.refresh(block)
+            db.refresh(module)
+
+            serialized = HatchCourseService._serialize_module(module)
+
+        return {
+            "modules_generated": 1,
+            "modules": [serialized],
         }
 
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:

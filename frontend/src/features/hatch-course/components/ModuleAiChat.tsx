@@ -229,7 +229,10 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+      <div
+        ref={scrollRef}
+        className="sn-scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+      >
         {messages.length === 0 && (
           <div className="py-4">
             <p className="mb-1 text-center text-sm font-medium text-foreground">Ask for a change</p>

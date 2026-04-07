@@ -268,7 +268,11 @@ interface HatchCourseState {
   reorderBlocks: (moduleId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
 
   // --- AI actions ---
-  generateContent: (courseId: string, moduleId?: string) => Promise<boolean>;
+  /**
+   * Regenerates AI content for one module (never the whole course).
+   * Pass blockId to regenerate only that block; omit for the full module.
+   */
+  generateContent: (courseId: string, moduleId: string, blockId?: string) => Promise<boolean>;
   editWithAi: (courseId: string, instruction: string) => Promise<boolean>;
   editWithAiStream: (courseId: string, instruction: string) => Promise<boolean>;
 
@@ -853,12 +857,17 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
   // --- AI actions ---
 
-  generateContent: async (courseId, moduleId) => {
+  generateContent: async (courseId, moduleId, blockId) => {
+    const mid = moduleId?.trim();
+    if (!mid) {
+      set({ error: 'Choose a module before regenerating content.' });
+      return false;
+    }
+    const bid = blockId?.trim();
     set({ generatingContent: true, error: null });
     try {
-      const body: Record<string, any> = {};
-      if (moduleId) body.module_id = moduleId;
-
+      const body: Record<string, string> = { module_id: mid };
+      if (bid) body.block_id = bid;
       const result = await api.post<any>(
         `/api/hatch/courses/${courseId}/generate-content`,
         body
@@ -868,6 +877,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       await get().fetchCourse(courseId);
+      await get().fetchModule(mid);
       set({ generatingContent: false });
       return true;
     } catch {

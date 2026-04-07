@@ -7,12 +7,8 @@ import { Pencil, Trash2, X, Sparkles, Plus } from 'lucide-react';
 interface AdminBlockWrapperProps {
   blockId: string;
   blockType: string;
-  isFirst: boolean;
-  isLast: boolean;
   onEdit: () => void;
   onDelete: () => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
   isEditing: boolean;
   onCancelEdit: () => void;
   onAiEdit?: () => void;
@@ -49,12 +45,8 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
 export function AdminBlockWrapper({
   blockId,
   blockType,
-  isFirst,
-  isLast,
   onEdit,
   onDelete,
-  onMoveUp,
-  onMoveDown,
   isEditing,
   onCancelEdit,
   onAiEdit,
@@ -62,7 +54,6 @@ export function AdminBlockWrapper({
   children,
   editPanel,
 }: AdminBlockWrapperProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleDelete = () => {
@@ -76,13 +67,10 @@ export function AdminBlockWrapper({
 
   return (
     <div
-      className="relative group"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => {
-        setIsHovered(false);
-        setConfirmDelete(false);
-      }}
+      className="group relative"
+      onMouseLeave={() => setConfirmDelete(false)}
     >
+      <div className="min-w-0 flex-1">
       {/* Block type — subtle; full label on hover */}
       <div className="mb-1.5 flex items-center gap-2 opacity-60 transition-opacity group-hover:opacity-100">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -170,7 +158,7 @@ export function AdminBlockWrapper({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="mt-3 p-5 rounded-xl border border-primary/20 bg-card">
+            <div className="sn-scrollbar-none mt-3 max-h-[min(70vh,720px)] overflow-y-auto rounded-xl border border-primary/20 bg-card p-5">
               <div className="flex items-center justify-between mb-4">
                 <span className="text-sm font-semibold text-foreground">
                   Edit {BLOCK_TYPE_LABELS[blockType] ?? 'Block'}
@@ -189,6 +177,7 @@ export function AdminBlockWrapper({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

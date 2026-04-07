@@ -281,11 +281,25 @@ async def generate_content(
         generator = ContentGenerator(UUID(course_id), auth.org_id)
 
         module_id = None
-        if payload and payload.module_id:
-            module_id = UUID(payload.module_id)
+        block_id = None
+        if payload:
+            if payload.module_id:
+                module_id = UUID(payload.module_id)
+            if payload.block_id:
+                block_id = UUID(payload.block_id)
 
-        result = await generator.generate_content(module_id=module_id)
+        if block_id:
+            if not module_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="module_id is required when block_id is set",
+                )
+            result = await generator.regenerate_single_block(module_id, block_id)
+        else:
+            result = await generator.generate_content(module_id=module_id)
         return result
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         logger.error(f"Content generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")

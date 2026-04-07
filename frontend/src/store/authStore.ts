@@ -291,6 +291,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Supabase mode: real signup
     try {
+      const trimmedEmail = email.trim();
+      if (trimmedEmail) {
+        const exists = await get().checkEmailExists(trimmedEmail);
+        if (exists) {
+          return {
+            error: {
+              message:
+                'An account with this email already exists. Please sign in instead.',
+            },
+          };
+        }
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,

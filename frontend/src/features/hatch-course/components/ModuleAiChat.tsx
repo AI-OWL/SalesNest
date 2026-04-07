@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send, Sparkles, Loader2, Bot, User, Check, ArrowRight } from 'lucide-react';
+import { Send, Sparkles, Loader2, Bot, User, Check } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 
 interface ChatMessage {
@@ -117,11 +117,9 @@ interface ModuleAiChatProps {
 }
 
 const EXAMPLE_PROMPTS = [
+  'Make the intro shorter and punchier',
   'Rewrite the quiz to have 3 questions',
   'Add a reflection block at the end',
-  'Make the intro shorter and punchier',
-  'Add more about objection handling',
-  'This read block is too long, split it',
 ];
 
 export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
@@ -225,34 +223,26 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Header */}
-      <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-border bg-surface-alt shrink-0">
-        <Sparkles className="w-4 h-4 text-primary" />
-        <h3 className="text-sm font-semibold text-foreground">AI Editor</h3>
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/50 bg-muted/10 px-4 py-2.5">
+        <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+        <h3 className="text-xs font-semibold text-foreground">Chat</h3>
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {messages.length === 0 && (
-          <div className="py-8">
-            <div className="text-center mb-8">
-              <Sparkles className="w-8 h-8 text-primary mx-auto mb-3" />
-              <p className="text-base font-medium text-foreground mb-0.5">
-                What would you like to change?
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Edits are applied automatically.
-              </p>
-            </div>
-            <div className="space-y-0.5">
+          <div className="py-4">
+            <p className="mb-1 text-center text-sm font-medium text-foreground">Ask for a change</p>
+            <p className="mb-4 text-center text-xs text-muted-foreground">Edits apply to this module automatically.</p>
+            <div className="space-y-1">
               {EXAMPLE_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => handleExampleClick(prompt)}
-                  className="group flex items-center gap-2.5 w-full text-left px-3 py-2 text-sm rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-alt transition-colors"
+                  className="w-full rounded-lg px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
                 >
-                  <ArrowRight className="w-3 h-3 shrink-0 text-primary/0 group-hover:text-primary transition-colors" />
-                  <span>{prompt}</span>
+                  {prompt}
                 </button>
               ))}
             </div>

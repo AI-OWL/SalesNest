@@ -83,19 +83,19 @@ export function AdminBlockWrapper({
         setConfirmDelete(false);
       }}
     >
-      {/* Block type label */}
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+      {/* Block type — subtle; full label on hover */}
+      <div className="mb-1.5 flex items-center gap-2 opacity-60 transition-opacity group-hover:opacity-100">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {BLOCK_TYPE_LABELS[blockType] ?? blockType}
         </span>
       </div>
 
       {/* Preview card with hover border */}
       <div
-        className={`relative rounded-2xl border-2 transition-all duration-200 ${
+        className={`relative rounded-2xl border transition-all duration-200 ${
           isEditing
-            ? 'border-primary shadow-lg shadow-primary/10'
-            : 'border-transparent'
+            ? 'border-primary/40 shadow-md shadow-primary/5'
+            : 'border-border/30 hover:border-border/60'
         }`}
         onClick={() => {
           if (!isEditing) onEdit();
@@ -156,7 +156,7 @@ export function AdminBlockWrapper({
         </AnimatePresence>
 
         {/* Block card preview */}
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {children}
         </div>
       </div>

@@ -12,6 +12,10 @@ import { AdminScreenFlowRenderer } from './AdminScreenFlowRenderer';
 interface AdminModuleLearnerViewProps {
   moduleId: string;
   courseId: string;
+  /** Render inside admin module page (non-fullscreen shell). */
+  embedded?: boolean;
+  /** When embedded, top "back" returns to editor instead of leaving the course. */
+  onExitLearnerView?: () => void;
 }
 
 /**
@@ -22,7 +26,12 @@ interface AdminModuleLearnerViewProps {
  * currently active screen (intro + read) so admins have concrete editing tools
  * in the same context.
  */
-export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearnerViewProps) {
+export function AdminModuleLearnerView({
+  moduleId,
+  courseId,
+  embedded = false,
+  onExitLearnerView,
+}: AdminModuleLearnerViewProps) {
   const router = useRouter();
   const { course, currentModule, updateContentBlock, saving } = useHatchCourseStore();
 
@@ -122,19 +131,34 @@ export function AdminModuleLearnerView({ moduleId, courseId }: AdminModuleLearne
   }
 
   const showSimpleEditor =
-    activeScreen && (activeScreen.type === 'intro' || activeScreen.type === 'read');
+    !embedded &&
+    activeScreen &&
+    (activeScreen.type === 'intro' || activeScreen.type === 'read');
+
+  const handleFlowBack = () => {
+    if (embedded && onExitLearnerView) {
+      onExitLearnerView();
+      return;
+    }
+    router.push('/hatch/admin/course');
+  };
 
   return (
-    <div className="rounded-2xl border border-border bg-background shadow-soft overflow-hidden">
+    <div
+      className={
+        embedded
+          ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+          : 'overflow-hidden rounded-2xl border border-border bg-background shadow-soft'
+      }
+    >
       <AdminScreenFlowRenderer
         flow={flow}
-        onBack={() => {
-          router.push('/hatch/admin/course');
-        }}
+        onBack={handleFlowBack}
         onCompleteModule={() => {
           // Admin preview: no-op
         }}
         onActiveScreenChange={(screen) => setActiveScreen(screen)}
+        embedded={embedded}
       />
 
       {showSimpleEditor && (

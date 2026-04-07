@@ -4,16 +4,17 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  CheckCircle2,
   Plus,
   Loader2,
   RefreshCw,
-  History,
   Check,
   Sparkles,
   X,
+  Pencil,
+  Eye,
 } from 'lucide-react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
+import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
 import { AdminBlockWrapper } from './AdminBlockWrapper';
@@ -21,6 +22,7 @@ import { BlockPreview } from './BlockPreview';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { ModuleAiChat } from './ModuleAiChat';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
+import { AdminModuleLearnerView } from './AdminModuleLearnerView';
 
 const ADD_BLOCK_TYPES = [
   { type: 'intro',                           label: 'Introduction'          },
@@ -51,20 +53,14 @@ const ADD_BLOCK_TYPES = [
 function AddBlockButton({ onAdd }: { onAdd: (blockType: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative flex items-center justify-center py-2">
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-white/5" />
+    <div className="relative flex items-center justify-center py-1.5">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative flex items-center gap-1 rounded-full px-3.5 py-1 text-[11px] font-semibold transition-all"
-        style={{
-          background:  open ? 'hsl(var(--primary) / 0.12)' : 'hsl(var(--card))',
-          border:      `1px dashed ${open ? 'hsl(var(--primary) / 0.5)' : 'rgba(255,255,255,0.12)'}`,
-          color:       open ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))',
-        }}
+        className="relative flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
       >
-        <Plus className="h-3 w-3" />
-        Add Block
+        <Plus className="h-3 w-3 opacity-70" />
+        Add block
       </button>
 
       {open && (
@@ -117,36 +113,27 @@ function AISidePanel({
   onClose: () => void;
 }) {
   return (
-    <div
-      className="flex shrink-0 flex-col overflow-hidden"
-      style={{
-        width: 380,
-        borderLeft: '1px solid hsl(var(--border))',
-        background: 'hsl(var(--background))',
-      }}
-    >
-      {/* Header */}
-      <div
-        className="flex shrink-0 items-center justify-between px-4 py-3"
-        style={{ borderBottom: '1px solid hsl(var(--border))' }}
-      >
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-sm font-bold text-foreground">AI Editor</span>
-          <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider bg-primary/10 text-primary border border-primary/20">
-            LIVE
-          </span>
+    <div className="flex w-[min(100%,360px)] shrink-0 flex-col overflow-hidden border-l border-border/40 bg-muted/20">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/40 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate text-xs font-semibold text-foreground">AI assistant</span>
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/90"
+            title="Ready"
+            aria-hidden
+          />
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-primary hover:bg-primary/10"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Close AI panel"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* ModuleAiChat — hide its own internal header to avoid duplicate */}
       <div className="min-h-0 flex-1 overflow-hidden [&>div>div:first-child]:hidden">
         <ModuleAiChat courseId={courseId} moduleTitle={moduleTitle} />
       </div>
@@ -180,8 +167,9 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const [selectedBlockId, setSelectedBlockId]               = useState<string | null>(null);
   const [showAddBelowForBlockId, setShowAddBelowForBlockId] = useState<string | null>(null);
   const [showHistory, setShowHistory]                       = useState(false);
-  const [aiOpen, setAiOpen]                                 = useState(true);
+  const [aiOpen, setAiOpen]                                 = useState(false);
   const [showSaved, setShowSaved]                           = useState(false);
+  const [adminView, setAdminView]                           = useState<'editor' | 'learner'>('editor');
 
   const debouncedTitle       = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -283,200 +271,248 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   }
 
   return (
-    <div className="flex flex-col overflow-hidden" style={{ height: 'calc(100vh - 120px)' }}>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
 
       {/* ── TOP BAR ───────────────────────────────────────────────────────── */}
-      <div
-        className="flex shrink-0 items-center justify-between px-5 py-2.5"
-        style={{ borderBottom: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }}
-      >
-        {/* Left: back + inline title + save indicator */}
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <Link
-            href="/hatch/admin/course"
-            className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-opacity hover:opacity-80"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </Link>
-          <div className="h-4 w-px shrink-0 bg-border" />
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Module title"
-            className="min-w-0 flex-1 truncate bg-transparent text-sm font-semibold text-foreground outline-none placeholder:text-muted-foreground/30"
-          />
-          {saving && (
-            <span className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
-              <Loader2 className="h-2.5 w-2.5 animate-spin" /> Saving
-            </span>
-          )}
-          {!saving && showSaved && (
-            <span className="flex shrink-0 items-center gap-1 text-[10px] text-emerald-500">
-              <Check className="h-2.5 w-2.5" /> Saved
-            </span>
-          )}
+      <header className="flex shrink-0 flex-col gap-2 border-b border-border/50 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href="/hatch/admin/course"
+              className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Course</span>
+            </Link>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Module title"
+              className="min-w-0 flex-1 bg-transparent text-base font-semibold tracking-tight text-foreground outline-none placeholder:text-muted-foreground/40 sm:text-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2 pl-0 sm:pl-0">
+            {saving && (
+              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <Loader2 className="h-2.5 w-2.5 animate-spin" /> Saving
+              </span>
+            )}
+            {!saving && showSaved && (
+              <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+                <Check className="h-2.5 w-2.5" /> Saved
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Right: action buttons */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div
+            className="flex rounded-lg border border-border/50 bg-muted/25 p-0.5"
+            role="group"
+            aria-label="Preview mode"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setAdminView('editor');
+                setEditingBlockId(null);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                adminView === 'editor'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Editor
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAdminView('learner');
+                setEditingBlockId(null);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                adminView === 'learner'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Learner
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setShowHistory((s) => !s)}
-            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-muted ${showHistory ? 'text-primary' : 'text-muted-foreground'}`}
-            title="Version history"
+            disabled={adminView === 'learner'}
+            className={cn(
+              'rounded-md px-2 py-1.5 text-xs font-medium transition-colors hover:bg-muted',
+              showHistory ? 'bg-muted text-foreground' : 'text-muted-foreground',
+              adminView === 'learner' && 'pointer-events-none opacity-40',
+            )}
           >
-            <History className="h-4 w-4" />
+            History
           </button>
-
           <button
             type="button"
             onClick={() => generateContent(courseId, moduleId)}
-            disabled={generatingContent}
-            className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-all hover:bg-muted disabled:opacity-50"
+            disabled={generatingContent || adminView === 'learner'}
+            className="rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
-            <RefreshCw className={`h-3 w-3 ${generatingContent ? 'animate-spin' : ''}`} />
             {generatingContent ? 'Regenerating…' : 'Regenerate'}
           </button>
-
           <button
             type="button"
             onClick={handleStatusToggle}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               status === 'ready'
-                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30'
-                : 'border border-border text-muted-foreground hover:bg-muted'
+                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            <CheckCircle2 className="h-3 w-3" />
-            {status === 'ready' ? 'Ready' : 'Mark Ready'}
+            {status === 'ready' ? 'Ready' : 'Mark ready'}
           </button>
-
           <button
             type="button"
             onClick={() => setAiOpen((o) => !o)}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-              aiOpen
-                ? 'bg-primary/10 text-primary border border-primary/30'
-                : 'border border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              aiOpen ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            <Sparkles className="h-3 w-3" />
-            AI Editor
+            <Sparkles className="h-3.5 w-3.5" />
+            AI
           </button>
         </div>
-      </div>
+      </header>
 
       {/* ── BODY ──────────────────────────────────────────────────────────── */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
 
         {/* ── CANVAS ── */}
-        <main className="min-w-0 flex-1 overflow-y-auto bg-background">
-          <div className="mx-auto max-w-3xl px-6 py-6">
+        <main
+          className={cn(
+            'min-w-0 flex-1 bg-muted/15',
+            adminView === 'learner'
+              ? 'flex min-h-0 flex-col overflow-hidden p-3 sm:p-4'
+              : 'overflow-y-auto',
+          )}
+        >
+          {adminView === 'learner' ? (
+            <AdminModuleLearnerView
+              moduleId={moduleId}
+              courseId={courseId}
+              embedded
+              onExitLearnerView={() => setAdminView('editor')}
+            />
+          ) : (
+            <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
+              {/* Module description — one calm field */}
+              <label className="mb-4 block">
+                <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Learner summary
+                </span>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Short description learners see before starting this module…"
+                  rows={2}
+                  className="w-full resize-y rounded-xl border border-border/40 bg-background/80 px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none ring-offset-background transition-shadow placeholder:text-muted-foreground/40 focus:border-border focus:ring-2 focus:ring-ring/20"
+                />
+              </label>
 
-            {/* Module description */}
-            <div className="mb-5 rounded-2xl border border-border/50 bg-card/30 px-5 py-4">
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Module description…"
-                rows={2}
-                className="w-full resize-none bg-transparent text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/30"
-              />
-            </div>
-
-            {/* Version history (collapsible) */}
-            {showHistory && (
-              <div className="mb-5">
-                <VersionHistoryPanel courseId={courseId} moduleId={moduleId} />
-              </div>
-            )}
-
-            {/* Empty state */}
-            {adaptedBlocks.length === 0 && (
-              <div className="flex min-h-[200px] items-center justify-center rounded-2xl border-2 border-dashed border-border text-sm text-muted-foreground">
-                No blocks yet — add one below.
-              </div>
-            )}
-
-            {/* Add before first */}
-            <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
-
-            {/* Block list */}
-            {adaptedBlocks.map(({ original, adapted }, index) => {
-              const isEditing  = editingBlockId === original.id;
-              const isSelected = selectedBlockId === original.id;
-
-              return (
-                <div key={original.id} id={`block-${original.id}`}>
-
-                  <div
-                    className="relative transition-all duration-200"
-                    style={{
-                      borderRadius: 16,
-                      outline: isSelected ? '2px solid hsl(var(--primary) / 0.33)' : '2px solid transparent',
-                      outlineOffset: 2,
-                    }}
-                    onClick={() => setSelectedBlockId(original.id)}
-                  >
-                    <AdminBlockWrapper
-                      blockId={original.id}
-                      blockType={original.block_type}
-                      isFirst={index === 0}
-                      isLast={index === adaptedBlocks.length - 1}
-                      onEdit={() =>
-                        setEditingBlockId((prev) => prev === original.id ? null : original.id)
-                      }
-                      onDelete={() => handleDeleteBlock(original.id)}
-                      onMoveUp={() => handleMoveBlock(index, 'up')}
-                      onMoveDown={() => handleMoveBlock(index, 'down')}
-                      isEditing={isEditing}
-                      onCancelEdit={() => setEditingBlockId(null)}
-                      onAiEdit={() => {
-                        const prompt = `Edit the '${original.block_type}' block (block_id=${original.id}) in module '${currentModule.title}'. Keep the same structure but improve clarity.`;
-                        window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
-                        setAiOpen(true);
-                      }}
-                      onAddBelow={() => setShowAddBelowForBlockId(original.id)}
-                      editPanel={
-                        <ContentBlockEditor
-                          block={original}
-                          moduleId={moduleId}
-                          courseId={courseId}
-                        />
-                      }
-                    >
-                      <BlockPreview
-                        block={adapted}
-                        editable={{
-                          moduleId,
-                          blockId:   original.id,
-                          blockType: original.block_type,
-                          content:   original.content ?? null,
-                        }}
-                        isEditing={isEditing}
-                      />
-                    </AdminBlockWrapper>
-                  </div>
-
-                  {/* Add below (from toolbar "Add below" button) */}
-                  {showAddBelowForBlockId === original.id && (
-                    <div className="mt-1">
-                      <AddBlockButton
-                        onAdd={(type) => {
-                          handleAddBlock(type, index);
-                          setShowAddBelowForBlockId(null);
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {/* Divider add button between every block */}
-                  <AddBlockButton onAdd={(type) => handleAddBlock(type, index)} />
+              {/* Version history (collapsible) */}
+              {showHistory && (
+                <div className="mb-5">
+                  <VersionHistoryPanel courseId={courseId} moduleId={moduleId} />
                 </div>
-              );
-            })}
-          </div>
+              )}
+
+              {/* Empty state */}
+              {adaptedBlocks.length === 0 && (
+                <div className="mb-4 flex min-h-[140px] items-center justify-center rounded-xl border border-dashed border-border/50 bg-background/50 px-4 text-center text-sm text-muted-foreground">
+                  No blocks yet. Use <span className="font-medium text-foreground/80">Add block</span> below to
+                  start.
+                </div>
+              )}
+
+              {/* Add before first */}
+              <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
+
+              {/* Block list */}
+              {adaptedBlocks.map(({ original, adapted }, index) => {
+                const isEditing = editingBlockId === original.id;
+                const isSelected = selectedBlockId === original.id;
+
+                return (
+                  <div key={original.id} id={`block-${original.id}`}>
+                    <div
+                      className="relative rounded-2xl transition-all duration-200 ring-offset-background"
+                      style={{
+                        outline: isSelected ? '2px solid hsl(var(--primary) / 0.22)' : '2px solid transparent',
+                        outlineOffset: 2,
+                      }}
+                      onClick={() => setSelectedBlockId(original.id)}
+                    >
+                      <AdminBlockWrapper
+                        blockId={original.id}
+                        blockType={original.block_type}
+                        isFirst={index === 0}
+                        isLast={index === adaptedBlocks.length - 1}
+                        onEdit={() =>
+                          setEditingBlockId((prev) => (prev === original.id ? null : original.id))
+                        }
+                        onDelete={() => handleDeleteBlock(original.id)}
+                        onMoveUp={() => handleMoveBlock(index, 'up')}
+                        onMoveDown={() => handleMoveBlock(index, 'down')}
+                        isEditing={isEditing}
+                        onCancelEdit={() => setEditingBlockId(null)}
+                        onAiEdit={() => {
+                          const prompt = `Edit the '${original.block_type}' block (block_id=${original.id}) in module '${currentModule.title}'. Keep the same structure but improve clarity.`;
+                          window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
+                          setAiOpen(true);
+                        }}
+                        onAddBelow={() => setShowAddBelowForBlockId(original.id)}
+                        editPanel={
+                          <ContentBlockEditor
+                            block={original}
+                            moduleId={moduleId}
+                            courseId={courseId}
+                          />
+                        }
+                      >
+                        <BlockPreview
+                          block={adapted}
+                          editable={{
+                            moduleId,
+                            blockId: original.id,
+                            blockType: original.block_type,
+                            content: original.content ?? null,
+                          }}
+                          isEditing={isEditing}
+                        />
+                      </AdminBlockWrapper>
+                    </div>
+
+                    {showAddBelowForBlockId === original.id && (
+                      <div className="mt-1">
+                        <AddBlockButton
+                          onAdd={(type) => {
+                            handleAddBlock(type, index);
+                            setShowAddBelowForBlockId(null);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <AddBlockButton onAdd={(type) => handleAddBlock(type, index)} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </main>
 
         {/* AI panel (right) */}
@@ -494,11 +530,10 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
-          style={{ boxShadow: '0 8px 28px hsl(var(--primary) / 0.4)' }}
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2.5 text-xs font-semibold text-foreground shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          AI Editor
+          <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+          Open AI
         </button>
       )}
     </div>

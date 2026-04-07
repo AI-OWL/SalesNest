@@ -39,7 +39,7 @@ export function BlockPreview({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
       <ScreenContent screen={block} onStepComplete={noop} onWrong={noop} variant="admin" />
     </div>
   );

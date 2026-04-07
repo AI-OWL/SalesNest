@@ -14,6 +14,8 @@ export interface TopProgressProps {
   /** When true, hide step count and progress bar — immersive mode (e.g. arena). */
   minimal?: boolean;
   className?: string;
+  /** Override back button label (e.g. admin embedded preview: "Back to editor"). */
+  backLabel?: string;
 }
 
 export function TopProgress({
@@ -24,6 +26,7 @@ export function TopProgress({
   rightAction,
   minimal = false,
   className,
+  backLabel,
 }: TopProgressProps) {
   const progressPct = total > 0 ? (current / total) * 100 : 0;
 
@@ -42,7 +45,7 @@ export function TopProgress({
           className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-hatchFlow-accent transition-colors rounded-lg px-2 py-1.5 -ml-1 hover:bg-muted/50"
         >
           <ArrowLeft className="w-4 h-4" />
-          {minimal ? "Exit arena" : "Back to map"}
+          {backLabel ?? (minimal ? "Exit arena" : "Back to map")}
         </button>
         <div className="flex items-center gap-3 min-w-0">
           {!minimal && (

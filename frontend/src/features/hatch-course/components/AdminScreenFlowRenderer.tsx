@@ -13,6 +13,10 @@ export interface AdminScreenFlowRendererProps {
   onBack: () => void;
   onCompleteModule: () => void;
   onActiveScreenChange?: (screen: Screen | undefined, index: number) => void;
+  /** In-page preview: non-fixed shell so admin layout stays visible. */
+  embedded?: boolean;
+  /** Top bar back label when embedded (default in LessonShell: "Back to editor"). */
+  embeddedBackLabel?: string;
 }
 
 /**
@@ -29,6 +33,8 @@ export function AdminScreenFlowRenderer({
   onBack,
   onCompleteModule,
   onActiveScreenChange,
+  embedded = false,
+  embeddedBackLabel,
 }: AdminScreenFlowRendererProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [stepComplete, setStepComplete] = useState(false);
@@ -166,6 +172,8 @@ export function AdminScreenFlowRenderer({
       failFlash={failFlash}
       minimalHeader={minimalHeader}
       topBarRightAction={themeToggle}
+      embedded={embedded}
+      embeddedBackLabel={embeddedBackLabel}
     >
       <AnimatePresence mode="wait">
         <motion.div

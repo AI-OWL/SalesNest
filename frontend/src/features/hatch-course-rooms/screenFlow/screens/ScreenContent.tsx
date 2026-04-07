@@ -60,6 +60,7 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          adminPreview={variant === "admin"}
         />
       );
     case "read":

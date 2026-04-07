@@ -367,16 +367,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               />
             }
           >
-            <BlockPreview
-              block={adapted}
-              editable={{
-                moduleId,
-                blockId: original.id,
-                blockType: original.block_type,
-                content: original.content ?? null,
-              }}
-              isEditing={isEditing}
-            />
+            <BlockPreview block={adapted} />
           </AdminBlockWrapper>
         </div>
         {showAddBelowForBlockId === original.id && (
@@ -580,7 +571,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                     <p className="text-xs font-semibold text-foreground">Editor tips</p>
                     {!editorTipsOpen && (
                       <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                        1) Summary &amp; blocks · 2) Edit on each block · 3) Learner to preview
+                        1) Summary &amp; blocks · 2) Edit form per block · 3) Learner to preview
                       </p>
                     )}
                   </div>
@@ -610,9 +601,9 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                           2
                         </span>
                         <span>
-                          Click a block to select it, then open <span className="font-medium text-foreground">Edit</span>{' '}
-                          to change fields. <span className="font-medium text-foreground">Add block</span> inserts
-                          steps in the lesson flow.
+                          Click a block to select it, then use <span className="font-medium text-foreground">Edit form</span>{' '}
+                          to change fields (same for every block type).{' '}
+                          <span className="font-medium text-foreground">Add block</span> inserts steps in the flow.
                         </span>
                       </li>
                       <li className="flex gap-2">

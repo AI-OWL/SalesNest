@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pencil, Trash2, X, Sparkles, Plus } from 'lucide-react';
+import { Pencil, Trash2, X, Sparkles, Plus, PenLine } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface AdminBlockWrapperProps {
   blockId: string;
@@ -71,23 +72,34 @@ export function AdminBlockWrapper({
       onMouseLeave={() => setConfirmDelete(false)}
     >
       <div className="min-w-0 flex-1">
-      {/* Block type — subtle; full label on hover */}
-      <div className="mb-1.5 flex items-center gap-2 opacity-60 transition-opacity group-hover:opacity-100">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {BLOCK_TYPE_LABELS[blockType] ?? blockType}
         </span>
+        {!isEditing && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+          >
+            <PenLine className="h-3.5 w-3.5" />
+            Edit form
+          </Button>
+        )}
       </div>
 
-      {/* Preview card with hover border */}
+      {/* Preview card — read-only; editing is only in the form panel */}
       <div
         className={`relative rounded-2xl border transition-all duration-200 ${
           isEditing
             ? 'border-primary/40 shadow-md shadow-primary/5'
-            : 'border-border/30 hover:border-border/60'
+            : 'border-border/40 bg-card/20 hover:border-border/70'
         }`}
-        onClick={() => {
-          if (!isEditing) onEdit();
-        }}
       >
         {/* Floating mini toolbar — only in edit mode */}
         <AnimatePresence>
@@ -103,10 +115,10 @@ export function AdminBlockWrapper({
                 type="button"
                 onClick={onCancelEdit}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                title="Close edit mode"
+                title="Close form and return to preview"
               >
                 <Pencil className="w-3 h-3" />
-                Edit
+                Done
               </button>
               <button
                 type="button"
@@ -158,21 +170,23 @@ export function AdminBlockWrapper({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="sn-scrollbar-none mt-3 max-h-[min(70vh,720px)] overflow-y-auto rounded-xl border border-primary/20 bg-card p-5">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-semibold text-foreground">
-                  Edit {BLOCK_TYPE_LABELS[blockType] ?? 'Block'}
-                </span>
-                <button
-                  type="button"
-                  onClick={onCancelEdit}
-                  className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground shadow-sm transition-colors"
-                  title="Close editor"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+            <div className="sn-scrollbar-none mt-4 max-h-[min(72vh,760px)] overflow-y-auto rounded-2xl border border-primary/25 bg-muted/15 p-1 shadow-sm sm:p-1.5">
+              <div className="rounded-xl bg-card/95 p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+                  <span className="text-sm font-semibold text-foreground">
+                    Block form — {BLOCK_TYPE_LABELS[blockType] ?? blockType}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onCancelEdit}
+                    className="rounded-lg border border-border/60 bg-background p-2 text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+                    title="Close form"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                {editPanel}
               </div>
-              {editPanel}
             </div>
           </motion.div>
         )}

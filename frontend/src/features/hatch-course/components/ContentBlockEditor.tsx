@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import { Trash2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
@@ -34,15 +33,14 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   activity_bridge_builder: 'Bridge Builder',
 };
 
+const fieldLabelClass = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+
 const inputClass = cn(
-  'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
-  'placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
+  'w-full rounded-lg border border-border/80 bg-background px-3 py-2.5 text-sm text-foreground shadow-sm',
+  'placeholder:text-muted-foreground/70 focus:border-primary/45 focus:outline-none focus:ring-2 focus:ring-primary/15',
 );
 
-const textareaClass = cn(
-  inputClass,
-  'resize-y'
-);
+const textareaClass = cn(inputClass, 'min-h-[5rem] resize-y sn-scrollbar-none');
 
 function getString(obj: Record<string, unknown>, key: string, fallback = ''): string {
   const v = obj[key];
@@ -613,48 +611,41 @@ export function ContentBlockEditor({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <Badge variant="default">
-            {BLOCK_TYPE_LABELS[blockType] ?? blockType}
-          </Badge>
-
-          <div className="flex items-center gap-2">
-            {confirmDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleCancelDelete}
-              >
-                Cancel
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant={confirmDelete ? 'destructive' : 'ghost'}
-              size="sm"
-              onClick={handleDeleteClick}
-            >
-              <Trash2 className="w-4 h-4" />
-              {confirmDelete ? 'Confirm Delete' : 'Delete'}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-4">
+        <Badge variant="secondary" className="font-semibold">
+          {BLOCK_TYPE_LABELS[blockType] ?? blockType}
+        </Badge>
+        <div className="flex items-center gap-2">
+          {confirmDelete && (
+            <Button type="button" variant="ghost" size="sm" onClick={handleCancelDelete}>
+              Cancel
             </Button>
-          </div>
+          )}
+          <Button
+            type="button"
+            variant={confirmDelete ? 'destructive' : 'outline'}
+            size="sm"
+            onClick={handleDeleteClick}
+            className="gap-1.5"
+          >
+            <Trash2 className="h-4 w-4" />
+            {confirmDelete ? 'Confirm delete' : 'Delete block'}
+          </Button>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Use the AI chat on the right to generate content, or edit the content manually below.
-        </p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Fill in the fields, then click <span className="font-medium text-foreground">Save changes</span>. For
+        larger rewrites, use the AI assistant in the side panel.
+      </p>
 
-        {hasFormSupport && (
-          <div className="space-y-4 rounded-xl border border-border bg-card/50 p-3">
+      {hasFormSupport ? (
+        <div className="space-y-8 rounded-xl border border-border/50 bg-muted/10 p-4 sm:p-5">
             {blockType === 'intro' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Title</Label>
+                  <Label className={fieldLabelClass}>Title</Label>
                   <input
                     className={inputClass}
                     value={introTitle}
@@ -663,7 +654,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Body</Label>
+                  <Label className={fieldLabelClass}>Body</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -673,7 +664,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     What you&apos;ll do (one per line)
                   </Label>
                   <textarea
@@ -685,7 +676,7 @@ export function ContentBlockEditor({
                         e.target.value.split('\n').map((b) => b.trim())
                       )
                     }
-                    placeholder="Bullet 1&#10;Bullet 2&#10;Bullet 3"
+                    placeholder={'Bullet 1\nBullet 2\nBullet 3'}
                   />
                 </div>
                 <Button
@@ -706,7 +697,7 @@ export function ContentBlockEditor({
             {(blockType === 'read' || blockType === 'read_personality_types') && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Title</Label>
+                  <Label className={fieldLabelClass}>Title</Label>
                   <input
                     className={inputClass}
                     value={readTitle}
@@ -719,7 +710,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Body</Label>
+                  <Label className={fieldLabelClass}>Body</Label>
                   <textarea
                     className={textareaClass}
                     rows={6}
@@ -746,7 +737,7 @@ export function ContentBlockEditor({
             {blockType === 'quiz' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Question</Label>
+                  <Label className={fieldLabelClass}>Question</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -756,7 +747,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Options</Label>
+                  <Label className={fieldLabelClass}>Options</Label>
                   {quizOptions.map((opt, idx) => (
                     <div key={idx} className="flex items-center gap-2">
                       <input
@@ -783,7 +774,7 @@ export function ContentBlockEditor({
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Feedback (correct answer)
                   </Label>
                   <textarea
@@ -795,7 +786,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Feedback (wrong answer)
                   </Label>
                   <textarea
@@ -824,7 +815,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_signal_decoder' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Signals (one per line)</Label>
+                  <Label className={fieldLabelClass}>Signals (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={5}
@@ -834,7 +825,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Meanings (one per line)</Label>
+                  <Label className={fieldLabelClass}>Meanings (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={5}
@@ -845,7 +836,7 @@ export function ContentBlockEditor({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Correct matches</Label>
+                  <Label className={fieldLabelClass}>Correct matches</Label>
                   <div className="space-y-2">
                     {decoderSignalsText
                       .split('\n')
@@ -907,7 +898,7 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Profile name (optional)</Label>
+                    <Label className={fieldLabelClass}>Profile name (optional)</Label>
                     <input
                       className={inputClass}
                       value={liName}
@@ -916,7 +907,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Profile headline (optional)</Label>
+                    <Label className={fieldLabelClass}>Profile headline (optional)</Label>
                     <input
                       className={inputClass}
                       value={liHeadline}
@@ -927,7 +918,7 @@ export function ContentBlockEditor({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Profile sections</Label>
+                  <Label className={fieldLabelClass}>Profile sections</Label>
                   <div className="space-y-3">
                     {liSections.map((sec, idx) => (
                       <div key={idx} className="rounded-lg border border-border bg-background p-3 space-y-2">
@@ -1004,7 +995,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_so_what' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Feature prompt</Label>
+                  <Label className={fieldLabelClass}>Feature prompt</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -1014,7 +1005,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">So what prompts (ladder)</Label>
+                  <Label className={fieldLabelClass}>So what prompts (ladder)</Label>
                   {[0, 1, 2].map((idx) => (
                     <input
                       key={idx}
@@ -1046,7 +1037,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_pitch_judge' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Pitches</Label>
+                  <Label className={fieldLabelClass}>Pitches</Label>
                   <div className="space-y-2">
                     {pitches.map((pitch, idx) => (
                       <div
@@ -1129,7 +1120,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_prospect_newspaper' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Headlines (one per line)
                   </Label>
                   <textarea
@@ -1141,7 +1132,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction (optional)</Label>
+                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -1151,7 +1142,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Account name and meta (optional)
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1182,7 +1173,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_call_kill' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Success message (shown when learner completes)
                   </Label>
                   <textarea
@@ -1206,7 +1197,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_objection_autopsy' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Transcript (one utterance per line)
                   </Label>
                   <textarea
@@ -1219,7 +1210,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className={fieldLabelClass}>
                       Killer line index (0-based)
                     </Label>
                     <input
@@ -1232,7 +1223,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Verdict / coaching</Label>
+                    <Label className={fieldLabelClass}>Verdict / coaching</Label>
                     <textarea
                       className={textareaClass}
                       rows={3}
@@ -1255,7 +1246,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_qualification_funnel' && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction</Label>
+                  <Label className={fieldLabelClass}>Instruction</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -1265,7 +1256,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Initial score (optional)</Label>
+                  <Label className={fieldLabelClass}>Initial score (optional)</Label>
                   <input
                     type="number"
                     min={0}
@@ -1275,7 +1266,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Prospects</Label>
+                  <Label className={fieldLabelClass}>Prospects</Label>
                   <div className="space-y-3">
                     {qfProspects.map((prospect, idx) => (
                       <div
@@ -1397,7 +1388,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_discovery_call_scanner' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Transcript (one sentence per line)
                   </Label>
                   <textarea
@@ -1410,7 +1401,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className={fieldLabelClass}>
                       Signal sentence indices (comma-separated)
                     </Label>
                     <input
@@ -1421,7 +1412,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Call title (optional)</Label>
+                    <Label className={fieldLabelClass}>Call title (optional)</Label>
                     <input
                       className={inputClass}
                       value={dcCallTitle}
@@ -1431,7 +1422,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction (optional)</Label>
+                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -1453,7 +1444,7 @@ export function ContentBlockEditor({
             {blockType === 'note_icp_verify' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Prompt text</Label>
+                  <Label className={fieldLabelClass}>Prompt text</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -1463,7 +1454,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Fields (label + placeholder)</Label>
+                  <Label className={fieldLabelClass}>Fields (label + placeholder)</Label>
                   {icpFields.map((row, idx) => (
                     <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
@@ -1514,7 +1505,7 @@ export function ContentBlockEditor({
             {blockType === 'note_personality_adapt' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Prompt text</Label>
+                  <Label className={fieldLabelClass}>Prompt text</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -1524,7 +1515,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Personality types (one per line)
                   </Label>
                   <textarea
@@ -1544,7 +1535,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_bridge_builder' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Scenario</Label>
+                  <Label className={fieldLabelClass}>Scenario</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -1555,7 +1546,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Prospect name</Label>
+                    <Label className={fieldLabelClass}>Prospect name</Label>
                     <input
                       className={inputClass}
                       value={bbProspectName}
@@ -1564,7 +1555,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-xs text-muted-foreground">Last touch summary</Label>
+                    <Label className={fieldLabelClass}>Last touch summary</Label>
                     <textarea
                       className={textareaClass}
                       rows={2}
@@ -1575,7 +1566,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Bridge options (one per line)</Label>
+                  <Label className={fieldLabelClass}>Bridge options (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={4}
@@ -1584,7 +1575,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Reason options (one per line)</Label>
+                  <Label className={fieldLabelClass}>Reason options (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={4}
@@ -1593,7 +1584,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Next step options (one per line)</Label>
+                  <Label className={fieldLabelClass}>Next step options (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={4}
@@ -1602,7 +1593,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Jargon triggers (one per line, substring match)
                   </Label>
                   <textarea
@@ -1615,7 +1606,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Correct bridge indices</Label>
+                    <Label className={fieldLabelClass}>Correct bridge indices</Label>
                     <input
                       className={inputClass}
                       value={bbCorrectBridge}
@@ -1624,7 +1615,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Correct reason indices</Label>
+                    <Label className={fieldLabelClass}>Correct reason indices</Label>
                     <input
                       className={inputClass}
                       value={bbCorrectReason}
@@ -1633,7 +1624,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Correct next-step indices</Label>
+                    <Label className={fieldLabelClass}>Correct next-step indices</Label>
                     <input
                       className={inputClass}
                       value={bbCorrectNext}
@@ -1651,14 +1642,11 @@ export function ContentBlockEditor({
               </div>
             )}
           </div>
-        )}
-
-        {!hasFormSupport && (
-          <p className="text-xs text-muted-foreground">
-            Form-based editing is not yet available for this screen type.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      ) : (
+        <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+          No form fields for this block type yet. Use the AI assistant to draft or update content.
+        </div>
+      )}
+    </div>
   );
 }

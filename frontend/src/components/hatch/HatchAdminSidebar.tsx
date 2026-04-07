@@ -11,12 +11,8 @@ import {
   Wand2,
   Settings,
   GraduationCap,
-  ChevronRight,
-  ListChecks,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useHatchAdminStore } from '@/store/hatchAdminStore';
-import { useEffect } from 'react';
 
 type NavItem =
   | { label: string; href: string; icon: LucideIcon; exact: true }
@@ -40,70 +36,6 @@ function navActive(pathname: string, item: NavItem): boolean {
   if (item.href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
   if ('exact' in item && item.exact) return pathname === item.href;
   return pathname.startsWith(item.href);
-}
-
-function HatchSidebarSetupProgress() {
-  const pathname = usePathname();
-  const { checklist, fetchChecklist } = useHatchAdminStore();
-  const setupCompleted = checklist?.all_completed ?? false;
-  const completedCount = checklist?.completed_count ?? 0;
-  const totalCount = checklist?.total_count ?? 7;
-  const nextStep = checklist?.items?.find((i) => !i.completed);
-
-  useEffect(() => {
-    fetchChecklist();
-  }, [fetchChecklist]);
-
-  if (setupCompleted || !checklist) return null;
-
-  const pct = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
-
-  return (
-    <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 shadow-sm dark:bg-primary/[0.07]">
-      <div className="flex items-center gap-2 text-foreground">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-          <ListChecks className="h-4 w-4" strokeWidth={2} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold leading-tight">Setup progress</p>
-          <p className="text-[11px] text-muted-foreground tabular-nums">
-            {completedCount} of {totalCount} complete
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-primary shadow-sm transition-all duration-300"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-
-      {nextStep ? (
-        <Link
-          href={nextStep.route}
-          className={cn(
-            'mt-3 flex w-full items-center gap-2 rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-2.5 text-left text-sm font-medium text-foreground',
-            'transition-colors hover:border-primary/30 hover:bg-primary/[0.10]'
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate">{nextStep.label}</span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-        </Link>
-      ) : null}
-
-      <Link
-        href="/hatch/setup"
-        className={cn(
-          'mt-2 block w-full text-center text-xs font-medium text-muted-foreground',
-          'transition-colors hover:text-primary',
-          pathname.startsWith('/hatch/setup') && 'text-primary'
-        )}
-      >
-        Open setup wizard
-      </Link>
-    </div>
-  );
 }
 
 export function HatchAdminSidebar() {
@@ -131,9 +63,7 @@ export function HatchAdminSidebar() {
           ← SalesNest
         </Link>
 
-        <HatchSidebarSetupProgress />
-
-        <nav className="mt-6 flex flex-col gap-0.5">
+        <nav className="mt-8 flex flex-col gap-0.5">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = navActive(pathname, item);

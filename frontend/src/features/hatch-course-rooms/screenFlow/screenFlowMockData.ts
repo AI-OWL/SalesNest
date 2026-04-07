@@ -606,20 +606,20 @@ export const icpFlow: ModuleFlowConfig = {
           {
             type: "paragraph",
             content:
-              "Not every lead is a fit. Company size, tech stack, and team structure tell you whether they can actually buy and use what you sell.",
+              "Not every lead is a fit. Look at the person: what they’re trying to fix, how they decide, and what’s at stake for them — not just org charts or headcount.",
           },
           {
             type: "steps",
             steps: [
-              "Company size: Can they afford you? Do they have the problem at scale?",
-              "Tech stack: Are they modern enough to adopt? Or stuck in legacy?",
-              "Team structure: Who owns the decision? Is there enablement or chaos?",
+              "Pain / goal: Is there a real problem they care about, or only vague interest?",
+              "Style signal: Do their words show urgency, caution, consensus, or proof-seeking?",
+              "Personal stake: Who feels the pain — and who would look bad if this fails?",
             ],
           },
           {
             type: "paragraph",
             content:
-              "In the next activity you'll see prospects drop through a funnel. Tap Qualify or Disqualify based on whether they fit. Wrong calls cost pipeline.",
+              "In the next activity, prospects drop through the funnel. Tap Qualify or Disqualify from those human signals. Wrong calls cost pipeline score.",
           },
           {
             type: "rule",
@@ -633,27 +633,27 @@ export const icpFlow: ModuleFlowConfig = {
       type: "activity_qualification_funnel",
       id: "icp-qualification-funnel",
       payload: {
-        instruction: "Tap QUALIFY or DISQUALIFY for each prospect. Wrong calls cost pipeline score.",
+        instruction: "Tap QUALIFY or DISQUALIFY from what you know about the person — pain, style, and stake. Wrong calls cost pipeline score.",
         prospects: [
           {
             displayName: "Sarah Chen",
-            companySize: "50–200 employees",
-            techStack: "Salesforce, Outreach, Gong",
-            teamStructure: "Centralized sales ops, 2 AEs",
+            painOrGoal: "Needs to cut ramp time — reps forget pitch after week two",
+            styleCue: "Asks for examples, wants a pilot before any big rollout",
+            personalStake: "Owns enablement; her review ties to rep quota attainment",
             correctVerdict: "qualify",
           },
           {
             displayName: "Mike Torres",
-            companySize: "5,000+ employees",
-            techStack: "Legacy CRM, no sales tech",
-            teamStructure: "Distributed, 50+ AEs, no enablement",
+            painOrGoal: "Says timing is bad — no clear pain behind the meeting",
+            styleCue: "Deflects with budget jokes; won’t name a decision process",
+            personalStake: "Happy with status quo; exploring “to be polite”",
             correctVerdict: "disqualify",
           },
           {
             displayName: "Jamie Park",
-            companySize: "200–500 employees",
-            techStack: "HubSpot, Zoom, LinkedIn Sales Nav",
-            teamStructure: "Dedicated enablement lead, rolling onboarding",
+            painOrGoal: "Pipeline patchy after two enterprise losses — wants consistency",
+            styleCue: "Brings rev ops colleague; asks how you’d measure success",
+            personalStake: "VP Sales; board asking for forecast accuracy",
             correctVerdict: "qualify",
           },
         ],

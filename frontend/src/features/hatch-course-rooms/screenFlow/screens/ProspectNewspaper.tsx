@@ -90,7 +90,7 @@ export function ProspectNewspaper({ screen, onComplete }: ProspectNewspaperProps
 
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.06em", textTransform: "uppercase", color: "hsl(var(--foreground))" }}>
-                {nameFront}{nameFront ? " " : ""}<span style={{ color: "hsl(var(--primary))" }}>{nameLast}</span>
+                {nameFront}{nameFront ? " " : ""}<span style={{ color: "hsl(var(--hatch-flow-accent))" }}>{nameLast}</span>
               </div>
               <div style={{ fontFamily: fontApp, fontSize: "0.62rem", color: "hsl(var(--muted-foreground))", marginTop: 2, letterSpacing: "0.08em" }}>
                 {accountMeta ?? `// INTEL STREAM · ${headlines.length} ITEMS INCOMING`}
@@ -139,7 +139,7 @@ export function ProspectNewspaper({ screen, onComplete }: ProspectNewspaperProps
               gap: 6,
             }}
           >
-            <span style={{ color: "hsl(var(--primary))" }}>&gt;</span>
+            <span style={{ color: "hsl(var(--hatch-flow-accent))" }}>&gt;</span>
             {instruction ?? "tap items that signal change, pain, or urgency — ignore the noise"}
           </div>
 
@@ -175,8 +175,8 @@ export function ProspectNewspaper({ screen, onComplete }: ProspectNewspaperProps
                   style={{
                     width: 8, height: 8,
                     borderRadius: 1,
-                    background: i < found ? "hsl(var(--primary))" : "hsl(var(--border-strong))",
-                    boxShadow: i < found ? "0 0 6px hsl(var(--primary) / 0.4)" : "none",
+                    background: i < found ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--border-strong))",
+                    boxShadow: i < found ? "0 0 6px hsl(var(--hatch-flow-accent) / 0.4)" : "none",
                     transition: "background 0.3s, box-shadow 0.3s",
                   }}
                 />
@@ -233,7 +233,7 @@ function FeedItem({
         alignItems: "start",
         gap: 10,
         padding: "11px 13px",
-        background: isSignal ? "hsl(var(--primary) / 0.06)" : "hsl(var(--muted))",
+        background: isSignal ? "hsl(var(--hatch-flow-accent) / 0.06)" : "hsl(var(--muted))",
         border: `1px solid ${isSignal ? "hsl(var(--border-strong))" : "hsl(var(--border))"}`,
         borderRadius: 8,
         cursor: isSignal ? "default" : "pointer",
@@ -256,7 +256,7 @@ function FeedItem({
           style={{
             width: 28, height: 28,
             borderRadius: 6,
-            background: isSignal ? "hsl(var(--primary) / 0.12)" : "hsl(var(--card))",
+            background: isSignal ? "hsl(var(--hatch-flow-accent) / 0.12)" : "hsl(var(--card))",
             border: `1px solid ${isSignal ? "hsl(var(--border-strong))" : "hsl(var(--border))"}`,
             display: "flex",
             alignItems: "center",
@@ -295,8 +295,8 @@ function FeedItem({
                 fontSize: "0.58rem",
                 letterSpacing: "0.12em",
                 textTransform: "uppercase",
-                color: "hsl(var(--primary))",
-                background: "hsl(var(--primary) / 0.1)",
+                color: "hsl(var(--hatch-flow-accent))",
+                background: "hsl(var(--hatch-flow-accent) / 0.1)",
                 border: "1px solid hsl(var(--border-strong))",
                 padding: "2px 7px",
                 width: "fit-content",
@@ -329,8 +329,8 @@ function FeedItem({
                 style={{
                   width: 4,
                   height: h,
-                  background: bi < (strength ?? 0) ? "hsl(var(--primary))" : "hsl(var(--border))",
-                  boxShadow: bi < (strength ?? 0) ? "0 0 4px hsl(var(--primary) / 0.4)" : "none",
+                  background: bi < (strength ?? 0) ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--border))",
+                  boxShadow: bi < (strength ?? 0) ? "0 0 4px hsl(var(--hatch-flow-accent) / 0.4)" : "none",
                 }}
               />
             ))}
@@ -357,17 +357,17 @@ function RadarWidget() {
         width: 17, height: 17,
         transformOrigin: "0 0",
         animation: "radarSpin 2s linear infinite",
-        background: "conic-gradient(from 0deg, hsl(var(--primary) / 0.4) 0deg, transparent 60deg)",
-        filter: "drop-shadow(0 0 3px hsl(var(--primary) / 0.3))",
+        background: "conic-gradient(from 0deg, hsl(var(--hatch-flow-accent) / 0.4) 0deg, transparent 60deg)",
+        filter: "drop-shadow(0 0 3px hsl(var(--hatch-flow-accent) / 0.3))",
       }} />
       <div style={{
         position: "absolute",
         top: "50%", left: "50%",
         transform: "translate(-50%, -50%)",
         width: 6, height: 6,
-        background: "hsl(var(--primary))",
+        background: "hsl(var(--hatch-flow-accent))",
         borderRadius: "50%",
-        boxShadow: "0 0 8px hsl(var(--primary) / 0.4)",
+        boxShadow: "0 0 8px hsl(var(--hatch-flow-accent) / 0.4)",
         zIndex: 2,
       }}>
         <div style={{

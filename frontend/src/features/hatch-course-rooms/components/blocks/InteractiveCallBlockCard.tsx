@@ -15,7 +15,7 @@ function ConnectorLine() {
   return (
     <div className="flex-1 min-w-0 flex items-center px-2 h-px">
       {" "}
-      <div className="w-full h-px bg-primary" />{" "}
+      <div className="w-full h-px bg-hatchFlow-accent" />{" "}
     </div>
   );
 }
@@ -59,8 +59,8 @@ export function InteractiveCallBlockCard({
           className={cn(
             "inline-flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold uppercase tracking-wider mb-4",
             darkMode
-              ? "border-primary/60 text-primary-foreground "
-              : "border-primary/40 text-primary",
+              ? "border-hatchFlow-accent/60 text-hatchFlow-foreground "
+              : "border-hatchFlow-accent/40 text-hatchFlow-accent",
           )}
         >
           {" "}
@@ -79,8 +79,8 @@ export function InteractiveCallBlockCard({
               className={cn(
                 "w-14 h-14 rounded-full border-2 flex items-center justify-center",
                 darkMode
-                  ? "bg-primary/20 border-primary text-primary "
-                  : "bg-primary/10 border-primary text-primary",
+                  ? "bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent "
+                  : "bg-hatchFlow-accent/10 border-hatchFlow-accent text-hatchFlow-accent",
               )}
             >
               {" "}
@@ -99,8 +99,8 @@ export function InteractiveCallBlockCard({
               className={cn(
                 "w-14 h-14 rounded-full border-2 flex items-center justify-center",
                 darkMode
-                  ? "bg-primary/20 border-primary text-primary "
-                  : "bg-primary/10 border-primary text-primary",
+                  ? "bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent "
+                  : "bg-hatchFlow-accent/10 border-hatchFlow-accent text-hatchFlow-accent",
               )}
             >
               {" "}
@@ -120,7 +120,7 @@ export function InteractiveCallBlockCard({
           )}
         >
           {" "}
-          <p className="text-sm font-semibold text-primary mb-2">
+          <p className="text-sm font-semibold text-hatchFlow-accent mb-2">
             Scenario:
           </p>{" "}
           <p className="text-foreground leading-relaxed mb-4">
@@ -130,12 +130,12 @@ export function InteractiveCallBlockCard({
             className={cn(
               "flex items-center gap-2 py-3 px-4 rounded-lg border-2",
               darkMode
-                ? "border-primary/50 bg-primary/5 "
-                : "border-primary/30 bg-muted/20",
+                ? "border-hatchFlow-accent/50 bg-hatchFlow-accent/5 "
+                : "border-hatchFlow-accent/30 bg-muted/20",
             )}
           >
             {" "}
-            <MessageCircle className="w-4 h-4 text-primary shrink-0" />{" "}
+            <MessageCircle className="w-4 h-4 text-hatchFlow-accent shrink-0" />{" "}
             <span className="text-sm text-muted-foreground">
               Your turn — how would you respond?
             </span>{" "}
@@ -149,8 +149,8 @@ export function InteractiveCallBlockCard({
               type="button"
               onClick={() => setPracticeDone(true)}
               className={cn(
-                "w-full py-4 rounded-xl font-semibold text-base text-primary-foreground flex items-center justify-center gap-2 transition-all",
-                darkMode ? "bg-primary " : "bg-primary hover:opacity-90",
+                "w-full py-4 rounded-xl font-semibold text-base text-hatchFlow-foreground flex items-center justify-center gap-2 transition-all",
+                darkMode ? "bg-hatchFlow-accent " : "bg-hatchFlow-accent hover:opacity-90",
               )}
             >
               {" "}
@@ -194,13 +194,13 @@ export function InteractiveCallBlockCard({
               {coachingHints.map((hint, i) => (
                 <li key={i} className="flex items-start gap-2">
                   {" "}
-                  <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />{" "}
+                  <Check className="w-4 h-4 text-hatchFlow-accent shrink-0 mt-0.5" />{" "}
                   <span>{hint}</span>{" "}
                 </li>
               ))}{" "}
               <li className="flex items-start gap-2">
                 {" "}
-                <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />{" "}
+                <Check className="w-4 h-4 text-hatchFlow-accent shrink-0 mt-0.5" />{" "}
                 <span>Practice for up to {timeLimit} seconds.</span>{" "}
               </li>{" "}
             </ul>{" "}

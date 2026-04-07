@@ -33,14 +33,14 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
 
   const missionBg = (completed: boolean) =>
     completed
-      ? 'bg-primary/10 border-primary/20 hover:border-primary/30'
+      ? 'bg-hatchFlow-accent/10 border-hatchFlow-accent/20 hover:border-hatchFlow-accent/30'
       : darkMode ? 'bg-card/30 border-border hover:border-border' : 'bg-muted/50 border-border hover:border-border';
 
   return (
     <div className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${cardGlass}`}>
       <div className="flex items-center justify-between mb-3 sm:mb-5">
         <h3 className={`text-sm sm:text-base font-bold ${textPrimary}`}>Today&apos;s Missions</h3>
-        <button type="button" className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors">
+        <button type="button" className="text-xs font-semibold text-hatchFlow-accent hover:text-hatchFlow-accent-hover transition-colors">
           View All
         </button>
       </div>
@@ -58,15 +58,15 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
               {/* Icon */}
               <div
                 className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                  mission.completed ? 'bg-primary' : 'bg-primary/10'
+                  mission.completed ? 'bg-hatchFlow-accent' : 'bg-hatchFlow-accent/10'
                 }`}
               >
                 {mission.completed ? (
-                  <svg className="w-4 h-4 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-hatchFlow-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                   </svg>
                 ) : (
-                  <Icon className="w-4 h-4 text-primary" />
+                  <Icon className="w-4 h-4 text-hatchFlow-accent" />
                 )}
               </div>
 
@@ -77,7 +77,7 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
                 </p>
                 <div className="mt-1.5 w-full h-1.5 rounded-full overflow-hidden bg-muted">
                   <div
-                    className="h-full rounded-full transition-all duration-500 bg-primary"
+                    className="h-full rounded-full transition-all duration-500 bg-hatchFlow-accent"
                     style={{ width: `${(mission.progress / mission.total) * 100}%` }}
                   />
                 </div>
@@ -85,7 +85,7 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
 
               {/* Count + arrow */}
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className={`text-xs font-bold ${mission.completed ? 'text-primary' : textMuted}`}>
+                <span className={`text-xs font-bold ${mission.completed ? 'text-hatchFlow-accent' : textMuted}`}>
                   {mission.progress}/{mission.total}
                 </span>
                 <ChevronRight className={`w-3.5 h-3.5 ${textMuted} group-hover:translate-x-0.5 transition-transform`} />

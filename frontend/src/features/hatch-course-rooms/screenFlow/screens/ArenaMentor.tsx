@@ -155,8 +155,8 @@ export function ArenaMentorDebrief({
         className="absolute inset-0 pointer-events-none"
         style={{
           background: `
-            radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--primary) / 0.06) 0%, transparent 50%),
-            radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--primary) / 0.04) 0%, transparent 45%),
+            radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--hatch-flow-accent) / 0.06) 0%, transparent 50%),
+            radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--hatch-flow-accent) / 0.04) 0%, transparent 45%),
             hsl(var(--background))
           `,
         }}
@@ -164,7 +164,7 @@ export function ArenaMentorDebrief({
       <div className="relative z-10 grid grid-cols-[340px_1fr] gap-5 w-full max-w-[1100px] h-[560px]">
         {/* ── LEFT: Call transcript — glass ── */}
         <div className="flex flex-col h-full min-h-0 bg-card/50 backdrop-blur-md border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
-          <div className="text-[10px] font-black tracking-widest text-primary uppercase mb-2">
+          <div className="text-[10px] font-black tracking-widest text-hatchFlow-accent uppercase mb-2">
             Call transcript
           </div>
           <div className="text-sm font-semibold text-foreground mb-1">{prospectName}</div>
@@ -201,7 +201,7 @@ export function ArenaMentorDebrief({
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.9, 1, 0.9] }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-12 h-12 rounded-full bg-primary/15 backdrop-blur-sm border border-primary/40 flex items-center justify-center text-2xl shadow-lg"
+              className="w-12 h-12 rounded-full bg-hatchFlow-accent/15 backdrop-blur-sm border border-hatchFlow-accent/40 flex items-center justify-center text-2xl shadow-lg"
             >
               🧠
             </motion.div>
@@ -222,7 +222,7 @@ export function ArenaMentorDebrief({
                   </span>
                 </div>
               )}
-              <span className="text-[9px] tracking-widest text-primary font-black uppercase">
+              <span className="text-[9px] tracking-widest text-hatchFlow-accent font-black uppercase">
                 Debrief first · optional follow-ups
               </span>
             </div>
@@ -237,7 +237,7 @@ export function ArenaMentorDebrief({
                 className={cn(
                   "max-w-[80%] p-4 text-sm leading-relaxed rounded-lg whitespace-pre-wrap",
                   msg.role === "coach"
-                    ? "bg-primary/10 border border-primary/30 border-l-4 self-start text-foreground"
+                    ? "bg-hatchFlow-accent/10 border border-hatchFlow-accent/30 border-l-4 self-start text-foreground"
                     : "bg-muted/50 border border-border self-end text-foreground"
                 )}
               >
@@ -245,10 +245,10 @@ export function ArenaMentorDebrief({
               </motion.div>
             ))}
             {mentorTyping && (
-              <div className="flex gap-1 p-4 bg-primary/10 border-l-4 border-primary w-20 justify-center rounded-r">
-                <span className="animate-bounce text-primary">.</span>
-                <span className="animate-bounce text-primary [animation-delay:0.2s]">.</span>
-                <span className="animate-bounce text-primary [animation-delay:0.4s]">.</span>
+              <div className="flex gap-1 p-4 bg-hatchFlow-accent/10 border-l-4 border-hatchFlow-accent w-20 justify-center rounded-r">
+                <span className="animate-bounce text-hatchFlow-accent">.</span>
+                <span className="animate-bounce text-hatchFlow-accent [animation-delay:0.2s]">.</span>
+                <span className="animate-bounce text-hatchFlow-accent [animation-delay:0.4s]">.</span>
               </div>
             )}
           </div>
@@ -266,7 +266,7 @@ export function ArenaMentorDebrief({
           </div>
 
           <div className="bg-card/60 backdrop-blur-sm border border-border/60 p-4 rounded-xl flex items-center gap-4">
-            <span className="text-primary font-black text-lg">{">"}</span>
+            <span className="text-hatchFlow-accent font-black text-lg">{">"}</span>
             <input
               type="text"
               value={inputVal}
@@ -277,7 +277,7 @@ export function ArenaMentorDebrief({
             />
             <button
               onClick={() => sendMessage(inputVal)}
-              className="bg-primary text-primary-foreground px-5 py-2.5 font-black text-[10px] uppercase rounded-lg hover:opacity-90 transition-all"
+              className="bg-hatchFlow-accent text-hatchFlow-foreground px-5 py-2.5 font-black text-[10px] uppercase rounded-lg hover:opacity-90 transition-all"
             >
               Send
             </button>
@@ -293,12 +293,12 @@ export function ArenaMentorDebrief({
           background: transparent;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: hsl(var(--primary) / 0.2);
+          background: hsl(var(--hatch-flow-accent) / 0.2);
           border-radius: 10px;
         }
         .custom-scrollbar {
           scrollbar-width: thin;
-          scrollbar-color: hsl(var(--primary) / 0.2) transparent;
+          scrollbar-color: hsl(var(--hatch-flow-accent) / 0.2) transparent;
         }
       `}</style>
     </div>

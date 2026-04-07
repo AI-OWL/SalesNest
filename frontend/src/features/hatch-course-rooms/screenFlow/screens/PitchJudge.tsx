@@ -92,13 +92,13 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
   const pitch = pitches[idx];
 
   const cardBorder = stamp === "fire"
-    ? "1px solid hsl(var(--accent) / 0.5)"
+    ? "1px solid hsl(var(--hatch-flow-highlight) / 0.5)"
     : stamp === "weak"
     ? "1px solid hsl(var(--destructive) / 0.5)"
     : "1px solid hsl(var(--border))";
 
   const cardGlow = stamp === "fire"
-    ? "0 0 0 1px hsl(var(--accent) / 0.2), 0 8px 32px hsl(var(--accent) / 0.15)"
+    ? "0 0 0 1px hsl(var(--hatch-flow-highlight) / 0.2), 0 8px 32px hsl(var(--hatch-flow-highlight) / 0.15)"
     : stamp === "weak"
     ? "0 0 0 1px hsl(var(--destructive) / 0.2), 0 8px 32px hsl(var(--destructive) / 0.12)"
     : "0 4px 20px hsl(var(--foreground) / 0.08)";
@@ -121,8 +121,8 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
 
         {/* .pj-counter */}
         <div style={{ fontFamily: fontApp, fontSize: "0.68rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.18em", textAlign: "center" }}>
-          PITCH <span style={{ color: "hsl(var(--accent))" }}>{Math.min(idx + 1, total)}</span> OF{" "}
-          <span style={{ color: "hsl(var(--accent))" }}>{total}</span>
+          PITCH <span style={{ color: "hsl(var(--hatch-flow-highlight))" }}>{Math.min(idx + 1, total)}</span> OF{" "}
+          <span style={{ color: "hsl(var(--hatch-flow-highlight))" }}>{total}</span>
         </div>
 
         {/* .pj-stack — card stage with cinematic stack */}
@@ -213,7 +213,7 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
                     aria-hidden
                     style={{
                       height: 4,
-                      background: "linear-gradient(90deg, hsl(var(--primary) / 0.5), hsl(var(--primary) / 0.15))",
+                      background: "linear-gradient(90deg, hsl(var(--hatch-flow-accent) / 0.5), hsl(var(--hatch-flow-accent) / 0.15))",
                       position: "absolute",
                       top: 0,
                       left: 0,
@@ -290,12 +290,12 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
                           letterSpacing: "0.12em",
                           textTransform: "uppercase",
                           padding: "8px 24px",
-                          border: "3px solid hsl(var(--accent))",
-                          color: "hsl(var(--accent))",
-                          background: "hsl(var(--accent) / 0.12)",
+                          border: "3px solid hsl(var(--hatch-flow-highlight))",
+                          color: "hsl(var(--hatch-flow-highlight))",
+                          background: "hsl(var(--hatch-flow-highlight) / 0.12)",
                           pointerEvents: "none",
                           zIndex: 10,
-                          boxShadow: "0 4px 20px hsl(var(--accent) / 0.25)",
+                          boxShadow: "0 4px 20px hsl(var(--hatch-flow-highlight) / 0.25)",
                         }}
                       >
                         Strong
@@ -362,8 +362,8 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
             <div style={{
               height: "100%",
               width: `${displayScorePct}%`,
-              background: "linear-gradient(90deg, hsl(var(--destructive)), hsl(var(--accent)))",
-              boxShadow: "0 0 8px hsl(var(--accent) / 0.3)",
+              background: "linear-gradient(90deg, hsl(var(--destructive)), hsl(var(--hatch-flow-highlight)))",
+              boxShadow: "0 0 8px hsl(var(--hatch-flow-highlight) / 0.3)",
               transition: "width 0.4s cubic-bezier(.34,1.2,.64,1)",
             }} />
           </div>
@@ -385,10 +385,10 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
   onClick: () => void;
 }) {
   const isFire = variant === "fire";
-  const baseColor = isFire ? "hsl(var(--accent))" : "hsl(var(--destructive))";
-  const baseBorder = isFire ? "hsl(var(--accent) / 0.4)" : "hsl(var(--destructive) / 0.4)";
-  const hoverBg = isFire ? "hsl(var(--accent) / 0.1)" : "hsl(var(--destructive) / 0.1)";
-  const hoverGlow = isFire ? "0 0 20px hsl(var(--accent) / 0.3)" : "0 0 20px hsl(var(--destructive) / 0.35)";
+  const baseColor = isFire ? "hsl(var(--hatch-flow-highlight))" : "hsl(var(--destructive))";
+  const baseBorder = isFire ? "hsl(var(--hatch-flow-highlight) / 0.4)" : "hsl(var(--destructive) / 0.4)";
+  const hoverBg = isFire ? "hsl(var(--hatch-flow-highlight) / 0.1)" : "hsl(var(--destructive) / 0.1)";
+  const hoverGlow = isFire ? "0 0 20px hsl(var(--hatch-flow-highlight) / 0.3)" : "0 0 20px hsl(var(--destructive) / 0.35)";
 
   return (
     <button
@@ -462,9 +462,9 @@ function VerdictSlide({ pitch }: { pitch: PitchJudgeProps["screen"]["payload"]["
           fontSize: "0.85rem",
           letterSpacing: "0.1em",
           textTransform: "uppercase",
-          background: isFire ? "hsl(var(--accent) / 0.12)" : "hsl(var(--destructive) / 0.1)",
-          color: isFire ? "hsl(var(--accent))" : "hsl(var(--destructive))",
-          borderRight: isFire ? "1px solid hsl(var(--accent) / 0.25)" : "1px solid hsl(var(--destructive) / 0.25)",
+          background: isFire ? "hsl(var(--hatch-flow-highlight) / 0.12)" : "hsl(var(--destructive) / 0.1)",
+          color: isFire ? "hsl(var(--hatch-flow-highlight))" : "hsl(var(--destructive))",
+          borderRight: isFire ? "1px solid hsl(var(--hatch-flow-highlight) / 0.25)" : "1px solid hsl(var(--destructive) / 0.25)",
           flexShrink: 0,
         }}>
           {isFire ? "Strong" : "Weak"}
@@ -507,8 +507,8 @@ function DoneBanner({ pct }: { pct: number }) {
         width: "100%",
         padding: 16,
         textAlign: "center",
-        background: "hsl(var(--accent) / 0.06)",
-        border: "1px solid hsl(var(--accent) / 0.25)",
+        background: "hsl(var(--hatch-flow-highlight) / 0.06)",
+        border: "1px solid hsl(var(--hatch-flow-highlight) / 0.25)",
       }}
     >
       <div style={{
@@ -517,7 +517,7 @@ function DoneBanner({ pct }: { pct: number }) {
         fontSize: "1.3rem",
         letterSpacing: "0.05em",
         textTransform: "uppercase",
-        color: "hsl(var(--accent))",
+        color: "hsl(var(--hatch-flow-highlight))",
         marginBottom: 4,
       }}>
         CALIBRATION COMPLETE · {pct}% ACCURACY

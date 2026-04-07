@@ -37,12 +37,12 @@ export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabel
     onComplete();
   }, [onComplete]);
 
-  const accent = isRed ? "hsl(var(--destructive))" : "hsl(var(--primary))";
-  const accentGlow = isRed ? "hsl(var(--destructive) / 0.4)" : "hsl(var(--primary) / 0.4)";
-  const accentBg = isRed ? "hsl(var(--destructive) / 0.1)" : "hsl(var(--primary) / 0.08)";
-  const accentBorder = isRed ? "hsl(var(--destructive) / 0.3)" : "hsl(var(--primary) / 0.3)";
-  const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--primary) / 0.06)";
-  const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--primary) / 0.2)";
+  const accent = isRed ? "hsl(var(--destructive))" : "hsl(var(--hatch-flow-accent))";
+  const accentGlow = isRed ? "hsl(var(--destructive) / 0.4)" : "hsl(var(--hatch-flow-accent) / 0.4)";
+  const accentBg = isRed ? "hsl(var(--destructive) / 0.1)" : "hsl(var(--hatch-flow-accent) / 0.08)";
+  const accentBorder = isRed ? "hsl(var(--destructive) / 0.3)" : "hsl(var(--hatch-flow-accent) / 0.3)";
+  const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--hatch-flow-accent) / 0.06)";
+  const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
 
   return (
@@ -185,7 +185,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabel
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             background: accent,
-            color: isRed ? "hsl(var(--destructive-foreground))" : "hsl(var(--primary-foreground))",
+            color: isRed ? "hsl(var(--destructive-foreground))" : "hsl(var(--hatch-flow-accent-foreground))",
             border: "none",
             padding: "13px 36px",
             cursor: "pointer",
@@ -383,7 +383,7 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
           top: 0,
           bottom: 0,
           width: 3,
-          background: "hsl(var(--primary))",
+          background: "hsl(var(--hatch-flow-accent))",
           borderRadius: "2px 0 0 2px",
         }}
       />
@@ -392,7 +392,7 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
         style={{
           fontFamily: "var(--font-app)",
           fontSize: "0.75rem",
-          color: "hsl(var(--primary))",
+          color: "hsl(var(--hatch-flow-accent))",
           fontWeight: 700,
           paddingTop: 2,
         }}
@@ -420,9 +420,9 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
             textTransform: "uppercase",
             padding: "2px 7px",
             borderRadius: 6,
-            border: "1px solid hsl(var(--primary) / 0.3)",
-            color: "hsl(var(--primary))",
-            background: "hsl(var(--primary) / 0.08)",
+            border: "1px solid hsl(var(--hatch-flow-accent) / 0.3)",
+            color: "hsl(var(--hatch-flow-accent))",
+            background: "hsl(var(--hatch-flow-accent) / 0.08)",
           }}
         >
           {tag}

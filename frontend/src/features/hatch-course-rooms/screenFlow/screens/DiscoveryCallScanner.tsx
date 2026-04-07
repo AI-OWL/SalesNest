@@ -23,7 +23,7 @@ const blockCardStyle: React.CSSProperties = {
   border: "1px solid hsl(var(--border))",
   borderRadius: 16,
   overflow: "hidden",
-  boxShadow: "0 -2px 24px hsl(var(--accent) / 0.08), 6px 0 28px hsl(var(--accent) / 0.1), 0 4px 20px hsl(var(--foreground) / 0.06)",
+  boxShadow: "0 -2px 24px hsl(var(--hatch-flow-highlight) / 0.08), 6px 0 28px hsl(var(--hatch-flow-highlight) / 0.1), 0 4px 20px hsl(var(--foreground) / 0.06)",
 };
 
 export function DiscoveryCallScanner({ screen, onComplete }: DiscoveryCallScannerProps) {
@@ -101,7 +101,7 @@ export function DiscoveryCallScanner({ screen, onComplete }: DiscoveryCallScanne
                   fontFamily: fontApp,
                   fontWeight: 800,
                   fontSize: "1.05rem",
-                  color: "hsl(var(--accent))",
+                  color: "hsl(var(--hatch-flow-highlight))",
                   letterSpacing: "0.04em",
                 }}
               >
@@ -143,12 +143,12 @@ export function DiscoveryCallScanner({ screen, onComplete }: DiscoveryCallScanne
                       border: isWrong
                         ? "2px solid hsl(var(--destructive))"
                         : isSelected
-                          ? "2px solid hsl(var(--accent))"
+                          ? "2px solid hsl(var(--hatch-flow-highlight))"
                           : "1px solid transparent",
                       background: isWrong
                         ? "hsl(var(--destructive) / 0.08)"
                         : isSelected
-                          ? "hsl(var(--accent) / 0.1)"
+                          ? "hsl(var(--hatch-flow-highlight) / 0.1)"
                           : "transparent",
                       cursor: "pointer",
                       outline: "none",
@@ -163,7 +163,7 @@ export function DiscoveryCallScanner({ screen, onComplete }: DiscoveryCallScanne
                     <span style={{ fontFamily: fontApp, fontSize: "0.7rem", color: "hsl(var(--muted-foreground))", marginRight: 8 }}>
                       [{time}]
                     </span>
-                    <span style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--accent))", marginRight: 6 }}>
+                    <span style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--hatch-flow-highlight))", marginRight: 6 }}>
                       {speaker}:
                     </span>
                     {sentence}

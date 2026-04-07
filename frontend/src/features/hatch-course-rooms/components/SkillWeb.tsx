@@ -77,14 +77,14 @@ export function SkillWeb({
   const pointsStr = points.map((p) => `${p.x},${p.y}`).join(' ');
 
   /* Theme-aware colors via CSS variables (no hex) */
-  const gridStroke = 'hsl(var(--primary) / 0.12)';
-  const axisStroke = 'hsl(var(--primary) / 0.2)';
+  const gridStroke = 'hsl(var(--hatch-flow-accent) / 0.12)';
+  const axisStroke = 'hsl(var(--hatch-flow-accent) / 0.2)';
   const labelFill = 'hsl(var(--muted-foreground))';
-  const nodeFill = 'hsl(var(--primary))';
+  const nodeFill = 'hsl(var(--hatch-flow-accent))';
   const nodeStroke = 'hsl(var(--background))';
-  const polygonStroke = 'hsl(var(--primary))';
-  const fillGrad1 = 'hsl(var(--primary) / 0.25)';
-  const fillGrad2 = 'hsl(var(--accent) / 0.2)';
+  const polygonStroke = 'hsl(var(--hatch-flow-accent))';
+  const fillGrad1 = 'hsl(var(--hatch-flow-accent) / 0.25)';
+  const fillGrad2 = 'hsl(var(--hatch-flow-highlight) / 0.2)';
 
   return (
     <div

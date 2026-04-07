@@ -257,9 +257,9 @@ export function ContentBlockEditor({
   // activity_qualification_funnel
   type QfProspect = {
     displayName: string;
-    companySize: string;
-    techStack: string;
-    teamStructure: string;
+    painOrGoal: string;
+    styleCue: string;
+    personalStake: string;
     correctVerdict: 'qualify' | 'disqualify';
     hint?: string;
   };
@@ -275,18 +275,21 @@ export function ContentBlockEditor({
     const withNulls = raw.map((p) => {
       const obj = (p ?? {}) as Record<string, unknown>;
       const displayName = getString(obj, 'displayName');
-      if (!displayName && !getString(obj, 'companySize')) return null;
+      const painOrGoal = getString(obj, 'painOrGoal') || getString(obj, 'companySize');
+      if (!displayName && !painOrGoal) return null;
       return {
         displayName,
-        companySize: getString(obj, 'companySize'),
-        techStack: getString(obj, 'techStack'),
-        teamStructure: getString(obj, 'teamStructure'),
+        painOrGoal,
+        styleCue: getString(obj, 'styleCue') || getString(obj, 'techStack'),
+        personalStake: getString(obj, 'personalStake') || getString(obj, 'teamStructure'),
         correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
         hint: getString(obj, 'hint') || undefined,
       } as QfProspect;
     });
     const mapped = withNulls.filter((p): p is QfProspect => p != null);
-    return mapped.length ? mapped : [{ displayName: '', companySize: '', techStack: '', teamStructure: '', correctVerdict: 'qualify' as const }];
+    return mapped.length
+      ? mapped
+      : [{ displayName: '', painOrGoal: '', styleCue: '', personalStake: '', correctVerdict: 'qualify' as const }];
   });
 
   // activity_discovery_call_scanner
@@ -520,12 +523,12 @@ export function ContentBlockEditor({
       };
     } else if (blockType === 'activity_qualification_funnel') {
       const prospects = qfProspects
-        .filter((p) => p.displayName.trim() || p.companySize.trim())
+        .filter((p) => p.displayName.trim() || p.painOrGoal.trim())
         .map((p) => ({
           displayName: p.displayName.trim() || 'Prospect',
-          companySize: p.companySize.trim(),
-          techStack: p.techStack.trim(),
-          teamStructure: p.teamStructure.trim(),
+          painOrGoal: p.painOrGoal.trim(),
+          styleCue: p.styleCue.trim(),
+          personalStake: p.personalStake.trim(),
           correctVerdict: p.correctVerdict,
           ...(p.hint?.trim() ? { hint: p.hint.trim() } : {}),
         }));
@@ -1305,33 +1308,33 @@ export function ContentBlockEditor({
                           />
                           <input
                             className={inputClass}
-                            value={prospect.companySize}
+                            value={prospect.painOrGoal}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], companySize: e.target.value };
+                              next[idx] = { ...next[idx], painOrGoal: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Company size"
+                            placeholder="Pain / goal (what they need)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
-                            value={prospect.techStack}
+                            value={prospect.styleCue}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], techStack: e.target.value };
+                              next[idx] = { ...next[idx], styleCue: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Tech stack"
+                            placeholder="Style signal (how they decide)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
-                            value={prospect.teamStructure}
+                            value={prospect.personalStake}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], teamStructure: e.target.value };
+                              next[idx] = { ...next[idx], personalStake: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Team structure"
+                            placeholder="Personal stake (who cares / risk)"
                           />
                           <select
                             className={inputClass}
@@ -1370,9 +1373,9 @@ export function ContentBlockEditor({
                         ...prev,
                         {
                           displayName: '',
-                          companySize: '',
-                          techStack: '',
-                          teamStructure: '',
+                          painOrGoal: '',
+                          styleCue: '',
+                          personalStake: '',
                           correctVerdict: 'qualify' as const,
                         },
                       ])

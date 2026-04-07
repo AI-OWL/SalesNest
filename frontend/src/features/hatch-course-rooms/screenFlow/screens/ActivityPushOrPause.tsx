@@ -167,7 +167,7 @@ export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseP
         <div style={{ height: 4, borderRadius: 99, background: "hsl(var(--muted) / 0.4)", overflow: "hidden" }}>
           <motion.div
             animate={{ width: `${((idx + (picked && !done ? 0.35 : 0)) / total) * 100}%` }}
-            style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)))" }}
+            style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--hatch-flow-highlight)))" }}
           />
         </div>
 
@@ -252,15 +252,15 @@ export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseP
                 style={{
                   borderRadius: 16,
                   padding: "20px 16px",
-                  border: "1px solid hsl(var(--primary) / 0.35)",
-                  background: "hsl(var(--primary) / 0.08)",
+                  border: "1px solid hsl(var(--hatch-flow-accent) / 0.35)",
+                  background: "hsl(var(--hatch-flow-accent) / 0.08)",
                   cursor: busy ? "not-allowed" : "pointer",
                   opacity: busy ? 0.55 : 1,
                   display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
                 }}
               >
-                <Zap size={28} style={{ color: "hsl(var(--primary))" }} />
-                <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.12em", color: "hsl(var(--primary))" }}>PUSH</span>
+                <Zap size={28} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
+                <span style={{ fontFamily: fontApp, fontWeight: 900, fontSize: "0.95rem", letterSpacing: "0.12em", color: "hsl(var(--hatch-flow-accent))" }}>PUSH</span>
                 <span style={{ fontFamily: fontApp, fontSize: "0.62rem", color: "hsl(var(--muted-foreground))", textAlign: "center", lineHeight: 1.4 }}>Advance · create urgency</span>
               </motion.button>
             </div>
@@ -302,7 +302,7 @@ export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseP
             <div style={{ flex: 1, height: 4, background: "hsl(var(--muted) / 0.35)", borderRadius: 99, overflow: "hidden" }}>
               <motion.div
                 animate={{ width: idx > 0 ? `${Math.round((correctCount / idx) * 100)}%` : "0%" }}
-                style={{ height: "100%", background: "linear-gradient(90deg, hsl(var(--accent)), hsl(var(--primary)))", borderRadius: 99 }}
+                style={{ height: "100%", background: "linear-gradient(90deg, hsl(var(--hatch-flow-highlight)), hsl(var(--hatch-flow-accent)))", borderRadius: 99 }}
               />
             </div>
             <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", minWidth: 32 }}>

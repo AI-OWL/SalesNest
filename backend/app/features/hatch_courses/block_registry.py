@@ -381,37 +381,38 @@ BLOCK_CATALOG = {
             "prospects": (
                 "array of 4-5 objects, each with:"
                 "\n  - displayName: string"
-                "\n  - companySize: string (e.g. '50-200')"
-                "\n  - techStack: string (e.g. 'Salesforce, HubSpot')"
-                "\n  - teamStructure: string (e.g. 'VP Sales + 8 reps')"
+                "\n  - painOrGoal: string — what they're trying to fix or achieve (human / situational)"
+                "\n  - styleCue: string — how they talk or decide (pace, risk, proof, consensus)"
+                "\n  - personalStake: string — who feels the pain or credibility risk"
                 "\n  - correctVerdict: 'qualify' | 'disqualify'"
                 "\n  - hint?: string — reasoning hint"
+                "\n  (Legacy companySize/techStack/teamStructure still accepted but avoid — prefer person-centric fields.)"
             ),
             "instruction": "string? — optional instruction text",
         },
         "generation_guidelines": (
             "Create 4-5 prospect profiles. Mix qualifiers and disqualifiers (at least 2 of each). "
-            "Profiles should match or mismatch the company's actual ICP criteria. "
-            "Include edge cases that make the learner think. "
-            "hint explains why they qualify or don't."
+            "Focus cues on the person: pain/goal, buying style, and personal stake — not company size or tech stack lists. "
+            "Profiles should match or mismatch the company's actual ICP. "
+            "Include edge cases. hint explains why they qualify or don't."
         ),
         "example": {
             "prospects": [
                 {
                     "displayName": "Jordan Chen",
-                    "companySize": "50-200",
-                    "techStack": "Salesforce, HubSpot, Gong",
-                    "teamStructure": "VP Sales, 8 reps, 2 SDRs",
+                    "painOrGoal": "Ramp is slow — reps stall after first calls",
+                    "styleCue": "Wants a pilot, asks how you'd measure success",
+                    "personalStake": "Owns enablement; judged on quota attainment",
                     "correctVerdict": "qualify",
-                    "hint": "Right size, right tech stack, dedicated sales leadership.",
+                    "hint": "Clear pain, serious evaluation, personal accountability.",
                 },
                 {
                     "displayName": "Alex Rivera",
-                    "companySize": "5-10",
-                    "techStack": "Google Sheets",
-                    "teamStructure": "Founder does all sales",
+                    "painOrGoal": "No concrete problem — 'just exploring'",
+                    "styleCue": "Won't name process or timeline; jokes about budget",
+                    "personalStake": "Low urgency; no one on the hook",
                     "correctVerdict": "disqualify",
-                    "hint": "Too small, no sales infrastructure, no budget.",
+                    "hint": "No pain, no decision path, no stake — polite tire-kicker.",
                 },
             ],
         },

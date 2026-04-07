@@ -152,15 +152,15 @@ export function ActivityBridgeBuilder({ screen, onComplete }: ActivityBridgeBuil
                 borderRadius: "50%",
                 background:
                   showResult
-                    ? "hsl(var(--primary) / 0.35)"
+                    ? "hsl(var(--hatch-flow-accent) / 0.35)"
                     : i < step
-                      ? "hsl(var(--primary))"
+                      ? "hsl(var(--hatch-flow-accent))"
                       : i === step
-                        ? "hsl(var(--accent))"
+                        ? "hsl(var(--hatch-flow-highlight))"
                         : "hsl(var(--muted-foreground) / 0.2)",
                 boxShadow:
                   !showResult && i === step
-                    ? "0 0 0 3px hsl(var(--accent) / 0.25)"
+                    ? "0 0 0 3px hsl(var(--hatch-flow-highlight) / 0.25)"
                     : undefined,
               }}
             />
@@ -179,7 +179,7 @@ export function ActivityBridgeBuilder({ screen, onComplete }: ActivityBridgeBuil
           <div
             style={{
               height: 3,
-              background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--muted) / 0.2))",
+              background: "linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--muted) / 0.2))",
             }}
           />
           <div style={{ padding: "16px 18px 18px" }}>
@@ -351,8 +351,8 @@ export function ActivityBridgeBuilder({ screen, onComplete }: ActivityBridgeBuil
               <div
                 style={{
                   borderRadius: 14,
-                  border: `1px solid hsl(var(--primary) / 0.35)`,
-                  background: "hsl(var(--primary) / 0.06)",
+                  border: `1px solid hsl(var(--hatch-flow-accent) / 0.35)`,
+                  background: "hsl(var(--hatch-flow-accent) / 0.06)",
                   padding: "14px 16px",
                   textAlign: "center",
                 }}

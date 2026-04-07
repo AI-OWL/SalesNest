@@ -280,11 +280,16 @@ export interface ObjectionAutopsyScreen {
 
 export interface QualificationFunnelProspect {
   displayName: string;
-  companySize: string;
-  techStack: string;
-  teamStructure: string;
   correctVerdict: "qualify" | "disqualify";
   hint?: string;
+  /** Person-centric cues (preferred): pain, buying style, personal stake — not org demographics. */
+  painOrGoal?: string;
+  styleCue?: string;
+  personalStake?: string;
+  /** @deprecated Legacy org fields — still supported for older course JSON. */
+  companySize?: string;
+  techStack?: string;
+  teamStructure?: string;
 }
 
 export interface QualificationFunnelScreen {

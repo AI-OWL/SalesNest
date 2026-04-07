@@ -131,8 +131,8 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
       style={{ flex: 1, padding: "28px 20px 100px", maxWidth: 460, margin: "0 auto", width: "100%" }}>
       <div style={{ padding: "24px 22px", borderRadius: 20, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", marginBottom: 14, boxShadow: "0 16px 48px hsl(var(--foreground) / 0.06)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-          <div style={{ width: 48, height: 48, borderRadius: 14, background: "hsl(var(--primary) / 0.12)", border: "1px solid hsl(var(--primary) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Radio size={22} style={{ color: "hsl(var(--primary))" }} />
+          <div style={{ width: 48, height: 48, borderRadius: 14, background: "hsl(var(--hatch-flow-accent) / 0.12)", border: "1px solid hsl(var(--hatch-flow-accent) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Radio size={22} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
           </div>
           <div>
             <div style={{ fontFamily: f, fontWeight: 800, fontSize: "1.15rem", color: "hsl(var(--foreground))" }}>Wire Tap</div>
@@ -140,7 +140,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "hsl(var(--muted) / 0.15)", border: "1px solid hsl(var(--border))", marginBottom: 16 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: "hsl(var(--primary) / 0.15)", border: "1px solid hsl(var(--primary) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: f, fontWeight: 800, fontSize: "1rem", color: "hsl(var(--primary))" }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: "hsl(var(--hatch-flow-accent) / 0.15)", border: "1px solid hsl(var(--hatch-flow-accent) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: f, fontWeight: 800, fontSize: "1rem", color: "hsl(var(--hatch-flow-accent))" }}>
             {prospectName.charAt(0)}
           </div>
           <div>
@@ -159,7 +159,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
             "Phantom taps (no signal nearby) hurt your score — stay precise.",
           ].map((rule, i) => (
             <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-              <div style={{ width: 16, height: 16, borderRadius: 6, flexShrink: 0, background: "hsl(var(--primary) / 0.12)", border: "1px solid hsl(var(--primary) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: f, fontWeight: 800, fontSize: "0.55rem", color: "hsl(var(--primary))", marginTop: 1 }}>
+              <div style={{ width: 16, height: 16, borderRadius: 6, flexShrink: 0, background: "hsl(var(--hatch-flow-accent) / 0.12)", border: "1px solid hsl(var(--hatch-flow-accent) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: f, fontWeight: 800, fontSize: "0.55rem", color: "hsl(var(--hatch-flow-accent))", marginTop: 1 }}>
                 {i + 1}
               </div>
               <span style={{ fontFamily: f, fontSize: "0.78rem", lineHeight: 1.55, color: "hsl(var(--muted-foreground))" }}>{rule}</span>
@@ -168,7 +168,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
         </div>
       </div>
       <motion.button type="button" whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} onClick={startCall}
-        style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: f, fontWeight: 700, fontSize: "0.9rem", background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))", boxShadow: "0 10px 32px hsl(var(--primary) / 0.28)" }}>
+        style={{ width: "100%", padding: "16px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: f, fontWeight: 700, fontSize: "0.9rem", background: "hsl(var(--hatch-flow-accent))", color: "hsl(var(--hatch-flow-accent-foreground))", boxShadow: "0 10px 32px hsl(var(--hatch-flow-accent) / 0.28)" }}>
         Start playback
       </motion.button>
     </motion.div>
@@ -207,10 +207,10 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
             <motion.div animate={{ opacity: [1, 0.2, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}
-              style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--primary))", flexShrink: 0 }} />
+              style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--hatch-flow-accent))", flexShrink: 0 }} />
             <div>
               <div style={{ fontFamily: f, fontWeight: 700, fontSize: "0.86rem", color: "hsl(var(--foreground))" }}>{prospectName}</div>
-              <div style={{ fontFamily: f, fontSize: "0.62rem", color: "hsl(var(--primary))", marginTop: 1 }}>Live replay</div>
+              <div style={{ fontFamily: f, fontSize: "0.62rem", color: "hsl(var(--hatch-flow-accent))", marginTop: 1 }}>Live replay</div>
             </div>
           </div>
           <div style={{ fontFamily: f, fontWeight: 800, fontSize: "1rem", color: "hsl(var(--foreground))", fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em" }}>
@@ -220,7 +220,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
 
         {/* Progress bar */}
         <div style={{ flexShrink: 0, height: 3, borderRadius: 99, background: "hsl(var(--muted) / 0.25)", marginBottom: 8, overflow: "hidden" }}>
-          <motion.div style={{ height: "100%", background: "hsl(var(--primary))", borderRadius: 99 }}
+          <motion.div style={{ height: "100%", background: "hsl(var(--hatch-flow-accent))", borderRadius: 99 }}
             animate={{ width: `${progress}%` }} transition={{ duration: 0.08, ease: "linear" }} />
         </div>
 
@@ -273,7 +273,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
                       maxWidth: "88%", padding: "10px 13px",
                       borderRadius: isProspect ? "4px 14px 14px 14px" : "14px 4px 14px 14px",
                       fontFamily: f, fontSize: "0.82rem", lineHeight: 1.5, color: "hsl(var(--foreground))",
-                      background: isProspect ? "hsl(var(--card))" : "hsl(var(--primary) / 0.11)",
+                      background: isProspect ? "hsl(var(--card))" : "hsl(var(--hatch-flow-accent) / 0.11)",
                       border: "1px solid hsl(var(--border))",
                     }}>
                       <div style={{
@@ -313,17 +313,17 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
                 <motion.div key={tapCount}
                   initial={{ scale: 0.9, opacity: 0.55 }} animate={{ scale: 1.35, opacity: 0 }}
                   exit={{ opacity: 0 }} transition={{ duration: 0.38, ease: "easeOut" }}
-                  style={{ position: "absolute", inset: 0, borderRadius: 14, border: "2px solid hsl(var(--primary) / 0.4)", pointerEvents: "none" }} />
+                  style={{ position: "absolute", inset: 0, borderRadius: 14, border: "2px solid hsl(var(--hatch-flow-accent) / 0.4)", pointerEvents: "none" }} />
               )}
             </AnimatePresence>
             <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={tap}
               style={{
                 width: "100%", padding: "15px", borderRadius: 14, border: "none",
                 cursor: "pointer",
-                background: tapFlash ? "hsl(var(--primary))" : "hsl(var(--primary) / 0.9)",
-                color: "hsl(var(--primary-foreground))",
+                background: tapFlash ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--hatch-flow-accent) / 0.9)",
+                color: "hsl(var(--hatch-flow-accent-foreground))",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-                boxShadow: "0 6px 22px hsl(var(--primary) / 0.25)",
+                boxShadow: "0 6px 22px hsl(var(--hatch-flow-accent) / 0.25)",
                 transition: "background 0.1s",
               }}>
               <Radio size={19} strokeWidth={1.75} />

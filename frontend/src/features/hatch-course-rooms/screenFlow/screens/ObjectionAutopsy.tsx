@@ -235,7 +235,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <SpeakerPill label="PROSPECT" color="hsl(var(--muted-foreground))" />
-              <SpeakerPill label="REP" color="hsl(var(--primary))" />
+              <SpeakerPill label="REP" color="hsl(var(--hatch-flow-accent))" />
             </div>
           </div>
 
@@ -266,7 +266,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                 <div
                   style={{
                     padding: "14px 18px",
-                    background: "linear-gradient(90deg, hsl(var(--primary) / 0.08) 0%, hsl(var(--muted) / 0.3) 100%)",
+                    background: "linear-gradient(90deg, hsl(var(--hatch-flow-accent) / 0.08) 0%, hsl(var(--muted) / 0.3) 100%)",
                     borderBottom: "1px solid hsl(var(--border))",
                     display: "flex",
                     alignItems: "center",
@@ -278,14 +278,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                       width: 30,
                       height: 30,
                       borderRadius: 8,
-                      background: "hsl(var(--primary) / 0.15)",
-                      border: "1px solid hsl(var(--primary) / 0.35)",
+                      background: "hsl(var(--hatch-flow-accent) / 0.15)",
+                      border: "1px solid hsl(var(--hatch-flow-accent) / 0.35)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Microscope size={15} style={{ color: "hsl(var(--primary))" }} />
+                    <Microscope size={15} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
                   </div>
                   <span
                     style={{
@@ -360,8 +360,8 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                       style={{
                         padding: "14px 16px",
                         borderRadius: 12,
-                        background: "hsl(var(--primary) / 0.07)",
-                        border: "1px solid hsl(var(--primary) / 0.25)",
+                        background: "hsl(var(--hatch-flow-accent) / 0.07)",
+                        border: "1px solid hsl(var(--hatch-flow-accent) / 0.25)",
                       }}
                     >
                       <div
@@ -372,14 +372,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                           marginBottom: 10,
                         }}
                       >
-                        <Lightbulb size={13} style={{ color: "hsl(var(--primary))" }} />
+                        <Lightbulb size={13} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
                         <span
                           style={{
                             fontFamily: fontApp,
                             fontSize: "0.65rem",
                             fontWeight: 700,
                             letterSpacing: "0.1em",
-                            color: "hsl(var(--primary))",
+                            color: "hsl(var(--hatch-flow-accent))",
                             textTransform: "uppercase",
                           }}
                         >
@@ -483,7 +483,7 @@ function TranscriptBubble({
           fontSize: "0.6rem",
           fontWeight: 700,
           letterSpacing: "0.1em",
-          color: isRep ? "hsl(var(--primary) / 0.8)" : "hsl(var(--muted-foreground))",
+          color: isRep ? "hsl(var(--hatch-flow-accent) / 0.8)" : "hsl(var(--muted-foreground))",
           marginBottom: 4,
           paddingLeft: isRep ? 0 : 4,
           paddingRight: isRep ? 4 : 0,
@@ -508,16 +508,16 @@ function TranscriptBubble({
             : isWrong
             ? "1.5px solid hsl(var(--destructive) / 0.3)"
             : hover
-            ? `1.5px solid ${isRep ? "hsl(var(--primary) / 0.45)" : "hsl(var(--border))"}`
-            : `1px solid ${isRep ? "hsl(var(--primary) / 0.2)" : "hsl(var(--border))"}`,
+            ? `1.5px solid ${isRep ? "hsl(var(--hatch-flow-accent) / 0.45)" : "hsl(var(--border))"}`
+            : `1px solid ${isRep ? "hsl(var(--hatch-flow-accent) / 0.2)" : "hsl(var(--border))"}`,
           background: isKilled
             ? "hsl(var(--destructive) / 0.12)"
             : isWrong
             ? "hsl(var(--destructive) / 0.06)"
             : isRep
             ? hover
-              ? "hsl(var(--primary) / 0.12)"
-              : "hsl(var(--primary) / 0.07)"
+              ? "hsl(var(--hatch-flow-accent) / 0.12)"
+              : "hsl(var(--hatch-flow-accent) / 0.07)"
             : hover
             ? "hsl(var(--muted) / 0.55)"
             : "hsl(var(--muted) / 0.35)",

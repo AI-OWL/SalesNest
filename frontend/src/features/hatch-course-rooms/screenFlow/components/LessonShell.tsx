@@ -64,7 +64,7 @@ export function LessonShell({
       />
       <main
         className={cn(
-          "flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-muted/20",
+          "hatch-course-screen-flow flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-[hsl(var(--hatch-flow-muted)/0.28)]",
           !hideFooter && "hatch-lesson-main"
         )}
       >

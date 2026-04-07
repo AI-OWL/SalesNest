@@ -39,7 +39,7 @@ export function TopProgress({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors rounded-lg px-2 py-1.5 -ml-1 hover:bg-muted/50"
+          className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-hatchFlow-accent transition-colors rounded-lg px-2 py-1.5 -ml-1 hover:bg-muted/50"
         >
           <ArrowLeft className="w-4 h-4" />
           {minimal ? "Exit arena" : "Back to map"}
@@ -67,7 +67,7 @@ export function TopProgress({
       {!minimal && (
         <div className="h-1 bg-muted/50 overflow-hidden">
           <div
-            className="h-full bg-primary transition-all duration-300 ease-out"
+            className="h-full bg-hatchFlow-accent transition-all duration-300 ease-out"
             style={{ width: `${progressPct}%` }}
           />
         </div>

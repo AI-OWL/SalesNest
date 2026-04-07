@@ -3,6 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { BackButton } from '@/components/navigation/BackButton';
 import { ReportCard } from '@/components/post-call/ReportCard';
 import '@/components/post-call/post-call.css';
 
@@ -18,7 +19,8 @@ export default function TrainingSessionReportPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 p-6 not-italic font-sans lg:p-8">
+        <div className="space-y-6 not-italic font-sans">
+          <BackButton />
           <ReportCard
             sessionId={sessionId}
             wideLayout

@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { BackButton } from '@/components/navigation/BackButton';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download, Sparkles } from 'lucide-react';
+import { RotateCw, ChevronDown, ChevronUp, User, Bot, Download, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { normalizeBig5To100 } from '@/lib/big5Display';
@@ -548,8 +549,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           <div className="text-center max-w-md bg-card rounded-2xl p-8 border border-border">
             <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
             <p className="text-muted-foreground mb-6">{loadError || 'Session not found'}</p>
-            <Button onClick={() => router.push('/training')} className="bg-primary text-white">
-              Back to Training
+            <Button onClick={() => router.back()} className="bg-primary text-white">
+              Go back
             </Button>
           </div>
         </div>
@@ -568,15 +569,12 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       </div>
     }>
     <ProtectedRoute><AppShell>
-      <div className="w-full max-w-7xl mx-auto p-6 lg:px-8 space-y-6">
+      <div className="w-full space-y-6">
 
         {/* ── Header ── */}
         <div className="flex items-start justify-between">
           <div>
-            <button onClick={() => router.push('/training')}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3">
-              <ArrowLeft className="w-4 h-4" /> Back to Training
-            </button>
+            <BackButton />
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice Results</h1>
             <p className="text-muted-foreground mt-1 text-sm">
               Session with {customerName} at {companyName}

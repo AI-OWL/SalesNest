@@ -218,7 +218,8 @@ export function Sidebar() {
   }, [pathname]);
 
   const isActive = (href: string) => {
-    if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/home')
+      return pathname === '/home' || pathname === '/' || pathname === '/dashboard';
     if (href === '/leads') return pathname.startsWith('/leads');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
@@ -253,9 +254,9 @@ export function Sidebar() {
         >
           {isHatchShellRoute ? (
             <Link
-              href="/home"
+              href="/dashboard"
               className="flex items-center justify-center rounded-lg p-2 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="SalesNest — home"
+              aria-label="SalesNest — dashboard"
               title="SalesNest"
             >
               <div
@@ -268,11 +269,11 @@ export function Sidebar() {
           ) : effectiveExpanded ? (
             <>
               <Link
-                href="/home"
+                href="/dashboard"
                 className="flex items-center shrink-0 rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="SalesNest — home"
+                aria-label="SalesNest — dashboard"
               >
-                <SalesNestLogo className="h-9 w-auto" />
+                <SalesNestLogo className="h-12 w-auto" />
               </Link>
               <button
                 onClick={() => setIsExpanded(false)}

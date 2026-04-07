@@ -36,6 +36,7 @@ import { SettingsAppearanceSection } from '@/components/settings/AppearanceSecti
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
+import { BackButton } from '@/components/navigation/BackButton';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
@@ -1514,7 +1515,8 @@ function SettingsContent() {
 
       {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1280px] px-8 py-8">
+        <div className="w-full py-2">
+          <BackButton overrideTo="/dashboard" />
           {renderSection()}
         </div>
       </div>

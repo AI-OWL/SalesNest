@@ -288,7 +288,7 @@ export default function TrainingSessionPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push('/training')}
+          onClick={() => router.push('/dashboard')}
           className="gap-2"
         >
           <ArrowLeft className="w-4 h-4" />

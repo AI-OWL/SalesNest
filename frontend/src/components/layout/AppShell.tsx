@@ -2,8 +2,10 @@
 
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
+import { PageContainer } from './PageContainer';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -21,7 +23,14 @@ import {
   TRAINING_HUB_RECENT_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
+/** Live voice session UI should stay edge-to-edge (no max-width gutter). */
+function isLiveTrainingSessionPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return /^\/training\/[^/]+$/.test(pathname);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const { initialize, initialized, summary } = useGamificationStore();
@@ -66,7 +75,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background flex">
       <Sidebar />
       <main className="flex-1 overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
-        {children}
+        {isLiveTrainingSessionPath(pathname) ? (
+          children
+        ) : (
+          <PageContainer className="min-h-0">{children}</PageContainer>
+        )}
       </main>
       {initialized && summary && (
         <StreakEndingModal

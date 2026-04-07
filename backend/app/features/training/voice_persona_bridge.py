@@ -330,6 +330,20 @@ async def prepare_human_agent_session(
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
         session_metadata = dict(ts.metadata)
 
+    sector_raw = session_metadata.get("sector_id")
+    if sector_raw:
+        from app.features.sector.sector_registry import get_sector_context_injection
+
+        dna_block = session_metadata.get("company_dna")
+        if not isinstance(dna_block, dict):
+            dna_block = {}
+        sector_injection = get_sector_context_injection(str(sector_raw), dna_block)
+        if sector_injection:
+            backstory = (pv.get("backstory") or "").rstrip()
+            pv["backstory"] = (
+                f"{backstory}\n\n{sector_injection}".strip() if backstory else sector_injection
+            )
+
     if normalize_call_direction(session_metadata.get("call_direction")) == "inbound":
         if not str(session_metadata.get("inbound_reason") or "").strip():
             _ir = str(

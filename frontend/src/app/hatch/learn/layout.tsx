@@ -40,7 +40,7 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
             darkMode ? 'bg-card/95 backdrop-blur-sm' : 'bg-card/80 backdrop-blur-md'
           }`}
         >
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
+          <div className="flex h-14 w-full items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
                 <Zap className="h-4 w-4 text-primary-foreground" />
@@ -64,8 +64,8 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
         </header>
       )}
 
-      {/* Main — full width when hideNav (block view), otherwise max-w-7xl */}
-      <main className={`relative z-20 flex-1 min-h-0 min-w-0 w-full flex flex-col ${hideNav ? 'mx-0 max-w-none px-0 overflow-x-hidden' : 'mx-auto max-w-7xl px-3 md:px-4 pt-4 md:pt-6 pb-8'}`}>
+      {/* Main — full width when hideNav (block view); width aligned with AppShell PageContainer */}
+      <main className={`relative z-20 flex-1 min-h-0 min-w-0 w-full flex flex-col ${hideNav ? 'mx-0 max-w-none px-0 overflow-x-hidden' : 'pt-4 md:pt-6 pb-8'}`}>
         {children}
       </main>
     </div>

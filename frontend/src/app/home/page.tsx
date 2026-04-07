@@ -102,8 +102,12 @@ function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function getWelcomeTitle(name: string) {
-  return `Welcome back, ${name}`
+function getGreeting(name: string): string {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 12) return `Good morning, ${name} ☀️`
+  if (hour >= 12 && hour < 17) return `Good afternoon, ${name} 👋`
+  if (hour >= 17 && hour < 21) return `Good evening, ${name} 🌆`
+  return `Hey, ${name} 🌙`
 }
 
 // ── Animated number — reactive to value changes (works with async data) ──────
@@ -491,7 +495,7 @@ export default function Home() {
         )}
 
         <div className="sn-dashboard not-italic font-sans pb-12">
-          <div className="mx-auto max-w-[1280px] px-8 pt-6">
+          <div className="pt-2">
           {/* ── Page header + pills ── */}
           <motion.div
             initial={false}
@@ -503,7 +507,7 @@ export default function Home() {
                 className="font-bold tracking-tight text-[26px] leading-tight"
                 style={{ color: 'var(--sn-dash-text-primary, var(--foreground))', fontWeight: 700 }}
               >
-                {getWelcomeTitle(displayName)}
+                {getGreeting(displayName)}
               </h1>
               <p className="mt-1 text-sm font-normal leading-snug" style={{ color: 'var(--sn-text-2)' }}>
                 Every conversation makes you better.

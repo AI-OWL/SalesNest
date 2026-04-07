@@ -349,7 +349,7 @@ export default function LeadsPage() {
               {/* Header */}
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
+                  <TrainingFlowBackButton href="/dashboard" ariaLabel="Back to dashboard" />
                   <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-foreground tracking-tight">
                       Lead Library

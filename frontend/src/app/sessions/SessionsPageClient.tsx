@@ -32,6 +32,9 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { motion } from 'framer-motion'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import {
+  sessionAvatarClassName,
+} from '@/features/training/sessionAvatarTokens'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -195,21 +198,16 @@ function ScoreDisplay({ score }: { score: number | null }) {
   )
 }
 
-const TYPE_STYLES: Record<
-  'AI' | 'Lead',
-  { label: string; badgeClass: string; avatarClass: string }
-> = {
+const TYPE_STYLES: Record<'AI' | 'Lead', { label: string; badgeClass: string }> = {
   AI: {
     label: 'AI',
     badgeClass:
-      'bg-sky-500/12 text-sky-700 ring-1 ring-inset ring-sky-500/20 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/25',
-    avatarClass: 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+      'bg-amber-950/12 text-amber-950 ring-1 ring-inset ring-amber-800/25 dark:bg-amber-950/35 dark:text-amber-100 dark:ring-amber-600/35',
   },
   Lead: {
     label: 'Lead',
     badgeClass:
-      'bg-amber-500/12 text-amber-900 ring-1 ring-inset ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/30',
-    avatarClass: 'bg-amber-500/15 text-amber-950 dark:bg-amber-500/20 dark:text-amber-100',
+      'bg-cyan-800/12 text-cyan-900 ring-1 ring-inset ring-cyan-700/25 dark:bg-cyan-500/15 dark:text-cyan-200 dark:ring-cyan-500/30',
   },
 }
 
@@ -530,6 +528,7 @@ export default function SessionsPage() {
                     <tbody className="divide-y divide-border">
                       {paginatedSessions.map((session, i) => {
                         const styles = TYPE_STYLES[session.type ?? 'AI']
+                        const avatarKind = session.type === 'Lead' ? 'lead' : 'ai'
                         const initials = session.title
                           .split(' ')
                           .map(w => w[0])
@@ -573,8 +572,8 @@ export default function SessionsPage() {
                               <div className="flex items-center gap-3 min-w-0">
                                 <div
                                   className={cn(
-                                    'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ring-1 ring-border/60',
-                                    styles.avatarClass,
+                                    'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[11px]',
+                                    sessionAvatarClassName(avatarKind),
                                   )}
                                 >
                                   {initials || <User className="h-4 w-4 opacity-70" />}

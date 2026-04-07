@@ -1,10 +1,15 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/authFetch';
 import {
   type RecentSessionDurationInput,
   recentSessionDurationSeconds,
 } from '@/features/training/recentSessionDuration';
+import {
+  type SessionAvatarKind,
+  sessionAvatarClassName,
+} from '@/features/training/sessionAvatarTokens';
 
 export interface DashboardSessionItem {
   id: string;
@@ -14,6 +19,8 @@ export interface DashboardSessionItem {
   xpEarned: number;
   date: string;
   duration: number;
+  /** Drives avatar color: lead library cyan vs AI sky */
+  kind: SessionAvatarKind;
 }
 
 function formatDashboardDuration(seconds: number): string {
@@ -38,15 +45,6 @@ function initialsFromSessionName(name: string): string {
   return s || '?';
 }
 
-/** Stable hue for session row avatars (not all the same red). */
-const SESSION_AVATAR_BACKGROUNDS = ['#1d4ed8', '#E53A36', '#059669', '#c026d3', '#0d9488', '#d97706'];
-
-function sessionAvatarBackground(seed: string): string {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return SESSION_AVATAR_BACKGROUNDS[h % SESSION_AVATAR_BACKGROUNDS.length];
-}
-
 type LeadRow = Record<string, unknown>;
 
 export function mapRawTrainingSessionToDashboardItem(
@@ -61,6 +59,14 @@ export function mapRawTrainingSessionToDashboardItem(
     (lead && typeof lead.source === 'string' ? lead.source : '');
   const isPlayground = meta.mode === 'playground' && !s.lead_id;
   const isAiPracticeLead = Boolean(s.lead_id) && leadSource === 'ai_practice';
+  const hasRealLeadId = s.lead_id != null && String(s.lead_id).trim() !== '';
+
+  let kind: SessionAvatarKind;
+  if (isPlayground || isAiPracticeLead || !hasRealLeadId) {
+    kind = 'ai';
+  } else {
+    kind = 'lead';
+  }
 
   let name: string;
   let company: string;
@@ -107,6 +113,7 @@ export function mapRawTrainingSessionToDashboardItem(
     id: String(s.session_id ?? s.id),
     name,
     company,
+    kind,
     score: numericScore != null && numericScore > 0 ? Math.round(numericScore) : null,
     xpEarned: numericScore ? Math.min(150, Math.round(numericScore * 0.75)) : 0,
     date: String(s.created_at ?? s.started_at ?? new Date().toISOString()),
@@ -161,7 +168,6 @@ export function DashboardSessionRow({
 }) {
   const initials = initialsFromSessionName(session.name);
   const isUnscored = session.score === null || session.score === 0;
-  const avatarBg = sessionAvatarBackground(session.id || session.name);
   return (
     <button
       type="button"
@@ -172,8 +178,10 @@ export function DashboardSessionRow({
       }}
     >
       <div
-        className="h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
-        style={{ background: avatarBg }}
+        className={cn(
+          'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs',
+          sessionAvatarClassName(session.kind),
+        )}
       >
         {initials}
       </div>

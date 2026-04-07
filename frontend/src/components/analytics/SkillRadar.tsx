@@ -117,7 +117,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={radarData} margin={chartMargin}>
-            <PolarGrid stroke="rgba(255,255,255,0.08)" />
+            <PolarGrid stroke="var(--skill-radar-grid-stroke)" />
             <PolarAngleAxis
               dataKey="skill"
               tick={{ fill: 'var(--sn-text-2)', fontSize: compact ? 11 : 11, fontWeight: 500 }}
@@ -125,7 +125,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
             <PolarRadiusAxis
               angle={90}
               domain={[0, 100]}
-              tick={{ fill: 'var(--sn-text-3)', fontSize: compact ? 9 : 9 }}
+              tick={{ fill: 'var(--skill-radar-scale-tick)', fontSize: compact ? 9 : 9, fontWeight: 500 }}
               tickCount={5}
             />
             {data.previous && (
@@ -141,8 +141,8 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
             <Radar
               name="Current"
               dataKey="current"
-              stroke="var(--sn-red, #e83a3a)"
-              fill="rgba(232,58,58,0.15)"
+              stroke="hsl(var(--primary))"
+              fill="hsl(var(--primary) / 0.14)"
               strokeWidth={compact ? 1.5 : 2}
             />
             <Tooltip content={<CustomTooltip />} />

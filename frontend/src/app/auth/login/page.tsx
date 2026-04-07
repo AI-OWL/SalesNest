@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -399,16 +400,38 @@ function LoginPageContent() {
                 </>
               )}
               <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 p-1 h-10 rounded-lg bg-muted/50 border border-border">
+                <TabsList
+                  className={cn(
+                    'grid h-11 w-full grid-cols-2 gap-1 rounded-full border border-border bg-muted/70 p-1',
+                    'dark:bg-muted/40',
+                  )}
+                >
                   <TabsTrigger
                     value="login"
-                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      'data-[state=inactive]:text-foreground/55 data-[state=inactive]:hover:bg-muted/80 data-[state=inactive]:hover:text-foreground/80',
+                      'dark:data-[state=inactive]:text-muted-foreground dark:data-[state=inactive]:hover:text-foreground',
+                      /* Neutral elevation only — base TabsTrigger uses primary-tinted shadow-soft */
+                      'data-[state=active]:bg-card data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.07)] data-[state=active]:ring-1 data-[state=active]:ring-border/60',
+                      'dark:data-[state=active]:shadow-[0_1px_3px_rgb(0_0_0/0.4)]',
+                    )}
                   >
                     Sign in
                   </TabsTrigger>
                   <TabsTrigger
                     value="signup"
-                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      'data-[state=inactive]:text-foreground/55 data-[state=inactive]:hover:bg-muted/80 data-[state=inactive]:hover:text-foreground/80',
+                      'dark:data-[state=inactive]:text-muted-foreground dark:data-[state=inactive]:hover:text-foreground',
+                      'data-[state=active]:bg-card data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.07)] data-[state=active]:ring-1 data-[state=active]:ring-border/60',
+                      'dark:data-[state=active]:shadow-[0_1px_3px_rgb(0_0_0/0.4)]',
+                    )}
                   >
                     Create account
                   </TabsTrigger>

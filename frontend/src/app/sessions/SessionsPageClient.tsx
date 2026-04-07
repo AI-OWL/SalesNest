@@ -202,7 +202,7 @@ const TYPE_STYLES: Record<'AI' | 'Lead', { label: string; badgeClass: string }> 
   AI: {
     label: 'AI',
     badgeClass:
-      'bg-rose-950/10 text-rose-900 ring-1 ring-inset ring-rose-800/22 dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-500/28',
+      'bg-amber-950/12 text-amber-950 ring-1 ring-inset ring-amber-800/25 dark:bg-amber-950/35 dark:text-amber-100 dark:ring-amber-600/35',
   },
   Lead: {
     label: 'Lead',

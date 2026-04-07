@@ -14,9 +14,11 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   LayoutList,
   SquareStack,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
@@ -53,19 +55,37 @@ const ADD_BLOCK_TYPES = [
   { type: 'complete',                        label: 'Complete'              },
 ] as const;
 
+const MODULE_EDITOR_GUIDE_DISMISSED_KEY = 'sn-hatch-module-editor-guide-dismissed';
+
 // ─── Add Block Button ─────────────────────────────────────────────────────────
-function AddBlockButton({ onAdd }: { onAdd: (blockType: string) => void }) {
+function AddBlockButton({
+  onAdd,
+  emphasis = false,
+}: {
+  onAdd: (blockType: string) => void;
+  emphasis?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative flex items-center justify-center py-1.5">
-      <button
+    <div className="relative flex items-center justify-center py-2">
+      <Button
         type="button"
+        variant={emphasis ? 'default' : 'outline'}
+        size="sm"
         onClick={() => setOpen((o) => !o)}
-        className="relative flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={cn(
+          'relative gap-1.5 shadow-sm',
+          !emphasis && 'border-border/60 bg-background/90',
+        )}
       >
-        <Plus className="h-3 w-3 opacity-70" />
+        <Plus className="!h-3.5 !w-3.5" />
         Add block
-      </button>
+        <ChevronDown
+          className={cn('!h-3.5 !w-3.5 opacity-60 transition-transform', open && 'rotate-180')}
+        />
+      </Button>
 
       {open && (
         <>
@@ -175,6 +195,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const [adminView, setAdminView]                           = useState<'editor' | 'learner'>('editor');
   const [blocksLayout, setBlocksLayout]                   = useState<'all' | 'single'>('all');
   const [singleBlockIndex, setSingleBlockIndex]             = useState(0);
+  /** Open by default until the user dismisses (persisted). */
+  const [editorTipsOpen, setEditorTipsOpen]                 = useState(false);
 
   const debouncedTitle       = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -183,6 +205,25 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const titleRef             = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { fetchModule(moduleId); }, [moduleId, fetchModule]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(MODULE_EDITOR_GUIDE_DISMISSED_KEY) !== '1') {
+        setEditorTipsOpen(true);
+      }
+    } catch {
+      setEditorTipsOpen(true);
+    }
+  }, []);
+
+  const dismissEditorGuide = useCallback(() => {
+    setEditorTipsOpen(false);
+    try {
+      localStorage.setItem(MODULE_EDITOR_GUIDE_DISMISSED_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   useLayoutEffect(() => {
     const el = titleRef.current;
@@ -477,6 +518,25 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
             )}
           </div>
         </div>
+
+        <p
+          className="text-xs leading-relaxed text-muted-foreground"
+          role="note"
+          aria-live="polite"
+        >
+          {adminView === 'editor' ? (
+            <>
+              <span className="font-medium text-foreground">Editor:</span> Set the summary and blocks below.
+              Use <span className="font-medium text-foreground">Learner</span> when you want to preview the rep
+              experience.
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-foreground">Learner:</span> Preview only — go back to{' '}
+              <span className="font-medium text-foreground">Editor</span> to change content or order.
+            </>
+          )}
+        </p>
       </header>
 
       {/* ── BODY ──────────────────────────────────────────────────────────── */}
@@ -488,7 +548,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
             'min-w-0 flex-1 bg-muted/15',
             adminView === 'learner'
               ? 'flex min-h-0 flex-col overflow-hidden p-3 sm:p-4'
-              : 'sn-scrollbar-none overflow-y-auto',
+              : 'sn-scrollbar-none overflow-y-auto overflow-x-hidden',
           )}
         >
           {adminView === 'learner' ? (
@@ -500,45 +560,111 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               onOpenAi={() => setAiOpen(true)}
             />
           ) : (
-            <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+            <div className="mx-auto max-w-3xl px-4 py-6 pb-28 sm:px-6 sm:pb-32">
               <div
-                className="mb-5 flex gap-3 rounded-2xl border border-border/50 bg-card/90 px-4 py-3.5 shadow-sm sm:px-5"
+                className="mb-5 overflow-hidden rounded-2xl border border-border/50 bg-card/90 shadow-sm"
                 role="region"
                 aria-label="Editor instructions"
               >
-                <div
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-hatchFlow-accent"
-                  aria-hidden
-                />
-                <div className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-                  <p className="font-semibold text-foreground">Editing this module</p>
-                  <p className="mt-1.5">
-                    Edit the title and learner summary, then build the flow with blocks below. Click a block to
-                    select it; use <span className="font-medium text-foreground">Edit</span> on the toolbar to
-                    change fields. Under <span className="font-medium text-foreground">Block list</span>, pick{' '}
-                    <span className="font-medium text-foreground">One at a time</span> or{' '}
-                    <span className="font-medium text-foreground">All blocks</span>, then use{' '}
-                    <span className="font-medium text-foreground">Regenerate</span> (this block vs entire
-                    module). In one-at-a-time mode, <span className="font-medium text-foreground">Previous</span>{' '}
-                    and <span className="font-medium text-foreground">Next</span> sit below the block. Other
-                    modules are unchanged. Open <span className="font-medium text-foreground">Learner</span> in the header
-                    anytime to preview the rep experience. Use <span className="font-medium text-foreground">AI</span>{' '}
-                    in the page header or in the learner preview top bar to open the assistant.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditorTipsOpen((o) => !o)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/25 sm:px-5"
+                  aria-expanded={editorTipsOpen}
+                >
+                  <span
+                    className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-hatchFlow-accent"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-foreground">Editor tips</p>
+                    {!editorTipsOpen && (
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                        1) Summary &amp; blocks · 2) Edit on each block · 3) Learner to preview
+                      </p>
+                    )}
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                      editorTipsOpen && 'rotate-180',
+                    )}
+                    aria-hidden
+                  />
+                </button>
+                {editorTipsOpen && (
+                  <div className="border-t border-border/40 px-4 pb-4 pt-3 sm:px-5">
+                    <ul className="list-none space-y-2.5 text-xs leading-relaxed text-muted-foreground">
+                      <li className="flex gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                          1
+                        </span>
+                        <span>
+                          <span className="font-medium text-foreground">Title</span> (above) and{' '}
+                          <span className="font-medium text-foreground">learner summary</span> save automatically
+                          when you pause typing.
+                        </span>
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                          2
+                        </span>
+                        <span>
+                          Click a block to select it, then open <span className="font-medium text-foreground">Edit</span>{' '}
+                          to change fields. <span className="font-medium text-foreground">Add block</span> inserts
+                          steps in the lesson flow.
+                        </span>
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                          3
+                        </span>
+                        <span>
+                          <span className="font-medium text-foreground">One at a time</span> focuses a single step;{' '}
+                          <span className="font-medium text-foreground">All blocks</span> shows everything.{' '}
+                          <span className="font-medium text-foreground">Regenerate</span> rebuilds AI content for
+                          what you see.
+                        </span>
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                          4
+                        </span>
+                        <span>
+                          Use <span className="font-medium text-foreground">Learner</span> to preview like a rep.{' '}
+                          <span className="font-medium text-foreground">AI</span> helps draft edits.
+                        </span>
+                      </li>
+                    </ul>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Button type="button" variant="secondary" size="sm" className="h-8 text-xs" onClick={dismissEditorGuide}>
+                        Got it — hide this guide
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 text-xs text-muted-foreground"
+                        onClick={() => setEditorTipsOpen(false)}
+                      >
+                        Collapse
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Module description — one calm field */}
-              <label className="mb-4 block">
-                <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <label className="mb-5 block rounded-2xl border border-border/40 bg-card/40 p-4 shadow-sm">
+                <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Learner summary
                 </span>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short description learners see before starting this module…"
-                  rows={2}
-                  className="w-full resize-y rounded-xl border border-border/40 bg-background/80 px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none ring-offset-background transition-shadow placeholder:text-muted-foreground/40 focus:border-border focus:ring-2 focus:ring-ring/20"
+                  placeholder="One or two sentences: what learners will do in this module (they see this before starting)."
+                  rows={3}
+                  className="sn-scrollbar-none w-full resize-y rounded-xl border border-border/30 bg-background/90 px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none ring-offset-background transition-shadow placeholder:text-muted-foreground/45 focus:border-primary/30 focus:ring-2 focus:ring-ring/20"
                 />
               </label>
 
@@ -550,13 +676,20 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               )}
 
               {/* One block vs all blocks + regenerate */}
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Block list
-                </span>
-                <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="mb-5 rounded-2xl border border-border/40 bg-card/50 p-3 shadow-sm sm:p-4">
+                <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Block list
+                  </span>
+                  <p className="text-[11px] text-muted-foreground sm:max-w-[55%] sm:text-right">
+                    {blocksLayout === 'single'
+                      ? 'Focus one step at a time; regenerate targets the block on screen.'
+                      : 'See the full module; regenerate rebuilds content for every block.'}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div
-                    className="flex rounded-lg border border-border/50 bg-muted/25 p-0.5"
+                    className="flex w-full rounded-lg border border-border/50 bg-muted/20 p-0.5 sm:w-auto"
                     role="group"
                     aria-label="Show one block or all blocks"
                   >
@@ -564,7 +697,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                       type="button"
                       onClick={activateSingleBlockLayout}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                        'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors sm:flex-initial sm:px-2.5 sm:py-1.5',
                         blocksLayout === 'single'
                           ? 'bg-background text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -577,7 +710,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                       type="button"
                       onClick={() => setBlocksLayout('all')}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                        'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors sm:flex-initial sm:px-2.5 sm:py-1.5',
                         blocksLayout === 'all'
                           ? 'bg-background text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -587,14 +720,16 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                       All blocks
                     </button>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={handleRegenerateFromBlockControls}
                     disabled={
                       generatingContent ||
                       (blocksLayout === 'single' && adaptedBlocks.length === 0)
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                    className="w-full shrink-0 sm:w-auto"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', generatingContent && 'animate-spin')}
@@ -604,66 +739,91 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                       : blocksLayout === 'single'
                         ? 'Regenerate this block'
                         : 'Regenerate entire module'}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               {/* Empty state */}
               {adaptedBlocks.length === 0 && (
-                <div className="mb-4 flex min-h-[140px] items-center justify-center rounded-xl border border-dashed border-border/50 bg-background/50 px-4 text-center text-sm text-muted-foreground">
-                  No blocks yet. Use <span className="font-medium text-foreground/80">Add block</span> below to
-                  start.
+                <div className="mb-6 flex min-h-[160px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border/60 bg-muted/10 px-6 py-8 text-center">
+                  <p className="max-w-sm text-sm text-muted-foreground">
+                    No blocks yet. Add an introduction, readings, activities, or wrap-up steps to build the
+                    module flow.
+                  </p>
+                  <AddBlockButton emphasis onAdd={(type) => handleAddBlock(type, -1)} />
                 </div>
               )}
 
               {blocksLayout === 'single' && adaptedBlocks.length > 0 ? (
-                <div className="space-y-3">
-                  <div className="flex flex-col items-center gap-1">
+                <div className="space-y-8">
+                  <div className="flex flex-col items-center gap-2 border-b border-border/30 pb-8">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Insert above
+                    </span>
                     <AddBlockButton
                       onAdd={(type) =>
                         handleAddBlock(type, singleBlockIndex <= 0 ? -1 : singleBlockIndex - 1)
                       }
                     />
-                    <span className="text-[10px] text-muted-foreground">Add above this block</span>
+                    <span className="max-w-xs text-center text-xs text-muted-foreground">
+                      New block goes before this step in the flow
+                    </span>
                   </div>
                   {editorBlockAt(singleBlockIndex)}
-                  <div className="flex flex-col items-center gap-1">
-                    <AddBlockButton onAdd={(type) => handleAddBlock(type, singleBlockIndex)} />
-                    <span className="text-[10px] text-muted-foreground">Add below this block</span>
-                  </div>
-                  <div
-                    className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/40 bg-card/70 px-3 py-2.5"
-                    role="navigation"
-                    aria-label="Move between blocks"
+                  <section
+                    className="rounded-2xl border border-border/50 bg-card/60 p-5 shadow-sm"
+                    aria-label="Add a block or move to another step"
                   >
-                    <button
-                      type="button"
-                      disabled={singleBlockIndex <= 0}
-                      onClick={() => setSingleBlockIndex((i) => Math.max(0, i - 1))}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                    <div className="flex flex-col items-center gap-2 border-b border-border/40 pb-5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Insert below
+                      </span>
+                      <AddBlockButton onAdd={(type) => handleAddBlock(type, singleBlockIndex)} />
+                      <span className="max-w-xs text-center text-xs text-muted-foreground">
+                        New block goes after this step in the flow
+                      </span>
+                    </div>
+                    <nav
+                      className="mt-5 flex flex-col gap-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                      aria-label="Move between blocks"
                     >
-                      <ChevronLeft className="h-4 w-4" />
-                      Previous
-                    </button>
-                    <span className="text-xs font-semibold tabular-nums text-foreground">
-                      Block {singleBlockIndex + 1} of {adaptedBlocks.length}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={singleBlockIndex >= adaptedBlocks.length - 1}
-                      onClick={() =>
-                        setSingleBlockIndex((i) => Math.min(adaptedBlocks.length - 1, i + 1))
-                      }
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={singleBlockIndex <= 0}
+                        onClick={() => setSingleBlockIndex((i) => Math.max(0, i - 1))}
+                        className="order-2 h-9 w-full gap-1.5 sm:order-1 sm:w-auto sm:min-w-[7.5rem]"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Previous
+                      </Button>
+                      <span className="order-1 flex justify-center sm:order-2 sm:flex-1 sm:px-2">
+                        <span className="inline-flex items-center rounded-full border border-border/60 bg-background/90 px-3.5 py-1.5 text-xs font-semibold tabular-nums text-foreground shadow-sm">
+                          Block {singleBlockIndex + 1} of {adaptedBlocks.length}
+                        </span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={singleBlockIndex >= adaptedBlocks.length - 1}
+                        onClick={() =>
+                          setSingleBlockIndex((i) => Math.min(adaptedBlocks.length - 1, i + 1))
+                        }
+                        className="order-3 h-9 w-full gap-1.5 sm:order-3 sm:w-auto sm:min-w-[7.5rem]"
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </nav>
+                  </section>
                 </div>
               ) : (
                 <>
-                  <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
+                  {adaptedBlocks.length > 0 && (
+                    <AddBlockButton onAdd={(type) => handleAddBlock(type, -1)} />
+                  )}
                   {adaptedBlocks.map((row, index) => (
                     <Fragment key={row.original.id}>
                       {editorBlockAt(index)}
@@ -686,12 +846,12 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         )}
       </div>
 
-      {/* Floating AI restore pill */}
-      {!aiOpen && (
+      {/* Floating AI restore pill (editor only) */}
+      {adminView === 'editor' && !aiOpen && (
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-full border border-border/60 bg-card/95 px-4 py-2.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-full border border-border/60 bg-card/95 px-4 py-2.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur-sm transition-transform hover:scale-[1.02] active:scale-[0.98] max-sm:bottom-20"
         >
           <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
           Open AI

@@ -7,6 +7,7 @@ import type { ModuleFlowConfig, Screen } from '@/features/hatch-course-rooms/scr
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { AdminScreenFlowRenderer } from './AdminScreenFlowRenderer';
 
 interface AdminModuleLearnerViewProps {
@@ -127,8 +128,27 @@ export function AdminModuleLearnerView({
 
   if (!moduleData || !flow || flow.screens.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-dashed border-border text-sm text-muted-foreground bg-card/40">
-        This module has no blocks yet. Add blocks to see and edit the learner view.
+      <div
+        className={cn(
+          'flex min-h-[280px] flex-col gap-3',
+          embedded && 'min-h-0 flex-1',
+        )}
+      >
+        {embedded && (
+          <div className="shrink-0 rounded-xl border border-border/50 bg-muted/30 px-3 py-2.5 text-center sm:text-left">
+            <p className="text-xs leading-snug text-foreground">
+              <span className="font-semibold">Learner preview</span>
+              <span className="text-muted-foreground">
+                {' '}
+                — Add blocks in <span className="font-medium text-foreground">Editor</span> to build the lesson
+                flow.
+              </span>
+            </p>
+          </div>
+        )}
+        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border bg-card/40 px-4 text-center text-sm text-muted-foreground">
+          This module has no blocks yet. Switch to Editor and use Add block to get started.
+        </div>
       </div>
     );
   }
@@ -148,12 +168,31 @@ export function AdminModuleLearnerView({
 
   return (
     <div
-      className={
+      className={cn(
         embedded
           ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
-          : 'overflow-hidden rounded-2xl border border-border bg-background shadow-soft'
-      }
+          : 'overflow-hidden rounded-2xl border border-border bg-background shadow-soft',
+      )}
     >
+      {embedded && (
+        <div className="mb-3 shrink-0 rounded-xl border border-border/50 bg-muted/30 px-3 py-2.5 text-center sm:text-left">
+          <p className="text-xs leading-snug text-foreground">
+            <span className="font-semibold">Learner preview</span>
+            <span className="text-muted-foreground">
+              {' '}
+              — You&apos;re seeing the rep experience. Switch to{' '}
+              <span className="font-medium text-foreground">Editor</span> in the header to add, reorder, or edit
+              blocks.
+            </span>
+          </p>
+        </div>
+      )}
+      <div
+        className={cn(
+          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+          embedded && 'sn-embed-hide-all-scrollbars rounded-xl',
+        )}
+      >
       <AdminScreenFlowRenderer
         flow={flow}
         onBack={handleFlowBack}
@@ -164,6 +203,7 @@ export function AdminModuleLearnerView({
         embedded={embedded}
         onOpenAi={embedded ? onOpenAi : undefined}
       />
+      </div>
 
       {showSimpleEditor && (
         <div className="border-t border-border bg-card/60 px-5 py-4 space-y-3">

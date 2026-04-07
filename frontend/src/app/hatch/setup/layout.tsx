@@ -7,6 +7,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { HatchAdminShell } from '@/components/hatch/HatchAdminShell';
 import { HatchSetupProgressBar } from '@/components/hatch/HatchSetupProgressBar';
+import { HatchSetupBackButton } from '@/components/hatch/HatchSetupBackButton';
 
 export default function HatchSetupLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export default function HatchSetupLayout({ children }: { children: ReactNode }) 
         <AppShell>
           <HatchAdminShell>
             <div className="max-w-4xl">
+              <HatchSetupBackButton />
               <div className="mb-6">
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
                   Hatch setup

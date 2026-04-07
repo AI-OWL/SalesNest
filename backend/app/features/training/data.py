@@ -14,6 +14,7 @@ from app.models import Persona, SessionScore, TrainingSession
 from app.models.session_transcripts import SessionTranscript
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+from .session_sector_metadata import apply_sector_enrichment_to_metadata
 
 
 class TrainingData:
@@ -187,6 +188,9 @@ class TrainingData:
         try:
             with get_db_session() as db:
                 meta = session.metadata if session.metadata is not None else {}
+                if not isinstance(meta, dict):
+                    meta = {}
+                meta = apply_sector_enrichment_to_metadata(str(session.user_id), meta)
                 new_session = TrainingSession(
                     user_id=session.user_id,
                     persona_id=session.persona_id,
@@ -195,7 +199,7 @@ class TrainingData:
                     session_type="voice",
                     started_at=datetime.utcnow(),
                     created_at=datetime.utcnow(),  # ← EXPLICITLY SET
-                    session_metadata=meta if isinstance(meta, dict) else {},
+                    session_metadata=meta,
                 )
                 db.add(new_session)
                 db.flush()

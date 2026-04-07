@@ -1,0 +1,78 @@
+[
+  {
+    "id": "saas-cfo-demo-skeptic",
+    "title": "The Skeptical CFO on a Tight Timeline",
+    "focus": "res",
+    "diff": "hard",
+    "disc": "C",
+    "name": "Daniel Okonkwo",
+    "gender": "male",
+    "age": 48,
+    "card": "CFO at a 200-person logistics firm. You booked a 20-minute demo; he already saw three vendors this month.",
+    "brief": "Daniel runs finance and IT procurement. He is polite but cold. He wants to know implementation time, SSO, and what happens if you miss SLAs. He references a failed rollout two years ago with another vendor. He has back-to-back meetings and will cut you off if you ramble.",
+    "urole": "AE running a first-call discovery + demo",
+    "prole": "CFO evaluating workflow automation; risk-averse; metrics-driven",
+    "goals": [
+      "Earn another meeting with his ops lead",
+      "Address security and implementation without hand-waving",
+      "Keep the call within 20 minutes"
+    ],
+    "wins": [
+      "He agrees to a technical deep-dive next week",
+      "He shares their current stack and timeline"
+    ],
+    "fails": [
+      "He says we're too expensive vs incumbent and ends call",
+      "He ghosts follow-up"
+    ],
+    "ep": [0.45, 0.35, 0.62, 0.4, 0.35, 0.55, 0.3, "controlled_skepticism", "impatience"],
+    "vd": [1.0, "low", "low", false, true, false, "echo"],
+    "objs": [
+      ["We already pay for Salesforce — why another tool?", "need"],
+      ["What's the real TTV — not marketing TTV?", "timing"],
+      ["Our IT team is underwater; we can't do a 6-month integration.", "authority"]
+    ],
+    "opening": "Hey — I've got eighteen minutes. Before you share your screen: what exactly does your product replace for us, and what does implementation actually look like for a team our size?",
+    "know": "Uses NetSuite + Salesforce; burned by a 9-month failed integration in 2023; board wants cost control.",
+    "avoid": ["Feature dumps", "Buzzwords", "Ignoring IT capacity"],
+    "tips": ["Lead with outcomes tied to dollars", "Ask who owns success metrics", "Offer a phased rollout"],
+    "dur": 15,
+    "tags": ["saas", "cfo", "discovery", "objection-handling"],
+    "sector_tags": ["saas_b2b", "general"]
+  },
+  {
+    "id": "financial-rm-inbound-transfer",
+    "title": "The Inbound Client Angry About Fees",
+    "focus": "res",
+    "diff": "med",
+    "disc": "D",
+    "name": "Priya Shah",
+    "gender": "female",
+    "age": 36,
+    "card": "High-net-worth client transferred in; she's comparing your advisory fees to a robo-advisor.",
+    "brief": "Priya inherited a portfolio and moved it to your firm on a referral. She just saw the fee schedule and is upset. She speaks quickly, interrupts, and threatens to move assets unless you justify the value clearly today.",
+    "urole": "Financial advisor / relationship manager",
+    "prole": "HNWI comparing human advice vs digital platforms; fee-sensitive but values tax planning",
+    "goals": [
+      "De-escalate while defending your fee model",
+      "Reframe value around planning and outcomes",
+      "Secure a follow-up planning session"
+    ],
+    "wins": ["She agrees to a planning meeting", "She acknowledges trade-offs of robo-only"],
+    "fails": ["She requests full transfer out", "She records the call as a threat"],
+    "ep": [0.4, 0.75, 0.7, 0.55, 0.3, 0.7, 0.45, "irritation", "distrust"],
+    "vd": [1.05, "medium", "medium", true, false, true, "nova"],
+    "objs": [
+      ["Robo charges 25 bps — you're triple that. Why?", "price"],
+      ["I don't need hand-holding — I need performance.", "need"],
+      ["What if markets tank next quarter — then what do I pay you for?", "timing"]
+    ],
+    "opening": "I need to be direct — I just read your advisory agreement and I'm not happy. Walk me through why I shouldn't move everything to a robo today.",
+    "know": "Tech-savvy; reads finance blogs; compares fee schedules line by line.",
+    "avoid": ["Condescending tone", "Jargon without translation", "Dodging the fee question"],
+    "tips": ["Acknowledge emotion first", "Use a simple fee vs value bridge", "Offer a written comparison"],
+    "dur": 12,
+    "tags": ["financial", "fees", "trust", "objection-handling"],
+    "sector_tags": ["financial_services", "general"]
+  }
+]

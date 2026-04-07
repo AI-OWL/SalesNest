@@ -1,4 +1,4 @@
-from typing import List, Literal, Optional
+from typing import List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -55,3 +55,19 @@ class RepAnalysisResponse(BaseModel):
     strengths: List[str] = Field(default_factory=list)
     growth_areas: List[str] = Field(default_factory=list)
     recommendations: List[str] = Field(default_factory=list)
+
+
+class ResearchCompanyDnaResponse(BaseModel):
+    task_id: str
+
+
+class ResearchCompanyDnaStatusResponse(BaseModel):
+    status: Union[
+        Literal["pending"],
+        Literal["running"],
+        Literal["complete"],
+        Literal["failed"],
+    ]
+    progress_pct: int = 0
+    error: Optional[str] = None
+    generated_at: Optional[str] = None

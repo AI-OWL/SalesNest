@@ -22,11 +22,18 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { InsightsDisplay } from '@/features/hatch-admin/components/InsightsDisplay';
 import type { CompanyDnaInput } from '@/features/hatch-admin/api';
-import { postHatchEnrichCompany, postHatchImproveText } from '@/features/hatch-admin/api';
+import {
+  postHatchEnrichCompany,
+  postHatchImproveText,
+  startCompanyDnaDeepResearch,
+  getCompanyDnaResearchStatus,
+} from '@/features/hatch-admin/api';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { cn } from '@/lib/utils';
 import { DnaFieldLabel } from '@/features/hatch-admin/components/DnaFieldLabel';
 import { CompanyDocInput } from '@/features/hatch-admin/components/CompanyDocInput';
+import { SectorSelector } from '@/components/hatch/SectorSelector';
+import { CompanyIntelligenceReportView } from '@/features/hatch-admin/components/CompanyIntelligenceReport';
 
 const COMPANY_SIZES = ['1-10','11-50','51-200','201-500','501-1000','1000+'];
 const PROSPECT_SIZES = ['1-10','11-50','51-200','201-1000','1001-5000','5000+'];
@@ -74,17 +81,54 @@ export default function CompanyDnaPage() {
   const [step, setStep] = useState<StepKey>('basics');
   const [enrichingSite, setEnrichingSite] = useState(false);
   const [improvingField, setImprovingField] = useState<'desc' | 'onepager' | null>(null);
+  const [researchTaskId, setResearchTaskId] = useState<string | null>(null);
+  const [researchPhase, setResearchPhase] = useState<'idle' | 'pending' | 'running' | 'complete' | 'failed'>('idle');
+  const [researchError, setResearchError] = useState<string | null>(null);
   const [form, setForm] = useState<CompanyDnaInput>({
-    company_name: '', industry: '', company_size: '', company_one_pager: '',
+    company_name: '', sector_id: '', industry: '', company_size: '', company_one_pager: '',
     company_description: '', company_website: '', prospect_roles: [],
     icp_description: '', prospect_company_size_range: '', sales_methodology: '',
   });
 
   useEffect(() => { fetchCompanyDna(); }, [fetchCompanyDna]);
+
+  useEffect(() => {
+    if (!researchTaskId) return;
+    let cancelled = false;
+    const tick = async () => {
+      const st = await getCompanyDnaResearchStatus(researchTaskId);
+      if (cancelled) return;
+      if (st.error) {
+        setResearchError(st.error);
+        setResearchTaskId(null);
+        setResearchPhase('failed');
+        return;
+      }
+      const status = st.data?.status ?? 'pending';
+      setResearchPhase(status);
+      if (status === 'failed') {
+        setResearchError(st.data?.error || 'Research failed');
+        setResearchTaskId(null);
+        return;
+      }
+      if (status === 'complete') {
+        setResearchTaskId(null);
+        setResearchPhase('idle');
+        await fetchCompanyDna();
+      }
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [researchTaskId, fetchCompanyDna]);
   useEffect(() => {
     if (companyDna) {
       setForm({
         company_name: companyDna.company_name || '',
+        sector_id: companyDna.sector_id || '',
         industry: companyDna.industry || '',
         company_size: companyDna.company_size || '',
         company_one_pager: companyDna.company_one_pager || '',
@@ -104,7 +148,10 @@ export default function CompanyDnaPage() {
   const stepIndex = STEPS.findIndex((s) => s.key === step);
   const StepIcon = STEPS[stepIndex]?.icon ?? Building2;
 
-  const canProceedBasics = form.company_name.trim().length > 0 && (form.industry || '').trim().length > 0;
+  const canProceedBasics =
+    form.company_name.trim().length > 0 &&
+    (form.sector_id || '').trim().length > 0 &&
+    (form.industry || '').trim().length > 0;
   const canProceedAbout = (form.company_description || '').trim().length > 0;
   const canProceedTarget = (form.icp_description || '').trim().length > 0 && (form.prospect_roles || []).length > 0;
   const canProceedSales = (form.sales_methodology || '').trim().length > 0;
@@ -140,6 +187,22 @@ export default function CompanyDnaPage() {
     const ok = await handleSave();
     if (ok) router.push(paths.messaging);
   };
+  const intelReport = (companyDna?.ai_insights as Record<string, unknown> | null)?.company_intelligence_report as
+    | Record<string, unknown>
+    | undefined;
+
+  const startDeepResearch = async () => {
+    setResearchError(null);
+    const res = await startCompanyDnaDeepResearch();
+    if (res.error || !res.data?.task_id) {
+      setResearchError(res.error || 'Could not start research');
+      setResearchPhase('failed');
+      return;
+    }
+    setResearchPhase('running');
+    setResearchTaskId(res.data.task_id);
+  };
+
   const runWebsiteEnrich = async () => {
     const url = (form.company_website || '').trim();
     const name = form.company_name.trim();
@@ -282,6 +345,11 @@ export default function CompanyDnaPage() {
                   <Input id="company_name" className={inputClass} value={form.company_name}
                     onChange={(e) => updateField('company_name', e.target.value)} placeholder="Your company name" />
                 </FieldGroup>
+                <SectorSelector
+                  idPrefix="company-dna"
+                  value={form.sector_id || ''}
+                  onChange={(v) => updateField('sector_id', v)}
+                />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <FieldGroup>
                     <DnaFieldLabel htmlFor="industry" required>Industry</DnaFieldLabel>
@@ -393,6 +461,45 @@ export default function CompanyDnaPage() {
                     {METHODOLOGIES.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </FieldGroup>
+                <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Deep company intelligence</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Web-grounded research saved to your DNA for Hatch, scenarios, and owner reporting.
+                      </p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="shrink-0 gap-2"
+                      onClick={() => void startDeepResearch()}
+                      disabled={!companyDna || Boolean(researchTaskId)}
+                    >
+                      {researchPhase === 'running' || researchTaskId ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <TrendingUp className="h-4 w-4" />
+                      )}
+                      {researchTaskId ? 'Research running…' : 'Run deep research'}
+                    </Button>
+                  </div>
+                  {researchError ? (
+                    <p className="mt-2 text-xs text-destructive" role="alert">
+                      {researchError}
+                    </p>
+                  ) : null}
+                  <div className="mt-4 rounded-lg border border-border/50 bg-background/60 p-3">
+                    {intelReport && Object.keys(intelReport).length > 0 ? (
+                      <CompanyIntelligenceReportView report={intelReport} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No intelligence report yet. Save DNA, then run deep research (typically 1–3 minutes).
+                      </p>
+                    )}
+                  </div>
+                </div>
+
                 <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>

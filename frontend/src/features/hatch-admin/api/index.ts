@@ -15,6 +15,7 @@ export interface CompanyDna {
   id: string;
   organization_id: string;
   company_name: string;
+  sector_id: string | null;
   industry: string | null;
   company_size: string | null;
   company_one_pager: string | null;
@@ -37,6 +38,7 @@ export interface CompanyDna {
 
 export interface CompanyDnaInput {
   company_name: string;
+  sector_id?: string;
   industry?: string;
   company_size?: string;
   company_one_pager?: string;
@@ -349,4 +351,40 @@ export async function postHatchRepAnalysis(userId: string) {
     growth_areas: string[];
     recommendations: string[];
   }>('/api/hatch/ai/rep-analysis', { user_id: userId });
+}
+
+export async function startCompanyDnaDeepResearch() {
+  return api.post<{ task_id: string }>('/api/hatch/ai/research-company-dna');
+}
+
+export async function getCompanyDnaResearchStatus(taskId: string) {
+  return api.get<{
+    status: 'pending' | 'running' | 'complete' | 'failed';
+    progress_pct: number;
+    error?: string | null;
+    generated_at?: string | null;
+  }>(`/api/hatch/ai/research-company-dna/status/${encodeURIComponent(taskId)}`);
+}
+
+export async function dismissCurriculumRegen() {
+  return api.post<CompanyDna>('/api/hatch/admin/company-dna/dismiss-curriculum-regen');
+}
+
+export interface TeamPracticeRepRow {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  sessions_30d: number;
+  practice_minutes_30d: number;
+  avg_overall_score: number | null;
+  days_since_last_practice: number | null;
+  coaching_note: string;
+  risk_flag: string | null;
+}
+
+export async function fetchTeamPracticeOverview(rangeDays = 30) {
+  return api.get<{
+    reps: TeamPracticeRepRow[];
+    team_avg_score: number | null;
+  }>(`/api/hatch/admin/analytics/team-practice?range_days=${rangeDays}`);
 }

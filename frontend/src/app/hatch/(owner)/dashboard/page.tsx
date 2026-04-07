@@ -16,6 +16,7 @@ import {
   Users,
   TrendingUp,
   Zap,
+  Activity,
   type LucideIcon,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -247,6 +248,17 @@ export default function HatchOwnerDashboardPage() {
               className="gap-2 border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/20"
               asChild
             >
+              <Link href={paths.ownerAnalytics}>
+                Practice analytics
+                <Activity className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2 border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/20"
+              asChild
+            >
               <Link href={paths.teamProgress}>
                 Team progress
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -288,11 +300,12 @@ export default function HatchOwnerDashboardPage() {
       </div>
 
       {/* ── Quick actions ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {([
-          { href: paths.courseCreate, icon: BookOpen, title: 'Create module', sub: 'Build a new training module', color: 'text-primary', bg: 'bg-primary/[0.06]', border: 'border-primary/15', iconBg: 'bg-primary/10' },
-          { href: paths.invite, icon: UserPlus, title: 'Invite rep', sub: 'Add teammates to the program', color: 'text-accent', bg: 'bg-accent/[0.06]', border: 'border-accent/15', iconBg: 'bg-accent/10' },
-          { href: paths.teamProgress, icon: BarChart3, title: 'Team progress', sub: 'View completion and scores', color: 'text-success', bg: 'bg-success/[0.06]', border: 'border-success/15', iconBg: 'bg-success/10' },
+          { href: paths.ownerAnalytics, icon: Activity, title: 'Practice analytics', sub: 'Voice stats, DNA intel, rep compare', color: 'text-primary', bg: 'bg-primary/[0.06]', border: 'border-primary/15', iconBg: 'bg-primary/10' },
+          { href: paths.courseCreate, icon: BookOpen, title: 'Create module', sub: 'Build a new training module', color: 'text-accent', bg: 'bg-accent/[0.06]', border: 'border-accent/15', iconBg: 'bg-accent/10' },
+          { href: paths.invite, icon: UserPlus, title: 'Invite rep', sub: 'Add teammates to the program', color: 'text-success', bg: 'bg-success/[0.06]', border: 'border-success/15', iconBg: 'bg-success/10' },
+          { href: paths.teamProgress, icon: BarChart3, title: 'Team progress', sub: 'View completion and scores', color: 'text-warning', bg: 'bg-warning/[0.08]', border: 'border-warning/25', iconBg: 'bg-warning/15' },
         ] as const).map(({ href, icon: Icon, title, sub, color, bg, border, iconBg }) => (
           <Link
             key={href} href={href}

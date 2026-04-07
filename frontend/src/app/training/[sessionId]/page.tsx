@@ -17,6 +17,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { api } from '@/lib/api/authFetch';
+import { postSessionPrepNote } from '@/features/analytics/api';
 import { FrustrationMeter } from '@/components/session/FrustrationMeter';
 import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
 
@@ -56,6 +58,8 @@ export default function TrainingSessionPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const [prepNote, setPrepNote] = useState<string | null>(null);
+  const [prepLoading, setPrepLoading] = useState(false);
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
   /** Ignore client barge-in right after local playback starts (speaker echo kills opening TTS). */
@@ -72,6 +76,32 @@ export default function TrainingSessionPage() {
     };
     loadToken();
   }, [getToken]);
+
+  useEffect(() => {
+    if (!token || !sessionId) return;
+    let cancelled = false;
+    (async () => {
+      setPrepLoading(true);
+      try {
+        const sRes = await api.get<{ metadata?: { scenario_title?: string } }>(
+          `/api/training/sessions/${sessionId}`
+        );
+        const title =
+          sRes.data?.metadata && typeof sRes.data.metadata.scenario_title === 'string'
+            ? sRes.data.metadata.scenario_title
+            : undefined;
+        const pRes = await postSessionPrepNote(title ?? null);
+        if (!cancelled && pRes.data?.note) setPrepNote(pRes.data.note);
+      } catch {
+        /* optional */
+      } finally {
+        if (!cancelled) setPrepLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, sessionId]);
 
   // Session timer
   useEffect(() => {
@@ -251,6 +281,19 @@ export default function TrainingSessionPage() {
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
           <p className="text-muted-foreground mb-4 max-w-sm mx-auto">{phaseDetail}</p>
+          {(prepLoading || prepNote) && (
+            <div className="mx-auto mb-5 max-w-md rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-left">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                Before you start
+              </p>
+              {prepLoading ? (
+                <p className="mt-2 text-sm text-muted-foreground">Loading a quick coach tip…</p>
+              ) : (
+                <p className="mt-2 text-sm text-foreground/90 leading-relaxed">{prepNote}</p>
+              )}
+            </div>
+          )}
           <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
             <Headphones className="w-4 h-4 shrink-0" />
             Headphones optional — moderate volume works best with built-in echo cancellation.

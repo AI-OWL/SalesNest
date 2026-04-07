@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Sparkles, Send, BookOpen, Loader2, GraduationCap } from 'lucide-react';
+import { Plus, Sparkles, Send, BookOpen, Loader2, GraduationCap, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import {
+  devSelfEnroll,
+  dismissCurriculumRegen,
+  generateCourseModulesFromDna,
+} from '@/features/hatch-admin/api';
 import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
-import { devSelfEnroll } from '@/features/hatch-admin/api';
 
 export default function CourseOverviewPage() {
   const router = useRouter();
@@ -34,6 +39,21 @@ export default function CourseOverviewPage() {
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [learnerError, setLearnerError] = useState<string | null>(null);
+  const [curriculumBannerBusy, setCurriculumBannerBusy] = useState(false);
+
+  const { companyDna, fetchCompanyDna } = useHatchAdminStore();
+
+  useEffect(() => {
+    void fetchCompanyDna();
+  }, [fetchCompanyDna]);
+
+  const curriculumSector = (() => {
+    const raw = companyDna?.ai_insights;
+    if (!raw || typeof raw !== 'object') return null;
+    const cs = (raw as Record<string, unknown>).curriculum_sector;
+    if (!cs || typeof cs !== 'object') return null;
+    return cs as { needs_regen?: boolean; previous_sector_id?: string | null; current_sector_id?: string | null };
+  })();
 
   useEffect(() => {
     if (!initialized && !loading) {
@@ -152,6 +172,64 @@ export default function CourseOverviewPage() {
           </Button>
         </div>
       )}
+
+      {curriculumSector?.needs_regen ? (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex gap-3">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+            <div>
+              <p className="text-sm font-semibold text-foreground">Training sector changed</p>
+              <p className="mt-1 text-xs text-muted-foreground max-w-xl">
+                Your Company DNA sector no longer matches the assumptions baked into this course. Regenerate modules from
+                updated DNA, or dismiss if you plan to handle it later.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={curriculumBannerBusy || !course}
+              onClick={async () => {
+                setCurriculumBannerBusy(true);
+                try {
+                  const res = await dismissCurriculumRegen();
+                  if (!res.error) await fetchCompanyDna();
+                } finally {
+                  setCurriculumBannerBusy(false);
+                }
+              }}
+            >
+              Dismiss
+            </Button>
+            <Button
+              size="sm"
+              className="gap-1.5 bg-gradient-primary"
+              disabled={curriculumBannerBusy || !course}
+              onClick={async () => {
+                setCurriculumBannerBusy(true);
+                try {
+                  const gen = await generateCourseModulesFromDna();
+                  if (!gen.error) {
+                    await fetchCourse(course.id);
+                    await fetchAllCourses();
+                    await dismissCurriculumRegen();
+                    await fetchCompanyDna();
+                  }
+                } finally {
+                  setCurriculumBannerBusy(false);
+                }
+              }}
+            >
+              {curriculumBannerBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              Regenerate from DNA
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {/* Course Header */}
       <div className="flex items-start justify-between gap-6">

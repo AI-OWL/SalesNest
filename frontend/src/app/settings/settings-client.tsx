@@ -37,6 +37,8 @@ import { SettingsAssistantSection } from '@/components/settings/AssistantSection
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
 import { BackButton } from '@/components/navigation/BackButton';
+import { SectorSelector } from '@/components/hatch/SectorSelector';
+import { getCompanyDna, saveCompanyDna, type CompanyDna, type CompanyDnaInput } from '@/features/hatch-admin/api';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
@@ -759,6 +761,55 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
   const canManage = profile && ['owner', 'admin', 'manager'].includes(profile.role || '');
+  const isHatchAdmin = profile && ['owner', 'admin'].includes(profile.role || '');
+
+  const [sectorDna, setSectorDna] = useState<CompanyDna | null>(null);
+  const [sectorId, setSectorId] = useState('');
+  const [sectorLoading, setSectorLoading] = useState(false);
+  const [sectorSaving, setSectorSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isHatchAdmin) return;
+    let cancelled = false;
+    (async () => {
+      setSectorLoading(true);
+      const { data, error } = await getCompanyDna();
+      if (cancelled) return;
+      if (!error && data) {
+        setSectorDna(data);
+        setSectorId(data.sector_id || '');
+      }
+      setSectorLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isHatchAdmin]);
+
+  const saveSector = async () => {
+    if (!sectorDna) {
+      showToast('Complete Company DNA in Hatch setup first.', 'error');
+      return;
+    }
+    setSectorSaving(true);
+    const payload: CompanyDnaInput = {
+      company_name: sectorDna.company_name,
+      sector_id: sectorId,
+      industry: sectorDna.industry || undefined,
+      company_size: sectorDna.company_size || undefined,
+      company_one_pager: sectorDna.company_one_pager || undefined,
+      company_description: sectorDna.company_description || undefined,
+      company_website: sectorDna.company_website || undefined,
+      prospect_roles: sectorDna.prospect_roles || undefined,
+      icp_description: sectorDna.icp_description || undefined,
+      prospect_company_size_range: sectorDna.prospect_company_size_range || undefined,
+      sales_methodology: sectorDna.sales_methodology || undefined,
+    };
+    const { error } = await saveCompanyDna(payload);
+    setSectorSaving(false);
+    if (error) showToast(error, 'error');
+    else showToast('Industry sector updated. New practice sessions will use this context.');
+  };
 
   const loadMembers = useCallback(async () => {
     setMembersLoading(true);
@@ -869,6 +920,41 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
   return (
     <SectionLayout title="Team & Invites" description="Manage your team members and send invitations.">
+      {isHatchAdmin && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-foreground tracking-tight">
+              Industry &amp; sector
+            </CardTitle>
+            <CardDescription>
+              Used for voice practice and training context across your org. Switching sector updates how scenarios
+              feel; your history is preserved.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {sectorLoading ? (
+              <Skeleton className="h-24 w-full rounded-xl" />
+            ) : sectorDna ? (
+              <>
+                <SectorSelector idPrefix="settings-sector" value={sectorId} onChange={setSectorId} />
+                <Button type="button" size="sm" onClick={() => void saveSector()} disabled={sectorSaving}>
+                  {sectorSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Save sector
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Company DNA not found yet.{' '}
+                <Link href="/hatch/setup/dna" className="text-primary font-medium underline-offset-4 hover:underline">
+                  Complete Hatch setup
+                </Link>{' '}
+                to enable sector-based training.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Team Members */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">

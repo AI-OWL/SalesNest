@@ -46,6 +46,11 @@ class ExtractDocumentResponse(BaseModel):
 
 class CompanyDnaCreate(BaseModel):
     company_name: str = Field(..., min_length=1, max_length=255)
+    sector_id: Optional[str] = Field(
+        None,
+        max_length=128,
+        description="Sector registry id or other:custom label",
+    )
     industry: Optional[str] = None
     company_size: Optional[str] = None
     company_one_pager: Optional[str] = None
@@ -61,6 +66,7 @@ class CompanyDnaResponse(BaseModel):
     id: UUID
     organization_id: UUID
     company_name: str
+    sector_id: Optional[str] = None
     industry: Optional[str] = None
     company_size: Optional[str] = None
     company_one_pager: Optional[str] = None

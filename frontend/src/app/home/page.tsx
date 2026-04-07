@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -243,6 +244,18 @@ export default function Home() {
       return r.data
     },
     staleTime: TRAINING_DASHBOARD_STALE_MS,
+  })
+
+  const { data: coachInsight } = useQuery({
+    queryKey: ['analytics-dashboard-insight', user?.id],
+    queryFn: async () => {
+      const r = await api.get<{ insight: string; cta_label: string; cta_url: string }>(
+        '/api/analytics/dashboard-insight',
+      )
+      return r.data ?? null
+    },
+    staleTime: 60 * 60_000,
+    enabled: Boolean(user?.id && authInitialized),
   })
 
   const { data: trainingDash, isPending: trainingDashPending } = useQuery({
@@ -515,8 +528,9 @@ export default function Home() {
             </div>
             {dashboardContentReady ? (
               <div className="flex shrink-0 items-center gap-2">
-                <div
-                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
+                <Link
+                  href="/dashboard/streak"
+                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums transition-opacity hover:opacity-90"
                   style={{
                     borderColor: 'var(--sn-dash-streak-border)',
                     color: 'var(--sn-dash-streak)',
@@ -528,7 +542,7 @@ export default function Home() {
                   <span>
                     {streak} {streak === 1 ? 'day' : 'days'} streak
                   </span>
-                </div>
+                </Link>
                 <div
                   className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
                   style={{
@@ -551,6 +565,26 @@ export default function Home() {
 
           {dashboardContentReady ? (
           <>
+          {coachInsight ? (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.02 }}
+              className="mt-4 rounded-xl border border-border bg-card px-4 py-3"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Your AI coach
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-foreground">{coachInsight.insight}</p>
+              <Link
+                href={coachInsight.cta_url || '/training'}
+                className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {coachInsight.cta_label || 'Start practice'} →
+              </Link>
+            </motion.div>
+          ) : null}
+
           {/* ── XP progress ── */}
           <motion.div
             initial={{ opacity: 0, y: 4 }}

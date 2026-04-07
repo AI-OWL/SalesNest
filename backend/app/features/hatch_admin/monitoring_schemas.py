@@ -83,3 +83,20 @@ class TeamAnalyticsResponse(BaseModel):
     score_distribution: list[ScoreBucket] = []
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
+
+
+class RepPracticeStats(BaseModel):
+    user_id: str
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    sessions_30d: int = 0
+    practice_minutes_30d: int = 0
+    avg_overall_score: Optional[float] = None
+    days_since_last_practice: Optional[int] = None
+    coaching_note: str = ""
+    risk_flag: Optional[str] = None
+
+
+class TeamPracticeOverviewResponse(BaseModel):
+    reps: list[RepPracticeStats] = []
+    team_avg_score: Optional[float] = None

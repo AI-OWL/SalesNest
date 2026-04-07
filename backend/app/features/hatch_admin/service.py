@@ -3,6 +3,7 @@ Hatch Admin Service - Business logic for Hatch configuration
 """
 
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -86,9 +87,24 @@ class HatchAdminService:
             )
 
             if existing:
+                old_sector = (existing.sector_id or "").strip()
                 for key, value in data.items():
                     if value is not None:
                         setattr(existing, key, value)
+                new_sector = (existing.sector_id or "").strip()
+                if old_sector != new_sector:
+                    ins = dict(existing.ai_insights or {})
+                    cs = dict(ins.get("curriculum_sector") or {})
+                    cs.update(
+                        {
+                            "needs_regen": True,
+                            "previous_sector_id": old_sector or None,
+                            "current_sector_id": new_sector or None,
+                            "updated_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                    )
+                    ins["curriculum_sector"] = cs
+                    existing.ai_insights = ins
                 db.flush()
                 return CompanyDnaResponse.model_validate(existing)
             else:
@@ -107,6 +123,21 @@ class HatchAdminService:
                 db.flush()
                 return CompanyDnaResponse.model_validate(dna)
 
+    def dismiss_curriculum_regen(self, organization_id: UUID) -> CompanyDnaResponse:
+        """Clear curriculum sector-change banner after owner acknowledges."""
+        with get_db_session() as db:
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not dna:
+                raise ValueError("Company DNA not found")
+            ins = dict(dna.ai_insights or {})
+            cs = dict(ins.get("curriculum_sector") or {})
+            cs["needs_regen"] = False
+            cs["dismissed_at"] = datetime.now(timezone.utc).isoformat()
+            ins["curriculum_sector"] = cs
+            dna.ai_insights = ins
+            db.flush()
+            return CompanyDnaResponse.model_validate(dna)
+
     def update_dna_ai_fields(
         self, organization_id: UUID, objections: list, insights: dict
     ) -> CompanyDnaResponse:
@@ -115,7 +146,9 @@ class HatchAdminService:
             if not dna:
                 raise ValueError("Company DNA not found. Create it first.")
             dna.ai_generated_objections = objections
-            dna.ai_insights = insights
+            merged = dict(dna.ai_insights or {})
+            merged.update(insights or {})
+            dna.ai_insights = merged
             db.flush()
             return CompanyDnaResponse.model_validate(dna)
 
@@ -127,6 +160,7 @@ class HatchAdminService:
                 return None
             return {
                 "company_name": dna.company_name,
+                "sector_id": dna.sector_id,
                 "industry": dna.industry,
                 "company_size": dna.company_size,
                 "company_description": dna.company_description,

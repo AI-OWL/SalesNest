@@ -7,11 +7,16 @@ Uses the same TrainingSession + Persona + /api/voice/agent/ws/{session_id} path 
 from __future__ import annotations
 
 from typing import Literal, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.database import get_db_session
 from app.features.auth.routes import get_current_user, get_token
+from app.features.sector.sector_registry import infer_sector_id_from_industry_text
+from app.models.company_dna import CompanyDna
+from app.models.profiles import Profile
 from app.features.personas.dto import PersonaCreate
 from app.features.personas.engine import PersonaEngine
 from app.features.training.dto import TrainingSessionCreate
@@ -142,6 +147,40 @@ def _persona_payload(scenario: PredefinedScenario, user_name: str) -> PersonaCre
     )
 
 
+def _org_sector_match_keys(user_id: str) -> set[str]:
+    """Keys that intersect scenario.sector_tags (always include broad buckets)."""
+    keys = {"general", "real_estate"}
+    try:
+        uid = UUID(str(user_id).strip())
+    except ValueError:
+        return keys
+    with get_db_session() as db:
+        prof = db.query(Profile).filter(Profile.id == uid).first()
+        if not prof or not prof.organization_id:
+            return keys
+        dna = (
+            db.query(CompanyDna)
+            .filter(CompanyDna.organization_id == prof.organization_id)
+            .first()
+        )
+        if not dna:
+            return keys
+        sid = (dna.sector_id or "").strip()
+        if sid:
+            base = sid.split(":", 1)[0].strip().lower()
+            if base:
+                keys.add(base)
+        inferred = infer_sector_id_from_industry_text(dna.industry)
+        if inferred:
+            keys.add(inferred)
+    return keys
+
+
+def _scenario_visible_for_org(scenario: PredefinedScenario, org_keys: set[str]) -> bool:
+    tags = {str(t).strip().lower() for t in scenario.sector_tags if str(t).strip()}
+    return bool(tags & org_keys)
+
+
 def _session_metadata(
     scenario: PredefinedScenario, *, call_direction: str, training_case: str
 ) -> dict:
@@ -168,8 +207,11 @@ def _session_metadata(
 async def list_predefined_scenarios(
     current_user=Depends(get_current_user),
 ):
-    _ = current_user
-    return [_scenario_to_card(s) for s in ALL_SCENARIOS]
+    org_keys = _org_sector_match_keys(str(current_user.id))
+    visible = [s for s in ALL_SCENARIOS if _scenario_visible_for_org(s, org_keys)]
+    if not visible:
+        visible = list(ALL_SCENARIOS)
+    return [_scenario_to_card(s) for s in visible]
 
 
 @router.post(

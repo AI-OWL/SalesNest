@@ -9,6 +9,7 @@ import { BackButton } from '@/components/navigation/BackButton';
 import { Button } from '@/components/ui/button';
 import { RotateCw, ChevronDown, ChevronUp, User, Bot, Download, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
+import { postSessionMicroInsight } from '@/features/analytics/api';
 import { useAuthStore } from '@/store/authStore';
 import { normalizeBig5To100 } from '@/lib/big5Display';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -314,6 +315,8 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const [loadError,         setLoadError]         = useState<string | null>(null);
   const [showTranscript,    setShowTranscript]    = useState(true);
   const [showObjDetails,    setShowObjDetails]    = useState(false);
+  const [microInsight,      setMicroInsight]      = useState<string | null>(null);
+  const [microInsightLoading, setMicroInsightLoading] = useState(false);
 
   const scoreTriggeredRef = useRef(false);
 
@@ -472,6 +475,20 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
       clearInterval(id);
     };
   }, [sessionId, session?.status, isLoading, scoreData]);
+
+  useEffect(() => {
+    if (!sessionId || !scoreData?.scores) return;
+    let cancelled = false;
+    setMicroInsightLoading(true);
+    void postSessionMicroInsight(sessionId).then((res) => {
+      if (cancelled) return;
+      setMicroInsight(res.error ? null : res.data?.insight ?? null);
+      setMicroInsightLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, scoreData?.scores]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const isScenarioPractice = session?.metadata?.mode === 'scenario_practice';
@@ -723,6 +740,20 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {scoreData && sessionId && (microInsightLoading || microInsight) && (
+          <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-5">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
+              <Sparkles className="w-4 h-4" aria-hidden />
+              Session takeaway
+            </h3>
+            {microInsightLoading ? (
+              <p className="text-sm text-muted-foreground">Summarising this call…</p>
+            ) : microInsight ? (
+              <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{microInsight}</p>
+            ) : null}
           </div>
         )}
 

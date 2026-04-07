@@ -12,6 +12,7 @@ import httpx
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.training.session_sector_metadata import apply_sector_enrichment_to_metadata
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
 
@@ -1202,6 +1203,16 @@ class PlaygroundService:
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
 
+            pmeta = {
+                "mode": "playground",
+                "scenario_id": str(scenario.id),
+                "scenario_title": scenario.title,
+                "difficulty": scenario.difficulty,
+                "call_direction": call_direction,
+                "training_case": training_case,
+                **({"focus_area": focus_area} if focus_area else {}),
+            }
+            pmeta = apply_sector_enrichment_to_metadata(str(user_id), pmeta, organization_id=org_id)
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -1209,15 +1220,7 @@ class PlaygroundService:
                 status="in_progress",
                 started_at=datetime.utcnow(),
                 created_at=datetime.utcnow(),
-                session_metadata={
-                    "mode": "playground",
-                    "scenario_id": str(scenario.id),
-                    "scenario_title": scenario.title,
-                    "difficulty": scenario.difficulty,
-                    "call_direction": call_direction,
-                    "training_case": training_case,
-                    **({"focus_area": focus_area} if focus_area else {}),
-                },
+                session_metadata=pmeta,
             )
             db.add(session)
             db.flush()
@@ -1253,6 +1256,16 @@ class PlaygroundService:
             db.add(persona)
             db.flush()
 
+            cmeta = {
+                "mode": "playground",
+                "custom_prompt": custom_prompt[:200],
+                "scenario_title": f"Custom: {persona.name}",
+                "inbound_reason": custom_prompt[:800],
+                "difficulty": "custom",
+                "call_direction": call_direction,
+                "training_case": training_case,
+            }
+            cmeta = apply_sector_enrichment_to_metadata(str(user_id), cmeta, organization_id=org_id)
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -1260,15 +1273,7 @@ class PlaygroundService:
                 status="in_progress",
                 started_at=datetime.utcnow(),
                 created_at=datetime.utcnow(),
-                session_metadata={
-                    "mode": "playground",
-                    "custom_prompt": custom_prompt[:200],
-                    "scenario_title": f"Custom: {persona.name}",
-                    "inbound_reason": custom_prompt[:800],
-                    "difficulty": "custom",
-                    "call_direction": call_direction,
-                    "training_case": training_case,
-                },
+                session_metadata=cmeta,
             )
             db.add(session)
             db.flush()

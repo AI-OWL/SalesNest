@@ -103,4 +103,6 @@ class PredefinedScenario:
     coaching_tips: list[str]
     estimated_duration_minutes: int
     tags: list[str]
+    # Registry ids e.g. real_estate, saas_b2b, general — used to filter catalog by org sector
+    sector_tags: tuple[str, ...] = ("real_estate", "general")
     frustration_config: FrustrationConfig = field(default_factory=FrustrationConfig)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -983,6 +983,64 @@ def _parse_sector_id(raw: str) -> Tuple[str, str]:
     if s.lower().startswith("other:"):
         return "other", s.split(":", 1)[-1].strip()
     return s, ""
+
+
+def sector_label_for_session_metadata(org_sector_id: str) -> str:
+    """Human-readable sector label for training session metadata / UI."""
+    key, custom_label = _parse_sector_id(org_sector_id)
+    profile = SECTOR_REGISTRY.get(key) or SECTOR_REGISTRY["other"]
+    if key == "other" and custom_label:
+        return custom_label
+    return profile.label
+
+
+_INDUSTRY_PHRASE_TO_SECTOR: Dict[str, str] = {
+    "real estate": "real_estate",
+    "saas": "saas_b2b",
+    "b2b saas": "saas_b2b",
+    "software": "saas_b2b",
+    "financial": "financial_services",
+    "banking": "financial_services",
+    "fintech": "financial_services",
+    "healthcare": "healthcare",
+    "health care": "healthcare",
+    "insurance": "insurance",
+    "recruit": "recruitment_staffing",
+    "staffing": "recruitment_staffing",
+    "logistics": "logistics_supply_chain",
+    "supply chain": "logistics_supply_chain",
+    "freight": "logistics_supply_chain",
+    "manufacturing": "manufacturing",
+    "retail": "retail_ecommerce",
+    "e-commerce": "retail_ecommerce",
+    "ecommerce": "retail_ecommerce",
+    "education": "education_edtech",
+    "edtech": "education_edtech",
+    "legal": "legal_services",
+    "law firm": "legal_services",
+    "marketing agency": "marketing_agencies",
+    "agency": "marketing_agencies",
+    "construction": "construction",
+    "automotive": "automotive",
+    "auto ": "automotive",
+    "hospitality": "hospitality_travel",
+    "hotel": "hospitality_travel",
+    "travel": "hospitality_travel",
+    "telecom": "telecommunications",
+    "telecommunications": "telecommunications",
+}
+
+
+def infer_sector_id_from_industry_text(industry: Optional[str]) -> Optional[str]:
+    """Best-effort map legacy free-text industry → registry id when sector_id is unset."""
+    if not industry or not str(industry).strip():
+        return None
+    low = industry.lower().strip()
+    # Longer phrases first
+    for phrase in sorted(_INDUSTRY_PHRASE_TO_SECTOR.keys(), key=len, reverse=True):
+        if phrase in low:
+            return _INDUSTRY_PHRASE_TO_SECTOR[phrase]
+    return None
 
 
 def get_sector_context_injection(org_sector_id: str, company_dna: Dict[str, Any]) -> str:

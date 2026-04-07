@@ -31,6 +31,8 @@ class CompanyDna(Base):
     company_one_pager = Column(Text, nullable=True)
     company_description = Column(Text, nullable=True)
     company_website = Column(String(512), nullable=True)
+    # Industry sector registry id (e.g. real_estate, saas_b2b, other:PropTech)
+    sector_id = Column(String(128), nullable=True)
 
     # ICP / Prospect definition
     prospect_roles = Column(JSONB, nullable=True, default=list)

@@ -42,6 +42,13 @@ def _obj(text: str, otype: str = "need", diff: Difficulty = Difficulty.MEDIUM) -
     )
 
 
+def _parse_sector_tags(d: dict[str, Any]) -> tuple[str, ...]:
+    raw = d.get("sector_tags") or d.get("sectors")
+    if isinstance(raw, list) and raw:
+        return tuple(str(x).strip().lower() for x in raw if str(x).strip())
+    return ("real_estate", "general")
+
+
 def _row_to_scenario(d: dict[str, Any]) -> PredefinedScenario:
     ep = d["ep"]
     vd = d["vd"]
@@ -90,6 +97,7 @@ def _row_to_scenario(d: dict[str, Any]) -> PredefinedScenario:
         coaching_tips=list(d["tips"]),
         estimated_duration_minutes=int(d["dur"]),
         tags=list(d["tags"]),
+        sector_tags=_parse_sector_tags(d),
     )
 
 
@@ -184,6 +192,14 @@ def _load_rows() -> list[dict[str, Any]]:
     return raw
 
 
+def _load_cross_sector_rows() -> list[dict[str, Any]]:
+    path = Path(__file__).with_name("cross_sector_scenarios.json")
+    if not path.is_file():
+        return []
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return raw if isinstance(raw, list) else []
+
+
 def _load_all_scenarios() -> list[PredefinedScenario]:
     out: list[PredefinedScenario] = []
     for r in _load_rows():
@@ -192,6 +208,9 @@ def _load_all_scenarios() -> list[PredefinedScenario]:
         if fc:
             s = replace(s, frustration_config=fc)
         out.append(s)
+    for r in _load_cross_sector_rows():
+        if isinstance(r, dict) and r.get("id"):
+            out.append(_row_to_scenario(r))
     return out
 
 

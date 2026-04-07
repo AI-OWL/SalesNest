@@ -3,8 +3,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   TrendingUp, TrendingDown, Minus, Flame,
-  Search, Trophy,
+  Search, Trophy, Lightbulb,
 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { getCompareWithPeer } from '@/features/analytics/api'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { BackButton } from '@/components/navigation/BackButton'
@@ -157,6 +166,13 @@ export default function LeaderboardPage() {
   const [leaderboardPage, setLeaderboardPage] = useState(1)
   const LEADERBOARD_PER_PAGE = 12
 
+  const [peerOpen, setPeerOpen] = useState(false)
+  const [peerName, setPeerName] = useState('')
+  const [peerLoading, setPeerLoading] = useState(false)
+  const [peerAdvice, setPeerAdvice] = useState<string | null>(null)
+  const [peerExercises, setPeerExercises] = useState<string[]>([])
+  const [peerError, setPeerError] = useState<string | null>(null)
+
   useEffect(() => {
     if (user && !initialized) initialize().catch(console.error)
   }, [user, initialized, initialize])
@@ -222,6 +238,25 @@ export default function LeaderboardPage() {
     if (leaderboardPage > leaderboardTotalPages) setLeaderboardPage(leaderboardTotalPages)
   }, [leaderboardPage, leaderboardTotalPages])
 
+  const openPeerInsight = async (peerId: string, name: string) => {
+    setPeerName(name)
+    setPeerOpen(true)
+    setPeerLoading(true)
+    setPeerAdvice(null)
+    setPeerExercises([])
+    setPeerError(null)
+    const res = await getCompareWithPeer(peerId)
+    setPeerLoading(false)
+    if (res.error) {
+      setPeerError(typeof res.error === 'string' ? res.error : 'Could not load comparison')
+      return
+    }
+    if (res.data) {
+      setPeerAdvice(res.data.ai_advice || null)
+      setPeerExercises(Array.isArray(res.data.specific_exercises) ? res.data.specific_exercises : [])
+    }
+  }
+
   return (
     <ProtectedRoute>
       <AppShell>
@@ -276,6 +311,45 @@ export default function LeaderboardPage() {
           )}
 
           {/* ── Full Leaderboard Table ── */}
+          <Dialog open={peerOpen} onOpenChange={setPeerOpen}>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5 text-primary" aria-hidden />
+                  How do they do it?
+                </DialogTitle>
+                <DialogDescription>
+                  Practice habits vs <span className="font-medium text-foreground">{peerName || 'this rep'}</span> (last 30 days).
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3 text-sm">
+                {peerLoading ? (
+                  <p className="text-muted-foreground">Comparing your training patterns…</p>
+                ) : peerError ? (
+                  <p className="text-destructive">{peerError}</p>
+                ) : (
+                  <>
+                    {peerAdvice ? (
+                      <p className="text-foreground leading-relaxed whitespace-pre-wrap">{peerAdvice}</p>
+                    ) : (
+                      <p className="text-muted-foreground">No advice returned.</p>
+                    )}
+                    {peerExercises.length > 0 && (
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Try next</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          {peerExercises.map((ex, i) => (
+                            <li key={i}>{ex}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <div className="rounded-2xl border border-border bg-card overflow-hidden">
             {/* Toolbar */}
             <div className="flex flex-col items-center justify-between gap-4 border-b border-border p-5 md:flex-row">
@@ -317,7 +391,7 @@ export default function LeaderboardPage() {
                 </div>
               ) : (
                 <>
-                  <table className="w-full min-w-[720px] border-collapse text-left">
+                  <table className="w-full min-w-[820px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-border bg-muted/50">
                         <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -340,6 +414,9 @@ export default function LeaderboardPage() {
                         </th>
                         <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Change
+                        </th>
+                        <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Learn
                         </th>
                       </tr>
                     </thead>
@@ -400,12 +477,28 @@ export default function LeaderboardPage() {
                             <td className="px-5 py-3.5 align-middle">
                               <ChangeIndicator change={row.change} />
                             </td>
+                            <td className="px-5 py-3.5 align-middle">
+                              {isMe ? (
+                                <span className="text-xs text-muted-foreground">—</span>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 gap-1 text-xs font-medium text-primary"
+                                  onClick={() => void openPeerInsight(row.user_id, row.name)}
+                                >
+                                  <Lightbulb className="h-3.5 w-3.5" />
+                                  How?
+                                </Button>
+                              )}
+                            </td>
                           </tr>
                         )
                       })}
                       {filteredRows.length === 0 && !loading && (
                         <tr>
-                          <td colSpan={7} className="py-14 text-center text-sm text-muted-foreground">
+                          <td colSpan={8} className="py-14 text-center text-sm text-muted-foreground">
                             {searchQuery ? `No results for "${searchQuery}"` : 'No leaderboard data yet.'}
                           </td>
                         </tr>

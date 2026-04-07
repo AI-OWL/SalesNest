@@ -12,6 +12,7 @@ from uuid import UUID
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.training.session_sector_metadata import apply_sector_enrichment_to_metadata
 from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
 from app.models.personas import Persona
@@ -86,27 +87,31 @@ class HatchCallIntegration:
             db.flush()
 
             # Create training session (use "voice" type, store hatch info in metadata)
+            hatch_meta = {
+                "is_hatch_call": True,
+                "hatch_call_type": call_type,
+                "module_id": str(module_id),
+                "block_id": str(block_id) if block_id else None,
+                "objectives": call_config.get("objectives", []),
+                "persona": {
+                    "name": enriched.name,
+                    "role": enriched.role,
+                    "disc_type": enriched.disc_type,
+                    "industry": enriched.industry,
+                    "background": enriched.background,
+                    "objection_patterns": enriched.objection_patterns,
+                },
+                "scenario": call_config.get("scenario", ""),
+            }
+            hatch_meta = apply_sector_enrichment_to_metadata(
+                user_id, hatch_meta, organization_id=organization_id
+            )
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
                 session_type="voice",
                 status="in_progress",
-                metadata={
-                    "is_hatch_call": True,
-                    "hatch_call_type": call_type,
-                    "module_id": str(module_id),
-                    "block_id": str(block_id) if block_id else None,
-                    "objectives": call_config.get("objectives", []),
-                    "persona": {
-                        "name": enriched.name,
-                        "role": enriched.role,
-                        "disc_type": enriched.disc_type,
-                        "industry": enriched.industry,
-                        "background": enriched.background,
-                        "objection_patterns": enriched.objection_patterns,
-                    },
-                    "scenario": call_config.get("scenario", ""),
-                },
+                session_metadata=hatch_meta,
             )
             db.add(session)
             db.flush()
@@ -261,7 +266,7 @@ INSTRUCTIONS:
                 )
 
             # Extract score from session metadata or use default
-            metadata = session.metadata or {}
+            metadata = session.session_metadata or {}
             score = metadata.get("final_score", 0)
             if isinstance(score, str):
                 try:

@@ -13,6 +13,7 @@ import {
   GraduationCap,
   ChevronRight,
   ListChecks,
+  Activity,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -25,6 +26,7 @@ type NavItem =
 
 const NAV: NavItem[] = [
   { label: 'Overview', href: '/hatch/dashboard', icon: LayoutDashboard, exact: true },
+  { label: 'Analytics', href: '/hatch/analytics', icon: Activity, exact: false },
   { label: 'Course', href: '/hatch/admin/course', icon: BookOpen, match: 'admin-course' },
   { label: 'Team Progress', href: '/hatch/team-progress', icon: BarChart3, exact: false },
   { label: 'Team', href: '/hatch/admin/team', icon: Users, exact: false },
@@ -37,6 +39,7 @@ function navActive(pathname: string, item: NavItem): boolean {
     return pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/');
   }
   if (item.href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+  if (item.href === '/hatch/analytics') return pathname.startsWith('/hatch/analytics');
   if (item.href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
   if ('exact' in item && item.exact) return pathname === item.href;
   return pathname.startsWith(item.href);

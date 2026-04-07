@@ -69,6 +69,18 @@ async def get_company_dna(
     return dna
 
 
+@router.post("/company-dna/dismiss-curriculum-regen", response_model=CompanyDnaResponse)
+async def dismiss_curriculum_regen(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Hide 'sector changed' curriculum banner without regenerating modules."""
+    service = HatchAdminService()
+    try:
+        return service.dismiss_curriculum_regen(auth.org_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
 @router.post("/company-dna/upload-document", response_model=UploadDocumentResponse)
 async def upload_company_document(
     file: UploadFile = File(...),

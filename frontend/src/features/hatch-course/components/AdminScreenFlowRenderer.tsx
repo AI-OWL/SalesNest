@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
@@ -17,6 +17,8 @@ export interface AdminScreenFlowRendererProps {
   embedded?: boolean;
   /** Top bar back label when embedded (default in LessonShell: "Back to editor"). */
   embeddedBackLabel?: string;
+  /** Embedded admin preview: open AI assistant (e.g. from parent layout). */
+  onOpenAi?: () => void;
 }
 
 /**
@@ -35,6 +37,7 @@ export function AdminScreenFlowRenderer({
   onActiveScreenChange,
   embedded = false,
   embeddedBackLabel,
+  onOpenAi,
 }: AdminScreenFlowRendererProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [stepComplete, setStepComplete] = useState(false);
@@ -153,6 +156,23 @@ export function AdminScreenFlowRenderer({
     </button>
   );
 
+  const topBarRightCluster = (
+    <div className="flex items-center gap-1 shrink-0">
+      {embedded && onOpenAi && (
+        <button
+          type="button"
+          onClick={onOpenAi}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Open AI assistant"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline">AI</span>
+        </button>
+      )}
+      {themeToggle}
+    </div>
+  );
+
   return (
     <LessonShell
       currentIndex={currentIndex}
@@ -171,7 +191,7 @@ export function AdminScreenFlowRenderer({
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
-      topBarRightAction={themeToggle}
+      topBarRightAction={topBarRightCluster}
       embedded={embedded}
       embeddedBackLabel={embeddedBackLabel}
     >

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -180,8 +180,16 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const debouncedDescription = useDebounce(description, 800);
   const hasSynced            = useRef(false);
   const serverValues         = useRef({ title: '', description: '' });
+  const titleRef             = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { fetchModule(moduleId); }, [moduleId, fetchModule]);
+
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [title]);
 
   useEffect(() => {
     if (!currentModule) return;
@@ -356,38 +364,16 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
 
       {/* ── TOP BAR ───────────────────────────────────────────────────────── */}
-      <header className="flex shrink-0 flex-col gap-2 border-b border-border/50 bg-background/95 px-4 py-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Link
-              href="/hatch/admin/course"
-              className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Course</span>
-            </Link>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Module title"
-              className="min-w-0 flex-1 bg-transparent text-base font-semibold tracking-tight text-foreground outline-none placeholder:text-muted-foreground/40 sm:text-sm"
-            />
-          </div>
-          <div className="flex items-center gap-2 pl-0 sm:pl-0">
-            {saving && (
-              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                <Loader2 className="h-2.5 w-2.5 animate-spin" /> Saving
-              </span>
-            )}
-            {!saving && showSaved && (
-              <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
-                <Check className="h-2.5 w-2.5" /> Saved
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      <header className="flex shrink-0 flex-col gap-3 border-b border-border/60 bg-background/95 px-4 py-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-background/85 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/hatch/admin/course"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-transparent px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border/50 hover:bg-muted/60 hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Course</span>
+          </Link>
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <div
             className="flex rounded-lg border border-border/50 bg-muted/25 p-0.5"
             role="group"
@@ -459,6 +445,37 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
             <Sparkles className="h-3.5 w-3.5" />
             AI
           </button>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="admin-module-title" className="sr-only">
+              Module title
+            </label>
+            <textarea
+              id="admin-module-title"
+              ref={titleRef}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Module title"
+              rows={1}
+              autoComplete="off"
+              className="w-full resize-none overflow-hidden bg-transparent py-0.5 text-base font-semibold leading-snug tracking-tight text-foreground outline-none ring-offset-background placeholder:text-muted-foreground/45 focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:ring-offset-2 rounded-sm sm:text-[15px]"
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-2 sm:pt-2">
+            {saving && (
+              <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                <Loader2 className="h-3 w-3 animate-spin shrink-0" /> Saving
+              </span>
+            )}
+            {!saving && showSaved && (
+              <span className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                <Check className="h-3 w-3 shrink-0" /> Saved
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -480,11 +497,12 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               courseId={courseId}
               embedded
               onExitLearnerView={() => setAdminView('editor')}
+              onOpenAi={() => setAiOpen(true)}
             />
           ) : (
-            <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
+            <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
               <div
-                className="mb-4 flex gap-3 rounded-xl border border-border/40 bg-card/80 px-3.5 py-3 shadow-sm sm:px-4"
+                className="mb-5 flex gap-3 rounded-2xl border border-border/50 bg-card/90 px-4 py-3.5 shadow-sm sm:px-5"
                 role="region"
                 aria-label="Editor instructions"
               >
@@ -504,7 +522,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                     module). In one-at-a-time mode, <span className="font-medium text-foreground">Previous</span>{' '}
                     and <span className="font-medium text-foreground">Next</span> sit below the block. Other
                     modules are unchanged. Open <span className="font-medium text-foreground">Learner</span> in the header
-                    anytime to preview the rep experience. The AI side panel stays closed until you open it.
+                    anytime to preview the rep experience. Use <span className="font-medium text-foreground">AI</span>{' '}
+                    in the page header or in the learner preview top bar to open the assistant.
                   </p>
                 </div>
               </div>
@@ -672,7 +691,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2.5 text-xs font-semibold text-foreground shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-full border border-border/60 bg-card/95 px-4 py-2.5 text-xs font-semibold text-foreground shadow-lg backdrop-blur-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
           <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
           Open AI

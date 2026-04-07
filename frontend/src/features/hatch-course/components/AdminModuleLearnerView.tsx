@@ -16,6 +16,8 @@ interface AdminModuleLearnerViewProps {
   embedded?: boolean;
   /** When embedded, top "back" returns to editor instead of leaving the course. */
   onExitLearnerView?: () => void;
+  /** Embedded: opens the admin AI side panel (learner preview top bar). */
+  onOpenAi?: () => void;
 }
 
 /**
@@ -31,6 +33,7 @@ export function AdminModuleLearnerView({
   courseId,
   embedded = false,
   onExitLearnerView,
+  onOpenAi,
 }: AdminModuleLearnerViewProps) {
   const router = useRouter();
   const { course, currentModule, updateContentBlock, saving } = useHatchCourseStore();
@@ -159,6 +162,7 @@ export function AdminModuleLearnerView({
         }}
         onActiveScreenChange={(screen) => setActiveScreen(screen)}
         embedded={embedded}
+        onOpenAi={embedded ? onOpenAi : undefined}
       />
 
       {showSimpleEditor && (

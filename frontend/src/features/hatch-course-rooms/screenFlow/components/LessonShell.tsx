@@ -74,6 +74,7 @@ export function LessonShell({
         rightAction={topBarRightAction}
         minimal={minimalHeader}
         backLabel={embedded ? (embeddedBackLabel ?? "Back to editor") : undefined}
+        titleMultiline={embedded}
       />
       <main
         className={cn(

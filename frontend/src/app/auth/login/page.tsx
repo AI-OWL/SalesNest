@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight, Eye, EyeOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -413,16 +414,46 @@ function LoginPageContent() {
                 </>
               )}
               <Tabs defaultValue="login" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 p-1 h-10 rounded-lg bg-muted/50 border border-border">
+                <TabsList
+                  className={cn(
+                    'grid h-11 w-full grid-cols-2 gap-1 rounded-full p-1',
+                    'border border-border bg-muted/80',
+                    'dark:bg-muted/20 dark:border-border/80',
+                  )}
+                >
                   <TabsTrigger
                     value="login"
-                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      /* Inactive: readable in light + dark */
+                      'data-[state=inactive]:text-muted-foreground',
+                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
+                      'dark:data-[state=inactive]:text-muted-foreground/85',
+                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
+                      /* Active: neutral elevation (overrides TabsTrigger primary shadow-soft) */
+                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
+                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
+                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
+                    )}
                   >
                     Sign in
                   </TabsTrigger>
                   <TabsTrigger
                     value="signup"
-                    className="rounded-md text-sm font-medium data-[state=inactive]:text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm border border-transparent data-[state=active]:border-border transition-all"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      'data-[state=inactive]:text-muted-foreground',
+                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
+                      'dark:data-[state=inactive]:text-muted-foreground/85',
+                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
+                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
+                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
+                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
+                    )}
                   >
                     Create account
                   </TabsTrigger>

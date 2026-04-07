@@ -137,13 +137,21 @@ function AISidePanel({
   onClose: () => void;
 }) {
   return (
-    <div className="flex w-[min(100%,360px)] shrink-0 flex-col overflow-hidden border-l border-border/40 bg-muted/20">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/40 px-3 py-2.5">
+    <aside
+      className="flex h-full min-h-0 w-[min(100%,400px)] shrink-0 flex-col border-l border-border/50 bg-background/95 shadow-[inset_1px_0_0_0_hsl(var(--border)/0.35)] backdrop-blur-md"
+      aria-label="AI assistant"
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3 py-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate text-xs font-semibold text-foreground">AI assistant</span>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <Sparkles className="h-4 w-4 text-primary" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-foreground">AI assistant</p>
+            <p className="truncate text-[11px] text-muted-foreground">Edits this module</p>
+          </div>
           <span
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/90"
+            className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_2px_hsl(var(--background))]"
             title="Ready"
             aria-hidden
           />
@@ -151,17 +159,17 @@ function AISidePanel({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label="Close AI panel"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden [&>div>div:first-child]:hidden">
-        <ModuleAiChat courseId={courseId} moduleTitle={moduleTitle} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <ModuleAiChat courseId={courseId} moduleTitle={moduleTitle} embeddedInSidePanel />
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -531,7 +539,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
       </header>
 
       {/* ── BODY ──────────────────────────────────────────────────────────── */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-row items-stretch overflow-hidden">
 
         {/* ── CANVAS ── */}
         <main
@@ -627,18 +635,15 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                         </span>
                       </li>
                     </ul>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Button type="button" variant="secondary" size="sm" className="h-8 text-xs" onClick={dismissEditorGuide}>
-                        Got it — hide this guide
-                      </Button>
+                    <div className="mt-4">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         size="sm"
-                        className="h-8 text-xs text-muted-foreground"
-                        onClick={() => setEditorTipsOpen(false)}
+                        className="h-8 text-xs"
+                        onClick={dismissEditorGuide}
                       >
-                        Collapse
+                        Got it — hide this guide
                       </Button>
                     </div>
                   </div>

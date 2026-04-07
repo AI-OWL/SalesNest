@@ -22,12 +22,14 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
       <div
         className={cn(
           'flex-1 min-w-0 overflow-x-hidden bg-background',
-          isModuleEditor ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-y-auto',
+          isModuleEditor
+            ? 'flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none'
+            : 'min-h-screen overflow-y-auto',
         )}
       >
         <div
           className={cn(
-            isModuleEditor ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-6xl px-6 py-8',
+            isModuleEditor ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'mx-auto w-full max-w-6xl px-6 py-8',
           )}
         >
           {children}

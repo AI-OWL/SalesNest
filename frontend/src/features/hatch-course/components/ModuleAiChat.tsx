@@ -114,6 +114,8 @@ function ClarificationOptions({ options, allowMultiple, onSelect, disabled }: Cl
 interface ModuleAiChatProps {
   courseId: string;
   moduleTitle: string;
+  /** Parent already shows “AI assistant” chrome (module editor side panel). */
+  embeddedInSidePanel?: boolean;
 }
 
 const EXAMPLE_PROMPTS = [
@@ -122,7 +124,7 @@ const EXAMPLE_PROMPTS = [
   'Add a reflection block at the end',
 ];
 
-export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
+export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = false }: ModuleAiChatProps) {
   const {
     editWithAiStream,
     editingWithAi,
@@ -221,29 +223,35 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/50 bg-muted/10 px-4 py-2.5">
-        <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-        <h3 className="text-xs font-semibold text-foreground">Chat</h3>
-      </div>
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      {!embeddedInSidePanel && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/50 bg-muted/10 px-4 py-2.5">
+          <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+          <h3 className="text-xs font-semibold text-foreground">Chat</h3>
+        </div>
+      )}
 
-      {/* Messages */}
+      {/* Messages — flex-1 + min-h-0 keeps the composer pinned to the bottom */}
       <div
         ref={scrollRef}
-        className="sn-scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+        className="sn-scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
       >
         {messages.length === 0 && (
-          <div className="py-4">
-            <p className="mb-1 text-center text-sm font-medium text-foreground">Ask for a change</p>
-            <p className="mb-4 text-center text-xs text-muted-foreground">Edits apply to this module automatically.</p>
-            <div className="space-y-1">
+          <div className="py-2">
+            <p className="mb-1 text-sm font-semibold text-foreground">Ask for a change</p>
+            <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+              Type below or tap a suggestion. Edits apply to this module when you send.
+            </p>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Suggestions
+            </p>
+            <div className="space-y-1.5">
               {EXAMPLE_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => handleExampleClick(prompt)}
-                  className="w-full rounded-lg px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                  className="w-full rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-muted/40"
                 >
                   {prompt}
                 </button>
@@ -341,28 +349,41 @@ export function ModuleAiChat({ courseId, moduleTitle }: ModuleAiChatProps) {
         )}
       </div>
 
-      {/* Input */}
-      <div className="shrink-0 border-t border-border p-4 bg-surface-alt">
-        <div className="flex gap-2">
+      {/* Composer — always visible at bottom of panel */}
+      <div className="shrink-0 border-t border-border/60 bg-muted/25 p-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.35)] sm:p-4">
+        <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Your message
+        </label>
+        <div className="flex items-end gap-2">
           <textarea
+            id="module-ai-chat-input"
             data-chat-input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Tell AI what to change..."
-            rows={1}
+            placeholder="Describe what to change in this module…"
+            rows={2}
             disabled={editingWithAi}
-            className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm min-h-[44px] placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:opacity-50"
+            className="sn-scrollbar-none min-h-[52px] flex-1 resize-none rounded-xl border-2 border-border/80 bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
           />
           <button
             type="button"
             onClick={handleSend}
             disabled={editingWithAi || !input.trim()}
-            className="shrink-0 p-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover hover:shadow-soft disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary-hover hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45"
+            aria-label="Send message"
           >
-            <Send className="w-4 h-4" />
+            {editingWithAi ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <Send className="h-5 w-5" />
+            )}
           </button>
         </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          <span className="font-medium text-foreground">Enter</span> to send ·{' '}
+          <span className="font-medium text-foreground">Shift+Enter</span> for a new line
+        </p>
       </div>
     </div>
   );

@@ -74,8 +74,8 @@ export function HatchAdminSidebar() {
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-muted text-foreground border-l-[3px] border-primary -ml-px pl-[11px]'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border-l-[3px] border-transparent'
+                    ? 'bg-muted text-foreground'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0 opacity-90" />

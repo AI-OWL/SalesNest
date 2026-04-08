@@ -279,7 +279,7 @@ export default function HatchOwnerDashboardPage() {
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-4">
               <Link href={paths.courseCreate}>
-                <Card className="group cursor-pointer p-5 transition-colors hover:bg-accent">
+                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                     <BookOpen className="h-5 w-5 text-primary" />
                   </div>
@@ -290,7 +290,7 @@ export default function HatchOwnerDashboardPage() {
               </Link>
 
               <Link href={paths.invite}>
-                <Card className="group cursor-pointer p-5 transition-colors hover:bg-accent">
+                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
                     <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   </div>
@@ -366,7 +366,7 @@ export default function HatchOwnerDashboardPage() {
                     {activity.map((r) => (
                       <div
                         key={r.user_id}
-                        className="flex items-center gap-4 rounded-lg border p-3 transition-colors hover:bg-accent"
+                        className="flex items-center gap-4 rounded-lg border p-3 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-sm font-medium">
                           {r.full_name?.slice(0, 2).toUpperCase() || '??'}

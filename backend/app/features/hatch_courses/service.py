@@ -300,6 +300,22 @@ class HatchCourseService:
                     .scalar()
                 )
                 data["order_index"] = (max_order or 0) + 1
+            else:
+                # Client may request an order_index that already exists (e.g. insert between
+                # consecutive indices). Bump existing rows at or after this slot so ordering
+                # stays unique and the new module lands in the intended position.
+                insert_at = int(data["order_index"])
+                to_shift = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.course_id == course_id,
+                        HatchModule.order_index >= insert_at,
+                    )
+                    .order_by(HatchModule.order_index.desc())
+                    .all()
+                )
+                for m in to_shift:
+                    m.order_index = m.order_index + 1
 
             module = HatchModule(course_id=course_id, **data)
             db.add(module)

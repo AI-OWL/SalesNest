@@ -259,7 +259,7 @@ FIXED MODULE LAYOUT:
    - Focus: What the product actually does for the buyer and why it wins; turn features into outcomes and judge strong vs weak pitches.
    - Example content flow: intro → read → quiz → activity_so_what → read → quiz → activity_pitch_judge → complete
 2) "Who the Buyer Is"
-   - Focus: ICP firmographics, qualification and disqualification, and reading buyer style (DISC).
+   - Focus: ICP and person-level qualification (need, buying style, personal stake), disqualification, and reading buyer style (DISC) — not firmographics-first.
    - Example content flow: intro → read → quiz → activity_qualification_funnel → read → quiz → activity_personality_jukebox → read → quiz → activity_dressing_room → read → quiz → activity_qualification_funnel → complete
 3) "Reading the Buyer"
    - Focus: Buying signals, live-call listening, LinkedIn research, and what's beneath the surface.

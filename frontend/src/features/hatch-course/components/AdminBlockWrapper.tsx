@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pencil, Trash2, X, Sparkles, Plus, PenLine } from 'lucide-react';
+import { Pencil, Trash2, X, Sparkles, Plus, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface AdminBlockWrapperProps {
   blockId: string;
@@ -43,6 +44,31 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   activity_bridge_builder: 'Bridge Builder',
 };
 
+const BLOCK_TYPE_EMOJIS: Record<string, string> = {
+  intro: '📖',
+  read: '📄',
+  quiz: '✓',
+  complete: '🎯',
+  activity_so_what: '🤔',
+  activity_pitch_judge: '⚖️',
+  activity_prospect_newspaper: '📰',
+  activity_signal_decoder: '🔍',
+  activity_call_kill: '☎️',
+  activity_objection_autopsy: '🔬',
+  activity_qualification_funnel: '🎯',
+  activity_linkedin_autopsy: '🔗',
+  activity_discovery_call_scanner: '📞',
+  arena_intro: '🏟️',
+  situation_brief: '📋',
+  situation_brief_2: '📋',
+  arena_call: '🎤',
+  arena_mentor: '👨‍🏫',
+  read_personality_types: '🧠',
+  note_icp_verify: '✓',
+  note_personality_adapt: '🎭',
+  activity_bridge_builder: '🌉',
+};
+
 export function AdminBlockWrapper({
   blockId,
   blockType,
@@ -56,6 +82,7 @@ export function AdminBlockWrapper({
   editPanel,
 }: AdminBlockWrapperProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showActions, setShowActions] = useState(false);
 
   const handleDelete = () => {
     if (confirmDelete) {
@@ -68,130 +95,160 @@ export function AdminBlockWrapper({
 
   return (
     <div
-      className="group relative"
-      onMouseLeave={() => setConfirmDelete(false)}
+      className="group relative mb-6"
+      onMouseLeave={() => {
+        setConfirmDelete(false);
+        if (!isEditing) setShowActions(false);
+      }}
+      onMouseEnter={() => !isEditing && setShowActions(true)}
     >
-      <div className="min-w-0 flex-1">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {BLOCK_TYPE_LABELS[blockType] ?? blockType}
-        </span>
-        {!isEditing && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 text-xs"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit();
-            }}
-          >
-            <PenLine className="h-3.5 w-3.5" />
-            Edit form
-          </Button>
-        )}
-      </div>
+      {/* Block header - cleaner design */}
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          {/* Icon badge */}
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/50 text-xl shadow-sm">
+            {BLOCK_TYPE_EMOJIS[blockType] || '📦'}
+          </div>
+          {/* Label */}
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              {BLOCK_TYPE_LABELS[blockType] ?? blockType}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {isEditing ? 'Editing mode' : 'Preview mode'}
+            </p>
+          </div>
+        </div>
 
-      {/* Preview card — read-only; editing is only in the form panel */}
-      <div
-        className={`relative rounded-2xl border transition-all duration-200 ${
-          isEditing
-            ? 'border-primary/40 shadow-md shadow-primary/5'
-            : 'border-border/40 bg-card/20 hover:border-border/70'
-        }`}
-      >
-        {/* Floating mini toolbar — only in edit mode */}
+        {/* Action buttons - only show on hover or when editing */}
         <AnimatePresence>
-          {isEditing && (
+          {(showActions || isEditing) && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="absolute -top-4 left-4 z-30 flex items-center gap-1 rounded-xl border border-border bg-card shadow-elevated px-1.5 py-1"
-              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 10 }}
+              className="flex items-center gap-2"
             >
-              <button
-                type="button"
-                onClick={onCancelEdit}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                title="Close form and return to preview"
-              >
-                <Pencil className="w-3 h-3" />
-                Done
-              </button>
-              <button
-                type="button"
-                onClick={onAiEdit}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-                title="Draft an AI edit instruction"
-              >
-                <Sparkles className="w-3 h-3" />
-                AI edit
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs transition-colors ${
-                  confirmDelete
-                    ? 'bg-destructive text-destructive-foreground'
-                    : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10'
-                }`}
-                title={confirmDelete ? 'Click again to confirm' : 'Remove block'}
-              >
-                <Trash2 className="w-3 h-3" />
-                Remove
-              </button>
-              <button
-                type="button"
-                onClick={onAddBelow}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                title="Add block below"
-              >
-                <Plus className="w-3 h-3" />
-                Add below
-              </button>
+              {!isEditing ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onEdit}
+                  className="h-9 gap-2 shadow-sm"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onCancelEdit}
+                    className="h-9 gap-2"
+                  >
+                    Done editing
+                  </Button>
+                  <div className="h-6 w-px bg-border" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onAiEdit}
+                    className="h-9 gap-2 text-primary hover:bg-primary/10 hover:text-primary"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    AI edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleDelete}
+                    className={cn(
+                      'h-9 gap-2',
+                      confirmDelete
+                        ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                        : 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+                    )}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {confirmDelete ? 'Confirm?' : 'Delete'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onAddBelow}
+                    className="h-9 gap-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add below
+                  </Button>
+                </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
 
-        {/* Block card preview */}
-        <div className="p-4 sm:p-5">
+      {/* Preview card */}
+      <div
+        className={cn(
+          'relative rounded-2xl border transition-all duration-200',
+          isEditing
+            ? 'border-primary/40 bg-card shadow-lg shadow-primary/5'
+            : 'border-border/60 bg-card/50 shadow-sm hover:border-border hover:bg-card hover:shadow-md'
+        )}
+      >
+        <div className="p-5">
           {children}
         </div>
       </div>
 
-      {/* Inline editor panel — expands below preview */}
+      {/* Edit panel - opens below with better spacing */}
       <AnimatePresence>
         {isEditing && editPanel && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
             className="overflow-hidden"
           >
-            <div className="sn-scrollbar-none mt-4 max-h-[min(72vh,760px)] overflow-y-auto rounded-2xl border border-primary/25 bg-muted/15 p-1 shadow-sm sm:p-1.5">
-              <div className="rounded-xl bg-card/95 p-4 sm:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/50 pb-3">
+            <div className="mt-4">
+              {/* Edit panel header */}
+              <div className="mb-3 flex items-center justify-between rounded-t-2xl border-x border-t border-border/60 bg-muted/30 px-5 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10">
+                    <Pencil className="h-3.5 w-3.5 text-primary" />
+                  </div>
                   <span className="text-sm font-semibold text-foreground">
-                    Block form — {BLOCK_TYPE_LABELS[blockType] ?? blockType}
+                    Edit {BLOCK_TYPE_LABELS[blockType] ?? blockType}
                   </span>
-                  <button
-                    type="button"
-                    onClick={onCancelEdit}
-                    className="rounded-lg border border-border/60 bg-background p-2 text-muted-foreground transition-colors hover:border-border hover:text-foreground"
-                    title="Close form"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
                 </div>
-                {editPanel}
+                <button
+                  type="button"
+                  onClick={onCancelEdit}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  title="Close editor"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Edit form container */}
+              <div className="sn-scrollbar-none max-h-[min(70vh,720px)] overflow-y-auto rounded-b-2xl border border-border/60 bg-card shadow-sm">
+                <div className="p-6">
+                  {editPanel}
+                </div>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      </div>
     </div>
   );
 }

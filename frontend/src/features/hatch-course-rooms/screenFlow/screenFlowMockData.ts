@@ -633,7 +633,8 @@ export const icpFlow: ModuleFlowConfig = {
       type: "activity_qualification_funnel",
       id: "icp-qualification-funnel",
       payload: {
-        instruction: "Tap QUALIFY or DISQUALIFY from what you know about the person — pain, style, and stake. Wrong calls cost pipeline score.",
+        instruction:
+          "QUALIFY or DISQUALIFY from the person: what they need, how they decide, and what’s on the line for them — not from company size, headcount, or tech stack alone. Wrong calls cost pipeline score.",
         prospects: [
           {
             displayName: "Sarah Chen",

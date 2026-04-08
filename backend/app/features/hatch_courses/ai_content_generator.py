@@ -118,11 +118,12 @@ MODULE_PURPOSES: Dict[str, str] = {
         "- activity_pitch_judge: judge 4–5 pitches, mark strong or weak and why, focusing on value-led, differentiated pitches rather than feature dumps."
     ),
     "Who the Buyer Is": (
-        "Goal: Qualify by problem-fit, not company demographics. Confirm ICP, then practice fit and personality.\n"
+        "Goal: Qualify by problem-fit and person signals, not company demographics. Confirm ICP, then practice fit and personality.\n"
         "- First read (after intro/quiz): the four qualifying questions — problem exists? meaningful impact? looking to solve? do you have a solution? "
         "Qualifying through conversation, not a checklist. Do NOT use company size, budget, tech stack, or legacy systems as primary qualifiers.\n"
         "- note_icp_verify: reflection checkpoint — not scored.\n"
-        "- activity_qualification_funnel: practice qualify/disqualify from cues.\n"
+        "- activity_qualification_funnel: practice qualify/disqualify from person cues only — fill painOrGoal, styleCue, personalStake with substantive text; "
+        "do not use companySize/techStack/teamStructure as the main story.\n"
         "- read_personality_types: four types with observable cues (what they say, email, calendar); adapt opening, pacing, objection handling; "
         "cannot handle every objection the same way.\n"
         "- activity_personality_jukebox, note_icp_verify, activity_dressing_room."

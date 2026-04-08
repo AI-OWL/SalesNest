@@ -282,11 +282,16 @@ export interface QualificationFunnelProspect {
   displayName: string;
   correctVerdict: "qualify" | "disqualify";
   hint?: string;
-  /** Person-centric cues (preferred): pain, buying style, personal stake — not org demographics. */
+  /** What this person is trying to fix or achieve (human / situational). Primary column in the funnel UI. */
   painOrGoal?: string;
+  /** How they talk, decide, or buy (pace, proof, consensus, risk). */
   styleCue?: string;
+  /** Who feels the pain or credibility risk — personal stakes, not org chart. */
   personalStake?: string;
-  /** @deprecated Legacy org fields — still supported for older course JSON. */
+  /**
+   * @deprecated Optional org/firmographic notes only. Shown separately in the UI as “company context”
+   * and must not replace person cues for qualify/disqualify decisions.
+   */
   companySize?: string;
   techStack?: string;
   teamStructure?: string;

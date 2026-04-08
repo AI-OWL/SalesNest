@@ -18,16 +18,48 @@ const INITIAL_SCORE = 100;
 const SCORE_CORRECT = 10;
 const SCORE_WRONG = -15;
 
+/** Person-only cues — firmographics never fill these columns (see legacy org line below if present). */
 function prospectCueCells(p: QualificationFunnelProspect): { label: string; value: string }[] {
-  const v1 = (p.painOrGoal ?? p.companySize ?? "—").trim() || "—";
-  const v2 = (p.styleCue ?? p.techStack ?? "—").trim() || "—";
-  const v3 = (p.personalStake ?? p.teamStructure ?? "—").trim() || "—";
+  const v1 = (p.painOrGoal ?? "").trim() || "—";
+  const v2 = (p.styleCue ?? "").trim() || "—";
+  const v3 = (p.personalStake ?? "").trim() || "—";
   return [
-    { label: "Pain / goal", value: v1 },
-    { label: "Style signal", value: v2 },
-    { label: "Personal stake", value: v3 },
+    { label: "Their need", value: v1 },
+    { label: "How they buy", value: v2 },
+    { label: "What's at stake", value: v3 },
   ];
 }
+
+function legacyOrgContextLine(p: QualificationFunnelProspect): string | null {
+  const parts: string[] = [];
+  if (p.companySize?.trim()) parts.push(p.companySize.trim());
+  if (p.techStack?.trim()) parts.push(p.techStack.trim());
+  if (p.teamStructure?.trim()) parts.push(p.teamStructure.trim());
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** Column accents: distinct hues so the three cues read as different signal types (not answer spoilers). */
+const GATE_CELL_ACCENT: readonly {
+  border: string;
+  labelColor: string;
+  glow: string;
+}[] = [
+  {
+    border: "hsl(var(--success) / 0.45)",
+    labelColor: "hsl(var(--success))",
+    glow: "hsl(var(--success) / 0.08)",
+  },
+  {
+    border: "hsl(var(--accent) / 0.42)",
+    labelColor: "hsl(var(--accent))",
+    glow: "hsl(var(--accent) / 0.1)",
+  },
+  {
+    border: "hsl(var(--warning) / 0.5)",
+    labelColor: "hsl(var(--warning))",
+    glow: "hsl(var(--warning) / 0.1)",
+  },
+];
 
 const blockCardStyle: React.CSSProperties = {
   background: "hsl(var(--card))",
@@ -86,7 +118,7 @@ function PipelineBar({ score, max }: { score: number; max: number }) {
   const pct = Math.max(0, Math.min(100, (score / max) * 100));
   const color =
     pct >= 70
-      ? "hsl(var(--hatch-flow-highlight))"
+      ? "hsl(var(--success))"
       : pct >= 40
       ? "hsl(var(--warning))"
       : "hsl(var(--destructive))";
@@ -143,7 +175,7 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
             scale: i === current ? 1.25 : 1,
             background:
               i < current
-                ? "hsl(var(--hatch-flow-highlight))"
+                ? "hsl(var(--success))"
                 : i === current
                 ? "hsl(var(--hatch-flow-accent))"
                 : "hsl(var(--muted-foreground) / 0.35)",
@@ -254,10 +286,10 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
               padding: "40px 32px",
               textAlign: "center",
               border: passed
-                ? "1px solid hsl(var(--hatch-flow-highlight) / 0.4)"
+                ? "1px solid hsl(var(--success) / 0.4)"
                 : "1px solid hsl(var(--destructive) / 0.35)",
               background: passed
-                ? "linear-gradient(180deg, hsl(var(--hatch-flow-highlight) / 0.1) 0%, hsl(var(--card)) 100%)"
+                ? "linear-gradient(180deg, hsl(var(--success) / 0.1) 0%, hsl(var(--card)) 100%)"
                 : "linear-gradient(180deg, hsl(var(--destructive) / 0.08) 0%, hsl(var(--card)) 100%)",
             }}
           >
@@ -270,14 +302,14 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 height: 64,
                 borderRadius: "50%",
                 margin: "0 auto 20px",
-                background: passed ? "hsl(var(--hatch-flow-highlight) / 0.2)" : "hsl(var(--destructive) / 0.2)",
-                border: `2px solid ${passed ? "hsl(var(--hatch-flow-highlight) / 0.6)" : "hsl(var(--destructive) / 0.5)"}`,
+                background: passed ? "hsl(var(--success) / 0.2)" : "hsl(var(--destructive) / 0.2)",
+                border: `2px solid ${passed ? "hsl(var(--success) / 0.55)" : "hsl(var(--destructive) / 0.5)"}`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "1.8rem",
                 boxShadow: passed
-                  ? "0 0 30px hsl(var(--hatch-flow-highlight) / 0.3)"
+                  ? "0 0 30px hsl(var(--success) / 0.28)"
                   : "0 0 30px hsl(var(--destructive) / 0.25)",
               }}
             >
@@ -288,7 +320,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 fontFamily: fontApp,
                 fontWeight: 800,
                 fontSize: "1.4rem",
-                color: passed ? "hsl(var(--hatch-flow-highlight))" : "hsl(var(--destructive))",
+                color: passed ? "hsl(var(--success))" : "hsl(var(--destructive))",
                 marginBottom: 8,
               }}
             >
@@ -384,13 +416,27 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 >
                   The Rapid Gatekeeper
                 </span>
+                <p
+                  style={{
+                    fontFamily: fontApp,
+                    fontSize: "0.62rem",
+                    fontWeight: 600,
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    color: "hsl(var(--muted-foreground))",
+                    marginTop: 4,
+                    marginBottom: 0,
+                  }}
+                >
+                  Person-first — not company size or tech stack
+                </p>
                 {instruction && (
                   <p
                     style={{
                       fontFamily: fontApp,
                       fontSize: "0.76rem",
                       color: "hsl(var(--muted-foreground))",
-                      marginTop: 3,
+                      marginTop: 6,
                       marginBottom: 0,
                       lineHeight: 1.4,
                     }}
@@ -404,12 +450,13 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                       fontFamily: fontApp,
                       fontSize: "0.76rem",
                       color: "hsl(var(--muted-foreground))",
-                      marginTop: 3,
+                      marginTop: 6,
                       marginBottom: 0,
                       lineHeight: 1.4,
                     }}
                   >
-                    Decide from the person&apos;s situation and signals — not company size alone.
+                    Use their need, buying style, and personal stake. Org details alone don&apos;t qualify a
+                    lead.
                   </p>
                 )}
               </div>
@@ -605,6 +652,7 @@ function ProspectCard({
   const showFeedback = verdict !== null && correct !== null;
   const [hoverQ, setHoverQ] = useState(false);
   const [hoverD, setHoverD] = useState(false);
+  const legacyOrg = legacyOrgContextLine(prospect);
 
   return (
     <div
@@ -612,13 +660,13 @@ function ProspectCard({
         width: "100%",
         background: "linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--muted) / 0.25) 100%)",
         border: showFeedback
-          ? `1.5px solid ${correct ? "hsl(var(--hatch-flow-highlight) / 0.55)" : "hsl(var(--destructive) / 0.55)"}`
+          ? `1.5px solid ${correct ? "hsl(var(--success) / 0.5)" : "hsl(var(--destructive) / 0.55)"}`
           : "1px solid hsl(var(--border))",
         borderRadius: 16,
         overflow: "hidden",
         boxShadow: showFeedback
           ? correct
-            ? "0 0 24px hsl(var(--hatch-flow-highlight) / 0.2), 0 4px 20px hsl(var(--foreground) / 0.06)"
+            ? "0 0 24px hsl(var(--success) / 0.22), 0 4px 20px hsl(var(--foreground) / 0.06)"
             : "0 0 24px hsl(var(--destructive) / 0.2), 0 4px 20px hsl(var(--foreground) / 0.06)"
           : "0 4px 20px hsl(var(--foreground) / 0.06), 0 0 0 1px hsl(var(--foreground) / 0.03)",
         transition: "border 0.2s, box-shadow 0.2s",
@@ -636,9 +684,49 @@ function ProspectCard({
         }}
       >
         {prospectCueCells(prospect).map((cell, ci) => (
-          <GateCell key={`${cell.label}-${ci}`} label={cell.label} value={cell.value} />
+          <GateCell
+            key={`${cell.label}-${ci}`}
+            label={cell.label}
+            value={cell.value}
+            accent={GATE_CELL_ACCENT[ci] ?? GATE_CELL_ACCENT[0]}
+          />
         ))}
       </div>
+
+      {legacyOrg ? (
+        <div
+          style={{
+            padding: "8px 12px 10px",
+            borderBottom: "1px solid hsl(var(--border))",
+            background: "hsl(var(--muted) / 0.2)",
+          }}
+        >
+          <div
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.55rem",
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "hsl(var(--muted-foreground))",
+              marginBottom: 4,
+            }}
+          >
+            Company context (extra — don&apos;t qualify on this alone)
+          </div>
+          <p
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.72rem",
+              lineHeight: 1.4,
+              color: "hsl(var(--muted-foreground))",
+              margin: 0,
+            }}
+          >
+            {legacyOrg}
+          </p>
+        </div>
+      ) : null}
 
       <div style={{ padding: "16px 16px 18px" }}>
         <div
@@ -666,13 +754,13 @@ function ProspectCard({
                 padding: "11px 14px",
                 borderRadius: 11,
                 background: correct
-                  ? "hsl(var(--hatch-flow-highlight) / 0.13)"
+                  ? "hsl(var(--success) / 0.14)"
                   : "hsl(var(--destructive) / 0.13)",
-                border: `1px solid ${correct ? "hsl(var(--hatch-flow-highlight) / 0.4)" : "hsl(var(--destructive) / 0.4)"}`,
+                border: `1px solid ${correct ? "hsl(var(--success) / 0.42)" : "hsl(var(--destructive) / 0.4)"}`,
                 fontFamily: fontApp,
                 fontSize: "0.8rem",
                 fontWeight: 700,
-                color: correct ? "hsl(var(--hatch-flow-highlight))" : "hsl(var(--destructive))",
+                color: correct ? "hsl(var(--success))" : "hsl(var(--destructive))",
               }}
             >
               {correct
@@ -733,15 +821,15 @@ function ProspectCard({
                 disabled
                   ? "hsl(var(--border))"
                   : hoverQ
-                  ? "hsl(var(--hatch-flow-highlight) / 0.8)"
-                  : "hsl(var(--hatch-flow-highlight) / 0.45)"
+                  ? "hsl(var(--success) / 0.85)"
+                  : "hsl(var(--success) / 0.5)"
               }`,
               background: disabled
                 ? "hsl(var(--muted))"
                 : hoverQ
-                ? "hsl(var(--hatch-flow-highlight) / 0.22)"
-                : "hsl(var(--hatch-flow-highlight) / 0.12)",
-              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--hatch-flow-highlight))",
+                ? "hsl(var(--success) / 0.22)"
+                : "hsl(var(--success) / 0.12)",
+              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--success))",
               borderRadius: 11,
               fontFamily: fontApp,
               fontWeight: 800,
@@ -751,7 +839,7 @@ function ProspectCard({
               cursor: disabled ? "not-allowed" : "pointer",
               opacity: disabled ? 0.55 : 1,
               outline: "none",
-              boxShadow: hoverQ && !disabled ? "0 0 14px hsl(var(--hatch-flow-highlight) / 0.22)" : "none",
+              boxShadow: hoverQ && !disabled ? "0 0 16px hsl(var(--success) / 0.28)" : "none",
               transform: hoverQ && !disabled ? "translateY(-1px)" : "none",
               transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s",
             }}
@@ -765,14 +853,22 @@ function ProspectCard({
 }
 
 // ─── Gate cell ────────────────────────────────────────────────────────────────
-function GateCell({ label, value }: { label: string; value: string }) {
+function GateCell({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string;
+  accent: { border: string; labelColor: string; glow: string };
+}) {
   return (
     <div
       style={{
-        background: "hsl(var(--card))",
+        background: `linear-gradient(145deg, ${accent.glow}, hsl(var(--card)))`,
         padding: "9px 11px",
         borderRadius: 10,
-        border: "1px solid hsl(var(--border))",
+        border: `1px solid ${accent.border}`,
         boxShadow: "inset 0 1px 0 hsl(var(--foreground) / 0.03)",
       }}
     >
@@ -780,7 +876,7 @@ function GateCell({ label, value }: { label: string; value: string }) {
         style={{
           fontFamily: fontApp,
           fontSize: "0.58rem",
-          color: "hsl(var(--muted-foreground))",
+          color: accent.labelColor,
           letterSpacing: "0.09em",
           marginBottom: 4,
           fontWeight: 600,

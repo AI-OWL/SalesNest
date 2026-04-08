@@ -376,27 +376,38 @@ BLOCK_CATALOG = {
     },
     # ── ACTIVITY: QUALIFICATION FUNNEL ───────────────────
     "activity_qualification_funnel": {
-        "description": "Qualification Funnel: learner qualifies or disqualifies prospect profiles based on ICP criteria.",
+        "description": "Qualification Funnel: learner qualifies or disqualifies based on person-level fit (need, buying style, stake) — not firmographics as the primary story.",
         "content_schema": {
             "prospects": (
                 "array of 4-5 objects, each with:"
                 "\n  - displayName: string"
-                "\n  - painOrGoal: string — what they're trying to fix or achieve (human / situational)"
-                "\n  - styleCue: string — how they talk or decide (pace, risk, proof, consensus)"
-                "\n  - personalStake: string — who feels the pain or credibility risk"
+                "\n  - painOrGoal: string — REQUIRED meaningful text: what this person is trying to fix or achieve (human / situational)"
+                "\n  - styleCue: string — REQUIRED: how they talk or decide (pace, risk, proof, consensus)"
+                "\n  - personalStake: string — REQUIRED: who feels the pain or credibility risk (not org chart labels)"
                 "\n  - correctVerdict: 'qualify' | 'disqualify'"
                 "\n  - hint?: string — reasoning hint"
-                "\n  (Legacy companySize/techStack/teamStructure still accepted but avoid — prefer person-centric fields.)"
+                "\n  Do NOT use companySize, techStack, or teamStructure as substitutes for the three fields above. "
+                "Omit those legacy keys from generated JSON unless you add a rare one-line supplemental org note; "
+                "learners must qualify from the person, not firmographics."
             ),
-            "instruction": "string? — optional instruction text",
+            "instruction": (
+                "string? — short line for the learner UI; must say decisions are from the person's need, buying style, "
+                "and stake — not from company size, headcount, or tech stack alone."
+            ),
         },
         "generation_guidelines": (
             "Create 4-5 prospect profiles. Mix qualifiers and disqualifiers (at least 2 of each). "
-            "Focus cues on the person: pain/goal, buying style, and personal stake — not company size or tech stack lists. "
-            "Profiles should match or mismatch the company's actual ICP. "
-            "Include edge cases. hint explains why they qualify or don't."
+            "Every profile MUST have substantive painOrGoal, styleCue, and personalStake (never empty placeholders). "
+            "Focus cues on the person: pain/goal, buying style, and personal stake — not company size, headcount, or tech stack lists as the main signal. "
+            "Profiles should match or mismatch the company's actual ICP at the person level (role, intent, pain). "
+            "Include edge cases. hint explains why they qualify or don't. "
+            "Set instruction to reinforce person-first qualification for the activity header."
         ),
         "example": {
+            "instruction": (
+                "Qualify or disqualify from this person's need, how they buy, and what's at stake for them — "
+                "not from company size, headcount, or tech stack alone."
+            ),
             "prospects": [
                 {
                     "displayName": "Jordan Chen",

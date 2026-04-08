@@ -156,9 +156,10 @@ export function AdminScreenFlowRenderer({
     </button>
   );
 
-  const topBarRightCluster = (
+  /** Embedded admin learner preview: keep the top bar minimal (no AI / no theme toggle). */
+  const topBarRightCluster = embedded ? null : (
     <div className="flex items-center gap-1 shrink-0">
-      {embedded && onOpenAi && (
+      {onOpenAi && (
         <button
           type="button"
           onClick={onOpenAi}
@@ -191,7 +192,7 @@ export function AdminScreenFlowRenderer({
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
-      topBarRightAction={topBarRightCluster}
+      topBarRightAction={topBarRightCluster ?? undefined}
       embedded={embedded}
       embeddedBackLabel={embeddedBackLabel}
     >
@@ -259,7 +260,7 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "activity_bridge_builder") return "Bridge Builder";
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "complete") return "Complete";
-  if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
+  if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (

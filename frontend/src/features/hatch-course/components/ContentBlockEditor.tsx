@@ -260,6 +260,10 @@ export function ContentBlockEditor({
     personalStake: string;
     correctVerdict: 'qualify' | 'disqualify';
     hint?: string;
+    /** Shown in the activity as supplemental only — not used to fill person columns. */
+    companySize?: string;
+    techStack?: string;
+    teamStructure?: string;
   };
   const [qfInstruction, setQfInstruction] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'instruction'),
@@ -273,15 +277,31 @@ export function ContentBlockEditor({
     const withNulls = raw.map((p) => {
       const obj = (p ?? {}) as Record<string, unknown>;
       const displayName = getString(obj, 'displayName');
-      const painOrGoal = getString(obj, 'painOrGoal') || getString(obj, 'companySize');
-      if (!displayName && !painOrGoal) return null;
+      const painOrGoal = getString(obj, 'painOrGoal');
+      const styleCue = getString(obj, 'styleCue');
+      const personalStake = getString(obj, 'personalStake');
+      const companySize = getString(obj, 'companySize');
+      const techStack = getString(obj, 'techStack');
+      const teamStructure = getString(obj, 'teamStructure');
+      const hasRow =
+        displayName.trim() ||
+        painOrGoal.trim() ||
+        styleCue.trim() ||
+        personalStake.trim() ||
+        companySize.trim() ||
+        techStack.trim() ||
+        teamStructure.trim();
+      if (!hasRow) return null;
       return {
         displayName,
         painOrGoal,
-        styleCue: getString(obj, 'styleCue') || getString(obj, 'techStack'),
-        personalStake: getString(obj, 'personalStake') || getString(obj, 'teamStructure'),
+        styleCue,
+        personalStake,
         correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
         hint: getString(obj, 'hint') || undefined,
+        ...(companySize.trim() ? { companySize } : {}),
+        ...(techStack.trim() ? { techStack } : {}),
+        ...(teamStructure.trim() ? { teamStructure } : {}),
       } as QfProspect;
     });
     const mapped = withNulls.filter((p): p is QfProspect => p != null);
@@ -521,7 +541,16 @@ export function ContentBlockEditor({
       };
     } else if (blockType === 'activity_qualification_funnel') {
       const prospects = qfProspects
-        .filter((p) => p.displayName.trim() || p.painOrGoal.trim())
+        .filter(
+          (p) =>
+            p.displayName.trim() ||
+            p.painOrGoal.trim() ||
+            p.styleCue.trim() ||
+            p.personalStake.trim() ||
+            p.companySize?.trim() ||
+            p.techStack?.trim() ||
+            p.teamStructure?.trim(),
+        )
         .map((p) => ({
           displayName: p.displayName.trim() || 'Prospect',
           painOrGoal: p.painOrGoal.trim(),
@@ -529,6 +558,9 @@ export function ContentBlockEditor({
           personalStake: p.personalStake.trim(),
           correctVerdict: p.correctVerdict,
           ...(p.hint?.trim() ? { hint: p.hint.trim() } : {}),
+          ...(p.companySize?.trim() ? { companySize: p.companySize.trim() } : {}),
+          ...(p.techStack?.trim() ? { techStack: p.techStack.trim() } : {}),
+          ...(p.teamStructure?.trim() ? { teamStructure: p.teamStructure.trim() } : {}),
         }));
       content = {
         ...content,
@@ -1245,6 +1277,12 @@ export function ContentBlockEditor({
 
             {blockType === 'activity_qualification_funnel' && (
               <div className="space-y-4">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Build each profile from the <span className="font-medium text-foreground">person</span>: need,
+                  buying style, and personal stake. Learners qualify on human fit — not company size, headcount, or
+                  tech stack as the main story. Legacy org fields (if any) appear only as supplemental context in the
+                  activity.
+                </p>
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Instruction</Label>
                   <textarea
@@ -1252,7 +1290,7 @@ export function ContentBlockEditor({
                     rows={3}
                     value={qfInstruction}
                     onChange={(e) => setQfInstruction(e.target.value)}
-                    placeholder="Explain what the learner should do in this qualification exercise."
+                    placeholder="e.g. Qualify from what you know about the person — need, how they buy, and what’s at stake for them."
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -1305,7 +1343,7 @@ export function ContentBlockEditor({
                               next[idx] = { ...next[idx], painOrGoal: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Pain / goal (what they need)"
+                            placeholder="Their need (problem or outcome they care about)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
@@ -1315,7 +1353,7 @@ export function ContentBlockEditor({
                               next[idx] = { ...next[idx], styleCue: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Style signal (how they decide)"
+                            placeholder="How they buy (tone, proof, urgency, consensus…)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
@@ -1325,7 +1363,7 @@ export function ContentBlockEditor({
                               next[idx] = { ...next[idx], personalStake: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Personal stake (who cares / risk)"
+                            placeholder="What’s at stake for them (reputation, quota, career risk…)"
                           />
                           <select
                             className={inputClass}
@@ -1352,6 +1390,43 @@ export function ContentBlockEditor({
                             }}
                             placeholder="Hint (optional)"
                           />
+                        </div>
+                        <div className="rounded-md border border-dashed border-border/80 bg-muted/20 px-2 py-2 space-y-2">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Optional company context (supplemental in the activity — not the main qualify story)
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              className={inputClass}
+                              value={prospect.companySize ?? ''}
+                              onChange={(e) => {
+                                const next = [...qfProspects];
+                                next[idx] = { ...next[idx], companySize: e.target.value || undefined };
+                                setQfProspects(next);
+                              }}
+                              placeholder="e.g. company size (optional)"
+                            />
+                            <input
+                              className={inputClass}
+                              value={prospect.techStack ?? ''}
+                              onChange={(e) => {
+                                const next = [...qfProspects];
+                                next[idx] = { ...next[idx], techStack: e.target.value || undefined };
+                                setQfProspects(next);
+                              }}
+                              placeholder="Tech stack (optional)"
+                            />
+                            <input
+                              className={inputClass}
+                              value={prospect.teamStructure ?? ''}
+                              onChange={(e) => {
+                                const next = [...qfProspects];
+                                next[idx] = { ...next[idx], teamStructure: e.target.value || undefined };
+                                setQfProspects(next);
+                              }}
+                              placeholder="Team structure (optional)"
+                            />
+                          </div>
                         </div>
                       </div>
                     ))}

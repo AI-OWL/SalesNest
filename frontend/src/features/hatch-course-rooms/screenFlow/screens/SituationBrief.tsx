@@ -21,8 +21,8 @@ function ArenaAmbientBg() {
       className="absolute inset-0 pointer-events-none overflow-hidden"
       style={{
         background: `
-          radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--primary) / 0.06) 0%, transparent 50%),
-          radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--primary) / 0.04) 0%, transparent 45%),
+          radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--hatch-flow-accent) / 0.06) 0%, transparent 50%),
+          radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--hatch-flow-accent) / 0.04) 0%, transparent 45%),
           hsl(var(--background))
         `,
       }}
@@ -168,8 +168,8 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
       {/* Player bar — glass */}
       <div className="rounded-2xl bg-card/50 backdrop-blur-md border border-border/50 p-4 flex flex-col gap-3 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_hsl(var(--primary)/0.35)]">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-primary-foreground ml-0.5">
+          <div className="w-9 h-9 rounded-full bg-hatchFlow-accent flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_hsl(var(--hatch-flow-accent)/0.35)]">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-hatchFlow-foreground ml-0.5">
               <path d="M2 1.5l9 4.5-9 4.5V1.5z" />
             </svg>
           </div>
@@ -190,7 +190,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
               key={i}
               className={cn(
                 "flex-shrink-0 w-[3px] rounded-full transition-colors duration-100",
-                i < playedBars ? "bg-primary" : "bg-muted-foreground/20"
+                i < playedBars ? "bg-hatchFlow-accent" : "bg-muted-foreground/20"
               )}
               style={{ height: `${h}px` }}
             />
@@ -199,7 +199,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
 
         <div className="h-[2px] rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full bg-primary rounded-full shadow-[0_0_6px_hsl(var(--primary)/0.5)] transition-all duration-300"
+            className="h-full bg-hatchFlow-accent rounded-full shadow-[0_0_6px_hsl(var(--hatch-flow-accent)/0.5)] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -219,8 +219,8 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
                 exit={{ opacity: 0 }}
                 className="flex items-center gap-1.5"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span className="text-[9px] font-bold text-primary tracking-widest uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-hatchFlow-accent animate-pulse" />
+                <span className="text-[9px] font-bold text-hatchFlow-accent tracking-widest uppercase">
                   Transcribing
                 </span>
               </motion.div>
@@ -242,7 +242,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
             ))}
             {!done && (
               <span
-                className="inline-block w-[2px] h-[14px] bg-primary align-middle ml-px"
+                className="inline-block w-[2px] h-[14px] bg-hatchFlow-accent align-middle ml-px"
                 style={{ animation: "vmCursorBlink 0.85s step-end infinite" }}
               />
             )}

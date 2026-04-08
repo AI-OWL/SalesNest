@@ -173,8 +173,8 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
             border: "none",
             cursor: allValid ? "pointer" : "not-allowed",
             opacity: allValid ? 1 : 0.45,
-            background: allValid ? "hsl(var(--primary))" : "hsl(var(--muted))",
-            color: allValid ? "hsl(var(--primary-foreground))" : "hsl(var(--muted-foreground))",
+            background: allValid ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))",
+            color: allValid ? "hsl(var(--hatch-flow-accent-foreground))" : "hsl(var(--muted-foreground))",
           }}
         >
           Continue

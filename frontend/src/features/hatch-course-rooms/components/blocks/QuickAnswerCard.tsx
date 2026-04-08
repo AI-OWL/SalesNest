@@ -107,14 +107,14 @@ export function QuickAnswerCard({
             className={cn(
               "w-full rounded-xl px-5 py-4 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-60 resize-y min-h-[120px]",
               darkMode
-                ? "bg-muted/20 border-2 border-primary/40 placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
-                : "bg-background border-2 border-border focus:border-primary focus:ring-primary/20",
+                ? "bg-muted/20 border-2 border-hatchFlow-accent/40 placeholder:text-muted-foreground focus:border-hatchFlow-accent focus:ring-hatchFlow-accent/20"
+                : "bg-background border-2 border-border focus:border-hatchFlow-accent focus:ring-hatchFlow-accent/20",
             )}
           />{" "}
           <div className="absolute bottom-3 right-3 flex items-center gap-2 text-xs">
             {" "}
             {isReady && !feedback && (
-              <span className="flex items-center gap-1 text-primary font-semibold">
+              <span className="flex items-center gap-1 text-hatchFlow-accent font-semibold">
                 {" "}
                 <CheckCircle className="w-3.5 h-3.5" /> Ready{" "}
               </span>
@@ -187,9 +187,9 @@ export function QuickAnswerCard({
                 >
                   {" "}
                   {feedback.type === "success" ? (
-                    <CheckCircle className="w-6 h-6 text-primary-foreground" />
+                    <CheckCircle className="w-6 h-6 text-hatchFlow-foreground" />
                   ) : (
-                    <AlertCircle className="w-6 h-6 text-primary-foreground" />
+                    <AlertCircle className="w-6 h-6 text-hatchFlow-foreground" />
                   )}{" "}
                 </div>{" "}
                 <div className="flex-1">

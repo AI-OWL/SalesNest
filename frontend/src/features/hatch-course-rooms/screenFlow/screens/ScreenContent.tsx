@@ -18,7 +18,6 @@ import { ActivityIcebergDig } from "./ActivityIcebergDig";
 import { ActivityPushOrPause } from "./ActivityPushOrPause";
 import { ActivityWireTap } from "./ActivityWireTap";
 import { ActivityDressingRoom } from "./ActivityDressingRoom";
-import { ActivityBridgeBuilder } from "./ActivityBridgeBuilder";
 import { NoteIcpVerify } from "./NoteIcpVerify";
 import { NotePersonalityAdapt } from "./NotePersonalityAdapt";
 import { ArenaIntro } from "./ArenaIntro";
@@ -60,6 +59,7 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          adminPreview={variant === "admin"}
         />
       );
     case "read":
@@ -82,8 +82,6 @@ export function ScreenContent({
       return <NoteIcpVerify screen={screen} onComplete={onStepComplete} />;
     case "note_personality_adapt":
       return <NotePersonalityAdapt screen={screen} onComplete={onStepComplete} />;
-    case "activity_bridge_builder":
-      return <ActivityBridgeBuilder screen={screen} onComplete={onStepComplete} />;
     case "quiz":
       return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_so_what":

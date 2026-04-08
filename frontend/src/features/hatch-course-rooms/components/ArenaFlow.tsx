@@ -152,7 +152,7 @@ export function ArenaFlow({
         />
         {loading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/60">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Loader2 className="h-8 w-8 animate-spin text-hatchFlow-accent" />
           </div>
         )}
         {error && (
@@ -188,7 +188,7 @@ export function ArenaFlow({
                 key={s.stage}
                 className={
                   s.status === 'current'
-                    ? 'font-medium text-primary'
+                    ? 'font-medium text-hatchFlow-accent'
                     : s.status === 'passed'
                       ? 'text-muted-foreground'
                       : 'text-muted-foreground/70'
@@ -232,7 +232,7 @@ export function ArenaFlow({
         <ArenaCallLive screen={screen as any} onComplete={handleCallComplete} />
         {loading && (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <Loader2 className="h-6 w-6 animate-spin text-hatchFlow-accent" />
           </div>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -272,7 +272,7 @@ export function ArenaFlow({
   if (phase === 'complete') {
     return (
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-center">
-        <GraduationCap className="mx-auto h-16 w-16 text-primary" />
+        <GraduationCap className="mx-auto h-16 w-16 text-hatchFlow-accent" />
         <h1 className="text-2xl font-bold">Conversation Arena complete</h1>
         <p className="text-muted-foreground">You&apos;ve passed every stage, including the final full conversation. Great work!</p>
         <Button onClick={onCompleteModule}>Next mission</Button>
@@ -282,7 +282,7 @@ export function ArenaFlow({
 
   return (
     <div className="flex items-center justify-center py-20">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <Loader2 className="h-8 w-8 animate-spin text-hatchFlow-accent" />
     </div>
   );
 }

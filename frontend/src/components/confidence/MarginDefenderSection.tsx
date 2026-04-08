@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Shield, CheckCircle2, XCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Shield, CheckCircle2, XCircle } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 
 interface MarginEvent {

@@ -75,7 +75,7 @@ STATIC_COURSE_TEMPLATE = {
         # Module 4 — Push, Back Off & Follow Up
         {
             "title": "Push, Back Off & Follow Up",
-            "description": "When to advance vs pause, and how to follow up without lazy jargon — bridge the gap to the last real conversation.",
+            "description": "When to advance vs pause, and how to follow up with intent — without lazy jargon.",
             "order_index": 4,
             "content_types": [
                 "intro",
@@ -84,7 +84,6 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_push_or_pause",
                 "read",
                 "quiz",
-                "activity_bridge_builder",
                 "complete",
             ],
             "has_milestone_call": False,

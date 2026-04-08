@@ -114,8 +114,8 @@ export function ActionBar({
             : successFlash
             ? "bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] hover:opacity-90"
             : isCyan
-            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-            : "bg-primary text-primary-foreground hover:bg-primary/90"
+            ? "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"
+            : "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"
         )}
       >
         {continueLabel} →

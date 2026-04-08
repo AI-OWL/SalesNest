@@ -77,7 +77,7 @@ export function CourseRoomsOverview({
   const textPrimary = 'text-foreground';
   const textSecondary = 'text-muted-foreground';
   const textMuted = 'text-muted-foreground';
-  const accentText = 'text-primary';
+  const accentText = 'text-hatchFlow-accent';
 
   const statTheme = (color: string) => {
     if (color === 'success') return { bg: 'bg-success/10', text: 'text-success' };
@@ -110,8 +110,8 @@ export function CourseRoomsOverview({
         >
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 flex-shrink-0">
-                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground fill-primary-foreground" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-hatchFlow-accent flex items-center justify-center shadow-lg shadow-hatch-flow flex-shrink-0">
+                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-hatchFlow-foreground fill-hatchFlow-foreground" />
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
@@ -141,7 +141,7 @@ export function CourseRoomsOverview({
                     style={{
                       background: courseProgressPercent === 100
                         ? 'linear-gradient(90deg, hsl(var(--success)), hsl(var(--success) / 0.9))'
-                        : 'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.9))',
+                        : 'linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--hatch-flow-accent) / 0.9))',
                     }}
                     initial={{ width: 0 }}
                     animate={{ width: `${courseProgressPercent}%` }}
@@ -265,7 +265,7 @@ export function CourseRoomsOverview({
             {/* Pipeline section header */}
             <div className="px-1 sm:px-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-hatchFlow-accent/10">
                   <Target className={`w-4.5 h-4.5 ${accentText}`} />
                 </div>
                 <div>

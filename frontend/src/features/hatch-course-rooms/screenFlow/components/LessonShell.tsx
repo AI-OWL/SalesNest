@@ -27,6 +27,13 @@ export interface LessonShellProps {
   topBarRightAction?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * When true, shell fills its parent instead of the viewport (for admin learner preview).
+   * Avoids fixed fullscreen overlay so sidebars stay visible.
+   */
+  embedded?: boolean;
+  /** Passed to TopProgress when embedded (e.g. "Back to editor"). */
+  embeddedBackLabel?: string;
 }
 
 export function LessonShell({
@@ -46,11 +53,16 @@ export function LessonShell({
   topBarRightAction,
   children,
   className,
+  embedded = false,
+  embeddedBackLabel,
 }: LessonShellProps) {
   return (
     <div
       className={cn(
-        "fixed inset-0 z-30 flex flex-col h-[100dvh] min-h-0 w-full bg-background overflow-hidden",
+        "flex min-h-0 w-full flex-col overflow-hidden bg-background",
+        embedded
+          ? "relative z-0 h-full max-h-full rounded-xl border border-border/40 shadow-sm"
+          : "fixed inset-0 z-30 h-[100dvh]",
         className
       )}
     >
@@ -61,10 +73,13 @@ export function LessonShell({
         title={screenTitle}
         rightAction={topBarRightAction}
         minimal={minimalHeader}
+        backLabel={embedded ? (embeddedBackLabel ?? "Back to editor") : undefined}
+        titleMultiline={embedded}
       />
       <main
         className={cn(
-          "flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-muted/20",
+          "hatch-course-screen-flow flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-[hsl(var(--hatch-flow-muted)/0.28)]",
+          embedded && "sn-scrollbar-none",
           !hideFooter && "hatch-lesson-main"
         )}
       >

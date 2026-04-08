@@ -12,8 +12,8 @@ export interface ArenaCallProps {
 }
 
 const STAGE_CONFIG: Record<number, { accentVar: string; label: string }> = {
-  0: { accentVar: "var(--primary)", label: "OPENING" },
-  1: { accentVar: "var(--accent)", label: "DISCOVERY" },
+  0: { accentVar: "var(--hatch-flow-accent)", label: "OPENING" },
+  1: { accentVar: "var(--hatch-flow-highlight)", label: "DISCOVERY" },
   2: { accentVar: "var(--warning)", label: "OBJECTIONS" },
   3: { accentVar: "var(--success)", label: "CLOSING" },
 };
@@ -172,8 +172,8 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
         className="absolute inset-0 pointer-events-none"
         style={{
           background: `
-            radial-gradient(ellipse 90% 70% at 50% 100%, hsl(var(--primary) / 0.05) 0%, transparent 55%),
-            radial-gradient(ellipse 60% 50% at 50% 20%, hsl(var(--primary) / 0.03) 0%, transparent 45%),
+            radial-gradient(ellipse 90% 70% at 50% 100%, hsl(var(--hatch-flow-accent) / 0.05) 0%, transparent 55%),
+            radial-gradient(ellipse 60% 50% at 50% 20%, hsl(var(--hatch-flow-accent) / 0.03) 0%, transparent 45%),
             hsl(var(--background))
           `,
         }}
@@ -220,7 +220,7 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
             </div>
             <p className={cn(
                 "text-[10px] font-black tracking-[0.2em] uppercase pt-4 transition-colors",
-                prospectSpeaking ? "text-primary" : "text-muted-foreground"
+                prospectSpeaking ? "text-hatchFlow-accent" : "text-muted-foreground"
             )}>
                 {prospectSpeaking ? `${name} is speaking...` : "Signal Active"}
             </p>
@@ -231,13 +231,13 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
       <div className="relative z-10 pb-12 pt-8 px-8">
         <div className="flex flex-col items-center space-y-6">
             <div className="w-full max-w-[140px]">
-                <Waveform speaking={userSpeaking} colorVar="var(--accent)" bars={20} />
+                <Waveform speaking={userSpeaking} colorVar="var(--hatch-flow-highlight)" bars={20} />
             </div>
 
             <div className="flex items-center justify-between w-full max-w-[320px]">
                 <div className="flex flex-col items-center gap-2">
                     <button className="w-14 h-14 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/80 transition-colors">
-                        {userSpeaking ? <Mic className="w-5 h-5 text-primary" /> : <MicOff className="w-5 h-5" />}
+                        {userSpeaking ? <Mic className="w-5 h-5 text-hatchFlow-accent" /> : <MicOff className="w-5 h-5" />}
                     </button>
                     <span className="text-[9px] font-black tracking-widest text-muted-foreground uppercase">Mute</span>
                 </div>

@@ -58,15 +58,15 @@ export function QuizBlockCard({
               className={cn(
                 "w-10 h-10 rounded-full flex items-center justify-center border-2",
                 darkMode
-                  ? "bg-primary/20 border-primary text-primary "
-                  : "bg-primary/15 border-primary text-primary",
+                  ? "bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent "
+                  : "bg-hatchFlow-accent/15 border-hatchFlow-accent text-hatchFlow-accent",
               )}
             >
               {" "}
               <HelpCircle className="w-5 h-5" />{" "}
             </div>{" "}
             {darkMode && (
-              <div className="w-px flex-1 min-h-[24px] mt-2 bg-primary/60 " />
+              <div className="w-px flex-1 min-h-[24px] mt-2 bg-hatchFlow-accent/60 " />
             )}{" "}
           </div>{" "}
           <div className="flex-1 min-w-0 pt-0.5">
@@ -101,8 +101,8 @@ export function QuizBlockCard({
                   "w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 backdrop-blur-sm",
                   !showFeedback &&
                     (darkMode
-                      ? "bg-muted/20 border-border hover:border-primary/50 hover:bg-primary/10 cursor-pointer"
-                      : "bg-transparent border-border/60 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer"),
+                      ? "bg-muted/20 border-border hover:border-hatchFlow-accent/50 hover:bg-hatchFlow-accent/10 cursor-pointer"
+                      : "bg-transparent border-border/60 hover:border-hatchFlow-accent/40 hover:bg-hatchFlow-accent/[0.02] cursor-pointer"),
                   showFeedback &&
                     isWrong &&
                     (darkMode
@@ -129,7 +129,7 @@ export function QuizBlockCard({
                       (darkMode
                         ? "bg-muted/30 border border-border text-foreground"
                         : "bg-muted text-muted-foreground"),
-                    showFeedback && isCorr && "bg-success text-primary-foreground",
+                    showFeedback && isCorr && "bg-success text-hatchFlow-foreground",
                     showFeedback &&
                       isWrong &&
                       isSel &&

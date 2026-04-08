@@ -57,7 +57,7 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
     >
       <Crosshair
         size={16}
-        style={{ color: done ? "hsl(var(--success))" : "hsl(var(--primary))", flexShrink: 0 }}
+        style={{ color: done ? "hsl(var(--success))" : "hsl(var(--hatch-flow-accent))", flexShrink: 0 }}
       />
       <div style={{ flex: 1 }}>
         <div
@@ -92,10 +92,10 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
               borderRadius: 99,
               background: done
                 ? "hsl(var(--success))"
-                : "hsl(var(--primary))",
+                : "hsl(var(--hatch-flow-accent))",
               boxShadow: done
                 ? "0 0 10px hsl(var(--success) / 0.6)"
-                : "0 0 8px hsl(var(--primary) / 0.5)",
+                : "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)",
             }}
           />
         </div>
@@ -153,14 +153,14 @@ function SignalRow({
           : isSelected
           ? "1.5px solid hsl(var(--success) / 0.55)"
           : hover
-          ? "1.5px solid hsl(var(--primary) / 0.45)"
+          ? "1.5px solid hsl(var(--hatch-flow-accent) / 0.45)"
           : "1.5px solid hsl(var(--border))",
         background: isWrong
           ? "hsl(var(--destructive) / 0.07)"
           : isSelected
           ? "hsl(var(--success) / 0.09)"
           : hover
-          ? "hsl(var(--primary) / 0.05)"
+          ? "hsl(var(--hatch-flow-accent) / 0.05)"
           : "hsl(var(--card))",
         cursor: isSelected ? "default" : "pointer",
         outline: "none",
@@ -173,7 +173,7 @@ function SignalRow({
           : isWrong
           ? "0 0 14px hsl(var(--destructive) / 0.1)"
           : hover
-          ? "0 2px 12px hsl(var(--primary) / 0.1)"
+          ? "0 2px 12px hsl(var(--hatch-flow-accent) / 0.1)"
           : "0 1px 3px hsl(var(--foreground) / 0.04)",
         transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s",
       }}
@@ -189,7 +189,7 @@ function SignalRow({
             : isSelected
             ? "hsl(var(--success))"
             : hover
-            ? "hsl(var(--primary) / 0.5)"
+            ? "hsl(var(--hatch-flow-accent) / 0.5)"
             : "transparent",
           flexShrink: 0,
           transition: "background 0.15s",
@@ -280,7 +280,7 @@ function SignalRow({
               fontFamily: fontApp,
               fontSize: "0.68rem",
               fontWeight: 600,
-              color: "hsl(var(--primary) / 0.6)",
+              color: "hsl(var(--hatch-flow-accent) / 0.6)",
               letterSpacing: "0.06em",
               whiteSpace: "nowrap",
             }}
@@ -402,7 +402,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
             style={{
               height: 110,
               background:
-                "linear-gradient(135deg, hsl(var(--primary) / 0.35) 0%, hsl(var(--primary) / 0.12) 40%, hsl(var(--muted) / 0.5) 100%)",
+                "linear-gradient(135deg, hsl(var(--hatch-flow-accent) / 0.35) 0%, hsl(var(--hatch-flow-accent) / 0.12) 40%, hsl(var(--muted) / 0.5) 100%)",
               position: "relative",
               overflow: "hidden",
             }}
@@ -420,7 +420,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                   width: c.size,
                   height: c.size,
                   borderRadius: "50%",
-                  background: "hsl(var(--primary))",
+                  background: "hsl(var(--hatch-flow-accent))",
                   opacity: c.opacity,
                   top: c.top,
                   right: "right" in c ? c.right : undefined,
@@ -441,7 +441,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                 width: 90,
                 height: 90,
                 borderRadius: "50%",
-                background: "linear-gradient(145deg, hsl(var(--primary) / 0.3), hsl(var(--primary) / 0.1))",
+                background: "linear-gradient(145deg, hsl(var(--hatch-flow-accent) / 0.3), hsl(var(--hatch-flow-accent) / 0.1))",
                 border: "4px solid hsl(var(--card))",
                 marginBottom: 14,
                 display: "flex",
@@ -450,9 +450,9 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                 fontFamily: fontApp,
                 fontWeight: 800,
                 fontSize: "2.1rem",
-                color: "hsl(var(--primary))",
+                color: "hsl(var(--hatch-flow-accent))",
                 boxShadow:
-                  "0 0 0 2px hsl(var(--primary) / 0.25), 0 8px 24px hsl(var(--foreground) / 0.15)",
+                  "0 0 0 2px hsl(var(--hatch-flow-accent) / 0.25), 0 8px 24px hsl(var(--foreground) / 0.15)",
               }}
             >
               {initial}
@@ -493,8 +493,8 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                 gap: 6,
                 padding: "5px 13px",
                 borderRadius: 20,
-                background: "hsl(var(--primary) / 0.08)",
-                border: "1px solid hsl(var(--primary) / 0.2)",
+                background: "hsl(var(--hatch-flow-accent) / 0.08)",
+                border: "1px solid hsl(var(--hatch-flow-accent) / 0.2)",
                 fontSize: "0.78rem",
                 fontFamily: fontApp,
                 color: "hsl(var(--foreground) / 0.85)",
@@ -506,9 +506,9 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                   width: 7,
                   height: 7,
                   borderRadius: "50%",
-                  background: "hsl(var(--primary))",
+                  background: "hsl(var(--hatch-flow-accent))",
                   display: "inline-block",
-                  boxShadow: "0 0 6px hsl(var(--primary) / 0.6)",
+                  boxShadow: "0 0 6px hsl(var(--hatch-flow-accent) / 0.6)",
                 }}
               />
               500+ connections
@@ -544,8 +544,8 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                           width: 3,
                           height: 16,
                           borderRadius: 2,
-                          background: "hsl(var(--primary))",
-                          boxShadow: "0 0 6px hsl(var(--primary) / 0.5)",
+                          background: "hsl(var(--hatch-flow-accent))",
+                          boxShadow: "0 0 6px hsl(var(--hatch-flow-accent) / 0.5)",
                         }}
                       />
                       <span
@@ -554,7 +554,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                           fontWeight: 700,
                           fontSize: "0.68rem",
                           letterSpacing: "0.14em",
-                          color: "hsl(var(--primary) / 0.9)",
+                          color: "hsl(var(--hatch-flow-accent) / 0.9)",
                           textTransform: "uppercase",
                         }}
                       >

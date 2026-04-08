@@ -43,7 +43,7 @@ export function IntroBlockCard({
       {/* Top edge red glow line */}
 
       {/* Background radial glow */}
-      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[600px] h-72 bg-[radial-gradient(ellipse,hsl(var(--primary)/0.07)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[600px] h-72 bg-[radial-gradient(ellipse,hsl(var(--hatch-flow-accent)/0.07)_0%,transparent_70%)] pointer-events-none" />
 
       {/* Slow scan-line sweep — add to tailwind.config: keyframes: { scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } }, animation: { scan: 'scan 6s linear infinite' } */}
       <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
@@ -77,7 +77,7 @@ export function IntroBlockCard({
                     i < stepIndex!
                       ? 'w-[5px] h-[5px] bg-accent/50'
                       : i === stepIndex!
-                      ? 'w-[5px] h-[5px] bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.8)] scale-125'
+                      ? 'w-[5px] h-[5px] bg-hatchFlow-accent shadow-[0_0_6px_hsl(var(--hatch-flow-accent)/0.8)] scale-125'
                       : 'w-[5px] h-[5px] bg-muted/30',
                   )}
                 />
@@ -110,7 +110,7 @@ export function IntroBlockCard({
           <span
             className="block"
             style={{
-              background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35) 10%, hsl(var(--primary)) 90%)',
+              background: 'linear-gradient(135deg, hsl(var(--hatch-flow-accent) / 0.35) 10%, hsl(var(--hatch-flow-accent)) 90%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -191,7 +191,7 @@ export function IntroBlockCard({
                 'transition-all duration-200',
                 'hover:bg-muted/80 hover:border-border',
                 'hover:-translate-y-0.5',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50',
               )}
             >
               <span className="relative">Begin learning</span>

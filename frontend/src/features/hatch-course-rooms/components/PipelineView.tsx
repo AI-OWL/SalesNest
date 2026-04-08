@@ -603,7 +603,7 @@ export function PipelineView({
                     darkMode ? 'border-border' : 'border-white'
                   } ${
                     locked ? 'bg-muted'
-                    : completed ? 'bg-success' : 'bg-primary'
+                    : completed ? 'bg-success' : 'bg-hatchFlow-accent'
                   } ${active ? 'animate-pulse' : ''}`}>
                     {locked && !unlockAllModules && (
                       <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
@@ -619,7 +619,7 @@ export function PipelineView({
 
               <div className="text-center mt-1">
                 {active && !unlockAllModules && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 bg-primary/15 text-primary border border-primary/30">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 bg-hatchFlow-accent/15 text-hatchFlow-accent border border-hatchFlow-accent/30">
                     <span className="text-sm">👉</span> You are here
                   </span>
                 )}

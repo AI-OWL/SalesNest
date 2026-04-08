@@ -65,7 +65,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
       <div>
         <span className={cn(
           'inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider mb-4 inline-block',
-          darkMode ? 'border border-primary/30 bg-primary/10 text-primary' : 'border border-border bg-muted/60 text-foreground'
+          darkMode ? 'border border-hatchFlow-accent/30 bg-hatchFlow-accent/10 text-hatchFlow-accent' : 'border border-border bg-muted/60 text-foreground'
         )}>
           Phrase picker
         </span>
@@ -77,7 +77,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
         animate={{ opacity: 1, y: 0 }}
         className="p-6 sm:p-8 bg-transparent border-0 shadow-none"
       >
-        <div className="pl-4 border-l-2 border-primary/40 mb-6">
+        <div className="pl-4 border-l-2 border-hatchFlow-accent/40 mb-6">
           <p className="text-base sm:text-lg font-medium text-foreground leading-snug">{scenario}</p>
         </div>
 
@@ -96,8 +96,8 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
                 disabled={submitted}
                 className={cn(
                   'w-full text-left rounded-xl px-4 py-3 text-[15px] font-medium border-2 transition-all',
-                  !submitted && 'hover:border-primary/40 hover:bg-primary/5',
-                  !state && selected.has(i) && 'border-primary bg-primary/10 text-foreground',
+                  !submitted && 'hover:border-hatchFlow-accent/40 hover:bg-hatchFlow-accent/5',
+                  !state && selected.has(i) && 'border-hatchFlow-accent bg-hatchFlow-accent/10 text-foreground',
                   !state && !selected.has(i) && 'border-border bg-background/50 text-foreground',
                   state === 'correct-selected' && 'border-success bg-success/15 text-foreground',
                   state === 'correct-missed' && 'border-success/50 bg-success/5 text-foreground border-dashed',

@@ -7,6 +7,7 @@
 
 import type { Block, Course, Module, ModuleDifficulty } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import { normalizeQualificationFunnelContent } from './screenFlow/qualificationFunnelNormalize';
 
 // ---------------------------------------------------------------------------
 // Backend API shapes
@@ -81,7 +82,6 @@ const SCREEN_TYPES: ScreenType[] = [
   'read_personality_types',
   'note_icp_verify',
   'note_personality_adapt',
-  'activity_bridge_builder',
   'arena_intro',
   'situation_brief',
   'situation_brief_2',
@@ -95,6 +95,8 @@ function isScreenType(raw: string): raw is ScreenType {
 
 /** Map legacy block_type to screen type (for backward compat with old DB rows). */
 const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
+  /** Removed screen type; old course rows map to read so the flow does not break. */
+  activity_bridge_builder: 'read',
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'arena_call',
@@ -156,6 +158,9 @@ function contentToPayload(
       body: content.body as string,
       whatYoullDo: content.whatYoullDo as string[] | undefined,
     };
+  }
+  if (screenType === 'activity_qualification_funnel') {
+    return normalizeQualificationFunnelContent(content);
   }
   // Already screen payload or generic
   return content;

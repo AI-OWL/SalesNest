@@ -3,7 +3,7 @@ import Script from 'next/script'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/providers/Providers'
-import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer'
+import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -46,8 +46,8 @@ export default function RootLayout({
         ) : null}
         <Providers>
           <div className="flex min-h-screen flex-col">
-            <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-            <AppLegalDisclaimer />
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            <ConditionalAppLegalDisclaimer />
           </div>
         </Providers>
       </body>

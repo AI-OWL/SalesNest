@@ -231,10 +231,9 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "read_personality_types") return screen.payload.title;
   if (screen.type === "note_icp_verify") return "ICP checkpoint";
   if (screen.type === "note_personality_adapt") return "Personality mindset";
-  if (screen.type === "activity_bridge_builder") return "Bridge Builder";
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "complete") return "Complete";
-  if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
+  if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (screen.type === "activity_personality_jukebox") return "Personality Jukebox";

@@ -376,42 +376,54 @@ BLOCK_CATALOG = {
     },
     # ── ACTIVITY: QUALIFICATION FUNNEL ───────────────────
     "activity_qualification_funnel": {
-        "description": "Qualification Funnel: learner qualifies or disqualifies prospect profiles based on ICP criteria.",
+        "description": "Qualification Funnel: learner qualifies or disqualifies based on person-level fit (need, buying style, stake) — not firmographics as the primary story.",
         "content_schema": {
             "prospects": (
                 "array of 4-5 objects, each with:"
                 "\n  - displayName: string"
-                "\n  - companySize: string (e.g. '50-200')"
-                "\n  - techStack: string (e.g. 'Salesforce, HubSpot')"
-                "\n  - teamStructure: string (e.g. 'VP Sales + 8 reps')"
+                "\n  - painOrGoal: string — REQUIRED meaningful text: what this person is trying to fix or achieve (human / situational)"
+                "\n  - styleCue: string — REQUIRED: how they talk or decide (pace, risk, proof, consensus)"
+                "\n  - personalStake: string — REQUIRED: who feels the pain or credibility risk (not org chart labels)"
                 "\n  - correctVerdict: 'qualify' | 'disqualify'"
                 "\n  - hint?: string — reasoning hint"
+                "\n  Do NOT use companySize, techStack, or teamStructure as substitutes for the three fields above. "
+                "Omit those legacy keys from generated JSON unless you add a rare one-line supplemental org note; "
+                "learners must qualify from the person, not firmographics."
             ),
-            "instruction": "string? — optional instruction text",
+            "instruction": (
+                "string? — short line for the learner UI; must say decisions are from the person's need, buying style, "
+                "and stake — not from company size, headcount, or tech stack alone."
+            ),
         },
         "generation_guidelines": (
             "Create 4-5 prospect profiles. Mix qualifiers and disqualifiers (at least 2 of each). "
-            "Profiles should match or mismatch the company's actual ICP criteria. "
-            "Include edge cases that make the learner think. "
-            "hint explains why they qualify or don't."
+            "Every profile MUST have substantive painOrGoal, styleCue, and personalStake (never empty placeholders). "
+            "Focus cues on the person: pain/goal, buying style, and personal stake — not company size, headcount, or tech stack lists as the main signal. "
+            "Profiles should match or mismatch the company's actual ICP at the person level (role, intent, pain). "
+            "Include edge cases. hint explains why they qualify or don't. "
+            "Set instruction to reinforce person-first qualification for the activity header."
         ),
         "example": {
+            "instruction": (
+                "Qualify or disqualify from this person's need, how they buy, and what's at stake for them — "
+                "not from company size, headcount, or tech stack alone."
+            ),
             "prospects": [
                 {
                     "displayName": "Jordan Chen",
-                    "companySize": "50-200",
-                    "techStack": "Salesforce, HubSpot, Gong",
-                    "teamStructure": "VP Sales, 8 reps, 2 SDRs",
+                    "painOrGoal": "Ramp is slow — reps stall after first calls",
+                    "styleCue": "Wants a pilot, asks how you'd measure success",
+                    "personalStake": "Owns enablement; judged on quota attainment",
                     "correctVerdict": "qualify",
-                    "hint": "Right size, right tech stack, dedicated sales leadership.",
+                    "hint": "Clear pain, serious evaluation, personal accountability.",
                 },
                 {
                     "displayName": "Alex Rivera",
-                    "companySize": "5-10",
-                    "techStack": "Google Sheets",
-                    "teamStructure": "Founder does all sales",
+                    "painOrGoal": "No concrete problem — 'just exploring'",
+                    "styleCue": "Won't name process or timeline; jokes about budget",
+                    "personalStake": "Low urgency; no one on the hook",
                     "correctVerdict": "disqualify",
-                    "hint": "Too small, no sales infrastructure, no budget.",
+                    "hint": "No pain, no decision path, no stake — polite tire-kicker.",
                 },
             ],
         },
@@ -776,52 +788,6 @@ BLOCK_CATALOG = {
         "example": {
             "promptText": "Who is this prospect most like? You'll adapt your objection response to match.",
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
-        },
-    },
-    # ── ACTIVITY: BRIDGE BUILDER (follow-up message) ────
-    "activity_bridge_builder": {
-        "description": (
-            "Follow-up builder: rep picks bridge phrase, reason-for-outreach phrase, and next step. "
-            "Jargon triggers flag weak follow-up lines. correct*Ids list acceptable indices per step."
-        ),
-        "content_schema": {
-            "scenario": "string — follow-up context",
-            "prospectName": "string",
-            "lastTouchSummary": "string — what happened last conversation",
-            "bridgeOptions": "string[] — 3-4 choices (mix strong bridge-to-last-chat and weak/jargon)",
-            "reasonOptions": "string[] — 3-4 choices",
-            "nextStepOptions": "string[] — 3-4 choices",
-            "jargonTriggers": "string[] — substrings that trigger jargon warning (e.g. just following up, checking in)",
-            "correctBridgeIds": "number[] — 0-based indices of acceptable bridge lines",
-            "correctReasonIds": "number[] — 0-based indices of acceptable reason lines",
-            "correctNextStepIds": "number[] — 0-based indices of acceptable next-step lines",
-        },
-        "generation_guidelines": (
-            "Scenario: realistic stalled thread after a real last touch. "
-            "Include at least one jargon-style distractor per step that matches jargonTriggers. "
-            "Strong options: reference last conversation, specific trigger, concrete next step with timebox. "
-            "correct*Ids can include multiple acceptable indices per step."
-        ),
-        "example": {
-            "scenario": "After discovery you sent a case study they asked for; three days, no reply.",
-            "prospectName": "Morgan Ellis",
-            "lastTouchSummary": "They asked for a vertical case study; you sent the PDF they requested.",
-            "bridgeOptions": [
-                "Picking up from our call — you asked for a healthcare SaaS story; the PDF has the three metrics we discussed.",
-                "Just following up to see if you had a chance to review.",
-            ],
-            "reasonOptions": [
-                "Your SKO timeline came up — if prep is still manual, that window matters.",
-                "No particular reason; staying on your radar.",
-            ],
-            "nextStepOptions": [
-                "If you're open, a 15-min walkthrough Thursday 10am — does that work?",
-                "Let me know if you need anything.",
-            ],
-            "jargonTriggers": ["just following up", "checking in", "touch base", "circle back", "loop back"],
-            "correctBridgeIds": [0],
-            "correctReasonIds": [0],
-            "correctNextStepIds": [0],
         },
     },
     # ── ARENA: INTRO ─────────────────────────────────────

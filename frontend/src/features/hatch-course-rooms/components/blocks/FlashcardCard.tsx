@@ -88,12 +88,12 @@ export function FlashcardCard({
                   className={cn(
                     "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl",
                     darkMode
-                      ? "bg-primary/20 border-primary/50 "
-                      : "bg-primary/10 border-primary/40",
+                      ? "bg-hatchFlow-accent/20 border-hatchFlow-accent/50 "
+                      : "bg-hatchFlow-accent/10 border-hatchFlow-accent/40",
                   )}
                 >
                   {" "}
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-hatchFlow-accent mb-4">
                     {" "}
                     Question • Tap to flip{" "}
                   </p>{" "}
@@ -111,8 +111,8 @@ export function FlashcardCard({
                   className={cn(
                     "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl",
                     darkMode
-                      ? "bg-primary/25 border-primary/60 "
-                      : "bg-primary/15 border-primary/50 ",
+                      ? "bg-hatchFlow-accent/25 border-hatchFlow-accent/60 "
+                      : "bg-hatchFlow-accent/15 border-hatchFlow-accent/50 ",
                   )}
                 >
                   {" "}
@@ -149,10 +149,10 @@ export function FlashcardCard({
             }}
             disabled={index === 0}
             className={cn(
-              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-primary-foreground transition-all disabled:opacity-40 disabled:pointer-events-none",
+              "flex items-center gap-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-hatchFlow-foreground transition-all disabled:opacity-40 disabled:pointer-events-none",
               darkMode
                 ? "bg-accent/90 border-2 border-accent hover:bg-accent"
-                : "bg-accent border-2 border-accent text-primary-foreground hover:bg-accent/90",
+                : "bg-accent border-2 border-accent text-hatchFlow-foreground hover:bg-accent/90",
             )}
           >
             {" "}

@@ -291,7 +291,7 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
           disabled={generatingContent}
         >
           <RefreshCw className={`w-4 h-4 ${generatingContent ? 'animate-spin' : ''}`} />
-          {generatingContent ? 'Regenerating...' : 'Regenerate Content'}
+          {generatingContent ? 'Regenerating...' : 'Regenerate module'}
         </Button>
       </div>
     </div>

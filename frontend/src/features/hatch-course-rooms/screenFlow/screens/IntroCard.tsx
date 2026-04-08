@@ -11,6 +11,8 @@ export interface IntroCardProps {
   onEnterBuilding?: () => void;
   /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
+  /** Admin module editor: single-column, calmer spacing (less “split screen” noise). */
+  adminPreview?: boolean;
 }
 
 /**
@@ -18,7 +20,13 @@ export interface IntroCardProps {
  */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
-export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabelBadge = true }: IntroCardProps) {
+export function IntroCard({
+  screen,
+  onComplete,
+  onEnterBuilding,
+  showModuleLabelBadge = true,
+  adminPreview = false,
+}: IntroCardProps) {
   const p = screen.payload;
   const moduleLabel = p.moduleLabel ?? p.subtitle ?? "";
   const title = p.title ?? "";
@@ -37,13 +45,72 @@ export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabel
     onComplete();
   }, [onComplete]);
 
-  const accent = isRed ? "hsl(var(--destructive))" : "hsl(var(--primary))";
-  const accentGlow = isRed ? "hsl(var(--destructive) / 0.4)" : "hsl(var(--primary) / 0.4)";
-  const accentBg = isRed ? "hsl(var(--destructive) / 0.1)" : "hsl(var(--primary) / 0.08)";
-  const accentBorder = isRed ? "hsl(var(--destructive) / 0.3)" : "hsl(var(--primary) / 0.3)";
-  const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--primary) / 0.06)";
-  const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--primary) / 0.2)";
+  const accent = isRed ? "hsl(var(--destructive))" : "hsl(var(--hatch-flow-accent))";
+  const accentGlow = isRed ? "hsl(var(--destructive) / 0.4)" : "hsl(var(--hatch-flow-accent) / 0.4)";
+  const accentBg = isRed ? "hsl(var(--destructive) / 0.1)" : "hsl(var(--hatch-flow-accent) / 0.08)";
+  const accentBorder = isRed ? "hsl(var(--destructive) / 0.3)" : "hsl(var(--hatch-flow-accent) / 0.3)";
+  const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--hatch-flow-accent) / 0.06)";
+  const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
+
+  if (adminPreview) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.34, 1.1, 0.64, 1] }}
+        className="w-full"
+        style={{ fontFamily: fontApp }}
+      >
+        <div
+          className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/25 to-card px-6 py-7 sm:px-8 sm:py-8"
+          style={{ maxWidth: "100%" }}
+        >
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+            <div className="mb-4 flex justify-center opacity-90">
+              {buildingSvg ?? <DefaultBuildingIcon accent={accent} />}
+            </div>
+            <h1
+              className="text-balance font-black uppercase leading-[0.95] tracking-tight text-foreground"
+              style={{
+                fontFamily: "var(--font-app)",
+                fontSize: "clamp(1.35rem, 3.5vw, 1.85rem)",
+                marginBottom: 6,
+              }}
+            >
+              {title}
+              <em className="not-italic" style={{ color: accent, display: "block" }}>
+                {titleAccent}
+              </em>
+            </h1>
+            {subtitle ? (
+              <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
+            ) : null}
+            <div className="mb-6 w-full max-w-md rounded-lg border border-border/35 bg-background/60 px-4 py-3 text-left">
+              <p
+                className="mb-3 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-muted-foreground"
+                style={{ fontFamily: fontApp }}
+              >
+                {floorLabel}
+              </p>
+              <p
+                className="mb-4 text-sm font-bold uppercase tracking-wide text-foreground"
+                style={{ fontFamily: "var(--font-app)" }}
+              >
+                {missionTitle}
+              </p>
+              <div className="flex flex-col gap-2">
+                {objectives.map((obj: ObjectiveItem) => (
+                  <ObjectiveRow key={obj.num} num={obj.num} text={obj.text} tag={obj.tag} compact />
+                ))}
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground/80">Preview — learners see the full two-column layout in the course.</p>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -185,7 +252,7 @@ export function IntroCard({ screen, onComplete, onEnterBuilding, showModuleLabel
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             background: accent,
-            color: isRed ? "hsl(var(--destructive-foreground))" : "hsl(var(--primary-foreground))",
+            color: isRed ? "hsl(var(--destructive-foreground))" : "hsl(var(--hatch-flow-accent-foreground))",
             border: "none",
             padding: "13px 36px",
             cursor: "pointer",
@@ -326,6 +393,8 @@ interface ObjectiveRowProps {
   num: string;   // "01"
   text: string;
   tag: string;   // "READ + QUIZ"
+  /** Admin preview: tighter rows */
+  compact?: boolean;
 }
 
 
@@ -359,18 +428,20 @@ function DefaultBuildingIcon({ accent }: { accent: string }) {
   );
 }
 
-function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
+function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
+  const bar = compact ? 2 : 3;
+  const pad = compact ? "8px 10px" : "11px 14px";
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "28px 1fr",
-        gap: 10,
+        gridTemplateColumns: compact ? "22px 1fr" : "28px 1fr",
+        gap: compact ? 8 : 10,
         alignItems: "start",
-        padding: "11px 14px",
+        padding: pad,
         borderRadius: 8,
-        background: "hsl(var(--muted))",
-        border: "1px solid hsl(var(--border))",
+        background: "hsl(var(--muted) / 0.65)",
+        border: "1px solid hsl(var(--border) / 0.5)",
         position: "relative",
         overflow: "hidden",
       }}
@@ -382,8 +453,8 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
           left: 0,
           top: 0,
           bottom: 0,
-          width: 3,
-          background: "hsl(var(--primary))",
+          width: bar,
+          background: "hsl(var(--hatch-flow-accent))",
           borderRadius: "2px 0 0 2px",
         }}
       />
@@ -391,8 +462,8 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
       <span
         style={{
           fontFamily: "var(--font-app)",
-          fontSize: "0.75rem",
-          color: "hsl(var(--primary))",
+          fontSize: compact ? "0.68rem" : "0.75rem",
+          color: "hsl(var(--hatch-flow-accent))",
           fontWeight: 700,
           paddingTop: 2,
         }}
@@ -403,30 +474,32 @@ function ObjectiveRow({ num, text, tag }: ObjectiveRowProps) {
       <div>
         <div
           style={{
-            fontSize: "0.85rem",
+            fontSize: compact ? "0.8rem" : "0.85rem",
             lineHeight: 1.5,
             color: "hsl(var(--foreground))",
           }}
         >
           {text}
         </div>
-        <span
-          style={{
-            marginTop: 4,
-            display: "inline-block",
-            fontFamily: "var(--font-app)",
-            fontSize: "0.56rem",
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            padding: "2px 7px",
-            borderRadius: 6,
-            border: "1px solid hsl(var(--primary) / 0.3)",
-            color: "hsl(var(--primary))",
-            background: "hsl(var(--primary) / 0.08)",
-          }}
-        >
-          {tag}
-        </span>
+        {tag ? (
+          <span
+            style={{
+              marginTop: 4,
+              display: "inline-block",
+              fontFamily: "var(--font-app)",
+              fontSize: "0.56rem",
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              padding: "2px 7px",
+              borderRadius: 6,
+              border: "1px solid hsl(var(--hatch-flow-accent) / 0.3)",
+              color: "hsl(var(--hatch-flow-accent))",
+              background: "hsl(var(--hatch-flow-accent) / 0.08)",
+            }}
+          >
+            {tag}
+          </span>
+        ) : null}
       </div>
     </div>
   );

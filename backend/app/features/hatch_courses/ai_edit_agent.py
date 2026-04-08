@@ -169,7 +169,6 @@ EDIT_TOOLS = [
                             "read_personality_types",
                             "note_icp_verify",
                             "note_personality_adapt",
-                            "activity_bridge_builder",
                             "arena_intro",
                             "situation_brief",
                             "situation_brief_2",
@@ -406,10 +405,6 @@ class EditAgent:
         elif bt == "note_personality_adapt":
             n = len(c.get("personalityTypes") or [])
             return f" — {n} personality label(s)"
-        elif bt == "activity_bridge_builder":
-            sn = c.get("scenario") or ""
-            snip = (sn[:52] + "…") if len(sn) > 52 else sn
-            return f' — bridge: "{snip}"' if snip else ""
         elif bt == "intro":
             body = c.get("body", c.get("markdown", ""))
             words = len(body.split()) if body else 0

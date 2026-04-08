@@ -176,9 +176,9 @@ export function NotePersonalityAdapt({ screen, onComplete }: NotePersonalityAdap
             border: "none",
             cursor: selected !== null ? "pointer" : "not-allowed",
             opacity: selected !== null ? 1 : 0.45,
-            background: selected !== null ? "hsl(var(--primary))" : "hsl(var(--muted))",
+            background: selected !== null ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))",
             color:
-              selected !== null ? "hsl(var(--primary-foreground))" : "hsl(var(--muted-foreground))",
+              selected !== null ? "hsl(var(--hatch-flow-accent-foreground))" : "hsl(var(--muted-foreground))",
           }}
         >
           Continue

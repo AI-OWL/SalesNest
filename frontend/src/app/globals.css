@@ -7,6 +7,32 @@
     text-wrap: balance;
   }
 
+  /** Scroll still works; bars hidden (trackpad / wheel / touch). */
+  .sn-scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .sn-scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /**
+   * Embedded admin learner preview: hide scrollbars on nested scroll regions.
+   * Excludes textarea / contenteditable so long text stays usable.
+   */
+  .sn-embed-hide-all-scrollbars *:not(textarea):not([contenteditable='true']) {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .sn-embed-hide-all-scrollbars
+    *:not(textarea):not([contenteditable='true'])::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
   /**
    * Hatch course lesson shell — scrollable main clears the fixed ActionBar + safe area.
    * Keeps last lines of activities above the footer without giant overlays.
@@ -800,13 +826,32 @@ tr.row-interactive {
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
     --ring: 1 76% 55%;
 
+    /* ═══════════════════════════════════════════════════════════════════════════
+       Hatch / Learn — lesson UI (single place to tune all activity screens)
+       Default = brand “efire” red. Change only these + .dark block below to
+       restyle every hatch screen; --sf-* accents alias here where noted.
+       ═══════════════════════════════════════════════════════════════════════════ */
+    --hatch-flow-accent: 1 76% 55%;
+    --hatch-flow-accent-hover: 1 76% 47%;
+    --hatch-flow-accent-foreground: 0 0% 100%;
+    /* Slightly brighter same hue — progress fills, gradient ends, waveform 2 */
+    --hatch-flow-highlight: 1 76% 62%;
+    --hatch-flow-surface: 0 0% 100%;
+    --hatch-flow-surface-elevated: 220 14% 97%;
+    --hatch-flow-muted: 220 14% 96%;
+    --hatch-flow-border: 220 13% 91%;
+    --hatch-flow-muted-foreground: 220 9% 46%;
+    --hatch-flow-shadow: 224 71% 4%;
+    /* Text on dark personality / hero strips */
+    --hatch-flow-on-dark: 0 0% 98%;
+
     /* ── Screen flow activities: Iceberg Dig (HSL components only) ── */
-    --sf-iceberg-layer1-accent: 205 55% 60%;
-    --sf-iceberg-layer1-bg: 215 62% 18%;
-    --sf-iceberg-layer2-accent: 180 55% 52%;
-    --sf-iceberg-layer2-bg: 200 65% 13%;
-    --sf-iceberg-layer3-accent: 270 65% 72%;
-    --sf-iceberg-layer3-bg: 258 53% 13%;
+    --sf-iceberg-layer1-accent: var(--hatch-flow-accent);
+    --sf-iceberg-layer1-bg: 1 42% 16%;
+    --sf-iceberg-layer2-accent: var(--hatch-flow-highlight);
+    --sf-iceberg-layer2-bg: 1 45% 12%;
+    --sf-iceberg-layer3-accent: var(--hatch-flow-accent);
+    --sf-iceberg-layer3-bg: 1 40% 10%;
     --sf-iceberg-scene-shadow: 215 50% 5%;
     --sf-iceberg-sky-top: 210 26% 88%;
     --sf-iceberg-sky-bottom: 207 30% 80%;
@@ -829,32 +874,38 @@ tr.row-interactive {
     --sf-iceberg-submerged-bottom: 220 54% 10%;
     --sf-iceberg-submerged-border: 210 32% 36%;
     --sf-iceberg-submerged-inset: 220 60% 4%;
-    --sf-iceberg-scan: 190 80% 62%;
-    --sf-iceberg-scan-glow: 190 80% 55%;
+    --sf-iceberg-scan: var(--hatch-flow-highlight);
+    --sf-iceberg-scan-glow: var(--hatch-flow-accent);
     --sf-iceberg-veil: 215 45% 9%;
     --sf-iceberg-placeholder: 205 35% 44%;
     --sf-iceberg-layer-text: 210 22% 90%;
     --sf-iceberg-hint: 205 35% 46%;
     --sf-iceberg-card-shadow: 220 70% 4%;
 
-    /* ── Screen flow: Dressing Room — category dots (HSL components) ── */
-    --sf-cat-pace: 200 72% 55%;
-    --sf-cat-relationship: 158 55% 46%;
-    --sf-cat-structure: 280 55% 62%;
+    /* Personality Jukebox — Driver follows brand; other tracks have fixed hues (tune here) */
+    --sf-juke-driver: var(--hatch-flow-accent);
+    --sf-juke-expressive: 278 58% 48%;
+    --sf-juke-analytical: 211 85% 45%;
+    --sf-juke-amiable: 172 42% 36%;
 
-    /* ── Dressing Room — personality header strips (DISC-style) ── */
-    --sf-pers-driver-accent: 14 85% 55%;
-    --sf-pers-driver-accent-text: 14 80% 62%;
-    --sf-pers-driver-header-bg: 14 80% 14%;
-    --sf-pers-expressive-accent: 270 65% 62%;
-    --sf-pers-expressive-accent-text: 270 65% 72%;
-    --sf-pers-expressive-header-bg: 270 60% 14%;
-    --sf-pers-analytical-accent: 205 75% 55%;
-    --sf-pers-analytical-accent-text: 205 75% 68%;
-    --sf-pers-analytical-header-bg: 205 70% 12%;
-    --sf-pers-amiable-accent: 155 55% 45%;
-    --sf-pers-amiable-accent-text: 155 55% 60%;
-    --sf-pers-amiable-header-bg: 155 50% 10%;
+    /* Dressing Room — category dots (same brand accent) */
+    --sf-cat-pace: var(--hatch-flow-accent);
+    --sf-cat-relationship: var(--hatch-flow-accent);
+    --sf-cat-structure: var(--hatch-flow-accent);
+
+    /* Dressing Room — personality strips (one dark red family, readable text) */
+    --sf-pers-driver-accent: var(--hatch-flow-accent);
+    --sf-pers-driver-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-driver-header-bg: 1 76% 11%;
+    --sf-pers-expressive-accent: var(--hatch-flow-accent);
+    --sf-pers-expressive-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-expressive-header-bg: 1 76% 11%;
+    --sf-pers-analytical-accent: var(--hatch-flow-accent);
+    --sf-pers-analytical-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-analytical-header-bg: 1 76% 11%;
+    --sf-pers-amiable-accent: var(--hatch-flow-accent);
+    --sf-pers-amiable-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-amiable-header-bg: 1 76% 11%;
     --sf-dressing-hero-title: 0 0% 97%;
     /* Dressing room — “first impression board” surfaces (HSL components) */
     --sf-dressing-cork-a: 28 16% 14%;
@@ -966,6 +1017,25 @@ tr.row-interactive {
     --input: 224 22% 24%;
     --ring: 1 76% 58%;
 
+    /* Hatch / Learn — dark (keep in sync with light block above) */
+    --hatch-flow-accent: 1 76% 58%;
+    --hatch-flow-accent-hover: 1 76% 64%;
+    --hatch-flow-accent-foreground: 0 0% 100%;
+    --hatch-flow-highlight: 1 76% 65%;
+    --hatch-flow-surface: 224 28% 19%;
+    --hatch-flow-surface-elevated: 224 30% 22%;
+    --hatch-flow-muted: 224 28% 16%;
+    --hatch-flow-border: 224 22% 24%;
+    --hatch-flow-muted-foreground: 220 9% 58%;
+    --hatch-flow-shadow: 222 48% 4%;
+    --hatch-flow-on-dark: 0 0% 98%;
+
+    /* Personality Jukebox — dark */
+    --sf-juke-driver: var(--hatch-flow-accent);
+    --sf-juke-expressive: 278 55% 62%;
+    --sf-juke-analytical: 211 78% 58%;
+    --sf-juke-amiable: 168 40% 50%;
+
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
@@ -1016,6 +1086,33 @@ tr.row-interactive {
      --pipeline-building-win-opacity: 0.12;
      --pipeline-building-win-lit-opacity: 0.4;
      --pipeline-building-door-overlay-opacity: 0.15;
+
+    /* Iceberg Dig — dark mode (same brand hue as light) */
+    --sf-iceberg-layer1-bg: 1 42% 14%;
+    --sf-iceberg-layer2-bg: 1 44% 11%;
+    --sf-iceberg-layer3-bg: 1 40% 9%;
+    --sf-iceberg-scene-shadow: 220 40% 4%;
+    --sf-iceberg-sky-top: 222 32% 20%;
+    --sf-iceberg-sky-bottom: 220 35% 12%;
+    --sf-iceberg-sky-label: 210 22% 68%;
+    --sf-iceberg-surface-text: 210 35% 94%;
+    --sf-iceberg-tip-top: 220 18% 36%;
+    --sf-iceberg-tip-bottom: 220 22% 22%;
+    --sf-iceberg-tip-border: 220 20% 32%;
+    --sf-iceberg-waterline-bg-top: 215 38% 18%;
+    --sf-iceberg-waterline-bg-bottom: 210 55% 24%;
+    --sf-iceberg-waterline-rule: 190 70% 55%;
+    --sf-iceberg-waterline-label: 190 65% 62%;
+    --sf-iceberg-ocean-top: 215 42% 12%;
+    --sf-iceberg-ocean-bottom: 222 48% 6%;
+    --sf-iceberg-placeholder: 210 20% 55%;
+    --sf-iceberg-layer-text: 210 25% 94%;
+    --sf-iceberg-scan: var(--hatch-flow-highlight);
+
+    --sf-pers-driver-header-bg: 1 76% 9%;
+    --sf-pers-expressive-header-bg: 1 76% 9%;
+    --sf-pers-analytical-header-bg: 1 76% 9%;
+    --sf-pers-amiable-header-bg: 1 76% 9%;
   }
 }
 

@@ -82,7 +82,6 @@ BLOCK_TYPE_LITERAL = Literal[
     "read_personality_types",
     "note_icp_verify",
     "note_personality_adapt",
-    "activity_bridge_builder",
     "arena_intro",
     "situation_brief",
     "situation_brief_2",
@@ -283,6 +282,10 @@ class ApproveScaffoldingRequest(BaseModel):
 
 class GenerateContentRequest(BaseModel):
     module_id: Optional[str] = None
+    block_id: Optional[str] = Field(
+        default=None,
+        description="With module_id, regenerate only this block; omit for full module/course regen.",
+    )
 
 
 class GenerateContentResponse(BaseModel):

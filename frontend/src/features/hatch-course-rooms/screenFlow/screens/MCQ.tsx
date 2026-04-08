@@ -47,9 +47,8 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
     }));
   }, [rawOptions, correctIndex]);
 
-  // null = no answer yet; number = index chosen. Once wrong, we lock and show reveal (no retry).
   const [chosen, setChosen] = useState<number | null>(null);
-  /** When set, user picked wrong: we show why wrong + correct answer + why correct, then Continue. */
+  /** When set, user picked wrong: we show feedback; they can Try again or Continue anyway. */
   const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
 
   const answeredCorrect = chosen !== null && options[chosen].correct;
@@ -60,13 +59,21 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
 
     if (options[idx].correct) {
       setChosen(idx);
-      onComplete(); // passed (green nav bar)
+      onComplete();
     } else {
       setChosen(idx);
       setWrongThenReveal(idx);
       onWrong?.();
-      onComplete(false); // failed: nav bar stays red, footer Continue still enabled
     }
+  }
+
+  function tryAgain() {
+    setChosen(null);
+    setWrongThenReveal(null);
+  }
+
+  function continueAfterWrong() {
+    onComplete(false);
   }
 
   const answered = answeredCorrect || answeredWrongReveal;
@@ -196,6 +203,46 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
               {feedbackRight}
             </div>
           )}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.99 }}
+              onClick={tryAgain}
+              style={{
+                width: "100%",
+                padding: "12px 16px",
+                borderRadius: 12,
+                border: "1px solid hsl(var(--hatch-flow-accent) / 0.45)",
+                cursor: "pointer",
+                fontFamily: "var(--font-app)",
+                fontWeight: 700,
+                fontSize: "0.875rem",
+                background: "hsl(var(--hatch-flow-accent) / 0.1)",
+                color: "hsl(var(--foreground))",
+              }}
+            >
+              Try again
+            </motion.button>
+            <button
+              type="button"
+              onClick={continueAfterWrong}
+              style={{
+                width: "100%",
+                padding: "12px 16px",
+                borderRadius: 12,
+                border: "1px solid hsl(var(--border))",
+                cursor: "pointer",
+                fontFamily: "var(--font-app)",
+                fontWeight: 600,
+                fontSize: "0.82rem",
+                background: "hsl(var(--muted) / 0.35)",
+                color: "hsl(var(--muted-foreground))",
+              }}
+            >
+              Continue anyway
+            </button>
+          </div>
         </div>
       )}
     </motion.div>

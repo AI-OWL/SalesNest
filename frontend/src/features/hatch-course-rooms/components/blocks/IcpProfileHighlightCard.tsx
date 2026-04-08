@@ -61,8 +61,8 @@ export function IcpProfileHighlightCard({
             className={cn(
               'w-12 h-12 rounded-full flex items-center justify-center border-2 shrink-0',
               darkMode
-                ? 'bg-primary/20 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.35)]'
-                : 'bg-primary/10 border-primary/40 text-primary'
+                ? 'bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent shadow-[0_0_12px_hsl(var(--hatch-flow-accent)/0.35)]'
+                : 'bg-hatchFlow-accent/10 border-hatchFlow-accent/40 text-hatchFlow-accent'
             )}
           >
             <Target className="w-6 h-6" />
@@ -80,7 +80,7 @@ export function IcpProfileHighlightCard({
           className={cn(
             'rounded-2xl border-2 p-6 sm:p-8 mb-6',
             darkMode
-              ? 'bg-card border-accent/50 shadow-[0_0_24px_hsl(var(--accent)/0.2),inset_0_0_0_1px_hsl(var(--accent)/0.08)]'
+              ? 'bg-card border-accent/50 shadow-[0_0_24px_hsl(var(--hatch-flow-highlight)/0.2),inset_0_0_0_1px_hsl(var(--hatch-flow-highlight)/0.08)]'
               : 'bg-card border-border shadow-none'
           )}
         >
@@ -169,8 +169,8 @@ export function IcpProfileHighlightCard({
                           ? 'border-destructive/40 bg-destructive/10 text-destructive/90'
                           : 'border-transparent bg-transparent text-muted-foreground/80'
                       : isSel
-                        ? 'border-primary bg-primary/15 text-primary'
-                        : 'border-border bg-transparent hover:border-primary/50 hover:bg-primary/5 text-foreground'
+                        ? 'border-hatchFlow-accent bg-hatchFlow-accent/15 text-hatchFlow-accent'
+                        : 'border-border bg-transparent hover:border-hatchFlow-accent/50 hover:bg-hatchFlow-accent/5 text-foreground'
                   )}
                 >
                   {submitted ? (
@@ -229,10 +229,10 @@ export function IcpProfileHighlightCard({
                 <div
                   className={cn(
                     'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                    darkMode ? 'bg-primary/30 border border-primary/40' : 'bg-primary/20 border border-primary/30'
+                    darkMode ? 'bg-hatchFlow-accent/30 border border-hatchFlow-accent/40' : 'bg-hatchFlow-accent/20 border border-hatchFlow-accent/30'
                   )}
                 >
-                  <Layers className="w-5 h-5 text-primary" />
+                  <Layers className="w-5 h-5 text-hatchFlow-accent" />
                 </div>
                 <span className="text-base font-bold text-foreground">Expert take</span>
               </div>
@@ -249,14 +249,14 @@ export function IcpProfileHighlightCard({
                         'bg-muted/20 border-border'
                       )}
                     >
-                      <div className="w-1.5 shrink-0 self-stretch rounded-l-full bg-primary min-h-[3rem]" aria-hidden />
+                      <div className="w-1.5 shrink-0 self-stretch rounded-l-full bg-hatchFlow-accent min-h-[3rem]" aria-hidden />
                       <div className="flex items-start gap-3 py-3.5 pr-4 pl-2">
-                        <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center shrink-0 mt-0.5">
-                          <Check className="w-3.5 h-3.5 text-primary-foreground" strokeWidth={2.5} />
+                        <div className="w-7 h-7 rounded-md bg-hatchFlow-accent flex items-center justify-center shrink-0 mt-0.5">
+                          <Check className="w-3.5 h-3.5 text-hatchFlow-foreground" strokeWidth={2.5} />
                         </div>
                         <div className="min-w-0 flex-1 pt-0.5">
                           {label && (
-                            <span className="text-sm font-bold text-primary mr-1.5">{label}</span>
+                            <span className="text-sm font-bold text-hatchFlow-accent mr-1.5">{label}</span>
                           )}
                           <span
                             className={cn(

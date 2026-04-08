@@ -29,7 +29,8 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
       /* #E53A36 brand red */
       primary: '1 76% 55%',
       primaryHover: '1 76% 47%',
-      ring: '1 76% 55%',
+      /* Slate focus ring: keeps CTAs red without bathing the UI in red chrome */
+      ring: '222 32% 38%',
       chart1: '1 76% 55%',
       destructive: '1 76% 55%',
       shadowHue: 1,
@@ -102,7 +103,7 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
     light: {
       primary: '1 76% 55%',
       primaryHover: '1 76% 47%',
-      ring: '1 76% 55%',
+      ring: '222 32% 38%',
       chart1: '1 76% 55%',
       destructive: '1 76% 55%',
       shadowHue: 1,

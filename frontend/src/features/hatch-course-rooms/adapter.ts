@@ -7,7 +7,6 @@
 
 import type { Block, Course, Module, ModuleDifficulty } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
-import { normalizeQualificationFunnelContent } from './screenFlow/qualificationFunnelNormalize';
 
 // ---------------------------------------------------------------------------
 // Backend API shapes
@@ -18,7 +17,8 @@ interface BackendContentBlock {
   block_type: string;
   order_index: number;
   title: string | null;
-  content: Record<string, unknown> | null;
+  /** JSON object from API; rarely a JSON string if stored double-encoded. */
+  content: Record<string, unknown> | string | null;
   is_completed?: boolean;
 }
 
@@ -159,9 +159,6 @@ function contentToPayload(
       whatYoullDo: content.whatYoullDo as string[] | undefined,
     };
   }
-  if (screenType === 'activity_qualification_funnel') {
-    return normalizeQualificationFunnelContent(content);
-  }
   // Already screen payload or generic
   return content;
 }
@@ -174,7 +171,22 @@ function contentToPayload(
 export function adaptBlock(backendBlock: BackendContentBlock): Block {
   const rawType = backendBlock.block_type;
   const screenType = mapToScreenType(rawType);
-  const content = (backendBlock.content ?? {}) as Record<string, unknown>;
+  const raw = backendBlock.content;
+  let content: Record<string, unknown> = {};
+  if (raw != null) {
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          content = parsed as Record<string, unknown>;
+        }
+      } catch {
+        content = {};
+      }
+    } else if (typeof raw === "object" && !Array.isArray(raw)) {
+      content = raw as Record<string, unknown>;
+    }
+  }
   const payload = contentToPayload(rawType, screenType, content);
 
   return {

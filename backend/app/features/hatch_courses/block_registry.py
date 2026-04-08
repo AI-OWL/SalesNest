@@ -5,6 +5,8 @@ Each entry describes the payload schema for the frontend ScreenFlow screens.
 MUST stay in sync with frontend: screenFlow/screenFlowTypes.ts → ScreenType union
 """
 
+import copy
+
 BLOCK_CATALOG = {
     # ── INTRO ──────────────────────────────────────────────
     "intro": {
@@ -974,6 +976,20 @@ BLOCK_CATALOG = {
         },
     },
 }
+
+
+def default_content_for_block_type(block_type: str) -> dict:
+    """
+    Starter JSON for a new block when the client sends empty content (e.g. Add block in admin).
+    Uses the catalog example payload so the UI is usable before AI regen or manual edits.
+    """
+    entry = BLOCK_CATALOG.get(block_type)
+    if not entry:
+        return {}
+    ex = entry.get("example")
+    if isinstance(ex, dict) and ex:
+        return copy.deepcopy(ex)
+    return {}
 
 
 def build_block_catalog_prompt() -> str:

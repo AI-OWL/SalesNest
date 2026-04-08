@@ -728,14 +728,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       if (result.data) {
-        const { course } = get();
+        const { course, currentModule } = get();
         if (course) {
           const updatedModules = course.modules.map((m) =>
             m.id === moduleId
               ? { ...m, content_blocks: [...m.content_blocks, result.data!] }
               : m
           );
-          set({ course: { ...course, modules: updatedModules }, saving: false });
+          const updatedCourse = { ...course, modules: updatedModules };
+          const updatedCurrentModule =
+            currentModule?.id === moduleId
+              ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+              : currentModule;
+          set({
+            course: updatedCourse,
+            currentModule: updatedCurrentModule,
+            saving: false,
+          });
           return true;
         }
       }

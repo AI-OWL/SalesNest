@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { UserRound } from "lucide-react";
 import type { QualificationFunnelScreen, QualificationFunnelProspect } from "../screenFlowTypes";
+import { normalizeQualificationProspect } from "../qualificationFunnelNormalize";
 
 export interface QualificationFunnelProps {
   screen: QualificationFunnelScreen;
@@ -18,7 +19,7 @@ const INITIAL_SCORE = 100;
 const SCORE_CORRECT = 10;
 const SCORE_WRONG = -15;
 
-/** Person-only cues — firmographics never fill these columns (see legacy org line below if present). */
+/** Person-only cues — firmographics are not shown in these columns. */
 function prospectCueCells(p: QualificationFunnelProspect): { label: string; value: string }[] {
   const v1 = (p.painOrGoal ?? "").trim() || "—";
   const v2 = (p.styleCue ?? "").trim() || "—";
@@ -28,14 +29,6 @@ function prospectCueCells(p: QualificationFunnelProspect): { label: string; valu
     { label: "How they buy", value: v2 },
     { label: "What's at stake", value: v3 },
   ];
-}
-
-function legacyOrgContextLine(p: QualificationFunnelProspect): string | null {
-  const parts: string[] = [];
-  if (p.companySize?.trim()) parts.push(p.companySize.trim());
-  if (p.techStack?.trim()) parts.push(p.techStack.trim());
-  if (p.teamStructure?.trim()) parts.push(p.teamStructure.trim());
-  return parts.length ? parts.join(" · ") : null;
 }
 
 /** Column accents: distinct hues so the three cues read as different signal types (not answer spoilers). */
@@ -196,7 +189,9 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function QualificationFunnel({ screen, onComplete, onWrong }: QualificationFunnelProps) {
-  const { prospects = [], instruction, initialScore = INITIAL_SCORE } = screen.payload ?? {};
+  const payload = screen.payload ?? {};
+  const { instruction, initialScore = INITIAL_SCORE } = payload;
+  const prospects = (payload.prospects ?? []).map(normalizeQualificationProspect);
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(initialScore);
   const [verdict, setVerdict] = useState<"qualify" | "disqualify" | null>(null);
@@ -217,7 +212,6 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
     setAwaitingFailChoice(false);
     setVerdict(null);
     setCorrect(null);
-    setScore((s) => Math.max(0, s - SCORE_WRONG));
   }
 
   function skipToNextProspect() {
@@ -428,7 +422,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                     marginBottom: 0,
                   }}
                 >
-                  Person-first — not company size or tech stack
+                  
                 </p>
                 {instruction && (
                   <p
@@ -455,8 +449,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                       lineHeight: 1.4,
                     }}
                   >
-                    Use their need, buying style, and personal stake. Org details alone don&apos;t qualify a
-                    lead.
+                    
                   </p>
                 )}
               </div>
@@ -652,8 +645,6 @@ function ProspectCard({
   const showFeedback = verdict !== null && correct !== null;
   const [hoverQ, setHoverQ] = useState(false);
   const [hoverD, setHoverD] = useState(false);
-  const legacyOrg = legacyOrgContextLine(prospect);
-
   return (
     <div
       style={{
@@ -692,41 +683,6 @@ function ProspectCard({
           />
         ))}
       </div>
-
-      {legacyOrg ? (
-        <div
-          style={{
-            padding: "8px 12px 10px",
-            borderBottom: "1px solid hsl(var(--border))",
-            background: "hsl(var(--muted) / 0.2)",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: fontApp,
-              fontSize: "0.55rem",
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "hsl(var(--muted-foreground))",
-              marginBottom: 4,
-            }}
-          >
-            Company context (extra — don&apos;t qualify on this alone)
-          </div>
-          <p
-            style={{
-              fontFamily: fontApp,
-              fontSize: "0.72rem",
-              lineHeight: 1.4,
-              color: "hsl(var(--muted-foreground))",
-              margin: 0,
-            }}
-          >
-            {legacyOrg}
-          </p>
-        </div>
-      ) : null}
 
       <div style={{ padding: "16px 16px 18px" }}>
         <div

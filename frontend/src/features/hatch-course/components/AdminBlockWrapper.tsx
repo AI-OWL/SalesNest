@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pencil, Trash2, X, Sparkles, Plus, ChevronDown, SquareStack } from 'lucide-react';
+import { Pencil, Trash2, X, Sparkles, Plus, SquareStack } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 

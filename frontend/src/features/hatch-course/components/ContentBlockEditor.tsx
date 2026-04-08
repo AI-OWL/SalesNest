@@ -6,6 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import {
+  normalizeQualificationProspect,
+  qualificationFunnelProspectsRawFromContent,
+  rawQualificationProspectHasData,
+} from '@/features/hatch-course-rooms/screenFlow/qualificationFunnelNormalize';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
@@ -269,43 +274,48 @@ export function ContentBlockEditor({
     techStack?: string;
     teamStructure?: string;
   };
-  const [qfInstruction, setQfInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
+  const [qfInstruction, setQfInstruction] = useState(() => {
+    const bc = blockContent as Record<string, unknown>;
+    const top = getString(bc, 'instruction');
+    if (top) return top;
+    const pl = bc.payload;
+    if (pl && typeof pl === 'object' && !Array.isArray(pl)) {
+      return getString(pl as Record<string, unknown>, 'instruction');
+    }
+    return '';
+  });
   const [qfInitialScore, setQfInitialScore] = useState(() => {
-    const v = (blockContent as Record<string, unknown>)['initialScore'];
-    return typeof v === 'number' ? v : 0;
+    const bc = blockContent as Record<string, unknown>;
+    const v = bc['initialScore'];
+    if (typeof v === 'number') return v;
+    const pl = bc.payload;
+    if (pl && typeof pl === 'object' && !Array.isArray(pl)) {
+      const inner = pl as Record<string, unknown>;
+      const w = inner.initialScore ?? inner.initial_score;
+      if (typeof w === 'number') return w;
+    }
+    return 0;
   });
   const [qfProspects, setQfProspects] = useState<QfProspect[]>(() => {
-    const raw = getArray(blockContent as Record<string, unknown>, 'prospects') as unknown[];
+    const raw = qualificationFunnelProspectsRawFromContent(blockContent as Record<string, unknown>);
     const withNulls = raw.map((p) => {
+      if (!rawQualificationProspectHasData(p)) return null;
+      const n = normalizeQualificationProspect(p);
       const obj = (p ?? {}) as Record<string, unknown>;
-      const displayName = getString(obj, 'displayName');
-      const painOrGoal = getString(obj, 'painOrGoal');
-      const styleCue = getString(obj, 'styleCue');
-      const personalStake = getString(obj, 'personalStake');
-      const companySize = getString(obj, 'companySize');
-      const techStack = getString(obj, 'techStack');
-      const teamStructure = getString(obj, 'teamStructure');
-      const hasRow =
-        displayName.trim() ||
-        painOrGoal.trim() ||
-        styleCue.trim() ||
-        personalStake.trim() ||
-        companySize.trim() ||
-        techStack.trim() ||
-        teamStructure.trim();
-      if (!hasRow) return null;
+      const explicitName =
+        getString(obj, 'displayName') ||
+        getString(obj, 'display_name') ||
+        getString(obj, 'name');
       return {
-        displayName,
-        painOrGoal,
-        styleCue,
-        personalStake,
-        correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
-        hint: getString(obj, 'hint') || undefined,
-        ...(companySize.trim() ? { companySize } : {}),
-        ...(techStack.trim() ? { techStack } : {}),
-        ...(teamStructure.trim() ? { teamStructure } : {}),
+        displayName: explicitName || (n.displayName === 'Prospect' ? '' : n.displayName),
+        painOrGoal: n.painOrGoal ?? '',
+        styleCue: n.styleCue ?? '',
+        personalStake: n.personalStake ?? '',
+        correctVerdict: n.correctVerdict,
+        hint: n.hint,
+        ...(n.companySize ? { companySize: n.companySize } : {}),
+        ...(n.techStack ? { techStack: n.techStack } : {}),
+        ...(n.teamStructure ? { teamStructure: n.teamStructure } : {}),
       } as QfProspect;
     });
     const mapped = withNulls.filter((p): p is QfProspect => p != null);

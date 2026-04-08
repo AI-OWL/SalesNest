@@ -7,6 +7,7 @@
 
 import type { Block, Course, Module, ModuleDifficulty } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import { normalizeQualificationFunnelContent } from './screenFlow/qualificationFunnelNormalize';
 
 // ---------------------------------------------------------------------------
 // Backend API shapes
@@ -157,6 +158,9 @@ function contentToPayload(
       body: content.body as string,
       whatYoullDo: content.whatYoullDo as string[] | undefined,
     };
+  }
+  if (screenType === 'activity_qualification_funnel') {
+    return normalizeQualificationFunnelContent(content);
   }
   // Already screen payload or generic
   return content;

@@ -48,15 +48,17 @@ const P_VARS: Record<
   amiable:    { label: "Amiable",    accentVar: "--sf-pers-amiable-accent",    accentTextVar: "--sf-pers-amiable-accent-text",    headerBgVar: "--sf-pers-amiable-header-bg",    emoji: "🌿" },
 };
 
-const CAT_META: Record<string, { color: string; bg: string; label: string }> = {
-  content:      { color: "hsl(var(--hatch-flow-accent))",               bg: "hsl(var(--hatch-flow-accent) / 0.1)",      label: "Content" },
-  pace:         { color: "hsl(var(--sf-cat-pace))",           bg: "hsl(var(--sf-cat-pace) / 0.1)",  label: "Pace" },
-  relationship: { color: "hsl(var(--sf-cat-relationship))",   bg: "hsl(var(--sf-cat-relationship) / 0.1)", label: "Trust" },
-  structure:    { color: "hsl(var(--sf-cat-structure))",      bg: "hsl(var(--sf-cat-structure) / 0.1)", label: "Structure" },
+/** Enhanced category chips with vibrant colors */
+const CAT_META: Record<string, { color: string; bg: string; glow: string; label: string }> = {
+  content:      { color: "#8b5cf6", bg: "rgba(139, 92, 246, 0.12)", glow: "rgba(139, 92, 246, 0.3)", label: "Content" },
+  pace:         { color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)", glow: "rgba(245, 158, 11, 0.3)", label: "Pace" },
+  relationship: { color: "#10b981", bg: "rgba(16, 185, 129, 0.12)", glow: "rgba(16, 185, 129, 0.3)", label: "Trust" },
+  structure:    { color: "#3b82f6", bg: "rgba(59, 130, 246, 0.12)", glow: "rgba(59, 130, 246, 0.3)", label: "Structure" },
 };
 
-function catColor(cat: string) { return CAT_META[cat]?.color ?? "hsl(var(--hatch-flow-accent))"; }
-function catBg(cat: string)    { return CAT_META[cat]?.bg    ?? "hsl(var(--hatch-flow-accent) / 0.1)"; }
+function catColor(cat: string) { return CAT_META[cat]?.color ?? "#8b5cf6"; }
+function catBg(cat: string)    { return CAT_META[cat]?.bg    ?? "rgba(139, 92, 246, 0.12)"; }
+function catGlow(cat: string)  { return CAT_META[cat]?.glow  ?? "rgba(139, 92, 246, 0.3)"; }
 function catLabel(cat: string) { return CAT_META[cat]?.label ?? cat; }
 function wLabel(id: string)    { return WARDROBE.find(w => w.id === id)?.label ?? id; }
 function wCat(id: string)      { return WARDROBE.find(w => w.id === id)?.cat ?? "content"; }
@@ -102,7 +104,8 @@ function FloatingReaction({ emoji, onDone }: { emoji: string; onDone: () => void
       animate={{ opacity: [0, 1, 1, 0], y: -50, scale: [0.5, 1.3, 1, 0.8] }}
       transition={{ duration: 1.6, times: [0, 0.15, 0.6, 1] }}
       onAnimationComplete={onDone}
-      className="pointer-events-none absolute -top-10 left-1/2 z-20 -translate-x-1/2 text-3xl"
+      className="pointer-events-none absolute -top-10 left-1/2 z-20 -translate-x-1/2 text-3xl drop-shadow-lg"
+      style={{ filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.3))" }}
     >
       {emoji}
     </motion.div>
@@ -126,59 +129,68 @@ function DressingRoomScene({
   onReactionDone: () => void;
 }) {
   const accent = `hsl(var(${accentVar}))`;
-  const torsoColors = ["hsl(var(--muted))", accent, `hsl(var(${accentVar}) / 0.6)`];
+  const torsoColors = [
+    "hsl(var(--muted))", 
+    `linear-gradient(135deg, ${accent}, hsl(var(${accentVar}) / 0.7))`,
+    `linear-gradient(135deg, ${accent}, hsl(var(${accentVar}) / 0.5))`
+  ];
 
   return (
     <div
-      className="relative mb-4 overflow-hidden rounded-2xl"
+      className="relative mb-4 overflow-hidden rounded-2xl shadow-lg"
       style={{
-        background: `linear-gradient(170deg, hsl(var(${headerBgVar}) / 0.4) 0%, hsl(var(${accentVar}) / 0.08) 100%)`,
-        border: `1px solid hsl(var(${accentVar}) / 0.2)`,
-        height: 160,
+        background: `linear-gradient(170deg, hsl(var(${headerBgVar}) / 0.5) 0%, hsl(var(${accentVar}) / 0.12) 100%)`,
+        border: `1px solid hsl(var(${accentVar}) / 0.25)`,
+        height: 180,
+        boxShadow: `0 4px 12px hsl(var(${accentVar}) / 0.15)`,
       }}
     >
       {/* Wallpaper dots */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-30"
+        className="pointer-events-none absolute inset-0 opacity-40"
         style={{
-          backgroundImage: `radial-gradient(circle, hsl(var(${accentVar}) / 0.3) 1px, transparent 1px)`,
+          backgroundImage: `radial-gradient(circle, hsl(var(${accentVar}) / 0.35) 1.5px, transparent 1.5px)`,
           backgroundSize: "20px 20px",
         }}
       />
 
-      {/* Mirror — left side */}
+      {/* Mirror — left side with enhanced reflection */}
       <div
         className="absolute left-4 top-4 flex items-center justify-center overflow-hidden"
         style={{
-          width: 54, height: 88,
-          borderRadius: "27px 27px 8px 8px",
-          background: "linear-gradient(135deg, hsl(var(--hatch-flow-highlight) / 0.15), hsl(var(--hatch-flow-highlight) / 0.05))",
-          border: "2px solid hsl(var(--hatch-flow-accent) / 0.18)",
-          boxShadow: "inset 0 0 12px hsl(var(--background) / 0.4)",
+          width: 60, height: 96,
+          borderRadius: "30px 30px 8px 8px",
+          background: "linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08))",
+          border: `2.5px solid hsl(var(${accentVar}) / 0.25)`,
+          boxShadow: `inset 0 2px 20px rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.1)`,
         }}
       >
-        <div className="absolute left-2 top-2 h-7 w-2 rounded-full bg-white/30" style={{ transform: "rotate(-10deg)" }} />
-        <span className="text-lg opacity-40">✨</span>
+        <div className="absolute left-2.5 top-3 h-8 w-2.5 rounded-full bg-white/40" style={{ transform: "rotate(-8deg)", filter: "blur(1px)" }} />
+        <div className="absolute right-3 top-8 h-5 w-1.5 rounded-full bg-white/25" style={{ transform: "rotate(12deg)", filter: "blur(0.5px)" }} />
+        <span className="text-2xl opacity-30">✨</span>
       </div>
 
-      {/* Rack — right side */}
-      <div className="absolute right-4 top-4" style={{ width: 72 }}>
-        <div className="relative mb-1 h-1 rounded-full" style={{ background: accent }}>
-          <div className="absolute -top-2 left-1 h-3 w-1 rounded-sm" style={{ background: accent }} />
-          <div className="absolute -top-2 right-1 h-3 w-1 rounded-sm" style={{ background: accent }} />
+      {/* Rack — right side with enhanced details */}
+      <div className="absolute right-4 top-4" style={{ width: 80 }}>
+        <div className="relative mb-1.5 h-1.5 rounded-full shadow-sm" style={{ background: `linear-gradient(90deg, ${accent}, hsl(var(${accentVar}) / 0.7))` }}>
+          <div className="absolute -top-2.5 left-1.5 h-4 w-1.5 rounded-sm shadow-sm" style={{ background: accent }} />
+          <div className="absolute -top-2.5 right-1.5 h-4 w-1.5 rounded-sm shadow-sm" style={{ background: accent }} />
         </div>
-        <div className="mx-auto mb-1 h-2 w-3 rounded-t-full border-2 border-b-0" style={{ borderColor: `hsl(var(${accentVar}) / 0.4)` }} />
-        <div className="flex justify-center gap-1.5">
-          {["hsl(var(--hatch-flow-accent) / 0.6)", "hsl(var(--sf-cat-pace) / 0.7)", "hsl(var(--sf-cat-relationship) / 0.7)"].map((bg, i) => (
-            <div key={i} className="flex flex-col items-center gap-0.5">
-              <div className="h-1.5 w-2 rounded-t-full border border-b-0" style={{ borderColor: `hsl(var(${accentVar}) / 0.3)` }} />
-              <div className="h-5 w-3.5 rounded-b-md" style={{ background: bg }} />
+        <div className="mx-auto mb-1.5 h-2.5 w-4 rounded-t-full border-2 border-b-0 shadow-sm" style={{ borderColor: `hsl(var(${accentVar}) / 0.45)` }} />
+        <div className="flex justify-center gap-2">
+          {[catColor("content"), catColor("pace"), catColor("relationship")].map((bg, i) => (
+            <div key={i} className="flex flex-col items-center gap-1">
+              <div className="h-2 w-2.5 rounded-t-full border border-b-0 shadow-sm" style={{ borderColor: `hsl(var(${accentVar}) / 0.35)` }} />
+              <div className="h-6 w-4 rounded-b-lg shadow-md" style={{ 
+                background: bg,
+                boxShadow: `0 2px 4px rgba(0,0,0,0.2)`
+              }} />
             </div>
           ))}
         </div>
       </div>
 
-      {/* Character — center */}
+      {/* Character — center with enhanced styling */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2">
         <div className="relative flex flex-col items-center">
           {/* Reaction */}
@@ -188,114 +200,136 @@ function DressingRoomScene({
             )}
           </AnimatePresence>
 
-          {/* Head */}
+          {/* Head with gradient and glow */}
           <div
-            className="flex h-12 w-12 items-center justify-center rounded-full text-sm font-black text-white shadow-md"
-            style={{ background: `linear-gradient(135deg, ${accent}, hsl(var(${accentVar}) / 0.6))` }}
+            className="flex h-14 w-14 items-center justify-center rounded-full text-base font-black text-white shadow-xl"
+            style={{ 
+              background: `linear-gradient(135deg, ${accent}, hsl(var(${accentVar}) / 0.65))`,
+              boxShadow: `0 4px 12px hsl(var(${accentVar}) / 0.4), 0 0 20px hsl(var(${accentVar}) / 0.2)`
+            }}
           >
             {prospectInitials}
           </div>
 
-          {/* Outfit pips */}
-          <div className="relative -mb-1 mt-0.5 flex gap-1.5">
+          {/* Outfit pips with glow */}
+          <div className="relative -mb-1 mt-1 flex gap-2">
             {[0, 1, 2].map(i => (
               <div
                 key={i}
-                className="h-2 w-2 rounded-full border-2 border-white transition-all duration-300"
+                className="h-2.5 w-2.5 rounded-full border-2 border-white/90 transition-all duration-300"
                 style={{
                   background: i < filledCount ? accent : "hsl(var(--muted))",
                   transform: i < filledCount ? "scale(1.2)" : "scale(1)",
+                  boxShadow: i < filledCount ? `0 0 8px hsl(var(${accentVar}) / 0.6)` : "none"
                 }}
               />
             ))}
           </div>
 
-          {/* Torso */}
+          {/* Torso with dynamic styling */}
           <motion.div
             key={filledCount}
-            initial={{ scale: 0.9 }}
-            animate={{ scale: 1 }}
+            initial={{ scale: 0.9, opacity: 0.8 }}
+            animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            className="flex items-center justify-center rounded-t-lg"
+            className="flex items-center justify-center rounded-t-xl shadow-lg"
             style={{
-              width: 68, height: 56,
-              background: filledCount > 0
-                ? `linear-gradient(135deg, ${torsoColors[Math.min(filledCount - 1, 2)]}, hsl(var(--muted)))`
-                : "hsl(var(--muted))",
+              width: 72, height: 64,
+              background: filledCount > 0 ? torsoColors[Math.min(filledCount, 2)] : "hsl(var(--muted))",
+              boxShadow: filledCount > 0 ? `0 4px 12px rgba(0,0,0,0.15)` : "0 2px 6px rgba(0,0,0,0.1)"
             }}
           >
-            <span className="text-xl">{filledCount === 0 ? "👔" : filledCount === 1 ? "🧥" : "✨"}</span>
+            <span className="text-2xl drop-shadow-sm">{filledCount === 0 ? "👔" : filledCount === 1 ? "🧥" : filledCount === 2 ? "✨" : "🌟"}</span>
           </motion.div>
 
-          {/* Legs */}
-          <div className="flex gap-1.5">
-            <div className="h-8 w-7 rounded-b-md" style={{ background: "hsl(var(--hatch-flow-accent) / 0.35)" }} />
-            <div className="h-8 w-7 rounded-b-md" style={{ background: "hsl(var(--hatch-flow-accent) / 0.35)" }} />
+          {/* Legs with gradient */}
+          <div className="flex gap-2">
+            <div className="h-9 w-7 rounded-b-lg shadow-md" style={{ background: `linear-gradient(180deg, hsl(var(--hatch-flow-accent) / 0.4), hsl(var(--hatch-flow-accent) / 0.25))` }} />
+            <div className="h-9 w-7 rounded-b-lg shadow-md" style={{ background: `linear-gradient(180deg, hsl(var(--hatch-flow-accent) / 0.4), hsl(var(--hatch-flow-accent) / 0.25))` }} />
           </div>
         </div>
       </div>
 
-      {/* Floor shadow */}
+      {/* Floor shadow with gradient */}
       <div
-        className="pointer-events-none absolute bottom-0 left-0 right-0 h-8"
-        style={{ background: `linear-gradient(to top, hsl(var(${accentVar}) / 0.15), transparent)` }}
+        className="pointer-events-none absolute bottom-0 left-0 right-0 h-10"
+        style={{ background: `linear-gradient(to top, hsl(var(${accentVar}) / 0.2), transparent)` }}
       />
     </div>
   );
 }
 
-// ── Tactic card with clothing-tag detail ───────────────────────────
+// ── Tactic card with enhanced styling ───────────────────────────────
 function TacticCard({
   item,
   inSlots,
-  onClick,
+  onPick,
+  onUnpick,
 }: {
   item: typeof WARDROBE[number];
   inSlots: boolean;
-  onClick: () => void;
+  onPick: () => void;
+  onUnpick: () => void;
 }) {
   const meta = CAT_META[item.cat];
+  const chipFg = meta?.color ?? catColor(item.cat);
+  const chipBg = meta?.bg ?? catBg(item.cat);
+  const chipGlow = meta?.glow ?? catGlow(item.cat);
+  
   return (
     <motion.button
       type="button"
-      disabled={inSlots}
-      onClick={onClick}
-      whileHover={!inSlots ? { y: -1, scale: 1.01 } : undefined}
-      whileTap={!inSlots ? { scale: 0.97 } : undefined}
+      title={inSlots ? "Double-click to remove from outfit" : undefined}
+      onClick={() => { if (!inSlots) onPick(); }}
+      onDoubleClick={(e) => {
+        e.preventDefault();
+        if (inSlots) onUnpick();
+      }}
+      whileHover={{ y: -2, scale: 1.02 }}
+      whileTap={{ scale: 0.96 }}
       className={cn(
-        "relative flex flex-col gap-1.5 overflow-hidden rounded-xl border-2 p-2.5 text-left transition-all",
-        inSlots
-          ? "cursor-default opacity-35"
-          : "cursor-pointer bg-card hover:shadow-sm",
+        "relative flex flex-col gap-1.5 overflow-hidden rounded-xl border-2 p-3 text-left transition-all duration-200",
+        inSlots ? "cursor-pointer bg-card/50" : "cursor-pointer bg-card hover:shadow-md",
       )}
-      style={
-        inSlots
-          ? { borderColor: "hsl(var(--hatch-flow-border) / 0.35)" }
-          : { borderColor: `${meta?.color ?? "hsl(var(--hatch-flow-accent))"}33` }
-      }
+      style={{
+        borderColor: inSlots ? chipFg : `${chipFg}40`,
+        boxShadow: inSlots 
+          ? `0 0 0 3px ${chipGlow}, 0 4px 12px rgba(0,0,0,0.1)` 
+          : "0 2px 6px rgba(0,0,0,0.05)",
+      }}
     >
-      {/* Clothing tag */}
+      {/* Clothing tag with enhanced styling */}
       <div
-        className="absolute -top-px right-3 flex flex-col items-center gap-0.5 rounded-b-sm border border-t-0 border-hatchFlow-border/30 bg-card px-1 pb-1 pt-0.5"
-        style={{ width: 14 }}
+        className="absolute -top-px right-3 flex flex-col items-center gap-1 rounded-b-md border border-t-0 bg-card px-1.5 pb-1.5 pt-0.5 shadow-sm"
+        style={{ 
+          width: 16,
+          borderColor: inSlots ? `${chipFg}50` : "hsl(var(--hatch-flow-border) / 0.3)"
+        }}
       >
-        <div className="h-1 w-1 rounded-full border border-hatchFlow-border/35" />
+        <div className="h-1.5 w-1.5 rounded-full border shadow-sm" style={{ borderColor: inSlots ? chipFg : "hsl(var(--hatch-flow-border) / 0.35)" }} />
       </div>
 
-      {/* Check badge when selected */}
+      {/* Check badge when selected with glow */}
       {inSlots && (
-        <div className="absolute left-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-success">
-          <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+        <div className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-success shadow-md" style={{
+          boxShadow: "0 0 8px rgba(34, 197, 94, 0.5)"
+        }}>
+          <Check className="h-3 w-3 text-white" strokeWidth={3} />
         </div>
       )}
 
-      <span className="text-xl leading-none">{item.emoji}</span>
-      <span className="text-[0.72rem] font-bold leading-tight text-foreground" style={{ fontFamily: f }}>
+      <span className="text-2xl leading-none drop-shadow-sm">{item.emoji}</span>
+      <span className="text-[0.75rem] font-bold leading-tight text-foreground" style={{ fontFamily: f }}>
         {item.label}
       </span>
       <span
-        className="inline-block self-start rounded-md px-1.5 py-0.5 text-[0.55rem] font-extrabold uppercase tracking-wide"
-        style={{ background: catBg(item.cat), color: catColor(item.cat), fontFamily: f }}
+        className="inline-block self-start rounded-md px-2 py-1 text-[0.58rem] font-extrabold uppercase tracking-wider shadow-sm"
+        style={{ 
+          background: chipBg, 
+          color: chipFg, 
+          fontFamily: f,
+          border: `1px solid ${chipFg}30`
+        }}
       >
         {catLabel(item.cat)}
       </span>
@@ -303,7 +337,7 @@ function TacticCard({
   );
 }
 
-// ── Outfit slot (hanger) ───────────────────────────────────────────
+// ── Outfit slot (hanger) with enhanced visual feedback ───────────────────────────────────────────
 function OutfitSlot({
   slotId,
   index,
@@ -319,41 +353,65 @@ function OutfitSlot({
 }) {
   const bd = breakdown ?? null;
   const borderCls = bd?.status === "right"
-    ? "border-2 border-success/50 bg-success/5"
+    ? "border-2 border-success/60 bg-success/8"
     : bd?.status === "wrong"
-      ? "border-2 border-destructive/40 bg-destructive/5"
+      ? "border-2 border-destructive/50 bg-destructive/8"
       : slotId
-        ? "border-2 border-hatchFlow-accent/30 bg-hatchFlow-accent/[0.04]"
-        : "border-0 bg-muted/30 shadow-[inset_0_0_0_1px_hsl(var(--hatch-flow-accent)/0.08)]";
+        ? "border-2 border-hatchFlow-accent/40 bg-hatchFlow-accent/[0.06]"
+        : "border-0 bg-muted/40 shadow-[inset_0_0_0_1.5px_hsl(var(--hatch-flow-accent)/0.12)]";
 
   return (
     <motion.button
       type="button"
       disabled={!slotId || phase !== "pick"}
       onClick={onClick}
-      whileTap={slotId && phase === "pick" ? { scale: 0.96 } : undefined}
-      className={cn("relative flex min-h-[80px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-3 transition-colors", borderCls)}
+      whileTap={slotId && phase === "pick" ? { scale: 0.95 } : undefined}
+      whileHover={slotId && phase === "pick" ? { y: -1 } : undefined}
+      className={cn("relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 transition-all duration-200", borderCls)}
+      style={{
+        boxShadow: bd?.status === "right" 
+          ? "0 0 0 3px rgba(34, 197, 94, 0.15), 0 2px 8px rgba(0,0,0,0.08)"
+          : bd?.status === "wrong"
+            ? "0 0 0 3px rgba(239, 68, 68, 0.15), 0 2px 8px rgba(0,0,0,0.08)"
+            : slotId 
+              ? "0 2px 8px rgba(0,0,0,0.06)"
+              : "inset 0 1px 3px rgba(0,0,0,0.05)"
+      }}
     >
-      {/* Hanger rod */}
-      <div className="absolute -top-px left-1/2 h-3 w-8 -translate-x-1/2 rounded-b-md border border-t-0 border-hatchFlow-border/25 bg-muted/50" aria-hidden />
+      {/* Hanger rod with enhanced styling */}
+      <div 
+        className="absolute -top-px left-1/2 h-3.5 w-10 -translate-x-1/2 rounded-b-lg border border-t-0 bg-gradient-to-b from-muted to-muted/60 shadow-sm" 
+        style={{ borderColor: slotId ? "hsl(var(--hatch-flow-border) / 0.35)" : "hsl(var(--hatch-flow-border) / 0.2)" }}
+        aria-hidden 
+      />
 
-      <span className="text-[0.5rem] font-extrabold uppercase tracking-widest text-muted-foreground" style={{ fontFamily: f }}>
+      <span className="text-[0.52rem] font-extrabold uppercase tracking-widest text-muted-foreground/80" style={{ fontFamily: f }}>
         Slot {index + 1}
       </span>
 
       {slotId ? (
         <>
-          <span className="text-xl">{wEmoji(slotId)}</span>
-          <div className="h-1.5 w-1.5 rounded-full" style={{ background: catColor(wCat(slotId)) }} />
-          <span className="line-clamp-2 text-center text-[0.68rem] font-bold leading-tight text-foreground" style={{ fontFamily: f }}>
+          <span className="text-2xl drop-shadow-sm">{wEmoji(slotId)}</span>
+          <div 
+            className="h-2 w-2 rounded-full shadow-sm" 
+            style={{ 
+              background: catColor(wCat(slotId)),
+              boxShadow: `0 0 6px ${catGlow(wCat(slotId))}`
+            }} 
+          />
+          <span className="line-clamp-2 text-center text-[0.7rem] font-bold leading-tight text-foreground" style={{ fontFamily: f }}>
             {wLabel(slotId)}
           </span>
-          {bd?.status === "right"  && <Check className="h-4 w-4 text-success"     strokeWidth={2.5} />}
-          {bd?.status === "wrong"  && <X     className="h-4 w-4 text-destructive" strokeWidth={2.5} />}
-          {phase === "pick" && <span className="text-[0.58rem] text-muted-foreground/60" style={{ fontFamily: f }}>tap to remove</span>}
+          {bd?.status === "right"  && <Check className="h-4 w-4 text-success drop-shadow-sm"     strokeWidth={2.5} />}
+          {bd?.status === "wrong"  && <X     className="h-4 w-4 text-destructive drop-shadow-sm" strokeWidth={2.5} />}
+          {phase === "pick" && (
+            <span className="text-[0.6rem] text-muted-foreground/50" style={{ fontFamily: f }}>
+              tap to remove
+            </span>
+          )}
         </>
       ) : (
-        <span className="text-[0.68rem] italic text-muted-foreground/40" style={{ fontFamily: f }}>Empty</span>
+        <span className="text-[0.7rem] italic text-muted-foreground/40" style={{ fontFamily: f }}>Empty</span>
       )}
     </motion.button>
   );
@@ -400,7 +458,7 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
   const filled  = slots.every(Boolean);
   const picked  = slots.filter(Boolean).length;
   const accent  = `hsl(var(${pv.accentVar}))`;
-  const accentBorder = `hsl(var(${pv.accentVar}) / 0.35)`;
+  const accentBorder = `hsl(var(${pv.accentVar}) / 0.4)`;
 
   const filteredWardrobe = useMemo(
     () => wardFilter === "all" ? WARDROBE : WARDROBE.filter(w => w.cat === wardFilter),
@@ -415,7 +473,6 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
     const e = slots.findIndex(s => s === null);
     if (e < 0) return;
     setSlots(p => { const n = [...p]; n[e] = id; return n; });
-    // fire reaction — we don't know correct yet so pick randomly during pick phase
     const isLikelyCorrect = round?.correctItemIds?.includes(id);
     const pool = isLikelyCorrect ? CORRECT_EMOJIS : WRONG_EMOJIS;
     setReactionEmoji(pool[Math.floor(Math.random() * pool.length)]);
@@ -424,6 +481,17 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
   function removeSlot(i: number) {
     if (phase !== "pick") return;
     setSlots(p => { const n = [...p]; n[i] = null; return n; });
+  }
+
+  function removeItemById(id: string) {
+    if (phase !== "pick") return;
+    setSlots(p => {
+      const i = p.indexOf(id);
+      if (i < 0) return p;
+      const n = [...p];
+      n[i] = null;
+      return n;
+    });
   }
 
   function submit() {
@@ -454,62 +522,76 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
     setReactionEmoji(null);
   }
 
-  // ── End screen ────────────────────────────────────────────────────
+  // ── End screen with enhanced visuals ────────────────────────────────────────────────────
   if (showEnd) {
     const total = scores.reduce((a, b) => a + b, 0);
     const max   = rounds.length * 3;
     const pct   = Math.round((total / max) * 100);
-    const ring  = pct >= 75 ? "hsl(var(--success))" : pct >= 50 ? "hsl(var(--warning))" : "hsl(var(--destructive))";
+    const ring  = pct >= 75 ? "#22c55e" : pct >= 50 ? "#f59e0b" : "#ef4444";
+    const ringGlow = pct >= 75 ? "rgba(34, 197, 94, 0.3)" : pct >= 50 ? "rgba(245, 158, 11, 0.3)" : "rgba(239, 68, 68, 0.3)";
     const label = pct === 100 ? "Perfect read" : pct >= 75 ? "Sharp instincts" : pct >= 50 ? "Solid — keep refining" : "Replay and retry";
+    
     return (
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-md px-4 pb-8 pt-4">
-        <div className="rounded-[1.5rem] border border-hatchFlow-border/25 bg-gradient-to-b from-card to-muted/20 p-8 shadow-xl">
-          <div className="mb-6 text-center">
-            <div className="relative mx-auto mb-4 h-28 w-28">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 96 96">
-                <circle cx="48" cy="48" r="42" fill="none" className="stroke-muted/40" strokeWidth="6" />
-                <motion.circle cx="48" cy="48" r="42" fill="none" stroke={ring} strokeWidth="6" strokeLinecap="round"
-                  strokeDasharray={`${2 * Math.PI * 42}`}
-                  initial={{ strokeDashoffset: 2 * Math.PI * 42 }}
-                  animate={{ strokeDashoffset: 2 * Math.PI * 42 * (1 - pct / 100) }}
-                  transition={{ duration: 1.2, ease: "easeOut", delay: 0.1 }}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-black text-foreground" style={{ fontFamily: f }}>{pct}%</span>
+        <div className="rounded-[1.5rem] border shadow-2xl" style={{
+          borderColor: "hsl(var(--hatch-flow-border) / 0.3)",
+          background: "linear-gradient(to bottom, hsl(var(--card)), hsl(var(--muted) / 0.3))"
+        }}>
+          <div className="p-8">
+            <div className="mb-6 text-center">
+              <div className="relative mx-auto mb-4 h-32 w-32">
+                <svg className="h-full w-full -rotate-90" viewBox="0 0 96 96">
+                  <circle cx="48" cy="48" r="42" fill="none" className="stroke-muted/30" strokeWidth="7" />
+                  <motion.circle cx="48" cy="48" r="42" fill="none" stroke={ring} strokeWidth="7" strokeLinecap="round"
+                    strokeDasharray={`${2 * Math.PI * 42}`}
+                    initial={{ strokeDashoffset: 2 * Math.PI * 42 }}
+                    animate={{ strokeDashoffset: 2 * Math.PI * 42 * (1 - pct / 100) }}
+                    transition={{ duration: 1.4, ease: "easeOut", delay: 0.15 }}
+                    style={{ filter: `drop-shadow(0 0 8px ${ringGlow})` }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-black text-foreground" style={{ fontFamily: f }}>{pct}%</span>
+                </div>
               </div>
+              <h2 className="text-xl font-extrabold text-foreground" style={{ fontFamily: f }}>{label}</h2>
+              <p className="mt-1.5 text-sm font-semibold text-muted-foreground" style={{ fontFamily: f }}>{total} / {max} style points</p>
             </div>
-            <h2 className="text-xl font-extrabold text-foreground" style={{ fontFamily: f }}>{label}</h2>
-            <p className="mt-1 text-sm text-muted-foreground" style={{ fontFamily: f }}>{total} / {max} style points</p>
+            <div className="space-y-2.5">
+              {rounds.map((rr, i) => {
+                const rp  = P_VARS[rr.personality];
+                const pts = scores[i] ?? 0;
+                const door = pts === 3 ? "open" : pts === 2 ? "ajar" : "slam";
+                const dc   = door === "open" ? "text-success" : door === "ajar" ? "text-warning" : "text-destructive";
+                return (
+                  <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }}
+                    className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-sm"
+                    style={{ borderColor: "hsl(var(--hatch-flow-border) / 0.25)" }}>
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 text-base font-black shadow-sm"
+                      style={{ 
+                        background: `linear-gradient(135deg, hsl(var(${rp.accentVar}) / 0.18), hsl(var(${rp.accentVar}) / 0.08))`, 
+                        borderColor: `hsl(var(${rp.accentVar}) / 0.4)`, 
+                        color: `hsl(var(${rp.accentTextVar}))`, 
+                        fontFamily: f 
+                      }}>
+                      {rr.prospectName.charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-foreground" style={{ fontFamily: f }}>{rr.prospectName}</p>
+                      <p className="text-xs font-medium text-muted-foreground" style={{ fontFamily: f }}>{rp.label}</p>
+                    </div>
+                    <div className={cn("text-right", dc)} style={{ fontFamily: f }}>
+                      <div className="text-base font-black">{pts}/3</div>
+                      <div className="text-[0.58rem] font-bold uppercase tracking-wider">{door === "open" ? "In" : door === "ajar" ? "Partial" : "Closed"}</div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+            <p className="mt-6 text-center text-xs text-muted-foreground" style={{ fontFamily: f }}>
+              Tap <strong className="text-foreground">Continue</strong> below to move on.
+            </p>
           </div>
-          <div className="space-y-2">
-            {rounds.map((rr, i) => {
-              const rp  = P_VARS[rr.personality];
-              const pts = scores[i] ?? 0;
-              const door = pts === 3 ? "open" : pts === 2 ? "ajar" : "slam";
-              const dc   = door === "open" ? "text-success" : door === "ajar" ? "text-warning" : "text-destructive";
-              return (
-                <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-                  className="flex items-center gap-3 rounded-2xl border border-hatchFlow-border/20 bg-background/80 px-4 py-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-base font-black"
-                    style={{ background: `hsl(var(${rp.accentVar}) / 0.15)`, borderColor: `hsl(var(${rp.accentVar}) / 0.35)`, color: `hsl(var(${rp.accentTextVar}))`, fontFamily: f }}>
-                    {rr.prospectName.charAt(0)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-foreground" style={{ fontFamily: f }}>{rr.prospectName}</p>
-                    <p className="text-xs text-muted-foreground" style={{ fontFamily: f }}>{rp.label}</p>
-                  </div>
-                  <div className={cn("text-right", dc)} style={{ fontFamily: f }}>
-                    <div className="text-sm font-black">{pts}/3</div>
-                    <div className="text-[0.55rem] font-bold uppercase tracking-wider">{door === "open" ? "In" : door === "ajar" ? "Partial" : "Closed"}</div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-          <p className="mt-6 text-center text-xs text-muted-foreground" style={{ fontFamily: f }}>
-            Tap <strong className="text-foreground">Continue</strong> below to move on.
-          </p>
         </div>
       </motion.div>
     );
@@ -520,15 +602,23 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
   return (
     <motion.div key={rIdx} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-md px-4 pb-28 pt-2">
 
-      {/* Top bar */}
+      {/* Top bar with enhanced styling */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className="text-[0.6rem] font-extrabold uppercase tracking-[0.18em] text-muted-foreground" style={{ fontFamily: f }}>Dressing Room</p>
+          <p className="text-[0.62rem] font-extrabold uppercase tracking-[0.2em] text-muted-foreground/80" style={{ fontFamily: f }}>Dressing Room</p>
           <p className="text-sm font-bold text-foreground" style={{ fontFamily: f }}>Buyer {rIdx + 1} of {rounds.length}</p>
         </div>
         <div className="flex gap-1.5">
           {rounds.map((_, i) => (
-            <motion.div key={i} className={cn("h-2 rounded-full transition-all", i < rIdx ? "w-6 bg-success" : i === rIdx ? "w-6 bg-hatchFlow-accent" : "w-2 bg-muted-foreground/25")} />
+            <motion.div 
+              key={i} 
+              className={cn("h-2.5 rounded-full transition-all shadow-sm", 
+                i < rIdx ? "w-7 bg-success" : i === rIdx ? "w-7 bg-hatchFlow-accent" : "w-2.5 bg-muted-foreground/20"
+              )}
+              style={{
+                boxShadow: i === rIdx ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : undefined
+              }}
+            />
           ))}
         </div>
       </div>
@@ -543,28 +633,33 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
         onReactionDone={() => setReactionEmoji(null)}
       />
 
-      {/* Buyer identity strip */}
-      <div className="mb-3 flex items-center gap-3 rounded-2xl border bg-card px-4 py-2.5" style={{ borderColor: accentBorder }}>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 text-lg font-black"
-          style={{ background: `hsl(var(${pv.accentVar}) / 0.15)`, borderColor: accentBorder, color: accent, fontFamily: f }}>
+      {/* Buyer identity strip with enhanced styling */}
+      <div className="mb-3 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-md" style={{ borderColor: accentBorder }}>
+        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 text-lg font-black shadow-sm"
+          style={{ 
+            background: `linear-gradient(135deg, hsl(var(${pv.accentVar}) / 0.2), hsl(var(${pv.accentVar}) / 0.08))`, 
+            borderColor: accentBorder, 
+            color: accent, 
+            fontFamily: f 
+          }}>
           {round.prospectName.charAt(0)}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="inline-block rounded-full px-2 py-0.5 text-[0.55rem] font-extrabold uppercase tracking-widest"
-            style={{ background: `hsl(var(${pv.accentVar}) / 0.18)`, color: accent, fontFamily: f }}>
+          <span className="inline-block rounded-full px-2.5 py-1 text-[0.58rem] font-extrabold uppercase tracking-widest shadow-sm"
+            style={{ background: `hsl(var(${pv.accentVar}) / 0.2)`, color: accent, fontFamily: f }}>
             {pv.emoji} {pv.label}
           </span>
-          <p className="mt-0.5 font-extrabold text-foreground" style={{ fontFamily: f }}>{round.prospectName}</p>
-          <p className="text-xs text-muted-foreground" style={{ fontFamily: f }}>{round.role}</p>
+          <p className="mt-1 font-extrabold text-foreground" style={{ fontFamily: f }}>{round.prospectName}</p>
+          <p className="text-xs font-medium text-muted-foreground" style={{ fontFamily: f }}>{round.role}</p>
         </div>
         <button
           type="button"
           onClick={() => setCluesOpen(v => !v)}
-          className="rounded-xl border px-3 py-1.5 text-[0.65rem] font-bold transition-colors"
+          className="rounded-xl border px-3.5 py-2 text-[0.68rem] font-bold shadow-sm transition-all"
           style={{
             fontFamily: f,
             borderColor: cluesOpen ? accentBorder : "hsl(var(--hatch-flow-border) / 0.35)",
-            background: cluesOpen ? `hsl(var(${pv.accentVar}) / 0.1)` : "hsl(var(--muted) / 0.4)",
+            background: cluesOpen ? `hsl(var(${pv.accentVar}) / 0.12)` : "hsl(var(--muted) / 0.5)",
             color: cluesOpen ? accent : "hsl(var(--muted-foreground))",
           }}
         >
@@ -572,7 +667,7 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
         </button>
       </div>
 
-      {/* Clues drawer */}
+      {/* Clues drawer with enhanced styling */}
       <AnimatePresence>
         {cluesOpen && (
           <motion.div
@@ -582,14 +677,17 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
             transition={{ duration: 0.22 }}
             className="mb-3 overflow-hidden"
           >
-            <div className="rounded-2xl border px-4 py-3" style={{ borderColor: accentBorder, background: `hsl(var(${pv.accentVar}) / 0.05)` }}>
-              <p className="mb-2 text-[0.58rem] font-extrabold uppercase tracking-[0.14em] text-muted-foreground" style={{ fontFamily: f }}>Clues from their world</p>
-              <div className="space-y-2">
+            <div className="rounded-2xl border px-4 py-3.5 shadow-sm" style={{ 
+              borderColor: accentBorder, 
+              background: `linear-gradient(135deg, hsl(var(${pv.accentVar}) / 0.08), hsl(var(${pv.accentVar}) / 0.03))` 
+            }}>
+              <p className="mb-2.5 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground" style={{ fontFamily: f }}>Clues from their world</p>
+              <div className="space-y-2.5">
                 {round.cues.map((c, i) => (
-                  <div key={i} className="flex items-start gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[0.6rem] font-black text-white"
-                      style={{ background: accent, fontFamily: f }}>{i + 1}</span>
-                    <span className="text-[0.78rem] leading-snug text-foreground" style={{ fontFamily: f }}>{c}</span>
+                  <div key={i} className="flex items-start gap-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[0.65rem] font-black text-white shadow-sm"
+                      style={{ background: `linear-gradient(135deg, ${accent}, hsl(var(${pv.accentVar}) / 0.7))`, fontFamily: f }}>{i + 1}</span>
+                    <span className="text-[0.8rem] leading-snug text-foreground" style={{ fontFamily: f }}>{c}</span>
                   </div>
                 ))}
               </div>
@@ -601,9 +699,9 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
       {/* Outfit slots */}
       <div className="mb-4">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-[0.6rem] font-extrabold uppercase tracking-[0.14em] text-muted-foreground" style={{ fontFamily: f }}>Your outfit</p>
+          <p className="text-[0.62rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground/80" style={{ fontFamily: f }}>Your outfit</p>
           <span className="text-xs font-bold text-muted-foreground" style={{ fontFamily: f }}>
-            <span style={{ color: picked === 3 ? accent : undefined }}>{picked}</span>/3
+            <span style={{ color: picked === 3 ? accent : undefined, fontWeight: picked === 3 ? 900 : undefined }}>{picked}</span>/3
           </span>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -623,89 +721,113 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
       {/* Pick phase: filters + tactic grid */}
       {phase === "pick" && (
         <>
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="mb-3 flex flex-wrap gap-2">
             {WARDROBE_FILTERS.map(fl => (
               <button key={fl.id} type="button" onClick={() => setWardFilter(fl.id)}
-                className={cn("rounded-full px-3 py-1.5 text-[0.65rem] font-bold uppercase tracking-wide transition-colors",
+                className={cn("rounded-full px-3.5 py-2 text-[0.68rem] font-bold uppercase tracking-wide transition-all shadow-sm",
                   wardFilter === fl.id
-                    ? "bg-hatchFlow-accent text-hatchFlow-foreground shadow-md shadow-hatch-flow-sm"
-                    : "border border-hatchFlow-border/25 bg-muted/40 text-muted-foreground hover:bg-muted")}
+                    ? "bg-hatchFlow-accent text-hatchFlow-foreground shadow-hatch-flow-sm"
+                    : "border border-hatchFlow-border/30 bg-muted/50 text-muted-foreground hover:bg-muted hover:border-hatchFlow-border/40")}
                 style={{ fontFamily: f }}>
                 {fl.label}
               </button>
             ))}
           </div>
 
-          <div className="mb-4 grid grid-cols-3 gap-1.5">
+          <div className="mb-4 grid grid-cols-3 gap-2">
             {filteredWardrobe.map(w => (
-              <TacticCard key={w.id} item={w} inSlots={slots.includes(w.id)} onClick={() => addItem(w.id)} />
+              <TacticCard
+                key={w.id}
+                item={w}
+                inSlots={slots.includes(w.id)}
+                onPick={() => addItem(w.id)}
+                onUnpick={() => removeItemById(w.id)}
+              />
             ))}
           </div>
 
           <motion.button type="button" disabled={!filled}
-            whileHover={filled ? { scale: 1.01 } : undefined}
-            whileTap={filled ? { scale: 0.99 } : undefined}
+            whileHover={filled ? { scale: 1.01, y: -1 } : undefined}
+            whileTap={filled ? { scale: 0.98 } : undefined}
             onClick={submit}
-            className={cn("w-full rounded-2xl py-4 text-sm font-extrabold uppercase tracking-[0.12em] shadow-lg transition-all",
-              filled ? "text-hatchFlow-foreground shadow-hatch-flow-sm" : "cursor-not-allowed bg-muted text-muted-foreground shadow-none")}
-            style={filled ? { fontFamily: f, background: `linear-gradient(135deg, ${accent} 0%, hsl(var(--hatch-flow-accent)) 100%)` } : { fontFamily: f }}>
+            className={cn("w-full rounded-2xl py-4 text-sm font-extrabold uppercase tracking-[0.14em] shadow-lg transition-all",
+              filled ? "text-hatchFlow-foreground shadow-hatch-flow-sm" : "cursor-not-allowed bg-muted/60 text-muted-foreground/60 shadow-none")}
+            style={filled ? { 
+              fontFamily: f, 
+              background: `linear-gradient(135deg, ${accent} 0%, hsl(var(--hatch-flow-accent)) 100%)`,
+              boxShadow: `0 4px 16px hsl(var(${pv.accentVar}) / 0.3), 0 2px 8px rgba(0,0,0,0.1)`
+            } : { fontFamily: f }}>
             {filled ? "Walk in →" : `${3 - picked} more move${3 - picked === 1 ? "" : "s"}`}
           </motion.button>
         </>
       )}
 
-      {/* Reveal phase */}
+      {/* Reveal phase with enhanced visuals */}
       <AnimatePresence>
         {phase === "reveal" && result && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 220, damping: 24 }} className="mt-4 space-y-4">
 
             {/* Door result */}
             <div className={cn("overflow-hidden rounded-[1.25rem] border-2 bg-card shadow-xl",
-              result.door === "open" && "border-success/40",
-              result.door === "ajar" && "border-warning/45",
-              result.door === "slam" && "border-destructive/45")}>
+              result.door === "open" && "border-success/50",
+              result.door === "ajar" && "border-warning/50",
+              result.door === "slam" && "border-destructive/50")}
+              style={{
+                boxShadow: result.door === "open" 
+                  ? "0 0 0 4px rgba(34, 197, 94, 0.1), 0 8px 24px rgba(0,0,0,0.12)"
+                  : result.door === "ajar"
+                    ? "0 0 0 4px rgba(245, 158, 11, 0.1), 0 8px 24px rgba(0,0,0,0.12)"
+                    : "0 0 0 4px rgba(239, 68, 68, 0.1), 0 8px 24px rgba(0,0,0,0.12)"
+              }}>
               <div className={cn("flex items-center gap-4 px-4 py-4",
-                result.door === "open" && "bg-success/10",
-                result.door === "ajar" && "bg-warning/10",
-                result.door === "slam" && "bg-destructive/10")}>
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-hatchFlow-border/25 bg-card text-3xl shadow-inner">
+                result.door === "open" && "bg-success/12",
+                result.door === "ajar" && "bg-warning/12",
+                result.door === "slam" && "bg-destructive/12")}>
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border bg-card text-4xl shadow-md" style={{
+                  borderColor: "hsl(var(--hatch-flow-border) / 0.3)"
+                }}>
                   {result.door === "open" ? "🚪" : result.door === "ajar" ? "🚪" : "🔒"}
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-foreground" style={{ fontFamily: f }}>
                     {result.door === "open" ? "They open up" : result.door === "ajar" ? "Mixed signal" : "Door stays shut"}
                   </h3>
-                  <p className="text-xs text-muted-foreground" style={{ fontFamily: f }}>
+                  <p className="text-xs font-medium text-muted-foreground" style={{ fontFamily: f }}>
                     {pv.label} · {result.door === "open" ? "3/3" : result.door === "ajar" ? "2/3" : "0–1/3"} match
                   </p>
                 </div>
               </div>
               <div className="space-y-3 px-4 py-4">
-                <div className="rounded-xl border border-hatchFlow-border/20 bg-muted/25 px-4 py-3">
-                  <p className="text-[0.65rem] font-extrabold uppercase tracking-wider text-muted-foreground" style={{ fontFamily: f }}>Their line</p>
-                  <p className="mt-1 text-[0.88rem] font-medium italic leading-relaxed text-foreground" style={{ fontFamily: f }}>{result.quote}</p>
+                <div className="rounded-xl border bg-muted/30 px-4 py-3.5 shadow-sm" style={{
+                  borderColor: "hsl(var(--hatch-flow-border) / 0.25)"
+                }}>
+                  <p className="text-[0.68rem] font-extrabold uppercase tracking-wider text-muted-foreground/80" style={{ fontFamily: f }}>Their line</p>
+                  <p className="mt-1.5 text-[0.9rem] font-medium italic leading-relaxed text-foreground" style={{ fontFamily: f }}>{result.quote}</p>
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground" style={{ fontFamily: f }}>{result.why}</p>
+                <p className="text-sm font-medium leading-relaxed text-muted-foreground" style={{ fontFamily: f }}>{result.why}</p>
               </div>
             </div>
 
             {/* Scorecard */}
             <div>
-              <p className="mb-2 text-[0.6rem] font-extrabold uppercase tracking-[0.14em] text-muted-foreground" style={{ fontFamily: f }}>Scorecard</p>
+              <p className="mb-2.5 text-[0.62rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground/80" style={{ fontFamily: f }}>Scorecard</p>
               <div className="space-y-2">
                 {result.breakdown.map((b, bi) => {
-                  const c  = b.status === "right" ? "border-success/30 bg-success/5" : b.status === "wrong" ? "border-destructive/30 bg-destructive/5" : "border-warning/30 bg-warning/5";
+                  const c  = b.status === "right" ? "border-success/40 bg-success/8" : b.status === "wrong" ? "border-destructive/35 bg-destructive/8" : "border-warning/35 bg-warning/8";
                   const tc = b.status === "right" ? "text-success"     : b.status === "wrong" ? "text-destructive"  : "text-warning";
                   return (
-                    <motion.div key={`${b.id}-${bi}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: bi * 0.04 }}
-                      className={cn("flex items-center gap-3 rounded-xl border px-3 py-2.5", c)}>
+                    <motion.div key={`${b.id}-${bi}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: bi * 0.05 }}
+                      className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-3 shadow-sm", c)}>
                       {b.status === "right"  ? <Check  className={cn("h-4 w-4 shrink-0", tc)} strokeWidth={2.5} />
                       : b.status === "wrong" ? <X      className={cn("h-4 w-4 shrink-0", tc)} strokeWidth={2.5} />
                       :                        <Minus  className={cn("h-4 w-4 shrink-0", tc)} strokeWidth={2.5} />}
-                      <span className="text-xl">{wEmoji(b.id)}</span>
-                      <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: catColor(wCat(b.id)) }} />
-                      <span className="flex-1 text-sm font-medium text-foreground" style={{ fontFamily: f }}>{wLabel(b.id)}</span>
-                      <span className={cn("text-[0.55rem] font-extrabold uppercase tracking-wider", tc)} style={{ fontFamily: f }}>
+                      <span className="text-2xl drop-shadow-sm">{wEmoji(b.id)}</span>
+                      <div className="h-2.5 w-2.5 shrink-0 rounded-full shadow-sm" style={{ 
+                        background: catColor(wCat(b.id)),
+                        boxShadow: `0 0 6px ${catGlow(wCat(b.id))}`
+                      }} />
+                      <span className="flex-1 text-sm font-semibold text-foreground" style={{ fontFamily: f }}>{wLabel(b.id)}</span>
+                      <span className={cn("text-[0.58rem] font-extrabold uppercase tracking-wider", tc)} style={{ fontFamily: f }}>
                         {b.status === "missed" ? "needed" : b.status}
                       </span>
                     </motion.div>
@@ -717,15 +839,15 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
             {result.door !== "open" && (
               <button type="button"
                 onClick={() => { setPhase("pick"); setResult(null); setSlots([null, null, null]); setScores(s => s.length ? s.slice(0, -1) : s); }}
-                className="w-full rounded-2xl border-2 border-hatchFlow-accent/35 bg-hatchFlow-accent/5 py-3.5 text-sm font-bold text-foreground transition-colors hover:bg-hatchFlow-accent/10"
-                style={{ fontFamily: f }}>
+                className="w-full rounded-2xl border-2 bg-hatchFlow-accent/8 py-4 text-sm font-bold text-foreground shadow-sm transition-all hover:bg-hatchFlow-accent/12 hover:shadow-md"
+                style={{ fontFamily: f, borderColor: "hsl(var(--hatch-flow-accent) / 0.4)" }}>
                 Try again
               </button>
             )}
             <button type="button" onClick={nextRound}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-hatchFlow-border/25 bg-muted/50 py-3.5 text-sm font-bold text-foreground transition-colors hover:bg-muted"
-              style={{ fontFamily: f }}>
-              {rIdx >= rounds.length - 1 ? <><Sparkles className="h-4 w-4 text-accent" /> See final results</> : <>Next buyer →</>}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-muted/60 py-4 text-sm font-bold text-foreground shadow-sm transition-all hover:bg-muted/80 hover:shadow-md"
+              style={{ fontFamily: f, borderColor: "hsl(var(--hatch-flow-border) / 0.3)" }}>
+              {rIdx >= rounds.length - 1 ? <><Sparkles className="h-4 w-4 text-accent drop-shadow-sm" /> See final results</> : <>Next buyer →</>}
             </button>
           </motion.div>
         )}

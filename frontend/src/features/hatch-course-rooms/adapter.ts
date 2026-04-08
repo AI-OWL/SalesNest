@@ -81,7 +81,6 @@ const SCREEN_TYPES: ScreenType[] = [
   'read_personality_types',
   'note_icp_verify',
   'note_personality_adapt',
-  'activity_bridge_builder',
   'arena_intro',
   'situation_brief',
   'situation_brief_2',
@@ -95,6 +94,8 @@ function isScreenType(raw: string): raw is ScreenType {
 
 /** Map legacy block_type to screen type (for backward compat with old DB rows). */
 const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
+  /** Removed screen type; old course rows map to read so the flow does not break. */
+  activity_bridge_builder: 'read',
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'arena_call',

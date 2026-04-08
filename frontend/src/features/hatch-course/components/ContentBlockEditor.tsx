@@ -22,6 +22,11 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   activity_qualification_funnel: 'Qualification Funnel',
   activity_linkedin_autopsy: 'LinkedIn Autopsy',
   activity_discovery_call_scanner: 'Discovery Call Scanner',
+  activity_personality_jukebox: 'Personality Jukebox',
+  activity_iceberg_dig: 'Iceberg Dig',
+  activity_push_or_pause: 'Push or Pause',
+  activity_wire_tap: 'Wire Tap',
+  activity_dressing_room: 'Dressing Room',
   arena_intro: 'Arena Intro',
   situation_brief: 'Situation Brief',
   situation_brief_2: 'Situation Brief 2',
@@ -30,7 +35,6 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   read_personality_types: 'Read (personality types)',
   note_icp_verify: 'ICP checkpoint',
   note_personality_adapt: 'Personality mindset',
-  activity_bridge_builder: 'Bridge Builder',
 };
 
 const fieldLabelClass = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
@@ -355,59 +359,6 @@ export function ContentBlockEditor({
     return arr.length ? arr.join('\n') : '';
   });
 
-  // activity_bridge_builder
-  const [bbScenario, setBbScenario] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'scenario'),
-  );
-  const [bbProspectName, setBbProspectName] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'prospectName'),
-  );
-  const [bbLastTouch, setBbLastTouch] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'lastTouchSummary'),
-  );
-  const [bbBridgeOpts, setBbBridgeOpts] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'bridgeOptions')
-      .map((s) => (typeof s === 'string' ? s : ''))
-      .filter(Boolean)
-      .join('\n'),
-  );
-  const [bbReasonOpts, setBbReasonOpts] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'reasonOptions')
-      .map((s) => (typeof s === 'string' ? s : ''))
-      .filter(Boolean)
-      .join('\n'),
-  );
-  const [bbNextOpts, setBbNextOpts] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'nextStepOptions')
-      .map((s) => (typeof s === 'string' ? s : ''))
-      .filter(Boolean)
-      .join('\n'),
-  );
-  const [bbJargon, setBbJargon] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'jargonTriggers')
-      .map((s) => (typeof s === 'string' ? s : ''))
-      .filter(Boolean)
-      .join('\n'),
-  );
-  const [bbCorrectBridge, setBbCorrectBridge] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'correctBridgeIds')
-      .map((n) => (typeof n === 'number' ? n : -1))
-      .filter((n) => n >= 0)
-      .join(', '),
-  );
-  const [bbCorrectReason, setBbCorrectReason] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'correctReasonIds')
-      .map((n) => (typeof n === 'number' ? n : -1))
-      .filter((n) => n >= 0)
-      .join(', '),
-  );
-  const [bbCorrectNext, setBbCorrectNext] = useState(() =>
-    getArray(blockContent as Record<string, unknown>, 'correctNextStepIds')
-      .map((n) => (typeof n === 'number' ? n : -1))
-      .filter((n) => n >= 0)
-      .join(', '),
-  );
-
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
@@ -424,8 +375,7 @@ export function ContentBlockEditor({
       blockType === 'activity_qualification_funnel' ||
       blockType === 'activity_discovery_call_scanner' ||
       blockType === 'note_icp_verify' ||
-      blockType === 'note_personality_adapt' ||
-      blockType === 'activity_bridge_builder',
+      blockType === 'note_personality_adapt',
     [blockType]
   );
 
@@ -605,25 +555,6 @@ export function ContentBlockEditor({
           ? personalityTypes
           : ['Driver', 'Expressive', 'Analytical', 'Amiable'],
       };
-    } else if (blockType === 'activity_bridge_builder') {
-      const parseIdxLine = (s: string) =>
-        s
-          .split(',')
-          .map((x) => Number(x.trim()))
-          .filter((n) => Number.isFinite(n) && n >= 0);
-      content = {
-        ...content,
-        scenario: bbScenario,
-        prospectName: bbProspectName,
-        lastTouchSummary: bbLastTouch,
-        bridgeOptions: bbBridgeOpts.split('\n').map((l) => l.trim()).filter(Boolean),
-        reasonOptions: bbReasonOpts.split('\n').map((l) => l.trim()).filter(Boolean),
-        nextStepOptions: bbNextOpts.split('\n').map((l) => l.trim()).filter(Boolean),
-        jargonTriggers: bbJargon.split('\n').map((l) => l.trim()).filter(Boolean),
-        correctBridgeIds: parseIdxLine(bbCorrectBridge),
-        correctReasonIds: parseIdxLine(bbCorrectReason),
-        correctNextStepIds: parseIdxLine(bbCorrectNext),
-      };
     }
 
     await updateContentBlock(moduleId, block.id, { content });
@@ -650,7 +581,13 @@ export function ContentBlockEditor({
         </Badge>
         <div className="flex items-center gap-2">
           {confirmDelete && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleCancelDelete}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleCancelDelete}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
               Cancel
             </Button>
           )}
@@ -659,7 +596,11 @@ export function ContentBlockEditor({
             variant={confirmDelete ? 'destructive' : 'outline'}
             size="sm"
             onClick={handleDeleteClick}
-            className="gap-1.5"
+            className={cn(
+              'gap-1.5',
+              !confirmDelete &&
+                'border-border/80 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15'
+            )}
           >
             <Trash2 className="h-4 w-4" />
             {confirmDelete ? 'Confirm delete' : 'Delete block'}
@@ -1607,115 +1548,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_bridge_builder' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Scenario</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={3}
-                    value={bbScenario}
-                    onChange={(e) => setBbScenario(e.target.value)}
-                    placeholder="Follow-up context"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Prospect name</Label>
-                    <input
-                      className={inputClass}
-                      value={bbProspectName}
-                      onChange={(e) => setBbProspectName(e.target.value)}
-                      placeholder="Name"
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label className={fieldLabelClass}>Last touch summary</Label>
-                    <textarea
-                      className={textareaClass}
-                      rows={2}
-                      value={bbLastTouch}
-                      onChange={(e) => setBbLastTouch(e.target.value)}
-                      placeholder="What happened last conversation"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Bridge options (one per line)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={bbBridgeOpts}
-                    onChange={(e) => setBbBridgeOpts(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Reason options (one per line)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={bbReasonOpts}
-                    onChange={(e) => setBbReasonOpts(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Next step options (one per line)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={bbNextOpts}
-                    onChange={(e) => setBbNextOpts(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Jargon triggers (one per line, substring match)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={3}
-                    value={bbJargon}
-                    onChange={(e) => setBbJargon(e.target.value)}
-                    placeholder="just following up"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Correct bridge indices</Label>
-                    <input
-                      className={inputClass}
-                      value={bbCorrectBridge}
-                      onChange={(e) => setBbCorrectBridge(e.target.value)}
-                      placeholder="0, 2"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Correct reason indices</Label>
-                    <input
-                      className={inputClass}
-                      value={bbCorrectReason}
-                      onChange={(e) => setBbCorrectReason(e.target.value)}
-                      placeholder="0"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Correct next-step indices</Label>
-                    <input
-                      className={inputClass}
-                      value={bbCorrectNext}
-                      onChange={(e) => setBbCorrectNext(e.target.value)}
-                      placeholder="0"
-                    />
-                  </div>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Indices are 0-based, comma-separated. Multiple acceptable answers allowed per step.
-                </p>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
-                </Button>
-              </div>
-            )}
           </div>
       ) : (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">

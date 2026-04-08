@@ -22,7 +22,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
@@ -35,29 +35,31 @@ import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { AdminModuleLearnerView } from './AdminModuleLearnerView';
 import { motion, AnimatePresence } from 'framer-motion';
 
+/**
+ * Block types admins can insert manually. Subset of API-supported types: omits LinkedIn autopsy,
+ * arena flow screens, and situation briefs (those stay system/scaffold-driven).
+ */
 const ADD_BLOCK_TYPES = [
-  { type: 'intro', label: 'Introduction', emoji: '📖' },
-  { type: 'read', label: 'Read', emoji: '📄' },
-  { type: 'quiz', label: 'Quiz', emoji: '✓' },
-  { type: 'activity_so_what', label: 'So What', emoji: '🤔' },
-  { type: 'activity_pitch_judge', label: 'Pitch Judge', emoji: '⚖️' },
-  { type: 'activity_prospect_newspaper', label: 'Prospect Newspaper', emoji: '📰' },
-  { type: 'activity_signal_decoder', label: 'Signal Decoder', emoji: '🔍' },
-  { type: 'activity_call_kill', label: 'Call Kill', emoji: '☎️' },
-  { type: 'activity_objection_autopsy', label: 'Objection Autopsy', emoji: '🔬' },
-  { type: 'activity_qualification_funnel', label: 'Qualification Funnel', emoji: '🎯' },
-  { type: 'activity_linkedin_autopsy', label: 'LinkedIn Autopsy', emoji: '🔗' },
-  { type: 'activity_discovery_call_scanner', label: 'Discovery Call Scanner', emoji: '📞' },
-  { type: 'read_personality_types', label: 'Read (personality)', emoji: '🧠' },
-  { type: 'note_icp_verify', label: 'ICP checkpoint', emoji: '✓' },
-  { type: 'note_personality_adapt', label: 'Personality mindset', emoji: '🎭' },
-  { type: 'activity_bridge_builder', label: 'Bridge Builder', emoji: '🌉' },
-  { type: 'arena_intro', label: 'Arena Intro', emoji: '🏟️' },
-  { type: 'situation_brief', label: 'Situation Brief', emoji: '📋' },
-  { type: 'situation_brief_2', label: 'Situation Brief 2', emoji: '📋' },
-  { type: 'arena_call', label: 'Arena Call', emoji: '🎤' },
-  { type: 'arena_mentor', label: 'Arena Mentor', emoji: '👨‍🏫' },
-  { type: 'complete', label: 'Complete', emoji: '🎯' },
+  { type: 'intro', label: 'Introduction' },
+  { type: 'read', label: 'Read' },
+  { type: 'quiz', label: 'Quiz' },
+  { type: 'activity_so_what', label: 'So What' },
+  { type: 'activity_pitch_judge', label: 'Pitch Judge' },
+  { type: 'activity_prospect_newspaper', label: 'Prospect Newspaper' },
+  { type: 'activity_signal_decoder', label: 'Signal Decoder' },
+  { type: 'activity_call_kill', label: 'Call Kill' },
+  { type: 'activity_objection_autopsy', label: 'Objection Autopsy' },
+  { type: 'activity_qualification_funnel', label: 'Qualification Funnel' },
+  { type: 'activity_discovery_call_scanner', label: 'Discovery Call Scanner' },
+  { type: 'activity_personality_jukebox', label: 'Personality Jukebox' },
+  { type: 'activity_iceberg_dig', label: 'Iceberg Dig' },
+  { type: 'activity_push_or_pause', label: 'Push or Pause' },
+  { type: 'activity_wire_tap', label: 'Wire Tap' },
+  { type: 'activity_dressing_room', label: 'Dressing Room' },
+  { type: 'read_personality_types', label: 'Read (personality types)' },
+  { type: 'note_icp_verify', label: 'ICP checkpoint' },
+  { type: 'note_personality_adapt', label: 'Personality mindset' },
+  { type: 'complete', label: 'Complete' },
 ] as const;
 
 // ─── Add Block Dropdown ───────────────────────────────────────────────────────
@@ -70,63 +72,54 @@ function AddBlockDropdown({
 
   return (
     <div className="relative flex w-full items-center justify-center py-3">
-      <div className="absolute inset-0 flex items-center" aria-hidden>
+      {/* pointer-events-none so the full-bleed hit area never blocks the Add block trigger */}
+      <div className="pointer-events-none absolute inset-0 flex items-center" aria-hidden>
         <div className="h-px w-full bg-border/40" />
       </div>
 
-      <div className="relative">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setOpen(!open)}
+      <Popover open={open} onOpenChange={setOpen} modal={false}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              'relative z-10 gap-2 border-dashed border-border/80 bg-background text-foreground shadow-sm hover:border-border hover:bg-muted hover:text-foreground hover:shadow-md',
+              open && 'bg-muted shadow-md'
+            )}
+          >
+            <Plus className="h-4 w-4" />
+            Add block
+            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="center"
+          sideOffset={8}
+          collisionPadding={20}
           className={cn(
-            'gap-2 border-dashed bg-background shadow-sm hover:bg-muted hover:shadow-md',
-            open && 'bg-muted shadow-md'
+            'z-[200] w-[360px] max-h-[min(420px,70vh)] max-w-[min(360px,calc(100vw-1.5rem))] overflow-hidden',
+            'rounded-2xl border-border/60 p-0 shadow-2xl'
           )}
         >
-          <Plus className="h-4 w-4" />
-          Add block
-          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
-        </Button>
-
-        <AnimatePresence>
-          {open && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-              <motion.div
-                initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                transition={{ duration: 0.15 }}
-                className="absolute left-1/2 z-40 mt-2 w-[360px] -translate-x-1/2 rounded-2xl border border-border/60 bg-card shadow-2xl"
-              >
-                <div className="p-2">
-                  <div className="mb-2 px-3 py-2">
-                    <p className="text-xs font-semibold text-muted-foreground">Select block type</p>
-                  </div>
-                  <div className="sn-scrollbar-none grid max-h-[400px] grid-cols-2 gap-1 overflow-y-auto">
-                    {ADD_BLOCK_TYPES.map(({ type, label, emoji }) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => {
-                          onAdd(type);
-                          setOpen(false);
-                        }}
-                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all hover:bg-muted/80"
-                      >
-                        <span className="text-xl">{emoji}</span>
-                        <span className="text-xs font-medium text-foreground">{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
-      </div>
+          <div className="border-b border-border/40 px-3 py-2.5">
+            <p className="text-xs font-semibold text-muted-foreground">Select block type</p>
+          </div>
+          <div className="sn-scrollbar-none grid max-h-[min(360px,calc(70vh-3rem))] grid-cols-2 gap-1 overflow-y-auto p-2">
+            {ADD_BLOCK_TYPES.map(({ type, label }) => (
+              <PopoverClose key={type} asChild>
+                <button
+                  type="button"
+                  onClick={() => onAdd(type)}
+                  className="rounded-xl px-3 py-2.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+                >
+                  {label}
+                </button>
+              </PopoverClose>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -495,7 +488,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               </span>
             )}
             {!saving && showSaved && (
-              <span className="flex items-center gap-2 text-xs font-medium text-emerald-600">
+              <span className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <Check className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Saved</span>
               </span>
@@ -507,16 +500,23 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               size="sm"
               onClick={() => setShowHistory((s) => !s)}
               disabled={adminView === 'learner'}
-              className="h-9"
+              className={cn(
+                'h-9',
+                !showHistory && 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              )}
             >
               History
             </Button>
             <Button
               type="button"
-              variant={status === 'ready' ? 'default' : 'outline'}
+              variant={status === 'ready' ? 'success' : 'outline'}
               size="sm"
               onClick={handleStatusToggle}
-              className={cn('h-9 gap-2', status === 'ready' && 'bg-emerald-600 hover:bg-emerald-700')}
+              className={cn(
+                'h-9 gap-2',
+                status !== 'ready' &&
+                  'border-border/80 bg-background text-foreground hover:border-border hover:bg-muted hover:text-foreground'
+              )}
             >
               {status === 'ready' && <Check className="h-4 w-4" />}
               {status === 'ready' ? 'Ready' : 'Mark ready'}
@@ -526,7 +526,10 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               variant={aiOpen ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setAiOpen((o) => !o)}
-              className="h-9 gap-2"
+              className={cn(
+                'h-9 gap-2',
+                !aiOpen && 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              )}
             >
               <Sparkles className="h-4 w-4" />
               AI

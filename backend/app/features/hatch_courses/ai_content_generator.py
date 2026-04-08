@@ -138,8 +138,8 @@ MODULE_PURPOSES: Dict[str, str] = {
     "Push, Back Off & Follow Up": (
         "Goal: When to advance vs pause; follow-up without lazy jargon.\n"
         "- First read+quiz+activity_push_or_pause: push when problem aligns and urgency exists; pause when backing off is right.\n"
-        "- Second read+quiz+activity_bridge_builder: most deals close in follow-up; never 'just following up', 'checking in', 'circling back'; "
-        "bridge formula: last conversation → why reaching out now → specific next step; sales is conversation not a process."
+        "- Second read+quiz: reinforce follow-up discipline — most deals close in follow-up; never 'just following up', 'checking in', 'circling back'; "
+        "last conversation → why reaching out now → specific next step; sales is conversation not a process."
     ),
     "Understanding Objections": (
         "Goal: Define objections, cover five types, reinforce acknowledge→clarify→reframe, then autopsy.\n"
@@ -330,27 +330,6 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
         "note_personality_adapt": {
             "promptText": f"Mindset: {topic}",
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
-        },
-        "activity_bridge_builder": {
-            "scenario": f"Follow-up scenario: {topic}",
-            "prospectName": "Prospect",
-            "lastTouchSummary": "You had a discovery call and sent materials they asked for; no reply yet.",
-            "bridgeOptions": [
-                "Picking up from our last conversation — you asked for X; here's what I sent and why it maps to what you said.",
-                "Just following up on my last note.",
-            ],
-            "reasonOptions": [
-                "A deadline or event you both discussed makes timing relevant now.",
-                "No specific reason — checking in.",
-            ],
-            "nextStepOptions": [
-                "Propose a 15-minute working session with a clear time option.",
-                "Let me know if you need anything.",
-            ],
-            "jargonTriggers": ["just following up", "checking in", "touch base", "circle back", "loop back"],
-            "correctBridgeIds": [0],
-            "correctReasonIds": [0],
-            "correctNextStepIds": [0],
         },
         "quiz": {
             "question": f"Placeholder: {topic}",

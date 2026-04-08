@@ -82,7 +82,6 @@ BLOCK_TYPE_LITERAL = Literal[
     "read_personality_types",
     "note_icp_verify",
     "note_personality_adapt",
-    "activity_bridge_builder",
     "arena_intro",
     "situation_brief",
     "situation_brief_2",

@@ -26,7 +26,6 @@ VALID_BLOCK_TYPES = (
     "read_personality_types",
     "note_icp_verify",
     "note_personality_adapt",
-    "activity_bridge_builder",
     "arena_intro",
     "situation_brief",
     "situation_brief_2",
@@ -61,8 +60,8 @@ MODULE_MANIFEST = [
     },
     {
         "title": "Push, Back Off & Follow Up",
-        "description": "When to advance vs pause, and how to follow up without lazy jargon — bridge the gap to the last real conversation.",
-        "activities": ["activity_push_or_pause", "activity_bridge_builder"],
+        "description": "When to advance vs pause, and how to follow up with intent — without lazy jargon.",
+        "activities": ["activity_push_or_pause"],
     },
     {
         "title": "Understanding Objections",

@@ -34,7 +34,6 @@ export type ScreenType =
   | "read_personality_types"
   | "note_icp_verify"
   | "note_personality_adapt"
-  | "activity_bridge_builder"
   | "arena_intro"
   | "situation_brief"
   | "situation_brief_2"
@@ -131,27 +130,6 @@ export interface NotePersonalityAdaptScreen {
     promptText: string;
     /** Typically the four type names (e.g. Driver, Expressive, Analytical, Amiable). */
     personalityTypes: string[];
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Activity: Bridge builder (follow-up message)
-// ---------------------------------------------------------------------------
-
-export interface BridgeBuilderScreen {
-  type: "activity_bridge_builder";
-  id: string;
-  payload: {
-    scenario: string;
-    prospectName: string;
-    lastTouchSummary: string;
-    bridgeOptions: string[];
-    reasonOptions: string[];
-    nextStepOptions: string[];
-    jargonTriggers: string[];
-    correctBridgeIds: number[];
-    correctReasonIds: number[];
-    correctNextStepIds: number[];
   };
 }
 
@@ -589,7 +567,6 @@ export type Screen =
   | ReadPersonalityTypesScreen
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen
-  | BridgeBuilderScreen
   | QuizScreen
   | SoWhatScreen
   | PitchJudgeScreen

@@ -11,7 +11,6 @@ import {
   PauseCircle,
   Phone,
   Radio,
-  RefreshCw,
   Shirt,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -51,7 +50,6 @@ const CONTENT_TYPE_CONFIG: Record<
   read_personality_types: { label: 'Read · Personalities', icon: BookOpen, variant: 'secondary' },
   note_icp_verify: { label: 'ICP checkpoint', icon: ClipboardCheck, variant: 'outline' },
   note_personality_adapt: { label: 'Personality pause', icon: ClipboardCheck, variant: 'outline' },
-  activity_bridge_builder: { label: 'Bridge Builder', icon: RefreshCw, variant: 'accent' },
   arena_intro: { label: 'Arena Intro', icon: BookOpen, variant: 'secondary' },
   situation_brief: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },
   situation_brief_2: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },

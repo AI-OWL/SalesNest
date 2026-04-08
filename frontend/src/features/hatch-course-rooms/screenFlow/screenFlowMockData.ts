@@ -4,7 +4,6 @@
 
 import type {
   ArenaMentorScreen,
-  BridgeBuilderScreen,
   DressingRoomScreen,
   IcebergDigScreen,
   JukeboxTrack,
@@ -177,42 +176,6 @@ export const mockWireTapPayload: WireTapScreen["payload"] = {
 
 /** ±seconds for wire-tap hit windows (scoring lives in ActivityWireTap). */
 export const mockWireTapSignalWindowSec = 3;
-
-export const mockBridgeBuilderPayload: BridgeBuilderScreen["payload"] = {
-  scenario:
-    "After a solid discovery call you emailed a tailored case study. It has been three business days with no reply.",
-  prospectName: "Morgan Ellis",
-  lastTouchSummary:
-    "They confirmed pain around forecast prep, asked for a customer story in their vertical, and you sent the PDF they requested.",
-  bridgeOptions: [
-    "Picking up from our call — you asked for a story in healthcare SaaS; the case study I sent has the three metrics we discussed.",
-    "Just following up on my last email to see if you had a chance to review.",
-    "Checking in — wanted to circle back on the materials.",
-    "Looping back per my note — touch base when you have a sec?",
-  ],
-  reasonOptions: [
-    "I'm reaching out now because your SKO timeline came up on the call — if prep is still manual, that window matters.",
-    "I wanted to ping you randomly this week with no specific trigger.",
-    "No particular reason — staying on your radar.",
-    "Thought I'd check whether you got my email.",
-  ],
-  nextStepOptions: [
-    "If you’re open to it, a 15-minute walkthrough of how they cut prep time would make this concrete — does Thursday 10am work?",
-    "Let me know if you need anything.",
-    "Happy to send more info whenever.",
-    "I'll wait to hear from you.",
-  ],
-  jargonTriggers: [
-    "just following up",
-    "checking in",
-    "touch base",
-    "circle back",
-    "loop back",
-  ],
-  correctBridgeIds: [0],
-  correctReasonIds: [0],
-  correctNextStepIds: [0],
-};
 
 export const mockNoteIcpVerifyPayload: NoteIcpVerifyScreen["payload"] = {
   promptText:

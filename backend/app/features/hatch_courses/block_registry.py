@@ -790,52 +790,6 @@ BLOCK_CATALOG = {
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
         },
     },
-    # ── ACTIVITY: BRIDGE BUILDER (follow-up message) ────
-    "activity_bridge_builder": {
-        "description": (
-            "Follow-up builder: rep picks bridge phrase, reason-for-outreach phrase, and next step. "
-            "Jargon triggers flag weak follow-up lines. correct*Ids list acceptable indices per step."
-        ),
-        "content_schema": {
-            "scenario": "string — follow-up context",
-            "prospectName": "string",
-            "lastTouchSummary": "string — what happened last conversation",
-            "bridgeOptions": "string[] — 3-4 choices (mix strong bridge-to-last-chat and weak/jargon)",
-            "reasonOptions": "string[] — 3-4 choices",
-            "nextStepOptions": "string[] — 3-4 choices",
-            "jargonTriggers": "string[] — substrings that trigger jargon warning (e.g. just following up, checking in)",
-            "correctBridgeIds": "number[] — 0-based indices of acceptable bridge lines",
-            "correctReasonIds": "number[] — 0-based indices of acceptable reason lines",
-            "correctNextStepIds": "number[] — 0-based indices of acceptable next-step lines",
-        },
-        "generation_guidelines": (
-            "Scenario: realistic stalled thread after a real last touch. "
-            "Include at least one jargon-style distractor per step that matches jargonTriggers. "
-            "Strong options: reference last conversation, specific trigger, concrete next step with timebox. "
-            "correct*Ids can include multiple acceptable indices per step."
-        ),
-        "example": {
-            "scenario": "After discovery you sent a case study they asked for; three days, no reply.",
-            "prospectName": "Morgan Ellis",
-            "lastTouchSummary": "They asked for a vertical case study; you sent the PDF they requested.",
-            "bridgeOptions": [
-                "Picking up from our call — you asked for a healthcare SaaS story; the PDF has the three metrics we discussed.",
-                "Just following up to see if you had a chance to review.",
-            ],
-            "reasonOptions": [
-                "Your SKO timeline came up — if prep is still manual, that window matters.",
-                "No particular reason; staying on your radar.",
-            ],
-            "nextStepOptions": [
-                "If you're open, a 15-min walkthrough Thursday 10am — does that work?",
-                "Let me know if you need anything.",
-            ],
-            "jargonTriggers": ["just following up", "checking in", "touch base", "circle back", "loop back"],
-            "correctBridgeIds": [0],
-            "correctReasonIds": [0],
-            "correctNextStepIds": [0],
-        },
-    },
     # ── ARENA: INTRO ─────────────────────────────────────
     "arena_intro": {
         "description": "Arena introduction: sets up the practice arena with stages the learner will go through.",

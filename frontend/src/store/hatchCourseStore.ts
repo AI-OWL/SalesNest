@@ -50,8 +50,7 @@ export type ContentBlockType =
   | 'activity_dressing_room'
   | 'read_personality_types'
   | 'note_icp_verify'
-  | 'note_personality_adapt'
-  | 'activity_bridge_builder';
+  | 'note_personality_adapt';
 
 export interface CourseSummary {
   id: string;

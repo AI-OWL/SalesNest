@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pencil, Trash2, X, Sparkles, Plus, ChevronDown } from 'lucide-react';
+import { Pencil, Trash2, X, Sparkles, Plus, ChevronDown, SquareStack } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +33,11 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   activity_qualification_funnel: 'Qualification Funnel',
   activity_linkedin_autopsy: 'LinkedIn Autopsy',
   activity_discovery_call_scanner: 'Discovery Call Scanner',
+  activity_personality_jukebox: 'Personality Jukebox',
+  activity_iceberg_dig: 'Iceberg Dig',
+  activity_push_or_pause: 'Push or Pause',
+  activity_wire_tap: 'Wire Tap',
+  activity_dressing_room: 'Dressing Room',
   arena_intro: 'Arena Intro',
   situation_brief: 'Situation Brief',
   situation_brief_2: 'Situation Brief 2',
@@ -41,32 +46,6 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   read_personality_types: 'Read (personality types)',
   note_icp_verify: 'ICP checkpoint',
   note_personality_adapt: 'Personality mindset',
-  activity_bridge_builder: 'Bridge Builder',
-};
-
-const BLOCK_TYPE_EMOJIS: Record<string, string> = {
-  intro: '📖',
-  read: '📄',
-  quiz: '✓',
-  complete: '🎯',
-  activity_so_what: '🤔',
-  activity_pitch_judge: '⚖️',
-  activity_prospect_newspaper: '📰',
-  activity_signal_decoder: '🔍',
-  activity_call_kill: '☎️',
-  activity_objection_autopsy: '🔬',
-  activity_qualification_funnel: '🎯',
-  activity_linkedin_autopsy: '🔗',
-  activity_discovery_call_scanner: '📞',
-  arena_intro: '🏟️',
-  situation_brief: '📋',
-  situation_brief_2: '📋',
-  arena_call: '🎤',
-  arena_mentor: '👨‍🏫',
-  read_personality_types: '🧠',
-  note_icp_verify: '✓',
-  note_personality_adapt: '🎭',
-  activity_bridge_builder: '🌉',
 };
 
 export function AdminBlockWrapper({
@@ -106,8 +85,8 @@ export function AdminBlockWrapper({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Icon badge */}
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/50 text-xl shadow-sm">
-            {BLOCK_TYPE_EMOJIS[blockType] || '📦'}
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/50 text-muted-foreground shadow-sm">
+            <SquareStack className="h-4 w-4" aria-hidden />
           </div>
           {/* Label */}
           <div>
@@ -135,7 +114,7 @@ export function AdminBlockWrapper({
                   variant="outline"
                   size="sm"
                   onClick={onEdit}
-                  className="h-9 gap-2 shadow-sm"
+                  className="h-9 gap-2 border-border/80 bg-background text-foreground shadow-sm hover:border-border hover:bg-muted hover:text-foreground"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
@@ -147,31 +126,30 @@ export function AdminBlockWrapper({
                     variant="outline"
                     size="sm"
                     onClick={onCancelEdit}
-                    className="h-9 gap-2"
+                    className="h-9 gap-2 border-border/80 bg-background text-foreground hover:border-border hover:bg-muted hover:text-foreground"
                   >
                     Done editing
                   </Button>
-                  <div className="h-6 w-px bg-border" />
+                  <div className="h-6 w-px bg-border" aria-hidden />
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={onAiEdit}
-                    className="h-9 gap-2 text-primary hover:bg-primary/10 hover:text-primary"
+                    className="h-9 gap-2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     AI edit
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant={confirmDelete ? 'destructive' : 'ghost'}
                     size="sm"
                     onClick={handleDelete}
                     className={cn(
                       'h-9 gap-2',
-                      confirmDelete
-                        ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                        : 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+                      !confirmDelete &&
+                        'text-muted-foreground hover:bg-muted hover:text-destructive dark:hover:bg-destructive/15'
                     )}
                   >
                     <Trash2 className="h-3.5 w-3.5" />

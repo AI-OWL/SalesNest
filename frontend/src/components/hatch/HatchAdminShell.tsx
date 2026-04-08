@@ -23,7 +23,8 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
         className={cn(
           'flex-1 min-w-0 overflow-x-hidden bg-background',
           isModuleEditor
-            ? 'flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none'
+            ? // Full viewport: Hatch routes omit the global footer (see ConditionalAppLegalDisclaimer)
+              'flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none'
             : 'min-h-screen overflow-y-auto',
         )}
       >

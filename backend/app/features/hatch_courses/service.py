@@ -390,6 +390,19 @@ class HatchCourseService:
                 )
                 data["order_index"] = (max_order or 0) + 1
 
+            content = data.get("content")
+            if not isinstance(content, dict):
+                content = {}
+            if len(content) == 0:
+                bt = data.get("block_type")
+                if isinstance(bt, str):
+                    from app.features.hatch_courses.block_registry import default_content_for_block_type
+
+                    starter = default_content_for_block_type(bt)
+                    if starter:
+                        content = starter
+            data = {**data, "content": content}
+
             block = HatchModuleContentBlock(module_id=module_id, **data)
             db.add(block)
             db.flush()

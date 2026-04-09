@@ -55,7 +55,7 @@ export function HatchSetupProgressBar() {
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   active &&
-                    'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20',
+                    'border-border bg-muted/50 text-foreground shadow-none ring-0',
                   done && !active && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
                   !active && !done && 'border-border bg-card/80 text-muted-foreground hover:text-foreground',
                 )}
@@ -68,7 +68,9 @@ export function HatchSetupProgressBar() {
                   <span
                     className={cn(
                       'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
-                      active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      active
+                        ? 'bg-foreground/12 text-foreground'
+                        : 'bg-muted text-muted-foreground',
                     )}
                   >
                     {i + 1}

@@ -2,13 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
-import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { postHatchImproveText } from '@/features/hatch-admin/api';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import {
+  ChapterLabel,
+  SetupHeadline,
+  SetupChapterProgressBars,
+  PillTag,
+  PillTagGroup,
+} from '@/features/hatch-setup/components';
+import { HatchSetupAiActionButton } from '@/features/hatch-admin/components/hatchSetupFormPrimitives';
+
+const EXAMPLE_OBJECTIONS = ['Too expensive', 'We already have a tool', 'Not the right time'];
+const EXAMPLE_SCENARIOS = ['Inbound demo request', 'Cold follow-up', 'Renewal conversation'];
 
 export default function ProductContextPage() {
   const router = useRouter();
@@ -30,6 +40,8 @@ export default function ProductContextPage() {
   const [commonObjections, setCommonObjections] = useState<string[]>([]);
   const [commonBuyingScenarios, setCommonBuyingScenarios] = useState<string[]>([]);
   const [improving, setImproving] = useState<'product' | 'value' | null>(null);
+  const [objDraft, setObjDraft] = useState('');
+  const [scenarioDraft, setScenarioDraft] = useState('');
 
   useEffect(() => {
     fetchHatchConfig();
@@ -54,9 +66,7 @@ export default function ProductContextPage() {
       common_objections: commonObjections,
       common_buying_scenarios: commonBuyingScenarios,
     });
-    if (success) {
-      router.push(paths.configure);
-    }
+    if (success) router.push(paths.configure);
   };
 
   const pullObjectionsFromDna = () => {
@@ -65,151 +75,228 @@ export default function ProductContextPage() {
     setCommonObjections(merged.slice(0, 15));
   };
 
+  const addObjection = () => {
+    const t = objDraft.trim();
+    if (!t || commonObjections.length >= 15) return;
+    setCommonObjections([...commonObjections, t]);
+    setObjDraft('');
+  };
+
+  const addScenario = () => {
+    const t = scenarioDraft.trim();
+    if (!t || commonBuyingScenarios.length >= 15) return;
+    setCommonBuyingScenarios([...commonBuyingScenarios, t]);
+    setScenarioDraft('');
+  };
+
   if (loading && !hatchConfig) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      <div className="flex min-h-[320px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          Product & Messaging Context
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Help us understand what you sell and how you position it.
-        </p>
-      </div>
-
-      {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
-          {error}
-        </div>
-      )}
-
-      <div className="space-y-6">
+    <div className="w-full">
+      <header className="mb-6 grid gap-6 lg:mb-8 lg:grid-cols-[2fr_minmax(0,1fr)] lg:items-end lg:gap-8">
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="product_description">What are you selling? *</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1 text-xs"
-              disabled={improving !== null || !productDescription.trim()}
-              onClick={async () => {
-                setImproving('product');
-                const res = await postHatchImproveText({
-                  text: productDescription.trim(),
-                  context: 'Product & messaging — what we sell',
-                });
-                setImproving(null);
-                if (res.data?.improved) setProductDescription(res.data.improved);
-              }}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {improving === 'product' ? '…' : 'Improve with AI'}
-            </Button>
+          <ChapterLabel>Chapter two</ChapterLabel>
+          <SetupHeadline>Product &amp; messaging</SetupHeadline>
+          <p className="max-w-xl text-sm text-muted-foreground">
+            Help us understand what you sell and how you position it.
+          </p>
+        </div>
+        <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
+      </header>
+
+      <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+        {error ? (
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          >
+            {error}
           </div>
-          <textarea
-            id="product_description"
-            value={productDescription}
-            onChange={(e) => setProductDescription(e.target.value)}
-            placeholder="Describe your product or service..."
-            rows={4}
-            className="flex min-h-[80px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
+        ) : null}
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="core_value_proposition">Core Value Proposition *</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1 text-xs"
-              disabled={improving !== null || !coreValueProposition.trim()}
-              onClick={async () => {
-                setImproving('value');
-                const res = await postHatchImproveText({
-                  text: coreValueProposition.trim(),
-                  context: 'Core value proposition for buyers',
-                });
-                setImproving(null);
-                if (res.data?.improved) setCoreValueProposition(res.data.improved);
-              }}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {improving === 'value' ? '…' : 'Improve with AI'}
-            </Button>
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
+          <div className="space-y-6">
+            <div className="border-l-2 border-primary pl-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Narrative</p>
+              <p className="mt-2 text-sm leading-relaxed text-foreground sm:text-base">
+                {productDescription.trim()
+                  ? productDescription
+                  : 'Describe your product or service in a few sentences—what it does, who it’s for, and the outcome buyers get.'}
+              </p>
+            </div>
+            <div className="border-l-2 border-border pl-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Value story</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {coreValueProposition.trim()
+                  ? coreValueProposition
+                  : 'Your core value proposition will appear here—why customers choose you over alternatives.'}
+              </p>
+            </div>
           </div>
-          <textarea
-            id="core_value_proposition"
-            value={coreValueProposition}
-            onChange={(e) => setCoreValueProposition(e.target.value)}
-            placeholder="What's the main value you deliver to customers?"
-            rows={3}
-            className="flex min-h-[80px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label>Common Objections Your Reps Face</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1 text-xs"
-              onClick={pullObjectionsFromDna}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Generate from DNA
-            </Button>
+          <div className="space-y-8">
+            <section>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Common objections
+                </label>
+                <HatchSetupAiActionButton label="Generate" loading={false} onClick={pullObjectionsFromDna} />
+              </div>
+              <PillTagGroup>
+                {EXAMPLE_OBJECTIONS.map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => {
+                      if (commonObjections.includes(ex) || commonObjections.length >= 15) return;
+                      setCommonObjections([...commonObjections, ex]);
+                    }}
+                    className="inline-flex rounded-full border border-dashed border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                  >
+                    {ex}
+                  </button>
+                ))}
+                {commonObjections.map((o, i) => (
+                  <PillTag key={`${o}-${i}`} onRemove={() => setCommonObjections(commonObjections.filter((_, j) => j !== i))}>
+                    {o}
+                  </PillTag>
+                ))}
+              </PillTagGroup>
+              <div className="mt-4 flex gap-2">
+                <input
+                  value={objDraft}
+                  onChange={(e) => setObjDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addObjection())}
+                  placeholder="Add objection…"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sm outline-none focus-visible:border-foreground"
+                />
+                <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addObjection}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </section>
+
+            <section>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Buying scenarios
+                </label>
+              </div>
+              <PillTagGroup>
+                {EXAMPLE_SCENARIOS.map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => {
+                      if (commonBuyingScenarios.includes(ex) || commonBuyingScenarios.length >= 15) return;
+                      setCommonBuyingScenarios([...commonBuyingScenarios, ex]);
+                    }}
+                    className="inline-flex rounded-full border border-dashed border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                  >
+                    {ex}
+                  </button>
+                ))}
+                {commonBuyingScenarios.map((o, i) => (
+                  <PillTag
+                    key={`${o}-${i}`}
+                    onRemove={() => setCommonBuyingScenarios(commonBuyingScenarios.filter((_, j) => j !== i))}
+                  >
+                    {o}
+                  </PillTag>
+                ))}
+              </PillTagGroup>
+              <div className="mt-4 flex gap-2">
+                <input
+                  value={scenarioDraft}
+                  onChange={(e) => setScenarioDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addScenario())}
+                  placeholder="Add scenario…"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sm outline-none focus-visible:border-foreground"
+                />
+                <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addScenario}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </section>
           </div>
-          <DynamicListInput
-            items={commonObjections}
-            onChange={setCommonObjections}
-            placeholder='e.g., "Too expensive", "We already have a solution"'
-            maxItems={15}
-          />
         </div>
 
-        <div className="space-y-2">
-          <Label>Common Buying Scenarios</Label>
-          <DynamicListInput
-            items={commonBuyingScenarios}
-            onChange={setCommonBuyingScenarios}
-            placeholder='e.g., "Inbound demo request", "Cold outreach follow-up"'
-            maxItems={15}
-          />
+        <div className="mt-8 space-y-4 border-t border-border pt-6">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Edit narrative</p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-2">
+              <div className="flex justify-between gap-2">
+                <span className="text-sm font-medium">What you sell</span>
+                <HatchSetupAiActionButton
+                  label="Improve with AI"
+                  loading={improving === 'product'}
+                  disabled={!productDescription.trim()}
+                  onClick={async () => {
+                    setImproving('product');
+                    const res = await postHatchImproveText({
+                      text: productDescription.trim(),
+                      context: 'Product & messaging — what we sell',
+                    });
+                    setImproving(null);
+                    if (res.data?.improved) setProductDescription(res.data.improved);
+                  }}
+                />
+              </div>
+              <textarea
+                value={productDescription}
+                onChange={(e) => setProductDescription(e.target.value)}
+                rows={4}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm"
+                placeholder="Describe your product or service…"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between gap-2">
+                <span className="text-sm font-medium">Core value proposition</span>
+                <HatchSetupAiActionButton
+                  label="Improve with AI"
+                  loading={improving === 'value'}
+                  disabled={!coreValueProposition.trim()}
+                  onClick={async () => {
+                    setImproving('value');
+                    const res = await postHatchImproveText({
+                      text: coreValueProposition.trim(),
+                      context: 'Core value proposition for buyers',
+                    });
+                    setImproving(null);
+                    if (res.data?.improved) setCoreValueProposition(res.data.improved);
+                  }}
+                />
+              </div>
+              <textarea
+                value={coreValueProposition}
+                onChange={(e) => setCoreValueProposition(e.target.value)}
+                rows={4}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm"
+                placeholder="Main value you deliver…"
+              />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="flex gap-3 pt-4 border-t border-border">
-        <Button
-          onClick={handleSave}
-          disabled={
-            saving ||
-            !productDescription.trim() ||
-            !coreValueProposition.trim()
-          }
-        >
-          {saving ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : null}
-          {saving ? 'Saving...' : 'Save & Continue'}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => router.push(paths.dna)}
-        >
-          Back
-        </Button>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
+          <Button variant="outline" asChild>
+            <Link href={paths.dna}>Back</Link>
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={saving || !productDescription.trim() || !coreValueProposition.trim()}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? 'Saving…' : 'Continue'}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -23,7 +23,7 @@ export function DnaFieldLabel({
     >
       <span>{children}</span>
       {required ? (
-        <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25">
+        <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md border border-border bg-muted/60 text-muted-foreground">
           Required
         </span>
       ) : (

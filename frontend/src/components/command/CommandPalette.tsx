@@ -72,7 +72,7 @@ function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
       sublabel: 'Manage alerts',
       icon: Bell,
       section: 'settings',
-      action: () => router.push('/settings?tab=notifications'),
+      action: () => router.push('/notifications/preferences'),
       keywords: 'notification settings alerts',
     },
     {

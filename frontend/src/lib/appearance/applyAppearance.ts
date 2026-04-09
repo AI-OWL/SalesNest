@@ -7,10 +7,35 @@ export const SN_APPEARANCE_KEY = 'sn-appearance';
 
 export type SnAppearancePrefs = {
   theme?: 'dark' | 'light' | 'system';
-  accent_color?: string;
+  /** 1 = base (16px root), 2 = double. Preferred over legacy `font_size`. */
+  font_scale?: number;
+  /** 1 = default row padding, 2 = twice. Preferred over legacy `density`. */
+  density_scale?: number;
+  /** @deprecated use `font_scale` */
   font_size?: 'compact' | 'default' | 'comfortable';
+  /** @deprecated use `density_scale` */
   density?: 'compact' | 'default';
 };
+
+const SCALE_MIN = 1;
+const SCALE_MAX = 2;
+
+export function resolveFontScale(pref: SnAppearancePrefs): number {
+  if (typeof pref.font_scale === 'number' && Number.isFinite(pref.font_scale)) {
+    return Math.min(SCALE_MAX, Math.max(SCALE_MIN, pref.font_scale));
+  }
+  if (pref.font_size === 'comfortable') return Math.min(SCALE_MAX, 18 / 16);
+  if (pref.font_size === 'compact') return SCALE_MIN;
+  return SCALE_MIN;
+}
+
+export function resolveDensityScale(pref: SnAppearancePrefs): number {
+  if (typeof pref.density_scale === 'number' && Number.isFinite(pref.density_scale)) {
+    return Math.min(SCALE_MAX, Math.max(SCALE_MIN, pref.density_scale));
+  }
+  if (pref.density === 'compact') return SCALE_MIN;
+  return SCALE_MIN;
+}
 
 /** HSL triplets (space-separated) for Tailwind-style hsl(var(--primary)). */
 type AccentMode = {
@@ -161,6 +186,23 @@ export function readAppearancePrefs(): SnAppearancePrefs {
   }
 }
 
+/** Merge into localStorage and re-apply CSS immediately (for sliders). Returns merged prefs or null on quota error. */
+export function patchAppearancePrefs(updates: Partial<SnAppearancePrefs>): SnAppearancePrefs | null {
+  if (typeof window === 'undefined') return null;
+  const current = readAppearancePrefs();
+  const next: SnAppearancePrefs = { ...current, ...updates };
+  if ('font_scale' in updates) delete next.font_size;
+  if ('density_scale' in updates) delete next.density;
+  try {
+    localStorage.setItem(SN_APPEARANCE_KEY, JSON.stringify(next));
+  } catch {
+    return null;
+  }
+  const mode = resolveEffectiveColorMode(next.theme);
+  applyAppearanceDocument(mode);
+  return next;
+}
+
 function applyAccent(accentId: string | undefined, colorMode: 'light' | 'dark') {
   const root = document.documentElement;
   const pack = ACCENT_MODES[accentId || 'red'] ?? ACCENT_MODES.red;
@@ -182,16 +224,16 @@ function applyAccent(accentId: string | undefined, colorMode: 'light' | 'dark') 
   }
 }
 
-function applyFontSize(size: string | undefined) {
+function applyFontScale(p: SnAppearancePrefs) {
   const root = document.documentElement;
-  const v = size === 'compact' || size === 'comfortable' ? size : 'default';
-  root.setAttribute('data-sn-font', v);
+  root.removeAttribute('data-sn-font');
+  root.style.setProperty('--sn-font-scale', String(resolveFontScale(p)));
 }
 
-function applyDensity(density: string | undefined) {
+function applyDensityScale(p: SnAppearancePrefs) {
   const root = document.documentElement;
-  const v = density === 'compact' ? 'compact' : 'default';
-  root.setAttribute('data-sn-density', v);
+  root.removeAttribute('data-sn-density');
+  root.style.setProperty('--sn-density-scale', String(resolveDensityScale(p)));
 }
 
 /**
@@ -200,7 +242,7 @@ function applyDensity(density: string | undefined) {
 export function applyAppearanceDocument(colorMode: 'light' | 'dark') {
   if (typeof document === 'undefined') return;
   const p = readAppearancePrefs();
-  applyAccent(p.accent_color, colorMode);
-  applyFontSize(p.font_size);
-  applyDensity(p.density);
+  applyAccent('red', colorMode);
+  applyFontScale(p);
+  applyDensityScale(p);
 }

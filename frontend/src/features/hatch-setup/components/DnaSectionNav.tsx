@@ -37,7 +37,9 @@ export function DnaSectionNav({
                   'shadow-none outline-none ring-0',
                   'duration-150 transition-[background-color,border-color]',
                   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                  s.active ? 'border-primary bg-muted/50' : 'border-transparent hover:bg-muted/60',
+                  s.active
+                    ? 'border-primary bg-muted/50 dark:bg-muted/40'
+                    : 'border-transparent hover:bg-muted/60',
                 )}
               >
                 <span className="mt-0.5 flex w-5 shrink-0 justify-center" aria-hidden>

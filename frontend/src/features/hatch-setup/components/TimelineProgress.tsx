@@ -23,7 +23,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
                 s.variant === 'success' &&
                   'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
                 s.variant === 'current' &&
-                  'border-primary/35 bg-primary/10 text-foreground dark:bg-primary/15',
+                  'border-primary/35 bg-primary/10 text-foreground dark:border-primary/30 dark:bg-primary/15',
                 s.variant === 'pending' && 'border-border bg-muted/30 text-muted-foreground',
               )}
             >
@@ -56,7 +56,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
                 s.variant === 'success' &&
                   'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
                 s.variant === 'current' &&
-                  'border-primary/30 bg-primary/10 text-foreground dark:bg-primary/15',
+                  'border-primary/30 bg-primary/10 text-foreground dark:border-primary/25 dark:bg-primary/12',
                 s.variant === 'pending' && 'border-border bg-card text-muted-foreground',
               )}
             >

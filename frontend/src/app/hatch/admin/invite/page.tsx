@@ -83,7 +83,7 @@ export default function InvitePage() {
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-[600px] rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="hatch-setup-well mx-auto max-w-[600px] rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8 dark:border-transparent dark:bg-transparent dark:shadow-none">
         {setupReady ? (
           <div className="text-center">
             <IconCircle
@@ -143,7 +143,7 @@ export default function InvitePage() {
                   <button
                     type="button"
                     onClick={() => router.push(step.route)}
-                    className="w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/70"
+                    className="hatch-setup-tile w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/70 dark:hover:bg-white/[0.04]"
                   >
                     {step.order}. {step.label}
                   </button>
@@ -163,7 +163,7 @@ export default function InvitePage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-6 max-w-[600px] rounded-xl border border-border bg-card px-5 py-4 text-center shadow-sm">
+      <div className="hatch-setup-tile mx-auto mt-6 max-w-[600px] rounded-xl border border-border bg-card px-5 py-4 text-center shadow-sm dark:border-transparent dark:shadow-none">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Invitations sent</p>
         <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">{dashboard.invited_count}</p>
       </div>

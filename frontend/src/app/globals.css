@@ -1350,6 +1350,38 @@ html:not(.dark) .sn-dashboard {
   background: hsl(var(--muted));
 }
 
+/* ── Hatch setup wizard (admin) — same palette as home / sn-dashboard: bg, card, border, primary accent ── */
+.dark .hatch-setup-shell {
+  background: hsl(var(--card));
+  box-shadow:
+    0 0 0 1px hsl(var(--border)),
+    0 24px 48px -14px rgba(0, 0, 0, 0.5);
+}
+.dark .hatch-setup-well {
+  position: relative;
+  overflow: hidden;
+  border-color: hsl(var(--border)) !important;
+  background: hsl(var(--card)) !important;
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--border) / 0.45),
+    0 0 0 1px hsl(var(--border) / 0.35);
+}
+.dark .hatch-setup-well::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.14), transparent);
+  pointer-events: none;
+}
+.dark .hatch-setup-tile {
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.35);
+  box-shadow: inset 0 1px 0 0 hsl(var(--border) / 0.35);
+}
+
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
 .sn-training-canvas {
   min-height: 100vh;

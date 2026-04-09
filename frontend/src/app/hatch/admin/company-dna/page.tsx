@@ -275,8 +275,8 @@ export default function CompanyDnaPage() {
               transition={{ duration: 0.2 }}
               className="flex w-full flex-col gap-6"
             >
-              <div className="mx-auto w-full max-w-4xl space-y-6">
-                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+              <div className="hatch-setup-well mx-auto w-full max-w-4xl space-y-6 rounded-xl border border-border bg-card/50 p-6 sm:p-8 dark:border-transparent dark:bg-transparent">
+                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border/80 pb-4 dark:border-white/[0.07]">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-semibold tracking-tight text-foreground">
                       {STEP_CONTENT[step].title}

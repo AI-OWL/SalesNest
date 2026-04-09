@@ -38,7 +38,6 @@ export interface TeamMember {
 
 export interface NotificationPreferences {
   mute_all: boolean;
-  frequency: string;
   [key: string]: boolean | string | { push: boolean; email: boolean };
 }
 

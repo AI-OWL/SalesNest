@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Settings, Bell, LogOut,
@@ -12,7 +12,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
-import { api } from '@/lib/api/authFetch';
+import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 
 // ── Main nav (matches product dashboard IA) ──────────────────────────────────
 const MAIN_NAV = [
@@ -170,7 +170,7 @@ export function Sidebar() {
   const { user, role, profile } = useAuthStore();
   useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const unreadCount = useUnreadNotificationCount();
   /** Radix popover collision boundary so account/settings menu stays inside the sidebar strip. */
   const [sidebarRootEl, setSidebarRootEl] = useState<HTMLElement | null>(null);
 
@@ -198,24 +198,6 @@ export function Sidebar() {
 
   const showTeam = role === 'manager' || role === 'admin';
   const showHatchSection = role === 'owner' || role === 'admin';
-
-  // ── Unread notification count ──
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const { data } = await api.get<{ count: number }>('/api/notifications/unread-count');
-      if (data && typeof data.count === 'number') setUnreadCount(data.count);
-    } catch { /* silent */ }
-  }, []);
-
-  useEffect(() => {
-    fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 60_000);
-    return () => clearInterval(interval);
-  }, [fetchUnreadCount]);
-
-  useEffect(() => {
-    if (pathname === '/notifications') setUnreadCount(0);
-  }, [pathname]);
 
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';

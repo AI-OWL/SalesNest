@@ -8,9 +8,11 @@ import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import {
   NOTIFICATION_POLL_EVENT,
+  NOTIFICATION_PREFS_UPDATED_EVENT,
   NOTIFICATION_TOAST_EVENT,
   type NotificationToastEventDetail,
 } from '@/lib/notifications/inboxEvents';
+import { shouldShowClientPushToast, shouldShowFeedPushToast } from '@/lib/notifications/pushToastPolicy';
 
 const POLL_MS = 22_000;
 const TOAST_TTL_MS = 9_000;
@@ -20,6 +22,7 @@ const STORAGE_KEY_PREFIX = 'sn_notif_popup_seen:';
 
 type FeedRow = {
   id: string;
+  type?: string;
   title: string;
   body?: string;
   action_url?: string;
@@ -58,6 +61,7 @@ export function NotificationPopupHost() {
   const seenRef = useRef<Set<string>>(new Set());
   const bootstrappedRef = useRef(false);
   const userRef = useRef<string | null>(null);
+  const prefsRef = useRef<Record<string, unknown>>({});
   const [toasts, setToasts] = useState<VisibleToast[]>([]);
 
   const removeToast = useCallback((key: string) => {
@@ -95,7 +99,9 @@ export function NotificationPopupHost() {
         toShow.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
         for (const n of toShow) {
           seenRef.current.add(n.id);
-          pushToast(n);
+          if (shouldShowFeedPushToast(prefsRef.current, n.type)) {
+            pushToast(n);
+          }
         }
         saveSeen(userId, seenRef.current);
         return;
@@ -105,7 +111,9 @@ export function NotificationPopupHost() {
       fresh.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
       for (const n of fresh) {
         seenRef.current.add(n.id);
-        pushToast(n);
+        if (shouldShowFeedPushToast(prefsRef.current, n.type)) {
+          pushToast(n);
+        }
       }
       if (fresh.length) saveSeen(userId, seenRef.current);
     },
@@ -126,6 +134,7 @@ export function NotificationPopupHost() {
     if (userId === userRef.current) return;
     userRef.current = userId;
     bootstrappedRef.current = false;
+    prefsRef.current = {};
     if (userId) {
       seenRef.current = loadSeen(userId);
     } else {
@@ -133,13 +142,32 @@ export function NotificationPopupHost() {
     }
   }, [userId]);
 
-  // Poll + visibility + manual refresh event
+  // Load prefs, then poll; keep prefs in sync with the settings screen
   useEffect(() => {
     if (!userId) return;
 
-    void poll();
+    let intervalId: number | undefined;
 
-    const interval = window.setInterval(() => void poll(), POLL_MS);
+    const boot = async () => {
+      const { data } = await api.get<{ preferences?: Record<string, unknown> }>(
+        '/api/notifications/preferences',
+      );
+      if (data?.preferences && typeof data.preferences === 'object') {
+        prefsRef.current = data.preferences;
+      }
+      void poll();
+      intervalId = window.setInterval(() => void poll(), POLL_MS);
+    };
+
+    void boot();
+
+    const onPrefs = (e: Event) => {
+      const d = (e as CustomEvent<{ preferences?: Record<string, unknown> }>).detail;
+      if (d?.preferences && typeof d.preferences === 'object') {
+        prefsRef.current = d.preferences;
+      }
+    };
+    window.addEventListener(NOTIFICATION_PREFS_UPDATED_EVENT, onPrefs);
 
     const onVis = () => {
       if (document.visibilityState === 'visible') void poll();
@@ -150,7 +178,8 @@ export function NotificationPopupHost() {
     window.addEventListener(NOTIFICATION_POLL_EVENT, onPollEvent);
 
     return () => {
-      window.clearInterval(interval);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener(NOTIFICATION_PREFS_UPDATED_EVENT, onPrefs);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener(NOTIFICATION_POLL_EVENT, onPollEvent);
     };
@@ -165,6 +194,7 @@ export function NotificationPopupHost() {
       const d = ce.detail;
       if (!d?.id || !d.title) return;
       if (seenRef.current.has(d.id)) return;
+      if (!shouldShowClientPushToast(prefsRef.current, d.preference_key, d.id)) return;
       seenRef.current.add(d.id);
       saveSeen(userId, seenRef.current);
       pushToast({

@@ -1,9 +1,10 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { HatchAdminSidebar } from './HatchAdminSidebar';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
 
 /**
  * Hatch owner/admin chrome: full Hatch sidebar beside the collapsed SalesNest rail (see AppShell + Sidebar).
@@ -13,6 +14,25 @@ import { HatchAdminSidebar } from './HatchAdminSidebar';
 export function HatchAdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const run = () => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+      const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
+      void fetchCompanyDna({ silent: true });
+      void fetchChecklist();
+    };
+    const schedule = () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      refreshTimer.current = setTimeout(run, 320);
+    };
+    document.addEventListener('visibilitychange', schedule);
+    return () => {
+      document.removeEventListener('visibilitychange', schedule);
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen min-w-0 bg-background text-foreground">

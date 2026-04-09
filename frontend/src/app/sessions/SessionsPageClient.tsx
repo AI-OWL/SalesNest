@@ -318,6 +318,8 @@ export default function SessionsPage() {
           <PageHeader
             title="Sessions"
             subtitle="Review your training history and performance"
+            backHref="/home"
+            backLabel="Back to dashboard"
             icon={<ClipboardList className="w-5 h-5" style={{ color: 'var(--sn-red)' }} />}
           />
 

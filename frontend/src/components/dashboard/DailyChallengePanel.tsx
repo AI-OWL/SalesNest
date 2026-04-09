@@ -114,7 +114,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
       className={cn(
-        'flex min-h-0 flex-col rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:min-h-0',
+        'flex h-full min-h-0 flex-col rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm',
         className,
       )}
     >
@@ -192,7 +192,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         </button>
       )}
 
-      <div className="mt-4 border-t border-border pt-3.5">
+      <div className="mt-3 border-t border-border pt-3">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
           <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
@@ -200,63 +200,63 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
           {data.learn_tip}
         </p>
-      </div>
 
-      <div className="mt-3.5">
-        <div className="flex items-center justify-between mb-2">
-          <span className="section-label !mb-0">Today&apos;s top scores</span>
-        </div>
-        <div className="space-y-1.5">
-          {data.leaderboard.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground py-2">No scores yet — be first.</p>
-          ) : (
-            data.leaderboard.slice(0, 3).map((e) => (
-              <div
-                key={`${e.rank}-${e.user_id}`}
-                className={cn(
-                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]',
-                  e.is_you && 'ring-1 ring-[var(--sn-red)]/40',
-                )}
-                style={{
-                  background: e.is_you ? 'rgba(229,57,53,0.12)' : 'transparent',
-                  border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent',
-                }}
-              >
-                <span className="w-6 text-center font-mono text-muted-foreground">
-                  {e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : `#${e.rank}`}
-                </span>
-                <span className={cn('flex-1 truncate text-foreground', e.is_you ? 'font-semibold' : 'font-medium')}>
-                  {e.display_name}
-                  {e.is_you && (
-                    <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
-                      You
-                    </span>
+        <div className="mt-3.5">
+          <div className="flex items-center justify-between mb-2">
+            <span className="section-label !mb-0">Today&apos;s top scores</span>
+          </div>
+          <div className="space-y-1.5">
+            {data.leaderboard.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground py-2">No scores yet — be first.</p>
+            ) : (
+              data.leaderboard.slice(0, 3).map((e) => (
+                <div
+                  key={`${e.rank}-${e.user_id}`}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]',
+                    e.is_you && 'ring-1 ring-[var(--sn-red)]/40',
                   )}
-                </span>
-                <span className="font-bold tabular-nums">{e.score}</span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {!done && data.peers_above.length > 0 && (
-        <div className="border-t border-border pt-1">
-          <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
-            Leaders to watch
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {data.peers_above.slice(0, 3).map((p) => (
-              <span
-                key={p.rank + p.display_name}
-                className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
-              >
-                {p.display_name} · {p.score} pts
-              </span>
-            ))}
+                  style={{
+                    background: e.is_you ? 'rgba(229,57,53,0.12)' : 'transparent',
+                    border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent',
+                  }}
+                >
+                  <span className="w-6 text-center font-mono text-muted-foreground">
+                    {e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : `#${e.rank}`}
+                  </span>
+                  <span className={cn('flex-1 truncate text-foreground', e.is_you ? 'font-semibold' : 'font-medium')}>
+                    {e.display_name}
+                    {e.is_you && (
+                      <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
+                        You
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-bold tabular-nums">{e.score}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
-      )}
+
+        {!done && data.peers_above.length > 0 && (
+          <div className="border-t border-border pt-3 mt-3">
+            <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
+              Leaders to watch
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {data.peers_above.slice(0, 3).map((p) => (
+                <span
+                  key={p.rank + p.display_name}
+                  className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                >
+                  {p.display_name} · {p.score} pts
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </motion.div>
   )
 }

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { InsightsDisplay } from '@/features/hatch-admin/components/InsightsDisplay';
@@ -159,11 +160,29 @@ export default function CompanyDnaPage() {
 
   if (loading && !companyDna) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-7 w-7 animate-spin text-primary/60" />
-          <p className="text-sm text-muted-foreground">Loading…</p>
+      <div className="mx-auto max-w-5xl animate-pulse pb-16" aria-busy aria-label="Loading company profile">
+        <div className="mb-6 space-y-2">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-3 w-72 max-w-full" />
         </div>
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <div className="mb-6 flex gap-3">
+            <Skeleton className="h-9 w-9 rounded-lg" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-2/3 max-w-md" />
+              <Skeleton className="h-3 w-full max-w-lg" />
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-11 w-full rounded-xl" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Skeleton className="h-11 w-full rounded-xl" />
+              <Skeleton className="h-11 w-full rounded-xl" />
+            </div>
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
+        </div>
+        <p className="mt-4 text-center text-sm text-muted-foreground">Loading company DNA…</p>
       </div>
     );
   }
@@ -393,7 +412,27 @@ export default function CompanyDnaPage() {
                     {METHODOLOGIES.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </FieldGroup>
-                <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
+                <div className="relative rounded-xl border border-border/60 bg-muted/20 p-4 overflow-hidden">
+                  {generatingInsights ? (
+                    <div
+                      className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/88 px-4 py-8 text-center backdrop-blur-sm"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <Loader2 className="h-9 w-9 animate-spin text-primary" aria-hidden />
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-foreground">Generating coaching insights</p>
+                        <p className="text-xs text-muted-foreground max-w-sm">
+                          We are reading your Company DNA and drafting objections, talk tracks, and coaching notes. This usually takes a few seconds.
+                        </p>
+                      </div>
+                      <ul className="text-left text-xs text-muted-foreground space-y-2 max-w-xs">
+                        <li className="flex gap-2"><span className="text-primary">1.</span> Normalize profile &amp; ICP signals</li>
+                        <li className="flex gap-2"><span className="text-primary">2.</span> Synthesize likely objections</li>
+                        <li className="flex gap-2"><span className="text-primary">3.</span> Write AI coaching notes</li>
+                      </ul>
+                    </div>
+                  ) : null}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
                       <p className="text-sm font-medium text-foreground">AI coaching insights</p>

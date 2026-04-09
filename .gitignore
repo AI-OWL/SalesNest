@@ -65,3 +65,4 @@ backend/storage/audio/*.wav
 !backend/storage/audio/.gitkeep
 # Voice in-memory SQLite session store (created at runtime)
 backend/voice_sessions.db
+voice_sessions.db

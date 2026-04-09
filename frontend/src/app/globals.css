@@ -1016,6 +1016,8 @@ tr.row-interactive {
     --border-strong: 224 20% 30%;
     --input: 224 22% 24%;
     --ring: 1 76% 58%;
+    /* Screen flow (hatch course) shared — match light :root */
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* Hatch / Learn — dark (keep in sync with light block above) */
     --hatch-flow-accent: 1 76% 58%;
@@ -1063,29 +1065,28 @@ tr.row-interactive {
     --chart-5: 152 60% 48%;
 
     /* ===== Pipeline (dark) — primary red, success green ===== */
-     /* ===== Pipeline (dark) ===== */
-     --pipeline-road-completed: 160 84% 45%;
-     --pipeline-road-active: 0 90% 73%;
-     --pipeline-road-locked: 220 18% 18%;
-     --pipeline-road-shadow-opacity: 0.4;
-     --pipeline-road-lane-opacity: 0.3;
-     --pipeline-building-completed-front: 160 84% 39%;
-     --pipeline-building-completed-side: 160 84% 35%;
-     --pipeline-building-completed-roof: 160 84% 45%;
-     --pipeline-building-completed-platform: 160 84% 45%;
-     --pipeline-building-completed-glow: 160 84% 45%;
-     --pipeline-building-active-front: 0 80% 58%;
-     --pipeline-building-active-side: 0 70% 50%;
-     --pipeline-building-active-roof: 0 80% 65%;
-     --pipeline-building-active-platform: 0 80% 69%;
-     --pipeline-building-active-glow: 0 80% 69%;
-     --pipeline-building-locked-front: 215 18% 28%;
-     --pipeline-building-locked-side: 215 18% 22%;
-     --pipeline-building-locked-roof: 215 14% 35%;
-     --pipeline-building-locked-platform: 215 18% 22%;
-     --pipeline-building-win-opacity: 0.12;
-     --pipeline-building-win-lit-opacity: 0.4;
-     --pipeline-building-door-overlay-opacity: 0.15;
+    --pipeline-road-completed: 160 84% 45%;
+    --pipeline-road-active: 0 90% 73%;
+    --pipeline-road-locked: 220 18% 18%;
+    --pipeline-road-shadow-opacity: 0.4;
+    --pipeline-road-lane-opacity: 0.3;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 45%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 0 80% 58%;
+    --pipeline-building-active-side: 0 70% 50%;
+    --pipeline-building-active-roof: 0 80% 65%;
+    --pipeline-building-active-platform: 0 80% 69%;
+    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-locked-front: 215 18% 28%;
+    --pipeline-building-locked-side: 215 18% 22%;
+    --pipeline-building-locked-roof: 215 14% 35%;
+    --pipeline-building-locked-platform: 215 18% 22%;
+    --pipeline-building-win-opacity: 0.12;
+    --pipeline-building-win-lit-opacity: 0.4;
+    --pipeline-building-door-overlay-opacity: 0.15;
 
     /* Iceberg Dig — dark mode (same brand hue as light) */
     --sf-iceberg-layer1-bg: 1 42% 14%;

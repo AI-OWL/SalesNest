@@ -12,6 +12,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
@@ -299,13 +300,16 @@ export default function IntegrationsPage() {
           )}
 
           {/* Header */}
-          <div className="mb-2">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              CRM Integrations
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Connect and sync your customer relationship management systems
-            </p>
+          <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" className="mt-1 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                CRM Integrations
+              </h1>
+              <p className="text-muted-foreground mt-1">
+                Connect and sync your customer relationship management systems
+              </p>
+            </div>
           </div>
 
           {/* Stats Row */}

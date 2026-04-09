@@ -168,6 +168,7 @@ export default function TrainingStructurePage() {
                 key={r.key}
                 type="button"
                 onClick={r.onToggle}
+                aria-pressed={r.active}
                 className={cn(
                   'flex flex-col rounded-lg border border-border bg-background p-3.5 text-left shadow-sm transition-opacity sm:p-4',
                   r.active ? 'opacity-100' : 'opacity-90',

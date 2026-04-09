@@ -352,7 +352,17 @@ async def add_module(
 ):
     """Add a new module to the course."""
     service = HatchCourseService()
-    module = service.add_module(UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True))
+    try:
+        module = service.add_module(
+            UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
+        )
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     return module
 
 

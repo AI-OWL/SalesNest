@@ -25,6 +25,26 @@ from app.models.profiles import Profile
 logger = logging.getLogger(__name__)
 
 
+def _parse_module_order_index(value) -> int:
+    """
+    Normalize order_index for insert / persistence: single int coercion with clear errors.
+    Rejects bool (subclass of int in Python) and non-integral floats.
+    """
+    if isinstance(value, bool):
+        raise ValueError("order_index must be an integer (boolean is not allowed)")
+    if isinstance(value, float) and not value.is_integer():
+        raise ValueError("order_index must be a whole number")
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as e:
+        raise ValueError(
+            f"order_index must be an integer, got {type(value).__name__}: {value!r}"
+        ) from e
+    if parsed < 0:
+        raise ValueError("order_index must be non-negative")
+    return parsed
+
+
 class HatchCourseService:
     # ------------------------------------------------------------------
     # Course CRUD
@@ -304,7 +324,8 @@ class HatchCourseService:
                 # Client may request an order_index that already exists (e.g. insert between
                 # consecutive indices). Bump existing rows at or after this slot so ordering
                 # stays unique and the new module lands in the intended position.
-                insert_at = int(data["order_index"])
+                insert_at = _parse_module_order_index(data["order_index"])
+                data["order_index"] = insert_at
                 to_shift = (
                     db.query(HatchModule)
                     .filter(

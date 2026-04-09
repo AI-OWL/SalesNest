@@ -35,21 +35,12 @@ export default function InvitePage() {
   const timelineSteps = useMemo((): TimelineStep[] => {
     if (!checklist?.items?.length) return [];
     const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
-    return sorted.map((it, i) => {
-      const isLast = i === sorted.length - 1;
-      if (isLast) {
-        return {
-          key: it.key,
-          label: it.label,
-          variant: it.completed ? 'success' : 'current',
-        };
-      }
-      return {
-        key: it.key,
-        label: it.label,
-        variant: it.completed ? 'success' : 'pending',
-      };
-    });
+    const firstIncompleteIndex = sorted.findIndex((it) => !it.completed);
+    return sorted.map((it, i) => ({
+      key: it.key,
+      label: it.label,
+      variant: it.completed ? 'success' : i === firstIncompleteIndex ? 'current' : 'pending',
+    }));
   }, [checklist]);
 
   if (loading && !dashboard) {

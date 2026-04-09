@@ -15,7 +15,21 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Search, Clock, User, ChevronRight, Trophy, Zap, Calendar, ClipboardList } from 'lucide-react'
+import {
+  Search,
+  Clock,
+  User,
+  ChevronRight,
+  Trophy,
+  Zap,
+  Calendar,
+  ClipboardList,
+  Sparkles,
+  TrendingUp,
+  TrendingDown,
+  Target,
+  BarChart3,
+} from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { motion } from 'framer-motion'
@@ -309,15 +323,72 @@ export default function SessionsPage() {
 
   const FILTERS = ['All', 'AI', 'Lead'] as const
 
+  const sessionIntelligence = useMemo(() => {
+    const n = sessions.length
+    const scored = sessions.filter((s) => s.score !== null)
+    const unscored = n - scored.length
+    const best = scored.length ? Math.max(...scored.map((s) => s.score ?? 0)) : null
+    const chronological = [...sessions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    )
+    const withScores = chronological.filter((s) => s.score !== null)
+    const last5 = withScores.slice(-5)
+    const last5Avg =
+      last5.length > 0 ? Math.round(last5.reduce((sum, s) => sum + (s.score ?? 0), 0) / last5.length) : null
+    const trend =
+      last5Avg != null && avgScore > 0
+        ? last5Avg > avgScore
+          ? ('up' as const)
+          : last5Avg < avgScore
+            ? ('down' as const)
+            : ('flat' as const)
+        : ('flat' as const)
+    const trendBars = withScores.slice(-12).map((s) => ({ id: s.id, score: s.score! }))
+    const bullets: string[] = []
+    if (n > 0 && unscored > 0) {
+      bullets.push(
+        `${unscored} session${unscored === 1 ? '' : 's'} still unscored — complete or re-run so AI can surface strengths and gaps.`,
+      )
+    }
+    if (trend === 'up' && last5Avg != null) {
+      bullets.push(
+        `Your last ${last5.length} scored calls average ${last5Avg}% vs ${avgScore}% overall — you’re trending warmer; keep the reps.`,
+      )
+    } else if (trend === 'down' && last5Avg != null && avgScore > 0) {
+      bullets.push(
+        `Recent scored calls (${last5Avg}% avg) are below your ${avgScore}% baseline — pick one scenario and repeat until scores lift.`,
+      )
+    }
+    if (best != null) {
+      bullets.push(`Personal best on record: ${best}% — use the full report to copy what worked there.`)
+    }
+    if (bullets.length === 0 && n > 0) {
+      bullets.push(
+        'Every row is a mirror: open reports for scored calls to compound what works and fix one thing each time.',
+      )
+    }
+    return {
+      n,
+      scoredCount: scored.length,
+      unscored,
+      best,
+      last5Avg,
+      trend,
+      trendBars,
+      bullets: bullets.slice(0, 4),
+    }
+  }, [sessions, avgScore])
+
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 max-w-5xl mx-auto space-y-6 pb-10">
+        <div className="min-h-screen bg-background pb-12">
+          <div className="mx-auto max-w-6xl space-y-6 p-6">
 
           {/* Header */}
           <PageHeader
             title="Sessions"
-            subtitle="Review your training history and performance"
+            subtitle="Your practice history — know your patterns, not just your list"
             backHref="/home"
             backLabel="Back to dashboard"
             icon={<ClipboardList className="w-5 h-5" style={{ color: 'var(--sn-red)' }} />}
@@ -328,24 +399,129 @@ export default function SessionsPage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className="rounded-xl border p-4 grid grid-cols-2 md:grid-cols-4 gap-4"
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
+            className="relative overflow-hidden rounded-2xl border border-white/10 p-5 shadow-xl sm:p-6"
+            style={{
+              background: 'linear-gradient(145deg, #161c2c 0%, hsl(var(--card)) 50%, #0f141f 100%)',
+              borderColor: 'rgba(255,255,255,0.08)',
+            }}
           >
-            {[
-              { label: 'Total Sessions', value: stats.totalSessions, icon: <User className="w-3.5 h-3.5" /> },
-              { label: 'Avg Score', value: stats.avgScore, icon: <Trophy className="w-3.5 h-3.5" /> },
-              { label: 'Avg Duration', value: stats.avgDuration, icon: <Clock className="w-3.5 h-3.5" /> },
-              { label: 'Total XP', value: stats.totalXp, icon: <Zap className="w-3.5 h-3.5" /> },
-            ].map(({ label, value, icon }) => (
-              <div key={label} className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1" style={{ color: 'var(--sn-text-2)' }}>
-                  {icon}
-                  <span className="text-[10px] font-semibold uppercase tracking-wide">{label}</span>
+            <div
+              className="pointer-events-none absolute inset-0 opacity-30"
+              style={{
+                background:
+                  'radial-gradient(ellipse 70% 50% at 0% 0%, rgba(229,57,53,0.15), transparent 55%)',
+              }}
+            />
+            <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+              {[
+                { label: 'Total Sessions', value: stats.totalSessions, icon: User, hint: 'All time' },
+                { label: 'Avg Score', value: stats.avgScore, icon: Trophy, hint: 'Scored only' },
+                { label: 'Avg Duration', value: stats.avgDuration, icon: Clock, hint: 'Per session' },
+                { label: 'Total XP', value: stats.totalXp, icon: Zap, hint: 'Gamification' },
+              ].map(({ label, value, icon: Icon, hint }) => (
+                <div
+                  key={label}
+                  className="rounded-xl border border-white/10 bg-black/25 px-4 py-3 backdrop-blur-sm transition-colors hover:border-white/15"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{label}</span>
+                    <Icon className="h-3.5 w-3.5 text-zinc-600" aria-hidden />
+                  </div>
+                  <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-zinc-50">{value}</p>
+                  <p className="mt-0.5 text-[11px] text-zinc-500">{hint}</p>
                 </div>
-                <p className="text-xl font-bold text-foreground">{value}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </motion.div>
+
+          {/* Self-insights — no extra thinking, just “you” */}
+          {!loading && sessions.length > 0 && (
+            <motion.section
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 }}
+              className="overflow-hidden rounded-2xl border border-violet-500/20 shadow-lg"
+              style={{
+                background: 'linear-gradient(165deg, rgba(22,28,44,0.98) 0%, hsl(var(--card)) 55%, #121826 100%)',
+              }}
+            >
+              <div className="border-b border-white/10 px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-bold text-zinc-100">
+                      <Sparkles className="h-5 w-5 text-violet-400" />
+                      Your session intelligence
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-400">
+                      Built from <strong className="text-zinc-200">your</strong> history only — what to notice before you
+                      dive into the table.
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                    Personal
+                  </span>
+                </div>
+              </div>
+              <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Coverage</p>
+                  <p className="mt-2 text-3xl font-black text-zinc-100">
+                    {sessionIntelligence.scoredCount}
+                    <span className="text-lg font-semibold text-zinc-500">/{sessionIntelligence.n}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-400">Scored vs total — scoring unlocks the report.</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Momentum</p>
+                  <div className="mt-2 flex items-center gap-2">
+                    {sessionIntelligence.trend === 'up' ? (
+                      <TrendingUp className="h-6 w-6 text-emerald-400" />
+                    ) : sessionIntelligence.trend === 'down' ? (
+                      <TrendingDown className="h-6 w-6 text-amber-400" />
+                    ) : (
+                      <Target className="h-6 w-6 text-zinc-500" />
+                    )}
+                    <div>
+                      <p className="text-lg font-bold text-zinc-100">
+                        {sessionIntelligence.last5Avg != null ? `${sessionIntelligence.last5Avg}%` : '—'}
+                      </p>
+                      <p className="text-[11px] text-zinc-500">Last up to 5 scored calls vs {avgScore || '—'}% overall</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/20 p-4 sm:col-span-2 lg:col-span-1">
+                  <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Recent scores (last 12)
+                  </p>
+                  <div className="flex h-14 items-end gap-1">
+                    {sessionIntelligence.trendBars.length === 0 ? (
+                      <span className="text-xs text-zinc-500">Score more calls to see a trend.</span>
+                    ) : (
+                      sessionIntelligence.trendBars.map((b) => (
+                        <div
+                          key={b.id}
+                          className="min-w-[6px] flex-1 rounded-t-sm bg-gradient-to-t from-violet-600/80 to-fuchsia-500/90 opacity-90"
+                          style={{ height: `${Math.max(12, (b.score / 100) * 100)}%` }}
+                          title={`${b.score}%`}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+              {sessionIntelligence.bullets.length > 0 && (
+                <ul className="space-y-2 border-t border-white/10 px-5 py-4 sm:px-6">
+                  {sessionIntelligence.bullets.map((line, i) => (
+                    <li key={i} className="flex gap-2 text-sm leading-relaxed text-zinc-300">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.section>
+          )}
 
           {/* Filters + search */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -547,28 +723,14 @@ export default function SessionsPage() {
                               onClick={(e) => e.stopPropagation()}
                             >
                               {session.status === 'completed' && (
-                                <div className="flex flex-wrap justify-end gap-1.5">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 text-xs"
-                                    onClick={() => router.push(`/training/${session.id}/report`)}
-                                  >
-                                    View report
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 text-xs"
-                                    onClick={() =>
-                                      router.push(`/deals/debrief?session_id=${session.id}`)
-                                    }
-                                  >
-                                    Debrief
-                                  </Button>
-                                </div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-8 rounded-full border-0 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 px-4 text-xs font-bold text-white shadow-md shadow-violet-900/30 transition hover:brightness-110 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-violet-400"
+                                  onClick={() => router.push(`/training/${session.id}/report`)}
+                                >
+                                  View report
+                                </Button>
                               )}
                             </td>
                             <td className="px-2 py-3 align-middle text-muted-foreground">
@@ -589,6 +751,7 @@ export default function SessionsPage() {
                 />
               </>
             )}
+          </div>
           </div>
         </div>
       </AppShell>

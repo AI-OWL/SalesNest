@@ -5,7 +5,8 @@ Gamification Data Layer (SQLAlchemy)
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+import uuid as uuid_lib
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import Date, cast, func
 
@@ -459,3 +460,40 @@ class GamificationData:
                 d = start + timedelta(days=i)
                 out.append({"day": d, "xp": by_day.get(d, 0)})
             return out
+
+    def list_scored_sessions_compact(self, user_id: str, limit: int = 24) -> List[Dict[str, Any]]:
+        """
+        Recent completed training sessions with scores — for leaderboard AI peer profiles.
+        """
+        try:
+            uid = uuid_lib.UUID(str(user_id).strip())
+        except ValueError:
+            return []
+        out: List[Dict[str, Any]] = []
+        with get_db_session() as db:
+            rows = (
+                db.query(TrainingSession, SessionScore)
+                .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+                .filter(TrainingSession.user_id == uid)
+                .filter(TrainingSession.status == "completed")
+                .order_by(
+                    TrainingSession.completed_at.desc().nullslast(),
+                    TrainingSession.started_at.desc(),
+                )
+                .limit(limit)
+                .all()
+            )
+            for ts, sc in rows:
+                meta = ts.session_metadata if isinstance(ts.session_metadata, dict) else {}
+                strs = sc.strengths or []
+                impr = sc.improvements or []
+                out.append(
+                    {
+                        "completed_at": ts.completed_at.isoformat() if ts.completed_at else None,
+                        "overall": float(sc.overall_score or 0),
+                        "scenario": meta.get("scenario_title") or meta.get("mode"),
+                        "strengths_sample": [str(x) for x in strs[:3]],
+                        "improvements_sample": [str(x) for x in impr[:3]],
+                    }
+                )
+        return out

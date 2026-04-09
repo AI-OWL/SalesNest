@@ -87,3 +87,44 @@ class UserActivityResponse(BaseModel):
     current_streak: int
     start_date: str
     end_date: str
+
+
+class LeaderboardRankInsightRequest(BaseModel):
+    """Client sends leaderboard context; server returns LLM narrative."""
+
+    viewer_rank: int = 0
+    viewer_xp: int = 0
+    viewer_sessions: int = 0
+    viewer_avg_score: int = 0
+    viewer_best_score: int = 0
+    viewer_streak: int = 0
+    cohort_label: str = "above_you"
+    leading_the_board: bool = False
+    axes: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class InsightSection(BaseModel):
+    title: str = ""
+    body: str = ""
+
+
+class LeaderboardRankInsightResponse(BaseModel):
+    headline: str = ""
+    subtitle: str = ""
+    graph_annotations: List[str] = Field(default_factory=list)
+    deep_dive: List[InsightSection] = Field(default_factory=list)
+    next_actions: List[str] = Field(default_factory=list)
+
+
+class LeaderboardPeerInsightRequest(BaseModel):
+    target_user_id: str = Field(..., min_length=1)
+
+
+class LeaderboardPeerInsightResponse(BaseModel):
+    target_name: str = ""
+    target_rank: Optional[int] = None
+    headline: str = ""
+    their_edge: List[str] = Field(default_factory=list)
+    session_story: str = ""
+    your_playbook: List[str] = Field(default_factory=list)
+    bridge_the_gap: List[str] = Field(default_factory=list)

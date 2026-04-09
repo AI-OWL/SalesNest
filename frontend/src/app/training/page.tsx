@@ -20,6 +20,7 @@ import {
   Zap, Rocket, BookOpen,
   ChevronRight,
 } from 'lucide-react';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -125,11 +126,14 @@ export default function PracticeHubPage() {
         <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-10 p-6 not-italic font-sans lg:p-8">
 
           {/* ── Header ── */}
-          <header className="space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
-            <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground">
-              Everything you need to sharpen your sales game.
-            </p>
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-1 shrink-0" />
+            <div className="min-w-0 space-y-2">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
+              <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground">
+                Everything you need to sharpen your sales game.
+              </p>
+            </div>
           </header>
 
           <div className="h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />

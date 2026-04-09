@@ -3,7 +3,21 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown } from 'lucide-react'
+import {
+  Flame,
+  Trophy,
+  Zap,
+  ChevronRight,
+  ChevronLeft,
+  Play,
+  Check,
+  Target,
+  TrendingUp,
+  Crown,
+  CalendarDays,
+  Sparkles,
+  Lightbulb,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -18,6 +32,7 @@ import { useQuery } from '@tanstack/react-query'
 import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
+import { WeeklyIntelligencePanel } from '@/components/analytics/WeeklyIntelligencePanel'
 import {
   mapRawTrainingSessionToDashboardItem,
   DashboardSessionRow,
@@ -171,38 +186,42 @@ function HomeDashboardSkeleton() {
       </div>
       <Skeleton className="h-1.5 w-full max-w-full rounded-md" />
       <Skeleton className="mt-6 h-[72px] w-full rounded-[14px]" />
-      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-6 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-24" />
+      <div className="mt-5 flex flex-col gap-4">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <div
+                className="mb-5 grid text-center"
+                style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
+              >
+                <Skeleton className="mx-auto h-14 w-20" />
+                <div className="w-px self-stretch bg-border" aria-hidden />
+                <Skeleton className="mx-auto h-14 w-20" />
+                <div className="w-px self-stretch bg-border" aria-hidden />
+                <Skeleton className="mx-auto h-14 w-20" />
+              </div>
+              <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-2">
+                <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+                <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+              </div>
             </div>
-            <div
-              className="mb-5 grid text-center"
-              style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
-            >
-              <Skeleton className="mx-auto h-14 w-20" />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <Skeleton className="mx-auto h-14 w-20" />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <Skeleton className="mx-auto h-14 w-20" />
-            </div>
-            <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-2">
-              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
-              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
-            </div>
+            <Skeleton className="h-52 w-full rounded-2xl" />
           </div>
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-52 w-full rounded-2xl" />
+          <aside className="flex min-w-0 flex-col gap-4">
+            <Skeleton className="min-h-[200px] w-full rounded-2xl" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          </aside>
         </div>
-        <aside className="flex min-w-0 flex-col gap-4">
-          <Skeleton className="min-h-[200px] w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-56 w-full rounded-2xl" />
-          <Skeleton className="h-36 w-full rounded-2xl" />
-        </aside>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+        </div>
       </div>
     </div>
   )
@@ -223,11 +242,12 @@ export default function Home() {
 
   const [homeLeadsMap, setHomeLeadsMap] = useState<Map<string, Record<string, unknown>>>(() => new Map())
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
+  const [weeklyPanelOpen, setWeeklyPanelOpen] = useState(false)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
     queryKey: ['gamification-activity', 'home-streak-widget'],
     queryFn: () => getUserActivity(400),
-    staleTime: 5 * 60_000,
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
     enabled: !!user,
   })
 
@@ -366,8 +386,11 @@ export default function Home() {
     return map
   }, [activityForStreak?.activities])
 
-  const viewMonday = new Date(thisWeekMonday)
-  viewMonday.setDate(viewMonday.getDate() - streakWeekOffset * 7)
+  const viewMonday = useMemo(() => {
+    const d = new Date(thisWeekMonday)
+    d.setDate(d.getDate() - streakWeekOffset * 7)
+    return d
+  }, [thisWeekMonday, streakWeekOffset])
   const useSummaryStreakWeek =
     streakWeekOffset === 0 &&
     Array.isArray(summary?.streak_week_days) &&
@@ -394,6 +417,55 @@ export default function Home() {
   const streakWeekTitle = formatStreakWeekLabel(viewMonday, streakWeekOffset)
   const canStreakWeekPrev = streakWeekOffset < maxStreakWeekOffset
   const canStreakWeekNext = streakWeekOffset > 0
+
+  const streakWeekRangeLabel = useMemo(() => {
+    const start = new Date(viewMonday)
+    const end = new Date(viewMonday)
+    end.setDate(end.getDate() + 6)
+    const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+    return `${start.toLocaleDateString('en-US', o)} – ${end.toLocaleDateString('en-US', o)}`
+  }, [viewMonday])
+
+  const streakWeekPracticeStats = useMemo(() => {
+    let sessions = 0
+    let minutes = 0
+    for (let i = 0; i < 7; i++) {
+      const cellDate = new Date(viewMonday)
+      cellDate.setDate(cellDate.getDate() + i)
+      const act = activityByDate.get(localDateKey(cellDate))
+      if (act) {
+        sessions += act.training_sessions ?? 0
+        minutes += Math.round((act.total_hours ?? 0) * 60)
+      }
+    }
+    return { sessions, minutes }
+  }, [viewMonday, activityByDate])
+
+  const daysLeftThisWeek = useMemo(() => {
+    if (streakWeekOffset !== 0) return null
+    const weekEnd = new Date(viewMonday)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    weekEnd.setHours(23, 59, 59, 999)
+    const diff = weekEnd.getTime() - todayStart.getTime()
+    if (diff < 0) return 0
+    return Math.ceil(diff / (24 * 60 * 60 * 1000))
+  }, [streakWeekOffset, viewMonday, todayStart])
+
+  const streakWeekTip = useMemo(() => {
+    if (streakWeekOffset !== 0) {
+      return 'Past weeks show when you logged practice — use arrows to compare habits.'
+    }
+    if (streakWeekActiveCount === 0) {
+      return 'Complete any scored session to light up your week and extend your streak.'
+    }
+    if (streakWeekActiveCount < 3) {
+      return `${daysLeftThisWeek !== null && daysLeftThisWeek > 0 ? `${daysLeftThisWeek} day${daysLeftThisWeek === 1 ? '' : 's'} left — ` : ''}Aim for 3+ active days to compound momentum.`
+    }
+    if (streakWeekActiveCount < 5) {
+      return 'Solid rhythm — add one more rep before the week closes to lock the habit.'
+    }
+    return 'Outstanding consistency this week — protect recovery time so quality stays high.'
+  }, [streakWeekOffset, streakWeekActiveCount, daysLeftThisWeek])
 
   const currentUserId = user?.id != null ? String(user.id) : null
 
@@ -433,6 +505,72 @@ export default function Home() {
       },
     ]
   }, [leaderboardSourceRows, storeLeaderboard, currentUserId, summary?.rank, totalXP, displayName])
+
+  /** Narrative lines under the leaderboard list — XP gaps vs peers so the card feels “full”. */
+  const leaderboardBoardInsights = useMemo(() => {
+    if (!currentUserId || leaderboardDisplayRows.length === 0) return []
+    const me = leaderboardDisplayRows.find((r) => r.user_id === currentUserId)
+    if (!me) return []
+    const byRank = new Map(leaderboardDisplayRows.map((r) => [r.rank, r]))
+    const first = byRank.get(1)
+    const lines: Array<{ kicker: string; text: string }> = []
+
+    const shortName = (n: string) => n.trim().split(/\s+/)[0] || n
+
+    if (me.rank === 1 && first) {
+      const second = byRank.get(2)
+      if (second && me.xp >= second.xp) {
+        lines.push({
+          kicker: 'In the lead',
+          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 — daily challenge + streak multipliers make the gap hard to close.`,
+        })
+      } else {
+        lines.push({
+          kicker: '#1 right now',
+          text: 'Defend the top with scored practice; one quiet week and the pack catches up.',
+        })
+      }
+    } else {
+      const directAbove = byRank.get(me.rank - 1)
+      if (directAbove && me.xp < directAbove.xp) {
+        const gap = directAbove.xp - me.xp
+        lines.push({
+          kicker: 'Next rank up',
+          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} — extra sessions with solid scores move you fastest.`,
+        })
+      } else if (me.rank > 3) {
+        const third = byRank.get(3)
+        if (third && me.xp < third.xp) {
+          const gap = third.xp - me.xp
+          lines.push({
+            kicker: 'Top 3 snapshot',
+            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip — prioritize completion XP and your streak.`,
+          })
+        }
+      }
+      if (first && me.rank > 1) {
+        const pct = first.xp > 0 ? Math.min(100, Math.round((me.xp / first.xp) * 100)) : 0
+        lines.push({
+          kicker: 'Vs leader',
+          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP — small daily gains compound.`,
+        })
+      }
+    }
+
+    if (lines.length < 2) {
+      lines.push({
+        kicker: 'Why XP moves',
+        text: 'Scored calls, daily challenge, and login streaks all feed XP — variety beats grinding one path.',
+      })
+    }
+    if (lines.length < 3 && avgScore > 0 && avgScore < 70) {
+      lines.push({
+        kicker: 'Score lever',
+        text: `Avg score ~${Math.round(avgScore)}% — higher session scores tend to award more XP per minute of effort.`,
+      })
+    }
+    return lines.slice(0, 3)
+  }, [leaderboardDisplayRows, currentUserId, avgScore])
 
   // AI Insights — semantic dots: positive (green) vs advisory (amber), never red for coaching tips
   const insights = useMemo(() => {
@@ -490,8 +628,8 @@ export default function Home() {
           <LoginSuccessAnimator data={animData} onDone={onAnimDone} />
         )}
 
-        <div className="sn-dashboard not-italic font-sans pb-12">
-          <div className="mx-auto max-w-[1280px] px-8 pt-6">
+        <div className="sn-dashboard flex min-h-full flex-1 flex-col bg-background not-italic font-sans">
+          <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-8 pt-6 pb-6">
           {/* ── Page header + pills ── */}
           <motion.div
             initial={false}
@@ -609,14 +747,15 @@ export default function Home() {
             </button>
           </motion.div>
 
-          {/* ── Main layout: primary column + fixed 300px sidebar ── */}
-          <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_300px]">
-            <div className="flex min-w-0 flex-col gap-4">
+          {/* ── Main layout: primary column + sidebar, then compact Recent + Daily ── */}
+          <div className="mt-5 flex flex-col gap-3">
+          <div className="grid shrink-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+            <div className="flex min-h-0 min-w-0 flex-col gap-4">
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-0 shadow-sm"
+              className="flex shrink-0 flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-0 shadow-sm"
             >
                 <div className="mb-5 flex items-center justify-between">
                   <h3 className="section-label">Performance Overview</h3>
@@ -733,74 +872,11 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Recent sessions */}
+              {/* Leaderboard — height follows content; no forced min-height (avoids dead space) */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="section-label">Recent Sessions</h3>
-                  <button
-                    type="button"
-                    onClick={() => router.push('/sessions')}
-                    className="dashboard-link"
-                  >
-                    View all →
-                  </button>
-                </div>
-                {recentSessions.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
-                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
-                  </div>
-                ) : (
-                  <div className="space-y-0.5">
-                    {recentSessions.map(s => (
-                      <DashboardSessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-
-              {/* AI Insights */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
-              >
-                <h3 className="section-label mb-3.5">AI Insights</h3>
-                <div>
-                  {insights.slice(0, 3).map((ins, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2.5 border-b border-border py-2 last:border-b-0 last:pb-0"
-                    >
-                      <div
-                        className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
-                        style={{
-                          background:
-                            ins.kind === 'positive'
-                              ? 'var(--sn-dash-insight-positive)'
-                              : 'var(--sn-dash-insight-advisory)',
-                        }}
-                        aria-hidden
-                      />
-                      <p className="text-[13px] leading-normal" style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
-                        <span className="font-semibold text-foreground">{ins.bold}</span> {ins.text}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-
-              {/* Leaderboard preview */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.28 }}
                 className="flex flex-col rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
               >
                 <div className="mb-1.5 flex items-center justify-between">
@@ -897,10 +973,29 @@ export default function Home() {
                     </p>
                   )}
                 </div>
+
+                {gamInitialized && leaderboardBoardInsights.length > 0 && (
+                  <div className="mt-3 border-t border-border pt-3">
+                    <div className="flex items-center gap-2">
+                      <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        How you compare
+                      </span>
+                    </div>
+                    <ul className="mt-2.5 space-y-2.5">
+                      {leaderboardBoardInsights.map((line, i) => (
+                        <li key={i} className="text-[13px] leading-snug text-muted-foreground">
+                          <span className="font-semibold text-foreground">{line.kicker}. </span>
+                          {line.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </motion.div>
             </div>
 
-            <aside className="flex min-w-0 flex-col gap-4">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -918,18 +1013,66 @@ export default function Home() {
                 <NBACard />
               </motion.div>
 
+              {/* AI Insights — right column for balance with the wider sidebar */}
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-                className="rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm"
+                transition={{ delay: 0.16 }}
+                className="rounded-2xl border border-border bg-card px-5 py-5 shadow-sm"
+              >
+                <h3 className="section-label mb-3.5">AI Insights</h3>
+                <div>
+                  {insights.slice(0, 3).map((ins, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2.5 border-b border-border py-2 last:border-b-0 last:pb-0"
+                    >
+                      <div
+                        className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
+                        style={{
+                          background:
+                            ins.kind === 'positive'
+                              ? 'var(--sn-dash-insight-positive)'
+                              : 'var(--sn-dash-insight-advisory)',
+                        }}
+                        aria-hidden
+                      />
+                      <p className="text-[13px] leading-normal" style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
+                        <span className="font-semibold text-foreground">{ins.bold}</span> {ins.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+
+              <div
+                className="mt-3 mb-3 cursor-pointer rounded-2xl transition-all hover:ring-1 hover:ring-primary/30 focus-visible:outline focus-visible:ring-2 focus-visible:ring-primary/30 lg:mt-4 lg:mb-4"
+                onClick={() => setWeeklyPanelOpen(true)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setWeeklyPanelOpen(true)
+                  }
+                }}
+                aria-label="View your weekly performance report"
+              >
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.18 }}
+                className="flex flex-col rounded-2xl border border-border bg-card px-[18px] py-5 shadow-sm"
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <button
                       type="button"
                       disabled={!canStreakWeekPrev}
-                      onClick={() => setStreakWeekOffset((o) => o + 1)}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStreakWeekOffset((o) => o + 1)
+                      }}
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View previous week"
                     >
@@ -939,7 +1082,10 @@ export default function Home() {
                     <button
                       type="button"
                       disabled={!canStreakWeekNext}
-                      onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStreakWeekOffset((o) => Math.max(0, o - 1))
+                      }}
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View next week"
                     >
@@ -964,14 +1110,59 @@ export default function Home() {
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+
+                <div className="mb-3 flex items-start gap-2 rounded-xl border border-border/80 bg-muted/40 px-3 py-2.5">
+                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Week window
+                    </p>
+                    <p className="text-sm font-medium text-foreground">{streakWeekRangeLabel}</p>
+                  </div>
+                </div>
+
+                <div className="mb-3 grid grid-cols-3 gap-2">
+                  <div className="rounded-lg border border-border/60 bg-muted/30 px-2 py-2.5 text-center">
+                    <p className="text-xl font-bold tabular-nums leading-none text-foreground">
+                      {streakWeekActiveCount}
+                    </p>
+                    <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Active days
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/60 bg-muted/30 px-2 py-2.5 text-center">
+                    <p className="text-xl font-bold tabular-nums leading-none text-foreground">
+                      {streakWeekPracticeStats.sessions}
+                    </p>
+                    <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Sessions
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/60 bg-muted/30 px-2 py-2.5 text-center">
+                    <p className="text-xl font-bold tabular-nums leading-none text-foreground">
+                      {streakWeekPracticeStats.minutes >= 60
+                        ? `${(streakWeekPracticeStats.minutes / 60).toFixed(1)}h`
+                        : `${streakWeekPracticeStats.minutes}m`}
+                    </p>
+                    <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Practice
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mb-3 flex gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <p className="text-xs leading-relaxed text-muted-foreground">{streakWeekTip}</p>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1.5">
                   {streakWeek.map((day, i) => (
                     <div key={i} className="flex flex-col items-center gap-1.5">
                       <span className="text-[10px] font-medium" style={{ color: 'var(--sn-text-3)' }}>
                         {day.label}
                       </span>
                       <div
-                        className="flex h-7 w-7 items-center justify-center rounded-full border transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border transition-colors"
                         style={{
                           background: day.isActive
                             ? 'hsl(var(--primary))'
@@ -1000,10 +1191,51 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-              </motion.div>
 
-              <DailyChallengePanel className="min-w-0" />
+                <p className="mt-3 border-t border-border pt-3 text-center text-[11px] font-medium text-primary">
+                  Tap for full weekly intelligence →
+                </p>
+              </motion.div>
+              </div>
             </aside>
+          </div>
+
+          {/* Recent + Daily: equal height on large screens */}
+          <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-2 lg:items-stretch lg:gap-4">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.22 }}
+              className="flex h-full min-h-[240px] max-h-[300px] flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-sm lg:max-h-[300px]"
+            >
+              <div className="mb-3 flex shrink-0 items-center justify-between">
+                <h3 className="section-label">Recent Sessions</h3>
+                <button
+                  type="button"
+                  onClick={() => router.push('/sessions')}
+                  className="dashboard-link"
+                >
+                  View all →
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">
+                {recentSessions.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center py-8 text-center">
+                    <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
+                  </div>
+                ) : (
+                  <div className="sn-scrollbar-none min-h-0 max-h-[200px] flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+                    {recentSessions.map(s => (
+                      <DashboardSessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+
+            <DailyChallengePanel className="h-full min-h-[240px] max-h-[300px] w-full overflow-y-auto sn-scrollbar-none lg:max-h-[300px]" />
+          </div>
           </div>
           </>
           ) : (
@@ -1012,6 +1244,7 @@ export default function Home() {
         </div>
         </div>
       </AppShell>
+      <WeeklyIntelligencePanel isOpen={weeklyPanelOpen} onClose={() => setWeeklyPanelOpen(false)} />
     </ProtectedRoute>
   )
 }

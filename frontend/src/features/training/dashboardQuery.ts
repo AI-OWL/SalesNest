@@ -3,14 +3,14 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 /** Prefix for `useQuery({ queryKey: ['training-dashboard', userId] })` — invalidate all users with this prefix. */
 export const TRAINING_DASHBOARD_QUERY_PREFIX = ['training-dashboard'] as const
 
-/** Align prefetch, `useQuery` on home, and cache policy. Keep high for instant revisits; mutations call invalidateTrainingDashboard(). */
-export const TRAINING_DASHBOARD_STALE_MS = 3 * 60_000
+/** Align prefetch, `useQuery` on home, and cache policy — ~1 min so revisits + window focus stay fresh. */
+export const TRAINING_DASHBOARD_STALE_MS = 60_000
 
 /** Full sessions table — same TTL as dashboard for snappy /sessions return visits. */
-export const TRAINING_SESSIONS_LIST_STALE_MS = 3 * 60_000
+export const TRAINING_SESSIONS_LIST_STALE_MS = 60_000
 
 /** Training hub recent rows — matches dashboard warm-cache. */
-export const RECENT_TRAINING_SESSIONS_STALE_MS = 3 * 60_000
+export const RECENT_TRAINING_SESSIONS_STALE_MS = 60_000
 
 export function trainingDashboardQueryKey(userId: string | undefined): QueryKey {
   return [...TRAINING_DASHBOARD_QUERY_PREFIX, userId]

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { SkeletonLeaderboard } from '@/components/ui/skeletons'
@@ -249,9 +250,12 @@ export default function LeaderboardPage() {
           <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
 
           {/* ── Header ── */}
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Leaderboard</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Track performance and celebrate achievements</p>
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-0.5" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">Leaderboard</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Track performance and celebrate achievements</p>
+            </div>
           </div>
 
           {/* ── Your Stats Bar ── */}

@@ -251,12 +251,26 @@ async def approve_scaffolding(
     use_static = payload is None or getattr(payload, "use_static_template", True)
     if use_static:
         from app.features.hatch_courses.course_template import get_static_scaffolding
+        from app.features.hatch_courses.wizard_flow_signals import extract_wizard_flow_signals
+
+        wizard_signals = None
+        try:
+            conv = service.get_creation_conversation(UUID(course_id))
+            if conv and conv.get("messages"):
+                extracted = extract_wizard_flow_signals(conv["messages"])
+                wizard_signals = extracted if extracted else None
+        except Exception:
+            logger.exception(
+                "approve-scaffolding: wizard signal load/extract failed; continuing without signals"
+            )
+            wizard_signals = None
 
         try:
             scaffolding = await get_static_scaffolding(
                 organization_id=auth.org_id,
                 course_title=payload.title if payload else None,
                 course_description=payload.description if payload else None,
+                wizard_signals=wizard_signals,
             )
         except Exception:
             logger.exception("approve-scaffolding static flow planning failed")

@@ -17,6 +17,7 @@ from app.config import settings
 from .context_builder import build_company_context
 from .course_manifest import MODULE_MANIFEST, VALID_BLOCK_TYPES
 from .course_template import STATIC_COURSE_TEMPLATE
+from .wizard_flow_signals import format_wizard_signals_for_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ async def plan_block_flows(
     organization_id: UUID,
     course_title: Optional[str] = None,
     course_description: Optional[str] = None,
+    wizard_signals: Optional[Dict[str, Any]] = None,
 ) -> dict:
     """
     Plan AI-driven content_types for each non-arena module; patch arena from manifest.
@@ -156,6 +158,27 @@ async def plan_block_flows(
     )
     valid_types_str = json.dumps(list(VALID_BLOCK_TYPES))
 
+    wizard_block = format_wizard_signals_for_prompt(wizard_signals)
+    wizard_system_extra = ""
+    if wizard_block:
+        wizard_system_extra = (
+            "\n\nWhen ADMIN WIZARD SIGNALS appear in the user message:\n"
+            "1. Add extra read+quiz pairs AND additional activity_* blocks between activities "
+            "in the named emphasis modules — go deeper there than you would by default.\n"
+            "2. Keep all other modules at minimum depth — do not add extra blocks to non-emphasized modules.\n"
+            "3. If existing training materials are mentioned, reference them in read block content "
+            "for the relevant modules.\n"
+            "4. Never omit, duplicate incorrectly, or reorder required manifest activities.\n"
+            "5. The contrast matters — emphasized modules should visibly have more read+quiz pairs "
+            "than non-emphasized ones."
+        )
+        logger.info(
+            "[FlowPlanner] Wizard signals injected into prompt | emphasis_modules=%s",
+            wizard_signals.get("emphasis_modules") if wizard_signals else [],
+        )
+    else:
+        logger.info("[FlowPlanner] No wizard signals — company context only")
+
     system_prompt = f"""You are a sales training curriculum flow designer. You will receive company context and a fixed module manifest.
 
 MODULE MANIFEST (non-arena modules only, in course order — do NOT include Conversation Arena):
@@ -172,18 +195,22 @@ Rules for EVERY non-arena module's content_types array:
 2. Every string in that module's "activities" list from the manifest MUST appear in content_types, in the SAME RELATIVE ORDER as listed in the manifest (hard requirements).
 3. Immediately before EACH activity from the manifest (each activity_* , note_* , or read_personality_types), there MUST be at least one "read" followed immediately by one "quiz" (i.e. ... "read", "quiz", <that activity>, ...). If the activity is itself a note_* or read_personality_types, the same rule applies: read → quiz → that block.
 4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; use judgment from activity complexity and company context.
-5. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
-6. Use ONLY values from VALID BLOCK TYPES — no other strings.
-7. Do NOT include keys has_milestone_call, has_assessment_quiz, title, or description inside each module object — only content_types.
+5. You MAY also insert additional activity_* blocks from VALID BLOCK TYPES where they reinforce the module's learning goal — not just read/quiz blocks. For example, adding a second activity_objection_autopsy or an activity_call_kill in an objection-focused module is valid if it adds value.
+6. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
+7. Use ONLY values from VALID BLOCK TYPES — no other strings.
+8. Do NOT include keys has_milestone_call, has_assessment_quiz, title, or description inside each module object — only content_types.
 
 Do NOT output the Conversation Arena module. It will be appended separately.
 
-Return ONLY valid JSON: {{ "modules": [ {{ "content_types": [...] }}, ... ] }}"""
+Return ONLY valid JSON: {{ "modules": [ {{ "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
-    user_prompt = f"""COMPANY CONTEXT:
-{company_context}
-
-Design block flows for all {len(manifest_slice)} modules."""
+    user_prompt_parts = [
+        f"COMPANY CONTEXT:\n{company_context}",
+    ]
+    if wizard_block:
+        user_prompt_parts.append(wizard_block)
+    user_prompt_parts.append(f"Design block flows for all {len(manifest_slice)} modules.")
+    user_prompt = "\n\n".join(user_prompt_parts)
 
     logger.info(
         "[FlowPlanner] Calling OpenAI API (model=gpt-5-mini-2025-08-07, reasoning_effort=low) ..."

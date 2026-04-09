@@ -389,6 +389,20 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
         const token = await getToken();
         const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+        void (async () => {
+          try {
+            const tRes = await fetch(`${apiBase}/api/training/sessions/${sessionId}/transcript`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (tRes.ok) {
+              const tData = await tRes.json();
+              setTranscript(tData.transcript || []);
+            }
+          } catch {
+            /* transcript best-effort */
+          }
+        })();
+
         const [sessionRes, scoresRes] = await Promise.all([
           api.get<SessionData>(`/api/training/sessions/${sessionId}`),
           api.get<{ status: string; scores?: ScoreData }>(`/api/scoring/sessions/${sessionId}/scores`),
@@ -415,17 +429,6 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           scoreTriggeredRef.current = true;
           await triggerScoring();
         }
-
-        // Transcript (best-effort)
-        try {
-          const tRes = await fetch(`${apiBase}/api/training/sessions/${sessionId}/transcript`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          });
-          if (tRes.ok) {
-            const tData = await tRes.json();
-            setTranscript(tData.transcript || []);
-          }
-        } catch { /* transcript optional */ }
 
       } catch (e) {
         setLoadError(e instanceof Error ? e.message : 'Failed to load results');

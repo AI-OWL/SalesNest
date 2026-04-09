@@ -17,6 +17,8 @@ import random
 import time
 from typing import Any, Optional
 
+from voice.core.latency_metrics import record_tts_first_audio
+
 import numpy as np
 import structlog
 
@@ -80,16 +82,16 @@ async def _stream_openai_tts(
     text: str,
     session,
     variation: float = 0.01,
+    sentence_index: Optional[int] = None,
 ) -> None:
     """Stream PCM audio to WebSocket from OpenAI TTS."""
-    import openai
-
+    from voice.core.openai_client import get_async_openai_client
     from voice.core.session import State
 
     if not text.strip():
         return
 
-    client = openai.AsyncOpenAI(api_key=voice_settings.OPENAI_API_KEY)
+    client = get_async_openai_client()
     voice_name = session.voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE
     speed = _derive_speed_factor(session.voice_params, variation)
 
@@ -118,10 +120,20 @@ async def _stream_openai_tts(
                     log.info(
                         "turn.tts",
                         provider="openai",
+                        model=model_id,
                         first_audio_ms=first_audio_ms,
                         chars=chars,
                         session_id=session.session_id,
+                        sentence_index=sentence_index,
                     )
+                    if sentence_index is not None:
+                        record_tts_first_audio(
+                            session,
+                            sentence_index=sentence_index,
+                            first_audio_ms=first_audio_ms,
+                            model_id=model_id,
+                            chars=chars,
+                        )
                     first_chunk_logged = True
                 try:
                     await session.ws.send_bytes(chunk)
@@ -151,14 +163,16 @@ async def _stream_openai_tts(
 # ── Coqui TTS ────────────────────────────────────────────────────────────────
 
 
-async def _stream_coqui_tts(text: str, session) -> None:
+async def _stream_coqui_tts(
+    text: str, session, sentence_index: Optional[int] = None
+) -> None:
     """Run Coqui XTTS-v2 in thread pool, then send PCM."""
     from voice.core.session import State
 
     global _coqui_model
     if _coqui_model is None:
         log.warning("tts.coqui_not_loaded_fallback_openai")
-        await _stream_openai_tts(text, session)
+        await _stream_openai_tts(text, session, sentence_index=sentence_index)
         return
 
     speaker_wav = session.voice_params.get("coqui_speaker", "")
@@ -187,8 +201,20 @@ async def _stream_coqui_tts(text: str, session) -> None:
 
     first_audio_ms = int((time.monotonic() - t0) * 1000)
     log.info(
-        "turn.tts", provider="coqui", first_audio_ms=first_audio_ms, session_id=session.session_id
+        "turn.tts",
+        provider="coqui",
+        first_audio_ms=first_audio_ms,
+        session_id=session.session_id,
+        sentence_index=sentence_index,
     )
+    if sentence_index is not None:
+        record_tts_first_audio(
+            session,
+            sentence_index=sentence_index,
+            first_audio_ms=first_audio_ms,
+            model_id="coqui-xtts",
+            chars=len(text),
+        )
 
     chunk_size = 4096
     for i in range(0, len(pcm_bytes), chunk_size):
@@ -209,12 +235,19 @@ class TTSEngine:
     def __init__(self, provider: str = "openai") -> None:
         self.provider = provider
 
-    async def stream_sentence(self, text: str, session) -> None:
+    async def stream_sentence(
+        self,
+        text: str,
+        session,
+        sentence_index: Optional[int] = None,
+    ) -> None:
         """
         Stream one sentence of TTS audio to the session WebSocket.
         Checks BARGE_IN on each chunk.
         """
         if self.provider == "coqui":
-            await _stream_coqui_tts(text, session)
+            await _stream_coqui_tts(text, session, sentence_index=sentence_index)
         else:
-            await _stream_openai_tts(text, session, variation=0.03)
+            await _stream_openai_tts(
+                text, session, variation=0.03, sentence_index=sentence_index
+            )

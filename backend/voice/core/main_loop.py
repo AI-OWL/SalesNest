@@ -23,9 +23,13 @@ import numpy as np
 import structlog
 
 from voice.audio.input_validator import InputValidator
+from voice.audio.stt_filter import should_reject_transcript_strict
 from voice.audio.transcript_cleaner import clean_transcript
+from voice.audio.utterance_completeness import UtteranceCompletenessChecker
 from voice.config import voice_settings
+from voice.conversation_phase import get_phase_config
 from voice.core.audio_output import send_response_complete, send_state, send_transcript
+from voice.core.latency_metrics import log_turn_latency_breakdown, reset_turn_latency
 from voice.core.llm_client import detect_sentence_boundary, stream_llm
 from voice.core.session import State
 from voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
@@ -46,6 +50,7 @@ if TYPE_CHECKING:
 log = structlog.get_logger(__name__)
 
 _classifier = UtteranceClassifier()
+_COMPLETENESS = UtteranceCompletenessChecker()
 
 
 def _sentiment_to_score(label: str) -> float:
@@ -196,6 +201,7 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
     if session.state in (State.ENDED, State.CLOSING):
         return
     session.silence_handler.reset()
+    utterance_duration_sec = float(len(audio_np)) / 16000.0
 
     # ── Audio quality gates ────────────────────────────────────────────────────
     if edge_cases.is_silence_or_noise(audio_np):
@@ -261,6 +267,50 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
 
     transcript = vr.cleaned_transcript
 
+    merged = (getattr(session, "_pending_user_transcript", "") + " " + transcript).strip()
+    stt_dur_ms = int(getattr(result, "duration_ms", 0) or 0)
+    if stt_dur_ms <= 0:
+        stt_dur_ms = int(len(audio_np) / 16_000 * 1000)
+    trailing_ms = int(voice_settings.VAD_SILENCE_MS)
+    ok_merge, merge_reason = _COMPLETENESS.is_complete(
+        merged,
+        trailing_silence_ms=trailing_ms,
+        utterance_duration_ms=stt_dur_ms,
+    )
+    force_flush = len(merged) > 1400 or getattr(session, "_consecutive_incomplete_turns", 0) >= 6
+    if not ok_merge and not force_flush:
+        session._pending_user_transcript = merged
+        session._consecutive_incomplete_turns = (
+            getattr(session, "_consecutive_incomplete_turns", 0) + 1
+        )
+        log.info(
+            "utterance.await_continuation",
+            reason=merge_reason,
+            session_id=session.session_id,
+        )
+        return
+    if force_flush and not ok_merge:
+        log.info(
+            "utterance.forced_flush",
+            reason=merge_reason,
+            session_id=session.session_id,
+        )
+
+    strict_reject, strict_reason = should_reject_transcript_strict(merged)
+    if strict_reject:
+        session._pending_user_transcript = ""
+        session._consecutive_incomplete_turns = 0
+        log.debug(
+            "stt.filtered_strict",
+            reason=strict_reason,
+            session_id=session.session_id,
+        )
+        return
+
+    session._pending_user_transcript = ""
+    session._consecutive_incomplete_turns = 0
+    transcript = merged
+
     # Notify frontend of user transcript
     await send_transcript(session.ws, transcript, role="user")
 
@@ -321,43 +371,66 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
             session.history.add_system_note(
                 "[User is showing impatience — be more direct and concise]"
             )
-            await process_full_utterance(transcript, session)
+            await process_full_utterance(
+                transcript, session, utterance_duration_sec=utterance_duration_sec
+            )
         elif emotion == "excited":
             # User is buying — add positive signal
             session.history.add_system_note(
                 "[User is showing genuine excitement/buying signals — lean in]"
             )
-            await process_full_utterance(transcript, session)
+            await process_full_utterance(
+                transcript, session, utterance_duration_sec=utterance_duration_sec
+            )
         elif emotion == "confused":
             await edge_cases.handle_confused_user(session, transcript)
         else:
-            await process_full_utterance(transcript, session)
+            await process_full_utterance(
+                transcript, session, utterance_duration_sec=utterance_duration_sec
+            )
         return
 
     elif ctype == ClassificationType.TOPIC_CHANGE:
         # Topic change: add a pivot signal to context then process normally
         session.history.add_user(f"[Topic change] {transcript}")
-        await process_full_utterance(transcript, session, topic_change=True)
+        await process_full_utterance(
+            transcript, session, topic_change=True, utterance_duration_sec=utterance_duration_sec
+        )
         return
 
     else:  # FULL_UTTERANCE
-        await process_full_utterance(transcript, session)
+        await process_full_utterance(
+            transcript, session, utterance_duration_sec=utterance_duration_sec
+        )
 
 
 async def process_full_utterance(
     transcript: str,
     session: "ConversationSession",
     topic_change: bool = False,
+    *,
+    utterance_duration_sec: float | None = None,
 ) -> None:
     """
     LLM → TTS pipeline for a real user message.
     Sentence-level streaming: first sentence sent to TTS as soon as it's complete.
     """
     if topic_change:
-        # Add pivot phrase before processing
         session.history.add_user(transcript)
     else:
         session.history.add_user(transcript)
+
+    _elapsed_sec = time.monotonic() - session.session_start_ts
+    pd = getattr(session, "_pace_detector", None)
+    if pd is not None and utterance_duration_sec is not None:
+        pd.record_turn(float(utterance_duration_sec))
+
+    _orig_tok_override = getattr(session, "_llm_max_tokens_override", None)
+    if pd is not None:
+        base_cap = int(
+            _orig_tok_override if _orig_tok_override is not None else voice_settings.LLM_MAX_TOKENS
+        )
+        session._llm_max_tokens_override = pd.suggested_max_tokens(base_cap)  # type: ignore[attr-defined]
 
     disp = getattr(session, "_persona_display_name", None) or session.persona.get("name") or ""
     name_used = persona_first_name_used(str(disp), transcript)
@@ -365,16 +438,18 @@ async def process_full_utterance(
     system_suffix = ""
     emo = getattr(session, "_emotion_state_machine", None)
     prev_emo_id = emo.current_emotion_id if emo is not None else None
+    eng = getattr(session, "_frustration_engine", None)
 
     if emo is not None:
-        eng = getattr(session, "_frustration_engine", None)
         if eng is not None and eng.state.call_lost:
             session.transition(State.LISTENING)
+            session._llm_max_tokens_override = _orig_tok_override  # type: ignore[attr-defined]
             return
         emo.process_rep_utterance(
             transcript,
             _sentiment_to_score(session.sentiment),
             persona_name_used=name_used,
+            elapsed_seconds=_elapsed_sec,
         )
         system_suffix = emo.get_current_llm_injection()
         _apply_emotion_tts_overrides(session, emo.get_tts_overrides())
@@ -397,12 +472,14 @@ async def process_full_utterance(
             except Exception:
                 pass
     else:
-        eng = getattr(session, "_frustration_engine", None)
         if eng is not None:
             if eng.state.call_lost:
                 session.transition(State.LISTENING)
+                session._llm_max_tokens_override = _orig_tok_override  # type: ignore[attr-defined]
                 return
-            _, inj = eng.process_user_turn(transcript, persona_name_used=name_used)
+            _, inj = eng.process_user_turn(
+                transcript, persona_name_used=name_used, call_elapsed_sec=_elapsed_sec
+            )
             system_suffix = inj.strip() if inj else ""
             _apply_frustration_voice_modulation(session, eng.get_voice_modulation_delta())
 
@@ -414,15 +491,12 @@ async def process_full_utterance(
             _user_emo = _user_detector.detect(transcript)
             _persona_emo = _persona_reactor.react(_user_emo)
 
-            # Merge emotion injection on top of frustration injection
             _emo_inj = _persona_emo.injection.strip()
             if _emo_inj:
                 system_suffix = system_suffix + "\n\n" + _emo_inj if system_suffix else _emo_inj
 
-            # Apply voice delta from persona emotional state
             _apply_persona_emotion_voice_delta(session, _persona_emo.voice_delta)
 
-            # Push combined emotion update to frontend (non-blocking)
             asyncio.create_task(
                 session.ws.send_json(
                     {
@@ -440,14 +514,13 @@ async def process_full_utterance(
                 user_valence=round(_user_emo.valence, 2),
             )
         except Exception:
-            pass  # Emotion must never break the call
+            pass
 
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
 
     training_cap = bool(getattr(session, "_compat_training_ws", False))
 
-    # ── Minimal pre-response delay (emotion + utterance shape, heavily capped) ─
     timer = getattr(session, "_response_timer", None) or ResponseTimer()
     emo_id = (
         getattr(session, "_emotion_state_machine", None).current_emotion_id
@@ -458,6 +531,10 @@ async def process_full_utterance(
     is_q = transcript.strip().endswith("?")
     delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
     delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
+    pconf = get_phase_config(_elapsed_sec)
+    delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
+    if pd is not None:
+        delay_ms = max(delay_ms, pd.min_wait_ms_floor())
     if delay_ms > 0:
         await asyncio.sleep(delay_ms / 1000.0)
     extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
@@ -469,7 +546,11 @@ async def process_full_utterance(
     full_response = ""
     sentence_buffer = ""
     t0 = time.monotonic()
+    stream_t0 = time.monotonic()
+    reset_turn_latency(session, stream_t0)
     sentences_spoken = 0
+    pending_tts: asyncio.Task | None = None
+    _first_llm_token_pending = True
 
     try:
         async for token in stream_llm(
@@ -477,6 +558,12 @@ async def process_full_utterance(
             session,
             system_prompt_suffix=system_suffix or None,
         ):
+            if _first_llm_token_pending:
+                session._metric_llm_first_token_ms = int(  # type: ignore[attr-defined]
+                    (time.monotonic() - stream_t0) * 1000
+                )
+                _first_llm_token_pending = False
+
             if session.state == State.BARGE_IN:
                 break
 
@@ -490,26 +577,32 @@ async def process_full_utterance(
 
                 if sentence:
                     clean = normalise_for_tts(sentence)
-                    if not session.transition(State.BOT_SPEAKING):
-                        # May already be in BOT_SPEAKING from prev sentence
-                        pass
-                    await send_state(session.ws, State.BOT_SPEAKING)
-                    session.mark_bot_speech_start()
+                    if pending_tts is not None:
+                        try:
+                            await pending_tts
+                        except asyncio.CancelledError:
+                            pass
+                        pending_tts = None
+                        session.bot_speaking = False
 
-                    # Between-sentence pause (capped for low latency)
                     between_ms = int(
                         session.voice_params.get("between_sentence_pause_ms", 120) or 0
                     )
                     between_ms = min(between_ms, voice_settings.VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS)
-                    if full_response != sentence + " ":  # not first sentence
+                    if sentences_spoken > 0:
                         await asyncio.sleep(between_ms / 1000.0)
 
-                    # Grace window clears after BARGE_IN_GRACE_MS
+                    if not session.transition(State.BOT_SPEAKING):
+                        pass
+                    await send_state(session.ws, State.BOT_SPEAKING)
+                    session.mark_bot_speech_start()
+
                     asyncio.create_task(_clear_grace(session))
 
-                    session.tts_task = asyncio.create_task(tts.stream_sentence(clean, session))
-                    await session.tts_task
-                    session.bot_speaking = False
+                    pending_tts = asyncio.create_task(
+                        tts.stream_sentence(clean, session, sentence_index=sentences_spoken)
+                    )
+                    session.tts_task = pending_tts
                     sentences_spoken += 1
 
                     if session.state == State.BARGE_IN:
@@ -523,7 +616,14 @@ async def process_full_utterance(
                         )
                         break
 
-        # ── Flush remaining buffer ──────────────────────────────────────────────
+        if pending_tts is not None:
+            try:
+                await pending_tts
+            except asyncio.CancelledError:
+                pass
+            pending_tts = None
+            session.bot_speaking = False
+
         if (
             sentence_buffer.strip()
             and session.state not in (State.BARGE_IN, State.ENDED)
@@ -534,7 +634,9 @@ async def process_full_utterance(
             await send_state(session.ws, State.BOT_SPEAKING)
             session.mark_bot_speech_start()
             asyncio.create_task(_clear_grace(session))
-            session.tts_task = asyncio.create_task(tts.stream_sentence(clean, session))
+            session.tts_task = asyncio.create_task(
+                tts.stream_sentence(clean, session, sentence_index=sentences_spoken)
+            )
             await session.tts_task
             session.bot_speaking = False
 
@@ -542,6 +644,7 @@ async def process_full_utterance(
         log.info("event.barge_in", session_id=session.session_id, reason="cancelled")
 
     finally:
+        session._llm_max_tokens_override = _orig_tok_override  # type: ignore[attr-defined]
         if full_response.strip():
             clean_full = normalise_for_tts(full_response.strip())
             session.history.add_assistant(clean_full)
@@ -549,11 +652,20 @@ async def process_full_utterance(
             session.turn_count += 1
 
             await send_transcript(session.ws, clean_full, role="assistant")
+            _wall_ms = int((time.monotonic() - t0) * 1000)
+            _llm_ft = getattr(session, "_metric_llm_first_token_ms", None)
             log.info(
                 "turn.complete",
                 session_id=session.session_id,
                 turn=session.turn_count,
-                duration_ms=int((time.monotonic() - t0) * 1000),
+                duration_ms=_wall_ms,
+                llm_first_token_ms=_llm_ft,
+            )
+            log_turn_latency_breakdown(
+                session,
+                turn=session.turn_count,
+                turn_wall_ms=_wall_ms,
+                llm_first_token_ms=_llm_ft,
             )
 
             if eng is not None:
@@ -568,11 +680,11 @@ async def process_full_utterance(
         session.transition(State.LISTENING)
         await send_response_complete(session.ws)
         session.silence_handler.reset()
-        # Same echo issue as opening: brief gate after each assistant turn.
         if getattr(session, "_compat_training_ws", False):
+            _gate = float(getattr(voice_settings, "VOICE_POST_TTS_MIC_IGNORE_SEC", 0.38))
             session._ignore_mic_until = max(
                 getattr(session, "_ignore_mic_until", 0.0),
-                time.monotonic() + 0.28,
+                time.monotonic() + _gate,
             )
 
 

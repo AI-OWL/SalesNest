@@ -83,6 +83,7 @@ class EmotionStateMachine:
         sentiment_score: float,
         *,
         persona_name_used: bool = False,
+        elapsed_seconds: float = 0.0,
     ) -> EmotionProfile:
         """
         Optionally transition based on rep language + sentiment.
@@ -91,10 +92,15 @@ class EmotionStateMachine:
         t = transcript.strip()
         fr_inj = ""
         if self._frustration is not None:
-            _, fr_inj = self._frustration.process_user_turn(t, persona_name_used=persona_name_used)
+            _, fr_inj = self._frustration.process_user_turn(
+                t,
+                persona_name_used=persona_name_used,
+                call_elapsed_sec=elapsed_seconds,
+            )
 
         prev_id = self._current.id
         moved = False
+        drift = min(1.0, max(0.12, 1.05 - elapsed_seconds / 360.0))
         if _AGGRESSIVE_HINT.search(t) or sentiment_score < -0.35:
             tgt = self._pick_from_category("NEGATIVE_AGGRESSIVE") or self._current
             if tgt.id != self._current.id:
@@ -105,7 +111,7 @@ class EmotionStateMachine:
             if tgt.id != self._current.id and self._rng.random() < 0.45:
                 self._transition_to(tgt, reason="rep_empathy")
                 moved = True
-        elif sentiment_score < -0.15 and self._rng.random() < 0.35:
+        elif sentiment_score < -0.15 and self._rng.random() < 0.35 * drift:
             nxt_id = max(
                 self._current.transition_probabilities.items(),
                 key=lambda kv: kv[1],
@@ -115,7 +121,7 @@ class EmotionStateMachine:
                 self._transition_to(nxt, reason="markov_soft")
                 moved = True
 
-        if not moved and self._rng.random() < 0.08:
+        if not moved and self._rng.random() < 0.08 * drift:
             nxt_id = self._rng.choice(list(self._current.transition_probabilities.keys()))
             nxt = EMOTION_REGISTRY.get(nxt_id)
             if nxt and nxt.id != self._current.id:

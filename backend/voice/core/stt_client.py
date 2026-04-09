@@ -135,11 +135,9 @@ class DeepgramSTTClient:
         return STTResult(transcript, confidence, words, duration_ms, language=detected_lang)
 
     async def _transcribe_whisper(self, audio_np: np.ndarray) -> STTResult:
-        import openai
+        from voice.core.openai_client import get_async_openai_client
 
-        from voice.config import voice_settings
-
-        client = openai.AsyncOpenAI(api_key=voice_settings.OPENAI_API_KEY)
+        client = get_async_openai_client()
         pcm_bytes = audio_np.astype(np.int16).tobytes()
 
         # Build a minimal WAV in-memory

@@ -95,6 +95,8 @@ class FrustrationDetector:
         persona_previous_turn: str,
         state: FrustrationState,
         turn_index: int,
+        *,
+        call_elapsed_sec: float = 0.0,
     ) -> FrustrationState:
         self._last_persona_turn = persona_previous_turn
         self._turn_count = turn_index
@@ -110,8 +112,10 @@ class FrustrationDetector:
 
         now = time.time()
         elapsed = now - state.last_progress_timestamp
+        # Long calls imply engagement — do not escalate from "stall" alone after ~4 min.
         if (
-            elapsed > 90
+            call_elapsed_sec < 240
+            and elapsed > 120
             and state.current_level >= FrustrationLevel.IRRITATED
             and (now - state.last_time_waste_event_at) > 45
         ):

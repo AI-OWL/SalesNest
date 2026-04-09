@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any, Callable, Optional
 
+from voice.emotions.emotion_arc import get_emotion_ceiling
 from voice.frustration.detector import FrustrationDetector
 from voice.frustration.models import (
     FRUSTRATION_BANDS,
@@ -141,6 +142,8 @@ class FrustrationEngine:
         self,
         user_text: str,
         persona_name_used: bool = False,
+        *,
+        call_elapsed_sec: float = 0.0,
     ) -> tuple[FrustrationState, str]:
         self._turn_count += 1
         prev_level = self.state.current_level
@@ -159,9 +162,14 @@ class FrustrationEngine:
             persona_previous_turn=self._last_persona_turn,
             state=self.state,
             turn_index=self._turn_count,
+            call_elapsed_sec=call_elapsed_sec,
         )
 
         self.state.score = min(self.state.score, self._max_score)
+        # Suspicion/frustration ceiling falls as the call deepens — still engaged callers warm up.
+        ceiling = get_emotion_ceiling(call_elapsed_sec)
+        cap = 25.0 + 75.0 * float(ceiling.max_suspicion)
+        self.state.score = min(self.state.score, cap)
         self.state.current_level = FrustrationEngine._score_to_level_static(self.state.score)
 
         if self.state.current_level != prev_level:

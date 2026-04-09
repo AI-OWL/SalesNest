@@ -42,7 +42,7 @@ from voice.training_call_direction import (
     call_direction_system_prompt_suffix,
     normalize_call_direction,
 )
-from voice.training_roleplay import TRAINING_PROSPECT_ROLE_LOCK
+from voice.training_roleplay import TRAINING_PROSPECT_ROLE_LOCK, client_description_context
 from voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -189,6 +189,9 @@ async def voice_agent_websocket(
         frustration_engine=_fe,
     )
     session._response_timer = ResponseTimer()  # type: ignore[attr-defined]
+    from voice.timing.pace_detector import PaceDetector
+
+    session._pace_detector = PaceDetector()  # type: ignore[attr-defined]
 
     # ── Emotion reactor ────────────────────────────────────────────────────────
     from voice.emotion.persona_emotion_reactor import PersonaEmotionReactor
@@ -234,6 +237,10 @@ async def voice_agent_websocket(
         system_prompt = f"{system_prompt}{_playbook}"
     if _emo_scenario_context:
         system_prompt = f"{system_prompt}{_emo_scenario_context}"
+    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
+    _custom_prompt = str(meta.get("custom_prompt") or "").strip()
+    if _custom_prompt:
+        system_prompt = f"{system_prompt}\n\n{client_description_context(_custom_prompt)}"
     if session._call_direction == "inbound":  # type: ignore[attr-defined]
         _inb_reason = str(
             meta.get("inbound_reason") or meta.get("scenario_title") or meta.get("title") or ""
@@ -250,6 +257,26 @@ async def voice_agent_websocket(
     )
 
     await register_session(session)
+
+    from voice.audio.preprocessor import AudioPreprocessor
+    from voice.audio.vad_config import ENERGY_THRESHOLD_DBFS
+
+    _audio_pre = AudioPreprocessor(sample_rate=VAD_SAMPLE_RATE)
+
+    async def _prewarm_llm() -> None:
+        try:
+            from voice.core.openai_client import get_async_openai_client
+
+            client = get_async_openai_client()
+            await client.chat.completions.create(
+                model=voice_settings.LLM_MODEL,
+                messages=[{"role": "user", "content": "ready"}],
+                max_tokens=1,
+            )
+        except Exception:
+            pass
+
+    asyncio.create_task(_prewarm_llm())
 
     log.info(
         "session.start",
@@ -362,7 +389,12 @@ async def voice_agent_websocket(
                     pcm_24k = np.frombuffer(pcm_bytes, dtype=np.int16)
                     pcm_16k = _resample_24k_to_16k(pcm_24k)
                     if len(pcm_16k) > 0:
-                        await vad.process_chunk(pcm_16k.tobytes())
+                        gated = _audio_pre.apply_noise_gate(
+                            pcm_16k.tobytes(), threshold_dbfs=ENERGY_THRESHOLD_DBFS
+                        )
+                        if not _audio_pre.is_speech_energy(gated, ENERGY_THRESHOLD_DBFS):
+                            continue
+                        await vad.process_chunk(gated)
 
             elif mtype == "interrupt":
                 # bot_speaking is cleared between streamed sentences, but LLM/TTS may still
@@ -415,6 +447,21 @@ async def voice_agent_websocket(
             persist_voice_transcript_to_db(session_id, msgs)
         except Exception as pe:
             log.warning("transcript.persist_skip", error=str(pe))
+
+        async def _kickoff_scoring() -> None:
+            try:
+                from app.config import settings
+                from app.features.scoring.engine import ScoringEngine
+
+                eng = ScoringEngine(settings.OPENAI_API_KEY)
+                await eng.score_session(str(session_id), force=False)
+            except Exception as se:
+                log.warning("scoring.prewarm_failed", session_id=session_id, error=str(se))
+
+        try:
+            asyncio.create_task(_kickoff_scoring())
+        except Exception as te:
+            log.warning("scoring.task_skip", session_id=session_id, error=str(te))
 
         try:
             emo_tl = getattr(session, "_emotion_state_machine", None)

@@ -105,17 +105,14 @@ export default function ProductContextPage() {
         <div className="space-y-2">
           <ChapterLabel>Chapter two</ChapterLabel>
           <SetupHeadline>Product &amp; messaging</SetupHeadline>
-          <p
-            className="max-w-xl text-sm font-normal leading-snug text-muted-foreground"
-            style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-          >
+          <p className="max-w-xl text-sm font-normal leading-snug text-muted-foreground">
             Help us understand what you sell and how you position it.
           </p>
         </div>
         <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
       </header>
 
-      <div className="rounded-[10px] border border-border bg-muted p-6 sm:p-8">
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
         {error ? (
           <div
             role="alert"
@@ -128,12 +125,7 @@ export default function ProductContextPage() {
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
             <div className="border-l-[3px] border-primary pl-4">
-              <p
-                className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-                style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-              >
-                Narrative
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Narrative</p>
               <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
                 {productDescription.trim()
                   ? productDescription
@@ -141,22 +133,12 @@ export default function ProductContextPage() {
               </p>
             </div>
             <div className="border-l-[3px] border-border pl-4">
-              <p
-                className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-                style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-              >
-                Value story
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Value story</p>
               <p
                 className={cn(
                   'mt-2 text-[13px] font-normal leading-relaxed',
-                  coreValueProposition.trim() && 'text-foreground',
+                  coreValueProposition.trim() ? 'text-foreground' : 'text-muted-foreground',
                 )}
-                style={
-                  !coreValueProposition.trim()
-                    ? { color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }
-                    : undefined
-                }
               >
                 {coreValueProposition.trim()
                   ? coreValueProposition
@@ -168,10 +150,7 @@ export default function ProductContextPage() {
           <div className="space-y-8">
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label
-                  className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-                  style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-                >
+                <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Common objections
                 </label>
                 <HatchSetupAiActionButton label="Generate" loading={false} onClick={pullObjectionsFromDna} />
@@ -212,10 +191,7 @@ export default function ProductContextPage() {
 
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label
-                  className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-                  style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-                >
+                <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Buying scenarios
                 </label>
               </div>
@@ -259,12 +235,7 @@ export default function ProductContextPage() {
         </div>
 
         <div className="mt-8 space-y-4 border-t border-border pt-6">
-          <p
-            className="text-[11px] font-semibold uppercase tracking-[0.08em]"
-            style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-          >
-            Edit narrative
-          </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Edit narrative</p>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2">
               <div className="flex justify-between gap-2">

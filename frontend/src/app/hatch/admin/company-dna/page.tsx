@@ -223,10 +223,7 @@ export default function CompanyDnaPage() {
         <div className="space-y-2">
           <ChapterLabel>Chapter one</ChapterLabel>
           <SetupHeadline>Define your company DNA</SetupHeadline>
-          <p
-            className="max-w-xl text-sm font-normal leading-snug text-muted-foreground"
-            style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-          >
+          <p className="max-w-xl text-sm font-normal leading-snug text-muted-foreground">
             Tell us who you are, who you sell to, and how your team wins—so Hatch can personalize every module.
           </p>
         </div>
@@ -284,10 +281,7 @@ export default function CompanyDnaPage() {
                     <h2 className="text-sm font-semibold tracking-tight text-foreground">
                       {STEP_CONTENT[step].title}
                     </h2>
-                    <p
-                      className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground"
-                      style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-                    >
+                    <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
                       {STEP_CONTENT[step].subtitle}
                     </p>
                   </div>
@@ -370,7 +364,7 @@ export default function CompanyDnaPage() {
                         </p>
                       ) : (
                         <p className="mt-2 text-xs text-muted-foreground">
-                          We can auto-fill your description when you leave this field.
+                          
                         </p>
                       )}
                     </FieldGroup>

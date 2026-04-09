@@ -72,10 +72,7 @@ export default function InvitePage() {
         <SetupHeadline as="h1" className="mt-2">
           Invite your team
         </SetupHeadline>
-        <p
-          className="mx-auto mt-2 max-w-lg text-sm font-normal leading-snug text-muted-foreground"
-          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-        >
+        <p className="mx-auto mt-2 max-w-lg text-sm font-normal leading-snug text-muted-foreground">
           You&apos;re at the finish line. Send invites when your Hatch program is ready.
         </p>
       </header>
@@ -86,20 +83,17 @@ export default function InvitePage() {
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-[600px] rounded-[10px] border border-border bg-muted p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
+      <div className="mx-auto max-w-[600px] rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
         {setupReady ? (
           <div className="text-center">
             <IconCircle
               size={64}
-              className="mx-auto border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
+              className="mx-auto border-success/40 bg-success/15 text-success"
             >
               <Check className="h-8 w-8" strokeWidth={2.5} />
             </IconCircle>
             <h2 className="mt-5 text-base font-semibold tracking-tight text-foreground">Setup complete</h2>
-            <p
-              className="mt-2 text-[13px] font-normal leading-relaxed"
-              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-            >
+            <p className="mt-2 text-[13px] font-normal leading-relaxed text-muted-foreground">
               Your Hatch program is configured. Invite new hires to start onboarding—they&apos;ll land in their
               training path automatically.
             </p>
@@ -116,7 +110,7 @@ export default function InvitePage() {
                     router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`);
                   }
                 }}
-                className="h-10 border-border bg-background text-sm dark:border-white/10 dark:bg-[var(--sn-bg-deep)]"
+                className="h-10 border-input bg-background text-sm"
               />
               <Button
                 type="button"
@@ -140,10 +134,7 @@ export default function InvitePage() {
         ) : (
           <div className="space-y-3 text-center">
             <h2 className="text-base font-semibold tracking-tight text-foreground">Almost there</h2>
-            <p
-              className="text-[13px] font-normal leading-snug text-muted-foreground"
-              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-            >
+            <p className="text-[13px] font-normal leading-snug text-muted-foreground">
               Complete the steps below before inviting your team.
             </p>
             <ul className="mt-4 space-y-2 text-left">
@@ -152,7 +143,7 @@ export default function InvitePage() {
                   <button
                     type="button"
                     onClick={() => router.push(step.route)}
-                    className="w-full rounded-lg border border-border bg-muted/40 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/80 dark:bg-muted/20 dark:hover:bg-muted/40"
+                    className="w-full rounded-xl border border-border bg-muted/40 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/70"
                   >
                     {step.order}. {step.label}
                   </button>
@@ -172,13 +163,8 @@ export default function InvitePage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-6 max-w-[600px] rounded-[10px] border border-border bg-muted px-5 py-4 text-center dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
-        <p
-          className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-          style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-        >
-          Invitations sent
-        </p>
+      <div className="mx-auto mt-6 max-w-[600px] rounded-xl border border-border bg-card px-5 py-4 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Invitations sent</p>
         <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">{dashboard.invited_count}</p>
       </div>
     </div>

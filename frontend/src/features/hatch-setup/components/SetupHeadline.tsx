@@ -10,10 +10,7 @@ export function SetupHeadline({
   as?: 'h1' | 'h2';
 }) {
   return (
-    <Tag
-      className={cn('text-[26px] font-bold leading-tight tracking-tight', className)}
-      style={{ color: 'var(--sn-dash-text-primary, hsl(var(--foreground)))' }}
-    >
+    <Tag className={cn('text-[26px] font-bold leading-tight tracking-tight text-foreground', className)}>
       {children}
     </Tag>
   );
@@ -24,10 +21,9 @@ export function SetupHeroHeadline({ children, className }: { children: React.Rea
   return (
     <h1
       className={cn(
-        'text-center text-[28px] font-bold leading-tight tracking-tight sm:text-[30px]',
+        'text-center text-[28px] font-bold leading-tight tracking-tight text-foreground sm:text-[30px]',
         className,
       )}
-      style={{ color: 'var(--sn-dash-text-primary, hsl(var(--foreground)))' }}
     >
       {children}
     </h1>

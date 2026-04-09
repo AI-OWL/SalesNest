@@ -133,10 +133,7 @@ export default function TrainingStructurePage() {
         <SetupHeadline as="h1" className="mt-1.5">
           Configure training
         </SetupHeadline>
-        <p
-          className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground"
-          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-        >
+        <p className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground">
           Set completion rules, duration, and pacing before you generate your course.
         </p>
         <div className="mx-auto mt-3 flex max-w-[180px] flex-col gap-1">
@@ -154,10 +151,7 @@ export default function TrainingStructurePage() {
       ) : null}
 
       <section className="mx-auto mb-6 max-w-5xl">
-        <p
-          className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
-          style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
-        >
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Completion rules
         </p>
         <div className="grid gap-3 md:grid-cols-3 md:gap-3">
@@ -169,7 +163,7 @@ export default function TrainingStructurePage() {
                 type="button"
                 onClick={r.onToggle}
                 className={cn(
-                  'flex flex-col rounded-lg border border-border bg-background p-3.5 text-left shadow-sm transition-opacity sm:p-4',
+                  'flex flex-col rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-opacity sm:p-4',
                   r.active ? 'opacity-100' : 'opacity-90',
                 )}
               >
@@ -177,14 +171,9 @@ export default function TrainingStructurePage() {
                   {r.active ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Icon className="h-3.5 w-3.5" />}
                 </IconCircle>
                 <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
-                <p
-                  className="mt-1.5 flex-1 text-xs font-normal leading-snug"
-                  style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-                >
-                  {r.description}
-                </p>
+                <p className="mt-1.5 flex-1 text-xs font-normal leading-snug text-muted-foreground">{r.description}</p>
                 <p className="mt-2 text-[11px] font-medium">
-                  <span className={r.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}>
+                  <span className={r.active ? 'text-success' : 'text-muted-foreground'}>
                     {r.active ? 'On' : 'Off'}
                   </span>
                 </p>
@@ -194,12 +183,9 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl rounded-lg border border-border bg-muted p-4 sm:p-5">
+      <section className="mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <ChapterLabel>Duration &amp; pacing</ChapterLabel>
-        <p
-          className="mt-1 text-xs font-normal leading-snug text-muted-foreground"
-          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-        >
+        <p className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
           Choose an intensity. You can change this later.
         </p>
 
@@ -228,12 +214,7 @@ export default function TrainingStructurePage() {
                   {meta.emoji}
                 </span>
                 <span className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{meta.title}</span>
-                <span
-                  className="text-xs font-normal leading-snug"
-                  style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-                >
-                  {meta.subtitle}
-                </span>
+                <span className="text-xs font-normal leading-snug text-muted-foreground">{meta.subtitle}</span>
               </button>
             );
           })}
@@ -242,10 +223,7 @@ export default function TrainingStructurePage() {
         <div className="mt-3 space-y-4 rounded-lg border border-border bg-background p-3.5 shadow-sm sm:p-4">
           <div>
             <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
-            <p
-              className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground"
-              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-            >
+            <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
               How many modules reps should aim to complete each training day.
             </p>
             <input
@@ -260,12 +238,7 @@ export default function TrainingStructurePage() {
           <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <Label className="text-[13px] font-semibold text-foreground">Daily reminder</Label>
-              <p
-                className="text-xs font-normal leading-snug text-muted-foreground"
-                style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-              >
-                Email nudge to stay on pace.
-              </p>
+              <p className="text-xs font-normal leading-snug text-muted-foreground">Email nudge to stay on pace.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <button

@@ -18,17 +18,18 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   return (
-    <div className="overflow-visible rounded-xl border border-border bg-muted/30 dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
-      <div className="flex border-b border-border dark:border-white/[0.08]">
+    <div className="overflow-visible rounded-xl border border-border bg-muted/30 dark:border-white/[0.08] dark:bg-[#1a2339]">
+      {/* Tab strip: Hatch training-canvas base (#161c2d); active tab lifts to card layer (#1a2339) + primary rule */}
+      <div className="flex rounded-t-[inherit] border-b border-border dark:border-white/[0.08] dark:bg-[#161c2d]">
         <button
           type="button"
           disabled={disabled}
           onClick={() => setMode('upload')}
           className={cn(
-            'flex-1 border-b-2 -mb-px py-2 text-[13px] font-semibold transition-colors',
+            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'upload'
-              ? 'border-primary bg-background/60 text-foreground dark:bg-[var(--sn-bg-deep)]'
-              : 'border-transparent text-muted-foreground hover:text-foreground',
+              ? 'border-primary bg-background/70 text-foreground dark:bg-[#1a2339] dark:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-foreground/90',
           )}
         >
           Upload file
@@ -38,23 +39,24 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
           disabled={disabled}
           onClick={() => setMode('paste')}
           className={cn(
-            'flex-1 border-b-2 -mb-px py-2 text-[13px] font-semibold transition-colors',
+            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'paste'
-              ? 'border-primary bg-background/60 text-foreground dark:bg-[var(--sn-bg-deep)]'
-              : 'border-transparent text-muted-foreground hover:text-foreground',
+              ? 'border-primary bg-background/70 text-foreground dark:bg-[#1a2339] dark:text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-foreground/90',
           )}
         >
           Paste text
         </button>
       </div>
 
-      <div className="overflow-visible p-4">
+      <div className="overflow-visible bg-muted/20 p-4 dark:bg-[#1a2339]">
         {mode === 'upload' ? (
           <div className="space-y-2">
             {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
             <label
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-10 text-center transition-colors hover:bg-muted/40 dark:bg-[var(--sn-bg-deep)] dark:border-white/15 dark:hover:bg-white/[0.03]',
+                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-6 py-10 text-center transition-colors hover:bg-muted/45',
+                'dark:border-white/12 dark:bg-[#0f1419] dark:hover:bg-[#121a28]',
                 (uploading || disabled) && 'pointer-events-none opacity-60',
               )}
             >
@@ -81,15 +83,12 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               {uploading ? (
                 <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
               ) : (
-                <Upload className="h-7 w-7 text-muted-foreground" />
+                <Upload className="h-7 w-7 text-foreground/80 dark:text-foreground/90" />
               )}
-              <span
-                className="text-[13px] font-normal leading-snug"
-                style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-              >
-                Drop a PDF or DOCX here, or <span className="text-foreground underline">browse</span>
+              <span className="text-[13px] font-normal leading-snug text-foreground/90 dark:text-foreground/95">
+                Drop a PDF or DOCX here, or <span className="text-foreground underline underline-offset-2">browse</span>
               </span>
-              <span className="text-[11px] text-muted-foreground/90">
+              <span className="text-[11px] text-muted-foreground dark:text-muted-foreground/85">
                 We&apos;ll extract text automatically
               </span>
             </label>
@@ -102,7 +101,7 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               disabled={disabled}
               rows={6}
               placeholder="Paste your company's one-pager, pitch deck text, or product description…"
-              className="flex min-h-[140px] w-full resize-y rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-sm leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-[var(--sn-bg-deep)]"
+              className="flex min-h-[140px] w-full resize-y rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm leading-normal text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/12 dark:bg-[#0f1419]"
             />
             <Button
               type="button"

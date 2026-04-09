@@ -24,8 +24,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
                   'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
                 s.variant === 'current' &&
                   'border-primary/35 bg-primary/10 text-foreground dark:bg-primary/15',
-                s.variant === 'pending' &&
-                  'border-border bg-card text-muted-foreground dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]',
+                s.variant === 'pending' && 'border-border bg-muted/30 text-muted-foreground',
               )}
             >
               {s.variant === 'success' ? (
@@ -41,7 +40,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
             </div>
             {i < steps.length - 1 ? (
               <div className="flex min-w-[8px] max-w-12 flex-1 items-center px-1" aria-hidden>
-                <div className="h-px w-full bg-border dark:bg-white/10" />
+                <div className="h-px w-full bg-border" />
               </div>
             ) : null}
           </Fragment>

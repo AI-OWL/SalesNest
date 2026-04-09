@@ -32,10 +32,7 @@ export default function CreateCoursePage() {
       <div className="space-y-4 text-center">
         <ChapterLabel>Chapter four</ChapterLabel>
         <SetupHeroHeadline className="mt-1">Create your course</SetupHeroHeadline>
-        <p
-          className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug"
-          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-        >
+        <p className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug text-muted-foreground">
           Generate a tailored module path from Company DNA, or walk through a short guided wizard—then polish
           in the course editor.
         </p>
@@ -55,14 +52,11 @@ export default function CreateCoursePage() {
       </div>
 
       {/* Single content surface — avoids stacked muted/elevated/deep boxes */}
-      <div className="rounded-xl border border-border bg-card px-5 py-5 shadow-sm dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)] sm:px-6 sm:py-6">
+      <div className="rounded-xl border border-border bg-card px-5 py-5 shadow-sm sm:px-6 sm:py-6">
         {mode === 'dna' ? (
           <div className="space-y-3">
             <p className="text-sm font-semibold tracking-tight text-foreground">Fast path</p>
-            <p
-              className="text-[13px] font-normal leading-snug"
-              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-            >
+            <p className="text-[13px] font-normal leading-snug text-muted-foreground">
               Creates six modules from your saved DNA, then runs the standard AI content pass.
             </p>
             <DnaCourseGeneratePanel />
@@ -71,14 +65,11 @@ export default function CreateCoursePage() {
           <div className="space-y-4">
             <div>
               <p className="text-sm font-semibold tracking-tight text-foreground">Guided wizard</p>
-              <p
-                className="mt-1 text-[13px] font-normal leading-snug"
-                style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
-              >
+              <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
                 Answer a few questions—we&apos;ll draft your course structure from your replies.
               </p>
             </div>
-            <div className="border-t border-border/80 pt-4 dark:border-white/[0.06]">
+            <div className="border-t border-border pt-4">
               <ConversationalWizard />
             </div>
           </div>
@@ -92,7 +83,7 @@ export default function CreateCoursePage() {
         <button
           type="button"
           onClick={() => router.push(paths.courseOverview)}
-          className="text-left text-[13px] font-medium text-foreground/70 transition-colors hover:text-foreground dark:text-[var(--sn-text-2)] dark:hover:text-[var(--sn-text-1)]"
+          className="text-left text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           Course management
         </button>

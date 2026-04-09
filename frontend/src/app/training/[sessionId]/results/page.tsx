@@ -23,6 +23,8 @@ import {
   Heart,
   Crosshair,
   ShieldAlert,
+  Mic2,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
@@ -108,6 +110,94 @@ const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] =
   { key: 'talk_listen_ratio', label: 'Talk/Listen Ratio', color: '#22C55E' },
   { key: 'overall',           label: 'Overall Score',     color: '#F59E0B' },
 ];
+
+/** One spoke on the multi-axis performance web (session + voice + outcomes). */
+interface RadarAxis {
+  key: string;
+  label: string;
+  abbr: string;
+  value: number;
+  color: string;
+}
+
+function clampScore(n: unknown, fallback: number): number {
+  if (typeof n !== 'number' || Number.isNaN(n)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/**
+ * Build 9 spokes: 4 session dimensions, 4 vocal layers (from audio AI when present), objection close rate.
+ */
+function buildRadarAxes(scores: SessionScores, scoreData: ScoreData | null): RadarAxis[] {
+  const m = scoreData?.metrics as Record<string, unknown> | undefined;
+  const audio = m?.audio_scores as Record<string, number> | undefined;
+  const hasAudio =
+    audio &&
+    ['vocal_confidence', 'energy_enthusiasm', 'filler_words', 'pause_quality'].some(
+      (k) => typeof audio[k] === 'number',
+    );
+
+  const vf = hasAudio ? clampScore(audio!.vocal_confidence, scores.tonality) : scores.tonality;
+  const energy = hasAudio ? clampScore(audio!.energy_enthusiasm, scores.pacing) : scores.pacing;
+  const clarity = hasAudio
+    ? clampScore(audio!.filler_words, scores.tonality)
+    : Math.round((scores.tonality + scores.pacing) / 2);
+  const pause = hasAudio ? clampScore(audio!.pause_quality, scores.pacing) : scores.pacing;
+
+  const objections = scoreData?.objections;
+  let closePct = scores.objection_handling;
+  if (objections && objections.total_raised > 0) {
+    closePct = Math.round((objections.total_overcome / objections.total_raised) * 100);
+  }
+
+  return [
+    {
+      key: 'tonality',
+      label: 'Tonality & presence',
+      abbr: 'Tone',
+      value: clampScore(scores.tonality, 0),
+      color: '#3B82F6',
+    },
+    {
+      key: 'pacing',
+      label: 'Pacing & flow',
+      abbr: 'Pace',
+      value: clampScore(scores.pacing, 0),
+      color: '#0D9488',
+    },
+    {
+      key: 'objection_handling',
+      label: 'Objection handling',
+      abbr: 'Object.',
+      value: clampScore(scores.objection_handling, 0),
+      color: '#E53935',
+    },
+    {
+      key: 'talk_listen_ratio',
+      label: 'Listen balance',
+      abbr: 'Listen',
+      value: clampScore(scores.talk_listen_ratio, 0),
+      color: '#22C55E',
+    },
+    { key: 'vocal_confidence', label: 'Vocal confidence', abbr: 'Voice', value: vf, color: '#A855F7' },
+    { key: 'energy', label: 'Energy & enthusiasm', abbr: 'Energy', value: energy, color: '#EC4899' },
+    {
+      key: 'filler_words',
+      label: 'Verbal clarity (fillers)',
+      abbr: 'Clarity',
+      value: clarity,
+      color: '#14B8A6',
+    },
+    { key: 'pause_quality', label: 'Pause quality', abbr: 'Pauses', value: pause, color: '#F97316' },
+    {
+      key: 'objection_close',
+      label: 'Objections closed (rate)',
+      abbr: 'Closed',
+      value: clampScore(closePct, 0),
+      color: '#FB923C',
+    },
+  ];
+}
 
 function scoreTier(s: number) {
   if (s >= 80) return { label: 'Excellent',     color: '#22C55E' };
@@ -508,15 +598,23 @@ function AISessionDebriefSection({
   );
 }
 
-// ── Radar (spider) chart ──────────────────────────────────────────────────────
+// ── Performance web (detailed spider chart) ───────────────────────────────────
 
-function RadarChart({ scores }: { scores: SessionScores }) {
-  const size = 260;
+const BENCH = 72;
+
+function PerformanceWebChart({
+  axes,
+  overall,
+}: {
+  axes: RadarAxis[];
+  overall: number;
+}) {
+  const size = 380;
+  const pad = 44;
   const cx = size / 2;
   const cy = size / 2;
-  const R = 100;
-  const keys = SCORE_META.filter(m => m.key !== 'overall');
-  const n = keys.length;
+  const R = 128;
+  const n = Math.max(axes.length, 3);
 
   const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
   const pt = (i: number, r: number) => ({
@@ -524,76 +622,292 @@ function RadarChart({ scores }: { scores: SessionScores }) {
     y: cy + r * Math.sin(angle(i)),
   });
 
-  const scorePolygon = keys
-    .map((m, i) => {
-      const val = (scores[m.key] ?? 0) / 100;
-      const p = pt(i, R * Math.max(val, 0.05));
+  const rings = [20, 40, 60, 80, 100];
+
+  const benchPolygon = axes
+    .map((_, i) => {
+      const p = pt(i, (R * BENCH) / 100);
       return `${p.x},${p.y}`;
     })
     .join(' ');
 
-  const rings = [20, 40, 60, 80, 100];
+  const scorePolygon = axes
+    .map((a, i) => {
+      const val = (a.value ?? 0) / 100;
+      const p = pt(i, R * Math.max(val, 0.04));
+      return `${p.x},${p.y}`;
+    })
+    .join(' ');
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {/* Background rings */}
-      {rings.map(r => {
-        const pts = keys.map((_, i) => {
-          const p = pt(i, (R * r) / 100);
-          return `${p.x},${p.y}`;
-        }).join(' ');
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="max-w-full drop-shadow-sm">
+      <defs>
+        <radialGradient id="perfWebFill" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stopColor="rgba(229,57,53,0.45)" />
+          <stop offset="55%" stopColor="rgba(229,57,53,0.14)" />
+          <stop offset="100%" stopColor="rgba(229,57,53,0.04)" />
+        </radialGradient>
+        <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="1.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Web rings */}
+      {rings.map((r) => {
+        const pts = axes
+          .map((_, i) => {
+            const p = pt(i, (R * r) / 100);
+            return `${p.x},${p.y}`;
+          })
+          .join(' ');
         return (
-          <polygon key={r} points={pts}
-            fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+          <polygon
+            key={r}
+            points={pts}
+            fill="none"
+            stroke="rgba(255,255,255,0.07)"
+            strokeWidth="1"
+          />
         );
       })}
 
-      {/* Axes */}
-      {keys.map((_, i) => {
+      {/* Stretch-goal band (72) */}
+      <polygon
+        points={benchPolygon}
+        fill="none"
+        stroke="rgba(250,250,250,0.14)"
+        strokeWidth="1.2"
+        strokeDasharray="5 4"
+      />
+
+      {/* Spokes */}
+      {axes.map((_, i) => {
         const p = pt(i, R);
-        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y}
-          stroke="rgba(255,255,255,0.1)" strokeWidth="1" />;
+        return (
+          <line
+            key={i}
+            x1={cx}
+            y1={cy}
+            x2={p.x}
+            y2={p.y}
+            stroke="rgba(255,255,255,0.09)"
+            strokeWidth="1"
+          />
+        );
       })}
 
-      {/* Score polygon */}
-      <polygon points={scorePolygon}
-        fill="rgba(229,57,53,0.18)"
+      {/* Score area */}
+      <polygon
+        points={scorePolygon}
+        fill="url(#perfWebFill)"
         stroke="#E53935"
-        strokeWidth="2"
-        strokeLinejoin="round" />
+        strokeWidth="2.25"
+        strokeLinejoin="round"
+        filter="url(#softGlow)"
+      />
 
-      {/* Score dots */}
-      {keys.map((m, i) => {
-        const val = (scores[m.key] ?? 0) / 100;
-        const p = pt(i, R * Math.max(val, 0.05));
-        return <circle key={i} cx={p.x} cy={p.y} r={4}
-          fill="#E53935" stroke="#fff" strokeWidth="1.5" />;
+      {/* Vertices */}
+      {axes.map((a, i) => {
+        const val = (a.value ?? 0) / 100;
+        const p = pt(i, R * Math.max(val, 0.04));
+        return (
+          <circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r={5}
+            fill={a.color}
+            stroke="rgba(255,255,255,0.85)"
+            strokeWidth="1.5"
+          />
+        );
       })}
 
-      {/* Labels */}
-      {keys.map((m, i) => {
-        const p = pt(i, R + 22);
-        const isLeft  = p.x < cx - 5;
-        const isRight = p.x > cx + 5;
+      {/* Axis labels (short — full names in legend) */}
+      {axes.map((a, i) => {
+        const p = pt(i, R + pad);
+        const isLeft = p.x < cx - 8;
+        const isRight = p.x > cx + 8;
         const anchor = isLeft ? 'end' : isRight ? 'start' : 'middle';
         return (
-          <text key={i} x={p.x} y={p.y + 4}
+          <text
+            key={i}
+            x={p.x}
+            y={p.y + 3}
             textAnchor={anchor}
-            fontSize="10" fontWeight="600"
-            fill="rgba(255,255,255,0.6)">
-            {m.label}
+            fontSize="9"
+            fontWeight="700"
+            fill="rgba(255,255,255,0.72)"
+          >
+            {a.abbr}
           </text>
         );
       })}
 
       {/* Centre overall */}
-      <text x={cx} y={cy - 8} textAnchor="middle" fontSize="22" fontWeight="800" fill="#F59E0B">
-        {Math.round(scores.overall ?? 0)}
+      <text x={cx} y={cy - 10} textAnchor="middle" fontSize="26" fontWeight="800" fill="#F59E0B">
+        {Math.round(overall)}
       </text>
-      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="9" fontWeight="600" fill="rgba(255,255,255,0.45)">
+      <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" fontWeight="600" fill="rgba(255,255,255,0.42)">
         OVERALL
       </text>
     </svg>
+  );
+}
+
+function PerformanceAxisLegend({ axes }: { axes: RadarAxis[] }) {
+  return (
+    <div className="mt-4 grid w-full max-w-md grid-cols-2 gap-x-4 gap-y-2 text-left sm:grid-cols-3">
+      {axes.map((a) => (
+        <div key={a.key} className="flex min-w-0 items-center gap-2">
+          <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: a.color }} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-semibold text-zinc-300" title={a.label}>
+              {a.label}
+            </p>
+            <p className="text-[11px] font-bold tabular-nums text-zinc-100">{a.value}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PerformanceStatsStrip({
+  axes,
+  objectionRaised,
+  objectionOvercome,
+  wpm,
+  fillerCount,
+  hasVoiceAi,
+}: {
+  axes: RadarAxis[];
+  objectionRaised: number;
+  objectionOvercome: number;
+  wpm?: number;
+  fillerCount?: number;
+  hasVoiceAi: boolean;
+}) {
+  const sorted = [...axes].sort((a, b) => b.value - a.value);
+  const best = sorted[0];
+  const stretch = sorted[sorted.length - 1];
+  const closePct =
+    objectionRaised > 0 ? Math.round((objectionOvercome / objectionRaised) * 100) : null;
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className="rounded-xl border border-emerald-500/20 px-3 py-3"
+        style={{ background: 'rgba(16,185,129,0.06)' }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300/90">Top signal</p>
+        <p className="mt-1 truncate text-sm font-semibold text-zinc-100" title={best?.label}>
+          {best?.label ?? '—'}
+        </p>
+        <p className="text-2xl font-black tabular-nums" style={{ color: best?.color }}>
+          {best?.value ?? '—'}
+        </p>
+      </div>
+      <div
+        className="rounded-xl border border-amber-500/20 px-3 py-3"
+        style={{ background: 'rgba(245,158,11,0.06)' }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/90">Biggest stretch</p>
+        <p className="mt-1 truncate text-sm font-semibold text-zinc-100" title={stretch?.label}>
+          {stretch?.label ?? '—'}
+        </p>
+        <p className="text-2xl font-black tabular-nums text-amber-400">{stretch?.value ?? '—'}</p>
+      </div>
+      <div
+        className="rounded-xl border border-sky-500/20 px-3 py-3"
+        style={{ background: 'rgba(14,165,233,0.06)' }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-wider text-sky-200/90">Objection outcomes</p>
+        <p className="mt-1 text-sm text-zinc-300">
+          {objectionRaised > 0 ? (
+            <>
+              <span className="font-bold text-zinc-100">{objectionOvercome}</span> of{' '}
+              <span className="font-bold text-zinc-100">{objectionRaised}</span> moved past
+            </>
+          ) : (
+            'No objections tagged in this transcript'
+          )}
+        </p>
+        {closePct !== null ? (
+          <p className="mt-1 text-2xl font-black tabular-nums text-sky-300">{closePct}%</p>
+        ) : (
+          <p className="mt-1 text-xs text-zinc-500">—</p>
+        )}
+      </div>
+      <div
+        className="rounded-xl border border-violet-500/20 px-3 py-3"
+        style={{ background: 'rgba(139,92,246,0.07)' }}
+      >
+        <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-200/90">
+          <Mic2 className="h-3 w-3" />
+          Voice AI layer
+        </p>
+        {hasVoiceAi ? (
+          <>
+            <p className="mt-1 text-sm text-zinc-300">
+              {typeof wpm === 'number' && wpm > 0 ? (
+                <>
+                  ~<span className="font-bold text-zinc-100">{wpm}</span> WPM
+                </>
+              ) : (
+                'Pace & tone modeled from your recording'
+              )}
+            </p>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {typeof fillerCount === 'number' ? (
+                <>
+                  <span className="font-semibold text-zinc-300">{fillerCount}</span> filler words flagged
+                </>
+              ) : (
+                'Filler estimate from audio model'
+              )}
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 text-sm leading-snug text-zinc-400">
+            No separate audio breakdown — vocal spokes mirror your session scores. Record with mic next time for a fuller
+            web.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MiniDimensionHeatmap({ axes }: { axes: RadarAxis[] }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+        <BarChart3 className="h-3.5 w-3.5" />
+        Relative heat (all dimensions)
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {axes.map((a) => {
+          const heat = Math.max(0, Math.min(1, a.value / 100));
+          return (
+            <div
+              key={a.key}
+              className="h-9 min-w-[44px] flex-1 rounded-lg border border-white/10 sm:min-w-[52px]"
+              style={{
+                backgroundColor: a.color,
+                opacity: 0.22 + heat * 0.78,
+                boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.35)',
+              }}
+              title={`${a.label}: ${a.value}`}
+            />
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -848,6 +1162,18 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
 
   const buyerPlaybook = useMemo(() => (persona ? deriveBuyerPlaybook(persona) : null), [persona]);
 
+  const radarAxes = useMemo(() => {
+    const s = scoreData?.scores;
+    if (!s) return [] as RadarAxis[];
+    return buildRadarAxes(s, scoreData);
+  }, [scoreData]);
+
+  const audioMetricsBlock = scoreData?.metrics?.audio as
+    | { estimated_wpm?: number; filler_word_count?: number; notable_fillers?: string[] }
+    | undefined;
+  const audioScoresForUi = scoreData?.metrics?.audio_scores as Record<string, number> | undefined;
+  const hasVoiceAi = typeof audioScoresForUi?.vocal_confidence === 'number';
+
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;
     const txt = transcript
@@ -998,43 +1324,79 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
         )}
 
         {/* ══════════════════════════════════════════
-            MAIN ANALYSIS ROW
+            MAIN ANALYSIS ROW — performance web + breakdown
         ══════════════════════════════════════════ */}
         {scores && (
-          <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-5">
+          <div
+            className="overflow-hidden rounded-2xl border border-border shadow-lg"
+            style={{ background: 'linear-gradient(165deg, #161c2c 0%, hsl(var(--card)) 55%, #121826 100%)' }}
+          >
+            <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(280px,420px)_1fr]">
+              {/* ── Performance web ── */}
+              <div className="flex flex-col items-center border-b border-white/10 p-6 lg:border-b-0 lg:border-r lg:py-8">
+                <div className="mb-2 text-center">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-500">
+                    Multi-axis performance web
+                  </h3>
+                  <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-zinc-500">
+                    Nine spokes: session skills, voice AI (when recorded), and live objection outcomes. Dashed ring ≈{' '}
+                    {BENCH} stretch goal.
+                  </p>
+                </div>
+                <PerformanceWebChart axes={radarAxes} overall={overall} />
+                <PerformanceAxisLegend axes={radarAxes} />
+                <div className="mt-5 flex items-center gap-3">
+                  <span className="text-3xl font-black" style={{ color: tier.color }}>
+                    {overall}
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold" style={{ color: tier.color }}>
+                      {tier.label}
+                    </p>
+                    <p className="text-xs text-zinc-500">Composite session score / 100</p>
+                  </div>
+                </div>
+                {scoreData?.xp_awarded !== undefined && scoreData.xp_awarded > 0 && (
+                  <div
+                    className="mt-4 rounded-xl px-4 py-2 text-sm font-bold"
+                    style={{
+                      background: 'rgba(245,158,11,0.12)',
+                      color: '#F59E0B',
+                      border: '1px solid rgba(245,158,11,0.25)',
+                    }}
+                  >
+                    +{scoreData.xp_awarded} XP Earned
+                  </div>
+                )}
+              </div>
 
-            {/* ── Radar chart ── */}
-            <div className="bg-card rounded-2xl border border-border p-6 flex flex-col items-center justify-center"
-              style={{ minWidth: 300 }}>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                Performance Radar
-              </h3>
-              <RadarChart scores={scores} />
-              <div className="mt-3 flex items-center gap-2">
-                <span className="text-3xl font-black" style={{ color: tier.color }}>{overall}</span>
+              {/* ── Insights + score bars + objections ── */}
+              <div className="space-y-5 p-6 lg:py-8">
+                <PerformanceStatsStrip
+                  axes={radarAxes}
+                  objectionRaised={scoreData?.objections?.total_raised ?? 0}
+                  objectionOvercome={scoreData?.objections?.total_overcome ?? 0}
+                  wpm={audioMetricsBlock?.estimated_wpm}
+                  fillerCount={audioMetricsBlock?.filler_word_count}
+                  hasVoiceAi={hasVoiceAi}
+                />
+
+                <MiniDimensionHeatmap axes={radarAxes} />
+
                 <div>
-                  <p className="text-xs font-semibold" style={{ color: tier.color }}>{tier.label}</p>
-                  <p className="text-xs text-muted-foreground">out of 100</p>
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                    Score breakdown (feeds your composite)
+                  </h3>
+                  <p className="mb-3 text-[11px] text-zinc-500">
+                    These five dimensions are weighted into your headline result; the web above adds vocal detail when audio
+                    is available.
+                  </p>
+                  <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4">
+                    {SCORE_META.map((m) => (
+                      <ScoreBar key={m.key} label={m.label} value={scores[m.key] ?? 0} color={m.color} />
+                    ))}
+                  </div>
                 </div>
-              </div>
-              {scoreData?.xp_awarded !== undefined && scoreData.xp_awarded > 0 && (
-                <div className="mt-3 px-4 py-2 rounded-xl text-sm font-bold"
-                  style={{ background: 'rgba(245,158,11,0.1)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.2)' }}>
-                  +{scoreData.xp_awarded} XP Earned
-                </div>
-              )}
-            </div>
-
-            {/* ── Score bars + objections ── */}
-            <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                Score Breakdown
-              </h3>
-              <div className="space-y-3">
-                {SCORE_META.map(m => (
-                  <ScoreBar key={m.key} label={m.label} value={scores[m.key] ?? 0} color={m.color} />
-                ))}
-              </div>
 
               {/* Objections summary */}
               {scoreData?.objections && (
@@ -1081,6 +1443,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                   ))}
                 </div>
               )}
+              </div>
             </div>
           </div>
         )}

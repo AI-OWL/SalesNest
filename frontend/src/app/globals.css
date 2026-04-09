@@ -1115,6 +1115,41 @@ tr.row-interactive {
     --sf-pers-analytical-header-bg: 1 76% 9%;
     --sf-pers-amiable-header-bg: 1 76% 9%;
   }
+
+  /**
+   * App-wide: hide default OS scrollbars (wheel / trackpad / touch unchanged).
+   * Add class `sn-scrollbar-visible` on a scroll container to restore a thin themed bar.
+   */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .sn-scrollbar-visible {
+    scrollbar-width: thin;
+    -ms-overflow-style: auto;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-track {
+    background: hsl(var(--muted) / 0.35);
+    border-radius: 9999px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.35);
+    border-radius: 9999px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.55);
+  }
 }
 
 /* Settings → Appearance: root font scale + row padding (leads table, etc.) */

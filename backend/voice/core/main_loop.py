@@ -217,27 +217,29 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
 
     audio_np = _boost_quiet_utterance(audio_np)
 
-    # ── Emotion analysis (non-blocking, fire-and-forget) ──────────────────────
-    try:
-        import time as _time
+    # ── Emotion analysis (skipped on training WS so STT starts immediately — was blocking the hot path)
+    if not getattr(session, "_compat_training_ws", False):
+        try:
+            import time as _time
 
-        from app.features.emotion.routes import store_emotion_frame
-        from voice.emotion.analyzer import analyze_chunk
+            from app.features.emotion.routes import store_emotion_frame
+            from voice.emotion.analyzer import analyze_chunk
 
-        _ts_ms = int(_time.time() * 1000) - int(getattr(session, "_start_ts", _time.time()) * 1000)
-        _emotion = analyze_chunk(audio_np, session.session_id, max(0, _ts_ms))
-        store_emotion_frame(session.session_id, _emotion)
-        # Push emotion frame to frontend via WebSocket
-        asyncio.create_task(
-            session.ws.send_json(
-                {
-                    "type": "emotion_update",
-                    "data": _emotion,
-                }
+            _ts_ms = int(_time.time() * 1000) - int(
+                getattr(session, "_start_ts", _time.time()) * 1000
             )
-        )
-    except Exception:
-        pass  # Emotion analysis must never break the call
+            _emotion = analyze_chunk(audio_np, session.session_id, max(0, _ts_ms))
+            store_emotion_frame(session.session_id, _emotion)
+            asyncio.create_task(
+                session.ws.send_json(
+                    {
+                        "type": "emotion_update",
+                        "data": _emotion,
+                    }
+                )
+            )
+        except Exception:
+            pass  # Emotion analysis must never break the call
 
     # ── STT ────────────────────────────────────────────────────────────────────
     stt = DeepgramSTTClient(
@@ -542,9 +544,12 @@ async def process_full_utterance(
     delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
     delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
     pconf = get_phase_config(_elapsed_sec)
-    delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
-    if pd is not None:
-        delay_ms = max(delay_ms, pd.min_wait_ms_floor())
+    # Phase "min wait" is for human-like pacing on prod leads; it was overriding the cap above and
+    # added 600–1200ms every turn (felt like a frozen/broken agent on training WS).
+    if not training_cap:
+        delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
+        if pd is not None:
+            delay_ms = max(delay_ms, pd.min_wait_ms_floor())
     if delay_ms > 0:
         await asyncio.sleep(delay_ms / 1000.0)
     extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)

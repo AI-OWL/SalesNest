@@ -43,6 +43,8 @@ class VoiceAgentSettings(BaseSettings):
     # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
     VAD_THRESHOLD: float = 0.82
     VAD_SILENCE_MS: int = 800
+    # Shorter end-of-utterance wait on training WS only — faster turns without changing prod VAD.
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 520
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
     VAD_ENERGY_FLOOR_DBFS: float = -38.0

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import {
@@ -26,13 +27,9 @@ import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/Login
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { motion } from 'framer-motion'
-import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
 import { NBACard } from '@/components/confidence/NBACard'
 import { useQuery } from '@tanstack/react-query'
-import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
-import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
-import { WeeklyIntelligencePanel } from '@/components/analytics/WeeklyIntelligencePanel'
 import {
   mapRawTrainingSessionToDashboardItem,
   DashboardSessionRow,
@@ -52,6 +49,24 @@ import {
 
 /** API returns global top N plus the current user when they are outside that window. */
 const DASHBOARD_LEADERBOARD_FETCH_LIMIT = 3
+
+/** Defer heavy dashboard chunks so first paint + shell stay under ~5s on typical connections. */
+const SkillRadar = dynamic(
+  () => import('@/components/analytics/SkillRadar').then((m) => m.SkillRadar),
+  { ssr: false, loading: () => <Skeleton className="min-h-[200px] w-full rounded-[10px]" /> },
+);
+const CCSDashboardWidget = dynamic(
+  () => import('@/components/confidence/CCSDashboardWidget').then((m) => m.CCSDashboardWidget),
+  { ssr: false, loading: () => <Skeleton className="h-48 w-full rounded-2xl" /> },
+);
+const DailyChallengePanel = dynamic(
+  () => import('@/components/dashboard/DailyChallengePanel').then((m) => m.DailyChallengePanel),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded-2xl" /> },
+);
+const WeeklyIntelligencePanel = dynamic(
+  () => import('@/components/analytics/WeeklyIntelligencePanel').then((m) => m.WeeklyIntelligencePanel),
+  { ssr: false },
+);
 
 function homeLbRowFromEntry(e: LeaderboardEntry): {
   name: string

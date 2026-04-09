@@ -12,6 +12,13 @@ import {
   type NotificationToastEventDetail,
 } from '@/lib/notifications/inboxEvents';
 
+/**
+ * Inbox toast popups are opt-in so the app stays distraction-free during calls / demos.
+ * Set NEXT_PUBLIC_NOTIFICATION_POPUPS=true in .env.local to re-enable.
+ */
+const NOTIFICATION_POPUPS_ENABLED =
+  typeof process !== 'undefined' && process.env.NEXT_PUBLIC_NOTIFICATION_POPUPS === 'true';
+
 const POLL_MS = 22_000;
 const TOAST_TTL_MS = 9_000;
 const BOOTSTRAP_RECENT_MS = 120_000;
@@ -182,6 +189,10 @@ export function NotificationPopupHost() {
   }, [userId, pushToast]);
 
   if (!userId) return null;
+
+  if (!NOTIFICATION_POPUPS_ENABLED) {
+    return null;
+  }
 
   return (
     <div

@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
@@ -17,8 +18,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FrustrationMeter } from '@/components/session/FrustrationMeter';
-import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
+
+const FrustrationMeter = dynamic(
+  () => import('@/components/session/FrustrationMeter').then((m) => m.FrustrationMeter),
+  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg animate-pulse rounded-xl bg-muted/40" /> },
+);
+const LiveEmotionPanel = dynamic(
+  () => import('@/components/session/LiveEmotionPanel').then((m) => m.LiveEmotionPanel),
+  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg animate-pulse rounded-xl bg-muted/40" /> },
+);
 
 export default function TrainingSessionPage() {
   const router = useRouter();

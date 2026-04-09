@@ -6,7 +6,24 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, RotateCw, ChevronDown, ChevronUp, User, Bot, Download, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  RotateCw,
+  ChevronDown,
+  ChevronUp,
+  User,
+  Bot,
+  Download,
+  Sparkles,
+  Brain,
+  Target,
+  TrendingUp,
+  Compass,
+  MessageCircle,
+  Heart,
+  Crosshair,
+  ShieldAlert,
+} from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { normalizeBig5To100 } from '@/lib/big5Display';
@@ -44,19 +61,24 @@ interface LeadData {
 interface PersonaData {
   id: string;
   name: string;
+  industry?: string;
   disc_type?: string;
   personality_type_16?: string;
   persona_cluster?: string;
   tone?: string;
   background?: string;
   big5_traits?: Record<string, number>;
+  objection_patterns?: string[];
+  gender?: string;
+  age_range?: string;
+  dominant_emotion?: string;
 }
 
+/** Per-utterance coaching from scoring engine (`metrics.user_turn_coaching`). */
 interface UserTurnCoaching {
   user_said: string;
   what_was_wrong?: string;
   better_approach?: string;
-  /** @deprecated API may still return this instead of better_approach */
   coaching?: string;
 }
 
@@ -100,21 +122,18 @@ function fmt(ts: string) {
   } catch { return ts; }
 }
 
-/** Normalize for fuzzy match between transcript lines and coaching quotes */
 function normText(s: string) {
   return s.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Map transcript message index → coaching row (one-to-one greedy match by overlap).
- */
+/** Map transcript user line index → coaching row (from scored metrics). */
 function coachingByTranscriptIndex(
-  transcript: TranscriptMessage[],
+  messages: TranscriptMessage[],
   coaching: UserTurnCoaching[],
 ): Map<number, UserTurnCoaching> {
   const out = new Map<number, UserTurnCoaching>();
   const usedCoach = new Set<number>();
-  transcript.forEach((msg, i) => {
+  messages.forEach((msg, i) => {
     if (msg.speaker !== 'user') return;
     const t = normText(msg.text);
     if (!t) return;
@@ -142,47 +161,350 @@ function coachingByTranscriptIndex(
       out.set(i, coaching[bestJ]);
     }
   });
+  // Pair any leftover user turns with leftover coaching rows in order (handles minor STT drift).
+  const unassignedUserIdx: number[] = [];
+  messages.forEach((msg, i) => {
+    if (msg.speaker === 'user' && !out.has(i)) unassignedUserIdx.push(i);
+  });
+  const unusedCoachIdx: number[] = [];
+  coaching.forEach((_, j) => {
+    if (!usedCoach.has(j)) unusedCoachIdx.push(j);
+  });
+  const n = Math.min(unassignedUserIdx.length, unusedCoachIdx.length);
+  for (let k = 0; k < n; k++) {
+    const ui = unassignedUserIdx[k]!;
+    const cj = unusedCoachIdx[k]!;
+    usedCoach.add(cj);
+    out.set(ui, coaching[cj]);
+  }
   return out;
 }
 
-function coachingTip(row: UserTurnCoaching) {
-  const wrong = row.what_was_wrong?.trim();
-  const better = row.better_approach?.trim();
-  const legacyTip = row.coaching?.trim();
-  const improved = better || (!wrong && legacyTip ? legacyTip : '');
-  return { wrong, improved };
+/** Heuristic “playbook” from persona fields — no extra API; frames how to win this buyer. */
+function deriveBuyerPlaybook(p: PersonaData): {
+  rapport: string[];
+  targets: string[];
+  watchouts: string[];
+} {
+  const d = (p.disc_type || '').toUpperCase().slice(0, 1);
+  const rapport: string[] = [];
+  const targets: string[] = [];
+  const watchouts: string[] = [];
+
+  if (d === 'D') {
+    rapport.push('Lead with outcomes and time saved; keep momentum high.');
+    targets.push('Earn trust by showing you respect their time and control.');
+    watchouts.push('Avoid long stories before you’ve stated why the call matters.');
+  } else if (d === 'I') {
+    rapport.push('Warmth and energy land well — use their name and celebrate small wins.');
+    targets.push('Paint a vivid picture of life after the outcome they want.');
+    watchouts.push('Don’t bury enthusiasm in jargon — keep language human.');
+  } else if (d === 'S') {
+    rapport.push('Steady pacing and reassurance; confirm understanding often.');
+    targets.push('Reduce perceived risk — step-by-step plans and clear next actions.');
+    watchouts.push('Avoid sudden pivots or pressure; give them space to commit.');
+  } else if (d === 'C') {
+    rapport.push('Precision and proof points — cite specifics, timelines, and criteria.');
+    targets.push('Show you’ve done the homework; accuracy beats charisma.');
+    watchouts.push('Avoid vague claims; unclear data erodes credibility fast.');
+  } else {
+    rapport.push('Mirror their communication style and confirm intent before pitching.');
+  }
+
+  if (p.tone) {
+    rapport.push(`Style cue: ${p.tone}`);
+  }
+  if (p.persona_cluster) {
+    targets.push(`Cluster focus: ${p.persona_cluster} — align examples with that archetype.`);
+  }
+  if (p.objection_patterns?.length) {
+    p.objection_patterns.slice(0, 5).forEach((o) => watchouts.push(`Watch for: ${o}`));
+  }
+  if (p.dominant_emotion) {
+    rapport.push(`Dominant emotional tone in sim: ${p.dominant_emotion} — acknowledge it early.`);
+  }
+
+  return { rapport, targets, watchouts };
 }
 
-function CoachingSuggestionBlock({ row, compact }: { row: UserTurnCoaching; compact?: boolean }) {
-  const { wrong, improved } = coachingTip(row);
-  if (!wrong && !improved) return null;
+function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
+  const wrong = row.what_was_wrong?.trim();
+  const better = row.better_approach?.trim() || row.coaching?.trim();
+  if (!wrong && !better) return null;
   return (
     <div
-      className={`rounded-xl border text-left ${compact ? 'mt-2 px-3 py-2' : 'mt-3 px-3 py-3'}`}
+      className="mt-2 w-full max-w-[min(100%,520px)] rounded-xl border border-violet-500/30 p-3 text-left shadow-md sm:p-3.5"
       style={{
-        background: 'rgba(59,130,246,0.08)',
-        borderColor: 'rgba(59,130,246,0.25)',
+        background: 'linear-gradient(145deg, rgba(22,28,44,0.98) 0%, rgba(22,28,44,0.92) 100%)',
       }}
     >
-      <div className="flex items-center gap-2 mb-1.5">
-        <Sparkles className="w-3.5 h-3.5 shrink-0 text-sky-400" />
-        <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300/90">
-          Veteran rep suggestion
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-violet-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-200">
+          AI coaching
         </span>
+        <span className="text-[10px] text-zinc-500">Sharper line · stronger pull-in</span>
       </div>
       {wrong ? (
-        <p className={`text-muted-foreground ${compact ? 'text-xs' : 'text-sm'} leading-relaxed mb-2`}>
-          <span className="font-semibold text-foreground/90">Why tighten this: </span>
-          {wrong}
-        </p>
+        <div className="mb-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-2.5 py-2">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-amber-200/90">Why this falls short</p>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-300">{wrong}</p>
+        </div>
       ) : null}
-      {improved ? (
-        <p className={`text-foreground ${compact ? 'text-xs' : 'text-sm'} leading-relaxed`}>
-          <span className="font-semibold text-emerald-400">Try saying: </span>
-          <span className="italic">&ldquo;{improved}&rdquo;</span>
-        </p>
+      {better ? (
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.1] px-2.5 py-2">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-emerald-300">What to say instead</p>
+          <p className="mt-1 text-xs font-medium leading-relaxed text-zinc-100">&ldquo;{better}&rdquo;</p>
+        </div>
       ) : null}
     </div>
+  );
+}
+
+function computeSkillSpread(scores: SessionScores) {
+  const dims = SCORE_META.filter((m) => m.key !== 'overall').map((m) => ({
+    ...m,
+    value: Math.round(scores[m.key] ?? 0),
+  }));
+  dims.sort((a, b) => b.value - a.value);
+  return { strongest: dims[0]!, stretch: dims[dims.length - 1]!, dims };
+}
+
+/** Plain-language AI debrief from scored dimensions + narrative lists — no extra research required. */
+function buildDebriefNarrative(
+  overall: number,
+  tier: { label: string; color: string },
+  strongest: { label: string; value: number },
+  stretch: { label: string; value: number },
+  strengths: string[],
+  improvements: string[],
+  objections: ObjectionAnalysis | undefined,
+  customerName: string,
+  userTurns: number,
+  aiTurns: number,
+): string[] {
+  const lines: string[] = [];
+  lines.push(
+    `This session scored ${overall}/100 overall (${tier.label}). Your strongest measured skill was **${strongest.label}** (${strongest.value}); the biggest stretch for next time is **${stretch.label}** (${stretch.value}).`,
+  );
+  if (objections && objections.total_raised > 0) {
+    const pct =
+      objections.total_raised > 0
+        ? Math.round((objections.total_overcome / objections.total_raised) * 100)
+        : 0;
+    lines.push(
+      `When ${customerName} pushed back, the model tracked ${objections.total_raised} objection moment${objections.total_raised === 1 ? '' : 's'} — you moved past ${objections.total_overcome} (${pct}% resolved in this analysis).`,
+    );
+  }
+  if (userTurns + aiTurns > 0) {
+    lines.push(
+      `Conversation shape: about **${userTurns}** of your turns and **${aiTurns}** from the AI — use this page (and the radar) to see how tone, pacing, objections, and talk/listen balance showed up together.`,
+    );
+  }
+  if (strengths.length) {
+    lines.push(`What stood out positively: ${strengths.slice(0, 4).join(' · ')}`);
+  }
+  if (improvements.length) {
+    lines.push(`Where to grow next: ${improvements.slice(0, 4).join(' · ')}`);
+  }
+  return lines;
+}
+
+function AISessionDebriefSection({
+  scores,
+  overall,
+  tier,
+  scoreData,
+  customerName,
+  practiceLabel,
+  userTurns,
+  aiTurns,
+}: {
+  scores: SessionScores;
+  overall: number;
+  tier: { label: string; color: string };
+  scoreData: ScoreData;
+  customerName: string;
+  practiceLabel: string;
+  userTurns: number;
+  aiTurns: number;
+}) {
+  const { strongest, stretch } = computeSkillSpread(scores);
+  const paragraphs = buildDebriefNarrative(
+    overall,
+    tier,
+    strongest,
+    stretch,
+    scoreData.strengths,
+    scoreData.improvements,
+    scoreData.objections,
+    customerName,
+    userTurns,
+    aiTurns,
+  );
+  const memoryThree = [
+    scoreData.strengths[0],
+    scoreData.improvements[0],
+    scoreData.next_steps[0],
+  ].filter((x): x is string => Boolean(x && x.trim()));
+
+  return (
+    <section
+      className="overflow-hidden rounded-2xl border border-violet-500/20 shadow-lg"
+      style={{
+        background: 'linear-gradient(165deg, #161c2c 0%, hsl(var(--card)) 55%)',
+      }}
+    >
+      <div className="border-b border-white/10 px-5 py-4 sm:px-8 sm:py-5">
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 ring-1 ring-violet-400/30">
+            <Brain className="h-6 w-6 text-violet-200" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300/90">AI session debrief</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-zinc-50 sm:text-2xl">
+              Everything you need to know from this call
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400">
+              No digging required — we combine your scores, strengths, gaps, and practice context into one story so you
+              can leave with clarity on <span className="text-zinc-200">who you were in this conversation</span> and what
+              to do next.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="space-y-6 p-4 sm:p-8 sm:pt-6">
+        <div className="rounded-xl border border-white/10 bg-black/20 p-4 sm:p-5">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-500">The headline</h3>
+          <ul className="mt-3 space-y-3 text-sm leading-relaxed text-zinc-300">
+            {paragraphs.map((p, i) => {
+              const parts = p.split(/\*\*(.+?)\*\*/g);
+              return (
+                <li key={i} className="flex gap-3">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" aria-hidden />
+                  <span>
+                    {parts.map((part, j) =>
+                      j % 2 === 1 ? (
+                        <strong key={j} className="text-zinc-100">
+                          {part}
+                        </strong>
+                      ) : (
+                        part
+                      ),
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { icon: Target, label: 'Overall', value: String(overall), sub: tier.label, color: tier.color },
+            { icon: TrendingUp, label: 'Strongest', value: String(strongest.value), sub: strongest.label, color: strongest.color },
+            { icon: Compass, label: 'Stretch focus', value: String(stretch.value), sub: stretch.label, color: stretch.color },
+            {
+              icon: MessageCircle,
+              label: 'Exchange',
+              value: `${userTurns + aiTurns}`,
+              sub: `${userTurns} you · ${aiTurns} them`,
+              color: '#94a3b8',
+            },
+          ].map((c) => (
+            <div
+              key={c.label}
+              className="rounded-xl border border-white/10 bg-zinc-900/40 p-4"
+            >
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+                <c.icon className="h-3.5 w-3.5" style={{ color: c.color }} aria-hidden />
+                {c.label}
+              </div>
+              <p className="mt-2 text-2xl font-black tabular-nums text-zinc-50" style={{ color: c.label === 'Overall' ? c.color : undefined }}>
+                {c.value}
+              </p>
+              <p className="mt-0.5 text-xs leading-snug text-zinc-400">{c.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 sm:p-5">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300/90">
+              <Sparkles className="h-4 w-4" aria-hidden />
+              How you showed up (strengths)
+            </h3>
+            <p className="mt-2 text-sm text-zinc-400">
+              Signals the model picked up as authentically strong — lean into these in real calls.
+            </p>
+            {scoreData.strengths.length ? (
+              <ul className="mt-3 space-y-2 text-sm text-zinc-200">
+                {scoreData.strengths.map((s, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-emerald-400">✓</span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-zinc-500">No strengths listed yet — try re-running analysis.</p>
+            )}
+          </div>
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 sm:p-5">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-200/90">
+              <Target className="h-4 w-4" aria-hidden />
+              Patterns to evolve
+            </h3>
+            <p className="mt-2 text-sm text-zinc-400">
+              Not judgment — targeted levers so your next practice rep is sharper.
+            </p>
+            {scoreData.improvements.length ? (
+              <ul className="mt-3 space-y-2 text-sm text-zinc-200">
+                {scoreData.improvements.map((s, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-amber-300">→</span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-zinc-500">No improvement notes yet.</p>
+            )}
+          </div>
+        </div>
+
+        {scoreData.next_steps.length > 0 && (
+          <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/[0.06] p-4 sm:p-5">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-cyan-200/90">Before your next practice</h3>
+            <p className="mt-2 text-sm text-zinc-400">Concrete moves so improvement compounds — not generic advice.</p>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-zinc-200">
+              {scoreData.next_steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-4 sm:p-5">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-sky-200/90">Your practice context</h3>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-300">
+            You practiced with <strong className="text-zinc-100">{customerName}</strong> in{' '}
+            <strong className="text-zinc-100">{practiceLabel}</strong>. Use the scores above as a mirror for{' '}
+            <em>this scenario</em> — habits may shift when the buyer or industry changes.
+          </p>
+        </div>
+
+        {memoryThree.length > 0 && (
+          <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/[0.06] p-4 sm:p-5">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-fuchsia-200/90">If you remember only three things</h3>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-zinc-200">
+              {memoryThree.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -491,6 +813,41 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     ? scenarioTitle || 'Scenario practice'
     : lead?.company_name || 'Company';
 
+  const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
+    const raw = scoreData?.metrics?.user_turn_coaching;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(
+        (x): x is UserTurnCoaching =>
+          Boolean(x) &&
+          typeof x === 'object' &&
+          typeof (x as UserTurnCoaching).user_said === 'string' &&
+          (x as UserTurnCoaching).user_said.trim().length > 0,
+      )
+      .map((x) => ({
+        user_said: String((x as UserTurnCoaching).user_said).trim(),
+        what_was_wrong:
+          typeof (x as UserTurnCoaching).what_was_wrong === 'string'
+            ? (x as UserTurnCoaching).what_was_wrong
+            : undefined,
+        better_approach:
+          typeof (x as UserTurnCoaching).better_approach === 'string'
+            ? (x as UserTurnCoaching).better_approach
+            : undefined,
+        coaching:
+          typeof (x as UserTurnCoaching).coaching === 'string'
+            ? (x as UserTurnCoaching).coaching
+            : undefined,
+      }));
+  }, [scoreData?.metrics]);
+
+  const coachingByIndex = useMemo(
+    () => coachingByTranscriptIndex(transcript, userTurnCoaching),
+    [transcript, userTurnCoaching],
+  );
+
+  const buyerPlaybook = useMemo(() => (persona ? deriveBuyerPlaybook(persona) : null), [persona]);
+
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;
     const txt = transcript
@@ -505,29 +862,13 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     URL.revokeObjectURL(url);
   };
 
-  const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
-    const raw = scoreData?.metrics?.user_turn_coaching;
-    if (!Array.isArray(raw)) return [];
-    return raw.filter((x): x is UserTurnCoaching => {
-      if (typeof x !== 'object' || x === null) return false;
-      const o = x as UserTurnCoaching;
-      if (typeof o.user_said !== 'string') return false;
-      const hasTip =
-        typeof o.what_was_wrong === 'string' ||
-        typeof o.better_approach === 'string' ||
-        typeof o.coaching === 'string';
-      return hasTip;
-    });
-  }, [scoreData]);
-
-  const userTranscriptLines = useMemo(
-    () => transcript.filter((m) => m.speaker === 'user'),
+  const userTurns = useMemo(
+    () => transcript.filter((m) => m.speaker === 'user').length,
     [transcript],
   );
-
-  const coachingIndex = useMemo(
-    () => coachingByTranscriptIndex(transcript, userTurnCoaching),
-    [transcript, userTurnCoaching],
+  const aiTurns = useMemo(
+    () => transcript.filter((m) => m.speaker === 'ai').length,
+    [transcript],
   );
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -580,7 +921,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3">
               <ArrowLeft className="w-4 h-4" /> Back to Training
             </button>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice Results</h1>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">Your practice analysis</h1>
             <p className="text-muted-foreground mt-1 text-sm">
               Session with {customerName} at {companyName}
               {persona?.personality_type_16 && (
@@ -606,17 +947,17 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                 <Download className="w-4 h-4" /> Download Transcript
               </button>
             )}
-            {scoreData && userTranscriptLines.length > 0 && (
+            {scoreData && userTurns > 0 && (
               <button
                 type="button"
                 disabled={isGenerating}
                 onClick={() => { scoreTriggeredRef.current = false; void triggerScoring({ force: true }); }}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-colors text-foreground hover:bg-muted disabled:opacity-50"
                 style={{ borderColor: 'rgba(59,130,246,0.35)' }}
-                title="Discards saved scores and runs OpenAI analysis again"
+                title="Re-runs full AI scoring and debrief from your transcript"
               >
                 <Sparkles className="w-4 h-4 text-sky-400" />
-                {userTurnCoaching.length === 0 ? 'Generate line-by-line coaching' : 'Re-run AI coaching'}
+                Re-run AI analysis
               </button>
             )}
           </div>
@@ -641,6 +982,19 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
               <RotateCw className="w-4 h-4" /> Retry
             </Button>
           </div>
+        )}
+
+        {scoreData && scores && (
+          <AISessionDebriefSection
+            scores={scores}
+            overall={overall}
+            tier={tier}
+            scoreData={scoreData}
+            customerName={customerName}
+            practiceLabel={companyName}
+            userTurns={userTurns}
+            aiTurns={aiTurns}
+          />
         )}
 
         {/* ══════════════════════════════════════════
@@ -732,212 +1086,178 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
         )}
 
         {/* ══════════════════════════════════════════
-            AI ANALYSIS — Strengths / Improvements / Next Steps
-        ══════════════════════════════════════════ */}
-        {scoreData && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Strengths */}
-            <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-success">
-                ✓ Strengths
-              </h3>
-              {scoreData.strengths.length === 0
-                ? <p className="text-sm text-muted-foreground">No data yet.</p>
-                : (
-                  <ul className="space-y-2">
-                    {scoreData.strengths.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-success mt-0.5 font-bold flex-shrink-0">•</span>
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                )
-              }
-            </div>
-
-            {/* Areas to Improve */}
-            <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-warning">
-                ↑ Areas to Improve
-              </h3>
-              {scoreData.improvements.length === 0
-                ? <p className="text-sm text-muted-foreground">No data yet.</p>
-                : (
-                  <ul className="space-y-2">
-                    {scoreData.improvements.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="text-amber-700 dark:text-yellow-400 mt-0.5 font-bold flex-shrink-0">•</span>
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                )
-              }
-            </div>
-
-            {/* AI-Suggested Next Steps */}
-            <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-sky-700 dark:text-sky-400">
-                → AI-Suggested Next Steps
-              </h3>
-              {scoreData.next_steps.length === 0
-                ? <p className="text-sm text-muted-foreground">No data yet.</p>
-                : (
-                  <ul className="space-y-2">
-                    {scoreData.next_steps.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="mt-0.5 flex-shrink-0 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center"
-                          style={{ background: 'rgba(59,130,246,0.15)', color: '#3B82F6' }}>
-                          {i + 1}
-                        </span>
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                )
-              }
-            </div>
-          </div>
-        )}
-
-        {/* ══════════════════════════════════════════
             PERSONA PROFILE (if available)
         ══════════════════════════════════════════ */}
-        {persona && (persona.big5_traits || persona.tone || persona.background) && (
-          <div className="bg-card rounded-2xl border border-border p-6">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-              Persona You Practiced With
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Big5 bars */}
-              {persona.big5_traits && (
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-                    OCEAN Profile
-                  </p>
-                  {Object.entries(persona.big5_traits).map(([k, v]) => {
+        {persona && (
+          <div
+            className="rounded-2xl border border-border p-6 shadow-sm"
+            style={{ background: 'linear-gradient(180deg, hsl(var(--card)) 0%, rgba(22,28,44,0.35) 100%)' }}
+          >
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                  Buyer you practiced with
+                </h3>
+                <p className="mt-1 text-lg font-bold text-foreground">{persona.name}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {persona.industry ? (
+                    <span className="rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                      {persona.industry}
+                    </span>
+                  ) : null}
+                  {persona.persona_cluster ? (
+                    <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
+                      {persona.persona_cluster}
+                    </span>
+                  ) : null}
+                  {persona.personality_type_16 ? (
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      style={{
+                        background: 'rgba(229,58,54,0.12)',
+                        color: '#E53A36',
+                        border: '1px solid rgba(229,58,54,0.25)',
+                      }}
+                    >
+                      {persona.personality_type_16}
+                    </span>
+                  ) : null}
+                  {persona.age_range || persona.gender ? (
+                    <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                      {[persona.gender, persona.age_range].filter(Boolean).join(' · ')}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {persona.disc_type ? (
+                <div
+                  className="rounded-xl border border-border px-4 py-3 text-center"
+                  style={{ background: '#161c2c', minWidth: 88 }}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">DISC</p>
+                  <p className="text-3xl font-black tabular-nums text-foreground">{persona.disc_type}</p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* OCEAN */}
+              <div className="space-y-3 rounded-xl border border-border p-4" style={{ background: '#161c2c' }}>
+                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">OCEAN profile</p>
+                {persona.big5_traits && Object.keys(persona.big5_traits).length > 0 ? (
+                  Object.entries(persona.big5_traits).map(([k, v]) => {
                     const score100 = normalizeBig5To100(v as number);
                     const colors: Record<string, string> = {
-                      openness: '#3B82F6', conscientiousness: '#6366F1',
-                      extraversion: '#F59E0B', agreeableness: '#22C55E', neuroticism: '#E53935',
+                      openness: '#3B82F6',
+                      conscientiousness: '#6366F1',
+                      extraversion: '#F59E0B',
+                      agreeableness: '#22C55E',
+                      neuroticism: '#E53935',
                     };
                     const col = colors[k] || '#E53935';
                     return (
                       <div key={k}>
-                        <div className="flex justify-between mb-1">
-                          <span className="text-xs font-semibold capitalize text-foreground">{k}</span>
-                          <span className="text-xs font-bold tabular-nums" style={{ color: col }}>{score100}/100</span>
+                        <div className="mb-1 flex justify-between">
+                          <span className="text-xs font-semibold capitalize text-zinc-200">{k}</span>
+                          <span className="text-xs font-bold tabular-nums" style={{ color: col }}>
+                            {score100}/100
+                          </span>
                         </div>
-                        <div className="h-1.5 rounded-full overflow-hidden bg-muted">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
                           <div className="h-full rounded-full" style={{ width: `${score100}%`, background: col }} />
                         </div>
                       </div>
                     );
-                  })}
-                </div>
-              )}
-              <div className="space-y-3">
-                {persona.disc_type && (
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">DISC Type</p>
-                    <span className="font-bold text-foreground">{persona.disc_type}</span>
-                  </div>
-                )}
-                {persona.tone && (
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Communication Style</p>
-                    <p className="text-sm text-foreground">{persona.tone}</p>
-                  </div>
-                )}
-                {persona.background && (
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Background</p>
-                    <p className="text-sm text-foreground">{persona.background}</p>
-                  </div>
+                  })
+                ) : (
+                  <p className="text-sm leading-relaxed text-zinc-400">
+                    Big Five (OCEAN) scores are shown when this persona was generated with trait data. You can still use
+                    DISC, tone, and scenario background below to calibrate your approach.
+                  </p>
                 )}
               </div>
-            </div>
-          </div>
-        )}
 
-        {/* ══════════════════════════════════════════
-            YOUR LINES — quick review
-        ══════════════════════════════════════════ */}
-        {(userTranscriptLines.length > 0 || userTurnCoaching.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {userTranscriptLines.length > 0 && (
-              <div className="bg-card rounded-2xl border border-border p-6">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                  What you said
-                </h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Each line you spoke on the call. When coaching is available, you&apos;ll see how a veteran rep would tighten it — or use &ldquo;Generate line-by-line coaching&rdquo; above to run OpenAI analysis again.
-                </p>
-                <ul className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
-                  {transcript.map((m, i) => {
-                    if (m.speaker !== 'user') return null;
-                    const row = coachingIndex.get(i);
-                    return (
-                      <li
-                        key={`user-line-${i}-${m.timestamp}`}
-                        className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm"
-                      >
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                          {fmt(m.timestamp)}
-                        </span>
-                        <p className="mt-1 text-foreground leading-relaxed">{m.text}</p>
-                        {row ? <CoachingSuggestionBlock row={row} compact /> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
+              {/* Core profile */}
+              <div className="space-y-4 rounded-xl border border-border p-4" style={{ background: '#161c2c' }}>
+                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">How they show up</p>
+                {persona.tone ? (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Communication style</p>
+                    <p className="mt-1 text-sm leading-relaxed text-zinc-100">{persona.tone}</p>
+                  </div>
+                ) : null}
+                {persona.background ? (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Background</p>
+                    <p className="mt-1 text-sm leading-relaxed text-zinc-300">{persona.background}</p>
+                  </div>
+                ) : null}
+                {persona.objection_patterns && persona.objection_patterns.length > 0 ? (
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+                      <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                      Likely pushback
+                    </p>
+                    <ul className="list-inside list-disc space-y-1 text-sm text-zinc-300">
+                      {persona.objection_patterns.slice(0, 8).map((o, i) => (
+                        <li key={i}>{o}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </div>
-            )}
-            {userTurnCoaching.length > 0 && (
-              <div className="bg-card rounded-2xl border border-border p-6">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
-                  Line-by-line coaching
-                </h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Alternatives phrased the way a 20-year veteran rep would handle the moment — tied to what you actually said on the call.
-                </p>
-                <ul className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
-                  {userTurnCoaching.map((row, i) => {
-                    const wrong = row.what_was_wrong?.trim();
-                    const better = row.better_approach?.trim();
-                    const legacyTip = row.coaching?.trim();
-                    const improved = better || (!wrong && legacyTip ? legacyTip : '');
-                    return (
-                      <li key={i} className="rounded-xl border border-border p-4 space-y-2">
-                        <p className="text-xs font-semibold text-primary uppercase tracking-wide">
-                          You said
-                        </p>
-                        <p className="text-sm italic text-foreground border-l-2 border-primary/50 pl-3">
-                          &ldquo;{row.user_said}&rdquo;
-                        </p>
-                        {wrong ? (
-                          <>
-                            <p className="text-xs font-semibold text-destructive/90 uppercase tracking-wide">
-                              What was wrong
-                            </p>
-                            <p className="text-sm text-foreground leading-relaxed">{wrong}</p>
-                          </>
-                        ) : null}
-                        {improved ? (
-                          <>
-                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                              {wrong ? 'Veteran rep would say' : 'Coaching tip'}
-                            </p>
-                            <p className="text-sm text-foreground leading-relaxed italic">&ldquo;{improved}&rdquo;</p>
-                          </>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
+
+              {/* Derived playbook */}
+              {buyerPlaybook ? (
+                <div className="space-y-4 rounded-xl border border-violet-500/25 p-4" style={{ background: '#161c2c' }}>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-violet-300/90">
+                    Engagement playbook
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-zinc-500">
+                    Coach-style cues derived from this buyer&apos;s profile (DISC, tone, objections) — use them to steer
+                    rapport and momentum on the next run.
+                  </p>
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                      <Heart className="h-3.5 w-3.5 text-rose-400" />
+                      Build rapport
+                    </p>
+                    <ul className="space-y-1.5 text-sm text-zinc-200">
+                      {buyerPlaybook.rapport.map((line, i) => (
+                        <li key={i} className="flex gap-2">
+                          <span className="text-violet-400">→</span>
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                      <Crosshair className="h-3.5 w-3.5 text-sky-400" />
+                      Practice targets
+                    </p>
+                    <ul className="space-y-1.5 text-sm text-zinc-200">
+                      {buyerPlaybook.targets.map((line, i) => (
+                        <li key={i} className="flex gap-2">
+                          <span className="text-sky-400">→</span>
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {buyerPlaybook.watchouts.length > 0 ? (
+                    <div>
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-zinc-400">Watch-outs</p>
+                      <ul className="space-y-1 text-sm text-zinc-400">
+                        {buyerPlaybook.watchouts.map((line, i) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
 
@@ -964,56 +1284,79 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           </button>
 
           {showTranscript && (
-            <div className="border-t border-border px-6 py-5 max-h-[520px] overflow-y-auto space-y-4">
+            <div
+              className="max-h-[560px] space-y-4 overflow-y-auto border-t border-border px-6 py-5"
+              style={{ background: '#161c2c' }}
+            >
               {transcript.length === 0 ? (
-                <div className="text-center py-10">
-                  <p className="text-muted-foreground text-sm">No transcript available for this session.</p>
+                <div className="py-10 text-center">
+                  <p className="text-sm text-zinc-400">No transcript available for this session.</p>
                 </div>
-              ) : transcript.map((msg, i) => {
-                const userCoach = msg.speaker === 'user' ? coachingIndex.get(i) : undefined;
-                return (
-                  <div key={i} className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    {msg.speaker === 'ai' && (
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                        style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)' }}>
-                        <Bot className="w-4 h-4 text-blue-400" />
-                      </div>
-                    )}
+              ) : (
+                <>
+                  {scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating && (
                     <div
-                      className={`max-w-[85%] min-w-0 ${
-                        msg.speaker === 'user' ? 'flex flex-col items-end gap-0' : ''
-                      }`}
+                      className="rounded-xl border border-violet-500/25 px-4 py-3 text-sm text-zinc-300"
+                      style={{ background: 'rgba(22,28,44,0.85)' }}
                     >
-                      <div
-                        className={`rounded-2xl px-4 py-3 text-sm w-full ${
-                          msg.speaker === 'user'
-                            ? 'bg-primary text-white rounded-tr-sm'
-                            : 'bg-muted text-foreground rounded-tl-sm border border-border'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-4 mb-1">
-                          <span className="text-[10px] font-bold uppercase opacity-70">
-                            {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
-                          </span>
-                          <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
-                        </div>
-                        <p className="leading-relaxed">{msg.text}</p>
-                      </div>
-                      {userCoach ? (
-                        <div className="w-full max-w-[85%] mt-2">
-                          <CoachingSuggestionBlock row={userCoach} compact />
-                        </div>
-                      ) : null}
+                      <span className="font-semibold text-violet-200">Line-by-line AI coaching</span> will appear here
+                      after analysis finishes. If you don&apos;t see cards under your lines, tap{' '}
+                      <span className="font-semibold text-foreground">Re-run AI analysis</span>.
                     </div>
-                    {msg.speaker === 'user' && (
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                        style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.3)' }}>
-                        <User className="w-4 h-4 text-red-700 dark:text-red-400" />
+                  )}
+                  {transcript.map((msg, i) => {
+                    const coachRow = msg.speaker === 'user' ? coachingByIndex.get(i) : undefined;
+                    return (
+                      <div key={i} className="w-full">
+                        <div className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
+                          {msg.speaker === 'ai' && (
+                            <div
+                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
+                              style={{
+                                background: 'rgba(59,130,246,0.15)',
+                                border: '1px solid rgba(59,130,246,0.3)',
+                              }}
+                            >
+                              <Bot className="h-4 w-4 text-blue-400" />
+                            </div>
+                          )}
+                          <div
+                            className={`min-w-0 max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
+                              msg.speaker === 'user'
+                                ? 'rounded-tr-sm bg-primary text-white'
+                                : 'rounded-tl-sm border border-border bg-muted text-foreground'
+                            }`}
+                          >
+                            <div className="mb-1 flex items-center justify-between gap-4">
+                              <span className="text-[10px] font-bold uppercase opacity-70">
+                                {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
+                              </span>
+                              <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
+                            </div>
+                            <p className="leading-relaxed">{msg.text}</p>
+                          </div>
+                          {msg.speaker === 'user' && (
+                            <div
+                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
+                              style={{
+                                background: 'rgba(229,57,53,0.15)',
+                                border: '1px solid rgba(229,57,53,0.3)',
+                              }}
+                            >
+                              <User className="h-4 w-4 text-red-700 dark:text-red-400" />
+                            </div>
+                          )}
+                        </div>
+                        {msg.speaker === 'user' && coachRow ? (
+                          <div className="mt-2 flex justify-end pr-11">
+                            <TranscriptAICoachBlock row={coachRow} />
+                          </div>
+                        ) : null}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </>
+              )}
             </div>
           )}
         </div>

@@ -147,8 +147,14 @@ async def get_static_scaffolding(
     organization_id,
     course_title: str = None,
     course_description: str = None,
+    wizard_signals: dict | None = None,
 ) -> dict:
     """Return scaffolding dict with AI-planned block flows; optional course title/description overrides."""
     from app.features.hatch_courses.ai_flow_planner import plan_block_flows
 
-    return await plan_block_flows(organization_id, course_title, course_description)
+    return await plan_block_flows(
+        organization_id,
+        course_title,
+        course_description,
+        wizard_signals=wizard_signals,
+    )

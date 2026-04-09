@@ -2,19 +2,15 @@
 Hatch AI Insights Generator - Uses OpenAI to generate industry-specific
 objections and insights from Company DNA data.
 
-Follows the same pattern as backend/app/ai/persona_generator.py:
-- Uses httpx.AsyncClient for OpenAI API calls
-- Uses gpt-5-mini with JSON response format
-- Returns structured data
+Uses the same Chat Completions path as `app.features.hatch_ai.llm.openai_chat_json`
+(gpt-4o-mini + json_object). Avoids invalid model ids / reasoning-only params that
+return 400 from api.openai.com.
 """
 
-import json
 import logging
 from typing import Dict, List, Tuple
 
-import httpx
-
-from app.config import settings
+from app.features.hatch_ai.llm import openai_chat_json
 
 logger = logging.getLogger(__name__)
 
@@ -24,11 +20,6 @@ class HatchInsightsGenerator:
     Generates industry-specific objections and sales insights from
     Company DNA using OpenAI.
     """
-
-    def __init__(self):
-        self.api_key = settings.OPENAI_API_KEY
-        if not self.api_key:
-            raise ValueError("OPENAI_API_KEY not configured")
 
     async def generate_insights(self, dna_data: Dict) -> Tuple[List[dict], dict]:
         """
@@ -83,33 +74,19 @@ Make everything specific to their industry ({dna_data.get('industry', 'technolog
 and ICP ({dna_data.get('icp_description', 'not specified')})."""
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": "gpt-5-mini-2025-08-07",
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.7,
-                    },
-                )
-                response.raise_for_status()
-                data = response.json()
-                content = data["choices"][0]["message"]["content"]
-                result = json.loads(content)
-
-                objections = result.get("objections", [])
-                insights = result.get("insights", {})
-
-                return objections, insights
+            result = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model="gpt-4o-mini",
+                temperature=0.7,
+            )
+            objections = result.get("objections", [])
+            insights = result.get("insights", {})
+            if not isinstance(objections, list):
+                objections = []
+            if not isinstance(insights, dict):
+                insights = {}
+            return objections, insights
 
         except Exception as e:
             logger.error(f"OpenAI insights generation failed: {e}")

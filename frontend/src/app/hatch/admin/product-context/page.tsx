@@ -112,7 +112,7 @@ export default function ProductContextPage() {
         <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
       </header>
 
-      <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="hatch-setup-well rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8 dark:border-transparent dark:bg-transparent dark:shadow-none">
         {error ? (
           <div
             role="alert"

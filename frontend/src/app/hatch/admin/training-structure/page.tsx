@@ -163,8 +163,8 @@ export default function TrainingStructurePage() {
                 type="button"
                 onClick={r.onToggle}
                 className={cn(
-                  'flex flex-col rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-opacity sm:p-4',
-                  r.active ? 'opacity-100' : 'opacity-90',
+                  'hatch-setup-tile flex flex-col rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-[opacity,box-shadow] sm:p-4 dark:shadow-none',
+                  r.active ? 'opacity-100 dark:ring-1 dark:ring-primary/20' : 'opacity-90',
                 )}
               >
                 <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
@@ -183,7 +183,7 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <section className="hatch-setup-well mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 dark:border-transparent dark:bg-transparent dark:shadow-none">
         <ChapterLabel>Duration &amp; pacing</ChapterLabel>
         <p className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
           Choose an intensity. You can change this later.
@@ -201,8 +201,8 @@ export default function TrainingStructurePage() {
                 className={cn(
                   'relative flex flex-col items-center gap-1 px-3 py-3 text-center transition-colors sm:py-3.5',
                   selected
-                    ? 'bg-card shadow-sm ring-2 ring-inset ring-primary/25'
-                    : 'bg-background/80 dark:bg-background/40',
+                    ? 'bg-card shadow-sm ring-2 ring-inset ring-primary/25 dark:bg-card'
+                    : 'bg-background/80 dark:bg-muted/25',
                 )}
               >
                 {selected ? (
@@ -220,7 +220,7 @@ export default function TrainingStructurePage() {
           })}
         </div>
 
-        <div className="mt-3 space-y-4 rounded-lg border border-border bg-background p-3.5 shadow-sm sm:p-4">
+        <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
           <div>
             <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
             <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">

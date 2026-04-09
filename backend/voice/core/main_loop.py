@@ -259,8 +259,14 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
     if not raw_tr:
         return
 
-    transcript = clean_transcript(raw_tr)
-    validator = InputValidator(min_stt_confidence=voice_settings.STT_CONFIDENCE_MIN)
+    _compat = bool(getattr(session, "_compat_training_ws", False))
+    # Training: keep the user's words as STT returned them (grading / trust). Light whitespace only.
+    if _compat:
+        transcript = re.sub(r"\s+", " ", raw_tr).strip()
+    else:
+        transcript = clean_transcript(raw_tr)
+    _min_conf = 0.45 if _compat else float(voice_settings.STT_CONFIDENCE_MIN)
+    validator = InputValidator(min_stt_confidence=_min_conf, compat_training=_compat)
     vr = validator.validate(transcript, stt_confidence=confidence)
     if not vr.is_valid:
         return
@@ -277,6 +283,10 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
         trailing_silence_ms=trailing_ms,
         utterance_duration_ms=stt_dur_ms,
     )
+    # Training WS: short greetings ("Hello", "Hi") were stuck in completeness merge for many turns.
+    if _compat:
+        ok_merge = True
+        merge_reason = "compat_training_single_segment"
     force_flush = len(merged) > 1400 or getattr(session, "_consecutive_incomplete_turns", 0) >= 6
     if not ok_merge and not force_flush:
         session._pending_user_transcript = merged

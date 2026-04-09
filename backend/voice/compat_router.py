@@ -389,12 +389,18 @@ async def voice_agent_websocket(
                     pcm_24k = np.frombuffer(pcm_bytes, dtype=np.int16)
                     pcm_16k = _resample_24k_to_16k(pcm_24k)
                     if len(pcm_16k) > 0:
+                        pcm_b = pcm_16k.tobytes()
                         gated = _audio_pre.apply_noise_gate(
-                            pcm_16k.tobytes(), threshold_dbfs=ENERGY_THRESHOLD_DBFS
+                            pcm_b, threshold_dbfs=ENERGY_THRESHOLD_DBFS
                         )
+                        # Training: soft speech / distance mic can sit under the hard gate — still feed VAD.
+                        chunk_for_vad = gated
                         if not _audio_pre.is_speech_energy(gated, ENERGY_THRESHOLD_DBFS):
-                            continue
-                        await vad.process_chunk(gated)
+                            if _audio_pre.is_speech_energy(pcm_b, -44.0):
+                                chunk_for_vad = pcm_b
+                            else:
+                                continue
+                        await vad.process_chunk(chunk_for_vad)
 
             elif mtype == "interrupt":
                 # bot_speaking is cleared between streamed sentences, but LLM/TTS may still

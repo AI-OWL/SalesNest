@@ -194,6 +194,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const [adminView, setAdminView] = useState<'editor' | 'learner'>('editor');
   const [blocksLayout, setBlocksLayout] = useState<'all' | 'single'>('all');
   const [singleBlockIndex, setSingleBlockIndex] = useState(0);
+  /** While POST /blocks runs — show overlay (store also syncs currentModule on success). */
+  const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
 
   const debouncedTitle = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -276,11 +278,18 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
   const handleAddBlock = useCallback(
     async (blockType: string, afterIndex: number) => {
-      await addContentBlock(moduleId, {
-        block_type: blockType,
-        order_index: afterIndex + 1,
-        content: {},
-      });
+      const label =
+        ADD_BLOCK_TYPES.find((t) => t.type === blockType)?.label ?? blockType;
+      setAddBlockPending({ label });
+      try {
+        await addContentBlock(moduleId, {
+          block_type: blockType,
+          order_index: afterIndex + 1,
+          content: {},
+        });
+      } finally {
+        setAddBlockPending(null);
+      }
     },
     [moduleId, addContentBlock]
   );
@@ -340,6 +349,35 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+      {addBlockPending && (
+        <div
+          className="fixed inset-0 z-[250] flex items-center justify-center bg-background/85 backdrop-blur-sm"
+          role="alertdialog"
+          aria-busy="true"
+          aria-live="polite"
+          aria-labelledby="add-block-progress-title"
+        >
+          <div className="mx-4 w-full max-w-sm rounded-2xl border border-border/60 bg-card p-8 text-center shadow-2xl">
+            <Loader2
+              className="mx-auto h-10 w-10 animate-spin text-primary"
+              aria-hidden
+            />
+            <p
+              id="add-block-progress-title"
+              className="mt-5 text-base font-semibold text-foreground"
+            >
+              Adding block
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Creating <span className="font-medium text-foreground">{addBlockPending.label}</span>…
+            </p>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Saving the block with starter content from the curriculum catalog. You can edit or use AI regen
+              afterward.
+            </p>
+          </div>
+        </div>
+      )}
       {/* ── TOP BAR ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 shrink-0 border-b border-border/60 bg-background shadow-sm">
         {/* Top row: Back, Title, Mode Toggle, Actions */}

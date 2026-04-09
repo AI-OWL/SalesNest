@@ -569,13 +569,13 @@ export const icpFlow: ModuleFlowConfig = {
           {
             type: "paragraph",
             content:
-              "Not every lead is a fit. Look at the person: what they’re trying to fix, how they decide, and what’s at stake for them — not just org charts or headcount.",
+              "Not every lead is a fit. Look at the person: what they need to fix, how they decide, and what is personally on the line — not just org charts or headcount.",
           },
           {
             type: "steps",
             steps: [
-              "Pain / goal: Is there a real problem they care about, or only vague interest?",
-              "Style signal: Do their words show urgency, caution, consensus, or proof-seeking?",
+              "Need / goal: Is there a real problem they care about, or only vague interest?",
+              "Buying style: Do they want proof, speed, consensus, or low risk?",
               "Personal stake: Who feels the pain — and who would look bad if this fails?",
             ],
           },
@@ -597,27 +597,27 @@ export const icpFlow: ModuleFlowConfig = {
       id: "icp-qualification-funnel",
       payload: {
         instruction:
-          "QUALIFY or DISQUALIFY from the person: what they need, how they decide, and what’s on the line for them — not from company size, headcount, or tech stack alone. Wrong calls cost pipeline score.",
+          "QUALIFY or DISQUALIFY from the person: what they need, how they buy, and what is at stake — not from company size or tech stack alone. Wrong calls cost pipeline score.",
         prospects: [
           {
-            displayName: "Sarah Chen",
-            painOrGoal: "Needs to cut ramp time — reps forget pitch after week two",
-            styleCue: "Asks for examples, wants a pilot before any big rollout",
-            personalStake: "Owns enablement; her review ties to rep quota attainment",
+            displayName: "Sarah Martinez",
+            painOrGoal: "Ramp is slow — reps stall after the first week of training",
+            styleCue: "Wants a pilot, asks how you would measure success before scaling",
+            personalStake: "Owns enablement; her review ties to quota attainment",
             correctVerdict: "qualify",
           },
           {
-            displayName: "Mike Torres",
-            painOrGoal: "Says timing is bad — no clear pain behind the meeting",
-            styleCue: "Deflects with budget jokes; won’t name a decision process",
-            personalStake: "Happy with status quo; exploring “to be polite”",
+            displayName: "David Chen",
+            painOrGoal: "No concrete problem — says they are “just exploring”",
+            styleCue: "Deflects with budget jokes; will not name a decision process",
+            personalStake: "Low urgency; no one clearly on the hook",
             correctVerdict: "disqualify",
           },
           {
             displayName: "Jamie Park",
-            painOrGoal: "Pipeline patchy after two enterprise losses — wants consistency",
-            styleCue: "Brings rev ops colleague; asks how you’d measure success",
-            personalStake: "VP Sales; board asking for forecast accuracy",
+            painOrGoal: "Pipeline inconsistent after two big enterprise losses",
+            styleCue: "Brings rev ops peer; asks for proof points and milestones",
+            personalStake: "VP Sales; board is pressing on forecast accuracy",
             correctVerdict: "qualify",
           },
         ],

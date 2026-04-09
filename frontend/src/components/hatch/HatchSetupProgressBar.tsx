@@ -55,20 +55,24 @@ export function HatchSetupProgressBar() {
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   active &&
-                    'border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20',
-                  done && !active && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                  !active && !done && 'border-border bg-card/80 text-muted-foreground hover:text-foreground',
+                    'border-border bg-muted/50 text-foreground shadow-none ring-0',
+                  done &&
+                    !active &&
+                    'border-success/35 bg-success/10 text-success dark:border-success/40 dark:bg-success/15',
+                  !active && !done && 'border-border bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                 )}
               >
                 {done ? (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-success text-success-foreground">
                     <Check className="h-3 w-3" strokeWidth={3} />
                   </span>
                 ) : (
                   <span
                     className={cn(
                       'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
-                      active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      active
+                        ? 'bg-foreground/12 text-foreground'
+                        : 'bg-muted text-muted-foreground',
                     )}
                   >
                     {i + 1}

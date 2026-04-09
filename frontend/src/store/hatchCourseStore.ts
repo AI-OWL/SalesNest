@@ -728,14 +728,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       if (result.data) {
-        const { course } = get();
+        const { course, currentModule } = get();
         if (course) {
           const updatedModules = course.modules.map((m) =>
             m.id === moduleId
               ? { ...m, content_blocks: [...m.content_blocks, result.data!] }
               : m
           );
-          set({ course: { ...course, modules: updatedModules }, saving: false });
+          const updatedCourse = { ...course, modules: updatedModules };
+          const updatedCurrentModule =
+            currentModule?.id === moduleId
+              ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+              : currentModule;
+          set({
+            course: updatedCourse,
+            currentModule: updatedCurrentModule,
+            saving: false,
+          });
           return true;
         }
       }
@@ -1219,12 +1228,12 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
 
-      // Rebuild steps from the real approved course modules (not the wizard preview)
+      // One module in progress at a time so the UI can show pending → active → completed
       const newSteps: CreationStep[] = [
         { label: 'Course structure created', status: 'completed' },
-        ...approvedCourse.modules.map((m) => ({
+        ...approvedCourse.modules.map((m, modIdx): CreationStep => ({
           label: m.title,
-          status: 'in_progress' as const,
+          status: modIdx === 0 ? 'in_progress' : 'pending',
         })),
       ];
       set({ creationSteps: newSteps });
@@ -1273,8 +1282,19 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
               : m
           ),
         };
-        set({ course: workingCourse });
-        get().updateCreationStep(i + 1, 'completed');
+        const nextStepIndex = i + 2;
+        set((state) => {
+          const len = state.creationSteps.length;
+          return {
+            course: workingCourse,
+            creationSteps: state.creationSteps.map((step, idx) => {
+              if (idx === i + 1) return { ...step, status: 'completed' as const };
+              if (nextStepIndex < len && idx === nextStepIndex)
+                return { ...step, status: 'in_progress' as const };
+              return step;
+            }),
+          };
+        });
         console.log(`[approveAndCreate] Module ${i + 1} done — blocks:`, refreshed.content_blocks?.length ?? 0);
       }
 

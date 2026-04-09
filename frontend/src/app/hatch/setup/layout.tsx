@@ -6,7 +6,6 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { HatchAdminShell } from '@/components/hatch/HatchAdminShell';
-import { HatchSetupProgressBar } from '@/components/hatch/HatchSetupProgressBar';
 
 export default function HatchSetupLayout({ children }: { children: ReactNode }) {
   return (
@@ -14,28 +13,14 @@ export default function HatchSetupLayout({ children }: { children: ReactNode }) 
       <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
         <AppShell>
           <HatchAdminShell>
-            <div className="max-w-4xl">
-              <div className="mb-6">
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  Hatch setup
-                </p>
-                <h1 className="text-2xl font-bold text-foreground tracking-tight mt-1">
-                  Train your team in minutes
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-                  Auto-save on each step. Resume anytime from the overview or this wizard.
-                </p>
-              </div>
-              <HatchSetupProgressBar />
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="mt-6"
-              >
-                {children}
-              </motion.div>
-            </div>
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="flex w-full flex-col rounded-xl border border-border bg-card px-6 pb-8 pt-6 font-sans not-italic shadow-sm sm:px-8 sm:pb-8 sm:pt-8"
+            >
+              {children}
+            </motion.div>
           </HatchAdminShell>
         </AppShell>
       </RoleProtectedRoute>

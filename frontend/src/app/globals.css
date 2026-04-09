@@ -1690,6 +1690,11 @@ html:not(.dark) .sn-dashboard {
   animation: progressShimmer 2s linear infinite;
 }
 
+/* Company DNA setup — section pills: block accidental pulse animations (shadow handled in component classes) */
+nav[aria-label='Company DNA sections'] button {
+  animation: none !important;
+}
+
 /* Hatch admin overview — 3D stat cards (tokens; calm light shadows + soft accent rim) */
 @layer components {
   .hatch-overview-stat-3d {

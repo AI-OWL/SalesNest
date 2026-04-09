@@ -68,9 +68,9 @@ export function ActiveQuestion({
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={cn('space-y-5', className)}
+      className={cn('space-y-4', className)}
     >
-      <h2 className="text-xl font-semibold text-foreground">
+      <h2 className="text-base font-semibold leading-snug tracking-tight text-foreground sm:text-[17px]">
         {question.question}
       </h2>
 
@@ -83,10 +83,11 @@ export function ActiveQuestion({
           rows={4}
           disabled={loading}
           className={cn(
-            'w-full rounded-lg border border-border bg-background px-4 py-3',
+            'w-full resize-none rounded-[10px] border border-border bg-muted/25 px-3.5 py-2.5 text-sm leading-relaxed',
             'text-foreground placeholder:text-muted-foreground',
-            'focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary',
-            'resize-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+            'transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/60',
+            'disabled:cursor-not-allowed disabled:opacity-50',
+            'dark:border-white/10 dark:bg-[var(--sn-bg-deep)]',
           )}
         />
       )}
@@ -103,8 +104,8 @@ export function ActiveQuestion({
                 'w-full text-left px-4 py-3 rounded-lg border transition-all',
                 'text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed',
                 selectedOption === option
-                  ? 'border-primary bg-primary/10 text-foreground shadow-sm'
-                  : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-surface-alt'
+                  ? 'border-primary/40 bg-primary/[0.08] text-foreground'
+                  : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]'
               )}
             >
               <span className="flex items-center gap-3">
@@ -141,8 +142,8 @@ export function ActiveQuestion({
                   'w-full text-left px-4 py-3 rounded-lg border transition-all',
                   'text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed',
                   isSelected
-                    ? 'border-primary bg-primary/10 text-foreground shadow-sm'
-                    : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-surface-alt'
+                    ? 'border-primary/40 bg-primary/[0.08] text-foreground'
+                    : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]'
                 )}
               >
                 <span className="flex items-center gap-3">
@@ -181,7 +182,10 @@ export function ActiveQuestion({
       <Button
         onClick={handleSubmit}
         disabled={!isValid() || loading}
-        className="gap-2"
+        className={cn(
+          'gap-2 shadow-none transition-opacity hover:translate-y-0 active:translate-y-0',
+          'bg-[var(--sn-red,hsl(var(--primary)))] text-white hover:bg-[var(--sn-red-hover,hsl(var(--primary)))] hover:opacity-95',
+        )}
       >
         {loading ? (
           <>

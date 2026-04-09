@@ -2,14 +2,30 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Loader2, Check, ListChecks, SkipForward, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
-import { TrainingDurationCard } from '@/features/hatch-admin/components/TrainingDurationCard';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { cn } from '@/lib/utils';
+import {
+  ChapterLabel,
+  SetupHeadline,
+  SetupChapterProgressBars,
+  IconCircle,
+} from '@/features/hatch-setup/components';
 
 type Duration = 'fast_track' | 'standard' | 'deep_ramp';
+
+const DURATION_META: Record<
+  Duration,
+  { emoji: string; title: string; subtitle: string }
+> = {
+  fast_track: { emoji: '⚡', title: 'Fast track', subtitle: '2–3 days, intensive' },
+  standard: { emoji: '🕐', title: 'Standard', subtitle: '1 week, balanced' },
+  deep_ramp: { emoji: '△', title: 'Deep ramp', subtitle: '2–3 weeks, thorough' },
+};
 
 export default function TrainingStructurePage() {
   const router = useRouter();
@@ -77,126 +93,137 @@ export default function TrainingStructurePage() {
 
   if (loading && !hatchConfig) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      <div className="flex min-h-[320px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
-  return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          Configure Training
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Set completion rules, training duration, and pacing.
-        </p>
-      </div>
+  const rules = [
+    {
+      key: 'all',
+      title: 'Must complete all modules',
+      description: 'Require new hires to finish every module before being marked complete.',
+      active: mustCompleteAll,
+      onToggle: () => setMustCompleteAll(!mustCompleteAll),
+      icon: ListChecks,
+    },
+    {
+      key: 'skip',
+      title: 'Can skip optional modules',
+      description: 'Allow skipping modules marked optional.',
+      active: canSkipOptional,
+      onToggle: () => setCanSkipOptional(!canSkipOptional),
+      icon: SkipForward,
+    },
+    {
+      key: 'retry',
+      title: 'Can retry failed modules',
+      description: 'Let reps retry modules they did not pass.',
+      active: canRetryFailed,
+      onToggle: () => setCanRetryFailed(!canRetryFailed),
+      icon: RotateCcw,
+    },
+  ] as const;
 
-      {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
+  return (
+    <div className="w-full">
+      <header className="mx-auto mb-4 max-w-[500px] text-center lg:mb-5">
+        <ChapterLabel>Chapter three</ChapterLabel>
+        <SetupHeadline as="h1" className="mt-1.5">
+          Configure training
+        </SetupHeadline>
+        <p className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground">
+          Set completion rules, duration, and pacing before you generate your course.
+        </p>
+        <div className="mx-auto mt-3 flex max-w-[180px] flex-col gap-1">
+          <SetupChapterProgressBars activeIndex={2} />
+        </div>
+      </header>
+
+      {error ? (
+        <div
+          role="alert"
+          className="mx-auto mb-6 max-w-3xl rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           {error}
         </div>
-      )}
+      ) : null}
 
-      {/* Completion Rules */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Completion Rules
-        </h2>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
-            <div>
-              <Label className="text-base font-medium">Must Complete All Modules</Label>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Require new hires to finish every module before being marked complete.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={mustCompleteAll}
-              onClick={() => setMustCompleteAll(!mustCompleteAll)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                mustCompleteAll ? 'bg-primary' : 'bg-muted'
-              }`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
-                mustCompleteAll ? 'translate-x-6' : 'translate-x-1'
-              }`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
-            <div>
-              <Label className="text-base font-medium">Can Skip Optional Modules</Label>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Allow new hires to skip modules marked as optional.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={canSkipOptional}
-              onClick={() => setCanSkipOptional(!canSkipOptional)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                canSkipOptional ? 'bg-primary' : 'bg-muted'
-              }`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
-                canSkipOptional ? 'translate-x-6' : 'translate-x-1'
-              }`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
-            <div>
-              <Label className="text-base font-medium">Can Retry Failed Modules</Label>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Allow new hires to retry modules they didn&apos;t pass.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={canRetryFailed}
-              onClick={() => setCanRetryFailed(!canRetryFailed)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                canRetryFailed ? 'bg-primary' : 'bg-muted'
-              }`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
-                canRetryFailed ? 'translate-x-6' : 'translate-x-1'
-              }`} />
-            </button>
-          </div>
+      <section className="mx-auto mb-6 max-w-5xl">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          Completion rules
+        </p>
+        <div className="grid gap-3 md:grid-cols-3 md:gap-3">
+          {rules.map((r) => {
+            const Icon = r.icon;
+            return (
+              <button
+                key={r.key}
+                type="button"
+                onClick={r.onToggle}
+                className={cn(
+                  'flex flex-col rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-opacity sm:p-4',
+                  r.active ? 'opacity-100' : 'opacity-90',
+                )}
+              >
+                <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
+                  {r.active ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Icon className="h-3.5 w-3.5" />}
+                </IconCircle>
+                <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
+                <p className="mt-1.5 flex-1 text-xs font-normal leading-snug text-muted-foreground">{r.description}</p>
+                <p className="mt-2 text-[11px] font-medium">
+                  <span className={r.active ? 'text-success' : 'text-muted-foreground'}>
+                    {r.active ? 'On' : 'Off'}
+                  </span>
+                </p>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Training Duration */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Training Duration
-        </h2>
-        <div className="grid grid-cols-3 gap-4">
-          {(['fast_track', 'standard', 'deep_ramp'] as Duration[]).map((d) => (
-            <TrainingDurationCard
-              key={d}
-              duration={d}
-              selected={duration === d}
-              onSelect={() => setDuration(d)}
-            />
-          ))}
-        </div>
-      </section>
+      <section className="mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <ChapterLabel>Duration &amp; pacing</ChapterLabel>
+        <p className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
+          Choose an intensity. You can change this later.
+        </p>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Pacing</h2>
-        <div className="p-4 rounded-xl bg-card border border-border space-y-4">
+        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+          {(['fast_track', 'standard', 'deep_ramp'] as Duration[]).map((d) => {
+            const meta = DURATION_META[d];
+            const selected = duration === d;
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDuration(d)}
+                className={cn(
+                  'relative flex flex-col items-center gap-1 px-3 py-3 text-center transition-colors sm:py-3.5',
+                  selected
+                    ? 'bg-card shadow-sm ring-2 ring-inset ring-primary/25'
+                    : 'bg-background/80 dark:bg-background/40',
+                )}
+              >
+                {selected ? (
+                  <span className="absolute right-1.5 top-1.5 rounded border border-border bg-muted px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide">
+                    Selected
+                  </span>
+                ) : null}
+                <span className="text-[22px] leading-none sm:text-2xl" aria-hidden>
+                  {meta.emoji}
+                </span>
+                <span className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{meta.title}</span>
+                <span className="text-xs font-normal leading-snug text-muted-foreground">{meta.subtitle}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 space-y-4 rounded-lg border border-border bg-background p-3.5 shadow-sm sm:p-4">
           <div>
-            <Label className="text-base font-medium">
-              Modules per day: {modulesPerDay}
-            </Label>
-            <p className="text-sm text-muted-foreground mt-0.5 mb-3">
+            <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
+            <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
               How many modules reps should aim to complete each training day.
             </p>
             <input
@@ -205,15 +232,13 @@ export default function TrainingStructurePage() {
               max={5}
               value={modulesPerDay}
               onChange={(e) => setModulesPerDay(Number(e.target.value))}
-              className="w-full accent-primary"
+              className="mt-3 w-full accent-foreground"
             />
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-border">
+          <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Label className="text-base font-medium">Daily reminder</Label>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Email nudge to keep reps on pace.
-              </p>
+              <Label className="text-[13px] font-semibold text-foreground">Daily reminder</Label>
+              <p className="text-xs font-normal leading-snug text-muted-foreground">Email nudge to stay on pace.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -221,14 +246,16 @@ export default function TrainingStructurePage() {
                 role="switch"
                 aria-checked={dailyReminder}
                 onClick={() => setDailyReminder(!dailyReminder)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  dailyReminder ? 'bg-primary' : 'bg-muted'
-                }`}
+                className={cn(
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                  dailyReminder ? 'bg-foreground' : 'bg-muted',
+                )}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
-                    dailyReminder ? 'translate-x-6' : 'translate-x-1'
-                  }`}
+                  className={cn(
+                    'inline-block h-4 w-4 transform rounded-full bg-background transition-transform',
+                    dailyReminder ? 'translate-x-6' : 'translate-x-1',
+                  )}
                 />
               </button>
               <input
@@ -236,27 +263,22 @@ export default function TrainingStructurePage() {
                 value={reminderTime}
                 onChange={(e) => setReminderTime(e.target.value)}
                 disabled={!dailyReminder}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm disabled:opacity-50"
+                className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm disabled:opacity-50"
               />
             </div>
           </div>
         </div>
       </section>
 
-      <div className="flex gap-3 pt-4 border-t border-border">
+      <footer className="mx-auto mt-5 flex max-w-5xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
+        <Button variant="outline" asChild>
+          <Link href={paths.messaging}>Back</Link>
+        </Button>
         <Button onClick={handleSave} disabled={saving}>
-          {saving ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : null}
-          {saving ? 'Saving...' : 'Save & Continue'}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {saving ? 'Saving…' : 'Continue'}
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => router.push(paths.messaging)}
-        >
-          Back
-        </Button>
-      </div>
+      </footer>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { UserRound } from "lucide-react";
 import type { QualificationFunnelScreen, QualificationFunnelProspect } from "../screenFlowTypes";
-import { normalizeQualificationProspect } from "../qualificationFunnelNormalize";
 
 export interface QualificationFunnelProps {
   screen: QualificationFunnelScreen;
@@ -19,50 +18,42 @@ const INITIAL_SCORE = 100;
 const SCORE_CORRECT = 10;
 const SCORE_WRONG = -15;
 
-/** Person-only cues — firmographics are not shown in these columns. */
-function prospectCueCells(p: QualificationFunnelProspect): { label: string; value: string }[] {
-  const v1 = (p.painOrGoal ?? "").trim() || "—";
-  const v2 = (p.styleCue ?? "").trim() || "—";
-  const v3 = (p.personalStake ?? "").trim() || "—";
-  return [
-    { label: "Their need", value: v1 },
-    { label: "How they buy", value: v2 },
-    { label: "What's at stake", value: v3 },
-  ];
-}
-
-/** Column accents: distinct hues so the three cues read as different signal types (not answer spoilers). */
-const GATE_CELL_ACCENT: readonly {
-  border: string;
-  labelColor: string;
-  glow: string;
-}[] = [
-  {
-    border: "hsl(var(--success) / 0.45)",
-    labelColor: "hsl(var(--success))",
-    glow: "hsl(var(--success) / 0.08)",
-  },
-  {
-    border: "hsl(var(--accent) / 0.42)",
-    labelColor: "hsl(var(--accent))",
-    glow: "hsl(var(--accent) / 0.1)",
-  },
-  {
-    border: "hsl(var(--warning) / 0.5)",
-    labelColor: "hsl(var(--warning))",
-    glow: "hsl(var(--warning) / 0.1)",
-  },
-];
-
 const blockCardStyle: React.CSSProperties = {
   background: "hsl(var(--card))",
   border: "1px solid hsl(var(--border))",
   borderRadius: 20,
   overflow: "hidden",
   boxShadow:
-    "0 8px 40px hsl(var(--foreground) / 0.08), 0 2px 12px hsl(var(--hatch-flow-accent) / 0.06)",
+    "0 8px 40px hsl(var(--foreground) / 0.08), 0 2px 12px hsl(var(--primary) / 0.06)",
   position: "relative",
 };
+
+/** Payload rows may omit new fields or still carry legacy company keys until re-saved. */
+type ProspectCueSource = Partial<QualificationFunnelProspect> &
+  Pick<QualificationFunnelProspect, "displayName" | "correctVerdict"> & {
+    companySize?: string;
+    techStack?: string;
+    teamStructure?: string;
+  };
+
+/** Three person-first columns; falls back to legacy firmographic fields if person cues are empty. */
+function prospectCueCells(p: ProspectCueSource): { label: string; value: string }[] {
+  const need = (p.painOrGoal ?? "").trim();
+  const buy = (p.styleCue ?? "").trim();
+  const stake = (p.personalStake ?? "").trim();
+  if (need || buy || stake) {
+    return [
+      { label: "Their need", value: need || "—" },
+      { label: "How they buy", value: buy || "—" },
+      { label: "What's at stake", value: stake || "—" },
+    ];
+  }
+  return [
+    { label: "Their need", value: (p.companySize ?? "").trim() || "—" },
+    { label: "How they buy", value: (p.techStack ?? "").trim() || "—" },
+    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "—" },
+  ];
+}
 
 // ─── Flowing arrows animation ────────────────────────────────────────────────
 function FlowingArrows() {
@@ -84,7 +75,7 @@ function FlowingArrows() {
         style={{
           fontFamily: fontApp,
           fontSize: "0.62rem",
-          color: "hsl(var(--hatch-flow-accent) / 0.8)",
+          color: "hsl(var(--primary) / 0.8)",
           letterSpacing: "0.14em",
           fontWeight: 700,
           marginBottom: 2,
@@ -97,7 +88,7 @@ function FlowingArrows() {
           key={i}
           animate={{ opacity: [0.2, 0.9, 0.2], y: [0, 4, 0] }}
           transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.28, ease: "easeInOut" }}
-          style={{ color: "hsl(var(--hatch-flow-accent) / 0.7)", fontSize: "0.75rem", lineHeight: 1 }}
+          style={{ color: "hsl(var(--primary) / 0.7)", fontSize: "0.75rem", lineHeight: 1 }}
         >
           ↓
         </motion.div>
@@ -111,7 +102,7 @@ function PipelineBar({ score, max }: { score: number; max: number }) {
   const pct = Math.max(0, Math.min(100, (score / max) * 100));
   const color =
     pct >= 70
-      ? "hsl(var(--success))"
+      ? "hsl(var(--accent))"
       : pct >= 40
       ? "hsl(var(--warning))"
       : "hsl(var(--destructive))";
@@ -168,12 +159,12 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
             scale: i === current ? 1.25 : 1,
             background:
               i < current
-                ? "hsl(var(--success))"
+                ? "hsl(var(--accent))"
                 : i === current
-                ? "hsl(var(--hatch-flow-accent))"
+                ? "hsl(var(--primary))"
                 : "hsl(var(--muted-foreground) / 0.35)",
             boxShadow:
-              i === current ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.7)" : "none",
+              i === current ? "0 0 8px hsl(var(--primary) / 0.7)" : "none",
           }}
           transition={{ duration: 0.3 }}
           style={{
@@ -189,40 +180,26 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function QualificationFunnel({ screen, onComplete, onWrong }: QualificationFunnelProps) {
-  const payload = screen.payload ?? {};
-  const { instruction, initialScore = INITIAL_SCORE } = payload;
-  const prospects = (payload.prospects ?? []).map(normalizeQualificationProspect);
+  const { prospects = [], instruction, initialScore = INITIAL_SCORE } = screen.payload ?? {};
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(initialScore);
   const [verdict, setVerdict] = useState<"qualify" | "disqualify" | null>(null);
   const [correct, setCorrect] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
-  const [awaitingFailChoice, setAwaitingFailChoice] = useState(false);
   const cardControls = useAnimation();
 
   const prospect = prospects[idx];
-  const done = idx >= prospects.length;
+  /** Empty `prospects` must not count as "finished" — otherwise idx 0 >= 0 shows the pass screen immediately. */
+  const hasProspects = prospects.length > 0;
+  const done = hasProspects && idx >= prospects.length;
   const passed = done && score >= 85;
 
   useEffect(() => {
     if (done) onComplete(passed);
   }, [done, passed, onComplete]);
 
-  function tryAgainSameProspect() {
-    setAwaitingFailChoice(false);
-    setVerdict(null);
-    setCorrect(null);
-  }
-
-  function skipToNextProspect() {
-    setAwaitingFailChoice(false);
-    setVerdict(null);
-    setCorrect(null);
-    setIdx((i) => i + 1);
-  }
-
   async function handleVerdict(choice: "qualify" | "disqualify") {
-    if (busy || !prospect || awaitingFailChoice) return;
+    if (busy || !prospect) return;
     setBusy(true);
     setVerdict(choice);
     const right = choice === prospect.correctVerdict;
@@ -231,19 +208,18 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
 
     if (!right) {
       onWrong?.();
+      // shake on wrong
       await cardControls.start({
         x: [0, -10, 10, -8, 8, -4, 4, 0],
         transition: { duration: 0.45, ease: "easeInOut" },
       });
-      setBusy(false);
-      setAwaitingFailChoice(true);
-      return;
+    } else {
+      // subtle pulse on correct
+      await cardControls.start({
+        scale: [1, 1.025, 1],
+        transition: { duration: 0.35 },
+      });
     }
-
-    await cardControls.start({
-      scale: [1, 1.025, 1],
-      transition: { duration: 0.35 },
-    });
 
     setTimeout(() => {
       setVerdict(null);
@@ -280,10 +256,10 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
               padding: "40px 32px",
               textAlign: "center",
               border: passed
-                ? "1px solid hsl(var(--success) / 0.4)"
+                ? "1px solid hsl(var(--accent) / 0.4)"
                 : "1px solid hsl(var(--destructive) / 0.35)",
               background: passed
-                ? "linear-gradient(180deg, hsl(var(--success) / 0.1) 0%, hsl(var(--card)) 100%)"
+                ? "linear-gradient(180deg, hsl(var(--accent) / 0.1) 0%, hsl(var(--card)) 100%)"
                 : "linear-gradient(180deg, hsl(var(--destructive) / 0.08) 0%, hsl(var(--card)) 100%)",
             }}
           >
@@ -296,14 +272,14 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 height: 64,
                 borderRadius: "50%",
                 margin: "0 auto 20px",
-                background: passed ? "hsl(var(--success) / 0.2)" : "hsl(var(--destructive) / 0.2)",
-                border: `2px solid ${passed ? "hsl(var(--success) / 0.55)" : "hsl(var(--destructive) / 0.5)"}`,
+                background: passed ? "hsl(var(--accent) / 0.2)" : "hsl(var(--destructive) / 0.2)",
+                border: `2px solid ${passed ? "hsl(var(--accent) / 0.6)" : "hsl(var(--destructive) / 0.5)"}`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "1.8rem",
                 boxShadow: passed
-                  ? "0 0 30px hsl(var(--success) / 0.28)"
+                  ? "0 0 30px hsl(var(--accent) / 0.3)"
                   : "0 0 30px hsl(var(--destructive) / 0.25)",
               }}
             >
@@ -314,7 +290,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 fontFamily: fontApp,
                 fontWeight: 800,
                 fontSize: "1.4rem",
-                color: passed ? "hsl(var(--success))" : "hsl(var(--destructive))",
+                color: passed ? "hsl(var(--accent))" : "hsl(var(--destructive))",
                 marginBottom: 8,
               }}
             >
@@ -345,6 +321,60 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 : "Review your ICP criteria and try again next time. Tap Continue to proceed."}
             </p>
           </motion.div>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ── No prospects (new block / empty content) ─────────────────────────────
+  if (!hasProspects) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "28px 24px 100px",
+          width: "100%",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 440 }}>
+          <div
+            style={{
+              ...blockCardStyle,
+              padding: "32px 28px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                fontFamily: fontApp,
+                fontWeight: 800,
+                fontSize: "1.1rem",
+                color: "hsl(var(--foreground))",
+                marginBottom: 10,
+              }}
+            >
+              No prospects in this block yet
+            </div>
+            <p
+              style={{
+                fontFamily: fontApp,
+                fontSize: "0.88rem",
+                color: "hsl(var(--muted-foreground))",
+                lineHeight: 1.55,
+                margin: 0,
+              }}
+            >
+              Add at least one prospect (name plus their need, how they buy, and what&apos;s at stake) in the
+              block editor, then save. Preview will show the qualification cards after content is saved.
+            </p>
+          </div>
         </div>
       </motion.div>
     );
@@ -387,13 +417,13 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                   height: 46,
                   borderRadius: 13,
                   background:
-                    "linear-gradient(145deg, hsl(var(--hatch-flow-accent) / 0.22), hsl(var(--hatch-flow-accent) / 0.08))",
-                  border: "1px solid hsl(var(--hatch-flow-accent) / 0.35)",
+                    "linear-gradient(145deg, hsl(var(--primary) / 0.22), hsl(var(--primary) / 0.08))",
+                  border: "1px solid hsl(var(--primary) / 0.35)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "hsl(var(--hatch-flow-accent))",
-                  boxShadow: "0 2px 12px hsl(var(--hatch-flow-accent) / 0.18)",
+                  color: "hsl(var(--primary))",
+                  boxShadow: "0 2px 12px hsl(var(--primary) / 0.18)",
                 }}
               >
                 <UserRound size={22} strokeWidth={2.2} />
@@ -410,46 +440,18 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 >
                   The Rapid Gatekeeper
                 </span>
-                <p
-                  style={{
-                    fontFamily: fontApp,
-                    fontSize: "0.62rem",
-                    fontWeight: 600,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    color: "hsl(var(--muted-foreground))",
-                    marginTop: 4,
-                    marginBottom: 0,
-                  }}
-                >
-                  
-                </p>
                 {instruction && (
                   <p
                     style={{
                       fontFamily: fontApp,
                       fontSize: "0.76rem",
                       color: "hsl(var(--muted-foreground))",
-                      marginTop: 6,
+                      marginTop: 3,
                       marginBottom: 0,
                       lineHeight: 1.4,
                     }}
                   >
                     {instruction}
-                  </p>
-                )}
-                {!instruction && (
-                  <p
-                    style={{
-                      fontFamily: fontApp,
-                      fontSize: "0.76rem",
-                      color: "hsl(var(--muted-foreground))",
-                      marginTop: 6,
-                      marginBottom: 0,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    
                   </p>
                 )}
               </div>
@@ -507,7 +509,7 @@ color: "hsl(var(--warning))",
                 borderRadius: 18,
                 border: "2px dashed hsl(var(--border))",
                 background:
-                  "linear-gradient(180deg, hsl(var(--muted) / 0.18) 0%, hsl(var(--hatch-flow-accent) / 0.04) 50%, hsl(var(--muted) / 0.12) 100%)",
+                  "linear-gradient(180deg, hsl(var(--muted) / 0.18) 0%, hsl(var(--primary) / 0.04) 50%, hsl(var(--muted) / 0.12) 100%)",
                 overflow: "hidden",
               }}
             >
@@ -523,7 +525,7 @@ color: "hsl(var(--warning))",
                   transform: "translateX(-50%)",
                   width: 1,
                   background:
-                    "linear-gradient(180deg, hsl(var(--hatch-flow-accent) / 0.12) 0%, hsl(var(--hatch-flow-accent) / 0.06) 100%)",
+                    "linear-gradient(180deg, hsl(var(--primary) / 0.12) 0%, hsl(var(--primary) / 0.06) 100%)",
                   pointerEvents: "none",
                 }}
               />
@@ -564,61 +566,13 @@ color: "hsl(var(--warning))",
                         correct={correct}
                         onQualify={() => handleVerdict("qualify")}
                         onDisqualify={() => handleVerdict("disqualify")}
-                        disabled={busy || awaitingFailChoice}
+                        disabled={busy}
                       />
                     </motion.div>
                   </motion.div>
                 </AnimatePresence>
               </div>
             </div>
-
-            {awaitingFailChoice && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                  marginTop: 4,
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={tryAgainSameProspect}
-                  style={{
-                    width: "100%",
-                    padding: "13px 16px",
-                    borderRadius: 12,
-                    border: "1px solid hsl(var(--hatch-flow-accent) / 0.45)",
-                    background: "hsl(var(--hatch-flow-accent) / 0.1)",
-                    fontFamily: fontApp,
-                    fontWeight: 800,
-                    fontSize: "0.84rem",
-                    color: "hsl(var(--foreground))",
-                    cursor: "pointer",
-                  }}
-                >
-                  Try again
-                </button>
-                <button
-                  type="button"
-                  onClick={skipToNextProspect}
-                  style={{
-                    width: "100%",
-                    padding: "12px 16px",
-                    borderRadius: 12,
-                    border: "1px solid hsl(var(--border))",
-                    background: "hsl(var(--muted) / 0.25)",
-                    fontFamily: fontApp,
-                    fontWeight: 600,
-                    fontSize: "0.8rem",
-                    color: "hsl(var(--muted-foreground))",
-                    cursor: "pointer",
-                  }}
-                >
-                  Next prospect
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -635,7 +589,7 @@ function ProspectCard({
   onDisqualify,
   disabled,
 }: {
-  prospect: QualificationFunnelProspect;
+  prospect: ProspectCueSource;
   verdict: "qualify" | "disqualify" | null;
   correct: boolean | null;
   onQualify: () => void;
@@ -645,19 +599,20 @@ function ProspectCard({
   const showFeedback = verdict !== null && correct !== null;
   const [hoverQ, setHoverQ] = useState(false);
   const [hoverD, setHoverD] = useState(false);
+
   return (
     <div
       style={{
         width: "100%",
         background: "linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--muted) / 0.25) 100%)",
         border: showFeedback
-          ? `1.5px solid ${correct ? "hsl(var(--success) / 0.5)" : "hsl(var(--destructive) / 0.55)"}`
+          ? `1.5px solid ${correct ? "hsl(var(--accent) / 0.55)" : "hsl(var(--destructive) / 0.55)"}`
           : "1px solid hsl(var(--border))",
         borderRadius: 16,
         overflow: "hidden",
         boxShadow: showFeedback
           ? correct
-            ? "0 0 24px hsl(var(--success) / 0.22), 0 4px 20px hsl(var(--foreground) / 0.06)"
+            ? "0 0 24px hsl(var(--accent) / 0.2), 0 4px 20px hsl(var(--foreground) / 0.06)"
             : "0 0 24px hsl(var(--destructive) / 0.2), 0 4px 20px hsl(var(--foreground) / 0.06)"
           : "0 4px 20px hsl(var(--foreground) / 0.06), 0 0 0 1px hsl(var(--foreground) / 0.03)",
         transition: "border 0.2s, box-shadow 0.2s",
@@ -674,13 +629,8 @@ function ProspectCard({
           borderBottom: "1px solid hsl(var(--border))",
         }}
       >
-        {prospectCueCells(prospect).map((cell, ci) => (
-          <GateCell
-            key={`${cell.label}-${ci}`}
-            label={cell.label}
-            value={cell.value}
-            accent={GATE_CELL_ACCENT[ci] ?? GATE_CELL_ACCENT[0]}
-          />
+        {prospectCueCells(prospect).map((cell) => (
+          <GateCell key={cell.label} label={cell.label} value={cell.value} />
         ))}
       </div>
 
@@ -710,13 +660,13 @@ function ProspectCard({
                 padding: "11px 14px",
                 borderRadius: 11,
                 background: correct
-                  ? "hsl(var(--success) / 0.14)"
+                  ? "hsl(var(--accent) / 0.13)"
                   : "hsl(var(--destructive) / 0.13)",
-                border: `1px solid ${correct ? "hsl(var(--success) / 0.42)" : "hsl(var(--destructive) / 0.4)"}`,
+                border: `1px solid ${correct ? "hsl(var(--accent) / 0.4)" : "hsl(var(--destructive) / 0.4)"}`,
                 fontFamily: fontApp,
                 fontSize: "0.8rem",
                 fontWeight: 700,
-                color: correct ? "hsl(var(--success))" : "hsl(var(--destructive))",
+                color: correct ? "hsl(var(--accent))" : "hsl(var(--destructive))",
               }}
             >
               {correct
@@ -777,15 +727,15 @@ function ProspectCard({
                 disabled
                   ? "hsl(var(--border))"
                   : hoverQ
-                  ? "hsl(var(--success) / 0.85)"
-                  : "hsl(var(--success) / 0.5)"
+                  ? "hsl(var(--accent) / 0.8)"
+                  : "hsl(var(--accent) / 0.45)"
               }`,
               background: disabled
                 ? "hsl(var(--muted))"
                 : hoverQ
-                ? "hsl(var(--success) / 0.22)"
-                : "hsl(var(--success) / 0.12)",
-              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--success))",
+                ? "hsl(var(--accent) / 0.22)"
+                : "hsl(var(--accent) / 0.12)",
+              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--accent))",
               borderRadius: 11,
               fontFamily: fontApp,
               fontWeight: 800,
@@ -795,7 +745,7 @@ function ProspectCard({
               cursor: disabled ? "not-allowed" : "pointer",
               opacity: disabled ? 0.55 : 1,
               outline: "none",
-              boxShadow: hoverQ && !disabled ? "0 0 16px hsl(var(--success) / 0.28)" : "none",
+              boxShadow: hoverQ && !disabled ? "0 0 14px hsl(var(--accent) / 0.22)" : "none",
               transform: hoverQ && !disabled ? "translateY(-1px)" : "none",
               transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s",
             }}
@@ -809,22 +759,14 @@ function ProspectCard({
 }
 
 // ─── Gate cell ────────────────────────────────────────────────────────────────
-function GateCell({
-  label,
-  value,
-  accent,
-}: {
-  label: string;
-  value: string;
-  accent: { border: string; labelColor: string; glow: string };
-}) {
+function GateCell({ label, value }: { label: string; value: string }) {
   return (
     <div
       style={{
-        background: `linear-gradient(145deg, ${accent.glow}, hsl(var(--card)))`,
+        background: "hsl(var(--card))",
         padding: "9px 11px",
         borderRadius: 10,
-        border: `1px solid ${accent.border}`,
+        border: "1px solid hsl(var(--border))",
         boxShadow: "inset 0 1px 0 hsl(var(--foreground) / 0.03)",
       }}
     >
@@ -832,7 +774,7 @@ function GateCell({
         style={{
           fontFamily: fontApp,
           fontSize: "0.58rem",
-          color: accent.labelColor,
+          color: "hsl(var(--muted-foreground))",
           letterSpacing: "0.09em",
           marginBottom: 4,
           fontWeight: 600,

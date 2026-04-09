@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -17,7 +18,9 @@ import {
   SeatUsageBar,
 } from '@/features/invitations/components';
 
-function InvitePageContent() {
+function InvitePageInner() {
+  const searchParams = useSearchParams();
+  const presetInviteEmail = searchParams.get('email');
   const {
     invitations,
     inviteLinks,
@@ -103,6 +106,7 @@ function InvitePageContent() {
           </CardHeader>
           <CardContent>
             <InviteEmailForm
+              initialEmail={presetInviteEmail}
               onSend={async (emails, role, hatchRequired) => {
                 await sendInvitations(emails, role, hatchRequired);
               }}
@@ -153,6 +157,20 @@ function InvitePageContent() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function InvitePageContent() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <InvitePageInner />
+    </Suspense>
   );
 }
 

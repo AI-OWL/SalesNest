@@ -26,11 +26,11 @@ export function CollapsedQACard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={cn(
-        'flex items-start gap-3 px-4 py-3 rounded-lg bg-muted/30 border border-border/50',
-        className
+        'flex items-start gap-3 rounded-lg border border-border/70 bg-muted/15 px-3 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]',
+        className,
       )}
     >
-      <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground opacity-80" strokeWidth={2} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">
           {truncatedQuestion}

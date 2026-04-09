@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,14 +11,22 @@ interface InviteEmailFormProps {
   onSend: (emails: string[], role: string, hatchRequired: boolean) => Promise<void>;
   sending: boolean;
   disabled?: boolean;
+  /** Prefill from query (e.g. Hatch setup → /team/invite?email=) */
+  initialEmail?: string | null;
 }
 
-export function InviteEmailForm({ onSend, sending, disabled }: InviteEmailFormProps) {
+export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: InviteEmailFormProps) {
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
   const [role, setRole] = useState('rep');
   const [hatchRequired, setHatchRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const e = initialEmail?.trim();
+    if (!e) return;
+    setEmailInput(e.toLowerCase());
+  }, [initialEmail]);
 
   const addEmail = () => {
     const trimmed = emailInput.trim().toLowerCase();

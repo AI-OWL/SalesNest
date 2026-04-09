@@ -14,17 +14,18 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
   return (
     <div className={cn('w-full', className)}>
       {/* Desktop: horizontal */}
-      <div className="hidden w-full items-center md:flex">
+      <div className="hidden w-full items-stretch md:flex">
         {steps.map((s, i) => (
           <Fragment key={s.key}>
             <div
               className={cn(
-                'flex h-16 min-w-0 flex-1 flex-col items-center justify-center rounded-lg border text-center shadow-sm',
+                'flex h-20 min-w-0 flex-1 flex-col items-center justify-center rounded-lg border text-center shadow-sm',
                 s.variant === 'success' &&
                   'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
                 s.variant === 'current' &&
-                  'border-primary/30 bg-primary/10 text-foreground dark:bg-primary/15',
-                s.variant === 'pending' && 'border-border bg-card text-muted-foreground',
+                  'border-primary/35 bg-primary/10 text-foreground dark:bg-primary/15',
+                s.variant === 'pending' &&
+                  'border-border bg-card text-muted-foreground dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]',
               )}
             >
               {s.variant === 'success' ? (
@@ -39,7 +40,9 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
               </span>
             </div>
             {i < steps.length - 1 ? (
-              <div className="mx-1 h-px w-6 shrink-0 self-center bg-border" aria-hidden />
+              <div className="flex min-w-[8px] max-w-12 flex-1 items-center px-1" aria-hidden>
+                <div className="h-px w-full bg-border dark:bg-white/10" />
+              </div>
             ) : null}
           </Fragment>
         ))}

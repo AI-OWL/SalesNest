@@ -30,7 +30,7 @@ export function SegmentedControl<T extends SegmentedValue>({
             aria-selected={selected}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'px-5 py-2.5 text-sm font-medium transition-colors sm:px-6',
+              'px-4 py-2 text-[13px] font-semibold transition-colors sm:px-5',
               'focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
               i > 0 && 'border-l border-border',
               selected

@@ -11,26 +11,23 @@ export function SetupHeadline({
 }) {
   return (
     <Tag
-      className={cn(
-        'font-semibold tracking-tight text-foreground',
-        'text-2xl sm:text-3xl',
-        className,
-      )}
+      className={cn('text-[26px] font-bold leading-tight tracking-tight', className)}
+      style={{ color: 'var(--sn-dash-text-primary, hsl(var(--foreground)))' }}
     >
       {children}
     </Tag>
   );
 }
 
-/** Slightly larger centered hero — still below old 52px spec; aligns with dashboard density */
+/** Slightly larger than page title — aligns with home dashboard stat / emphasis scale (~28–30px) */
 export function SetupHeroHeadline({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <h1
       className={cn(
-        'text-center font-semibold tracking-tight text-foreground',
-        'text-2xl sm:text-3xl lg:text-4xl',
+        'text-center text-[28px] font-bold leading-tight tracking-tight sm:text-[30px]',
         className,
       )}
+      style={{ color: 'var(--sn-dash-text-primary, hsl(var(--foreground)))' }}
     >
       {children}
     </h1>

@@ -1,18 +1,31 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, UserPlus, Check } from 'lucide-react';
+import { Loader2, UserPlus, Check, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
-import { ChapterLabel, SetupHeadline, TimelineProgress, type TimelineStep } from '@/features/hatch-setup/components';
+import {
+  ChapterLabel,
+  SetupHeadline,
+  TimelineProgress,
+  IconCircle,
+  type TimelineStep,
+} from '@/features/hatch-setup/components';
 
 export default function InvitePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
   const { dashboard, checklist, loading, fetchDashboard, fetchChecklist } = useHatchAdminStore();
+  const [inviteEmail, setInviteEmail] = useState('');
+
+  const inviteEmailValid = useMemo(() => {
+    const t = inviteEmail.trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+  }, [inviteEmail]);
 
   useEffect(() => {
     fetchDashboard();
@@ -59,7 +72,10 @@ export default function InvitePage() {
         <SetupHeadline as="h1" className="mt-2">
           Invite your team
         </SetupHeadline>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+        <p
+          className="mx-auto mt-2 max-w-lg text-sm font-normal leading-snug text-muted-foreground"
+          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+        >
           You&apos;re at the finish line. Send invites when your Hatch program is ready.
         </p>
       </header>
@@ -70,28 +86,64 @@ export default function InvitePage() {
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-[600px] rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="mx-auto max-w-[600px] rounded-[10px] border border-border bg-muted p-6 sm:p-8 dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
         {setupReady ? (
           <div className="text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950">
-              <Check className="h-7 w-7 text-emerald-600 dark:text-emerald-400" strokeWidth={2.5} />
-            </div>
-            <h2 className="mt-5 text-lg font-semibold text-foreground">Setup complete</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <IconCircle
+              size={64}
+              className="mx-auto border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
+            >
+              <Check className="h-8 w-8" strokeWidth={2.5} />
+            </IconCircle>
+            <h2 className="mt-5 text-base font-semibold tracking-tight text-foreground">Setup complete</h2>
+            <p
+              className="mt-2 text-[13px] font-normal leading-relaxed"
+              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+            >
               Your Hatch program is configured. Invite new hires to start onboarding—they&apos;ll land in their
               training path automatically.
             </p>
-            <Button className="mt-6 w-full gap-2" asChild>
+            <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:items-stretch">
+              <Input
+                type="email"
+                autoComplete="email"
+                placeholder="colleague@company.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && inviteEmailValid) {
+                    e.preventDefault();
+                    router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`);
+                  }
+                }}
+                className="h-10 border-border bg-background text-sm dark:border-white/10 dark:bg-[var(--sn-bg-deep)]"
+              />
+              <Button
+                type="button"
+                className="h-10 shrink-0 gap-2 text-[13px] font-semibold sm:min-w-[132px]"
+                disabled={!inviteEmailValid}
+                onClick={() =>
+                  router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`)
+                }
+              >
+                <Send className="h-4 w-4" />
+                Send invite
+              </Button>
+            </div>
+            <Button variant="outline" className="mt-4 w-full gap-2" asChild>
               <Link href="/team/invite">
                 <UserPlus className="h-5 w-5" />
-                Invite new hires
+                More invite options
               </Link>
             </Button>
           </div>
         ) : (
           <div className="space-y-3 text-center">
-            <h2 className="text-lg font-semibold text-foreground">Almost there</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">Almost there</h2>
+            <p
+              className="text-[13px] font-normal leading-snug text-muted-foreground"
+              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+            >
               Complete the steps below before inviting your team.
             </p>
             <ul className="mt-4 space-y-2 text-left">
@@ -100,7 +152,7 @@ export default function InvitePage() {
                   <button
                     type="button"
                     onClick={() => router.push(step.route)}
-                    className="w-full rounded-lg border border-border bg-muted/40 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/80 dark:bg-muted/20 dark:hover:bg-muted/40"
+                    className="w-full rounded-lg border border-border bg-muted/40 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/80 dark:bg-muted/20 dark:hover:bg-muted/40"
                   >
                     {step.order}. {step.label}
                   </button>
@@ -120,9 +172,14 @@ export default function InvitePage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-6 max-w-[600px] rounded-lg border border-border bg-muted/40 px-5 py-4 text-center dark:bg-muted/20">
-        <p className="text-sm text-muted-foreground">Invitations sent</p>
-        <p className="text-2xl font-bold text-foreground">{dashboard.invited_count}</p>
+      <div className="mx-auto mt-6 max-w-[600px] rounded-[10px] border border-border bg-muted px-5 py-4 text-center dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
+        <p
+          className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+        >
+          Invitations sent
+        </p>
+        <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">{dashboard.invited_count}</p>
       </div>
     </div>
   );

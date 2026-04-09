@@ -4,10 +4,11 @@ Team Invitations - Service Layer (Business Logic)
 
 import logging
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -27,8 +28,94 @@ PLAN_LIMITS = {
 INVITE_EXPIRY_DAYS = 7
 
 
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _is_expired(expires_at: Optional[datetime]) -> bool:
+    if not expires_at:
+        return False
+    exp = expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    return exp < _now_utc()
+
+
 def generate_invite_token() -> str:
     return secrets.token_urlsafe(32)
+
+
+def _find_org_member_by_invite_email(
+    db: Session, org_id: UUID, email_norm: str
+) -> Optional[Profile]:
+    """
+    Find a profile in the org whose login/invite email matches.
+
+    Google OAuth often leaves profiles.email empty or stale; Supabase login email lives on auth.users.
+    """
+    if not email_norm:
+        return None
+
+    by_profile_email = (
+        db.query(Profile)
+        .filter(
+            Profile.organization_id == org_id,
+            func.lower(func.trim(Profile.email)) == email_norm,
+        )
+        .first()
+    )
+    if by_profile_email:
+        return by_profile_email
+
+    if settings.DB_MODE != "supabase":
+        return None
+
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT p.id
+                FROM profiles p
+                INNER JOIN auth.users u ON u.id = p.id
+                WHERE p.organization_id = CAST(:org_id AS uuid)
+                  AND LOWER(TRIM(COALESCE(u.email, ''))) = :em
+                LIMIT 1
+                """
+            ),
+            {"org_id": str(org_id), "em": email_norm},
+        ).fetchone()
+        if row and row[0]:
+            return db.query(Profile).filter(Profile.id == row[0]).first()
+    except Exception as e:
+        logger.debug("Invite lookup via auth.users failed (non-fatal): %s", e)
+    return None
+
+
+def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
+    """Mark pending email invites accepted when that address already has a profile in the org."""
+    pending = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.organization_id == org_id,
+            TeamInvitation.status == "pending",
+            TeamInvitation.invite_type == "email",
+        )
+        .all()
+    )
+    updated = 0
+    for inv in pending:
+        em = (inv.email or "").strip().lower()
+        member = _find_org_member_by_invite_email(db, org_id, em)
+        if member:
+            inv.status = "accepted"
+            inv.accepted_at = _now_utc()
+            inv.accepted_by_id = member.id
+            if not (member.email or "").strip():
+                member.email = inv.email
+            updated += 1
+    if updated:
+        db.flush()
+    return updated
 
 
 def create_email_invitation(
@@ -39,40 +126,52 @@ def create_email_invitation(
     role: str,
     hatch_required: bool,
 ) -> TeamInvitation:
-    """Create or replace a pending email invitation."""
-    # Revoke existing pending invitation for same email/org
+    """Create or refresh a pending email invitation for this org + email."""
+    email_norm = (email or "").strip().lower()
+    if not email_norm:
+        raise ValueError("Email is required")
+
+    if _find_org_member_by_invite_email(db, org_id, email_norm):
+        raise ValueError("This email already belongs to a member of your organization.")
+
     existing = (
         db.query(TeamInvitation)
         .filter(
             TeamInvitation.organization_id == org_id,
-            TeamInvitation.email == email,
+            func.lower(TeamInvitation.email) == email_norm,
             TeamInvitation.status == "pending",
         )
         .first()
     )
     if existing:
-        existing.status = "revoked"
-
-    token = generate_invite_token()
-    invitation = TeamInvitation(
-        organization_id=org_id,
-        invited_by_id=invited_by_id,
-        email=email,
-        role=role,
-        status="pending",
-        invite_token=token,
-        invite_type="email",
-        hatch_required=hatch_required,
-        expires_at=datetime.utcnow() + timedelta(days=INVITE_EXPIRY_DAYS),
-    )
-    db.add(invitation)
-    db.flush()
+        existing.invite_token = generate_invite_token()
+        existing.email = email_norm
+        existing.invited_by_id = invited_by_id
+        existing.role = role
+        existing.hatch_required = hatch_required
+        existing.expires_at = _now_utc() + timedelta(days=INVITE_EXPIRY_DAYS)
+        db.flush()
+        invitation = existing
+    else:
+        invitation = TeamInvitation(
+            organization_id=org_id,
+            invited_by_id=invited_by_id,
+            email=email_norm,
+            role=role,
+            status="pending",
+            invite_token=generate_invite_token(),
+            invite_type="email",
+            hatch_required=hatch_required,
+            expires_at=_now_utc() + timedelta(days=INVITE_EXPIRY_DAYS),
+        )
+        db.add(invitation)
+        db.flush()
 
     inviter = db.query(Profile).filter(Profile.id == invited_by_id).first()
     org = db.query(Organization).filter(Organization.id == org_id).first()
-    invite_url = f"{settings.FRONTEND_URL}/invite/{token}"
+    invite_url = f"{settings.FRONTEND_URL}/invite/{invitation.invite_token}"
     send_invite_email(
-        to_email=email,
+        to_email=email_norm,
         inviter_name=inviter.full_name if inviter else "Unknown",
         org_name=org.name if org else "Unknown",
         invite_url=invite_url,
@@ -97,7 +196,7 @@ def create_invite_link(
     token = generate_invite_token()
     expires_at = None
     if expires_in_days:
-        expires_at = datetime.utcnow() + timedelta(days=expires_in_days)
+        expires_at = _now_utc() + timedelta(days=expires_in_days)
 
     link = TeamInviteLink(
         organization_id=org_id,
@@ -120,9 +219,9 @@ def validate_invite_token(db: Session, token: str) -> dict:
     if invitation:
         if invitation.status == "accepted":
             return {"valid": False, "error": "already_accepted"}
-        if invitation.status == "revoked":
+        if invitation.status == "cancelled":
             return {"valid": False, "error": "revoked"}
-        if invitation.expires_at and invitation.expires_at < datetime.utcnow():
+        if _is_expired(invitation.expires_at):
             return {"valid": False, "error": "expired"}
         if invitation.status != "pending":
             return {"valid": False, "error": "invalid_status"}
@@ -132,6 +231,7 @@ def validate_invite_token(db: Session, token: str) -> dict:
         return {
             "valid": True,
             "type": "email",
+            "organization_id": invitation.organization_id,
             "organization_name": org.name if org else None,
             "role": invitation.role,
             "email": invitation.email,
@@ -144,7 +244,7 @@ def validate_invite_token(db: Session, token: str) -> dict:
     if link:
         if not link.active:
             return {"valid": False, "error": "revoked"}
-        if link.expires_at and link.expires_at < datetime.utcnow():
+        if _is_expired(link.expires_at):
             return {"valid": False, "error": "expired"}
         if link.max_uses and link.use_count >= link.max_uses:
             return {"valid": False, "error": "max_uses_reached"}
@@ -154,6 +254,7 @@ def validate_invite_token(db: Session, token: str) -> dict:
         return {
             "valid": True,
             "type": "link",
+            "organization_id": link.organization_id,
             "organization_name": org.name if org else None,
             "role": link.role,
             "email": None,
@@ -164,8 +265,18 @@ def validate_invite_token(db: Session, token: str) -> dict:
     return {"valid": False, "error": "not_found"}
 
 
-def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dict:
-    """Accept an invitation and assign user to organization."""
+def accept_invitation(
+    db: Session,
+    token: str,
+    acceptor_profile_id: UUID,
+    jwt_email: Optional[str] = None,
+) -> dict:
+    """Accept an invitation and assign user to organization.
+
+    If the user already belongs to the same org as the invite (e.g. OAuth return before
+    the client could POST accept), still mark the email invitation accepted so admin
+    lists show the correct status.
+    """
     validation = validate_invite_token(db, token)
     if not validation["valid"]:
         return {"success": False, "message": validation.get("error", "Invalid token")}
@@ -174,38 +285,98 @@ def accept_invitation(db: Session, token: str, acceptor_profile_id: UUID) -> dic
     if not profile:
         return {"success": False, "message": "Profile not found"}
 
-    if profile.organization_id:
-        return {"success": False, "message": "Already in an organization"}
-
+    match_email = (jwt_email or profile.email or "").strip().lower()
     hatch_required = validation.get("hatch_required", False)
     role = validation.get("role", "rep")
 
     if validation["type"] == "email":
         invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+        if not invitation:
+            return {"success": False, "message": "Invitation not found"}
+        invite_email = (invitation.email or "").strip().lower()
+
+        if match_email and invite_email and match_email != invite_email:
+            return {
+                "success": False,
+                "message": "This invitation was sent to a different email address",
+            }
+
+        if profile.organization_id:
+            if invitation.organization_id != profile.organization_id:
+                return {"success": False, "message": "Already in an organization"}
+            if invitation.status == "pending":
+                invitation.status = "accepted"
+                invitation.accepted_at = _now_utc()
+                invitation.accepted_by_id = acceptor_profile_id
+            elif invitation.status == "accepted":
+                pass
+            else:
+                return {"success": False, "message": "Invitation is no longer valid"}
+            db.flush()
+            return {
+                "success": True,
+                "profile_id": profile.id,
+                "organization_id": invitation.organization_id,
+                "role": role,
+                "requires_personal_setup": role == "rep",
+                "requires_hatch": hatch_required,
+                "message": "Invitation accepted successfully",
+            }
+
         org_id = invitation.organization_id
         invitation.status = "accepted"
-        invitation.accepted_at = datetime.utcnow()
+        invitation.accepted_at = _now_utc()
         invitation.accepted_by_id = acceptor_profile_id
-    else:
-        link = db.query(TeamInviteLink).filter(TeamInviteLink.token == token).first()
-        org_id = link.organization_id
-        link.use_count += 1
 
-    # Update profile
+        profile.organization_id = org_id
+        profile.role = role
+        profile.hatch_required = hatch_required
+
+        db.flush()
+
+        return {
+            "success": True,
+            "profile_id": profile.id,
+            "organization_id": org_id,
+            "role": role,
+            "requires_personal_setup": role == "rep",
+            "requires_hatch": hatch_required,
+            "message": "Invitation accepted successfully",
+        }
+
+    link = db.query(TeamInviteLink).filter(TeamInviteLink.token == token).first()
+    if not link:
+        return {"success": False, "message": "Invitation not found"}
+
+    if profile.organization_id:
+        if link.organization_id != profile.organization_id:
+            return {"success": False, "message": "Already in an organization"}
+        link_role = link.role or "rep"
+        return {
+            "success": True,
+            "profile_id": profile.id,
+            "organization_id": profile.organization_id,
+            "role": link_role,
+            "requires_personal_setup": link_role == "rep",
+            "requires_hatch": link.hatch_required,
+            "message": "Already a member",
+        }
+
+    org_id = link.organization_id
+    link.use_count += 1
+
     profile.organization_id = org_id
     profile.role = role
     profile.hatch_required = hatch_required
 
     db.flush()
 
-    requires_personal_setup = role == "rep"
-
     return {
         "success": True,
         "profile_id": profile.id,
         "organization_id": org_id,
         "role": role,
-        "requires_personal_setup": requires_personal_setup,
+        "requires_personal_setup": role == "rep",
         "requires_hatch": hatch_required,
         "message": "Invitation accepted successfully",
     }

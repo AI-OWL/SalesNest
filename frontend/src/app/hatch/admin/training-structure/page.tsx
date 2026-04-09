@@ -128,15 +128,18 @@ export default function TrainingStructurePage() {
 
   return (
     <div className="w-full">
-      <header className="mx-auto mb-6 max-w-[500px] text-center lg:mb-8">
+      <header className="mx-auto mb-4 max-w-[500px] text-center lg:mb-5">
         <ChapterLabel>Chapter three</ChapterLabel>
-        <SetupHeadline as="h1" className="mt-2">
+        <SetupHeadline as="h1" className="mt-1.5">
           Configure training
         </SetupHeadline>
-        <p className="mx-auto mt-2 max-w-[500px] text-sm text-muted-foreground">
+        <p
+          className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground"
+          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+        >
           Set completion rules, duration, and pacing before you generate your course.
         </p>
-        <div className="mx-auto mt-6 flex max-w-[200px] flex-col gap-2">
+        <div className="mx-auto mt-3 flex max-w-[180px] flex-col gap-1">
           <SetupChapterProgressBars activeIndex={2} />
         </div>
       </header>
@@ -150,11 +153,14 @@ export default function TrainingStructurePage() {
         </div>
       ) : null}
 
-      <section className="mx-auto mb-10 max-w-5xl">
-        <p className="mb-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <section className="mx-auto mb-6 max-w-5xl">
+        <p
+          className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+        >
           Completion rules
         </p>
-        <div className="grid gap-4 md:grid-cols-3 md:gap-6">
+        <div className="grid gap-3 md:grid-cols-3 md:gap-3">
           {rules.map((r) => {
             const Icon = r.icon;
             return (
@@ -163,17 +169,24 @@ export default function TrainingStructurePage() {
                 type="button"
                 onClick={r.onToggle}
                 className={cn(
-                  'flex min-h-[180px] flex-col rounded-lg border border-border bg-card p-6 text-left shadow-sm transition-opacity',
+                  'flex flex-col rounded-lg border border-border bg-background p-3.5 text-left shadow-sm transition-opacity sm:p-4',
                   r.active ? 'opacity-100' : 'opacity-90',
                 )}
               >
-                <IconCircle size={40} filled={r.active} className="mb-4">
-                  {r.active ? <Check className="h-5 w-5" strokeWidth={2.5} /> : <Icon className="h-5 w-5" />}
+                <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
+                  {r.active ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Icon className="h-3.5 w-3.5" />}
                 </IconCircle>
-                <h3 className="text-lg font-semibold text-foreground">{r.title}</h3>
-                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-muted-foreground">{r.description}</p>
-                <p className="mt-3 text-xs font-medium text-muted-foreground">
-                  {r.active ? 'Active' : 'Tap to enable'}
+                <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
+                <p
+                  className="mt-1.5 flex-1 text-xs font-normal leading-snug"
+                  style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+                >
+                  {r.description}
+                </p>
+                <p className="mt-2 text-[11px] font-medium">
+                  <span className={r.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}>
+                    {r.active ? 'On' : 'Off'}
+                  </span>
                 </p>
               </button>
             );
@@ -181,11 +194,16 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl rounded-lg border border-border bg-muted/50 p-6 shadow-sm dark:bg-muted/20 sm:p-8">
+      <section className="mx-auto max-w-5xl rounded-lg border border-border bg-muted p-4 sm:p-5">
         <ChapterLabel>Duration &amp; pacing</ChapterLabel>
-        <p className="mt-2 text-sm text-muted-foreground">Choose an intensity. You can change this later.</p>
+        <p
+          className="mt-1 text-xs font-normal leading-snug text-muted-foreground"
+          style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+        >
+          Choose an intensity. You can change this later.
+        </p>
 
-        <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
           {(['fast_track', 'standard', 'deep_ramp'] as Duration[]).map((d) => {
             const meta = DURATION_META[d];
             const selected = duration === d;
@@ -195,29 +213,39 @@ export default function TrainingStructurePage() {
                 type="button"
                 onClick={() => setDuration(d)}
                 className={cn(
-                  'relative flex flex-col items-center gap-2 px-4 py-6 text-center transition-colors',
-                  selected ? 'bg-card' : 'bg-background/80 dark:bg-background/40',
+                  'relative flex flex-col items-center gap-1 px-3 py-3 text-center transition-colors sm:py-3.5',
+                  selected
+                    ? 'bg-card shadow-sm ring-2 ring-inset ring-primary/25'
+                    : 'bg-background/80 dark:bg-background/40',
                 )}
               >
                 {selected ? (
-                  <span className="absolute right-2 top-2 rounded-md border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                  <span className="absolute right-1.5 top-1.5 rounded border border-border bg-muted px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide">
                     Selected
                   </span>
                 ) : null}
-                <span className="text-2xl leading-none" aria-hidden>
+                <span className="text-[22px] leading-none sm:text-2xl" aria-hidden>
                   {meta.emoji}
                 </span>
-                <span className="text-sm font-semibold text-foreground">{meta.title}</span>
-                <span className="text-xs text-muted-foreground">{meta.subtitle}</span>
+                <span className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{meta.title}</span>
+                <span
+                  className="text-xs font-normal leading-snug"
+                  style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+                >
+                  {meta.subtitle}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="mt-6 space-y-5 rounded-lg border border-border bg-card p-5 shadow-sm">
+        <div className="mt-3 space-y-4 rounded-lg border border-border bg-background p-3.5 shadow-sm sm:p-4">
           <div>
-            <Label className="text-base font-medium">Modules per day: {modulesPerDay}</Label>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
+            <p
+              className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground"
+              style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+            >
               How many modules reps should aim to complete each training day.
             </p>
             <input
@@ -226,13 +254,18 @@ export default function TrainingStructurePage() {
               max={5}
               value={modulesPerDay}
               onChange={(e) => setModulesPerDay(Number(e.target.value))}
-              className="mt-4 w-full accent-foreground"
+              className="mt-3 w-full accent-foreground"
             />
           </div>
-          <div className="flex flex-col gap-3 border-t border-border/60 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Label className="text-base font-medium">Daily reminder</Label>
-              <p className="text-sm text-muted-foreground">Email nudge to stay on pace.</p>
+              <Label className="text-[13px] font-semibold text-foreground">Daily reminder</Label>
+              <p
+                className="text-xs font-normal leading-snug text-muted-foreground"
+                style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+              >
+                Email nudge to stay on pace.
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -264,7 +297,7 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <footer className="mx-auto mt-5 flex max-w-5xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
         <Button variant="outline" asChild>
           <Link href={paths.messaging}>Back</Link>
         </Button>

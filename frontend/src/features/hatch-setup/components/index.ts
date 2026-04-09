@@ -12,3 +12,4 @@ export { TimelineProgress } from './TimelineProgress';
 export type { TimelineStep } from './TimelineProgress';
 export { DnaSectionNav } from './DnaSectionNav';
 export type { DnaSectionItem } from './DnaSectionNav';
+export { SetupSurfaceInput, SetupSurfaceTextarea, SetupSurfaceSelect } from './SetupSurfaceFields';

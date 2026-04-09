@@ -14,8 +14,10 @@ import {
   SetupChapterProgressBars,
   PillTag,
   PillTagGroup,
+  SetupSurfaceTextarea,
 } from '@/features/hatch-setup/components';
 import { HatchSetupAiActionButton } from '@/features/hatch-admin/components/hatchSetupFormPrimitives';
+import { cn } from '@/lib/utils';
 
 const EXAMPLE_OBJECTIONS = ['Too expensive', 'We already have a tool', 'Not the right time'];
 const EXAMPLE_SCENARIOS = ['Inbound demo request', 'Cold follow-up', 'Renewal conversation'];
@@ -103,14 +105,17 @@ export default function ProductContextPage() {
         <div className="space-y-2">
           <ChapterLabel>Chapter two</ChapterLabel>
           <SetupHeadline>Product &amp; messaging</SetupHeadline>
-          <p className="max-w-xl text-sm text-muted-foreground">
+          <p
+            className="max-w-xl text-sm font-normal leading-snug text-muted-foreground"
+            style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+          >
             Help us understand what you sell and how you position it.
           </p>
         </div>
         <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
       </header>
 
-      <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="rounded-[10px] border border-border bg-muted p-6 sm:p-8">
         {error ? (
           <div
             role="alert"
@@ -122,17 +127,37 @@ export default function ProductContextPage() {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
-            <div className="border-l-2 border-primary pl-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Narrative</p>
-              <p className="mt-2 text-sm leading-relaxed text-foreground sm:text-base">
+            <div className="border-l-[3px] border-primary pl-4">
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+              >
+                Narrative
+              </p>
+              <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
                 {productDescription.trim()
                   ? productDescription
                   : 'Describe your product or service in a few sentences—what it does, who it’s for, and the outcome buyers get.'}
               </p>
             </div>
-            <div className="border-l-2 border-border pl-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Value story</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <div className="border-l-[3px] border-border pl-4">
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+              >
+                Value story
+              </p>
+              <p
+                className={cn(
+                  'mt-2 text-[13px] font-normal leading-relaxed',
+                  coreValueProposition.trim() && 'text-foreground',
+                )}
+                style={
+                  !coreValueProposition.trim()
+                    ? { color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }
+                    : undefined
+                }
+              >
                 {coreValueProposition.trim()
                   ? coreValueProposition
                   : 'Your core value proposition will appear here—why customers choose you over alternatives.'}
@@ -143,7 +168,10 @@ export default function ProductContextPage() {
           <div className="space-y-8">
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <label
+                  className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+                >
                   Common objections
                 </label>
                 <HatchSetupAiActionButton label="Generate" loading={false} onClick={pullObjectionsFromDna} />
@@ -157,7 +185,7 @@ export default function ProductContextPage() {
                       if (commonObjections.includes(ex) || commonObjections.length >= 15) return;
                       setCommonObjections([...commonObjections, ex]);
                     }}
-                    className="inline-flex rounded-full border border-dashed border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
                   >
                     {ex}
                   </button>
@@ -174,7 +202,7 @@ export default function ProductContextPage() {
                   onChange={(e) => setObjDraft(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addObjection())}
                   placeholder="Add objection…"
-                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sm outline-none focus-visible:border-foreground"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-[13px] outline-none focus-visible:border-foreground"
                 />
                 <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addObjection}>
                   <Plus className="h-4 w-4" />
@@ -184,7 +212,10 @@ export default function ProductContextPage() {
 
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <label
+                  className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+                >
                   Buying scenarios
                 </label>
               </div>
@@ -197,7 +228,7 @@ export default function ProductContextPage() {
                       if (commonBuyingScenarios.includes(ex) || commonBuyingScenarios.length >= 15) return;
                       setCommonBuyingScenarios([...commonBuyingScenarios, ex]);
                     }}
-                    className="inline-flex rounded-full border border-dashed border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
                   >
                     {ex}
                   </button>
@@ -217,7 +248,7 @@ export default function ProductContextPage() {
                   onChange={(e) => setScenarioDraft(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addScenario())}
                   placeholder="Add scenario…"
-                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sm outline-none focus-visible:border-foreground"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-[13px] outline-none focus-visible:border-foreground"
                 />
                 <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addScenario}>
                   <Plus className="h-4 w-4" />
@@ -228,11 +259,16 @@ export default function ProductContextPage() {
         </div>
 
         <div className="mt-8 space-y-4 border-t border-border pt-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Edit narrative</p>
+          <p
+            className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{ color: 'var(--sn-dash-text-tertiary, hsl(var(--muted-foreground)))' }}
+          >
+            Edit narrative
+          </p>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2">
               <div className="flex justify-between gap-2">
-                <span className="text-sm font-medium">What you sell</span>
+                <span className="text-sm font-semibold tracking-tight text-foreground">What you sell</span>
                 <HatchSetupAiActionButton
                   label="Improve with AI"
                   loading={improving === 'product'}
@@ -248,17 +284,16 @@ export default function ProductContextPage() {
                   }}
                 />
               </div>
-              <textarea
+              <SetupSurfaceTextarea
                 value={productDescription}
                 onChange={(e) => setProductDescription(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm"
                 placeholder="Describe your product or service…"
               />
             </div>
             <div className="space-y-2">
               <div className="flex justify-between gap-2">
-                <span className="text-sm font-medium">Core value proposition</span>
+                <span className="text-sm font-semibold tracking-tight text-foreground">Core value proposition</span>
                 <HatchSetupAiActionButton
                   label="Improve with AI"
                   loading={improving === 'value'}
@@ -274,11 +309,10 @@ export default function ProductContextPage() {
                   }}
                 />
               </div>
-              <textarea
+              <SetupSurfaceTextarea
                 value={coreValueProposition}
                 onChange={(e) => setCoreValueProposition(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm"
                 placeholder="Main value you deliver…"
               />
             </div>

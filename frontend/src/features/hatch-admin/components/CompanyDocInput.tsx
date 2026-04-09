@@ -18,16 +18,16 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   return (
-    <div className="rounded-xl border border-border overflow-visible bg-muted/20">
-      <div className="flex border-b border-border">
+    <div className="overflow-visible rounded-xl border border-border bg-muted/30 dark:border-white/[0.08] dark:bg-[var(--sn-bg-elevated)]">
+      <div className="flex border-b border-border dark:border-white/[0.08]">
         <button
           type="button"
           disabled={disabled}
           onClick={() => setMode('upload')}
           className={cn(
-            'flex-1 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+            'flex-1 border-b-2 -mb-px py-2 text-[13px] font-semibold transition-colors',
             mode === 'upload'
-              ? 'border-primary text-foreground bg-background/80'
+              ? 'border-primary bg-background/60 text-foreground dark:bg-[var(--sn-bg-deep)]'
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
@@ -38,9 +38,9 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
           disabled={disabled}
           onClick={() => setMode('paste')}
           className={cn(
-            'flex-1 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+            'flex-1 border-b-2 -mb-px py-2 text-[13px] font-semibold transition-colors',
             mode === 'paste'
-              ? 'border-primary text-foreground bg-background/80'
+              ? 'border-primary bg-background/60 text-foreground dark:bg-[var(--sn-bg-deep)]'
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
@@ -48,14 +48,14 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
         </button>
       </div>
 
-      <div className="p-4 overflow-visible">
+      <div className="overflow-visible p-4">
         {mode === 'upload' ? (
           <div className="space-y-2">
             {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
             <label
               className={cn(
-                'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-6 py-10 text-center cursor-pointer transition-colors hover:bg-muted/40',
-                (uploading || disabled) && 'opacity-60 pointer-events-none',
+                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-10 text-center transition-colors hover:bg-muted/40 dark:bg-[var(--sn-bg-deep)] dark:border-white/15 dark:hover:bg-white/[0.03]',
+                (uploading || disabled) && 'pointer-events-none opacity-60',
               )}
             >
               <input
@@ -83,8 +83,11 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               ) : (
                 <Upload className="h-7 w-7 text-muted-foreground" />
               )}
-              <span className="text-sm text-muted-foreground">
-                Drop a PDF or DOCX here, or <span className="underline text-foreground">browse</span>
+              <span
+                className="text-[13px] font-normal leading-snug"
+                style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+              >
+                Drop a PDF or DOCX here, or <span className="text-foreground underline">browse</span>
               </span>
               <span className="text-[11px] text-muted-foreground/90">
                 We&apos;ll extract text automatically
@@ -99,7 +102,7 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               disabled={disabled}
               rows={6}
               placeholder="Paste your company's one-pager, pitch deck text, or product description…"
-              className="flex min-h-[140px] w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+              className="flex min-h-[140px] w-full resize-y rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-sm leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-[var(--sn-bg-deep)]"
             />
             <Button
               type="button"

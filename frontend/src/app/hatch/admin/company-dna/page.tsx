@@ -34,9 +34,9 @@ import {
   SetupHeadline,
   SetupChapterProgressBars,
   DnaSectionNav,
-  BorderlessInput,
-  BorderlessTextarea,
-  BorderlessSelect,
+  SetupSurfaceInput,
+  SetupSurfaceTextarea,
+  SetupSurfaceSelect,
 } from '@/features/hatch-setup/components';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
@@ -223,7 +223,10 @@ export default function CompanyDnaPage() {
         <div className="space-y-2">
           <ChapterLabel>Chapter one</ChapterLabel>
           <SetupHeadline>Define your company DNA</SetupHeadline>
-          <p className="max-w-xl text-sm text-muted-foreground">
+          <p
+            className="max-w-xl text-sm font-normal leading-snug text-muted-foreground"
+            style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+          >
             Tell us who you are, who you sell to, and how your team wins—so Hatch can personalize every module.
           </p>
         </div>
@@ -251,12 +254,12 @@ export default function CompanyDnaPage() {
         </select>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[min(240px,32%)_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
+      <div className="grid gap-6 lg:grid-cols-[200px_1fr] lg:items-start lg:gap-8">
+        <aside className="hidden w-[200px] min-w-[200px] max-w-[200px] shrink-0 lg:sticky lg:top-24 lg:block lg:self-start">
           <DnaSectionNav items={sectionNavItems} onSelect={(k) => setStep(k as StepKey)} />
         </aside>
 
-        <div className="min-w-0">
+        <div className="min-h-[600px] w-full min-w-0 lg:min-h-[70vh]">
           {error ? (
             <div
               role="alert"
@@ -273,35 +276,39 @@ export default function CompanyDnaPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="space-y-6"
+              className="flex w-full flex-col gap-6"
             >
-              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
-                <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    {STEP_CONTENT[step].title}
-                  </h2>
-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                    {STEP_CONTENT[step].subtitle}
-                  </p>
+              <div className="mx-auto w-full max-w-4xl space-y-6">
+                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                      {STEP_CONTENT[step].title}
+                    </h2>
+                    <p
+                      className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground"
+                      style={{ color: 'var(--sn-text-2, hsl(var(--muted-foreground)))' }}
+                    >
+                      {STEP_CONTENT[step].subtitle}
+                    </p>
+                  </div>
+                  {saving ? (
+                    <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Saving
+                    </span>
+                  ) : companyDna ? (
+                    <span className="shrink-0 text-xs font-medium text-muted-foreground">Saved</span>
+                  ) : null}
                 </div>
-                {saving ? (
-                  <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Saving
-                  </span>
-                ) : companyDna ? (
-                  <span className="text-xs font-medium text-muted-foreground">Saved</span>
-                ) : null}
-              </div>
 
-              <div className="space-y-6">
+                <div className="space-y-6">
                 {step === 'basics' && (
                   <>
                     <FieldGroup>
                       <DnaFieldLabel htmlFor="company_name" required>
                         Company name
                       </DnaFieldLabel>
-                      <BorderlessInput
+                      <SetupSurfaceInput
                         id="company_name"
                         value={form.company_name}
                         onChange={(e) => updateField('company_name', e.target.value)}
@@ -314,7 +321,7 @@ export default function CompanyDnaPage() {
                         <DnaFieldLabel htmlFor="industry" required>
                           Industry
                         </DnaFieldLabel>
-                        <BorderlessInput
+                        <SetupSurfaceInput
                           id="industry"
                           list="hatch-industry-list"
                           value={form.industry || ''}
@@ -329,7 +336,7 @@ export default function CompanyDnaPage() {
                       </FieldGroup>
                       <FieldGroup>
                         <DnaFieldLabel htmlFor="company_size">Company size</DnaFieldLabel>
-                        <BorderlessSelect
+                        <SetupSurfaceSelect
                           id="company_size"
                           value={form.company_size || ''}
                           onChange={(e) => updateField('company_size', e.target.value)}
@@ -340,7 +347,7 @@ export default function CompanyDnaPage() {
                               {s} employees
                             </option>
                           ))}
-                        </BorderlessSelect>
+                        </SetupSurfaceSelect>
                       </FieldGroup>
                     </div>
                     <FieldGroup>
@@ -348,7 +355,7 @@ export default function CompanyDnaPage() {
                         Website URL{' '}
                         <span className="font-normal text-xs text-muted-foreground">(optional)</span>
                       </DnaFieldLabel>
-                      <BorderlessInput
+                      <SetupSurfaceInput
                         id="company_website"
                         value={form.company_website || ''}
                         onChange={(e) => updateField('company_website', e.target.value)}
@@ -412,7 +419,7 @@ export default function CompanyDnaPage() {
                           }}
                         />
                       </div>
-                      <BorderlessTextarea
+                      <SetupSurfaceTextarea
                         id="company_description"
                         value={form.company_description || ''}
                         onChange={(e) => updateField('company_description', e.target.value)}
@@ -440,7 +447,7 @@ export default function CompanyDnaPage() {
                           }}
                         />
                       </div>
-                      <BorderlessTextarea
+                      <SetupSurfaceTextarea
                         id="company_one_pager"
                         value={form.company_one_pager || ''}
                         onChange={(e) => updateField('company_one_pager', e.target.value)}
@@ -466,7 +473,7 @@ export default function CompanyDnaPage() {
                       <DnaFieldLabel htmlFor="icp_description" required>
                         Ideal customer profile (ICP)
                       </DnaFieldLabel>
-                      <BorderlessTextarea
+                      <SetupSurfaceTextarea
                         id="icp_description"
                         value={form.icp_description || ''}
                         onChange={(e) => updateField('icp_description', e.target.value)}
@@ -476,7 +483,7 @@ export default function CompanyDnaPage() {
                     </FieldGroup>
                     <FieldGroup>
                       <DnaFieldLabel htmlFor="prospect_company_size_range">Target company size</DnaFieldLabel>
-                      <BorderlessSelect
+                      <SetupSurfaceSelect
                         id="prospect_company_size_range"
                         value={form.prospect_company_size_range || ''}
                         onChange={(e) => updateField('prospect_company_size_range', e.target.value)}
@@ -488,7 +495,7 @@ export default function CompanyDnaPage() {
                             {s} employees
                           </option>
                         ))}
-                      </BorderlessSelect>
+                      </SetupSurfaceSelect>
                     </FieldGroup>
                   </>
                 )}
@@ -499,7 +506,7 @@ export default function CompanyDnaPage() {
                       <DnaFieldLabel htmlFor="sales_methodology" required>
                         Sales methodology
                       </DnaFieldLabel>
-                      <BorderlessSelect
+                      <SetupSurfaceSelect
                         id="sales_methodology"
                         value={form.sales_methodology || ''}
                         onChange={(e) => updateField('sales_methodology', e.target.value)}
@@ -511,9 +518,9 @@ export default function CompanyDnaPage() {
                             {m}
                           </option>
                         ))}
-                      </BorderlessSelect>
+                      </SetupSurfaceSelect>
                     </FieldGroup>
-                    <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
+                    <div className="rounded-[10px] border border-border bg-muted p-5">
                       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-medium text-foreground">AI coaching insights</p>
@@ -562,9 +569,10 @@ export default function CompanyDnaPage() {
                     </p>
                   </>
                 )}
+                </div>
               </div>
 
-              <div className="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
                 <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
                   <Link href={paths.dashboard}>Dashboard</Link>
                 </Button>

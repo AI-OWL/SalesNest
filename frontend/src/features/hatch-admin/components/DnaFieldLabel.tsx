@@ -19,15 +19,15 @@ export function DnaFieldLabel({
   return (
     <Label
       htmlFor={htmlFor}
-      className={cn('flex flex-wrap items-center gap-2 text-sm font-medium', className)}
+      className={cn('flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground', className)}
     >
       <span>{children}</span>
       {required ? (
-        <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md border border-border bg-muted/60 text-muted-foreground">
+        <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           Required
         </span>
       ) : (
-        <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
+        <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           Optional
         </span>
       )}

@@ -16,7 +16,7 @@ export function SetupChapterProgressBars({
         <div
           key={i}
           className={cn(
-            'h-[3px] w-full rounded-full transition-colors',
+            'h-0.5 w-full rounded-full transition-colors',
             i === activeIndex ? 'bg-primary' : 'bg-muted',
           )}
         />

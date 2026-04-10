@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
+import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -65,6 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
+      <SettingsModal />
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
         {children}
       </main>

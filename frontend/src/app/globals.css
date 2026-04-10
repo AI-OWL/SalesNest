@@ -247,9 +247,10 @@ tr.row-interactive {
   --destructive-foreground: 0 0% 100%;
   --muted: 220 14% 96%;
   --muted-foreground: 220 9% 46%;
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 1 76% 55%;
+  --border: 220 14% 82%;
+  --border-strong: 220 14% 68%;
+  --input: 220 14% 82%;
+  --ring: 222 32% 38%;
 }
 
 /* ============================================
@@ -297,7 +298,7 @@ tr.row-interactive {
   background: radial-gradient(
     ellipse 120% 100% at 50% 50%,
     #FFFFFF 0%,
-    #F5F3FF 100%
+    #EEF1F7 100%
   );
 }
 
@@ -318,9 +319,9 @@ tr.row-interactive {
    SALES WORLD — immersive learn / course map
    ============================================ */
 
-/* Single light purple background — one consistent color */
+/* Single light background — cool neutral (avoids heavy purple / pink cast) */
 .bg-sales-world {
-  background: #EDE9FE;
+  background: #E9EDF4;
 }
 
 /* Optional: very subtle vignette only (no second color) */
@@ -450,7 +451,7 @@ tr.row-interactive {
   background: radial-gradient(
     ellipse 90% 85% at 50% 50%,
     transparent 50%,
-    rgba(124, 58, 237, 0.04) 100%
+    rgba(15, 23, 42, 0.04) 100%
   );
 }
 
@@ -523,7 +524,7 @@ tr.row-interactive {
    ============================================ */
 
 :root {
-  --hatch-bg-light: 263 100% 96%;
+  --hatch-bg-light: 220 24% 97%;
   --hatch-bg-dark: 262 30% 10%;
   --hatch-bg-dark-header: 262 30% 10%;
   --hatch-card-dark: 262 22% 14%;
@@ -621,8 +622,8 @@ tr.row-interactive {
   background: linear-gradient(
     165deg,
     hsl(var(--hatch-bg-light)) 0%,
-    hsl(263 80% 94%) 40%,
-    hsl(263 60% 92%) 100%
+    hsl(220 18% 96%) 45%,
+    hsl(218 20% 94%) 100%
   );
 }
 
@@ -818,13 +819,17 @@ tr.row-interactive {
     --muted-foreground: 220 9% 46%;
 
     /* ===== Borders & Inputs ===== */
-    --border: 220 13% 91%;
-    --border-strong: 220 13% 82%;
-    --input: 220 13% 91%;
+    --border: 220 14% 82%;
+    --border-strong: 220 14% 68%;
+    --input: 220 14% 82%;
 
     /* Screen flow (hatch course) shared */
-    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
-    --ring: 1 76% 55%;
+    --sf-card-shadow:
+      0 1px 2px hsl(222 47% 11% / 0.05),
+      0 4px 18px hsl(222 47% 11% / 0.07),
+      0 0 0 1px hsl(var(--border));
+    /* Focus / keyboard: slate ring so panels are not outlined in brand red */
+    --ring: 222 32% 38%;
 
     /* ═══════════════════════════════════════════════════════════════════════════
        Hatch / Learn — lesson UI (single place to tune all activity screens)
@@ -936,8 +941,8 @@ tr.row-interactive {
     --chart-5: 152 60% 40%;                 /* Green */
 
     /* ===== Depth / Shadows ===== */
-    --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
-    --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.1);
+    --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
+    --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
     --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 34%);
     --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 34%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
@@ -1037,6 +1042,8 @@ tr.row-interactive {
     --sf-juke-expressive: 278 55% 62%;
     --sf-juke-analytical: 211 78% 58%;
     --sf-juke-amiable: 168 40% 50%;
+
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
@@ -1154,25 +1161,11 @@ tr.row-interactive {
 
 /* Settings → Appearance: root font scale + row padding (leads table, etc.) */
 html {
-  --sn-density-cell-py: 0.75rem;
-  --sn-density-cell-px: 1rem;
-}
-html[data-sn-font="compact"] {
-  font-size: 14px;
-}
-html[data-sn-font="default"] {
-  font-size: 16px;
-}
-html[data-sn-font="comfortable"] {
-  font-size: 18px;
-}
-html[data-sn-density="compact"] {
-  --sn-density-cell-py: 0.5rem;
-  --sn-density-cell-px: 0.75rem;
-}
-html[data-sn-density="default"] {
-  --sn-density-cell-py: 0.75rem;
-  --sn-density-cell-px: 1rem;
+  --sn-font-scale: 1;
+  --sn-density-scale: 1;
+  font-size: calc(16px * var(--sn-font-scale));
+  --sn-density-cell-py: calc(0.75rem * var(--sn-density-scale));
+  --sn-density-cell-px: calc(1rem * var(--sn-density-scale));
 }
 
 /* =====================================================================
@@ -1197,12 +1190,16 @@ html[data-sn-density="default"] {
   --sn-gold:           #F59E0B;
   --sn-gold-soft:      rgba(245,158,11,0.12);
   --sn-gold-border:    rgba(245,158,11,0.30);
+  /* Streak orange (home dashboard widget; safe to reuse off-dashboard) */
+  --sn-streak:              #ff6b35;
+  --sn-streak-bg:           rgba(255, 107, 53, 0.12);
+  --sn-streak-border:       rgba(255, 107, 53, 0.25);
   --sn-green:          #22C55E;
   --sn-green-soft:     rgba(34,197,94,0.12);
   --sn-blue:           #3B82F6;
   --sn-blue-soft:      rgba(59,130,246,0.12);
-  --sn-purple:         #E53A36;
-  --sn-purple-soft:    rgba(229, 58, 54, 0.12);
+  --sn-purple:         #7C3AED;
+  --sn-purple-soft:    rgba(124, 58, 237, 0.12);
   --sn-pink:           #EC4899;
   --sn-pink-soft:      rgba(236,72,153,0.12);
 
@@ -1212,9 +1209,9 @@ html[data-sn-density="default"] {
   --sn-text-3:         #9CA3AF;
 
   /* Borders — light: dark ink at low alpha */
-  --sn-border:         rgba(15, 23, 42, 0.08);
-  --sn-border-md:      rgba(15, 23, 42, 0.14);
-  --sn-border-soft:    rgba(15, 23, 42, 0.06);
+  --sn-border:         rgba(15, 23, 42, 0.12);
+  --sn-border-md:      rgba(15, 23, 42, 0.2);
+  --sn-border-soft:    rgba(15, 23, 42, 0.08);
 
   /* Radius — consistent across ALL components */
   --r-sm:              6px;
@@ -1253,6 +1250,10 @@ html[data-sn-density="default"] {
   --sn-teal:              #14B8A6;
   --sn-teal-soft:         rgba(20,184,166,0.10);
   --sn-teal-border:       rgba(20,184,166,0.25);
+
+  /* Recharts Skill radar — polar grid must read on bg-muted / sn-bg-card */
+  --skill-radar-grid-stroke: rgba(15, 23, 42, 0.22);
+  --skill-radar-scale-tick:  #64748b;
 }
 
 .dark {
@@ -1269,6 +1270,9 @@ html[data-sn-density="default"] {
   --sn-border:         rgba(255,255,255,0.07);
   --sn-border-md:      rgba(255,255,255,0.12);
   --sn-border-soft:    rgba(255,255,255,0.05);
+
+  --skill-radar-grid-stroke: rgba(255, 255, 255, 0.14);
+  --skill-radar-scale-tick:  #94a3b8;
 }
 
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
@@ -1289,9 +1293,9 @@ html[data-sn-density="default"] {
   --sn-dash-text-tertiary: #4a5568;
   --sn-dash-text-brand: #e53a36;
   --sn-dash-text-xp: #f5a623;
-  --sn-dash-streak: #ff6b35;
-  --sn-dash-streak-bg: rgba(255, 107, 53, 0.12);
-  --sn-dash-streak-border: rgba(255, 107, 53, 0.25);
+  --sn-dash-streak: var(--sn-streak);
+  --sn-dash-streak-bg: var(--sn-streak-bg);
+  --sn-dash-streak-border: var(--sn-streak-border);
   --sn-dash-border-subtle: rgba(255, 255, 255, 0.06);
   --sn-dash-overlay: #21293b;
   --sn-radius-dash-sm: 6px;
@@ -1530,7 +1534,7 @@ html:not(.dark) .sn-dashboard {
 }
 .btn-primary:hover  { background: var(--sn-red-hover); transform: translateY(-1px); }
 .btn-primary:active { transform: scale(0.97); }
-.btn-primary:focus-visible { outline: 2px solid var(--sn-red); outline-offset: 2px; }
+.btn-primary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
 /* Ghost button */
 .btn-ghost {

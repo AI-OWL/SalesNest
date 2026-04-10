@@ -40,6 +40,7 @@ export function PostCallFlow({
     if (typeof window === 'undefined') return;
     const detail: NotificationToastEventDetail = {
       id: `call_completed_${sessionId}`,
+      preference_key: 'call_completed',
       title: 'Practice call completed',
       body: 'Your debrief and score will appear on the results page when processing finishes.',
       action_url: `/training/${sessionId}/results`,

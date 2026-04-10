@@ -15,23 +15,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight, Eye, EyeOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('redirect');
   const message = searchParams.get('message');
-  const { signIn, signInWithGoogle, signInWithSlack, user, initialize, initialized } = useAuthStore();
+  const { signIn, signUp, signInWithGoogle, signInWithSlack, user, initialize, initialized } = useAuthStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
+  // Signup form state
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
+  const [signupName, setSignupName] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [slackLoading, setSlackLoading] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
   /** Set when NEXT_PUBLIC_SITE_URL (Docker/GitHub) ≠ browser origin — causes Supabase → wrong host → bad_oauth_state */
   const [authOriginMismatch, setAuthOriginMismatch] = useState<string | null>(null);
 
@@ -93,6 +105,33 @@ function LoginPageContent() {
         /* ignore */
       }
       router.push(redirectTo || '/home');
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (signupPassword.length < 6) {
+      setError('Password must be at least 6 characters');
+      return;
+    }
+    if (signupPassword !== signupConfirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    setLoading(true);
+
+    const { error } = await signUp(signupEmail, signupPassword, signupName);
+
+    if (error) {
+      setError(error.message || 'Failed to create account');
+      setLoading(false);
+    } else {
+      setSuccess('Account created! Please check your email to verify your account.');
+      setLoading(false);
     }
   };
 
@@ -319,7 +358,7 @@ function LoginPageContent() {
             <CardHeader className="text-center pb-1">
               <CardTitle className="text-xl font-semibold">Welcome</CardTitle>
               <CardDescription className="text-muted-foreground text-sm">
-                Sign in with Google, Slack, or email. New to SalesNest?{' '}
+                Sign in or create an account with Google, Slack, or email. New to SalesNest?{' '}
                 <Link href="/onboarding" className="font-medium text-primary hover:underline underline-offset-2">
                   Get SalesNest free
                 </Link>
@@ -378,65 +417,258 @@ function LoginPageContent() {
                   </div>
                 </>
               )}
-              <form onSubmit={handleLogin} className="space-y-4 mt-5">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    required
-                    disabled={loading}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
-                  <Input
-                    id="login-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    required
-                    disabled={loading}
-                  />
-                </div>
-
-                <div className="text-right">
-                  <Link
-                    href="/auth/forgot-password"
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-
-                {error && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="default"
-                  className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
-                  size="lg"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Signing in...
-                    </>
-                  ) : (
-                    'Sign In'
+              <Tabs defaultValue="login" className="w-full">
+                <TabsList
+                  className={cn(
+                    'grid h-11 w-full grid-cols-2 gap-1 rounded-full p-1',
+                    'border border-border bg-muted/80',
+                    'dark:bg-muted/20 dark:border-border/80',
                   )}
-                </Button>
-              </form>
+                >
+                  <TabsTrigger
+                    value="login"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      /* Inactive: readable in light + dark */
+                      'data-[state=inactive]:text-muted-foreground',
+                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
+                      'dark:data-[state=inactive]:text-muted-foreground/85',
+                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
+                      /* Active: neutral elevation (overrides TabsTrigger primary shadow-soft) */
+                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
+                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
+                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
+                    )}
+                  >
+                    Sign in
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="signup"
+                    className={cn(
+                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
+                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
+                      'data-[state=inactive]:text-muted-foreground',
+                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
+                      'dark:data-[state=inactive]:text-muted-foreground/85',
+                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
+                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
+                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
+                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
+                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
+                    )}
+                  >
+                    Create account
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Login Tab */}
+                <TabsContent value="login" className="mt-5">
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="login-email">Email</Label>
+                      <Input
+                        id="login-email"
+                        type="email"
+                        placeholder="you@example.com"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="login-password">Password</Label>
+                      <div className="relative">
+                        <Input
+                          id="login-password"
+                          type={showLoginPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          required
+                          disabled={loading}
+                          className="pr-10"
+                          autoComplete="current-password"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showLoginPassword}
+                          onClick={() => setShowLoginPassword((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+                          disabled={loading}
+                        >
+                          {showLoginPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <Link
+                        href="/auth/forgot-password"
+                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+
+                    {error && (
+                      <Alert variant="destructive">
+                        <AlertDescription>{error}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <Button
+                      type="submit"
+                      variant="default"
+                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+                      size="lg"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Signing in...
+                        </>
+                      ) : (
+                        'Sign In'
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+
+                {/* Signup Tab */}
+                <TabsContent value="signup" className="mt-5">
+                  <form onSubmit={handleSignup} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-name">Full Name</Label>
+                      <Input
+                        id="signup-name"
+                        type="text"
+                        placeholder="John Doe"
+                        value={signupName}
+                        onChange={(e) => setSignupName(e.target.value)}
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-email">Email</Label>
+                      <Input
+                        id="signup-email"
+                        type="email"
+                        placeholder="you@example.com"
+                        value={signupEmail}
+                        onChange={(e) => setSignupEmail(e.target.value)}
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-password">Password</Label>
+                      <div className="relative">
+                        <Input
+                          id="signup-password"
+                          type={showSignupPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          value={signupPassword}
+                          onChange={(e) => setSignupPassword(e.target.value)}
+                          required
+                          disabled={loading}
+                          minLength={6}
+                          className="pr-10"
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showSignupPassword}
+                          onClick={() => setShowSignupPassword((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+                          disabled={loading}
+                        >
+                          {showSignupPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden />
+                          )}
+                        </button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">At least 6 characters</p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-confirm-password">Confirm Password</Label>
+                      <div className="relative">
+                        <Input
+                          id="signup-confirm-password"
+                          type={showSignupConfirmPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          value={signupConfirmPassword}
+                          onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                          required
+                          disabled={loading}
+                          minLength={6}
+                          className="pr-10"
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showSignupConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                          aria-pressed={showSignupConfirmPassword}
+                          onClick={() => setShowSignupConfirmPassword((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+                          disabled={loading}
+                        >
+                          {showSignupConfirmPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {error && (
+                      <Alert variant="destructive">
+                        <AlertDescription>{error}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    {success && (
+                      <Alert className="bg-success/10 border-success/30">
+                        <AlertDescription className="text-success">{success}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <Button
+                      type="submit"
+                      variant="default"
+                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
+                      size="lg"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Creating account...
+                        </>
+                      ) : (
+                        'Create Account'
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
             </CardContent>
           </Card>
 

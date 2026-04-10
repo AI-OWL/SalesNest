@@ -1,26 +1,33 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/authFetch';
 import {
-  applyAppearanceDocument,
+  patchAppearancePrefs,
   readAppearancePrefs,
-  resolveEffectiveColorMode,
-  SN_APPEARANCE_KEY,
+  resolveDensityScale,
+  resolveFontScale,
+  type SnAppearancePrefs,
 } from '@/lib/appearance/applyAppearance';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-const ACCENTS = [
-  { id: 'red', label: 'SalesNest Red', color: '#E53935' },
-  { id: 'blue', label: 'Blue', color: '#3B82F6' },
-  { id: 'teal', label: 'Teal', color: '#14B8A6' },
-  { id: 'green', label: 'Green', color: '#22C55E' },
-  { id: 'purple', label: 'Brand red', color: '#E53A36' },
-  { id: 'orange', label: 'Orange', color: '#F97316' },
-] as const;
+const SCALE_MIN = 1;
+const SCALE_MAX = 2;
+const SCALE_STEP = 0.05;
+
+const rangeClass = cn(
+  'w-full h-2 rounded-full appearance-none cursor-pointer',
+  '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4',
+  '[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:shadow-sm',
+  '[&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-background [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-primary',
+);
+
+function scaleToPct(value: number) {
+  return ((value - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)) * 100;
+}
 
 export function SettingsAppearanceSection({
   showToast,
@@ -28,43 +35,36 @@ export function SettingsAppearanceSection({
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
   const { theme, setTheme } = useTheme();
-  const [accentColor, setAccentColor] = useState('red');
-  const [fontSize, setFontSize] = useState<'compact' | 'default' | 'comfortable'>('default');
-  const [density, setDensity] = useState<'compact' | 'default'>('default');
+  const [fontScale, setFontScale] = useState(SCALE_MIN);
+  const [densityScale, setDensityScale] = useState(SCALE_MIN);
   const [hydrated, setHydrated] = useState(false);
+  const backendTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>();
 
-  useEffect(() => {
-    setHydrated(true);
-    const p = readAppearancePrefs();
-    if (p.accent_color && ACCENTS.some((a) => a.id === p.accent_color)) {
-      setAccentColor(p.accent_color);
-    }
-    if (p.font_size === 'compact' || p.font_size === 'default' || p.font_size === 'comfortable') {
-      setFontSize(p.font_size);
-    }
-    if (p.density === 'compact' || p.density === 'default') {
-      setDensity(p.density);
-    }
-  }, []);
+  const scheduleBackendSync = useCallback(
+    (prefs: SnAppearancePrefs) => {
+      if (backendTimerRef.current) clearTimeout(backendTimerRef.current);
+      backendTimerRef.current = setTimeout(async () => {
+        backendTimerRef.current = undefined;
+        try {
+          await api.patch('/api/settings/appearance', prefs as Record<string, unknown>);
+        } catch {
+          /* backend optional */
+        }
+        showToast('Appearance saved!');
+      }, 400);
+    },
+    [showToast],
+  );
 
-  const persist = useCallback(
-    async (updates: Record<string, string>) => {
-      const current = readAppearancePrefs();
-      const next = { ...current, ...updates };
-      try {
-        localStorage.setItem(SN_APPEARANCE_KEY, JSON.stringify(next));
-      } catch {
+  const persistTheme = useCallback(
+    async (themeId: 'dark' | 'light' | 'system') => {
+      const next = patchAppearancePrefs({ theme: themeId });
+      if (!next) {
         showToast('Could not save appearance locally.', 'error');
         return;
       }
-
-      const tp = next.theme as 'dark' | 'light' | 'system' | undefined;
-      const mode =
-        tp === 'dark' || tp === 'light' ? tp : resolveEffectiveColorMode(tp ?? 'system');
-      applyAppearanceDocument(mode);
-
       try {
-        await api.patch('/api/settings/appearance', next);
+        await api.patch('/api/settings/appearance', next as Record<string, unknown>);
       } catch {
         /* backend optional */
       }
@@ -73,8 +73,45 @@ export function SettingsAppearanceSection({
     [showToast],
   );
 
+  useEffect(() => {
+    setHydrated(true);
+    const p = readAppearancePrefs();
+    setFontScale(resolveFontScale(p));
+    setDensityScale(resolveDensityScale(p));
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (backendTimerRef.current) clearTimeout(backendTimerRef.current);
+    },
+    [],
+  );
+
   const themeValue = hydrated ? theme : undefined;
   const activeTheme = (themeValue || 'system') as 'dark' | 'light' | 'system';
+
+  const onFontScaleChange = (value: number) => {
+    setFontScale(value);
+    const next = patchAppearancePrefs({ font_scale: value });
+    if (!next) {
+      showToast('Could not save appearance locally.', 'error');
+      return;
+    }
+    scheduleBackendSync(next);
+  };
+
+  const onDensityScaleChange = (value: number) => {
+    setDensityScale(value);
+    const next = patchAppearancePrefs({ density_scale: value });
+    if (!next) {
+      showToast('Could not save appearance locally.', 'error');
+      return;
+    }
+    scheduleBackendSync(next);
+  };
+
+  const fontPct = scaleToPct(fontScale);
+  const densityPct = scaleToPct(densityScale);
 
   return (
     <div className="space-y-6">
@@ -104,7 +141,7 @@ export function SettingsAppearanceSection({
                 disabled={!hydrated}
                 onClick={() => {
                   setTheme(id);
-                  void persist({ theme: id });
+                  void persistTheme(id);
                 }}
                 className={cn(
                   'flex flex-col items-center gap-3 p-6 rounded-2xl border-2 text-center transition-all shadow-sm',
@@ -130,82 +167,42 @@ export function SettingsAppearanceSection({
 
       <Card className="border-border shadow-soft">
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Accent Color</CardTitle>
-          <CardDescription>Highlight color for buttons and active states</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-4">
-            {ACCENTS.map(({ id, label, color }) => (
-              <button
-                key={id}
-                type="button"
-                title={label}
-                onClick={() => {
-                  setAccentColor(id);
-                  void persist({ accent_color: id });
-                }}
-                className={cn(
-                  'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-transform',
-                  accentColor === id
-                    ? 'border-foreground scale-105 shadow-md'
-                    : 'border-transparent hover:scale-105 ring-2 ring-transparent hover:ring-border',
-                )}
-                style={{ backgroundColor: color }}
-              >
-                {accentColor === id ? (
-                  <Check className="w-5 h-5 text-white drop-shadow-sm" strokeWidth={2.5} />
-                ) : null}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
-            Accent updates apply immediately to buttons, focus rings, and highlights.
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border shadow-soft">
-        <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Font Size</CardTitle>
-          <CardDescription>Adjust the text size across the app</CardDescription>
+          <CardDescription>Scale all text from 1× (standard) to 2×</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {(['compact', 'default', 'comfortable'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  setFontSize(s);
-                  void persist({ font_size: s });
-                }}
-                className={cn(
-                  'flex-1 min-w-[100px] py-2.5 px-3 rounded-full border-2 text-sm font-semibold capitalize transition-colors',
-                  fontSize === s
-                    ? 'border-primary text-primary bg-primary/5'
-                    : 'border-border text-muted-foreground hover:border-border-strong',
-                )}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground">
+              Scale:{' '}
+              <span className="tabular-nums text-muted-foreground">
+                {parseFloat(fontScale.toFixed(2))}×
+              </span>
+            </p>
+            <input
+              type="range"
+              min={SCALE_MIN}
+              max={SCALE_MAX}
+              step={SCALE_STEP}
+              value={fontScale}
+              onChange={(e) => onFontScaleChange(parseFloat(e.target.value))}
+              className={rangeClass}
+              style={{
+                background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${fontPct}%, hsl(var(--muted)) ${fontPct}%, hsl(var(--muted)) 100%)`,
+              }}
+            />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>1×</span>
+              <span>1.5×</span>
+              <span>2×</span>
+            </div>
           </div>
-          <div className="rounded-xl border border-border bg-muted/40 p-4 text-muted-foreground">
-            {fontSize === 'compact' && (
-              <p className="text-xs leading-relaxed">
-                Preview text in compact size. Ideal for power users.
-              </p>
-            )}
-            {fontSize === 'default' && (
-              <p className="text-sm leading-relaxed">
-                Preview text in default size. Recommended for most people.
-              </p>
-            )}
-            {fontSize === 'comfortable' && (
-              <p className="text-base leading-relaxed">
-                Preview text in comfortable size. Easier on the eyes.
-              </p>
-            )}
+          <div
+            className="rounded-xl border border-border bg-muted/40 p-4 text-muted-foreground"
+            style={{ fontSize: '16px' }}
+          >
+            <p className="leading-relaxed" style={{ fontSize: `calc(16px * ${fontScale})` }}>
+              Preview: body text scales with your setting (1× matches a 16px base).
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -213,28 +210,44 @@ export function SettingsAppearanceSection({
       <Card className="border-border shadow-soft">
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Table Density</CardTitle>
-          <CardDescription>Row height in lists and tables</CardDescription>
+          <CardDescription>Row padding in lists and tables — 1× default, 2× more spacious</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex gap-3">
-            {(['compact', 'default'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  setDensity(s);
-                  void persist({ density: s });
-                }}
-                className={cn(
-                  'flex-1 py-3 rounded-full border-2 text-sm font-semibold capitalize transition-colors',
-                  density === s
-                    ? 'border-primary text-primary bg-primary/5'
-                    : 'border-border text-muted-foreground hover:border-border-strong',
-                )}
-              >
-                {s === 'compact' ? 'Compact' : 'Default'}
-              </button>
-            ))}
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground">
+              Scale:{' '}
+              <span className="tabular-nums text-muted-foreground">
+                {parseFloat(densityScale.toFixed(2))}×
+              </span>
+            </p>
+            <input
+              type="range"
+              min={SCALE_MIN}
+              max={SCALE_MAX}
+              step={SCALE_STEP}
+              value={densityScale}
+              onChange={(e) => onDensityScaleChange(parseFloat(e.target.value))}
+              className={rangeClass}
+              style={{
+                background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${densityPct}%, hsl(var(--muted)) ${densityPct}%, hsl(var(--muted)) 100%)`,
+              }}
+            />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>1×</span>
+              <span>1.5×</span>
+              <span>2×</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Preview row</p>
+            <div
+              className="rounded-lg border border-border bg-card text-sm text-foreground"
+              style={{
+                padding: `${0.75 * densityScale}rem ${1 * densityScale}rem`,
+              }}
+            >
+              Sample table row padding
+            </div>
           </div>
         </CardContent>
       </Card>

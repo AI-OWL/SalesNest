@@ -1,16 +1,26 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
-  TrendingUp, TrendingDown, Minus, Flame, Award,
-  Search, Trophy, Headphones, Lock,
+  TrendingUp, TrendingDown, Minus, Flame,
+  Search, Sparkles, Target, ArrowUpRight, Zap, Loader2, UserCircle,
+  Trophy, BarChart3, Gauge, Crown,
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { SkeletonLeaderboard } from '@/components/ui/skeletons'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import { api } from '@/lib/api/authFetch'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -21,9 +31,28 @@ interface LeaderboardEntry {
   avatar: string
   score: number       // XP total
   avgScore: number    // average score 0-100 or -1 if not available
+  bestScore: number   // best session score 0-100 or -1
   streak: number
   sessions: number
   change: number
+}
+
+interface RankInsightResponse {
+  headline: string
+  subtitle: string
+  graph_annotations: string[]
+  deep_dive: { title: string; body: string }[]
+  next_actions: string[]
+}
+
+interface PeerInsightResponse {
+  target_name: string
+  target_rank: number | null
+  headline: string
+  their_edge: string[]
+  session_story: string
+  your_playbook: string[]
+  bridge_the_gap: string[]
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -33,7 +62,361 @@ const initials = (name: string) => {
   return ((parts[0]?.[0] ?? 'U') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 
-const toAvgScorePct = (xp: number) => Math.max(0, Math.min(100, Math.round(xp / 100)))
+function scoreHueClass(pct: number) {
+  if (pct >= 75) return 'text-emerald-600 dark:text-emerald-400'
+  if (pct >= 55) return 'text-sky-600 dark:text-sky-400'
+  if (pct >= 40) return 'text-amber-600 dark:text-amber-400'
+  return 'text-orange-600 dark:text-orange-400'
+}
+
+function xpPerSession(e: LeaderboardEntry): number {
+  return e.sessions > 0 ? e.score / e.sessions : 0
+}
+
+function safeAvgScore(e: LeaderboardEntry): number {
+  return e.avgScore >= 0 ? e.avgScore : 0
+}
+
+function safeBestScore(e: LeaderboardEntry): number {
+  return e.bestScore >= 0 ? e.bestScore : 0
+}
+
+/** Users to benchmark against: everyone ranked above you; if you're #1, use the next tier below. */
+function comparisonCohort(me: LeaderboardEntry, all: LeaderboardEntry[]): LeaderboardEntry[] {
+  const sorted = [...all].sort((a, b) => a.rank - b.rank)
+  const above = sorted.filter((e) => e.rank < me.rank)
+  if (above.length > 0) return above.slice(0, 12)
+  const below = sorted.filter((e) => e.rank > me.rank)
+  return below.slice(0, 8)
+}
+
+interface InsightAxis {
+  key: string
+  label: string
+  short: string
+  you: number
+  cohort: number
+}
+
+function buildInsightAxes(
+  me: LeaderboardEntry,
+  cohort: LeaderboardEntry[],
+  caps: { maxXp: number; maxSess: number; maxStreak: number; maxEff: number },
+): InsightAxis[] {
+  const n = (v: number, cap: number) => (cap > 0 ? Math.round(Math.min(100, (v / cap) * 100)) : 0)
+
+  const mean = (rows: LeaderboardEntry[], fn: (e: LeaderboardEntry) => number) =>
+    rows.length ? rows.reduce((s, e) => s + fn(e), 0) / rows.length : 0
+
+  const cohortVol = n(mean(cohort, (e) => e.sessions), caps.maxSess)
+  const cohortXp = n(mean(cohort, (e) => e.score), caps.maxXp)
+  const cohortStreak = n(mean(cohort, (e) => e.streak), caps.maxStreak)
+  const cohortEff = n(mean(cohort, xpPerSession), caps.maxEff)
+  const cohortAvg = Math.round(mean(cohort, safeAvgScore))
+  const cohortBest = Math.round(mean(cohort, safeBestScore))
+
+  return [
+    {
+      key: 'volume',
+      label: 'Practice volume',
+      short: 'Volume',
+      you: n(me.sessions, caps.maxSess),
+      cohort: cohortVol,
+    },
+    {
+      key: 'avg',
+      label: 'Average session score',
+      short: 'Avg',
+      you: Math.min(100, safeAvgScore(me)),
+      cohort: Math.min(100, cohortAvg),
+    },
+    {
+      key: 'peak',
+      label: 'Peak performance',
+      short: 'Peak',
+      you: Math.min(100, safeBestScore(me)),
+      cohort: Math.min(100, cohortBest),
+    },
+    {
+      key: 'xp',
+      label: 'Total XP',
+      short: 'XP',
+      you: n(me.score, caps.maxXp),
+      cohort: cohortXp,
+    },
+    {
+      key: 'streak',
+      label: 'Streak discipline',
+      short: 'Streak',
+      you: n(me.streak, caps.maxStreak),
+      cohort: cohortStreak,
+    },
+    {
+      key: 'eff',
+      label: 'XP per session',
+      short: 'Efficiency',
+      you: n(xpPerSession(me), caps.maxEff),
+      cohort: cohortEff,
+    },
+  ]
+}
+
+function LeaderboardDualRadar({ axes }: { axes: InsightAxis[] }) {
+  const gradId = useId().replace(/:/g, '')
+  const size = 340
+  const cx = size / 2
+  const cy = size / 2
+  const R = 118
+  const n = axes.length
+  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2
+  const pt = (i: number, r: number) => ({
+    x: cx + r * Math.cos(angle(i)),
+    y: cy + r * Math.sin(angle(i)),
+  })
+
+  const poly = (vals: number[]) =>
+    vals
+      .map((v, i) => {
+        const p = pt(i, R * Math.max(0.04, Math.min(1, v / 100)))
+        return `${p.x},${p.y}`
+      })
+      .join(' ')
+
+  const rings = [25, 50, 75, 100]
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto max-w-full">
+      <defs>
+        <radialGradient id={gradId} cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stopColor="rgba(229,57,53,0.5)" />
+          <stop offset="100%" stopColor="rgba(229,57,53,0.08)" />
+        </radialGradient>
+      </defs>
+      {rings.map((r) => {
+        const pts = axes
+          .map((_, i) => {
+            const p = pt(i, (R * r) / 100)
+            return `${p.x},${p.y}`
+          })
+          .join(' ')
+        return (
+          <polygon key={r} points={pts} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+        )
+      })}
+      {axes.map((_, i) => {
+        const p = pt(i, R)
+        return (
+          <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+        )
+      })}
+      <polygon
+        points={poly(axes.map((a) => a.cohort))}
+        fill="rgba(148,163,184,0.12)"
+        stroke="rgba(148,163,184,0.45)"
+        strokeWidth="1.5"
+        strokeDasharray="4 3"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points={poly(axes.map((a) => a.you))}
+        fill={`url(#${gradId})`}
+        stroke="#E53935"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {axes.map((a, i) => {
+        const p = pt(i, R + 36)
+        const left = p.x < cx - 6
+        const right = p.x > cx + 6
+        const anchor = left ? 'end' : right ? 'start' : 'middle'
+        return (
+          <text key={a.key} x={p.x} y={p.y + 3} textAnchor={anchor} fontSize="8" fontWeight="700" fill="rgba(255,255,255,0.55)">
+            {a.short}
+          </text>
+        )
+      })}
+      <text x={cx} y={cy - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="rgba(255,255,255,0.4)">
+        YOU
+      </text>
+      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="8" fontWeight="600" fill="rgba(148,163,184,0.85)">
+        vs cohort
+      </text>
+    </svg>
+  )
+}
+
+function LeaderboardInsightPanel({
+  me,
+  cohort,
+  axes,
+  leadingTheBoard,
+  rankAi,
+  rankAiLoading,
+}: {
+  me: LeaderboardEntry
+  cohort: LeaderboardEntry[]
+  axes: InsightAxis[]
+  leadingTheBoard: boolean
+  rankAi: RankInsightResponse | null
+  rankAiLoading: boolean
+}) {
+  const gaps = useMemo(() => {
+    const lines: { title: string; body: string; icon: 'target' | 'zap' | 'up' }[] = []
+    const avgDelta = safeAvgScore(me) - (cohort.length ? cohort.reduce((s, e) => s + safeAvgScore(e), 0) / cohort.length : 0)
+    const sessDelta = me.sessions - (cohort.length ? cohort.reduce((s, e) => s + e.sessions, 0) / cohort.length : 0)
+    const xpDelta = me.score - (cohort.length ? cohort.reduce((s, e) => s + e.score, 0) / cohort.length : 0)
+
+    if (leadingTheBoard) {
+      lines.push({
+        title: 'You are setting the pace',
+        body:
+          'Keep stacking high-quality sessions. Your benchmark now is consistency — protect your streak and chase a new personal best score.',
+        icon: 'up',
+      })
+      return lines
+    }
+
+    if (avgDelta < -3) {
+      lines.push({
+        title: 'Close the quality gap',
+        body: `People ahead of you average higher session scores. Finish more scored practice runs and debrief each one — small lifts in tonality and objections compound your XP.`,
+        icon: 'target',
+      })
+    }
+    if (sessDelta < -1) {
+      lines.push({
+        title: 'Volume compounds rank',
+        body: `The cohort above you logs more practice time on average. Add one extra focused session per week — XP and muscle memory both scale with reps.`,
+        icon: 'zap',
+      })
+    }
+    if (xpDelta < 0 && avgDelta >= -3) {
+      lines.push({
+        title: 'Earn XP faster per session',
+        body:
+          'Higher scored sessions award more XP. Aim for stronger closes on objections and balanced talk/listen — that moves both rank and skill.',
+        icon: 'up',
+      })
+    }
+    if (lines.length === 0) {
+      lines.push({
+        title: 'You are competitive with the top tier',
+        body:
+          'Your stats sit near the benchmark cohort. Edge out the next rank by protecting streak days and pushing your best session score a few points higher.',
+        icon: 'target',
+      })
+    }
+    return lines
+  }, [me, cohort, leadingTheBoard])
+
+  const insightCards = rankAi?.deep_dive?.length
+    ? rankAi.deep_dive
+    : gaps.map((g) => ({ title: g.title, body: g.body }))
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(260px,360px)_1fr]">
+      <div className="relative flex flex-col items-center justify-start rounded-2xl border border-white/10 bg-black/25 p-5">
+        <p className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Skill shape</p>
+        <p className="mb-3 max-w-xs text-center text-[11px] text-zinc-500">
+          Solid = you · dashed = average of {leadingTheBoard ? 'the next ranks' : 'people ranked above you'}
+        </p>
+        {(rankAiLoading || (rankAi?.graph_annotations?.length ?? 0) > 0) && (
+          <div className="absolute left-2 top-14 z-10 max-w-[min(100%,220px)] rounded-xl border border-violet-500/35 bg-[#161c2c]/95 p-3 shadow-lg backdrop-blur-sm sm:left-3 sm:top-16">
+            <p className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-violet-300">
+              {rankAiLoading ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" /> AI is reading your chart…
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3 w-3" /> Why you sit here
+                </>
+              )}
+            </p>
+            {!rankAiLoading &&
+              rankAi?.graph_annotations?.slice(0, 5).map((line, i) => (
+                <p key={i} className="mb-2 text-[11px] leading-snug text-zinc-300 last:mb-0">
+                  <span className="mr-1 font-bold text-violet-200/90">{i + 1}.</span>
+                  {line}
+                </p>
+              ))}
+          </div>
+        )}
+        <LeaderboardDualRadar axes={axes} />
+        <div className="mt-4 flex w-full flex-wrap justify-center gap-4 text-[10px] text-zinc-400">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-sm bg-[#E53935]" /> You
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-sm border border-dashed border-slate-400 bg-slate-500/20" /> Cohort avg.
+          </span>
+        </div>
+      </div>
+      <div className="space-y-4">
+        {(rankAi?.headline || rankAi?.subtitle) && (
+          <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+            {rankAi?.headline ? (
+              <h3 className="text-base font-bold leading-snug text-zinc-50">{rankAi.headline}</h3>
+            ) : null}
+            {rankAi?.subtitle ? (
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{rankAi.subtitle}</p>
+            ) : null}
+          </div>
+        )}
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-100">
+            <Sparkles className="h-4 w-4 text-violet-400" />
+            Competitive insights
+          </h3>
+          <p className="mt-1 text-sm leading-relaxed text-zinc-400">
+            Rank is driven by <strong className="text-zinc-200">XP</strong>, which rewards training volume and how well you
+            score each session. Here’s how you compare to {leadingTheBoard ? 'the field chasing you' : 'people ahead of you'}.
+          </p>
+        </div>
+        <ul className="space-y-3">
+          {insightCards.map((g, i) => (
+            <li
+              key={i}
+              className="flex gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3"
+              style={{ borderLeftWidth: 3, borderLeftColor: 'var(--sn-red, #E53935)' }}
+            >
+              <div className="mt-0.5 text-primary">
+                {rankAi?.deep_dive?.length ? (
+                  <Sparkles className="h-4 w-4 text-violet-400" />
+                ) : gaps[i]?.icon === 'target' ? (
+                  <Target className="h-4 w-4" />
+                ) : gaps[i]?.icon === 'zap' ? (
+                  <Zap className="h-4 w-4" />
+                ) : (
+                  <ArrowUpRight className="h-4 w-4" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-zinc-100">{g.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{g.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {rankAi?.next_actions && rankAi.next_actions.length > 0 ? (
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-3 text-sm text-zinc-300">
+            <strong className="text-emerald-200">Your next moves (AI)</strong>
+            <ul className="mt-2 list-inside list-disc space-y-1.5 text-zinc-300">
+              {rankAi.next_actions.map((a, i) => (
+                <li key={i}>{a}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3 text-sm text-zinc-300">
+            <strong className="text-emerald-200">Move the needle:</strong> stack sessions with scores above your average,
+            keep daily streaks alive, and re-run weak scenarios after each debrief — that’s how leaders widen the gap.
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -66,68 +449,110 @@ function ChangeIndicator({ change }: { change: number }) {
   )
 }
 
-function BadgeIcons() {
-  const wrap = 'flex h-6 w-6 items-center justify-center rounded-full bg-muted/80 text-muted-foreground'
-  return (
-    <div className="flex items-center gap-1 opacity-90">
-      <div className={wrap} aria-hidden>
-        <Award className="h-3.5 w-3.5" />
-      </div>
-      <div className={wrap} aria-hidden>
-        <Trophy className="h-3.5 w-3.5" />
-      </div>
-      <div className={wrap} aria-hidden>
-        <Headphones className="h-3.5 w-3.5" />
-      </div>
-    </div>
-  )
-}
-
 // ── Podium card (dark, themed) ────────────────────────────────────────────────
 
-function PodiumCard({ p, isMe }: { p: LeaderboardEntry; isMe: boolean }) {
+function PodiumCard({
+  p,
+  isMe,
+  podiumPlace,
+  onOpen,
+}: {
+  p: LeaderboardEntry
+  isMe: boolean
+  podiumPlace: 1 | 2 | 3
+  onOpen: () => void
+}) {
+  const xpPerSess = p.sessions > 0 ? Math.round(p.score / p.sessions) : 0
+  const placeStyles =
+    podiumPlace === 1
+      ? 'border-amber-500/35 bg-gradient-to-b from-amber-500/[0.12] to-transparent shadow-[0_0_40px_-8px_rgba(245,158,11,0.35)] md:min-h-[320px] md:scale-[1.02] md:z-10'
+      : podiumPlace === 2
+        ? 'border-slate-500/25 bg-gradient-to-b from-slate-500/[0.08] to-transparent md:min-h-[280px]'
+        : 'border-amber-800/30 bg-gradient-to-b from-amber-950/20 to-transparent md:min-h-[260px]'
+
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
       className={`
-        relative flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-sm
-        transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md
-        ${isMe ? 'ring-1 ring-primary/25' : ''}
+        relative flex w-full flex-col justify-between rounded-2xl border p-5 text-left shadow-lg
+        transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+        ${placeStyles}
+        ${isMe ? 'ring-1 ring-primary/30' : ''}
       `}
     >
-      <div className="mb-5 flex items-center gap-2">
+      <div className="mb-4 flex items-center gap-2">
+        <span
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
+            podiumPlace === 1
+              ? 'bg-amber-500/20 text-amber-300'
+              : podiumPlace === 2
+                ? 'bg-slate-500/20 text-slate-300'
+                : 'bg-amber-900/40 text-amber-600 dark:text-amber-500'
+          }`}
+          aria-hidden
+        >
+          {podiumPlace === 1 ? <Crown className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
+        </span>
         <RankBadge rank={p.rank} />
         {isMe && (
-          <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+          <span className="ml-auto rounded-full bg-primary/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
             You
           </span>
         )}
       </div>
 
-      <div className="mb-6 flex items-start justify-between gap-3">
+      <div className="mb-5 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+          <div
+            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white shadow-inner ${
+              podiumPlace === 1 ? 'bg-gradient-to-br from-amber-500 to-amber-700' : 'bg-gradient-to-br from-primary to-primary/80'
+            }`}
+          >
             {initials(p.name)}
           </div>
-          <span className="truncate text-base font-bold text-foreground">{p.name}</span>
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold tracking-tight text-foreground">{p.name}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+              <BarChart3 className="h-3 w-3 opacity-70" />
+              {p.sessions.toLocaleString()} practice sessions
+            </p>
+          </div>
         </div>
-        <BadgeIcons />
       </div>
 
-      <div className="space-y-2.5 border-t border-border/60 pt-4">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-muted-foreground">Average score</span>
-          <span className="font-bold tabular-nums text-foreground">{toAvgScorePct(p.score)}%</span>
+      <div className="space-y-3 rounded-xl border border-white/5 bg-black/20 p-3">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-1 font-medium text-muted-foreground">
+            <Gauge className="h-3.5 w-3.5 opacity-70" /> Avg score
+          </span>
+          <span
+            className={`font-bold tabular-nums ${p.avgScore >= 0 ? scoreHueClass(p.avgScore) : 'text-muted-foreground'}`}
+          >
+            {p.avgScore >= 0 ? `${p.avgScore}%` : '—'}
+          </span>
         </div>
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-muted-foreground">XP earned</span>
-          <span className="font-bold tabular-nums text-foreground">{p.score.toLocaleString()}</span>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-muted-foreground">Best session</span>
+          <span className="font-bold tabular-nums text-foreground">
+            {p.bestScore >= 0 ? `${p.bestScore}%` : '—'}
+          </span>
         </div>
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-muted-foreground">Change</span>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-muted-foreground">Total XP</span>
+          <span className="font-bold tabular-nums text-primary">{p.score.toLocaleString()}</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">XP / session</span>
+          <span className="font-semibold tabular-nums text-zinc-300">{xpPerSess.toLocaleString()}</span>
+        </div>
+        <div className="flex items-center justify-between border-t border-white/5 pt-2 text-xs">
+          <span className="font-medium text-muted-foreground">Rank Δ</span>
           <ChangeIndicator change={p.change} />
         </div>
       </div>
-    </div>
+      <p className="mt-3 text-center text-[10px] font-medium text-muted-foreground/80">Tap for AI profile</p>
+    </button>
   )
 }
 
@@ -135,27 +560,36 @@ function PodiumCard({ p, isMe }: { p: LeaderboardEntry; isMe: boolean }) {
 
 function PodiumSkeleton() {
   return (
-    <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded bg-muted animate-pulse" />
-            <div className="w-20 h-4 rounded bg-muted animate-pulse" />
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-muted animate-pulse" />
-            <div className="w-28 h-5 rounded bg-muted animate-pulse" />
-          </div>
-          <div className="space-y-2">
-            {[1, 2, 3].map((j) => (
-              <div key={j} className="flex justify-between">
-                <div className="w-20 h-3 rounded bg-muted animate-pulse" />
-                <div className="w-12 h-3 rounded bg-muted animate-pulse" />
+    <div className="mb-8">
+      <div className="mb-4 h-5 w-48 animate-pulse rounded bg-muted" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className={`space-y-4 rounded-2xl border border-border bg-card/80 p-6 shadow-sm ${i === 2 ? 'md:min-h-[300px]' : 'md:min-h-[260px]'}`}
+          >
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-muted animate-pulse" />
+              <div className="h-5 w-12 rounded bg-muted animate-pulse" />
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-14 w-14 rounded-2xl bg-muted animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="h-5 w-28 rounded bg-muted animate-pulse" />
+                <div className="h-3 w-20 rounded bg-muted animate-pulse" />
               </div>
-            ))}
+            </div>
+            <div className="space-y-2 rounded-xl border border-border/50 bg-muted/30 p-3">
+              {[1, 2, 3, 4].map((j) => (
+                <div key={j} className="flex justify-between">
+                  <div className="h-3 w-20 rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-10 rounded bg-muted animate-pulse" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
@@ -165,7 +599,7 @@ function PodiumSkeleton() {
 export default function LeaderboardPage() {
   const [timeFilter] = useState<'all' | 'week' | 'month'>('all')
   const { user, getToken } = useAuthStore()
-  const { initialized, initialize, summary, achievements } = useGamificationStore()
+  const { initialized, initialize, summary } = useGamificationStore()
 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -198,6 +632,7 @@ export default function LeaderboardPage() {
           score:   entry.xp_total || entry.total_points || 0,
           // Show real avg score only if > 0 (exclude unscored sessions)
           avgScore: entry.average_score > 0 ? Math.round(entry.average_score) : -1,
+          bestScore: entry.best_score > 0 ? Math.round(entry.best_score) : -1,
           streak:  entry.streak_current || entry.streak || 0,
           sessions: entry.total_sessions || 0,
           change:  entry.previous_rank != null ? (entry.previous_rank - (entry.rank || index + 1)) : 0,
@@ -220,6 +655,28 @@ export default function LeaderboardPage() {
     () => [...leaderboardData].sort((a, b) => a.rank - b.rank).slice(0, 3),
     [leaderboardData]
   )
+
+  /** Visual podium order: #2 · #1 · #3 (gold center, elevated). */
+  const podiumSteps = useMemo(() => {
+    const sorted = [...top3].sort((a, b) => a.rank - b.rank)
+    if (sorted.length === 3) {
+      return [
+        { entry: sorted[1]!, place: 2 as const },
+        { entry: sorted[0]!, place: 1 as const },
+        { entry: sorted[2]!, place: 3 as const },
+      ]
+    }
+    if (sorted.length === 2) {
+      return [
+        { entry: sorted[1]!, place: 2 as const },
+        { entry: sorted[0]!, place: 1 as const },
+      ]
+    }
+    if (sorted.length === 1) {
+      return [{ entry: sorted[0]!, place: 1 as const }]
+    }
+    return []
+  }, [top3])
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return q ? leaderboardData.filter((r) => r.name.toLowerCase().includes(q)) : leaderboardData
@@ -239,8 +696,92 @@ export default function LeaderboardPage() {
     if (leaderboardPage > leaderboardTotalPages) setLeaderboardPage(leaderboardTotalPages)
   }, [leaderboardPage, leaderboardTotalPages])
 
-  const earnedBadges = useMemo(() => achievements.filter((a) => a.unlocked), [achievements])
-  const toEarnBadges = useMemo(() => achievements.filter((a) => !a.unlocked), [achievements])
+  const boardCaps = useMemo(() => {
+    if (!leaderboardData.length) return { maxXp: 1, maxSess: 1, maxStreak: 1, maxEff: 1 }
+    const maxXp = Math.max(1, ...leaderboardData.map((e) => e.score))
+    const maxSess = Math.max(1, ...leaderboardData.map((e) => e.sessions))
+    const maxStreak = Math.max(1, ...leaderboardData.map((e) => e.streak))
+    const maxEff = Math.max(1, ...leaderboardData.map(xpPerSession))
+    return { maxXp, maxSess, maxStreak, maxEff }
+  }, [leaderboardData])
+
+  const insightPayload = useMemo(() => {
+    if (!myEntry || leaderboardData.length === 0) return null
+    let cohort = comparisonCohort(myEntry, leaderboardData)
+    if (cohort.length === 0 && leaderboardData.length > 1) {
+      cohort = leaderboardData.filter((e) => e.user_id !== myEntry.user_id).slice(0, 8)
+    }
+    if (cohort.length === 0) return null
+    const axes = buildInsightAxes(myEntry, cohort, boardCaps)
+    return {
+      cohort,
+      axes,
+      leadingTheBoard: myEntry.rank === 1,
+    }
+  }, [myEntry, leaderboardData, boardCaps])
+
+  const [rankAi, setRankAi] = useState<RankInsightResponse | null>(null)
+  const [rankAiLoading, setRankAiLoading] = useState(false)
+  const [peerOpen, setPeerOpen] = useState(false)
+  const [peerTargetId, setPeerTargetId] = useState<string | null>(null)
+  const [peerInsight, setPeerInsight] = useState<PeerInsightResponse | null>(null)
+  const [peerLoading, setPeerLoading] = useState(false)
+
+  useEffect(() => {
+    if (!user?.id || !myEntry || !insightPayload) return
+    let cancelled = false
+    ;(async () => {
+      setRankAi(null)
+      setRankAiLoading(true)
+      const res = await api.post<RankInsightResponse>('/api/gamification/leaderboard/insights/rank', {
+        viewer_rank: myEntry.rank,
+        viewer_xp: myEntry.score,
+        viewer_sessions: myEntry.sessions,
+        viewer_avg_score: myEntry.avgScore >= 0 ? myEntry.avgScore : 0,
+        viewer_best_score: myEntry.bestScore >= 0 ? myEntry.bestScore : 0,
+        viewer_streak: myEntry.streak,
+        cohort_label: insightPayload.leadingTheBoard ? 'below_tier' : 'above_you',
+        leading_the_board: insightPayload.leadingTheBoard,
+        axes: insightPayload.axes.map((a) => ({
+          key: a.key,
+          label: a.label,
+          you: a.you,
+          cohort: a.cohort,
+        })),
+      })
+      if (!cancelled) {
+        if (res.data) setRankAi(res.data)
+        setRankAiLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, myEntry, insightPayload])
+
+  useEffect(() => {
+    if (!peerOpen || !peerTargetId) return
+    let cancelled = false
+    ;(async () => {
+      setPeerLoading(true)
+      const res = await api.post<PeerInsightResponse>('/api/gamification/leaderboard/insights/peer', {
+        target_user_id: peerTargetId,
+      })
+      if (!cancelled) {
+        if (res.data) setPeerInsight(res.data)
+        setPeerLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [peerOpen, peerTargetId])
+
+  const openPeerProfile = useCallback((row: LeaderboardEntry) => {
+    setPeerTargetId(row.user_id)
+    setPeerInsight(null)
+    setPeerOpen(true)
+  }, [])
 
   return (
     <ProtectedRoute>
@@ -249,151 +790,187 @@ export default function LeaderboardPage() {
           <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
 
           {/* ── Header ── */}
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Leaderboard</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Track performance and celebrate achievements</p>
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-0.5" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">Leaderboard</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                See where you stand — and what separates top performers from the rest
+              </p>
+            </div>
           </div>
 
-          {/* ── Your Stats Bar ── */}
+          {/* ── Hero: your competitive snapshot ── */}
           {currentUserId && (summary || myEntry) && (
-            <div className="mb-6 rounded-xl border bg-card p-4 flex flex-wrap items-center justify-between gap-4"
-              style={{ borderColor: 'var(--sn-border)', borderLeftWidth: 4, borderLeftColor: 'var(--sn-red)' }}>
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold text-white"
-                  style={{ background: 'var(--sn-red)' }}>
-                  {initials((myEntry?.name ?? user?.user_metadata?.full_name) || 'You')}
+            <div className="relative mb-8 overflow-hidden rounded-2xl border border-border shadow-xl dark:border-white/10">
+              <div
+                className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.35]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(229,57,53,0.25), transparent 50%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(59,130,246,0.08), transparent 45%)',
+                }}
+              />
+              <div className="relative bg-gradient-to-br from-slate-100 via-card to-slate-200/50 px-5 py-6 dark:bg-[linear-gradient(135deg,#161c2c_0%,hsl(var(--card))_45%,#0d1118_100%)] sm:px-8 sm:py-7">
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-base font-bold text-white shadow-lg ring-2 ring-primary/20 dark:from-[#e53935] dark:to-[#b71c1c] dark:ring-white/10"
+                    >
+                      {initials((myEntry?.name ?? user?.user_metadata?.full_name) || 'You')}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        Your live snapshot
+                      </p>
+                      <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground dark:text-zinc-100">
+                        {myEntry?.name?.split(' ')[0] ?? 'You'} · ranked on scored practice
+                      </p>
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground dark:text-zinc-500">
+                        XP ranks everyone; avg score shows call quality. Stack both to climb — use the comparison panel
+                        below for where to focus.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    2026 benchmark
+                  </span>
                 </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--sn-text-3)' }}>Your Rank</p>
-                  <p className="text-xl font-bold" style={{ color: 'var(--sn-red)' }}>#{myEntry?.rank ?? summary?.rank ?? '—'}</p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
+                  {[
+                    {
+                      label: 'Rank',
+                      value: `#${myEntry?.rank ?? summary?.rank ?? '—'}`,
+                      sub: 'Global board',
+                      accent: 'text-primary',
+                      icon: Trophy,
+                    },
+                    {
+                      label: 'Lifetime XP',
+                      value: (myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString(),
+                      sub: 'From scored sessions',
+                      accent: 'text-foreground dark:text-zinc-100',
+                      icon: Zap,
+                    },
+                    {
+                      label: 'Avg score',
+                      value:
+                        myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '—',
+                      sub: 'Session quality',
+                      accent:
+                        myEntry && myEntry.avgScore >= 0
+                          ? scoreHueClass(myEntry.avgScore)
+                          : 'text-muted-foreground dark:text-zinc-300',
+                      icon: Gauge,
+                    },
+                    {
+                      label: 'Streak',
+                      value: `${myEntry?.streak ?? summary?.streak_current ?? 0}d`,
+                      sub: 'Keep practice daily',
+                      accent: 'text-orange-600 dark:text-orange-400',
+                      icon: Flame,
+                    },
+                  ].map((cell) => (
+                    <div
+                      key={cell.label}
+                      className="rounded-xl border border-border bg-white/70 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/90 dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          {cell.label}
+                        </span>
+                        <cell.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                      </div>
+                      <p className={`mt-1 text-2xl font-black tabular-nums tracking-tight ${cell.accent}`}>{cell.value}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{cell.sub}</p>
+                    </div>
+                  ))}
                 </div>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--sn-text-3)' }}>Your XP</p>
-                <p className="text-xl font-bold text-foreground">
-                  {(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4" style={{ fill: 'var(--sn-red)', color: 'var(--sn-red)' }} />
-                <span className="text-sm font-semibold text-foreground">
-                  {myEntry?.streak ?? summary?.streak_current ?? 0} day streak
-                </span>
+                {myEntry && myEntry.sessions > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground dark:border-white/10">
+                    <span className="rounded-md bg-muted/80 px-2 py-1 font-medium dark:bg-white/5 dark:text-zinc-400">
+                      XP / session ≈{' '}
+                      <strong className="text-foreground dark:text-zinc-200">
+                        {Math.round(myEntry.score / myEntry.sessions).toLocaleString()}
+                      </strong>
+                    </span>
+                    {myEntry.bestScore >= 0 && (
+                      <span className="rounded-md bg-muted/80 px-2 py-1 font-medium dark:bg-white/5 dark:text-zinc-400">
+                        Peak session <strong className="text-foreground dark:text-zinc-200">{myEntry.bestScore}%</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          {/* ── Top 3 Podium ── */}
+          {/* ── Top 3 Podium (2 · 1 · 3 visual order) ── */}
           {loading ? (
             <PodiumSkeleton />
           ) : (
-            <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
-              {top3.map((p) => (
-                <PodiumCard key={p.rank} p={p} isMe={p.user_id === currentUserId} />
-              ))}
+            <div className="mb-8">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
+                  <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
+                    Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
+                {podiumSteps.map(({ entry: p, place }) => (
+                  <PodiumCard
+                    key={p.user_id}
+                    p={p}
+                    isMe={p.user_id === currentUserId}
+                    podiumPlace={place}
+                    onOpen={() => openPeerProfile(p)}
+                  />
+                ))}
+              </div>
             </div>
           )}
 
-          {/* ── Badges Section ── */}
-          {initialized && achievements.length > 0 && (
-            <div className="mb-6 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-              {/* Earned — yellow / amber celebration */}
-              <div
-                className="overflow-hidden rounded-2xl border border-amber-400/45 bg-gradient-to-b from-amber-50/90 to-amber-100/80 shadow-[0_1px_0_rgba(251,191,36,0.35)] ring-1 ring-amber-400/25 dark:from-amber-950/50 dark:to-amber-950/30 dark:border-amber-500/35 dark:ring-amber-500/20"
-              >
-                <div className="relative border-b border-amber-400/25 bg-amber-500/[0.06] dark:border-amber-500/20 dark:bg-amber-400/[0.05]">
-                  <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent"
-                    aria-hidden
-                  />
-                  <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold tracking-tight text-amber-950 dark:text-amber-100">
-                          Badges earned
-                        </h3>
-                        <span
-                          className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold tabular-nums text-amber-950 shadow-sm ring-1 ring-amber-600/25 dark:bg-amber-400 dark:text-amber-950"
-                          title="Unlocked count"
-                        >
-                          {earnedBadges.length}
-                        </span>
-                      </div>
-                      <p className="text-sm text-amber-900/75 dark:text-amber-200/80">
-                        Milestones you&apos;ve unlocked through practice
-                      </p>
-                    </div>
-                    <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/25 text-amber-800 ring-1 ring-amber-500/30 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25"
-                      aria-hidden
-                    >
-                      <Award className="h-5 w-5" strokeWidth={2} />
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-amber-500/[0.04] px-5 py-5 dark:bg-amber-950/20">
-                  <div className="flex flex-wrap gap-2.5">
-                    {earnedBadges.length === 0 ? (
-                      <p className="text-sm text-amber-900/70 dark:text-amber-200/70">
-                        Complete a few training sessions to earn your first badges.
-                      </p>
-                    ) : (
-                      earnedBadges.slice(0, 8).map((a) => (
-                        <div
-                          key={a.code}
-                          title={a.title}
-                          className="inline-flex max-w-full items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/20 px-3 py-1.5 text-sm font-medium text-amber-950 shadow-sm dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-50"
-                        >
-                          <span
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.9)] dark:bg-amber-400"
-                            aria-hidden
-                          />
-                          <span className="truncate">{a.title}</span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* To earn — inactive / locked (muted, low emphasis) */}
-              <div className="overflow-hidden rounded-2xl border border-border/80 bg-muted/30 shadow-sm ring-1 ring-border/50 dark:bg-muted/25">
-                <div className="flex items-center gap-3 border-b border-border/60 bg-muted/50 px-5 py-4 dark:bg-muted/30">
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-muted-foreground/20 bg-muted text-muted-foreground/70"
-                    aria-hidden
-                  >
-                    <Lock className="h-5 w-5 opacity-70" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-                      Badges to earn
-                    </h3>
-                    <p className="text-xs text-muted-foreground/80">
-                      <span className="font-semibold tabular-nums text-muted-foreground">{toEarnBadges.length}</span>
-                      {' '}
-                      <span className="text-muted-foreground/60">still locked</span>
+          {/* ── AI-style competitive insights (replaces badges) ── */}
+          {!loading && insightPayload && myEntry && (
+            <div className="mb-8 overflow-hidden rounded-2xl border border-border bg-card shadow-xl dark:border-white/10 dark:bg-[linear-gradient(165deg,#161c2c_0%,hsl(var(--card))_48%,#0f141f_100%)]">
+              <div className="border-b border-border bg-card px-5 py-4 dark:border-white/10 dark:bg-transparent sm:px-6 sm:py-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-zinc-100">
+                      How you compare
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground dark:text-zinc-400">
+                      Rank reflects <strong className="text-foreground dark:text-zinc-200">lifetime XP</strong> from
+                      training. This view maps your habits against people ahead of you (or the next tier if you&apos;re
+                      #1) so you can see <em className="text-foreground/90 dark:text-zinc-300">why</em> the board orders
+                      the way it does — not just who is on top.
                     </p>
                   </div>
-                </div>
-                <div className="bg-muted/20 p-5 dark:bg-muted/15">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {toEarnBadges.slice(0, 8).map((a) => (
-                      <div
-                        key={a.code}
-                        title={a.title}
-                        className="flex items-center gap-2 rounded-lg border border-dashed border-muted-foreground/20 bg-background/40 px-2.5 py-2 text-xs text-muted-foreground/65 dark:bg-muted/20 dark:text-muted-foreground/55"
-                      >
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/25"
-                          aria-hidden
-                        />
-                        <span className="truncate">{a.title}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-violet-800 dark:text-violet-200">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Insight engine
+                  </span>
                 </div>
               </div>
+              <div className="p-5 sm:p-6">
+                <LeaderboardInsightPanel
+                  me={myEntry}
+                  cohort={insightPayload.cohort}
+                  axes={insightPayload.axes}
+                  leadingTheBoard={insightPayload.leadingTheBoard}
+                  rankAi={rankAi}
+                  rankAiLoading={rankAiLoading}
+                />
+              </div>
+            </div>
+          )}
+
+          {!loading && myEntry && !insightPayload && leaderboardData.length > 0 && (
+            <div className="mb-8 rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-6 text-center text-sm text-muted-foreground dark:border-white/15 dark:bg-muted/20">
+              Add more practice sessions and peers to unlock the full comparison chart — we need a benchmark cohort to
+              plot you against.
             </div>
           )}
 
@@ -431,6 +1008,12 @@ export default function LeaderboardPage() {
               </div>
             </div>
 
+            <p className="border-b border-border px-5 py-2 text-center text-[11px] text-muted-foreground md:text-left">
+              <UserCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom opacity-70" />
+              Tap any row for an <strong className="text-foreground">AI coach profile</strong> — strengths, session
+              story, and your playbook to close the gap.
+            </p>
+
             {/* Table */}
             <div className="overflow-x-auto">
               {loading ? (
@@ -464,7 +1047,7 @@ export default function LeaderboardPage() {
                           Change
                         </th>
                         <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Badges
+                          Best score
                         </th>
                       </tr>
                     </thead>
@@ -474,9 +1057,18 @@ export default function LeaderboardPage() {
                         return (
                           <tr
                             key={row.user_id || `${row.rank}-${idx}`}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => openPeerProfile(row)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                openPeerProfile(row)
+                              }
+                            }}
                             className={`
-                              border-b border-border/40 transition-colors
-                              ${isMe ? 'bg-primary/[0.06] hover:bg-primary/[0.09]' : 'even:bg-muted/20 hover:bg-muted/60'}
+                              cursor-pointer border-b border-border/40 transition-colors
+                              ${isMe ? 'bg-primary/[0.06] hover:bg-primary/[0.12]' : 'even:bg-muted/20 hover:bg-muted/70'}
                             `}
                           >
                             <td className="px-5 py-3.5 align-middle">
@@ -525,8 +1117,12 @@ export default function LeaderboardPage() {
                             <td className="px-5 py-3.5 align-middle">
                               <ChangeIndicator change={row.change} />
                             </td>
-                            <td className="px-5 py-3.5 align-middle">
-                              <BadgeIcons />
+                            <td className="px-5 py-3.5 align-middle tabular-nums">
+                              {row.bestScore >= 0 ? (
+                                <span className="text-sm font-medium text-foreground">{row.bestScore}%</span>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">—</span>
+                              )}
                             </td>
                           </tr>
                         )
@@ -553,6 +1149,88 @@ export default function LeaderboardPage() {
           </div>
 
           </div>
+
+          <Dialog
+            open={peerOpen}
+            onOpenChange={(o) => {
+              setPeerOpen(o)
+              if (!o) {
+                setPeerTargetId(null)
+                setPeerInsight(null)
+              }
+            }}
+          >
+            <DialogContent
+              className="max-h-[min(90vh,880px)] max-w-2xl overflow-y-auto border-white/10 bg-[#161c2c] p-0 text-zinc-100 shadow-2xl"
+              style={{ borderColor: 'rgba(255,255,255,0.12)' }}
+            >
+              <DialogHeader className="border-b border-white/10 px-6 py-5 text-left">
+                <DialogTitle className="flex items-center gap-2 text-xl font-bold text-zinc-50">
+                  <Sparkles className="h-5 w-5 text-violet-400" />
+                  {peerInsight?.target_name || 'Rep profile'}
+                </DialogTitle>
+                <DialogDescription className="text-sm text-zinc-400">
+                  {peerInsight?.target_rank != null ? (
+                    <>
+                      Rank <span className="font-semibold text-primary">#{peerInsight.target_rank}</span> · AI compares
+                      their training fingerprint to you — no judgment, just leverage points.
+                    </>
+                  ) : (
+                    'Loading profile context…'
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 px-6 py-5">
+                {peerLoading ? (
+                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400">
+                    <Loader2 className="h-10 w-10 animate-spin text-violet-400" />
+                    <p className="text-sm">Building a deep profile from their sessions…</p>
+                  </div>
+                ) : peerInsight ? (
+                  <>
+                    {peerInsight.headline ? (
+                      <p className="text-lg font-semibold leading-snug text-zinc-100">{peerInsight.headline}</p>
+                    ) : null}
+
+                    <div className="rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-violet-200">Their edge</h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-zinc-300">
+                        {peerInsight.their_edge.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-white/10 bg-black/25 p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-500">Session momentum</h4>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-300">{peerInsight.session_story}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-sky-200">Your playbook to match</h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-zinc-200">
+                        {peerInsight.your_playbook.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-200">Bridge the gap</h4>
+                      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-zinc-300">
+                        {peerInsight.bridge_the_gap.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  </>
+                ) : (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load insights.</p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </AppShell>
     </ProtectedRoute>

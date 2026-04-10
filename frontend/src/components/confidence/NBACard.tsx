@@ -7,6 +7,7 @@ import {
   ChevronRight, Clock, Bell, X,
 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
+import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 
 interface NBAData {
   id: string
@@ -79,7 +80,12 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
 
   if (loading) {
     return (
-      <div className="sn-skeleton h-[140px] rounded-2xl border border-border bg-card p-5 shadow-sm" />
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className={`${DASHBOARD_CARD_HEADER_CLASS} px-5 py-3`}>
+          <span className="section-label text-muted-foreground">Your next action</span>
+        </div>
+        <div className="sn-skeleton h-[100px] w-full p-5" />
+      </div>
     )
   }
 
@@ -102,27 +108,28 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
   }
 
   return (
-    <div className="nba-card-enter relative rounded-2xl border border-border bg-card p-5 shadow-sm">
-      {/* Dismiss */}
+    <div className="nba-card-enter relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div
+        className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between gap-2 px-5 py-3 pr-11`}
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="section-label text-muted-foreground">Your next action</span>
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${urgency.badge}`}>
+            {urgency.label}
+          </span>
+        </div>
+      </div>
       <button
+        type="button"
         onClick={handleDismiss}
-        className="absolute top-3 right-3 p-1 rounded-lg opacity-40 hover:opacity-100 transition-opacity"
+        className="absolute top-2.5 right-2.5 z-10 p-1.5 rounded-lg opacity-50 hover:opacity-100 transition-opacity"
+        aria-label="Dismiss"
       >
         <X className="w-3.5 h-3.5 text-muted-foreground" />
       </button>
 
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-          Your Next Action
-        </span>
-        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${urgency.badge}`}>
-          {urgency.label}
-        </span>
-      </div>
-
       {/* Body */}
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 p-5 pt-4">
         {/* Icon */}
         <div
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted"
@@ -143,7 +150,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 mt-4">
+      <div className="flex items-center gap-2 px-5 pb-5">
         <button
           onClick={handleDo}
           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:-translate-y-0.5 active:scale-95"

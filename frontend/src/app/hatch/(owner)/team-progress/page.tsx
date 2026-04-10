@@ -35,6 +35,9 @@ import {
   type HatchRepProgressRow,
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { SectionLabel } from '@/components/ui/section-label';
 
 type HeatCell = {
   module_id: string;
@@ -231,16 +234,17 @@ export default function HatchTeamProgressPage() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Team progress
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Completion trends, score distribution, and per-module heatmap.
-        </p>
-      </div>
+      <HatchPageHeader
+        badge="Team analytics"
+        title="Team progress"
+        description="Completion trends, score distribution, and a per-module heatmap so you can coach with context."
+        backHref="/hatch/dashboard"
+        backLabel="Back to Hatch dashboard"
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div>
+        <SectionLabel>Snapshot</SectionLabel>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {[
           { label: 'Total enrolled', value: String(reps.length) },
           { label: 'Avg completion', value: `${avgCompletion}%` },
@@ -251,7 +255,7 @@ export default function HatchTeamProgressPage() {
         ].map((k) => (
           <div
             key={k.label}
-            className="rounded-xl border border-border bg-card/80 p-3 shadow-sm"
+            className={hatchElevatedCard('p-3')}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               {k.label}
@@ -261,10 +265,13 @@ export default function HatchTeamProgressPage() {
             </p>
           </div>
         ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 min-h-[280px]">
-        <div className="rounded-xl border border-border bg-card/60 p-4">
+      <div>
+        <SectionLabel>Trends</SectionLabel>
+        <div className="grid grid-cols-1 gap-6 min-h-[280px] xl:grid-cols-2">
+        <div className={hatchSectionSurface('p-4')}>
           <h2 className="text-sm font-semibold text-foreground mb-3">
             Completion over time
           </h2>
@@ -291,7 +298,7 @@ export default function HatchTeamProgressPage() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <div className="rounded-xl border border-border bg-card/60 p-4">
+        <div className={hatchSectionSurface('p-4')}>
           <h2 className="text-sm font-semibold text-foreground mb-3">
             Score distribution
           </h2>
@@ -309,9 +316,10 @@ export default function HatchTeamProgressPage() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        </div>
       </div>
 
-      <section className="rounded-xl border border-border bg-card/60 p-4 overflow-x-auto">
+      <section className={hatchSectionSurface('overflow-x-auto p-4')}>
         <h2 className="text-sm font-semibold text-foreground mb-3">
           Module performance heatmap
         </h2>

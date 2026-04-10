@@ -36,17 +36,20 @@ class VoiceAgentSettings(BaseSettings):
     # ── STT ─────────────────────────────────────────────────────────────────
     STT_SAMPLE_RATE: int = 16000
     STT_LANGUAGE: str = "en-US"
-    STT_CONFIDENCE_MIN: float = 0.75
+    STT_CONFIDENCE_MIN: float = 0.78
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
-    # Shorter VAD_SILENCE_MS = faster “user finished” → STT/LLM sooner (snappier turns).
-    VAD_THRESHOLD: float = 0.75
-    VAD_SILENCE_MS: int = 380
+    # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
+    VAD_THRESHOLD: float = 0.82
+    VAD_SILENCE_MS: int = 800
+    # Shorter end-of-utterance wait on training WS only — faster turns without changing prod VAD.
+    # Slightly shorter pause after speech end → faster turns on training WS (was 520).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 450
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
-    VAD_MIN_UTTERANCE_MS: int = 300
-    VAD_ENERGY_FLOOR_DBFS: float = -40.0
-    VAD_SPEECH_PAD_MS: int = 60
+    VAD_MIN_UTTERANCE_MS: int = 450
+    VAD_ENERGY_FLOOR_DBFS: float = -38.0
+    VAD_SPEECH_PAD_MS: int = 400
     VAD_FRAME_MS: int = 30  # process every N ms
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
@@ -76,7 +79,10 @@ class VoiceAgentSettings(BaseSettings):
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
     # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
-    BARGE_IN_GRACE_MS: int = 320
+    BARGE_IN_GRACE_MS: int = 480
+    # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
+    # Shorter echo guard so the rep can answer sooner after the bot finishes (training WS).
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.30
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).

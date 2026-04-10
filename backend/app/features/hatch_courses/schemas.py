@@ -74,6 +74,14 @@ BLOCK_TYPE_LITERAL = Literal[
     "activity_qualification_funnel",
     "activity_linkedin_autopsy",
     "activity_discovery_call_scanner",
+    "activity_personality_jukebox",
+    "activity_iceberg_dig",
+    "activity_push_or_pause",
+    "activity_wire_tap",
+    "activity_dressing_room",
+    "read_personality_types",
+    "note_icp_verify",
+    "note_personality_adapt",
     "arena_intro",
     "situation_brief",
     "situation_brief_2",
@@ -245,6 +253,7 @@ class ScaffoldingModule(BaseModel):
     content_types: List[str]
     has_milestone_call: bool = False
     has_assessment_quiz: bool = False
+    archetype: Optional[str] = None
 
 
 class CourseScaffolding(BaseModel):
@@ -263,7 +272,9 @@ class ApproveScaffoldingRequest(BaseModel):
 
     title: Optional[str] = None
     description: Optional[str] = None
-    use_static_template: Optional[bool] = True  # Default: use 4-module static template
+    use_static_template: Optional[bool] = (
+        True  # Default: use static template from course_template.py
+    )
 
 
 # ============================================================
@@ -273,6 +284,10 @@ class ApproveScaffoldingRequest(BaseModel):
 
 class GenerateContentRequest(BaseModel):
     module_id: Optional[str] = None
+    block_id: Optional[str] = Field(
+        default=None,
+        description="With module_id, regenerate only this block; omit for full module/course regen.",
+    )
 
 
 class GenerateContentResponse(BaseModel):

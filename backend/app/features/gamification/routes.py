@@ -10,6 +10,7 @@ from typing import Dict, List
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
 from app.features.auth.routes import get_current_user
@@ -20,11 +21,17 @@ from .dto import (
     AchievementItem,
     ActivityData,
     GamificationSummary,
+    InsightSection,
     LeaderboardEntry,
+    LeaderboardPeerInsightRequest,
+    LeaderboardPeerInsightResponse,
+    LeaderboardRankInsightRequest,
+    LeaderboardRankInsightResponse,
     UserActivityResponse,
     XpTimeseriesPoint,
 )
 from .engine import GamificationEngine
+from .leaderboard_ai import generate_peer_insight_llm, generate_rank_insight_llm
 from .user_summary import build_gamification_summary
 
 logger = logging.getLogger(__name__)
@@ -429,3 +436,74 @@ async def get_user_activity(
             start_date=start_date.isoformat(),
             end_date=end_date.isoformat(),
         )
+
+
+@router.post("/leaderboard/insights/rank", response_model=LeaderboardRankInsightResponse)
+async def leaderboard_rank_insight(
+    body: LeaderboardRankInsightRequest,
+    current_user=Depends(get_current_user),
+):
+    """LLM narrative + graph annotations for the current user vs cohort (from client context)."""
+    payload = {
+        "viewer_id": str(current_user.id),
+        "viewer_rank": body.viewer_rank,
+        "viewer_xp": body.viewer_xp,
+        "viewer_sessions": body.viewer_sessions,
+        "viewer_avg_score": body.viewer_avg_score,
+        "viewer_best_score": body.viewer_best_score,
+        "viewer_streak": body.viewer_streak,
+        "cohort_label": body.cohort_label,
+        "leading_the_board": body.leading_the_board,
+        "axes": body.axes,
+    }
+    raw = await generate_rank_insight_llm(payload)
+    dive: List[InsightSection] = []
+    for s in raw.get("deep_dive") or []:
+        if isinstance(s, dict):
+            dive.append(
+                InsightSection(
+                    title=str(s.get("title") or "Insight").strip() or "Insight",
+                    body=str(s.get("body") or "").strip(),
+                )
+            )
+    return LeaderboardRankInsightResponse(
+        headline=str(raw.get("headline") or ""),
+        subtitle=str(raw.get("subtitle") or ""),
+        graph_annotations=list(raw.get("graph_annotations") or []),
+        deep_dive=dive,
+        next_actions=list(raw.get("next_actions") or []),
+    )
+
+
+@router.post("/leaderboard/insights/peer", response_model=LeaderboardPeerInsightResponse)
+async def leaderboard_peer_insight(
+    body: LeaderboardPeerInsightRequest,
+    current_user=Depends(get_current_user),
+):
+    """Deep profile for another leaderboard user: strengths + how the viewer can catch up."""
+    viewer_id = str(current_user.id)
+    target_id = str(body.target_user_id).strip()
+    data = GamificationData()
+
+    viewer_sum = await run_in_threadpool(build_gamification_summary, viewer_id)
+    target_sum = await run_in_threadpool(build_gamification_summary, target_id)
+    sessions = await run_in_threadpool(data.list_scored_sessions_compact, target_id, 24)
+    t_name = data.get_profile_name(target_id)
+
+    ctx = {
+        "viewer_name": data.get_profile_name(viewer_id),
+        "target_name": t_name,
+        "viewer": viewer_sum.model_dump(mode="json"),
+        "target": target_sum.model_dump(mode="json"),
+        "recent_sessions": sessions,
+    }
+    raw = await generate_peer_insight_llm(ctx)
+    return LeaderboardPeerInsightResponse(
+        target_name=t_name,
+        target_rank=target_sum.rank,
+        headline=str(raw.get("headline") or ""),
+        their_edge=list(raw.get("their_edge") or []),
+        session_story=str(raw.get("session_story") or ""),
+        your_playbook=list(raw.get("your_playbook") or []),
+        bridge_the_gap=list(raw.get("bridge_the_gap") or []),
+    )

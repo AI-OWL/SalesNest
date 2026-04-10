@@ -11,9 +11,9 @@ export interface CompleteScreenProps {
 
 const CONFETTI_COLORS = [
   "hsl(var(--destructive))",
-  "hsl(var(--primary))",
-  "hsl(var(--accent))",
-  "hsl(var(--primary-foreground))",
+  "hsl(var(--hatch-flow-accent))",
+  "hsl(var(--hatch-flow-highlight))",
+  "hsl(var(--hatch-flow-accent-foreground))",
 ];
 
 function ConfettiBurst() {
@@ -105,7 +105,7 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
           background: isSuccess
             ? "radial-gradient(circle, hsl(var(--success) / 0.15) 0%, transparent 70%)"
             : isCyan
-              ? "radial-gradient(circle, hsl(var(--primary) / 0.12) 0%, transparent 70%)"
+              ? "radial-gradient(circle, hsl(var(--hatch-flow-accent) / 0.12) 0%, transparent 70%)"
               : "radial-gradient(circle, hsl(var(--destructive) / 0.15) 0%, transparent 70%)",
           pointerEvents: "none",
         }}
@@ -137,7 +137,7 @@ export function CompleteScreen({ screen, onContinue }: CompleteScreenProps) {
             position: "absolute",
             inset: -10,
             borderRadius: 16,
-            border: `1px solid ${isSuccess ? "hsl(var(--success) / 0.4)" : isCyan ? "hsl(var(--primary) / 0.3)" : "hsl(var(--destructive) / 0.3)"}`,
+            border: `1px solid ${isSuccess ? "hsl(var(--success) / 0.4)" : isCyan ? "hsl(var(--hatch-flow-accent) / 0.3)" : "hsl(var(--destructive) / 0.3)"}`,
             animation: "glow-pulse 2s ease infinite",
             pointerEvents: "none",
           }}

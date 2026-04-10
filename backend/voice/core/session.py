@@ -112,6 +112,10 @@ class ConversationSession:
         # Ignore mic utterances until this time (epoch sec) — cuts acoustic echo after TTS.
         self._ignore_mic_until: float = 0.0
 
+        # Incomplete STT fragments (wait for continuation before LLM).
+        self._pending_user_transcript: str = ""
+        self._consecutive_incomplete_turns: int = 0
+
         log.info(
             "session.created",
             session_id=self.session_id,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
@@ -13,6 +13,12 @@ export interface AdminScreenFlowRendererProps {
   onBack: () => void;
   onCompleteModule: () => void;
   onActiveScreenChange?: (screen: Screen | undefined, index: number) => void;
+  /** In-page preview: non-fixed shell so admin layout stays visible. */
+  embedded?: boolean;
+  /** Top bar back label when embedded (default in LessonShell: "Back to editor"). */
+  embeddedBackLabel?: string;
+  /** Embedded admin preview: open AI assistant (e.g. from parent layout). */
+  onOpenAi?: () => void;
 }
 
 /**
@@ -29,6 +35,9 @@ export function AdminScreenFlowRenderer({
   onBack,
   onCompleteModule,
   onActiveScreenChange,
+  embedded = false,
+  embeddedBackLabel,
+  onOpenAi,
 }: AdminScreenFlowRendererProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [stepComplete, setStepComplete] = useState(false);
@@ -68,6 +77,9 @@ export function AdminScreenFlowRenderer({
     }
     if (
       screen?.type !== "read" &&
+      screen?.type !== "read_personality_types" &&
+      screen?.type !== "note_icp_verify" &&
+      screen?.type !== "note_personality_adapt" &&
       screen?.type !== "intro" &&
       screen?.type !== "arena_intro" &&
       screen?.type !== "situation_brief" &&
@@ -144,6 +156,24 @@ export function AdminScreenFlowRenderer({
     </button>
   );
 
+  /** Embedded admin learner preview: keep the top bar minimal (no AI / no theme toggle). */
+  const topBarRightCluster = embedded ? null : (
+    <div className="flex items-center gap-1 shrink-0">
+      {onOpenAi && (
+        <button
+          type="button"
+          onClick={onOpenAi}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Open AI assistant"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline">AI</span>
+        </button>
+      )}
+      {themeToggle}
+    </div>
+  );
+
   return (
     <LessonShell
       currentIndex={currentIndex}
@@ -162,7 +192,9 @@ export function AdminScreenFlowRenderer({
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
-      topBarRightAction={themeToggle}
+      topBarRightAction={topBarRightCluster ?? undefined}
+      embedded={embedded}
+      embeddedBackLabel={embeddedBackLabel}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -222,9 +254,12 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "situation_brief_2")
     return `Situation brief · ${screen.payload.stageTitle}`;
   if (screen.type === "read") return screen.payload.title;
+  if (screen.type === "read_personality_types") return screen.payload.title;
+  if (screen.type === "note_icp_verify") return "ICP checkpoint";
+  if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "complete") return "Complete";
-  if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
+  if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (

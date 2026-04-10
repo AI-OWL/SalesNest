@@ -42,6 +42,31 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _require_uuid(raw: str, field: str) -> UUID:
+    try:
+        return UUID(str(raw).strip())
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid UUID format for {field}",
+        ) from None
+
+
+def _optional_uuid(raw: str | None, field: str) -> UUID | None:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    try:
+        return UUID(s)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid UUID format for {field}",
+        ) from None
+
+
 # ============================================================
 # Course endpoints
 # ============================================================
@@ -86,6 +111,31 @@ async def get_draft_course(
     if not course:
         raise HTTPException(status_code=404, detail="No draft course found")
     return course
+
+
+@router.get("/static-scaffolding", response_model=ScaffoldingResponse)
+async def get_static_scaffolding_preview(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Return the live module structure from `course_template.get_static_scaffolding` (no DB).
+
+    Used so the admin wizard preview matches what `approve-scaffolding` creates when
+    `use_static_template` is true (the default).
+    """
+    from .course_template import get_static_scaffolding
+
+    try:
+        scaffolding = await get_static_scaffolding(organization_id=auth.org_id)
+    except Exception:
+        logger.exception("Static scaffolding preview failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to generate static scaffolding preview",
+        )
+    return ScaffoldingResponse(
+        scaffolding=scaffolding,
+        message="Live static template (course_template.py)",
+    )
 
 
 @router.get("/list")
@@ -201,11 +251,33 @@ async def approve_scaffolding(
     use_static = payload is None or getattr(payload, "use_static_template", True)
     if use_static:
         from app.features.hatch_courses.course_template import get_static_scaffolding
+        from app.features.hatch_courses.wizard_flow_signals import extract_wizard_flow_signals
 
-        scaffolding = get_static_scaffolding(
-            course_title=payload.title if payload else None,
-            course_description=payload.description if payload else None,
-        )
+        wizard_signals = None
+        try:
+            conv = service.get_creation_conversation(UUID(course_id))
+            if conv and conv.get("messages"):
+                extracted = extract_wizard_flow_signals(conv["messages"])
+                wizard_signals = extracted if extracted else None
+        except Exception:
+            logger.exception(
+                "approve-scaffolding: wizard signal load/extract failed; continuing without signals"
+            )
+            wizard_signals = None
+
+        try:
+            scaffolding = await get_static_scaffolding(
+                organization_id=auth.org_id,
+                course_title=payload.title if payload else None,
+                course_description=payload.description if payload else None,
+                wizard_signals=wizard_signals,
+            )
+        except Exception:
+            logger.exception("approve-scaffolding static flow planning failed")
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to generate scaffolding",
+            )
     else:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
@@ -238,21 +310,44 @@ async def generate_content(
 ):
     """Generate AI content for modules (all or specific module)."""
     service = HatchCourseService()
-    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    cid = _require_uuid(course_id, "course_id")
+    course = service.get_course_for_org(cid, auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
+
+    module_id: UUID | None = None
+    block_id: UUID | None = None
+    if payload:
+        if payload.module_id:
+            module_id = _optional_uuid(payload.module_id, "module_id")
+        if payload.block_id:
+            block_id = _optional_uuid(payload.block_id, "block_id")
+
+    if block_id and not module_id:
+        raise HTTPException(
+            status_code=400,
+            detail="module_id is required when block_id is set",
+        )
 
     try:
         from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
-        generator = ContentGenerator(UUID(course_id), auth.org_id)
+        generator = ContentGenerator(cid, auth.org_id)
 
-        module_id = None
-        if payload and payload.module_id:
-            module_id = UUID(payload.module_id)
-
-        result = await generator.generate_content(module_id=module_id)
+        if block_id:
+            assert module_id is not None
+            result = await generator.regenerate_single_block(module_id, block_id)
+        else:
+            result = await generator.generate_content(module_id=module_id)
         return result
+    except ValueError as e:
+        msg = str(e)
+        lowered = msg.lower()
+        if "not found" in lowered:
+            raise HTTPException(status_code=404, detail=msg) from e
+        if "openai_api_key" in lowered or "not configured" in lowered:
+            raise HTTPException(status_code=503, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
     except Exception as e:
         logger.error(f"Content generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
@@ -499,12 +594,13 @@ async def restore_snapshot(
 ):
     """Restore a module to a previous snapshot."""
     service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    mid = _require_uuid(module_id, "module_id")
+    sid = _require_uuid(snapshot_id, "snapshot_id")
     try:
-        result = service.restore_snapshot(
-            UUID(course_id), UUID(module_id), UUID(snapshot_id), auth.org_id
-        )
+        result = service.restore_snapshot(cid, mid, sid, auth.org_id)
         return result
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))

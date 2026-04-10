@@ -43,6 +43,8 @@ export default function FastTrackClient() {
           <PageHeader
             title="Fast Track"
             subtitle="Accelerated training paths for your sales team."
+            backHref="/home"
+            backLabel="Back to dashboard"
             icon={<Zap className="w-5 h-5" style={{ color: 'var(--sn-red)' }} />}
           />
 

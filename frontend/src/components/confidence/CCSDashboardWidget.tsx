@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { authFetch } from '@/lib/api/authFetch'
 import { TrendingUp, TrendingDown, Minus, ChevronRight, Info, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 
 interface CCSData {
   overall_ccs: number | null
@@ -108,8 +109,16 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   if (loading) {
     return (
       <div
-        className={cn('sn-skeleton min-h-[200px] rounded-2xl border border-border bg-card p-5 shadow-sm', className)}
-      />
+        className={cn(
+          'overflow-hidden rounded-2xl border border-border bg-card shadow-sm',
+          className,
+        )}
+      >
+        <div className={`${DASHBOARD_CARD_HEADER_CLASS} px-5 py-3.5`}>
+          <span className="section-label text-muted-foreground">Call confidence</span>
+        </div>
+        <div className="sn-skeleton min-h-[200px] w-full p-5" />
+      </div>
     )
   }
 
@@ -117,34 +126,40 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          'flex min-h-0 flex-col items-center gap-3 rounded-2xl border border-border bg-card p-5 text-center shadow-sm',
+          'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-center shadow-sm',
           className,
         )}
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
-          <Target className="w-6 h-6" style={{ color: 'var(--sn-red)' }} aria-hidden />
-        </div>
-        <p className="text-[15px] font-semibold text-foreground leading-tight">Call Confidence Score</p>
-        <p className="text-xs leading-normal max-w-[220px]" style={{ color: 'var(--sn-text-2)' }}>
-          {data?.message || 'Complete your first practice call to unlock your score.'}
-        </p>
-        <button
-          type="button"
-          onClick={() => router.push('/training')}
-          className="w-full max-w-full py-2.5 px-5 rounded-[10px] text-[13px] font-semibold text-white transition-colors"
-          style={{
-            background: 'var(--sn-red)',
-            transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'var(--sn-red-hover)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'var(--sn-red)';
-          }}
+        <div
+          className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-center px-5 py-3.5 sm:justify-start`}
         >
-          Start a Call
-        </button>
+          <span className="section-label text-muted-foreground">Call confidence</span>
+        </div>
+        <div className="flex flex-col items-center gap-3 p-5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
+            <Target className="w-6 h-6" style={{ color: 'var(--sn-red)' }} aria-hidden />
+          </div>
+          <p className="text-xs leading-normal max-w-[220px]" style={{ color: 'var(--sn-text-2)' }}>
+            {data?.message || 'Complete your first practice call to unlock your score.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push('/training')}
+            className="w-full max-w-full py-2.5 px-5 rounded-[10px] text-[13px] font-semibold text-white transition-colors"
+            style={{
+              background: 'var(--sn-red)',
+              transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'var(--sn-red-hover)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'var(--sn-red)';
+            }}
+          >
+            Start a Call
+          </button>
+        </div>
       </div>
     )
   }
@@ -172,23 +187,20 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'card-interactive flex min-h-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 shadow-sm',
+        'card-interactive flex min-h-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm',
         className,
       )}
       onClick={() => router.push('/analytics/confidence')}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4 shrink-0">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Call Confidence Score
-          </p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">
-            Rolling {data.session_count}-call average
-          </p>
-        </div>
-        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+      <div className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-5 py-3.5`}>
+        <span className="section-label text-muted-foreground">Call confidence</span>
+        <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden />
       </div>
+
+      <div className="flex flex-1 flex-col p-5 pt-4">
+      <p className="mb-4 text-[10px] text-muted-foreground">
+        Rolling {data.session_count}-call average
+      </p>
 
       {/* Gauge + sub-scores */}
       <div className="flex items-start gap-5 flex-1 min-h-0">
@@ -253,6 +265,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
           </span>
         </div>
       )}
+      </div>
     </div>
   )
 }

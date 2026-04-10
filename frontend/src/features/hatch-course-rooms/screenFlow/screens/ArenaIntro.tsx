@@ -25,10 +25,10 @@ export function ArenaIntro({
   fullScreen = false,
 }: ArenaIntroProps) {
   const { title, body } = screen.payload;
-  const accent = "hsl(var(--primary))";
-  const accentGlow = "hsl(var(--primary) / 0.2)";
-  const accentBg = "hsl(var(--primary) / 0.06)";
-  const accentBorder = "hsl(var(--primary) / 0.2)";
+  const accent = "hsl(var(--hatch-flow-accent))";
+  const accentGlow = "hsl(var(--hatch-flow-accent) / 0.2)";
+  const accentBg = "hsl(var(--hatch-flow-accent) / 0.06)";
+  const accentBorder = "hsl(var(--hatch-flow-accent) / 0.2)";
 
   return (
     <motion.div
@@ -85,7 +85,7 @@ export function ArenaIntro({
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.15 }}
-            className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-3xl sm:text-4xl font-bold text-foreground/95 border-2 border-primary/40 bg-card/95 shadow-xl"
+            className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-3xl sm:text-4xl font-bold text-foreground/95 border-2 border-hatchFlow-accent/40 bg-card/95 shadow-xl"
           >
             ⚔
           </motion.div>
@@ -137,12 +137,12 @@ export function ArenaIntro({
             <button
               type="button"
               onClick={onEnterArena}
-              className="px-8 py-4 rounded-xl font-bold text-sm uppercase tracking-[0.2em] text-primary-foreground bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
+              className="px-8 py-4 rounded-xl font-bold text-sm uppercase tracking-[0.2em] text-hatchFlow-foreground bg-hatchFlow-accent hover:bg-hatchFlow-accent/90 focus:outline-none focus:ring-2 focus:ring-hatchFlow-accent focus:ring-offset-2 focus:ring-offset-background transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]"
             >
               Enter the arena
             </button>
           ) : (
-            <span className="text-xs font-bold uppercase tracking-widest text-primary/90">
+            <span className="text-xs font-bold uppercase tracking-widest text-hatchFlow-accent/90">
               ▶ Enter the arena
             </span>
           )}

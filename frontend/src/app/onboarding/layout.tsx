@@ -1,3 +1,5 @@
+import { OnboardingBackHeader } from '@/components/onboarding/OnboardingBackHeader';
+
 export default function OnboardingLayout({
   children,
 }: {
@@ -5,6 +7,7 @@ export default function OnboardingLayout({
 }) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <OnboardingBackHeader />
       {children}
     </div>
   );

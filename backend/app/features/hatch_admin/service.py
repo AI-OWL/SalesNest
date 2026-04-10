@@ -278,8 +278,12 @@ class HatchAdminService:
             )
             org = db.query(Organization).filter(Organization.id == organization_id).first()
 
-            # Invited count placeholder until Plan 2 integration
-            invited_count = 0
+            invited_count = (
+                db.query(func.count(TeamInvitation.id))
+                .filter(TeamInvitation.organization_id == organization_id)
+                .scalar()
+                or 0
+            )
 
             return DashboardResponse(
                 checklist=checklist,
@@ -361,7 +365,12 @@ class HatchAdminService:
                     avg_progress_percent=round(avg_progress, 1),
                 )
 
-            invited_count = 0
+            invited_count = (
+                db.query(func.count(TeamInvitation.id))
+                .filter(TeamInvitation.organization_id == organization_id)
+                .scalar()
+                or 0
+            )
 
             return EnhancedDashboardResponse(
                 checklist=checklist,

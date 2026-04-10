@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from training_hub.models.scenario import Difficulty, PersonalityType, PredefinedScenario
+from voice.scenarios.open_house_browser import OPEN_HOUSE_BROWSER_PERSONA
 
 
 class ScenarioSystemPromptBuilder:
@@ -113,6 +114,8 @@ CRITICAL RULES:
 7. Stay in the emotional state defined above unless the conversation genuinely earns a shift.
 8. The conversation DIFFICULTY is {scenario.difficulty.value.upper()} — {diff_rule}
 {opening_block}"""
+        if scenario.id == "open-house-browser":
+            prompt = f"{prompt}\n\n{OPEN_HOUSE_BROWSER_PERSONA}"
         return prompt.strip()
 
     def _personality_instructions(self, ptype: PersonalityType) -> str:

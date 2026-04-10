@@ -60,6 +60,9 @@ export function ScreenFlowRenderer({
     // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
     if (
       screen?.type !== "read" &&
+      screen?.type !== "read_personality_types" &&
+      screen?.type !== "note_icp_verify" &&
+      screen?.type !== "note_personality_adapt" &&
       screen?.type !== "intro" &&
       screen?.type !== "arena_intro" &&
       screen?.type !== "situation_brief" &&
@@ -88,19 +91,21 @@ export function ScreenFlowRenderer({
     setStepComplete(false);
   }, [currentIndex, total, onCompleteModule]);
 
-  // Clear success flash after 2.5s so bar returns to normal
+  // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
+  // When stepComplete is true, keep green footer until the user clicks Continue.
   useEffect(() => {
     if (!successFlash) return;
+    if (stepComplete) return;
     const t = setTimeout(() => setSuccessFlash(false), 2500);
     return () => clearTimeout(t);
-  }, [successFlash]);
+  }, [successFlash, stepComplete]);
 
-  // Clear fail flash after 2.5s so bar returns to normal
   useEffect(() => {
     if (!failFlash) return;
+    if (stepComplete) return;
     const t = setTimeout(() => setFailFlash(false), 2500);
     return () => clearTimeout(t);
-  }, [failFlash]);
+  }, [failFlash, stepComplete]);
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
@@ -183,7 +188,7 @@ export function ScreenFlowRenderer({
               ? "w-full min-h-0 flex flex-col flex-1"
               : screen?.type === "arena_mentor"
                 ? "w-full min-h-0 flex flex-col flex-1"
-                : "w-full min-h-0 flex flex-col"
+                : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
@@ -194,7 +199,7 @@ export function ScreenFlowRenderer({
                   ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
                   : isArenaScreen && !isArenaIntroScreen
                     ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                    : undefined
+                    : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (
@@ -223,11 +228,19 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "situation_brief_2")
     return `Situation brief · ${screen.payload.stageTitle}`;
   if (screen.type === "read") return screen.payload.title;
+  if (screen.type === "read_personality_types") return screen.payload.title;
+  if (screen.type === "note_icp_verify") return "ICP checkpoint";
+  if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "complete") return "Complete";
-  if (screen.type === "activity_qualification_funnel") return "Qualification Funnel";
+  if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
+  if (screen.type === "activity_personality_jukebox") return "Personality Jukebox";
+  if (screen.type === "activity_iceberg_dig") return "Iceberg Dig";
+  if (screen.type === "activity_push_or_pause") return "Push or Pause";
+  if (screen.type === "activity_wire_tap") return "Wire Tap";
+  if (screen.type === "activity_dressing_room") return "Dressing Room";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

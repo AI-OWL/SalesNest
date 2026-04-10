@@ -97,7 +97,7 @@ export function ModuleRoom({
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 text-primary" />
+              <GraduationCap className="h-5 w-5 text-hatchFlow-accent" />
               Module complete
             </DialogTitle>
             <DialogDescription>Skills earned in this mission</DialogDescription>
@@ -109,7 +109,7 @@ export function ModuleRoom({
                   key={skillId}
                   className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
                 >
-                  <span className="text-primary">+1</span>
+                  <span className="text-hatchFlow-accent">+1</span>
                   {SKILL_CONFIG[skillId].label}
                 </li>
               ))}

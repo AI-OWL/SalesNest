@@ -1,9 +1,11 @@
 """
-Screen Registry - Complete catalog of all 18 screen types for content generation.
+Screen Registry - Catalog of screen types for AI content generation.
 Each entry describes the payload schema for the frontend ScreenFlow screens.
 
-MUST stay in sync with frontend: types/screenflow.ts → ScreenType union
+MUST stay in sync with frontend: screenFlow/screenFlowTypes.ts → ScreenType union
 """
+
+import copy
 
 BLOCK_CATALOG = {
     # ── INTRO ──────────────────────────────────────────────
@@ -70,6 +72,44 @@ BLOCK_CATALOG = {
                     "type": "example_pair",
                     "good": "We help mid-market sales teams cut ramp time by 40%.",
                     "bad": "We do sales training with AI.",
+                },
+            ],
+        },
+    },
+    # ── READ: PERSONALITY TYPES (same payload as read) ─────
+    "read_personality_types": {
+        "description": (
+            "Read screen (same payload as read) for DISC-style personality types: cues, email/calendar tells, "
+            "and how to adapt opening, pacing, and objection handling."
+        ),
+        "content_schema": {
+            "title": "string — section title",
+            "label": "string? — optional tag",
+            "blocks": (
+                "same as read: array of { type: 'paragraph'|'rule'|'steps'|'example_pair', ... }"
+            ),
+        },
+        "generation_guidelines": (
+            "Cover the four personality types with observable cues: what they say, how they email, what their calendar looks like. "
+            "For each type: how to adapt opening, pacing, and objection handling. "
+            "Key takeaway: you cannot handle every objection the same way. "
+            "Use 4-6 blocks; mix paragraph, steps, and example_pair."
+        ),
+        "example": {
+            "title": "Reading buyer personality",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "content": "You adapt to how someone processes trust — not just what they say.",
+                },
+                {
+                    "type": "steps",
+                    "steps": [
+                        "Driver: time-boxed, outcome bullets, minimal small talk.",
+                        "Expressive: story and meaning before mechanics; energy matched.",
+                        "Analytical: proof, definitions, async review — no hype.",
+                        "Amiable: safety, inclusion, no steamrolling; validate before you push.",
+                    ],
                 },
             ],
         },
@@ -338,42 +378,53 @@ BLOCK_CATALOG = {
     },
     # ── ACTIVITY: QUALIFICATION FUNNEL ───────────────────
     "activity_qualification_funnel": {
-        "description": "Qualification Funnel: learner qualifies or disqualifies prospect profiles based on ICP criteria.",
+        "description": (
+            "Qualification Funnel: learner qualifies or disqualifies based on person-level fit "
+            "(need, buying style, stake) — not firmographics as the primary story."
+        ),
         "content_schema": {
             "prospects": (
                 "array of 4-5 objects, each with:"
-                "\n  - displayName: string"
-                "\n  - companySize: string (e.g. '50-200')"
-                "\n  - techStack: string (e.g. 'Salesforce, HubSpot')"
-                "\n  - teamStructure: string (e.g. 'VP Sales + 8 reps')"
+                "\n  - displayName: string — realistic person name (e.g. 'David Chen', 'Sarah Martinez')"
+                "\n  - painOrGoal: string — REQUIRED: what this person is trying to fix or achieve (human / situational)"
+                "\n  - styleCue: string — REQUIRED: how they talk or decide (pace, risk, proof, consensus)"
+                "\n  - personalStake: string — REQUIRED: who feels the pain or credibility risk (not org-chart labels)"
                 "\n  - correctVerdict: 'qualify' | 'disqualify'"
                 "\n  - hint?: string — reasoning hint"
             ),
-            "instruction": "string? — optional instruction text",
+            "instruction": (
+                "string? — reinforce that decisions come from the person's need, buying style, and stake — "
+                "not from company size, headcount, or tech stack alone."
+            ),
         },
         "generation_guidelines": (
-            "Create 4-5 prospect profiles. Mix qualifiers and disqualifiers (at least 2 of each). "
-            "Profiles should match or mismatch the company's actual ICP criteria. "
-            "Include edge cases that make the learner think. "
-            "hint explains why they qualify or don't."
+            "Create 4-5 prospect profiles with real person names. Mix qualifiers and disqualifiers (at least 2 of each). "
+            "Every profile MUST have substantive painOrGoal, styleCue, and personalStake (never empty placeholders). "
+            "Focus on the person: pain/goal, buying style, and personal stake — not company size or tech stack lists as the main signal. "
+            "Profiles should match or mismatch the company's ICP at the person level (role, intent, pain). "
+            "Include edge cases. hint explains why they qualify or don't."
         ),
         "example": {
+            "instruction": (
+                "Qualify or disqualify from this person's need, how they buy, and what's at stake for them — "
+                "not from company size, headcount, or tech stack alone."
+            ),
             "prospects": [
                 {
                     "displayName": "Jordan Chen",
-                    "companySize": "50-200",
-                    "techStack": "Salesforce, HubSpot, Gong",
-                    "teamStructure": "VP Sales, 8 reps, 2 SDRs",
+                    "painOrGoal": "Ramp is slow — reps stall after first calls",
+                    "styleCue": "Wants a pilot, asks how you'd measure success",
+                    "personalStake": "Owns enablement; judged on quota attainment",
                     "correctVerdict": "qualify",
-                    "hint": "Right size, right tech stack, dedicated sales leadership.",
+                    "hint": "Clear pain, serious evaluation, personal accountability.",
                 },
                 {
                     "displayName": "Alex Rivera",
-                    "companySize": "5-10",
-                    "techStack": "Google Sheets",
-                    "teamStructure": "Founder does all sales",
+                    "painOrGoal": "No concrete problem — 'just exploring'",
+                    "styleCue": "Won't name process or timeline; jokes about budget",
+                    "personalStake": "Low urgency; no one on the hook",
                     "correctVerdict": "disqualify",
-                    "hint": "Too small, no sales infrastructure, no budget.",
+                    "hint": "No pain, no decision path, no stake — polite tire-kicker.",
                 },
             ],
         },
@@ -460,6 +511,336 @@ BLOCK_CATALOG = {
             "callTitle": "Discovery Call: Sarah @ TechFlow",
         },
     },
+    # ── ACTIVITY: PERSONALITY JUKEBOX ────────────────────
+    "activity_personality_jukebox": {
+        "description": (
+            "Personality Jukebox: buyer says something in a quote; learner picks which "
+            "'radio track' (selling style) matches their DISC-style energy."
+        ),
+        "content_schema": {
+            "rounds": (
+                "array of 3-5 objects, each with:"
+                "\n  - scenario: string — prospect quote or paraphrased line"
+                "\n  - tracks: array of exactly 4 objects (same in every round), each:"
+                "\n      id: 'driver'|'expressive'|'analytical'|'amiable'"
+                "\n      name: string — fun station name"
+                "\n      vibe: string — one line describing that approach"
+                "\n      personalityType: same as id"
+                "\n  - correctTrackId: string — must equal one track id"
+                "\n  - feedback: string — why that style fits"
+            ),
+        },
+        "generation_guidelines": (
+            "Use the same four tracks in every round (ids: driver, expressive, analytical, amiable). "
+            "Scenarios must be realistic for the company's buyers. "
+            "Exactly one track is correct per round; feedback teaches how to read the cue."
+        ),
+        "example": {
+            "rounds": [
+                {
+                    "scenario": "Send me ROI math and three references before we talk live.",
+                    "tracks": [
+                        {
+                            "id": "driver",
+                            "name": "Direct Drive",
+                            "vibe": "Fast tempo, outcome first.",
+                            "personalityType": "driver",
+                        },
+                        {
+                            "id": "expressive",
+                            "name": "Spotlight FM",
+                            "vibe": "Story and vision before details.",
+                            "personalityType": "expressive",
+                        },
+                        {
+                            "id": "analytical",
+                            "name": "Precision Mode",
+                            "vibe": "Evidence, proof, no hype.",
+                            "personalityType": "analytical",
+                        },
+                        {
+                            "id": "amiable",
+                            "name": "Steady Groove",
+                            "vibe": "Warm, patient, low pressure.",
+                            "personalityType": "amiable",
+                        },
+                    ],
+                    "correctTrackId": "analytical",
+                    "feedback": "They want artifacts before rapport — match with analytical energy.",
+                },
+            ],
+        },
+    },
+    # ── ACTIVITY: ICEBERG DIG ────────────────────────────
+    "activity_iceberg_dig": {
+        "description": (
+            "Iceberg Dig: surface quote from the prospect; learner picks one of three probes (A/B/C). "
+            "Wrong probe 'freezes'; correct probe reveals a deeper motivation layer and updates the quote."
+        ),
+        "content_schema": {
+            "initialSurface": "string — first thing the prospect says (surface level)",
+            "rounds": (
+                "array of exactly 3 objects (layers), each with:"
+                "\n  - probes: array of 3 objects { letter: 'A'|'B'|'C', text: string, correct: boolean } — exactly one correct: true"
+                "\n  - revealedLayerText: string — insight shown after the correct probe"
+                "\n  - nextSurfaceText: string — new prospect quote for the next layer (last round can deepen final truth)"
+            ),
+        },
+        "generation_guidelines": (
+            "Build a ladder: protection → stakeholders → personal risk (or similar). "
+            "Wrong probes should be pitchy, shallow, or premature close. "
+            "Correct probes are open, curious, and consequence-focused. "
+            "Letters A/B/C must be unique per round."
+        ),
+        "example": {
+            "initialSurface": "We're just exploring — no rush on budget.",
+            "rounds": [
+                {
+                    "probes": [
+                        {
+                            "letter": "A",
+                            "text": "Let me walk you through our tiers and ROI calculator.",
+                            "correct": False,
+                        },
+                        {
+                            "letter": "B",
+                            "text": "What would need to be true for exploring to get a date?",
+                            "correct": True,
+                        },
+                        {
+                            "letter": "C",
+                            "text": "How many reps are on your team?",
+                            "correct": False,
+                        },
+                    ],
+                    "revealedLayerText": "They're avoiding being sold — but something must be true to move.",
+                    "nextSurfaceText": "Exploring means we're not sure who owns this internally.",
+                },
+                {
+                    "probes": [
+                        {
+                            "letter": "A",
+                            "text": "Who else cares about this outcome and what do they need?",
+                            "correct": True,
+                        },
+                        {
+                            "letter": "B",
+                            "text": "I'll send a deck tonight — what's your email?",
+                            "correct": False,
+                        },
+                        {"letter": "C", "text": "Are you on Salesforce?", "correct": False},
+                    ],
+                    "revealedLayerText": "Committee isn't aligned — they're buying time.",
+                    "nextSurfaceText": "If we miss forecast again before board prep, I'm on the hook.",
+                },
+                {
+                    "probes": [
+                        {
+                            "letter": "A",
+                            "text": "What happens to your credibility if the board sees the same miss?",
+                            "correct": True,
+                        },
+                        {"letter": "B", "text": "We integrate with 200 tools.", "correct": False},
+                        {"letter": "C", "text": "What's your ARR band?", "correct": False},
+                    ],
+                    "revealedLayerText": "Core fear is personal risk — not software curiosity.",
+                    "nextSurfaceText": "Exploring was cover for fear of another public miss.",
+                },
+            ],
+        },
+    },
+    # ── ACTIVITY: PUSH OR PAUSE ──────────────────────────
+    "activity_push_or_pause": {
+        "description": (
+            "Push or Pause: rapid judgment — given tension level + situation, learner chooses push or pause."
+        ),
+        "content_schema": {
+            "scenarios": (
+                "array of 5-8 objects, each with:"
+                "\n  - tension: 'low'|'medium'|'high'|'critical'"
+                "\n  - situation: string — what the prospect/champion said or context"
+                "\n  - correct: 'push'|'pause'"
+                "\n  - feedback: string — why that choice fits"
+            ),
+        },
+        "generation_guidelines": (
+            "Mix tensions. Push when timing, permission, or momentum supports advancing. "
+            "Pause when heat, overload, or missing stakeholder map makes pushing disrespectful or brittle."
+        ),
+        "example": {
+            "scenarios": [
+                {
+                    "tension": "medium",
+                    "situation": "Prospect: This week is insane — can we pick this up next month?",
+                    "correct": "pause",
+                    "feedback": "Capacity signal — respect the pause and book real time.",
+                },
+                {
+                    "tension": "low",
+                    "situation": "They named Q2 board prep as the deadline for fixing pipeline hygiene.",
+                    "correct": "push",
+                    "feedback": "They offered a deadline — safe to push on criteria and next step.",
+                },
+            ],
+        },
+    },
+    # ── ACTIVITY: WIRE TAP ───────────────────────────────
+    "activity_wire_tap": {
+        "description": (
+            "Wire Tap: transcript plays over time (t in seconds); learner taps when they hear a signal. "
+            "Signals are scored against tap times within a few seconds of each signal timestamp."
+        ),
+        "content_schema": {
+            "prospectName": "string",
+            "prospectRole": "string — title · company",
+            "signalBrief": "string — what counts as a signal for this clip",
+            "totalDuration": "number — seconds, last line t must be <= this",
+            "lines": (
+                "array of objects { speaker: 'rep'|'prospect', text: string, t: number (seconds), showSignalPulse?: boolean } "
+                "— chronological, increasing t"
+            ),
+            "signals": (
+                "array of { id: string (unique), t: number, label: string } — each t should match a moment in lines; "
+                "set showSignalPulse true on lines that are signal moments for UX"
+            ),
+        },
+        "generation_guidelines": (
+            "Keep totalDuration realistic (e.g. 25-45s). 3-5 signals. "
+            "Include mix of pain, urgency, stakeholder motion, and at least one red flag (e.g. price without value). "
+            "Every signal.t should be within ~1s of a line that carries that meaning."
+        ),
+        "example": {
+            "prospectName": "Riley Park",
+            "prospectRole": "Director, RevOps · Northwind",
+            "signalBrief": "Tap on real buying momentum or red flags like price fishing.",
+            "totalDuration": 30,
+            "lines": [
+                {"speaker": "rep", "text": "Thanks for making time.", "t": 0},
+                {
+                    "speaker": "prospect",
+                    "text": "We're drowning in spreadsheets before every forecast call.",
+                    "t": 4,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "Roll-ups are manual across four systems.",
+                    "t": 9,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "Show me one peer who cut prep time in half and I'll pull in my VP.",
+                    "t": 16,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "And I need pricing ballpark today.",
+                    "t": 22,
+                    "showSignalPulse": True,
+                },
+            ],
+            "signals": [
+                {"id": "s1", "t": 4, "label": "Pain / workload"},
+                {"id": "s2", "t": 9, "label": "Fragile process"},
+                {"id": "s3", "t": 16, "label": "Proof + stakeholder pull-in"},
+                {"id": "s4", "t": 22, "label": "Red flag: price without value frame"},
+            ],
+        },
+    },
+    # ── ACTIVITY: DRESSING ROOM ──────────────────────────
+    "activity_dressing_room": {
+        "description": (
+            "Dressing Room: for each buyer personality, learner picks three 'moves' from a fixed wardrobe. "
+            "correctItemIds must be three ids from the allowed list."
+        ),
+        "content_schema": {
+            "rounds": (
+                "array of 3-5 objects, each with:"
+                "\n  - personality: 'driver'|'expressive'|'analytical'|'amiable'"
+                "\n  - prospectName: string"
+                "\n  - role: string — title · company"
+                "\n  - cues: string[3] — three behavioral clues"
+                "\n  - correctItemIds: string[3] — three distinct ids from: "
+                "lead_data, open_story, ask_pitch, match_pace, give_control, rapport, vision, "
+                "challenge, validate, team, proof, time"
+            ),
+        },
+        "generation_guidelines": (
+            "Each round targets one personality; cues must clearly point to that style. "
+            "correctItemIds must be exactly three valid wardrobe ids and match the personality "
+            "(e.g. analytical → often lead_data, time, ask_pitch; amiable → rapport, validate, team)."
+        ),
+        "example": {
+            "rounds": [
+                {
+                    "personality": "analytical",
+                    "prospectName": "Dr. Priya Nair",
+                    "role": "Head of BizOps · Helix Bio",
+                    "cues": [
+                        "Asked for methodology appendix before the demo.",
+                        "Requested definitions for every metric you cited.",
+                        "Needs async review — no surprises in the room.",
+                    ],
+                    "correctItemIds": ["lead_data", "time", "ask_pitch"],
+                },
+                {
+                    "personality": "driver",
+                    "prospectName": "Sam Ortiz",
+                    "role": "COO · Ridge Freight",
+                    "cues": [
+                        "Bottom line in two minutes or we're done.",
+                        "Calendar: NW / ROI only.",
+                        "Email is bullet asks, no small talk.",
+                    ],
+                    "correctItemIds": ["lead_data", "give_control", "match_pace"],
+                },
+            ],
+        },
+    },
+    # ── NOTE: ICP VERIFY (reflection, not scored) ─────────
+    "note_icp_verify": {
+        "description": "ICP checkpoint: prompt + 2-3 short text fields (label + placeholder). Not scored; local reflection only.",
+        "content_schema": {
+            "promptText": "string — mindset framing (brief pause, not a test)",
+            "fields": "array of { label: string, placeholder: string } — typically 3 fields: ideal customer, problem solved, who you serve",
+        },
+        "generation_guidelines": (
+            "Write a calm checkpoint prompt asking the rep to state ICP in their own words. "
+            "Provide 2-3 fields with concrete placeholders tied to the company's product and market."
+        ),
+        "example": {
+            "promptText": "Before you qualify the next prospects, lock in how your org defines fit.",
+            "fields": [
+                {
+                    "label": "Ideal customer type",
+                    "placeholder": "e.g. RevOps at 200-800 employee B2B SaaS",
+                },
+                {
+                    "label": "Problem you solve",
+                    "placeholder": "e.g. honest forecast view without spreadsheet chaos",
+                },
+                {"label": "Who you serve", "placeholder": "e.g. teams under board prep pressure"},
+            ],
+        },
+    },
+    # ── NOTE: PERSONALITY ADAPT (reflection, not scored) ─
+    "note_personality_adapt": {
+        "description": "Mindset pause before live objection work: prompt + list of personality type names (typically four).",
+        "content_schema": {
+            "promptText": "string — ask rep to pick which type the prospect is most like",
+            "personalityTypes": "string[] — usually ['Driver','Expressive','Analytical','Amiable']",
+        },
+        "generation_guidelines": (
+            "Prompt should tie to handling the same objection differently per type. "
+            "personalityTypes should match the four-type model; order as given."
+        ),
+        "example": {
+            "promptText": "Who is this prospect most like? You'll adapt your objection response to match.",
+            "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
+        },
+    },
     # ── ARENA: INTRO ─────────────────────────────────────
     "arena_intro": {
         "description": "Arena introduction: sets up the practice arena with stages the learner will go through.",
@@ -470,19 +851,28 @@ BLOCK_CATALOG = {
             "footer": "string? — motivational footer text",
         },
         "generation_guidelines": (
-            "Make it feel like entering a challenge arena. "
-            "Stages should be: Research/Intel → Practice Call → Debrief (2-3 stages). "
-            "Body should set the stakes. Footer should motivate."
+            "Set up the Conversation Arena: skill stages (pitch, discovery, objection handling, closing), "
+            "then a final full conversation. Each stage: situation brief → practice call → mentor debrief. "
+            "Body should set stakes; stages should mirror that progression; footer motivates."
         ),
         "example": {
-            "title": "The Perfect Process Arena",
-            "body": "Time to put it all together. You'll research a real prospect, run a discovery call, then close the deal.",
+            "title": "Conversation Arena",
+            "body": "You'll run five conversation drills with the same prospect — then one final full call. "
+            "Master your pitch, discovery, objection handling, and closing before the capstone.",
             "stages": [
-                {"title": "Intel Gathering", "desc": "Research your prospect before the call."},
-                {"title": "Discovery Call", "desc": "Run a full discovery conversation."},
-                {"title": "The Close", "desc": "Navigate to a commitment."},
+                {"title": "Your pitch", "desc": "Hook, outcome, permission — no feature dump."},
+                {"title": "Discovery", "desc": "Pain, consequence, decision process."},
+                {
+                    "title": "Objection handling",
+                    "desc": "Reframe and bridge to a concrete path forward.",
+                },
+                {"title": "Closing", "desc": "Tie to pain, lock next step with owner and time."},
+                {
+                    "title": "Final conversation",
+                    "desc": "Full run: all skills in one continuous call.",
+                },
             ],
-            "footer": "Your AI mentor will debrief you after each stage.",
+            "footer": "After each call, your mentor shares feedback up front — then you can ask follow-ups.",
         },
     },
     # ── SITUATION BRIEF ──────────────────────────────────
@@ -642,6 +1032,20 @@ BLOCK_CATALOG = {
         },
     },
 }
+
+
+def default_content_for_block_type(block_type: str) -> dict:
+    """
+    Starter JSON for a new block when the client sends empty content (e.g. Add block in admin).
+    Uses the catalog example payload so the UI is usable before AI regen or manual edits.
+    """
+    entry = BLOCK_CATALOG.get(block_type)
+    if not entry:
+        return {}
+    ex = entry.get("example")
+    if isinstance(ex, dict) and ex:
+        return copy.deepcopy(ex)
+    return {}
 
 
 def build_block_catalog_prompt() -> str:

@@ -1,27 +1,35 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import {
   RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
   RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_RECENT_SESSIONS_LIMIT,
+  TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 import {
   fetchDashboardRecentSessionItems,
   DashboardSessionRow,
 } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
+import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
 import {
-  Zap, Rocket, BookOpen,
+  Zap,
+  Rocket,
+  FileBarChart,
   ChevronRight,
+  Sparkles,
+  ArrowDown,
+  ExternalLink,
 } from 'lucide-react';
-
-// ── Types ──────────────────────────────────────────────────────────────────
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 
 interface DailyChallengeToday {
   id: string;
@@ -32,16 +40,10 @@ interface DailyChallengeToday {
   user_attempt: { user_id: string; rank: number; score: number } | null;
 }
 
-// ── Section heading ────────────────────────────────────────────────────────
-
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-2.5">
-      <span
-        className="h-3 w-0.5 shrink-0 rounded-full"
-        style={{ background: 'var(--sn-red)' }}
-        aria-hidden
-      />
+    <div className="mb-3 flex items-center gap-2.5">
+      <span className="h-3 w-0.5 shrink-0 rounded-full" style={{ background: 'var(--sn-red)' }} aria-hidden />
       <p
         className="text-[11px] font-semibold uppercase tracking-[0.14em]"
         style={{ color: 'var(--sn-text-3)' }}
@@ -52,63 +54,92 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ── Hub card ───────────────────────────────────────────────────────────────
-
 interface HubCardProps {
   icon: React.ElementType;
   title: string;
   description: string;
-  href: string;
   accent: string;
   tag?: string;
   onClick: () => void;
+  variant?: 'gold' | 'rose' | 'violet';
 }
 
-function HubCard({ icon: Icon, title, description, accent, tag, onClick }: HubCardProps) {
+function HubCard({ icon: Icon, title, description, accent, tag, onClick, variant = 'gold' }: HubCardProps) {
+  const variantRing =
+    variant === 'rose'
+      ? 'hover:shadow-[0_0_40px_-8px_rgba(229,57,53,0.45)]'
+      : variant === 'violet'
+        ? 'hover:shadow-[0_0_40px_-8px_rgba(139,92,246,0.4)]'
+        : 'hover:shadow-[0_0_40px_-8px_rgba(234,179,8,0.35)]';
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="group flex flex-col gap-4 rounded-2xl p-5 text-left transition-all duration-150
-        hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] w-full"
-      style={{ background: 'var(--sn-bg-card)', border: `1px solid ${accent}25` }}
+      className={`group relative flex w-full flex-col gap-4 overflow-hidden rounded-2xl p-5 text-left transition-all duration-200 hover:-translate-y-1 ${variantRing} active:scale-[0.99]`}
+      style={{
+        background: 'linear-gradient(155deg, rgba(22,28,44,0.95) 0%, hsl(var(--card)) 45%, #121826 100%)',
+        border: `1px solid ${accent}33`,
+        boxShadow: '0 18px 50px -24px rgba(0,0,0,0.65)',
+      }}
     >
-      <div className="flex items-start justify-between">
+      <div
+        className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-25 blur-2xl"
+        style={{ background: accent }}
+        aria-hidden
+      />
+      <div className="relative flex items-start justify-between gap-3">
         <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: `${accent}18` }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10"
+          style={{ background: `${accent}22` }}
         >
-          <Icon className="w-5 h-5" style={{ color: accent }} />
+          <Icon className="h-5 w-5" style={{ color: accent }} />
         </div>
         {tag && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
-            style={{ color: accent, borderColor: `${accent}40`, background: `${accent}10` }}>
+          <span
+            className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+            style={{ color: accent, borderColor: `${accent}55`, background: `${accent}14` }}
+          >
             {tag}
           </span>
         )}
       </div>
-      <div className="flex-1">
-        <p className="text-sm font-semibold text-foreground leading-snug">{title}</p>
-        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{description}</p>
+      <div className="relative flex-1">
+        <p className="text-sm font-bold leading-snug text-zinc-50">{title}</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{description}</p>
       </div>
-      <ChevronRight className="w-4 h-4 self-end opacity-30 group-hover:opacity-70 transition-opacity"
-        style={{ color: accent }} />
+      <ChevronRight
+        className="relative h-4 w-4 self-end opacity-40 transition-opacity group-hover:opacity-90"
+        style={{ color: accent }}
+      />
     </button>
   );
 }
 
-// ── Page ───────────────────────────────────────────────────────────────────
-
 export default function PracticeHubPage() {
   const router = useRouter();
   const { user } = useAuthStore();
+  const { summary, initialize, initialized } = useGamificationStore();
+
+  useEffect(() => {
+    if (user && !initialized) void initialize();
+  }, [user, initialized, initialize]);
 
   const { data: dashboardSessions = [], isPending: loadingDashboardSessions } = useQuery({
     queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
-    queryFn: () =>
-      fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
+    queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
     enabled: Boolean(user?.id),
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
+
+  const recentSlice = useMemo(
+    () => dashboardSessions.slice(0, TRAINING_HUB_RECENT_SESSIONS_LIMIT),
+    [dashboardSessions],
+  );
+
+  const coachPlan = useMemo(
+    () => buildTrainingCoachPlan(dashboardSessions, summary),
+    [dashboardSessions, summary],
+  );
 
   const { data: challenge } = useQuery<DailyChallengeToday | null>({
     queryKey: ['daily-challenge-today'],
@@ -119,117 +150,207 @@ export default function PracticeHubPage() {
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
+  const scrollToPractice = () => {
+    document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-10 p-6 not-italic font-sans lg:p-8">
-
-          {/* ── Header ── */}
-          <header className="space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Practice</h1>
-            <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground">
-              Everything you need to sharpen your sales game.
-            </p>
-          </header>
-
-          <div className="h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />
-
-          <TrainingHubBrowse />
-
-          {/* ── More ways to practice ── */}
-          <div>
-            <SectionLabel>More ways to practice</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <HubCard
-                icon={Zap}
-                title="Daily Challenge"
-                description={
-                  challenge
-                    ? challenge.user_attempt
-                      ? `✓ Done · ${challenge.title}`
-                      : challenge.title
-                    : "Today's focused challenge"
-                }
-                href="/daily-challenge"
-                accent="var(--sn-gold)"
-                tag={challenge?.xp_reward ? `+${challenge.xp_reward} XP` : 'TODAY'}
-                onClick={() => router.push('/daily-challenge')}
-              />
-              <HubCard
-                icon={Rocket}
-                title="30-Day Fast Track"
-                description="Structured program from uncertain to unstoppable in 30 days."
-                href="/fast-track"
-                accent="var(--sn-red)"
-                tag="PROGRAM"
-                onClick={() => router.push('/fast-track')}
-              />
-              <HubCard
-                icon={BookOpen}
-                title="Deal Debrief"
-                description="Connect real deal outcomes to your practice data for AI insights."
-                href="/deals/debrief"
-                accent="var(--sn-blue)"
-                tag="INSIGHTS"
-                onClick={() => router.push('/deals/debrief')}
-              />
-            </div>
-          </div>
-
-          {/* ── Recent sessions (same card + rows as home dashboard) ── */}
+        <div className="relative min-h-screen bg-background pb-16">
           <div
-            className="rounded-2xl border border-border/80 p-5 shadow-card sm:p-6"
-            style={{ background: 'var(--sn-bg-card)' }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="section-label">Recent Sessions</h3>
-              <button
-                type="button"
-                onClick={() => router.push('/sessions')}
-                className="link text-[11px]"
-              >
-                View all →
-              </button>
-            </div>
-            {loadingDashboardSessions ? (
-              <div className="space-y-2">
-                {Array.from({ length: TRAINING_HUB_RECENT_SESSIONS_LIMIT }, (_, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3">
-                    <div className="w-9 h-9 rounded-full sn-skeleton" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-3.5 w-32 rounded sn-skeleton" />
-                      <div className="h-3 w-24 rounded sn-skeleton" />
-                    </div>
-                    <div className="h-4 w-10 rounded sn-skeleton" />
-                  </div>
-                ))}
+            className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-40"
+            style={{
+              background:
+                'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(139,92,246,0.22), transparent 55%), radial-gradient(ellipse 50% 40% at 100% 0%, rgba(229,57,53,0.12), transparent 50%)',
+            }}
+            aria-hidden
+          />
+          <div className="relative mx-auto w-full max-w-[min(100%,92rem)] space-y-12 px-6 pb-2 pt-[max(1.75rem,env(safe-area-inset-top,0px))] not-italic sm:pt-10 lg:px-8 lg:pt-12">
+            <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="sm:mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                    AI coach
+                  </span>
+                  <span className="text-[11px] text-zinc-500">Personalized · {new Date().getFullYear()}</span>
+                </div>
+                <h1 className="text-3xl font-black tracking-tight text-zinc-50 sm:text-4xl">Practice</h1>
+                <p className="max-w-3xl text-sm leading-relaxed text-zinc-400">
+                  We surface what to run next from your history — you show up and talk.
+                </p>
               </div>
-            ) : dashboardSessions.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+            </header>
+
+            <section
+              className="relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl"
+              style={{
+                background: 'linear-gradient(145deg, #161c2c 0%, hsl(var(--card)) 48%, #0f141f 100%)',
+              }}
+            >
+              <div
+                className="pointer-events-none absolute inset-0 opacity-35"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 60% 80% at 0% 0%, rgba(229,57,53,0.18), transparent 50%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.15), transparent 45%)',
+                }}
+                aria-hidden
+              />
+              <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-violet-200">
+                    <Sparkles className="h-5 w-5 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-widest text-violet-300/90">
+                      What to do next
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-black leading-tight text-zinc-50 sm:text-3xl">{coachPlan.headline}</h2>
+                  <p className="max-w-xl text-sm leading-relaxed text-zinc-400">{coachPlan.subline}</p>
+                  <ul className="space-y-2.5">
+                    {coachPlan.bullets.map((line, i) => (
+                      <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-zinc-300">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500" />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={scrollToPractice}
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110"
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                      Jump to scenarios
+                    </button>
+                    {coachPlan.prioritySessionId && (
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/sessions/${coachPlan.prioritySessionId}`)}
+                        className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-zinc-200 transition hover:bg-white/10"
+                      >
+                        Open priority session
+                        <ExternalLink className="h-3.5 w-3.5 opacity-70" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                  {coachPlan.metrics.map((m) => (
+                    <div
+                      key={m.label}
+                      className="rounded-2xl border border-white/10 bg-black/25 px-4 py-4 backdrop-blur-sm"
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{m.label}</p>
+                      <p className="mt-2 text-2xl font-black tabular-nums text-zinc-50">{m.value}</p>
+                      {m.hint && <p className="mt-1 text-[11px] text-zinc-500">{m.hint}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />
+
+            <div>
+              <SectionLabel>More ways to level up</SectionLabel>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <HubCard
+                  icon={Zap}
+                  title="Daily Challenge"
+                  description={
+                    challenge
+                      ? challenge.user_attempt
+                        ? `Done for today · ${challenge.title}`
+                        : challenge.title
+                      : "Today's focused challenge — short, sharp, scored."
+                  }
+                  accent="#eab308"
+                  variant="gold"
+                  tag={challenge?.xp_reward ? `+${challenge.xp_reward} XP` : 'TODAY'}
+                  onClick={() => router.push('/daily-challenge')}
+                />
+                <HubCard
+                  icon={Rocket}
+                  title="30-Day Fast Track"
+                  description="Structured reps from uncertain to unstoppable — one day at a time."
+                  accent="var(--sn-red)"
+                  variant="rose"
+                  tag="PROGRAM"
+                  onClick={() => router.push('/fast-track')}
+                />
+                <HubCard
+                  icon={FileBarChart}
+                  title="Session reports"
+                  description="Every scored run has a full breakdown — trends, talk tracks, and what to fix next."
+                  accent="#a78bfa"
+                  variant="violet"
+                  tag="INSIGHTS"
+                  onClick={() => router.push('/sessions')}
+                />
+              </div>
+            </div>
+
+            <div
+              className="overflow-hidden rounded-3xl border border-white/10 shadow-xl"
+              style={{
+                background: 'linear-gradient(180deg, rgba(22,28,44,0.92) 0%, hsl(var(--card)) 100%)',
+              }}
+            >
+              <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-500">Recent sessions</h3>
+                  <p className="mt-1 text-sm text-zinc-400">Latest reps — tap a row for detail.</p>
+                </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth' })
-                  }
-                  className="link mt-2 block text-center"
+                  onClick={() => router.push('/sessions')}
+                  className="self-start text-sm font-semibold text-[var(--sn-red)] hover:underline sm:self-auto"
                 >
-                  Pick a scenario to start →
+                  View all →
                 </button>
               </div>
-            ) : (
-              <div className="space-y-0.5">
-                {dashboardSessions.map((s) => (
-                  <DashboardSessionRow
-                    key={s.id}
-                    session={s}
-                    onClick={() => router.push(`/sessions/${s.id}`)}
-                  />
-                ))}
+              <div className="p-3 sm:p-4">
+                {loadingDashboardSessions ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: TRAINING_HUB_RECENT_SESSIONS_LIMIT }, (_, i) => (
+                      <div key={i} className="flex items-center gap-3 p-3">
+                        <div className="h-9 w-9 rounded-full sn-skeleton" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="h-3.5 w-32 rounded sn-skeleton" />
+                          <div className="h-3 w-24 rounded sn-skeleton" />
+                        </div>
+                        <div className="h-4 w-10 rounded sn-skeleton" />
+                      </div>
+                    ))}
+                  </div>
+                ) : recentSlice.length === 0 ? (
+                  <div className="py-10 text-center">
+                    <p className="text-sm text-zinc-400">No sessions yet</p>
+                    <button type="button" onClick={scrollToPractice} className="link mt-3 text-sm font-semibold">
+                      Start below →
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    {recentSlice.map((s) => (
+                      <DashboardSessionRow
+                        key={s.id}
+                        session={s}
+                        onClick={() => router.push(`/sessions/${s.id}`)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
 
+            <p className="text-center text-[11px] leading-relaxed text-zinc-500">
+              SalesNest uses AI and simulated conversations. Scores are directional — use them to improve, not as
+              guarantees.
+            </p>
+          </div>
         </div>
       </AppShell>
     </ProtectedRoute>

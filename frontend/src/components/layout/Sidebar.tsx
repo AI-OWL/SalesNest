@@ -209,7 +209,10 @@ export function Sidebar() {
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
-  const sidebarW = isExpanded ? 220 : 64;
+  /** Hatch admin/setup/owner routes use a dedicated Hatch sidebar; SalesNest rail stays icon-only. */
+  const isHatchShellRoute = Boolean(pathname?.startsWith('/hatch'));
+  const effectiveExpanded = isHatchShellRoute ? false : isExpanded;
+  const sidebarW = isHatchShellRoute ? 56 : isExpanded ? 220 : 64;
 
   return (
     <>
@@ -226,11 +229,25 @@ export function Sidebar() {
         <div
           className={cn(
             'relative flex items-center pt-4 pb-2 select-none overflow-hidden',
-            isExpanded ? 'justify-between px-4' : 'justify-center px-0'
+            effectiveExpanded ? 'justify-between px-4' : 'justify-center px-0'
           )}
           style={{ minHeight: 60 }}
         >
-          {isExpanded ? (
+          {isHatchShellRoute ? (
+            <Link
+              href="/home"
+              className="flex items-center justify-center rounded-lg p-2 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="SalesNest — home"
+              title="SalesNest"
+            >
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                style={{ background: 'var(--sn-red)' }}
+              >
+                <span className="text-white font-black text-sm leading-none">S</span>
+              </div>
+            </Link>
+          ) : effectiveExpanded ? (
             <>
               <Link
                 href="/home"
@@ -263,10 +280,10 @@ export function Sidebar() {
         </div>
 
         {/* ── Separator ── */}
-        <div className={cn('mb-2', isExpanded ? 'px-3' : 'px-2')}><div className="h-px w-full bg-border/50" /></div>
+        <div className={cn('mb-2', effectiveExpanded ? 'px-3' : 'px-2')}><div className="h-px w-full bg-border/50" /></div>
 
         {/* ── Main nav ── */}
-        <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden space-y-0.5 pb-2', isExpanded ? 'px-3' : 'px-2')}>
+        <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden space-y-0.5 pb-2', effectiveExpanded ? 'px-3' : 'px-2')}>
 
           {/* Core items */}
           {MAIN_NAV.map((item) => (
@@ -276,14 +293,14 @@ export function Sidebar() {
               label={item.label}
               icon={item.icon}
               isActive={isActive(item.href)}
-              isExpanded={isExpanded}
+              isExpanded={effectiveExpanded}
             />
           ))}
 
           {/* Team — managers / admins only */}
           {showTeam && (
             <>
-              {isExpanded
+              {effectiveExpanded
                 ? <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--sn-text-3)' }}>Team</p>
                 : <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
               }
@@ -294,16 +311,16 @@ export function Sidebar() {
                   label={item.label}
                   icon={item.icon}
                   isActive={isActive(item.href)}
-                  isExpanded={isExpanded}
+                  isExpanded={effectiveExpanded}
                 />
               ))}
             </>
           )}
 
-          {/* Hatch — owners / admins (admin console) */}
-          {showHatchSection && (
+          {/* Hatch — owners / admins; hidden on Hatch shell (dedicated Hatch sidebar) */}
+          {showHatchSection && !isHatchShellRoute && (
             <>
-              {isExpanded
+              {effectiveExpanded
                 ? <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--sn-text-3)' }}>Hatch</p>
                 : <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
               }
@@ -318,7 +335,7 @@ export function Sidebar() {
                       ? pathname.startsWith('/hatch/team-progress')
                       : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
                   }
-                  isExpanded={isExpanded}
+                  isExpanded={effectiveExpanded}
                 />
               ))}
             </>
@@ -327,8 +344,8 @@ export function Sidebar() {
         </nav>
 
         {/* ── Bottom section — account menu (notifications live in profile popover) ── */}
-        <div className={cn('pb-3 border-t border-border pt-2', isExpanded ? 'px-3' : 'px-2')}>
-          {isExpanded ? (
+        <div className={cn('pb-3 border-t border-border pt-2', effectiveExpanded ? 'px-3' : 'px-2')}>
+          {effectiveExpanded ? (
             <div className="rounded-xl px-2 py-2">
               <AccountSettingsSection
                 isExpanded

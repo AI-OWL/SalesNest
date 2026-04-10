@@ -149,8 +149,14 @@ class InputValidator:
     MIN_CHAR_COUNT = 5
     FOREIGN_LANGUAGE_THRESHOLD = 0.7
 
-    def __init__(self, *, min_stt_confidence: Optional[float] = None) -> None:
+    def __init__(
+        self,
+        *,
+        min_stt_confidence: Optional[float] = None,
+        compat_training: bool = False,
+    ) -> None:
         self._min_conf = min_stt_confidence
+        self._compat_training = compat_training
 
     def validate(
         self, transcript: str, *, stt_confidence: Optional[float] = None
@@ -171,7 +177,11 @@ class InputValidator:
                 return ValidationResult(False, "noise_pattern", cleaned)
 
         words = [w for w in re.findall(r"[A-Za-z0-9']+", cleaned)]
-        if len(words) < self.MIN_WORD_COUNT and len(cleaned) < self.MIN_CHAR_COUNT:
+        if not self._compat_training:
+            if len(words) < self.MIN_WORD_COUNT and len(cleaned) < self.MIN_CHAR_COUNT:
+                log.debug("input_validator.reject", reason="too_short")
+                return ValidationResult(False, "too_short", cleaned)
+        elif not words and len(cleaned) < 2:
             log.debug("input_validator.reject", reason="too_short")
             return ValidationResult(False, "too_short", cleaned)
 

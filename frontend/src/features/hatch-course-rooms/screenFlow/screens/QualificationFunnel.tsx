@@ -28,6 +28,33 @@ const blockCardStyle: React.CSSProperties = {
   position: "relative",
 };
 
+/** Payload rows may omit new fields or still carry legacy company keys until re-saved. */
+type ProspectCueSource = Partial<QualificationFunnelProspect> &
+  Pick<QualificationFunnelProspect, "displayName" | "correctVerdict"> & {
+    companySize?: string;
+    techStack?: string;
+    teamStructure?: string;
+  };
+
+/** Three person-first columns; falls back to legacy firmographic fields if person cues are empty. */
+function prospectCueCells(p: ProspectCueSource): { label: string; value: string }[] {
+  const need = (p.painOrGoal ?? "").trim();
+  const buy = (p.styleCue ?? "").trim();
+  const stake = (p.personalStake ?? "").trim();
+  if (need || buy || stake) {
+    return [
+      { label: "Their need", value: need || "—" },
+      { label: "How they buy", value: buy || "—" },
+      { label: "What's at stake", value: stake || "—" },
+    ];
+  }
+  return [
+    { label: "Their need", value: (p.companySize ?? "").trim() || "—" },
+    { label: "How they buy", value: (p.techStack ?? "").trim() || "—" },
+    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "—" },
+  ];
+}
+
 // ─── Flowing arrows animation ────────────────────────────────────────────────
 function FlowingArrows() {
   return (
@@ -162,7 +189,9 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
   const cardControls = useAnimation();
 
   const prospect = prospects[idx];
-  const done = idx >= prospects.length;
+  /** Empty `prospects` must not count as "finished" — otherwise idx 0 >= 0 shows the pass screen immediately. */
+  const hasProspects = prospects.length > 0;
+  const done = hasProspects && idx >= prospects.length;
   const passed = done && score >= 85;
 
   useEffect(() => {
@@ -292,6 +321,60 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 : "Review your ICP criteria and try again next time. Tap Continue to proceed."}
             </p>
           </motion.div>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ── No prospects (new block / empty content) ─────────────────────────────
+  if (!hasProspects) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "28px 24px 100px",
+          width: "100%",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 440 }}>
+          <div
+            style={{
+              ...blockCardStyle,
+              padding: "32px 28px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                fontFamily: fontApp,
+                fontWeight: 800,
+                fontSize: "1.1rem",
+                color: "hsl(var(--foreground))",
+                marginBottom: 10,
+              }}
+            >
+              No prospects in this block yet
+            </div>
+            <p
+              style={{
+                fontFamily: fontApp,
+                fontSize: "0.88rem",
+                color: "hsl(var(--muted-foreground))",
+                lineHeight: 1.55,
+                margin: 0,
+              }}
+            >
+              Add at least one prospect (name plus their need, how they buy, and what&apos;s at stake) in the
+              block editor, then save. Preview will show the qualification cards after content is saved.
+            </p>
+          </div>
         </div>
       </motion.div>
     );
@@ -506,7 +589,7 @@ function ProspectCard({
   onDisqualify,
   disabled,
 }: {
-  prospect: QualificationFunnelProspect;
+  prospect: ProspectCueSource;
   verdict: "qualify" | "disqualify" | null;
   correct: boolean | null;
   onQualify: () => void;
@@ -546,9 +629,9 @@ function ProspectCard({
           borderBottom: "1px solid hsl(var(--border))",
         }}
       >
-        <GateCell label="Company size" value={prospect.companySize} />
-        <GateCell label="Tech stack" value={prospect.techStack} />
-        <GateCell label="Team structure" value={prospect.teamStructure} />
+        {prospectCueCells(prospect).map((cell) => (
+          <GateCell key={cell.label} label={cell.label} value={cell.value} />
+        ))}
       </div>
 
       <div style={{ padding: "16px 16px 18px" }}>

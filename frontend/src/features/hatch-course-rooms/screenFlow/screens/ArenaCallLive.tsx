@@ -22,8 +22,8 @@ export interface ArenaCallLiveProps {
 }
 
 const STAGE_CONFIG: Record<number, { accentVar: string; label: string }> = {
-  0: { accentVar: "var(--primary)", label: "OPENING" },
-  1: { accentVar: "var(--accent)", label: "DISCOVERY" },
+  0: { accentVar: "var(--hatch-flow-accent)", label: "OPENING" },
+  1: { accentVar: "var(--hatch-flow-highlight)", label: "DISCOVERY" },
   2: { accentVar: "var(--warning)", label: "OBJECTIONS" },
   3: { accentVar: "var(--success)", label: "CLOSING" },
 };
@@ -264,8 +264,8 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
         className="absolute inset-0 pointer-events-none"
         style={{
           background: `
-            radial-gradient(ellipse 90% 70% at 50% 100%, hsl(var(--primary) / 0.05) 0%, transparent 55%),
-            radial-gradient(ellipse 60% 50% at 50% 20%, hsl(var(--primary) / 0.03) 0%, transparent 45%),
+            radial-gradient(ellipse 90% 70% at 50% 100%, hsl(var(--hatch-flow-accent) / 0.05) 0%, transparent 55%),
+            radial-gradient(ellipse 60% 50% at 50% 20%, hsl(var(--hatch-flow-accent) / 0.03) 0%, transparent 45%),
             hsl(var(--background))
           `,
         }}
@@ -310,7 +310,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
           <p
             className={cn(
               "text-[10px] font-black tracking-[0.2em] uppercase pt-4 transition-colors",
-              prospectSpeaking ? "text-primary" : "text-muted-foreground",
+              prospectSpeaking ? "text-hatchFlow-accent" : "text-muted-foreground",
             )}
           >
             {prospectSpeaking ? `${name} is speaking...` : "Signal Active"}
@@ -322,7 +322,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
       <div className="relative z-10 pb-12 pt-8 px-8">
         <div className="flex flex-col items-center space-y-6">
           <div className="w-full max-w-[140px]">
-            <Waveform speaking={isRecording && !callEnded} colorVar="var(--accent)" bars={20} />
+            <Waveform speaking={isRecording && !callEnded} colorVar="var(--hatch-flow-highlight)" bars={20} />
           </div>
 
           <div className="flex items-center justify-between w-full max-w-[320px]">
@@ -371,7 +371,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
             <button
               onClick={handleStartCall}
               disabled={starting}
-              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-hatchFlow-accent text-hatchFlow-foreground text-xs font-semibold hover:bg-hatchFlow-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {starting ? "Starting call..." : "Start call"}

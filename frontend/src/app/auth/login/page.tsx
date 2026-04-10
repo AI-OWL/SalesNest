@@ -358,7 +358,11 @@ function LoginPageContent() {
             <CardHeader className="text-center pb-1">
               <CardTitle className="text-xl font-semibold">Welcome</CardTitle>
               <CardDescription className="text-muted-foreground text-sm">
-                Sign in or create an account with Google, Slack, or email
+                Sign in or create an account with Google, Slack, or email. New to SalesNest?{' '}
+                <Link href="/onboarding" className="font-medium text-primary hover:underline underline-offset-2">
+                  Get SalesNest free
+                </Link>
+                .
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">

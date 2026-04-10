@@ -75,8 +75,8 @@ export function DebriefBlockCard({
             className={cn(
               "w-12 h-12 rounded-full flex items-center justify-center border-2 shrink-0",
               darkMode
-                ? "bg-primary/20 border-primary text-primary "
-                : "bg-primary/10 border-primary/40 text-primary",
+                ? "bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent "
+                : "bg-hatchFlow-accent/10 border-hatchFlow-accent/40 text-hatchFlow-accent",
             )}
           >
             {" "}
@@ -89,7 +89,7 @@ export function DebriefBlockCard({
         </div>{" "}
         {hasPhaseState && (
           <div className={cn("rounded-xl border p-4 mb-6", darkMode ? "bg-muted/20 border-border" : "bg-muted/30 border-border")}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-3">Your journey</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-hatchFlow-accent mb-3">Your journey</p>
             <ul className="space-y-2 text-sm text-foreground">
               {phaseFlowState.coldAttempt && <li><span className="text-muted-foreground">Cold attempt:</span> {phaseFlowState.coldAttempt.slice(0, 80)}{phaseFlowState.coldAttempt.length > 80 ? "…" : ""}</li>}
               {phaseFlowState.coldScore > 0 && <li><span className="text-muted-foreground">Cold score:</span> {phaseFlowState.coldScore}/100</li>}
@@ -107,8 +107,8 @@ export function DebriefBlockCard({
             className={cn(
               "w-9 h-9 rounded-full flex items-center justify-center shrink-0 border-2",
               darkMode
-                ? "bg-primary/15 border-primary text-primary "
-                : "bg-primary/10 border-primary/30 text-primary",
+                ? "bg-hatchFlow-accent/15 border-hatchFlow-accent text-hatchFlow-accent "
+                : "bg-hatchFlow-accent/10 border-hatchFlow-accent/30 text-hatchFlow-accent",
             )}
           >
             {" "}
@@ -116,7 +116,7 @@ export function DebriefBlockCard({
           </div>{" "}
           <div className="min-w-0">
             {" "}
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-hatchFlow-accent mb-1.5">
               Reflect
             </p>{" "}
             <p className="text-base leading-relaxed text-foreground">
@@ -136,10 +136,10 @@ export function DebriefBlockCard({
               rows={5}
               disabled={submitted}
               className={cn(
-                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-muted/20 backdrop-blur-sm text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-70",
+                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-muted/20 backdrop-blur-sm text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50 disabled:opacity-70",
                 darkMode
-                  ? "border-primary/30 placeholder:text-muted-foreground focus-visible:border-primary/50"
-                  : "border-primary/30 placeholder:text-muted-foreground focus-visible:border-primary/50",
+                  ? "border-hatchFlow-accent/30 placeholder:text-muted-foreground focus-visible:border-hatchFlow-accent/50"
+                  : "border-hatchFlow-accent/30 placeholder:text-muted-foreground focus-visible:border-hatchFlow-accent/50",
               )}
               style={{ minHeight: 160 }}
             />{" "}
@@ -168,7 +168,7 @@ export function DebriefBlockCard({
               onClick={handleSubmit}
               disabled={!ready}
               className={cn(
-                "w-full py-4 px-6 rounded-full font-semibold text-base text-foreground flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                "w-full py-4 px-6 rounded-full font-semibold text-base text-foreground flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
                 "bg-muted border border-border hover:bg-muted/80",
               )}
             >
@@ -190,12 +190,12 @@ export function DebriefBlockCard({
                 className={cn(
                   "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
                   darkMode
-                    ? "bg-primary/20 border border-primary/30"
-                    : "bg-primary/10 border border-primary/30",
+                    ? "bg-hatchFlow-accent/20 border border-hatchFlow-accent/30"
+                    : "bg-hatchFlow-accent/10 border border-hatchFlow-accent/30",
                 )}
               >
                 {" "}
-                <Sparkles className="w-5 h-5 text-primary" />{" "}
+                <Sparkles className="w-5 h-5 text-hatchFlow-accent" />{" "}
               </div>{" "}
               <div>
                 {" "}
@@ -223,8 +223,8 @@ export function DebriefBlockCard({
                   {" "}
                   <div className="flex items-center gap-2 mb-2">
                     {" "}
-                    <item.icon className="w-4 h-4 text-primary" />{" "}
-                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    <item.icon className="w-4 h-4 text-hatchFlow-accent" />{" "}
+                    <p className="text-xs font-semibold uppercase tracking-wide text-hatchFlow-accent">
                       {item.label}
                     </p>{" "}
                   </div>{" "}

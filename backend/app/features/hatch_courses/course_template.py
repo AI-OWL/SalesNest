@@ -1,15 +1,16 @@
 """
-Static course template: 6 defined modules with fixed block flows.
+Reference course template: 7 defined modules (titles, descriptions, legacy block flows).
 
-Structure is fixed; content is personalized by AI when generating.
+Module structure and manifest live in `course_manifest.py`. Live scaffolding is produced by
+`get_static_scaffolding` via `ai_flow_planner.plan_block_flows`.
 """
 
 # Screen types (from screenFlowTypes) for block_flow
-# intro, read, quiz, activity_*, complete, arena_*
+# intro, read, quiz, activity_*, note_*, read_personality_types, complete, arena_*
 
 STATIC_COURSE_TEMPLATE = {
     "title": "Sales Fundamentals",
-    "description": "Build product knowledge, ICP understanding, objection handling, and your perfect process. Content is personalized to your company.",
+    "description": "Build product knowledge, problem-fit qualifying, reading the buyer, timing follow-ups, objection mastery, and conversation practice. Content is personalized to your company.",
     "modules": [
         # Module 1 — Understanding the Product
         {
@@ -32,16 +33,19 @@ STATIC_COURSE_TEMPLATE = {
         # Module 2 — Who the Buyer Is
         {
             "title": "Who the Buyer Is",
-            "description": "Define the ICP and practice qualifying and disqualifying prospects against it.",
+            "description": "Qualify by problem-fit — not company demographics. Confirm who you serve, then practice spotting fit, personality, and approach.",
             "order_index": 2,
             "content_types": [
                 "intro",
                 "read",
                 "quiz",
+                "note_icp_verify",
                 "activity_qualification_funnel",
-                "read",
+                "read_personality_types",
                 "quiz",
-                "activity_qualification_funnel",
+                "activity_personality_jukebox",
+                "note_icp_verify",
+                "activity_dressing_room",
                 "complete",
             ],
             "has_milestone_call": False,
@@ -50,7 +54,7 @@ STATIC_COURSE_TEMPLATE = {
         # Module 3 — Reading the Buyer
         {
             "title": "Reading the Buyer",
-            "description": "Spot buying signals and practice reading a prospect's intent from activity and LinkedIn.",
+            "description": "Read signals from profiles and LinkedIn, then from live conversation; finish with the iceberg — surface vs true motivation.",
             "order_index": 3,
             "content_types": [
                 "intro",
@@ -59,42 +63,61 @@ STATIC_COURSE_TEMPLATE = {
                 "activity_signal_decoder",
                 "read",
                 "quiz",
-                "activity_linkedin_autopsy",
+                "activity_wire_tap",
                 "read",
                 "quiz",
-                "activity_signal_decoder",
+                "activity_iceberg_dig",
                 "complete",
             ],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 4 — Understanding Objections
+        # Module 4 — Push, Back Off & Follow Up
         {
-            "title": "Understanding Objections",
-            "description": "Study common objection patterns and practice breaking down what went wrong in failed calls.",
+            "title": "Push, Back Off & Follow Up",
+            "description": "When to advance vs pause, and how to follow up with intent — without lazy jargon.",
             "order_index": 4,
             "content_types": [
                 "intro",
                 "read",
                 "quiz",
-                "activity_objection_autopsy",
+                "activity_push_or_pause",
                 "read",
                 "quiz",
-                "activity_objection_autopsy",
                 "complete",
             ],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 5 — Handling Objections Live
+        # Module 5 — Understanding Objections
         {
-            "title": "Handling Objections Live",
-            "description": "Handle objections under pressure in live scenarios, then reflect on what to adjust.",
+            "title": "Understanding Objections",
+            "description": "What objections are, the five types reps actually hear, and the acknowledge → clarify → reframe muscle — before autopsy practice.",
             "order_index": 5,
             "content_types": [
                 "intro",
                 "read",
                 "quiz",
+                "read",
+                "quiz",
+                "read",
+                "quiz",
+                "activity_objection_autopsy",
+                "complete",
+            ],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
+        # Module 6 — Handling Objections Live
+        {
+            "title": "Handling Objections Live",
+            "description": "Personality-aware mindset before live drills: same objection, different approach by type — then call simulators and autopsy.",
+            "order_index": 6,
+            "content_types": [
+                "intro",
+                "read",
+                "quiz",
+                "note_personality_adapt",
                 "activity_call_kill",
                 "read",
                 "quiz",
@@ -106,11 +129,11 @@ STATIC_COURSE_TEMPLATE = {
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 6 — Perfect Process Arena (unchanged)
+        # Module 7 — Conversation Arena
         {
-            "title": "Perfect Process Arena",
-            "description": "Put it all together in the Perfect Process Arena: a full sales conversation in 4 stages against an AI prospect.",
-            "order_index": 6,
+            "title": "Conversation Arena",
+            "description": "Train the conversation end-to-end: your pitch, discovery, objection handling (reframe + solution), closing — then a final full call. Brief → practice call → mentor debrief after each stage.",
+            "order_index": 7,
             "content_types": ["arena_intro"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
@@ -120,25 +143,18 @@ STATIC_COURSE_TEMPLATE = {
 }
 
 
-def get_static_scaffolding(
+async def get_static_scaffolding(
+    organization_id,
     course_title: str = None,
     course_description: str = None,
+    wizard_signals: dict | None = None,
 ) -> dict:
-    """Return scaffolding dict from static template, with optional overrides."""
-    out = {
-        "title": course_title or STATIC_COURSE_TEMPLATE["title"],
-        "description": course_description or STATIC_COURSE_TEMPLATE["description"],
-        "modules": [],
-    }
-    for mod in STATIC_COURSE_TEMPLATE["modules"]:
-        out["modules"].append(
-            {
-                "title": mod["title"],
-                "description": mod["description"],
-                "content_types": mod["content_types"],
-                "has_milestone_call": mod["has_milestone_call"],
-                "has_assessment_quiz": mod["has_assessment_quiz"],
-                "archetype": mod.get("archetype"),
-            }
-        )
-    return out
+    """Return scaffolding dict with AI-planned block flows; optional course title/description overrides."""
+    from app.features.hatch_courses.ai_flow_planner import plan_block_flows
+
+    return await plan_block_flows(
+        organization_id,
+        course_title,
+        course_description,
+        wizard_signals=wizard_signals,
+    )

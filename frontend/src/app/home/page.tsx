@@ -1,9 +1,28 @@
 'use client'
 
 import { useEffect, useState, useRef, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { Flame, Trophy, Zap, ChevronRight, ChevronLeft, Play, Check, Target, TrendingUp, Crown } from 'lucide-react'
+import {
+  Flame,
+  Trophy,
+  Zap,
+  ChevronRight,
+  ChevronLeft,
+  Play,
+  Check,
+  Target,
+  TrendingUp,
+  Crown,
+  CalendarDays,
+  Sparkles,
+  Lightbulb,
+  BookOpen,
+  Library,
+  ArrowRight,
+  Layers,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -12,12 +31,9 @@ import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/Login
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { motion } from 'framer-motion'
-import { CCSDashboardWidget } from '@/components/confidence/CCSDashboardWidget'
 import { NBACard } from '@/components/confidence/NBACard'
 import { useQuery } from '@tanstack/react-query'
-import { SkillRadar } from '@/components/analytics/SkillRadar'
 import type { SkillRadarData } from '@/components/analytics/SkillRadar'
-import { DailyChallengePanel } from '@/components/dashboard/DailyChallengePanel'
 import {
   mapRawTrainingSessionToDashboardItem,
   DashboardSessionRow,
@@ -28,6 +44,13 @@ import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
 } from '@/features/training/dashboardQuery'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import {
+  buildDashboardCoachingBrief,
+  getWeakestSkill,
+} from '@/features/home/homeDashboardInsights'
+import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 import {
   getUserActivity,
   getLeaderboard,
@@ -37,6 +60,24 @@ import {
 
 /** API returns global top N plus the current user when they are outside that window. */
 const DASHBOARD_LEADERBOARD_FETCH_LIMIT = 3
+
+/** Defer heavy dashboard chunks so first paint + shell stay under ~5s on typical connections. */
+const SkillRadar = dynamic(
+  () => import('@/components/analytics/SkillRadar').then((m) => m.SkillRadar),
+  { ssr: false, loading: () => <Skeleton className="min-h-[200px] w-full rounded-[10px]" /> },
+);
+const CCSDashboardWidget = dynamic(
+  () => import('@/components/confidence/CCSDashboardWidget').then((m) => m.CCSDashboardWidget),
+  { ssr: false, loading: () => <Skeleton className="h-48 w-full rounded-2xl" /> },
+);
+const DailyChallengePanel = dynamic(
+  () => import('@/components/dashboard/DailyChallengePanel').then((m) => m.DailyChallengePanel),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded-2xl" /> },
+);
+const WeeklyIntelligencePanel = dynamic(
+  () => import('@/components/analytics/WeeklyIntelligencePanel').then((m) => m.WeeklyIntelligencePanel),
+  { ssr: false },
+);
 
 function homeLbRowFromEntry(e: LeaderboardEntry): {
   name: string
@@ -102,8 +143,12 @@ function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function getWelcomeTitle(name: string) {
-  return `Welcome back, ${name}`
+/** Local-time greeting: morning 5:00–11:59, afternoon 12:00–16:59, evening otherwise. */
+function getTimeBasedGreetingPrefix(): string {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 12) return 'Good morning'
+  if (h >= 12 && h < 17) return 'Good afternoon'
+  return 'Good evening'
 }
 
 // ── Animated number — reactive to value changes (works with async data) ──────
@@ -170,39 +215,45 @@ function HomeDashboardSkeleton() {
         <Skeleton className="h-3.5 w-52" />
       </div>
       <Skeleton className="h-1.5 w-full max-w-full rounded-md" />
-      <Skeleton className="mt-6 h-[72px] w-full rounded-[14px]" />
-      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-6 shadow-sm">
-            <div className="mb-5 flex items-center justify-between">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-            <div
-              className="mb-5 grid text-center"
-              style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
-            >
-              <Skeleton className="mx-auto h-14 w-20" />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <Skeleton className="mx-auto h-14 w-20" />
-              <div className="w-px self-stretch bg-border" aria-hidden />
-              <Skeleton className="mx-auto h-14 w-20" />
-            </div>
-            <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-2">
-              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
-              <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+      <Skeleton className="mt-6 min-h-[200px] w-full rounded-2xl" />
+      <div className="mt-5 flex flex-col gap-4">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <div
+                className="mb-5 grid text-center"
+                style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
+              >
+                <Skeleton className="mx-auto h-14 w-20" />
+                <div className="w-px self-stretch bg-border" aria-hidden />
+                <Skeleton className="mx-auto h-14 w-20" />
+                <div className="w-px self-stretch bg-border" aria-hidden />
+                <Skeleton className="mx-auto h-14 w-20" />
+              </div>
+              <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-2">
+                <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+                <Skeleton className="min-h-[240px] w-full rounded-[10px] md:min-h-[260px]" />
+              </div>
             </div>
           </div>
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-52 w-full rounded-2xl" />
+          <aside className="flex min-w-0 flex-col gap-4">
+            <Skeleton className="min-h-[200px] w-full rounded-2xl" />
+            <Skeleton className="min-h-[180px] w-full rounded-2xl" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
+          </aside>
         </div>
-        <aside className="flex min-w-0 flex-col gap-4">
-          <Skeleton className="min-h-[200px] w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-56 w-full rounded-2xl" />
-          <Skeleton className="h-36 w-full rounded-2xl" />
-        </aside>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
+          <Skeleton className="min-h-[280px] w-full rounded-2xl" />
+          <Skeleton className="min-h-[280px] w-full rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+        </div>
       </div>
     </div>
   )
@@ -223,11 +274,12 @@ export default function Home() {
 
   const [homeLeadsMap, setHomeLeadsMap] = useState<Map<string, Record<string, unknown>>>(() => new Map())
   const [streakWeekOffset, setStreakWeekOffset] = useState(0)
+  const [weeklyPanelOpen, setWeeklyPanelOpen] = useState(false)
 
   const { data: activityForStreak, isLoading: activityForStreakLoading, isError: activityForStreakError } = useQuery({
     queryKey: ['gamification-activity', 'home-streak-widget'],
     queryFn: () => getUserActivity(400),
-    staleTime: 5 * 60_000,
+    staleTime: TRAINING_DASHBOARD_STALE_MS,
     enabled: !!user,
   })
 
@@ -314,6 +366,15 @@ export default function Home() {
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
+
+  /** Refresh heading when the hour can change (tab left open across morning → afternoon, etc.). */
+  const [greetingClock, setGreetingClock] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setGreetingClock((n) => n + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  // greetingClock bumps every minute so this line re-evaluates (interval only updates state).
+  const welcomeHeading = `${getTimeBasedGreetingPrefix()}, ${displayName}`
   const currentXP = summary?.xp_in_level ?? 0
   const xpToNext = summary?.xp_to_next ?? 100
   const totalXP = summary?.xp_total ?? 0
@@ -366,8 +427,11 @@ export default function Home() {
     return map
   }, [activityForStreak?.activities])
 
-  const viewMonday = new Date(thisWeekMonday)
-  viewMonday.setDate(viewMonday.getDate() - streakWeekOffset * 7)
+  const viewMonday = useMemo(() => {
+    const d = new Date(thisWeekMonday)
+    d.setDate(d.getDate() - streakWeekOffset * 7)
+    return d
+  }, [thisWeekMonday, streakWeekOffset])
   const useSummaryStreakWeek =
     streakWeekOffset === 0 &&
     Array.isArray(summary?.streak_week_days) &&
@@ -394,6 +458,70 @@ export default function Home() {
   const streakWeekTitle = formatStreakWeekLabel(viewMonday, streakWeekOffset)
   const canStreakWeekPrev = streakWeekOffset < maxStreakWeekOffset
   const canStreakWeekNext = streakWeekOffset > 0
+
+  const streakWeekRangeLabel = useMemo(() => {
+    const start = new Date(viewMonday)
+    const end = new Date(viewMonday)
+    end.setDate(end.getDate() + 6)
+    const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+    return `${start.toLocaleDateString('en-US', o)} – ${end.toLocaleDateString('en-US', o)}`
+  }, [viewMonday])
+
+  const streakWeekPracticeStats = useMemo(() => {
+    let sessions = 0
+    let minutes = 0
+    for (let i = 0; i < 7; i++) {
+      const cellDate = new Date(viewMonday)
+      cellDate.setDate(cellDate.getDate() + i)
+      const act = activityByDate.get(localDateKey(cellDate))
+      if (act) {
+        sessions += act.training_sessions ?? 0
+        minutes += Math.round((act.total_hours ?? 0) * 60)
+      }
+    }
+    return { sessions, minutes }
+  }, [viewMonday, activityByDate])
+
+  const daysLeftThisWeek = useMemo(() => {
+    if (streakWeekOffset !== 0) return null
+    const weekEnd = new Date(viewMonday)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    weekEnd.setHours(23, 59, 59, 999)
+    const diff = weekEnd.getTime() - todayStart.getTime()
+    if (diff < 0) return 0
+    return Math.ceil(diff / (24 * 60 * 60 * 1000))
+  }, [streakWeekOffset, viewMonday, todayStart])
+
+  const streakWeekTip = useMemo(() => {
+    if (streakWeekOffset !== 0) {
+      return 'Past weeks show when you logged practice — use arrows to compare habits.'
+    }
+    if (streakWeekActiveCount === 0) {
+      return 'Complete any scored session to light up your week and extend your streak.'
+    }
+    if (streakWeekActiveCount < 3) {
+      return `${daysLeftThisWeek !== null && daysLeftThisWeek > 0 ? `${daysLeftThisWeek} day${daysLeftThisWeek === 1 ? '' : 's'} left — ` : ''}Aim for 3+ active days to compound momentum.`
+    }
+    if (streakWeekActiveCount < 5) {
+      return 'Solid rhythm — add one more rep before the week closes to lock the habit.'
+    }
+    return 'Outstanding consistency this week — protect recovery time so quality stays high.'
+  }, [streakWeekOffset, streakWeekActiveCount, daysLeftThisWeek])
+
+  /** Extra density line for the weekly card — complements the AI tip. */
+  const weeklyRhythmSubtitle = useMemo(() => {
+    const { sessions, minutes } = streakWeekPracticeStats
+    const ad = streakWeekActiveCount
+    if (streakWeekOffset !== 0) {
+      return 'Historical week — compare rhythm with other weeks using the arrows.'
+    }
+    if (ad === 0) {
+      return 'Even one short scored session can light a day and protect your streak multiplier.'
+    }
+    const spd = ad > 0 ? sessions / ad : 0
+    const mps = sessions > 0 ? Math.round(minutes / sessions) : 0
+    return `Density · ~${spd.toFixed(1)} sessions per active day · ~${mps} min per session in this window.`
+  }, [streakWeekPracticeStats, streakWeekActiveCount, streakWeekOffset])
 
   const currentUserId = user?.id != null ? String(user.id) : null
 
@@ -434,47 +562,91 @@ export default function Home() {
     ]
   }, [leaderboardSourceRows, storeLeaderboard, currentUserId, summary?.rank, totalXP, displayName])
 
-  // AI Insights — semantic dots: positive (green) vs advisory (amber), never red for coaching tips
-  const insights = useMemo(() => {
-    const list: Array<{ kind: 'positive' | 'advisory'; bold: string; text: string }> = []
-    if (totalSessions < 3) {
-      list.push({
-        kind: 'advisory',
-        bold: `${3 - totalSessions} more sessions`,
-        text: 'needed to unlock your full skill profile',
+  /** Narrative lines under the leaderboard list — XP gaps vs peers so the card feels “full”. */
+  const leaderboardBoardInsights = useMemo(() => {
+    if (!currentUserId || leaderboardDisplayRows.length === 0) return []
+    const me = leaderboardDisplayRows.find((r) => r.user_id === currentUserId)
+    if (!me) return []
+    const byRank = new Map(leaderboardDisplayRows.map((r) => [r.rank, r]))
+    const first = byRank.get(1)
+    const lines: Array<{ kicker: string; text: string }> = []
+
+    const shortName = (n: string) => n.trim().split(/\s+/)[0] || n
+
+    if (me.rank === 1 && first) {
+      const second = byRank.get(2)
+      if (second && me.xp >= second.xp) {
+        lines.push({
+          kicker: 'In the lead',
+          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 — daily challenge + streak multipliers make the gap hard to close.`,
+        })
+      } else {
+        lines.push({
+          kicker: '#1 right now',
+          text: 'Defend the top with scored practice; one quiet week and the pack catches up.',
+        })
+      }
+    } else {
+      const directAbove = byRank.get(me.rank - 1)
+      if (directAbove && me.xp < directAbove.xp) {
+        const gap = directAbove.xp - me.xp
+        lines.push({
+          kicker: 'Next rank up',
+          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} — extra sessions with solid scores move you fastest.`,
+        })
+      } else if (me.rank > 3) {
+        const third = byRank.get(3)
+        if (third && me.xp < third.xp) {
+          const gap = third.xp - me.xp
+          lines.push({
+            kicker: 'Top 3 snapshot',
+            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip — prioritize completion XP and your streak.`,
+          })
+        }
+      }
+      if (first && me.rank > 1) {
+        const pct = first.xp > 0 ? Math.min(100, Math.round((me.xp / first.xp) * 100)) : 0
+        lines.push({
+          kicker: 'Vs leader',
+          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP — small daily gains compound.`,
+        })
+      }
+    }
+
+    if (lines.length < 2) {
+      lines.push({
+        kicker: 'Why XP moves',
+        text: 'Scored calls, daily challenge, and login streaks all feed XP — variety beats grinding one path.',
       })
     }
-    if (rank > 5 && rank > 0) {
-      const xpToTop5 = 500
-      list.push({
-        kind: 'advisory',
-        bold: `#${rank} on leaderboard`,
-        text: `Complete ${Math.ceil(xpToTop5 / 75)} more calls to reach top 5`,
+    if (lines.length < 3 && avgScore > 0 && avgScore < 70) {
+      lines.push({
+        kicker: 'Score lever',
+        text: `Avg score ~${Math.round(avgScore)}% — higher session scores tend to award more XP per minute of effort.`,
       })
     }
-    if (streak > 0) {
-      list.push({
-        kind: 'positive',
-        bold: `${streak}-day streak`,
-        text: `gives you a ${streak >= 7 ? '2×' : '1.5×'} XP multiplier today`,
-      })
-    }
-    if (avgScore > 0 && avgScore < 60) {
-      list.push({
-        kind: 'advisory',
-        bold: `${Math.round(avgScore)}% avg score`,
-        text: 'Focus on objection handling — it pulls your average down',
-      })
-    }
-    if (list.length === 0) {
-      list.push({
-        kind: 'advisory',
-        bold: 'Daily challenge is live',
-        text: 'Complete it for bonus XP today',
-      })
-    }
-    return list
-  }, [totalSessions, rank, streak, avgScore])
+    return lines.slice(0, 3)
+  }, [leaderboardDisplayRows, currentUserId, avgScore])
+
+  const weakestSkill = useMemo(
+    () => (callsAnalyzed > 0 && skillRadar?.current ? getWeakestSkill(skillRadar.current) : null),
+    [callsAnalyzed, skillRadar],
+  )
+
+  const coachingBrief = useMemo(
+    () =>
+      buildDashboardCoachingBrief({
+        callsAnalyzed,
+        skillAverage,
+        weakest: weakestSkill,
+        totalSessions,
+        avgScore,
+        rank,
+        streak,
+        recentSessions,
+      }),
+    [callsAnalyzed, skillAverage, weakestSkill, totalSessions, avgScore, rank, streak, recentSessions],
+  )
 
   const dashboardContentReady =
     gamInitialized &&
@@ -490,23 +662,34 @@ export default function Home() {
           <LoginSuccessAnimator data={animData} onDone={onAnimDone} />
         )}
 
-        <div className="sn-dashboard not-italic font-sans pb-12">
-          <div className="mx-auto max-w-[1280px] px-8 pt-6">
+        <div className="sn-dashboard relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background not-italic font-sans">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
+            aria-hidden
+          />
+          <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-10 lg:px-8">
           {/* ── Page header + pills ── */}
           <motion.div
             initial={false}
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
           >
-            <div className="min-w-0">
-              <h1
-                className="font-bold tracking-tight text-[26px] leading-tight"
-                style={{ color: 'var(--sn-dash-text-primary, var(--foreground))', fontWeight: 700 }}
-              >
-                {getWelcomeTitle(displayName)}
-              </h1>
-              <p className="mt-1 text-sm font-normal leading-snug" style={{ color: 'var(--sn-text-2)' }}>
-                Every conversation makes you better.
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1
+                  className="font-bold tracking-tight text-[26px] leading-tight md:text-[28px]"
+                  style={{ color: 'var(--sn-dash-text-primary, var(--foreground))', fontWeight: 700 }}
+                >
+                  {welcomeHeading}
+                </h1>
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                  <Sparkles className="h-3 w-3" aria-hidden />
+                  AI coaching
+                </span>
+              </div>
+              <p className="max-w-2xl text-sm font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
+                Your home base for scored practice, lead intel, and what to do next — we surface leverage so you rehearse
+                with intent, not guesswork.
               </p>
             </div>
             {dashboardContentReady ? (
@@ -568,58 +751,155 @@ export default function Home() {
             <ProgressBar value={xpPercent} height={6} color="var(--sn-red)" squareTrack />
           </motion.div>
 
-          {/* ── Start Training CTA ── */}
+          {/* ── AI coaching command center ── */}
           <motion.div
-            initial={{ opacity: 0, y: 4 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, delay: 0.08 }}
+            transition={{ duration: 0.25, delay: 0.07 }}
             className="mt-6"
           >
-            <button
-              type="button"
-              onClick={() => router.push('/training')}
-              className="group flex min-h-[72px] w-full cursor-pointer items-center gap-4 rounded-[14px] pl-6 pr-6 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
-              style={{
-                background: 'var(--sn-red)',
-                transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'var(--sn-red-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'var(--sn-red)';
-              }}
-            >
-              <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20"
-                aria-hidden
+            <Card variant="glass" className="overflow-hidden border-border/60 p-0 shadow-elevated">
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} space-y-3 px-5 py-4 sm:flex sm:flex-row sm:items-start sm:justify-between sm:space-y-0 sm:px-6 sm:py-4`}
               >
-                <Play className="h-4 w-4 translate-x-px fill-white text-white" aria-hidden />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-3">
-                <span className="text-base font-bold leading-tight text-white">Start Training</span>
-                <span className="text-[13px] font-normal leading-snug text-white/75">
-                  AI Practice or train on real leads
-                </span>
-              </span>
-              <ChevronRight
-                className="h-5 w-5 shrink-0 text-white/70 transition-transform group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </button>
+                <div className="min-w-0 space-y-2">
+                  <CardTitle className="text-lg leading-snug text-inherit sm:text-xl">
+                    Your coaching brief
+                  </CardTitle>
+                  <CardDescription className="text-base font-semibold text-white/85">
+                    {coachingBrief.headline}
+                  </CardDescription>
+                  <p className="max-w-3xl text-sm leading-relaxed text-white/70">{coachingBrief.subhead}</p>
+                </div>
+                <div className="mt-2 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="rounded-xl gap-1.5 shadow-btn-3d"
+                    onClick={() => router.push('/training')}
+                  >
+                    <Play className="h-4 w-4" />
+                    Start training
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl border-border/80"
+                    onClick={() => router.push('/daily-challenge')}
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    Daily challenge
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl border-border/80"
+                    onClick={() => router.push('/leads')}
+                  >
+                    <Library className="h-4 w-4" />
+                    Lead library
+                  </Button>
+                </div>
+              </div>
+              <CardContent className="space-y-5 px-5 pb-6 pt-5 sm:px-6">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent p-4 dark:from-emerald-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/90 dark:text-emerald-200/85">
+                      Skill health
+                    </p>
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                      {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '—'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {callsAnalyzed > 0 ? 'Composite across eight voice dimensions.' : 'Unlocked after scored calls.'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent p-4 dark:from-sky-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/90 dark:text-sky-200/85">
+                      This week
+                    </p>
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-sky-700 dark:text-sky-300">
+                      {streakWeekPracticeStats.sessions}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">Sessions logged in the streak window.</p>
+                  </div>
+                  <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 dark:from-amber-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/85 dark:text-amber-200/85">
+                      Board position
+                    </p>
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                      {rank > 0 ? `#${rank}` : '—'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {rank === 1 ? 'You are leading by XP — defend it with consistency.' : 'XP + score quality move you up.'}
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
+                    Signals we are watching
+                  </p>
+                  <ul className="space-y-2.5">
+                    {coachingBrief.bullets.map((ins, i) => (
+                      <li key={i} className="flex gap-2.5 text-[13px] leading-snug">
+                        <span
+                          className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
+                          style={{
+                            background:
+                              ins.kind === 'positive'
+                                ? 'var(--sn-dash-insight-positive)'
+                                : ins.kind === 'advisory'
+                                  ? 'var(--sn-dash-insight-advisory)'
+                                  : 'hsl(var(--muted-foreground) / 0.55)',
+                          }}
+                          aria-hidden
+                        />
+                        <span style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
+                          <span className="font-semibold text-foreground">{ins.bold}</span> {ins.text}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push('/training')}
+                  className="group flex w-full items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-left transition-colors hover:bg-primary/15"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/20">
+                      <Play className="h-4 w-4 text-primary" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-foreground">Jump into practice hub</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Scenarios, lead prep, and Hatch — one tap away.
+                      </span>
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </button>
+              </CardContent>
+            </Card>
           </motion.div>
 
-          {/* ── Main layout: primary column + fixed 300px sidebar ── */}
-          <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_300px]">
-            <div className="flex min-w-0 flex-col gap-4">
+          {/* ── Main layout: primary column + sidebar, then leaderboard + weekly, then Recent + Daily ── */}
+          <div className="mt-6 flex flex-col gap-5">
+          <div className="grid shrink-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]">
+            <div className="flex min-h-0 min-w-0 flex-col gap-5">
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="flex flex-col rounded-2xl border border-border bg-card px-6 pt-5 pb-0 shadow-sm"
+              className="flex shrink-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 pb-0 pt-0 shadow-elevated backdrop-blur-sm"
             >
-                <div className="mb-5 flex items-center justify-between">
-                  <h3 className="section-label">Performance Overview</h3>
+                <div
+                  className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
+                >
+                  <h3 className="section-label mb-0 text-muted-foreground">Performance Overview</h3>
                   <button
                     type="button"
                     onClick={() => router.push('/analytics/skills')}
@@ -629,7 +909,7 @@ export default function Home() {
                   </button>
                 </div>
                 <div
-                  className="mb-5 grid text-center"
+                  className="mb-5 grid text-center px-6 pt-5"
                   style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
                 >
                   <div className="flex flex-col items-center px-5 pb-4">
@@ -671,7 +951,7 @@ export default function Home() {
                 </div>
 
                 {/* Skill radar + focus area */}
-                <div className="grid min-h-0 grid-cols-1 gap-3 px-0 pb-6 md:grid-cols-2 md:items-stretch">
+                <div className="grid min-h-0 grid-cols-1 gap-3 px-6 pb-6 md:grid-cols-2 md:items-stretch">
                   <div className="flex min-h-[240px] flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <p
                       className="mb-3 text-xs font-semibold normal-case tracking-normal"
@@ -719,188 +999,38 @@ export default function Home() {
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
-                      {skillAverage >= 70
-                        ? 'Strong baseline — tighten objection handling and closing to reach elite performance.'
-                        : skillAverage >= 40
-                          ? 'Complete more sessions to improve. Prioritize clarity and active listening on your next call.'
-                          : 'Complete more sessions to improve. Your skill profile updates after each scored call.'}
+                      {callsAnalyzed === 0
+                        ? 'Run a scored session — we will highlight the weakest axis here and sync bars to live radar data.'
+                        : weakestSkill && weakestSkill.value < 50
+                          ? `${weakestSkill.label} is your lowest signal (~${weakestSkill.value}%) — give it one deliberate drill before moving on.`
+                          : skillAverage >= 70
+                            ? 'Strong baseline — tighten objection handling and closing to reach elite performance.'
+                            : skillAverage >= 40
+                              ? 'Keep logging reps. Prioritize clarity and listening on the next call, then re-check the radar.'
+                              : 'Your profile updates after each scored call — short sessions beat occasional marathons.'}
                     </p>
-                    <div className="space-y-2.5 border-t border-border pt-1">
-                      <DashboardSkillBar label="Confidence" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.95)) : 0} />
-                      <DashboardSkillBar label="Objections" value={avgScore > 0 ? Math.min(100, Math.round(avgScore * 0.78)) : 0} />
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Recent sessions */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="section-label">Recent Sessions</h3>
-                  <button
-                    type="button"
-                    onClick={() => router.push('/sessions')}
-                    className="dashboard-link"
-                  >
-                    View all →
-                  </button>
-                </div>
-                {recentSessions.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
-                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
-                  </div>
-                ) : (
-                  <div className="space-y-0.5">
-                    {recentSessions.map(s => (
-                      <DashboardSessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-
-              {/* AI Insights */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-                className="rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
-              >
-                <h3 className="section-label mb-3.5">AI Insights</h3>
-                <div>
-                  {insights.slice(0, 3).map((ins, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2.5 border-b border-border py-2 last:border-b-0 last:pb-0"
-                    >
-                      <div
-                        className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
-                        style={{
-                          background:
-                            ins.kind === 'positive'
-                              ? 'var(--sn-dash-insight-positive)'
-                              : 'var(--sn-dash-insight-advisory)',
-                        }}
-                        aria-hidden
+                    <div className="space-y-2.5 pt-1">
+                      <DashboardSkillBar
+                        label="Confidence"
+                        value={
+                          callsAnalyzed > 0 ? Math.round(skillRadar?.current?.confidence ?? 0) : 0
+                        }
                       />
-                      <p className="text-[13px] leading-normal" style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
-                        <span className="font-semibold text-foreground">{ins.bold}</span> {ins.text}
-                      </p>
+                      <DashboardSkillBar
+                        label="Objections"
+                        value={
+                          callsAnalyzed > 0
+                            ? Math.round(skillRadar?.current?.objection_handling ?? 0)
+                            : 0
+                        }
+                      />
                     </div>
-                  ))}
-                </div>
-              </motion.div>
-
-              {/* Leaderboard preview */}
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.28 }}
-                className="flex flex-col rounded-2xl border border-border bg-card px-6 py-5 shadow-sm"
-              >
-                <div className="mb-1.5 flex items-center justify-between">
-                  <h3 className="section-label">Leaderboard</h3>
-                  <button type="button" onClick={() => router.push('/leaderboard')} className="dashboard-link">
-                    Full →
-                  </button>
-                </div>
-                <p className="mb-3.5 text-xs leading-snug" style={{ color: 'var(--sn-text-3)' }}>
-                  Top 3 by XP plus your position (up to 4 rows).
-                </p>
-                <div className="flex flex-col">
-                  {!gamInitialized && leaderboardDisplayRows.length === 0 ? (
-                    <div className="space-y-2 py-2">
-                      {[1, 2, 3].map((i) => (
-                        <div
-                          key={i}
-                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] bg-muted px-3 py-2.5"
-                        >
-                          <div className="h-8 w-8 shrink-0 rounded-full sn-skeleton" />
-                          <div className="h-3 flex-1 rounded sn-skeleton" />
-                          <div className="h-3 w-12 shrink-0 rounded sn-skeleton" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    leaderboardDisplayRows.map((p) => {
-                      const isYou = Boolean(currentUserId && p.user_id === currentUserId)
-                      const isFirst = p.rank === 1
-                      return (
-                        <div
-                          key={`${p.rank}-${p.user_id ?? p.name}`}
-                          className="-mx-3 flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-muted"
-                          style={{
-                            border: isFirst
-                              ? '1px solid var(--sn-dash-gold-border)'
-                              : isYou
-                                ? '1px solid var(--sn-dash-brand-border)'
-                                : '1px solid transparent',
-                            background: isYou ? 'var(--sn-dash-brand-subtle)' : 'transparent',
-                          }}
-                        >
-                          {isFirst ? (
-                            <Crown className="h-4 w-4 shrink-0" style={{ color: 'var(--sn-dash-gold)' }} aria-hidden />
-                          ) : (
-                            <span
-                              className="w-7 shrink-0 text-center text-xs font-semibold tabular-nums"
-                              style={{ color: 'var(--sn-text-3)' }}
-                            >
-                              #{p.rank}
-                            </span>
-                          )}
-                          <div
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
-                            style={{
-                              background: isYou
-                                ? 'linear-gradient(135deg, var(--sn-dash-brand) 0%, #ff8c69 100%)'
-                                : 'hsl(var(--muted))',
-                              color: isYou ? '#fff' : 'var(--sn-text-2)',
-                              border: !isYou && !isFirst ? '1px solid hsl(var(--border))' : undefined,
-                            }}
-                          >
-                            {initialsFromName(p.name)}
-                          </div>
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                            {p.name}
-                            {isYou && (
-                              <span
-                                className="ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px align-middle text-[10px] font-bold leading-normal"
-                                style={{
-                                  verticalAlign: 'middle',
-                                  background: 'var(--sn-dash-brand-subtle)',
-                                  borderColor: 'var(--sn-dash-brand-border)',
-                                  color: 'var(--sn-dash-text-brand)',
-                                }}
-                              >
-                                YOU
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground"
-                            style={{ fontVariantNumeric: 'tabular-nums' }}
-                          >
-                            {p.xp.toLocaleString()} XP
-                          </span>
-                        </div>
-                      )
-                    })
-                  )}
-                  {gamInitialized && leaderboardDisplayRows.length === 0 && (
-                    <p className="py-6 text-center text-xs" style={{ color: 'var(--sn-text-3)' }}>
-                      No leaderboard data yet. Train to earn XP and appear here.
-                    </p>
-                  )}
+                  </div>
                 </div>
               </motion.div>
             </div>
 
-            <aside className="flex min-w-0 flex-col gap-4">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -913,86 +1043,353 @@ export default function Home() {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.14 }}
+                transition={{ delay: 0.13 }}
+                className="min-w-0"
               >
-                <NBACard />
+                <div className="overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-b from-violet-500/[0.08] via-card/90 to-card/95 shadow-sm backdrop-blur-sm">
+                  <div
+                    className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center gap-3 px-4 py-3.5 sm:px-5`}
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+                      <Layers className="h-4 w-4 text-violet-200" aria-hidden />
+                    </div>
+                    <p className="section-label mb-0">Training Hub</p>
+                  </div>
+                  <div className="p-4 pt-4 sm:px-5">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Pick a scenario or industry track, then let scores feed the radar above — same engine as live
+                    practice and lead calls.
+                  </p>
+                  <ul className="mt-4 space-y-0.5 pt-1">
+                    {[
+                      {
+                        label: 'Browse scenarios & paths',
+                        hint: 'AI + real leads',
+                        href: '/training',
+                      },
+                      {
+                        label: 'Skill check report',
+                        hint: '8-axis breakdown',
+                        href: '/analytics/skills',
+                      },
+                      {
+                        label: 'Daily challenge',
+                        hint: 'Bonus XP',
+                        href: '/daily-challenge',
+                      },
+                    ].map((row) => (
+                      <li key={row.href}>
+                        <button
+                          type="button"
+                          onClick={() => router.push(row.href)}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-2 text-left transition-colors hover:bg-violet-500/10"
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium text-foreground">{row.label}</span>
+                            <span className="block text-[11px] text-muted-foreground">{row.hint}</span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300/80" aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  </div>
+                </div>
               </motion.div>
 
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-                className="rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm"
+                transition={{ delay: 0.14 }}
               >
-                <div className="mb-3 flex items-center justify-between gap-2">
+                <NBACard />
+              </motion.div>
+            </aside>
+          </div>
+
+          {/* Leaderboard + weekly rhythm — social proof next to habit loop */}
+          <div className="grid shrink-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.18 }}
+              className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-elevated backdrop-blur-sm"
+            >
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
+              >
+                <h3 className="section-label mb-0 text-muted-foreground">Leaderboard</h3>
+                <button type="button" onClick={() => router.push('/leaderboard')} className="dashboard-link">
+                  Full →
+                </button>
+              </div>
+              <p className="mb-3.5 px-6 pt-4 text-xs leading-snug" style={{ color: 'var(--sn-text-3)' }}>
+                Top 3 by XP plus your position (up to 4 rows).
+              </p>
+              <div className="flex flex-col gap-0.5 px-6 pb-5">
+                {!gamInitialized && leaderboardDisplayRows.length === 0 ? (
+                  <div className="space-y-2 py-2">
+                    {[1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-2.5 rounded-[10px] bg-muted px-3 py-2.5"
+                      >
+                        <div className="h-8 w-8 shrink-0 rounded-full sn-skeleton" />
+                        <div className="h-3 flex-1 rounded sn-skeleton" />
+                        <div className="h-3 w-12 shrink-0 rounded sn-skeleton" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  leaderboardDisplayRows.map((p) => {
+                    const isYou = Boolean(currentUserId && p.user_id === currentUserId)
+                    const isFirst = p.rank === 1
+                    return (
+                      <div
+                        key={`${p.rank}-${p.user_id ?? p.name}`}
+                        className="flex items-center gap-2.5 rounded-[10px] px-2 py-2.5 transition-colors hover:bg-muted"
+                        style={{
+                          border: isFirst
+                            ? '1px solid var(--sn-dash-gold-border)'
+                            : isYou
+                              ? '1px solid var(--sn-dash-brand-border)'
+                              : '1px solid transparent',
+                          background: isYou ? 'var(--sn-dash-brand-subtle)' : 'transparent',
+                        }}
+                      >
+                        {isFirst ? (
+                          <Crown className="h-4 w-4 shrink-0" style={{ color: 'var(--sn-dash-gold)' }} aria-hidden />
+                        ) : (
+                          <span
+                            className="w-7 shrink-0 text-center text-xs font-semibold tabular-nums"
+                            style={{ color: 'var(--sn-text-3)' }}
+                          >
+                            #{p.rank}
+                          </span>
+                        )}
+                        <div
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                          style={{
+                            background: isYou
+                              ? 'linear-gradient(135deg, var(--sn-dash-brand) 0%, #ff8c69 100%)'
+                              : 'hsl(var(--muted))',
+                            color: isYou ? '#fff' : 'var(--sn-text-2)',
+                            border: !isYou && !isFirst ? '1px solid hsl(var(--border))' : undefined,
+                          }}
+                        >
+                          {initialsFromName(p.name)}
+                        </div>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                          {p.name}
+                          {isYou && (
+                            <span
+                              className="ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px align-middle text-[10px] font-bold leading-normal"
+                              style={{
+                                verticalAlign: 'middle',
+                                background: 'var(--sn-dash-brand-subtle)',
+                                borderColor: 'var(--sn-dash-brand-border)',
+                                color: 'var(--sn-dash-text-brand)',
+                              }}
+                            >
+                              YOU
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground"
+                          style={{ fontVariantNumeric: 'tabular-nums' }}
+                        >
+                          {p.xp.toLocaleString()} XP
+                        </span>
+                      </div>
+                    )
+                  })
+                )}
+                {gamInitialized && leaderboardDisplayRows.length === 0 && (
+                  <p className="py-6 text-center text-xs" style={{ color: 'var(--sn-text-3)' }}>
+                    No leaderboard data yet. Train to earn XP and appear here.
+                  </p>
+                )}
+              </div>
+
+              {gamInitialized && leaderboardBoardInsights.length > 0 && (
+                <div className="mt-3 px-6 pb-5 pt-2">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      How you compare
+                    </span>
+                  </div>
+                  <ul className="mt-2.5 space-y-2.5">
+                    {leaderboardBoardInsights.map((line, i) => (
+                      <li key={i} className="text-[13px] leading-snug text-muted-foreground">
+                        <span className="font-semibold text-foreground">{line.kicker}. </span>
+                        {line.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </motion.div>
+
+            <div
+              className="cursor-pointer rounded-2xl transition-all hover:ring-1 hover:ring-primary/30 focus-visible:outline focus-visible:ring-2 focus-visible:ring-primary/30"
+              onClick={() => setWeeklyPanelOpen(true)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setWeeklyPanelOpen(true)
+                }
+              }}
+              aria-label="View your weekly performance report"
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="flex h-full min-h-[300px] flex-col overflow-hidden rounded-2xl border border-cyan-500/20 bg-card/90 shadow-elevated backdrop-blur-sm"
+              >
+                <div
+                  className={`${DASHBOARD_CARD_HEADER_CLASS} mb-0 flex items-center justify-between gap-2 px-[18px] py-3.5`}
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <button
                       type="button"
                       disabled={!canStreakWeekPrev}
-                      onClick={() => setStreakWeekOffset((o) => o + 1)}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStreakWeekOffset((o) => o + 1)
+                      }}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/80 text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View previous week"
                     >
                       <ChevronLeft className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
                     </button>
-                    <h3 className="section-label min-w-0 flex-1 truncate text-left">{streakWeekTitle}</h3>
+                    <h3 className="section-label min-w-0 flex-1 truncate text-left">
+                      {streakWeekTitle}
+                    </h3>
                     <button
                       type="button"
                       disabled={!canStreakWeekNext}
-                      onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:pointer-events-none disabled:opacity-25"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStreakWeekOffset((o) => Math.max(0, o - 1))
+                      }}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/80 text-muted-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-25"
                       aria-label="View next week"
                     >
                       <ChevronRight className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
                     </button>
                   </div>
-                  <div
-                    className="flex shrink-0 items-center gap-1 text-xs font-semibold"
-                    style={{ color: 'var(--sn-dash-streak)' }}
-                  >
+                  <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-100">
                     {streakWeekOffset === 0 ? (
                       <>
-                        <Flame className="h-4 w-4 shrink-0" aria-hidden />
-                        <span className="max-w-[6.5rem] text-right">
-                          {streak} {streak === 1 ? 'day' : 'days'} streak
+                        <Flame className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
+                        <span className="max-w-[6.5rem] text-right tabular-nums">
+                          {streak}d streak
                         </span>
                       </>
                     ) : (
-                      <span className="max-w-[6.5rem] text-right" style={{ color: 'var(--sn-text-2)' }}>
-                        {streakWeekActiveCount} active {streakWeekActiveCount === 1 ? 'day' : 'days'}
+                      <span className="max-w-[6.5rem] text-right tabular-nums text-white/70">
+                        {streakWeekActiveCount} active
                       </span>
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+
+                <div className="flex flex-1 flex-col space-y-3 bg-gradient-to-b from-slate-50/95 via-card to-card px-[18px] pb-5 pt-4 dark:from-slate-950/50 dark:via-card/95 dark:to-card/90">
+                <div className="flex items-start gap-2.5 rounded-xl border border-cyan-600/25 bg-gradient-to-br from-cyan-500/12 to-transparent px-3 py-2.5 dark:border-cyan-500/30 dark:from-cyan-500/15">
+                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-800/90 dark:text-cyan-200/80">
+                      Week window
+                    </p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-cyan-50">{streakWeekRangeLabel}</p>
+                    {streakWeekOffset === 0 && daysLeftThisWeek != null && daysLeftThisWeek > 0 && (
+                      <p className="mt-1 text-[11px] text-cyan-800/80 dark:text-cyan-200/70">
+                        {daysLeftThisWeek} day{daysLeftThisWeek === 1 ? '' : 's'} left in this week
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mb-3 grid grid-cols-3 gap-2">
+                  <div className="rounded-lg border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent px-2 py-2.5 text-center dark:from-emerald-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-emerald-700 dark:text-emerald-300">
+                      {streakWeekActiveCount}
+                    </p>
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-800/85 dark:text-emerald-200/80">
+                      Active days
+                    </p>
+                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Habit ring</p>
+                  </div>
+                  <div className="rounded-lg border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent px-2 py-2.5 text-center dark:from-sky-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-sky-700 dark:text-sky-300">
+                      {streakWeekPracticeStats.sessions}
+                    </p>
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-sky-800/85 dark:text-sky-200/85">
+                      Sessions
+                    </p>
+                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Volume</p>
+                  </div>
+                  <div className="rounded-lg border border-violet-500/35 bg-gradient-to-br from-violet-500/12 to-transparent px-2 py-2.5 text-center dark:from-violet-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-violet-700 dark:text-violet-300">
+                      {streakWeekPracticeStats.minutes >= 60
+                        ? `${(streakWeekPracticeStats.minutes / 60).toFixed(1)}h`
+                        : `${streakWeekPracticeStats.minutes}m`}
+                    </p>
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-violet-800/85 dark:text-violet-200/85">
+                      Practice
+                    </p>
+                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Time in reps</p>
+                  </div>
+                </div>
+
+                <div className="mb-3 space-y-2 rounded-xl border border-fuchsia-500/25 bg-gradient-to-br from-fuchsia-500/8 via-primary/[0.03] to-transparent px-3 py-2.5 dark:border-fuchsia-500/30 dark:from-fuchsia-500/10 dark:via-primary/5">
+                  <div className="flex gap-2">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
+                        AI rhythm note
+                      </p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">{streakWeekTip}</p>
+                    </div>
+                  </div>
+                  <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground/95">
+                    {weeklyRhythmSubtitle}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1.5">
                   {streakWeek.map((day, i) => (
                     <div key={i} className="flex flex-col items-center gap-1.5">
-                      <span className="text-[10px] font-medium" style={{ color: 'var(--sn-text-3)' }}>
+                      <span
+                        className={
+                          day.isActive
+                            ? 'text-[10px] font-semibold text-emerald-700 dark:text-emerald-300'
+                            : 'text-[10px] font-medium text-muted-foreground'
+                        }
+                      >
                         {day.label}
                       </span>
                       <div
-                        className="flex h-7 w-7 items-center justify-center rounded-full border transition-colors"
-                        style={{
-                          background: day.isActive
-                            ? 'hsl(var(--primary))'
-                            : day.isToday
-                              ? 'transparent'
-                              : 'hsl(var(--muted))',
-                          borderColor: day.isActive
-                            ? 'hsl(var(--primary))'
+                        className={[
+                          'flex h-8 w-8 items-center justify-center rounded-full border transition-all',
+                          day.isActive
+                            ? 'border-emerald-400 bg-emerald-500 shadow-[0_0_14px_rgba(16,185,129,0.35)]'
                             : day.isToday && !day.isActive
-                              ? 'hsl(var(--primary))'
-                              : 'hsl(var(--border))',
-                          borderWidth: 1,
-                          opacity: day.isFuture && !day.isActive ? 0.65 : 1,
-                        }}
+                              ? 'border-amber-400 bg-transparent shadow-[0_0_0_2px_rgba(251,191,36,0.35)]'
+                              : 'border-border/80 bg-muted/50',
+                          day.isFuture && !day.isActive ? 'opacity-55' : '',
+                        ].join(' ')}
                       >
                         {day.isActive ? (
                           <Check className="h-3 w-3 text-white" strokeWidth={2.5} aria-hidden />
                         ) : (
                           <span
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ background: 'var(--sn-text-3)', opacity: 0.35 }}
+                            className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35"
                             aria-hidden
                           />
                         )}
@@ -1000,10 +1397,53 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-              </motion.div>
 
-              <DailyChallengePanel className="min-w-0" />
-            </aside>
+                <p className="mt-auto pt-3 text-center text-[11px] font-semibold text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
+                  Tap for full weekly intelligence →
+                </p>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Recent + Daily: equal height on large screens */}
+          <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-2 lg:items-stretch lg:gap-4">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.22 }}
+              className="flex h-full min-h-[240px] max-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:max-h-[300px]"
+            >
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} flex shrink-0 items-center justify-between px-5 py-3.5`}
+              >
+                <h3 className="section-label mb-0 text-muted-foreground">Recent Sessions</h3>
+                <button
+                  type="button"
+                  onClick={() => router.push('/sessions')}
+                  className="dashboard-link"
+                >
+                  View all →
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 px-5 pb-4 pt-3">
+                {recentSessions.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center py-8 text-center">
+                    <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
+                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
+                  </div>
+                ) : (
+                  <div className="sn-scrollbar-none min-h-0 max-h-[200px] flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+                    {recentSessions.map(s => (
+                      <DashboardSessionRow key={s.id} session={s} onClick={() => router.push(`/sessions/${s.id}`)} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+
+            <DailyChallengePanel className="h-full min-h-[240px] max-h-[300px] w-full overflow-y-auto sn-scrollbar-none lg:max-h-[300px]" />
+          </div>
           </div>
           </>
           ) : (
@@ -1012,6 +1452,7 @@ export default function Home() {
         </div>
         </div>
       </AppShell>
+      <WeeklyIntelligencePanel isOpen={weeklyPanelOpen} onClose={() => setWeeklyPanelOpen(false)} />
     </ProtectedRoute>
   )
 }

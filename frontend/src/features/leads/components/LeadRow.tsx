@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, Pencil, Trash2, RefreshCw, X, Eye, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { leadRowInsight } from '@/features/leads/leadsLibraryInsights'
 
 interface LeadRowProps {
   lead: Lead
@@ -55,13 +56,13 @@ export function LeadRow({
         )
       case 'completed':
         return (
-          <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border border-green-300">
+          <Badge className="border border-emerald-600/35 bg-emerald-500/12 text-emerald-900 hover:bg-emerald-500/18 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/20">
             Ready
           </Badge>
         )
       case 'failed':
         return (
-          <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border border-red-300">
+          <Badge className="border border-red-500/40 bg-red-500/15 text-red-200 hover:bg-red-500/20">
             Failed
           </Badge>
         )
@@ -102,10 +103,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onViewReport(lead)
                 }}
-                className="p-1.5 hover:bg-green-50 rounded transition-colors"
+                className="p-1.5 hover:bg-emerald-500/15 rounded transition-colors"
                 title="View scouting report"
               >
-                <Eye className="w-4 h-4 text-green-700" />
+                <Eye className="w-4 h-4 text-emerald-400" />
               </button>
             )}
             {onEdit && (
@@ -148,10 +149,10 @@ export function LeadRow({
                   e.stopPropagation()
                   onResearch(lead)
                 }}
-                className="p-1.5 hover:bg-blue-50 rounded transition-colors"
+                className="p-1.5 hover:bg-primary/15 rounded transition-colors"
                 title="Start research"
               >
-                <Play className="w-4 h-4 text-blue-600" />
+                <Play className="w-4 h-4 text-sky-400" />
               </button>
             )}
             {onEdit && (
@@ -174,8 +175,9 @@ export function LeadRow({
   return (
     <div
       className={cn(
-        'grid grid-cols-[40px_1fr_1fr_1fr_120px_80px] gap-4 items-center border-b border-border hover:bg-muted cursor-pointer transition-colors px-[var(--sn-density-cell-px)] py-[var(--sn-density-cell-py)]',
-        isSelected && 'bg-muted'
+        'grid grid-cols-[40px_minmax(0,1.4fr)_1fr_1fr_112px_88px] gap-4 items-center border-b border-border/80 transition-colors px-[var(--sn-density-cell-px)] py-3',
+        'cursor-pointer hover:bg-muted/60',
+        isSelected && 'bg-primary/5 ring-1 ring-inset ring-primary/15'
       )}
       onClick={onClick}
     >
@@ -198,10 +200,13 @@ export function LeadRow({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <div className="font-medium text-foreground truncate">{lead.full_name}</div>
+          <div className="font-semibold text-foreground truncate">{lead.full_name}</div>
           {lead.email && (
-            <div className="text-sm text-muted-foreground truncate">{lead.email}</div>
+            <div className="text-xs text-muted-foreground truncate">{lead.email}</div>
           )}
+          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-violet-800/90 dark:text-violet-300/90">
+            {leadRowInsight(lead)}
+          </p>
         </div>
       </div>
 

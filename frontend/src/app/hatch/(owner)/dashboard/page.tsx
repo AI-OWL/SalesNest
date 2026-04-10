@@ -5,11 +5,20 @@ import Link from 'next/link';
 import {
   ArrowUpRight,
   BookOpen,
+  ChevronRight,
+  ListChecks,
   Loader2,
   RefreshCw,
-  Sparkles,
+  Target,
   UserPlus,
   Users,
+  TrendingUp,
+  Zap,
+  Activity,
+  BarChart3,
+  AlertCircle,
+  Info,
+  CheckCircle2,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -20,87 +29,108 @@ import {
   type HatchRepProgressRow,
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
+import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchElevatedCard } from '@/components/hatch/hatchUiTokens';
+import { SectionLabel } from '@/components/ui/section-label';
 
-function StatCard({
-  label,
-  value,
-  sub,
-  className,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  className?: string;
-}) {
+function insightSemantic(type: string): 'warning' | 'info' | 'success' | 'neutral' {
+  const u = type.toUpperCase();
+  if (u.includes('WARN') || u.includes('CRITICAL') || u.includes('RISK')) return 'warning';
+  if (u.includes('INFO')) return 'info';
+  if (u.includes('SUCCESS') || u.includes('POSITIVE')) return 'success';
+  return 'neutral';
+}
+
+const INSIGHT_STYLES = {
+  warning: {
+    bg: 'bg-amber-50 dark:bg-amber-950/20',
+    border: 'border-amber-200 dark:border-amber-900/30',
+    text: 'text-amber-900 dark:text-amber-100',
+    icon: AlertCircle,
+    iconColor: 'text-amber-600 dark:text-amber-500',
+  },
+  info: {
+    bg: 'bg-blue-50 dark:bg-blue-950/20',
+    border: 'border-blue-200 dark:border-blue-900/30',
+    text: 'text-blue-900 dark:text-blue-100',
+    icon: Info,
+    iconColor: 'text-blue-600 dark:text-blue-500',
+  },
+  success: {
+    bg: 'bg-emerald-50 dark:bg-emerald-950/20',
+    border: 'border-emerald-200 dark:border-emerald-900/30',
+    text: 'text-emerald-900 dark:text-emerald-100',
+    icon: CheckCircle2,
+    iconColor: 'text-emerald-600 dark:text-emerald-500',
+  },
+  neutral: {
+    bg: 'bg-muted/50',
+    border: 'border-border',
+    text: 'text-foreground',
+    icon: Info,
+    iconColor: 'text-muted-foreground',
+  },
+};
+
+function Card({ children, className, delay = 0 }: any) {
   return (
-    <div
-      className={cn(
-        'rounded-xl border border-border bg-card/80 p-4 shadow-sm',
-        className,
-      )}
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay }}
+      className={cn(hatchElevatedCard(), className)}
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums text-foreground">
-        {value}
-      </p>
-      {sub ? (
-        <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
-      ) : null}
+      {children}
+    </motion.div>
+  );
+}
+
+function ProgressCircle({ percent, size = 120 }: { percent: number; size?: number }) {
+  const radius = (size - 16) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <svg className="transform -rotate-90" width={size} height={size}>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="currentColor"
+          strokeWidth="8"
+          fill="none"
+          className="text-muted/20"
+        />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="currentColor"
+          strokeWidth="8"
+          fill="none"
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 1, ease: 'easeOut', delay: 0.2 }}
+          className="text-primary"
+          strokeLinecap="round"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-semibold tabular-nums">{Math.round(percent)}%</span>
+        <span className="text-xs text-muted-foreground">Complete</span>
+      </div>
     </div>
   );
 }
 
-function CompletionRing({ pct }: { pct: number }) {
-  const p = Math.min(100, Math.max(0, pct));
-  const r = 18;
-  const c = 2 * Math.PI * r;
-  const off = c - (p / 100) * c;
-  return (
-    <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0">
-      <circle
-        cx="24"
-        cy="24"
-        r={r}
-        fill="none"
-        className="stroke-muted"
-        strokeWidth="4"
-      />
-      <circle
-        cx="24"
-        cy="24"
-        r={r}
-        fill="none"
-        className="stroke-primary"
-        strokeWidth="4"
-        strokeDasharray={c}
-        strokeDashoffset={off}
-        strokeLinecap="round"
-        transform="rotate(-90 24 24)"
-      />
-    </svg>
-  );
-}
-
 export default function HatchOwnerDashboardPage() {
-  const {
-    enhancedDashboard,
-    checklist,
-    initialized,
-    fetchEnhancedDashboard,
-    fetchChecklist,
-  } = useHatchAdminStore();
-
+  const paths = useHatchSetupPaths();
+  const { enhancedDashboard, checklist, initialized, fetchEnhancedDashboard, fetchChecklist } = useHatchAdminStore();
   const [reps, setReps] = useState<HatchRepProgressRow[]>([]);
-  const [insights, setInsights] = useState<
-    {
-      type: string;
-      headline: string;
-      explanation: string;
-      suggested_action?: string | null;
-    }[]
-  >([]);
+  const [insights, setInsights] = useState<{ type: string; headline: string; explanation: string; suggested_action?: string | null }[]>([]);
   const [loadingProgress, setLoadingProgress] = useState(true);
   const [loadingInsights, setLoadingInsights] = useState(false);
 
@@ -119,245 +149,318 @@ export default function HatchOwnerDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!initialized) {
-      fetchEnhancedDashboard();
-    }
+    if (!initialized) fetchEnhancedDashboard();
     fetchChecklist();
     loadProgress();
     loadInsights();
   }, [initialized, fetchEnhancedDashboard, fetchChecklist, loadProgress, loadInsights]);
 
   const team = enhancedDashboard?.team_stats;
-  const course = enhancedDashboard?.course_summary;
-
   const avgScore = useMemo(() => {
     if (!reps.length) return 0;
-    const sum = reps.reduce((a, r) => a + (r.avg_score ?? 0), 0);
-    return Math.round(sum / reps.length);
+    return Math.round(reps.reduce((a, r) => a + (r.avg_score ?? 0), 0) / reps.length);
   }, [reps]);
 
-  const activity = useMemo(() => {
-    return [...reps]
-      .sort((a, b) => {
-        const ta = a.last_active_at ? new Date(a.last_active_at).getTime() : 0;
-        const tb = b.last_active_at ? new Date(b.last_active_at).getTime() : 0;
-        return tb - ta;
-      })
-      .slice(0, 6);
-  }, [reps]);
+  const activity = useMemo(() =>
+    [...reps].sort((a, b) => {
+      const ta = a.last_active_at ? new Date(a.last_active_at).getTime() : 0;
+      const tb = b.last_active_at ? new Date(b.last_active_at).getTime() : 0;
+      return tb - ta;
+    }).slice(0, 5),
+  [reps]);
 
-  const incompleteSteps = checklist?.items.filter((i) => !i.completed) ?? [];
-  const showChecklist = incompleteSteps.length > 0;
+  const setupIncomplete = Boolean(checklist && !checklist.all_completed);
+  const setupCompletedCount = checklist?.completed_count ?? 0;
+  const setupTotalCount = checklist?.total_count ?? 0;
+  const setupPct = setupTotalCount ? Math.round((setupCompletedCount / setupTotalCount) * 100) : 0;
 
   return (
     <div className="space-y-10">
+      <HatchPageHeader
+        badge="Live data"
+        title="Training dashboard"
+        description="Monitor team performance, Hatch course progress, and coaching signals in one place."
+        actions={
+          <>
+            <Button variant="outline" className="rounded-full border-white/15 bg-white/5 hover:bg-white/10" asChild>
+              <Link href={paths.teamProgress}>
+                <BarChart3 className="mr-2 h-4 w-4" />
+                Full analytics
+              </Link>
+            </Button>
+            <Button
+              className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 font-bold shadow-lg shadow-violet-900/30 hover:brightness-110"
+              onClick={loadInsights}
+              disabled={loadingInsights}
+            >
+              <RefreshCw className={cn('mr-2 h-4 w-4', loadingInsights && 'animate-spin')} />
+              Refresh insights
+            </Button>
+          </>
+        }
+      />
+
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Owner dashboard
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          Enrollment, completion, and AI coaching signals for your Hatch program.
-        </p>
-      </div>
+        <SectionLabel>Overview</SectionLabel>
+        {/* Main Grid */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          
+          {/* Left Column */}
+          <div className="space-y-6">
+            
+            {/* Team Progress Card */}
+            <Card className="p-6">
+              <div className="mb-6 flex items-start justify-between">
+                <div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <Target className="h-5 w-5 text-primary" />
+                    <h2 className="text-lg font-semibold">Team Progress</h2>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Overall completion across all training modules
+                  </p>
+                </div>
+              </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Total enrolled"
-          value={String(team?.total_enrolled ?? 0)}
-          sub="Active sales reps in Hatch"
-        />
-        <div className="rounded-xl border border-border bg-card/80 p-4 shadow-sm flex items-center gap-4">
-          <CompletionRing pct={team?.avg_progress_percent ?? 0} />
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Avg completion
-            </p>
-            <p className="text-3xl font-semibold tabular-nums">
-              {Math.round(team?.avg_progress_percent ?? 0)}%
-            </p>
-            <p className="text-xs text-muted-foreground">Team-wide</p>
-          </div>
-        </div>
-        <StatCard
-          label="Modules published"
-          value={String(course?.module_count ?? 0)}
-          sub={course?.title ? course.title : 'Primary course'}
-        />
-        <StatCard
-          label="Avg score"
-          value={`${avgScore}%`}
-          sub="Across scored modules"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 rounded-xl border border-border bg-card/60 p-5">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-foreground">Team activity</h2>
-            <Button variant="ghost" size="sm" asChild className="text-xs gap-1">
-              <Link href="/hatch/team-progress">
-                View all
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
-          {loadingProgress ? (
-            <div className="flex justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin" />
-            </div>
-          ) : activity.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">
-              No rep activity yet. Invite your team to start training.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {activity.map((r) => {
-                const initials = (r.full_name || r.email || '?')
-                  .split(/\s+/)
-                  .map((s) => s[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase();
-                const score = r.avg_score ?? 0;
-                const passed = score >= 60;
-                return (
-                  <li
-                    key={r.user_id}
-                    className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/50 px-3 py-2.5"
-                  >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                      {initials}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground truncate">
-                        <span className="font-medium">{r.full_name || r.email}</span>
-                        <span className="text-muted-foreground">
-                          {' '}
-                          — {r.completed_modules}/{r.total_modules} modules ·{' '}
-                          {Math.round(r.progress_percent)}% complete
-                        </span>
-                      </p>
-                      {r.last_active_at ? (
-                        <p className="text-[11px] text-muted-foreground">
-                          Last active{' '}
-                          {new Date(r.last_active_at).toLocaleString(undefined, {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })}
-                        </p>
-                      ) : null}
+              <div className="flex items-center justify-between">
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-4xl font-semibold tabular-nums">
+                      {Math.round(team?.avg_progress_percent ?? 0)}%
                     </div>
-                    <span
-                      className={cn(
-                        'text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0',
-                        passed
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-destructive/10 text-destructive',
-                      )}
-                    >
-                      {Math.round(score)}%
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                    <div className="mt-1 flex items-center gap-2">
+                      <TrendingUp className="h-4 w-4 text-emerald-600" />
+                      <span className="text-sm font-medium text-emerald-600">On track</span>
+                    </div>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {team?.total_enrolled ?? 0} sales representatives enrolled
+                  </div>
+                </div>
+                
+                <ProgressCircle percent={team?.avg_progress_percent ?? 0} />
+              </div>
+            </Card>
 
-        <section className="rounded-xl border border-border bg-card/60 p-5 space-y-3">
-          <h2 className="text-lg font-semibold text-foreground">Quick actions</h2>
-          <div className="flex flex-col gap-2">
-            <Button variant="outline" size="sm" className="justify-start gap-2" asChild>
-              <Link href="/hatch/admin/course/create">
-                <BookOpen className="h-4 w-4" />
-                Create module
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-5">
+                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
+                  <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="text-2xl font-semibold tabular-nums">
+                  {team?.total_enrolled ?? 0}
+                </div>
+                <div className="mt-1 text-sm text-muted-foreground">Active Reps</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-950">
+                  <Zap className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div className="text-2xl font-semibold tabular-nums">{avgScore}%</div>
+                <div className="mt-1 text-sm text-muted-foreground">Avg Quality Score</div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    className="h-full rounded-full bg-amber-500"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${avgScore}%` }}
+                    transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
+                  />
+                </div>
+              </Card>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="grid grid-cols-2 gap-4">
+              <Link href={paths.courseCreate}>
+                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
+                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                    <BookOpen className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="font-semibold">Create Module</div>
+                  <div className="mt-1 text-sm text-muted-foreground">Build new training</div>
+                  <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                </Card>
               </Link>
-            </Button>
-            <Button variant="outline" size="sm" className="justify-start gap-2" asChild>
-              <Link href="/hatch/setup/invite">
-                <UserPlus className="h-4 w-4" />
-                Invite rep
+
+              <Link href={paths.invite}>
+                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
+                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
+                    <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div className="font-semibold">Invite Reps</div>
+                  <div className="mt-1 text-sm text-muted-foreground">Add team members</div>
+                  <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                </Card>
               </Link>
-            </Button>
-            <Button variant="outline" size="sm" className="justify-start gap-2" asChild>
-              <Link href="/hatch/team-progress">
-                <Users className="h-4 w-4" />
-                Team progress
-              </Link>
-            </Button>
+            </div>
+
+            {/* Setup Progress */}
+            {setupIncomplete && (
+              <Card className="p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                      <ListChecks className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-semibold">Setup Progress</div>
+                      <div className="text-sm text-muted-foreground">
+                        {setupCompletedCount} of {setupTotalCount} steps complete
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xl font-semibold tabular-nums">{setupPct}%</div>
+                  </div>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    className="h-full rounded-full bg-primary"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${setupPct}%` }}
+                    transition={{ duration: 1, ease: 'easeOut' }}
+                  />
+                </div>
+                <div className="mt-4">
+                  <Button variant="outline" size="sm" className="w-full" asChild>
+                    <Link href="/hatch/setup">
+                      Continue Setup
+                      <ChevronRight className="ml-1 h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            {/* Recent Activity */}
+            <Card>
+              <div className="border-b px-5 py-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Activity className="h-5 w-5 text-primary" />
+                    <h3 className="font-semibold">Recent Activity</h3>
+                  </div>
+                  <Link href={paths.teamProgress} className="text-sm font-medium text-primary hover:underline">
+                    View all
+                  </Link>
+                </div>
+              </div>
+              <div className="p-4">
+                {loadingProgress ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : activity.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <p className="text-sm text-muted-foreground">No recent activity</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {activity.map((r) => (
+                      <div
+                        key={r.user_id}
+                        className="flex items-center gap-4 rounded-lg border p-3 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50"
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-sm font-medium">
+                          {r.full_name?.slice(0, 2).toUpperCase() || '??'}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="truncate font-medium">{r.full_name || r.email}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {r.completed_modules} modules completed
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div 
+                            className="text-lg font-semibold tabular-nums"
+                            style={{ color: (r.avg_score ?? 0) >= 75 ? '#10b981' : '#f59e0b' }}
+                          >
+                            {Math.round(r.avg_score ?? 0)}%
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Card>
           </div>
-        </section>
-      </div>
 
-      <section className="rounded-xl border border-border bg-card/60 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            AI coaching insights
-          </h2>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={loadInsights}
-            disabled={loadingInsights}
-          >
-            <RefreshCw className={cn('h-4 w-4', loadingInsights && 'animate-spin')} />
-            Refresh
-          </Button>
+          {/* Right Column - Insights */}
+          <div className="space-y-6">
+            
+            {/* Coaching Engine Header */}
+            <Card className="bg-primary p-6 text-primary-foreground">
+              <div className="mb-4 flex items-center gap-2">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
+                  <BarChart3 className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-medium uppercase tracking-wide opacity-90">
+                  Coaching Engine
+                </span>
+              </div>
+              <h2 className="mb-2 text-2xl font-semibold">AI-Powered Insights</h2>
+              <p className="text-sm opacity-90">
+                Automated analysis of training data to identify performance trends and coaching opportunities
+              </p>
+            </Card>
+
+            {/* Insights List */}
+            <div className="space-y-4">
+              {loadingInsights ? (
+                <Card className="p-8">
+                  <div className="flex justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                </Card>
+              ) : insights.length === 0 ? (
+                <Card className="p-8 text-center">
+                  <p className="text-sm font-medium">No insights available</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Insights will appear as training data accumulates
+                  </p>
+                </Card>
+              ) : (
+                insights.slice(0, 3).map((ins, i) => {
+                  const sem = insightSemantic(ins.type);
+                  const style = INSIGHT_STYLES[sem];
+                  const Icon = style.icon;
+                  
+                  return (
+                    <Card key={i} className={cn('p-5', style.bg, style.border)}>
+                      <div className="mb-3 flex items-start gap-3">
+                        <div className={cn('mt-0.5', style.iconColor)}>
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            {ins.type}
+                          </div>
+                          <h4 className={cn('mb-2 font-semibold', style.text)}>
+                            {ins.headline}
+                          </h4>
+                          <p className="text-sm text-muted-foreground leading-relaxed">
+                            {ins.explanation}
+                          </p>
+                          {ins.suggested_action && (
+                            <div className="mt-3 rounded-md bg-background/50 p-3">
+                              <p className="text-sm font-medium text-primary">
+                                → {ins.suggested_action}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
-        {loadingInsights && insights.length === 0 ? (
-          <div className="flex justify-center py-10 text-muted-foreground">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
-        ) : insights.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Insights appear as reps complete modules and assessments.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {insights.map((ins, i) => (
-              <motion.div
-                key={`${ins.headline}-${i}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="rounded-lg border border-border bg-background/60 p-4 space-y-2"
-              >
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  {ins.type}
-                </p>
-                <p className="font-medium text-foreground">{ins.headline}</p>
-                <p className="text-sm text-muted-foreground">{ins.explanation}</p>
-                {ins.suggested_action ? (
-                  <p className="text-sm text-primary font-medium">{ins.suggested_action}</p>
-                ) : null}
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {showChecklist ? (
-        <section className="rounded-xl border border-dashed border-border bg-muted/20 p-5">
-          <h2 className="text-lg font-semibold text-foreground mb-3">Setup checklist</h2>
-          <ul className="space-y-2">
-            {incompleteSteps.map((step) => (
-              <li key={step.key}>
-                <Link
-                  href={step.route}
-                  className="text-sm text-primary hover:underline flex items-center gap-2"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                    {step.order}
-                  </span>
-                  {step.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      </div>
     </div>
   );
 }

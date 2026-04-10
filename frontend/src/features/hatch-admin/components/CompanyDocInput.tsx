@@ -5,6 +5,7 @@ import { Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
+import { SetupSurfaceTextarea } from '@/features/hatch-setup/components';
 
 interface CompanyDocInputProps {
   onExtractedText: (text: string) => void;
@@ -18,16 +19,16 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   return (
-    <div className="rounded-xl border border-border overflow-visible bg-muted/20">
-      <div className="flex border-b border-border">
+    <div className="overflow-visible rounded-xl border border-input bg-background shadow-sm">
+      <div className="flex rounded-t-[inherit] border-b border-border bg-muted/20">
         <button
           type="button"
           disabled={disabled}
           onClick={() => setMode('upload')}
           className={cn(
-            'flex-1 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'upload'
-              ? 'border-primary text-foreground bg-background/80'
+              ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
@@ -38,9 +39,9 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
           disabled={disabled}
           onClick={() => setMode('paste')}
           className={cn(
-            'flex-1 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'paste'
-              ? 'border-primary text-foreground bg-background/80'
+              ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
@@ -48,14 +49,14 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
         </button>
       </div>
 
-      <div className="p-4 overflow-visible">
+      <div className="overflow-visible bg-background p-4">
         {mode === 'upload' ? (
           <div className="space-y-2">
             {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
             <label
               className={cn(
-                'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-6 py-10 text-center cursor-pointer transition-colors hover:bg-muted/40',
-                (uploading || disabled) && 'opacity-60 pointer-events-none',
+                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-background px-6 py-10 text-center shadow-sm transition-colors hover:bg-muted/40',
+                (uploading || disabled) && 'pointer-events-none opacity-60',
               )}
             >
               <input
@@ -83,23 +84,20 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               ) : (
                 <Upload className="h-7 w-7 text-muted-foreground" />
               )}
-              <span className="text-sm text-muted-foreground">
-                Drop a PDF or DOCX here, or <span className="underline text-foreground">browse</span>
+              <span className="text-[13px] font-normal leading-snug text-foreground">
+                Drop a PDF or DOCX here, or <span className="underline underline-offset-2">browse</span>
               </span>
-              <span className="text-[11px] text-muted-foreground/90">
-                We&apos;ll extract text automatically
-              </span>
+              <span className="text-[11px] text-muted-foreground">We&apos;ll extract text automatically</span>
             </label>
           </div>
         ) : (
           <div className="space-y-2">
-            <textarea
+            <SetupSurfaceTextarea
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               disabled={disabled}
               rows={6}
               placeholder="Paste your company's one-pager, pitch deck text, or product description…"
-              className="flex min-h-[140px] w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
             <Button
               type="button"

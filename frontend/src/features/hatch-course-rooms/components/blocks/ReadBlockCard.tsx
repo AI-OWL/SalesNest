@@ -287,7 +287,7 @@ export function ReadBlockCard({
             "px-6 py-2.5 rounded-full",
             "text-[13px] font-bold",
             "transition-all duration-200",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50",
             isCompleted
               ? [
                   "border-2 border-accent/50 bg-accent/[0.08] text-accent",

@@ -1,50 +1,93 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { ConversationalWizard } from '@/features/hatch-course/components/ConversationalWizard';
 import { DnaCourseGeneratePanel } from '@/features/hatch-course/components/DnaCourseGeneratePanel';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import {
+  ChapterLabel,
+  SetupHeroHeadline,
+  SetupChapterProgressBars,
+  SegmentedControl,
+} from '@/features/hatch-setup/components';
+
+type CreateMode = 'dna' | 'wizard';
 
 export default function CreateCoursePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
   const { reset } = useHatchCourseStore();
+  const [mode, setMode] = useState<CreateMode>('dna');
 
-  // Reset store state on mount to ensure clean wizard start
   useEffect(() => {
     reset();
   }, [reset]);
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push(paths.courseOverview)}
-        >
-          <ArrowLeft className="h-4 w-4 mr-1" />
+    <div className="mx-auto w-full max-w-2xl space-y-6">
+      {/* Intro: no second background — inherits setup shell */}
+      <div className="space-y-4 text-center">
+        <ChapterLabel>Chapter four</ChapterLabel>
+        <SetupHeroHeadline className="mt-1">Create your course</SetupHeroHeadline>
+        <p className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug text-muted-foreground">
+          Generate a tailored module path from Company DNA, or walk through a short guided wizard—then polish
+          in the course editor.
+        </p>
+        <div className="flex justify-center pt-1">
+          <SetupChapterProgressBars activeIndex={3} className="max-w-[180px]" />
+        </div>
+        <div className="flex justify-center pt-2">
+          <SegmentedControl<CreateMode>
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'dna', label: 'Generate from DNA' },
+              { value: 'wizard', label: 'Use guided wizard' },
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* Single content surface — avoids stacked muted/elevated/deep boxes */}
+      <div className="rounded-xl border border-border bg-card px-5 py-5 shadow-sm sm:px-6 sm:py-6">
+        {mode === 'dna' ? (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold tracking-tight text-foreground">Fast path</p>
+            <p className="text-[13px] font-normal leading-snug text-muted-foreground">
+              Creates six modules from your saved DNA, then runs the standard AI content pass.
+            </p>
+            <DnaCourseGeneratePanel />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-semibold tracking-tight text-foreground">Guided wizard</p>
+              <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
+                Answer a few questions—we&apos;ll draft your course structure from your replies.
+              </p>
+            </div>
+            <div className="border-t border-border pt-4">
+              <ConversationalWizard />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="outline" onClick={() => router.push(paths.configure)}>
           Back
         </Button>
-        <h1 className="text-2xl font-bold">Create Course</h1>
+        <button
+          type="button"
+          onClick={() => router.push(paths.courseOverview)}
+          className="text-left text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Course management
+        </button>
       </div>
-
-      <DnaCourseGeneratePanel />
-
-      <div className="relative py-2">
-        <div className="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden />
-        <p className="relative text-center text-xs text-muted-foreground bg-background w-max mx-auto px-3">
-          or use the guided wizard
-        </p>
-      </div>
-
-      {/* Conversational Wizard */}
-      <ConversationalWizard />
     </div>
   );
 }

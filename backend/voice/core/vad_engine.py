@@ -175,7 +175,16 @@ class VADEngine:
         effective_threshold = float(self.vad_threshold)
         if self.session.bot_speaking and not self._is_in_grace_window():
             # Stricter while the bot is audible — speaker bleed is often misread as user speech / barge-in.
-            effective_threshold = min(0.94, effective_threshold + 0.14)
+            phase_boost = 0.0
+            if getattr(self.session, "_compat_training_ws", False):
+                try:
+                    from voice.conversation_phase import get_phase_config
+
+                    elapsed = time.monotonic() - self.session.session_start_ts
+                    phase_boost = float(get_phase_config(elapsed).barge_in_extra_threshold)
+                except Exception:
+                    phase_boost = 0.0
+            effective_threshold = min(0.97, effective_threshold + 0.14 + phase_boost)
 
         is_voice = prob >= effective_threshold
 

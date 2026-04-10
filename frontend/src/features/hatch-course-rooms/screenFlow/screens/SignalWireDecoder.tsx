@@ -49,7 +49,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const primaryVar = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+    const primaryVar = getComputedStyle(document.documentElement).getPropertyValue("--hatch-flow-accent").trim();
     const wireColor = primaryVar ? `hsl(${primaryVar})` : "hsl(210, 70%, 55%)";
     const wireShadow = primaryVar ? `hsl(${primaryVar} / 0.6)` : "hsla(210, 70%, 55%, 0.6)";
 
@@ -189,9 +189,9 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
             style={{
               marginTop: 16,
               padding: "10px 14px",
-              background: "hsl(var(--primary) / 0.08)",
+              background: "hsl(var(--hatch-flow-accent) / 0.08)",
               border: "1px solid hsl(var(--border-strong))",
-              borderLeft: "3px solid hsl(var(--primary))",
+              borderLeft: "3px solid hsl(var(--hatch-flow-accent))",
               borderRadius: 8,
               fontFamily: fontApp,
               fontSize: "0.76rem",
@@ -232,12 +232,12 @@ const LeftNode = forwardRef<
   { text: string; isActive: boolean; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function LeftNode({ text, isActive, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "hsl(var(--primary) / 0.08)" : isActive ? "hsl(var(--destructive) / 0.08)" : "hsl(var(--muted) / 0.5)";
+  const bg          = isMatched ? "hsl(var(--hatch-flow-accent) / 0.08)" : isActive ? "hsl(var(--destructive) / 0.08)" : "hsl(var(--muted) / 0.5)";
   const borderColor = isMatched ? "transparent" : isActive ? "hsl(var(--destructive) / 0.4)" : "transparent";
   const color       = isMatched ? "hsl(var(--foreground))" : isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "hsl(var(--primary))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "hsl(var(--primary))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--border))";
-  const dotGlow     = isMatched ? "0 0 8px hsl(var(--primary) / 0.5)" : isActive ? "0 0 8px hsl(var(--destructive) / 0.5)" : "none";
+  const dotBg       = isMatched ? "hsl(var(--hatch-flow-accent))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--muted))";
+  const dotBorder   = isMatched ? "hsl(var(--hatch-flow-accent))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--border))";
+  const dotGlow     = isMatched ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : isActive ? "0 0 8px hsl(var(--destructive) / 0.5)" : "none";
 
   return (
     <motion.div
@@ -303,12 +303,12 @@ const RightNode = forwardRef<
   { text: string; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function RightNode({ text, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "hsl(var(--primary) / 0.08)" : "hsl(var(--muted) / 0.5)";
+  const bg          = isMatched ? "hsl(var(--hatch-flow-accent) / 0.08)" : "hsl(var(--muted) / 0.5)";
   const borderColor = isMatched ? "transparent" : "transparent";
   const color       = isMatched ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "hsl(var(--primary))" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "hsl(var(--primary))" : "hsl(var(--border))";
-  const dotGlow     = isMatched ? "0 0 8px hsl(var(--primary) / 0.5)" : "none";
+  const dotBg       = isMatched ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))";
+  const dotBorder   = isMatched ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--border))";
+  const dotGlow     = isMatched ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : "none";
 
   return (
     <motion.div

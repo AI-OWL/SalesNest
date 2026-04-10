@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementQuiz } from '@/features/hatch-placement/components/PlacementQuiz';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 
 export default function PlacementQuizPage() {
   const router = useRouter();
@@ -69,7 +70,14 @@ export default function PlacementQuizPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+    <div className="mx-auto max-w-4xl space-y-8">
+      <HatchPageHeader
+        badge="Placement"
+        title="Placement quiz"
+        description="A quick check so we can calibrate your starting path."
+        backHref="/hatch/placement"
+        backLabel="Back to placement"
+      />
       <PlacementProgress currentStep="quiz" />
       <PlacementQuiz questions={questions} />
     </div>

@@ -165,9 +165,7 @@ class ScoringEngine:
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
 
         try:
-            from app.features.analytics.weekly_intelligence import (
-                invalidate_weekly_intel_cache,
-            )
+            from app.features.analytics.weekly_intelligence import invalidate_weekly_intel_cache
 
             invalidate_weekly_intel_cache(str(session.user_id))
         except Exception:

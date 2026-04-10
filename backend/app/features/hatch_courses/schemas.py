@@ -272,7 +272,9 @@ class ApproveScaffoldingRequest(BaseModel):
 
     title: Optional[str] = None
     description: Optional[str] = None
-    use_static_template: Optional[bool] = True  # Default: use static template from course_template.py
+    use_static_template: Optional[bool] = (
+        True  # Default: use static template from course_template.py
+    )
 
 
 # ============================================================

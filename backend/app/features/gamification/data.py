@@ -4,8 +4,8 @@ Gamification Data Layer (SQLAlchemy)
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import uuid as uuid_lib
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import Date, cast, func

@@ -412,7 +412,9 @@ class HatchCourseService:
             if len(content) == 0:
                 bt = data.get("block_type")
                 if isinstance(bt, str):
-                    from app.features.hatch_courses.block_registry import default_content_for_block_type
+                    from app.features.hatch_courses.block_registry import (
+                        default_content_for_block_type,
+                    )
 
                     starter = default_content_for_block_type(bt)
                     if starter:
@@ -815,7 +817,9 @@ class HatchCourseService:
 
                 db.flush()
                 db.expire_all()
-                logger.info(f"[Scaffolding] Before re-fetch: course.modules count = {len(course.modules)}")
+                logger.info(
+                    f"[Scaffolding] Before re-fetch: course.modules count = {len(course.modules)}"
+                )
 
                 # THE FIX: Re-fetch the course with a fresh query so that
                 # course.modules reflects the newly inserted modules, not the
@@ -828,7 +832,9 @@ class HatchCourseService:
                     .filter(HatchCourse.id == course_id)
                     .first()
                 )
-                logger.info(f"[Scaffolding] After re-fetch: course.modules count = {len(course.modules)}")
+                logger.info(
+                    f"[Scaffolding] After re-fetch: course.modules count = {len(course.modules)}"
+                )
 
                 logger.info(
                     f"create_modules_from_scaffolding: course {course_id} now has "

@@ -276,6 +276,7 @@ def format_wizard_signals_for_prompt(signals: Optional[Dict[str, Any]]) -> str:
     if not lines:
         return ""
 
-    return "ADMIN WIZARD SIGNALS (from creation Q&A — honor without breaking manifest rules):\n" + "\n".join(
-        f"- {ln}" for ln in lines
+    return (
+        "ADMIN WIZARD SIGNALS (from creation Q&A — honor without breaking manifest rules):\n"
+        + "\n".join(f"- {ln}" for ln in lines)
     )

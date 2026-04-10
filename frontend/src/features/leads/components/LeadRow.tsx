@@ -56,7 +56,7 @@ export function LeadRow({
         )
       case 'completed':
         return (
-          <Badge className="border border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/20">
+          <Badge className="border border-emerald-600/35 bg-emerald-500/12 text-emerald-900 hover:bg-emerald-500/18 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/20">
             Ready
           </Badge>
         )
@@ -204,7 +204,7 @@ export function LeadRow({
           {lead.email && (
             <div className="text-xs text-muted-foreground truncate">{lead.email}</div>
           )}
-          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-violet-300/90">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-violet-800/90 dark:text-violet-300/90">
             {leadRowInsight(lead)}
           </p>
         </div>

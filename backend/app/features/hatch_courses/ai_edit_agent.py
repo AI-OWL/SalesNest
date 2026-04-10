@@ -1155,7 +1155,9 @@ After making changes, provide a brief summary of what you changed."""
                                 new_content["blocks"] = [
                                     {"type": "paragraph", "content": prose},
                                 ]
-                                logger.info("[EDIT_BLOCK] normalized prose -> blocks[] for read-type screen")
+                                logger.info(
+                                    "[EDIT_BLOCK] normalized prose -> blocks[] for read-type screen"
+                                )
                         # Normalize: if AI sent "markdown" but block type uses "body", map it
                         if "markdown" in new_content and block.block_type in ("intro",):
                             if "body" not in new_content:

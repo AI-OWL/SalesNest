@@ -435,7 +435,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 {
                     "probes": [
                         {"letter": "A", "text": "Pitch features now.", "correct": False},
-                        {"letter": "B", "text": "What would need to be true to move?", "correct": True},
+                        {
+                            "letter": "B",
+                            "text": "What would need to be true to move?",
+                            "correct": True,
+                        },
                         {"letter": "C", "text": "How many employees?", "correct": False},
                     ],
                     "revealedLayerText": "Placeholder insight layer.",
@@ -452,7 +456,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 },
                 {
                     "probes": [
-                        {"letter": "A", "text": "What happens if this misses again?", "correct": True},
+                        {
+                            "letter": "A",
+                            "text": "What happens if this misses again?",
+                            "correct": True,
+                        },
                         {"letter": "B", "text": "We integrate with everything.", "correct": False},
                         {"letter": "C", "text": "What's your ARR?", "correct": False},
                     ],
@@ -484,9 +492,19 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "totalDuration": 20,
             "lines": [
                 {"speaker": "rep", "text": "Thanks for joining.", "t": 0},
-                {"speaker": "prospect", "text": "We need to fix this before Q3.", "t": 5, "showSignalPulse": True},
+                {
+                    "speaker": "prospect",
+                    "text": "We need to fix this before Q3.",
+                    "t": 5,
+                    "showSignalPulse": True,
+                },
                 {"speaker": "rep", "text": "Tell me more.", "t": 8},
-                {"speaker": "prospect", "text": "What's the ballpark price?", "t": 12, "showSignalPulse": True},
+                {
+                    "speaker": "prospect",
+                    "text": "What's the ballpark price?",
+                    "t": 12,
+                    "showSignalPulse": True,
+                },
             ],
             "signals": [
                 {"id": "s1", "t": 5, "label": "Urgency / timeline"},
@@ -510,7 +528,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                     "personality": "driver",
                     "prospectName": "Jordan Cole",
                     "role": "CEO · Placeholder Co",
-                    "cues": ["Wants the point in 60 seconds.", "No small talk.", "Asks what's next."],
+                    "cues": [
+                        "Wants the point in 60 seconds.",
+                        "No small talk.",
+                        "Asks what's next.",
+                    ],
                     "correctItemIds": ["lead_data", "give_control", "match_pace"],
                 },
             ],
@@ -663,7 +685,9 @@ class ContentGenerator:
                 block_flow=[block_type],
                 company_context=company_context,
             )
-            brief = briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
+            brief = (
+                briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
+            )
 
             semaphore = asyncio.Semaphore(3)
             payload = await generate_single_screen(

@@ -261,9 +261,7 @@ async def accept_invitation(
 ):
     """Accept an invitation and join the organization."""
     jwt_email = getattr(user, "email", None) or ""
-    result = service.accept_invitation(
-        db, token, auth.user_id, jwt_email=jwt_email
-    )
+    result = service.accept_invitation(db, token, auth.user_id, jwt_email=jwt_email)
 
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])

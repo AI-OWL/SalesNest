@@ -597,17 +597,37 @@ BLOCK_CATALOG = {
             "rounds": [
                 {
                     "probes": [
-                        {"letter": "A", "text": "Let me walk you through our tiers and ROI calculator.", "correct": False},
-                        {"letter": "B", "text": "What would need to be true for exploring to get a date?", "correct": True},
-                        {"letter": "C", "text": "How many reps are on your team?", "correct": False},
+                        {
+                            "letter": "A",
+                            "text": "Let me walk you through our tiers and ROI calculator.",
+                            "correct": False,
+                        },
+                        {
+                            "letter": "B",
+                            "text": "What would need to be true for exploring to get a date?",
+                            "correct": True,
+                        },
+                        {
+                            "letter": "C",
+                            "text": "How many reps are on your team?",
+                            "correct": False,
+                        },
                     ],
                     "revealedLayerText": "They're avoiding being sold — but something must be true to move.",
                     "nextSurfaceText": "Exploring means we're not sure who owns this internally.",
                 },
                 {
                     "probes": [
-                        {"letter": "A", "text": "Who else cares about this outcome and what do they need?", "correct": True},
-                        {"letter": "B", "text": "I'll send a deck tonight — what's your email?", "correct": False},
+                        {
+                            "letter": "A",
+                            "text": "Who else cares about this outcome and what do they need?",
+                            "correct": True,
+                        },
+                        {
+                            "letter": "B",
+                            "text": "I'll send a deck tonight — what's your email?",
+                            "correct": False,
+                        },
                         {"letter": "C", "text": "Are you on Salesforce?", "correct": False},
                     ],
                     "revealedLayerText": "Committee isn't aligned — they're buying time.",
@@ -615,7 +635,11 @@ BLOCK_CATALOG = {
                 },
                 {
                     "probes": [
-                        {"letter": "A", "text": "What happens to your credibility if the board sees the same miss?", "correct": True},
+                        {
+                            "letter": "A",
+                            "text": "What happens to your credibility if the board sees the same miss?",
+                            "correct": True,
+                        },
                         {"letter": "B", "text": "We integrate with 200 tools.", "correct": False},
                         {"letter": "C", "text": "What's your ARR band?", "correct": False},
                     ],
@@ -692,10 +716,30 @@ BLOCK_CATALOG = {
             "totalDuration": 30,
             "lines": [
                 {"speaker": "rep", "text": "Thanks for making time.", "t": 0},
-                {"speaker": "prospect", "text": "We're drowning in spreadsheets before every forecast call.", "t": 4, "showSignalPulse": True},
-                {"speaker": "prospect", "text": "Roll-ups are manual across four systems.", "t": 9, "showSignalPulse": True},
-                {"speaker": "prospect", "text": "Show me one peer who cut prep time in half and I'll pull in my VP.", "t": 16, "showSignalPulse": True},
-                {"speaker": "prospect", "text": "And I need pricing ballpark today.", "t": 22, "showSignalPulse": True},
+                {
+                    "speaker": "prospect",
+                    "text": "We're drowning in spreadsheets before every forecast call.",
+                    "t": 4,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "Roll-ups are manual across four systems.",
+                    "t": 9,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "Show me one peer who cut prep time in half and I'll pull in my VP.",
+                    "t": 16,
+                    "showSignalPulse": True,
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "And I need pricing ballpark today.",
+                    "t": 22,
+                    "showSignalPulse": True,
+                },
             ],
             "signals": [
                 {"id": "s1", "t": 4, "label": "Pain / workload"},
@@ -769,8 +813,14 @@ BLOCK_CATALOG = {
         "example": {
             "promptText": "Before you qualify the next prospects, lock in how your org defines fit.",
             "fields": [
-                {"label": "Ideal customer type", "placeholder": "e.g. RevOps at 200-800 employee B2B SaaS"},
-                {"label": "Problem you solve", "placeholder": "e.g. honest forecast view without spreadsheet chaos"},
+                {
+                    "label": "Ideal customer type",
+                    "placeholder": "e.g. RevOps at 200-800 employee B2B SaaS",
+                },
+                {
+                    "label": "Problem you solve",
+                    "placeholder": "e.g. honest forecast view without spreadsheet chaos",
+                },
                 {"label": "Who you serve", "placeholder": "e.g. teams under board prep pressure"},
             ],
         },
@@ -812,9 +862,15 @@ BLOCK_CATALOG = {
             "stages": [
                 {"title": "Your pitch", "desc": "Hook, outcome, permission — no feature dump."},
                 {"title": "Discovery", "desc": "Pain, consequence, decision process."},
-                {"title": "Objection handling", "desc": "Reframe and bridge to a concrete path forward."},
+                {
+                    "title": "Objection handling",
+                    "desc": "Reframe and bridge to a concrete path forward.",
+                },
                 {"title": "Closing", "desc": "Tie to pain, lock next step with owner and time."},
-                {"title": "Final conversation", "desc": "Full run: all skills in one continuous call."},
+                {
+                    "title": "Final conversation",
+                    "desc": "Full run: all skills in one continuous call.",
+                },
             ],
             "footer": "After each call, your mentor shares feedback up front — then you can ask follow-ups.",
         },

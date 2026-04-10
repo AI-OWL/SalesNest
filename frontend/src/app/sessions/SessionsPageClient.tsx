@@ -13,6 +13,7 @@ import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSess
 import { useGamificationStore } from '@/store/gamificationStore'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -399,14 +400,14 @@ export default function SessionsPage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className="relative overflow-hidden rounded-2xl border border-white/10 p-5 shadow-xl sm:p-6"
-            style={{
-              background: 'linear-gradient(145deg, #161c2c 0%, hsl(var(--card)) 50%, #0f141f 100%)',
-              borderColor: 'rgba(255,255,255,0.08)',
-            }}
+            className={cn(
+              'relative overflow-hidden rounded-2xl border p-5 shadow-xl sm:p-6',
+              'border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70',
+              'dark:border-white/10 dark:bg-[linear-gradient(145deg,#161c2c_0%,hsl(var(--card))_50%,#0f141f_100%)]',
+            )}
           >
             <div
-              className="pointer-events-none absolute inset-0 opacity-30"
+              className="pointer-events-none absolute inset-0 opacity-[0.2] dark:opacity-30"
               style={{
                 background:
                   'radial-gradient(ellipse 70% 50% at 0% 0%, rgba(229,57,53,0.15), transparent 55%)',
@@ -421,14 +422,22 @@ export default function SessionsPage() {
               ].map(({ label, value, icon: Icon, hint }) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-white/10 bg-black/25 px-4 py-3 backdrop-blur-sm transition-colors hover:border-white/15"
+                  className={cn(
+                    'rounded-xl border px-4 py-3 backdrop-blur-sm transition-colors',
+                    'border-border bg-white/70 hover:bg-white/90',
+                    'dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15',
+                  )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{label}</span>
-                    <Icon className="h-3.5 w-3.5 text-zinc-600" aria-hidden />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {label}
+                    </span>
+                    <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                   </div>
-                  <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-zinc-50">{value}</p>
-                  <p className="mt-0.5 text-[11px] text-zinc-500">{hint}</p>
+                  <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-foreground dark:text-zinc-50">
+                    {value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
                 </div>
               ))}
             </div>
@@ -440,63 +449,70 @@ export default function SessionsPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 }}
-              className="overflow-hidden rounded-2xl border border-violet-500/20 shadow-lg"
-              style={{
-                background: 'linear-gradient(165deg, rgba(22,28,44,0.98) 0%, hsl(var(--card)) 55%, #121826 100%)',
-              }}
+              className={cn(
+                'overflow-hidden rounded-2xl border shadow-lg',
+                'border-border bg-card',
+                'dark:border-violet-500/20 dark:bg-[linear-gradient(165deg,rgba(22,28,44,0.98)_0%,hsl(var(--card))_55%,#121826_100%)]',
+              )}
             >
-              <div className="border-b border-white/10 px-5 py-4 sm:px-6">
+              <div className="border-b border-border px-5 py-4 dark:border-white/10 sm:px-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="flex items-center gap-2 text-base font-bold text-zinc-100">
-                      <Sparkles className="h-5 w-5 text-violet-400" />
+                    <h2 className="flex items-center gap-2 text-base font-bold text-foreground dark:text-zinc-100">
+                      <Sparkles className="h-5 w-5 text-violet-600 dark:text-violet-400" />
                       Your session intelligence
                     </h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-zinc-400">
-                      Built from <strong className="text-zinc-200">your</strong> history only — what to notice before you
-                      dive into the table.
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground dark:text-zinc-400">
+                      Built from <strong className="text-foreground dark:text-zinc-200">your</strong> history only — what
+                      to notice before you dive into the table.
                     </p>
                   </div>
-                  <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                  <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
                     Personal
                   </span>
                 </div>
               </div>
               <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Coverage</p>
-                  <p className="mt-2 text-3xl font-black text-zinc-100">
+                <div className="rounded-xl border border-border bg-muted/40 p-4 dark:border-white/10 dark:bg-black/20">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Coverage</p>
+                  <p className="mt-2 text-3xl font-black text-foreground dark:text-zinc-100">
                     {sessionIntelligence.scoredCount}
-                    <span className="text-lg font-semibold text-zinc-500">/{sessionIntelligence.n}</span>
+                    <span className="text-lg font-semibold text-muted-foreground">/{sessionIntelligence.n}</span>
                   </p>
-                  <p className="mt-1 text-xs text-zinc-400">Scored vs total — scoring unlocks the report.</p>
+                  <p className="mt-1 text-xs text-muted-foreground dark:text-zinc-400">
+                    Scored vs total — scoring unlocks the report.
+                  </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Momentum</p>
+                <div className="rounded-xl border border-border bg-muted/40 p-4 dark:border-white/10 dark:bg-black/20">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Momentum</p>
                   <div className="mt-2 flex items-center gap-2">
                     {sessionIntelligence.trend === 'up' ? (
-                      <TrendingUp className="h-6 w-6 text-emerald-400" />
+                      <TrendingUp className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
                     ) : sessionIntelligence.trend === 'down' ? (
-                      <TrendingDown className="h-6 w-6 text-amber-400" />
+                      <TrendingDown className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     ) : (
-                      <Target className="h-6 w-6 text-zinc-500" />
+                      <Target className="h-6 w-6 text-muted-foreground dark:text-zinc-500" />
                     )}
                     <div>
-                      <p className="text-lg font-bold text-zinc-100">
+                      <p className="text-lg font-bold text-foreground dark:text-zinc-100">
                         {sessionIntelligence.last5Avg != null ? `${sessionIntelligence.last5Avg}%` : '—'}
                       </p>
-                      <p className="text-[11px] text-zinc-500">Last up to 5 scored calls vs {avgScore || '—'}% overall</p>
+                      <p className="text-[11px] text-muted-foreground dark:text-zinc-500">
+                        Last up to 5 scored calls vs {avgScore || '—'}% overall
+                      </p>
                     </div>
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-black/20 p-4 sm:col-span-2 lg:col-span-1">
-                  <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-xl border border-border bg-muted/40 p-4 sm:col-span-2 lg:col-span-1 dark:border-white/10 dark:bg-black/20">
+                  <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     <BarChart3 className="h-3.5 w-3.5" />
                     Recent scores (last 12)
                   </p>
                   <div className="flex h-14 items-end gap-1">
                     {sessionIntelligence.trendBars.length === 0 ? (
-                      <span className="text-xs text-zinc-500">Score more calls to see a trend.</span>
+                      <span className="text-xs text-muted-foreground dark:text-zinc-500">
+                        Score more calls to see a trend.
+                      </span>
                     ) : (
                       sessionIntelligence.trendBars.map((b) => (
                         <div
@@ -511,10 +527,10 @@ export default function SessionsPage() {
                 </div>
               </div>
               {sessionIntelligence.bullets.length > 0 && (
-                <ul className="space-y-2 border-t border-white/10 px-5 py-4 sm:px-6">
+                <ul className="space-y-2 border-t border-border px-5 py-4 dark:border-white/10 sm:px-6">
                   {sessionIntelligence.bullets.map((line, i) => (
-                    <li key={i} className="flex gap-2 text-sm leading-relaxed text-zinc-300">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                    <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90 dark:text-zinc-300">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500 dark:bg-violet-400" />
                       {line}
                     </li>
                   ))}

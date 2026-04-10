@@ -17,12 +17,11 @@ import random
 import time
 from typing import Any, Optional
 
-from voice.core.latency_metrics import record_tts_first_audio
-
 import numpy as np
 import structlog
 
 from voice.config import voice_settings
+from voice.core.latency_metrics import record_tts_first_audio
 
 log = structlog.get_logger(__name__)
 
@@ -163,9 +162,7 @@ async def _stream_openai_tts(
 # ── Coqui TTS ────────────────────────────────────────────────────────────────
 
 
-async def _stream_coqui_tts(
-    text: str, session, sentence_index: Optional[int] = None
-) -> None:
+async def _stream_coqui_tts(text: str, session, sentence_index: Optional[int] = None) -> None:
     """Run Coqui XTTS-v2 in thread pool, then send PCM."""
     from voice.core.session import State
 
@@ -248,6 +245,4 @@ class TTSEngine:
         if self.provider == "coqui":
             await _stream_coqui_tts(text, session, sentence_index=sentence_index)
         else:
-            await _stream_openai_tts(
-                text, session, variation=0.03, sentence_index=sentence_index
-            )
+            await _stream_openai_tts(text, session, variation=0.03, sentence_index=sentence_index)

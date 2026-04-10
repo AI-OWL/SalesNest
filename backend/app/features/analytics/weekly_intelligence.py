@@ -603,17 +603,20 @@ class WeeklyIntelligenceService:
         total_practice_minutes: int,
     ) -> tuple[Optional[WeeklyNarrative], bool]:
         if not settings.OPENAI_API_KEY:
-            return self._fallback_narrative(
-                sessions,
-                this_avg,
-                delta,
-                streak_days=streak_days,
-                xp_earned=xp_earned,
-                practice_days=practice_days,
-                total_practice_minutes=total_practice_minutes,
-                skill_trends=skill_trends,
-                time_pattern=time_pattern,
-            ), False
+            return (
+                self._fallback_narrative(
+                    sessions,
+                    this_avg,
+                    delta,
+                    streak_days=streak_days,
+                    xp_earned=xp_earned,
+                    practice_days=practice_days,
+                    total_practice_minutes=total_practice_minutes,
+                    skill_trends=skill_trends,
+                    time_pattern=time_pattern,
+                ),
+                False,
+            )
 
         system_prompt = (
             "You are Marcus, a senior sales performance coach with 27 years of experience.\n"
@@ -880,9 +883,13 @@ If sessions is empty, still fill JSON keys with a respectful, direct plan to get
             )
         if len({s.day_of_week for s in sessions}) == 1 and len(sessions) >= 3:
             d0 = sessions[0].day_of_week
-            patterns.append(f"All logged sessions clustered on {d0} — experiment with another weekday to test focus.")
+            patterns.append(
+                f"All logged sessions clustered on {d0} — experiment with another weekday to test focus."
+            )
         if not patterns:
-            patterns.append("Volume is healthy — shift focus from quantity to deliberate reps on your weakest pillar.")
+            patterns.append(
+                "Volume is healthy — shift focus from quantity to deliberate reps on your weakest pillar."
+            )
 
         return WeeklyNarrative(
             headline="Here is your week at a glance",

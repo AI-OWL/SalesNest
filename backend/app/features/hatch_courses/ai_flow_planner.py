@@ -44,7 +44,9 @@ def _required_activities_subsequence(required: List[str], content_types: List[st
     return idx == len(required)
 
 
-def _validate_activities_in_flow(manifest_mod: dict, content_types: List[str], module_title: str) -> None:
+def _validate_activities_in_flow(
+    manifest_mod: dict, content_types: List[str], module_title: str
+) -> None:
     required: List[str] = list(manifest_mod.get("activities") or [])
     if not required:
         logger.info("[FlowPlanner] Module %r — no required manifest activities", module_title)
@@ -52,9 +54,7 @@ def _validate_activities_in_flow(manifest_mod: dict, content_types: List[str], m
 
     req_counter = Counter(required)
     flow_counter = Counter(content_types)
-    insufficient = sorted(
-        a for a in req_counter if flow_counter[a] < req_counter[a]
-    )
+    insufficient = sorted(a for a in req_counter if flow_counter[a] < req_counter[a])
     order_ok = _required_activities_subsequence(required, content_types)
 
     if insufficient:
@@ -136,7 +136,9 @@ async def plan_block_flows(
     company_context = build_company_context(organization_id)
     title_out = course_title if course_title is not None else STATIC_COURSE_TEMPLATE["title"]
     desc_out = (
-        course_description if course_description is not None else STATIC_COURSE_TEMPLATE["description"]
+        course_description
+        if course_description is not None
+        else STATIC_COURSE_TEMPLATE["description"]
     )
 
     logger.info(
@@ -257,9 +259,7 @@ Return ONLY valid JSON: {{ "modules": [ {{ "content_types": [...] }}, ... ] }}{w
             len(manifest_slice),
             len(llm_modules),
         )
-        raise ValueError(
-            f"Expected {len(manifest_slice)} modules from LLM, got {len(llm_modules)}"
-        )
+        raise ValueError(f"Expected {len(manifest_slice)} modules from LLM, got {len(llm_modules)}")
 
     out_modules: List[Dict[str, Any]] = []
     for manifest_mod, llm_mod in zip(manifest_slice, llm_modules):

@@ -50,6 +50,7 @@ import {
   buildDashboardCoachingBrief,
   getWeakestSkill,
 } from '@/features/home/homeDashboardInsights'
+import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 import {
   getUserActivity,
   getLeaderboard,
@@ -142,8 +143,12 @@ function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function getWelcomeTitle(name: string) {
-  return `Welcome back, ${name}`
+/** Local-time greeting: morning 5:00–11:59, afternoon 12:00–16:59, evening otherwise. */
+function getTimeBasedGreetingPrefix(): string {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 12) return 'Good morning'
+  if (h >= 12 && h < 17) return 'Good afternoon'
+  return 'Good evening'
 }
 
 // ── Animated number — reactive to value changes (works with async data) ──────
@@ -361,6 +366,15 @@ export default function Home() {
 
   // ── Derived values ──
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
+
+  /** Refresh heading when the hour can change (tab left open across morning → afternoon, etc.). */
+  const [greetingClock, setGreetingClock] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setGreetingClock((n) => n + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  // greetingClock bumps every minute so this line re-evaluates (interval only updates state).
+  const welcomeHeading = `${getTimeBasedGreetingPrefix()}, ${displayName}`
   const currentXP = summary?.xp_in_level ?? 0
   const xpToNext = summary?.xp_to_next ?? 100
   const totalXP = summary?.xp_total ?? 0
@@ -650,7 +664,7 @@ export default function Home() {
 
         <div className="sn-dashboard relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background not-italic font-sans">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/18 via-fuchsia-500/10 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
             aria-hidden
           />
           <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-10 lg:px-8">
@@ -666,7 +680,7 @@ export default function Home() {
                   className="font-bold tracking-tight text-[26px] leading-tight md:text-[28px]"
                   style={{ color: 'var(--sn-dash-text-primary, var(--foreground))', fontWeight: 700 }}
                 >
-                  {getWelcomeTitle(displayName)}
+                  {welcomeHeading}
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
                   <Sparkles className="h-3 w-3" aria-hidden />
@@ -744,14 +758,18 @@ export default function Home() {
             transition={{ duration: 0.25, delay: 0.07 }}
             className="mt-6"
           >
-            <Card variant="glass" className="overflow-hidden border-border/60 shadow-elevated">
-              <CardHeader className="space-y-3 pb-2 sm:flex sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
+            <Card variant="glass" className="overflow-hidden border-border/60 p-0 shadow-elevated">
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} space-y-3 px-5 py-4 sm:flex sm:flex-row sm:items-start sm:justify-between sm:space-y-0 sm:px-6 sm:py-4`}
+              >
                 <div className="min-w-0 space-y-2">
-                  <CardTitle className="text-lg leading-snug sm:text-xl">Your coaching brief</CardTitle>
-                  <CardDescription className="text-base font-semibold text-foreground/95">
+                  <CardTitle className="text-lg leading-snug text-inherit sm:text-xl">
+                    Your coaching brief
+                  </CardTitle>
+                  <CardDescription className="text-base font-semibold text-white/85">
                     {coachingBrief.headline}
                   </CardDescription>
-                  <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{coachingBrief.subhead}</p>
+                  <p className="max-w-3xl text-sm leading-relaxed text-white/70">{coachingBrief.subhead}</p>
                 </div>
                 <div className="mt-2 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
                   <Button
@@ -784,34 +802,34 @@ export default function Home() {
                     Lead library
                   </Button>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-5">
+              </div>
+              <CardContent className="space-y-5 px-5 pb-6 pt-5 sm:px-6">
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent p-4 ring-1 ring-inset ring-emerald-500/15">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-200/85">
+                  <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent p-4 dark:from-emerald-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/90 dark:text-emerald-200/85">
                       Skill health
                     </p>
-                    <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-300">
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                       {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '—'}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {callsAnalyzed > 0 ? 'Composite across eight voice dimensions.' : 'Unlocked after scored calls.'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent p-4 ring-1 ring-inset ring-sky-500/15">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-200/85">
+                  <div className="rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent p-4 dark:from-sky-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/90 dark:text-sky-200/85">
                       This week
                     </p>
-                    <p className="mt-2 text-3xl font-bold tabular-nums text-sky-300">
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-sky-700 dark:text-sky-300">
                       {streakWeekPracticeStats.sessions}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">Sessions logged in the streak window.</p>
                   </div>
-                  <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 ring-1 ring-inset ring-amber-500/15">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-200/85">
+                  <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 dark:from-amber-500/12">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/85 dark:text-amber-200/85">
                       Board position
                     </p>
-                    <p className="mt-2 text-3xl font-bold tabular-nums text-amber-300">
+                    <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
                       {rank > 0 ? `#${rank}` : '—'}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -876,10 +894,12 @@ export default function Home() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="flex shrink-0 flex-col rounded-2xl border border-border/80 bg-card/90 px-6 pt-5 pb-0 shadow-elevated backdrop-blur-sm"
+              className="flex shrink-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 pb-0 pt-0 shadow-elevated backdrop-blur-sm"
             >
-                <div className="mb-5 flex items-center justify-between">
-                  <h3 className="section-label">Performance Overview</h3>
+                <div
+                  className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
+                >
+                  <h3 className="section-label mb-0 text-muted-foreground">Performance Overview</h3>
                   <button
                     type="button"
                     onClick={() => router.push('/analytics/skills')}
@@ -889,7 +909,7 @@ export default function Home() {
                   </button>
                 </div>
                 <div
-                  className="mb-5 grid text-center"
+                  className="mb-5 grid text-center px-6 pt-5"
                   style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
                 >
                   <div className="flex flex-col items-center px-5 pb-4">
@@ -931,7 +951,7 @@ export default function Home() {
                 </div>
 
                 {/* Skill radar + focus area */}
-                <div className="grid min-h-0 grid-cols-1 gap-3 px-0 pb-6 md:grid-cols-2 md:items-stretch">
+                <div className="grid min-h-0 grid-cols-1 gap-3 px-6 pb-6 md:grid-cols-2 md:items-stretch">
                   <div className="flex min-h-[240px] flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <p
                       className="mb-3 text-xs font-semibold normal-case tracking-normal"
@@ -989,7 +1009,7 @@ export default function Home() {
                               ? 'Keep logging reps. Prioritize clarity and listening on the next call, then re-check the radar.'
                               : 'Your profile updates after each scored call — short sessions beat occasional marathons.'}
                     </p>
-                    <div className="space-y-2.5 border-t border-border pt-1">
+                    <div className="space-y-2.5 pt-1">
                       <DashboardSkillBar
                         label="Confidence"
                         value={
@@ -1026,22 +1046,21 @@ export default function Home() {
                 transition={{ delay: 0.13 }}
                 className="min-w-0"
               >
-                <div className="rounded-2xl border border-violet-500/30 bg-gradient-to-b from-violet-500/[0.12] via-card/80 to-card/90 p-4 shadow-sm backdrop-blur-sm">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-500/25 bg-violet-500/15">
-                      <Layers className="h-5 w-5 text-violet-300" aria-hidden />
+                <div className="overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-b from-violet-500/[0.08] via-card/90 to-card/95 shadow-sm backdrop-blur-sm">
+                  <div
+                    className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center gap-3 px-4 py-3.5 sm:px-5`}
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+                      <Layers className="h-4 w-4 text-violet-200" aria-hidden />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-200/90">
-                        Training Hub
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        Pick a scenario or industry track, then let scores feed the radar above — same engine as live
-                        practice and lead calls.
-                      </p>
-                    </div>
+                    <p className="section-label mb-0">Training Hub</p>
                   </div>
-                  <ul className="mt-3 space-y-0.5 border-t border-border/60 pt-3">
+                  <div className="p-4 pt-4 sm:px-5">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Pick a scenario or industry track, then let scores feed the radar above — same engine as live
+                    practice and lead calls.
+                  </p>
+                  <ul className="mt-4 space-y-0.5 pt-1">
                     {[
                       {
                         label: 'Browse scenarios & paths',
@@ -1069,11 +1088,12 @@ export default function Home() {
                             <span className="block text-sm font-medium text-foreground">{row.label}</span>
                             <span className="block text-[11px] text-muted-foreground">{row.hint}</span>
                           </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-violet-300/80" aria-hidden />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300/80" aria-hidden />
                         </button>
                       </li>
                     ))}
                   </ul>
+                  </div>
                 </div>
               </motion.div>
 
@@ -1093,24 +1113,26 @@ export default function Home() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.18 }}
-              className="flex flex-col rounded-2xl border border-border/80 bg-card/90 px-6 py-5 shadow-elevated backdrop-blur-sm"
+              className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-elevated backdrop-blur-sm"
             >
-              <div className="mb-1.5 flex items-center justify-between">
-                <h3 className="section-label">Leaderboard</h3>
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
+              >
+                <h3 className="section-label mb-0 text-muted-foreground">Leaderboard</h3>
                 <button type="button" onClick={() => router.push('/leaderboard')} className="dashboard-link">
                   Full →
                 </button>
               </div>
-              <p className="mb-3.5 text-xs leading-snug" style={{ color: 'var(--sn-text-3)' }}>
+              <p className="mb-3.5 px-6 pt-4 text-xs leading-snug" style={{ color: 'var(--sn-text-3)' }}>
                 Top 3 by XP plus your position (up to 4 rows).
               </p>
-              <div className="flex flex-col">
+              <div className="flex flex-col gap-0.5 px-6 pb-5">
                 {!gamInitialized && leaderboardDisplayRows.length === 0 ? (
                   <div className="space-y-2 py-2">
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className="-mx-3 flex items-center gap-2.5 rounded-[10px] bg-muted px-3 py-2.5"
+                        className="flex items-center gap-2.5 rounded-[10px] bg-muted px-3 py-2.5"
                       >
                         <div className="h-8 w-8 shrink-0 rounded-full sn-skeleton" />
                         <div className="h-3 flex-1 rounded sn-skeleton" />
@@ -1125,7 +1147,7 @@ export default function Home() {
                     return (
                       <div
                         key={`${p.rank}-${p.user_id ?? p.name}`}
-                        className="-mx-3 flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 transition-colors hover:bg-muted"
+                        className="flex items-center gap-2.5 rounded-[10px] px-2 py-2.5 transition-colors hover:bg-muted"
                         style={{
                           border: isFirst
                             ? '1px solid var(--sn-dash-gold-border)'
@@ -1191,7 +1213,7 @@ export default function Home() {
               </div>
 
               {gamInitialized && leaderboardBoardInsights.length > 0 && (
-                <div className="mt-3 border-t border-border pt-3">
+                <div className="mt-3 px-6 pb-5 pt-2">
                   <div className="flex items-center gap-2">
                     <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1227,9 +1249,11 @@ export default function Home() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="flex h-full min-h-[300px] flex-col rounded-2xl border border-cyan-500/20 bg-gradient-to-b from-slate-950/80 via-card/95 to-card/90 px-[18px] py-5 shadow-elevated backdrop-blur-sm ring-1 ring-inset ring-white/5"
+                className="flex h-full min-h-[300px] flex-col overflow-hidden rounded-2xl border border-cyan-500/20 bg-card/90 shadow-elevated backdrop-blur-sm"
               >
-                <div className="mb-3 flex items-center justify-between gap-2">
+                <div
+                  className={`${DASHBOARD_CARD_HEADER_CLASS} mb-0 flex items-center justify-between gap-2 px-[18px] py-3.5`}
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <button
                       type="button"
@@ -1243,7 +1267,7 @@ export default function Home() {
                     >
                       <ChevronLeft className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
                     </button>
-                    <h3 className="section-label min-w-0 flex-1 truncate text-left text-cyan-100/95">
+                    <h3 className="section-label min-w-0 flex-1 truncate text-left">
                       {streakWeekTitle}
                     </h3>
                     <button
@@ -1259,31 +1283,32 @@ export default function Home() {
                       <ChevronRight className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
                     </button>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-orange-500/35 bg-gradient-to-r from-orange-500/20 to-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-orange-200">
+                  <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-100">
                     {streakWeekOffset === 0 ? (
                       <>
-                        <Flame className="h-3.5 w-3.5 shrink-0 text-orange-400" aria-hidden />
+                        <Flame className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
                         <span className="max-w-[6.5rem] text-right tabular-nums">
                           {streak}d streak
                         </span>
                       </>
                     ) : (
-                      <span className="max-w-[6.5rem] text-right tabular-nums text-muted-foreground">
+                      <span className="max-w-[6.5rem] text-right tabular-nums text-white/70">
                         {streakWeekActiveCount} active
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/15 to-transparent px-3 py-2.5 ring-1 ring-inset ring-cyan-400/10">
-                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden />
+                <div className="flex flex-1 flex-col space-y-3 bg-gradient-to-b from-slate-50/95 via-card to-card px-[18px] pb-5 pt-4 dark:from-slate-950/50 dark:via-card/95 dark:to-card/90">
+                <div className="flex items-start gap-2.5 rounded-xl border border-cyan-600/25 bg-gradient-to-br from-cyan-500/12 to-transparent px-3 py-2.5 dark:border-cyan-500/30 dark:from-cyan-500/15">
+                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-200/80">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-800/90 dark:text-cyan-200/80">
                       Week window
                     </p>
-                    <p className="text-sm font-semibold text-cyan-50">{streakWeekRangeLabel}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-cyan-50">{streakWeekRangeLabel}</p>
                     {streakWeekOffset === 0 && daysLeftThisWeek != null && daysLeftThisWeek > 0 && (
-                      <p className="mt-1 text-[11px] text-cyan-200/70">
+                      <p className="mt-1 text-[11px] text-cyan-800/80 dark:text-cyan-200/70">
                         {daysLeftThisWeek} day{daysLeftThisWeek === 1 ? '' : 's'} left in this week
                       </p>
                     )}
@@ -1291,48 +1316,48 @@ export default function Home() {
                 </div>
 
                 <div className="mb-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-lg border border-emerald-500/35 bg-gradient-to-br from-emerald-500/15 to-transparent px-2 py-2.5 text-center ring-1 ring-inset ring-emerald-500/10">
-                    <p className="text-xl font-bold tabular-nums leading-none text-emerald-300">
+                  <div className="rounded-lg border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent px-2 py-2.5 text-center dark:from-emerald-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-emerald-700 dark:text-emerald-300">
                       {streakWeekActiveCount}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-200/80">
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-800/85 dark:text-emerald-200/80">
                       Active days
                     </p>
                     <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Habit ring</p>
                   </div>
-                  <div className="rounded-lg border border-sky-500/35 bg-gradient-to-br from-sky-500/15 to-transparent px-2 py-2.5 text-center ring-1 ring-inset ring-sky-500/10">
-                    <p className="text-xl font-bold tabular-nums leading-none text-sky-300">
+                  <div className="rounded-lg border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent px-2 py-2.5 text-center dark:from-sky-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-sky-700 dark:text-sky-300">
                       {streakWeekPracticeStats.sessions}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-sky-200/85">
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-sky-800/85 dark:text-sky-200/85">
                       Sessions
                     </p>
                     <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Volume</p>
                   </div>
-                  <div className="rounded-lg border border-violet-500/35 bg-gradient-to-br from-violet-500/15 to-transparent px-2 py-2.5 text-center ring-1 ring-inset ring-violet-500/10">
-                    <p className="text-xl font-bold tabular-nums leading-none text-violet-300">
+                  <div className="rounded-lg border border-violet-500/35 bg-gradient-to-br from-violet-500/12 to-transparent px-2 py-2.5 text-center dark:from-violet-500/15">
+                    <p className="text-xl font-bold tabular-nums leading-none text-violet-700 dark:text-violet-300">
                       {streakWeekPracticeStats.minutes >= 60
                         ? `${(streakWeekPracticeStats.minutes / 60).toFixed(1)}h`
                         : `${streakWeekPracticeStats.minutes}m`}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-violet-200/85">
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-violet-800/85 dark:text-violet-200/85">
                       Practice
                     </p>
                     <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Time in reps</p>
                   </div>
                 </div>
 
-                <div className="mb-3 space-y-2 rounded-xl border border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/10 via-primary/5 to-transparent px-3 py-2.5 ring-1 ring-inset ring-fuchsia-400/10">
+                <div className="mb-3 space-y-2 rounded-xl border border-fuchsia-500/25 bg-gradient-to-br from-fuchsia-500/8 via-primary/[0.03] to-transparent px-3 py-2.5 dark:border-fuchsia-500/30 dark:from-fuchsia-500/10 dark:via-primary/5">
                   <div className="flex gap-2">
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-400" aria-hidden />
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden />
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-200/90">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
                         AI rhythm note
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">{streakWeekTip}</p>
                     </div>
                   </div>
-                  <p className="border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground/95">
+                  <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground/95">
                     {weeklyRhythmSubtitle}
                   </p>
                 </div>
@@ -1343,7 +1368,7 @@ export default function Home() {
                       <span
                         className={
                           day.isActive
-                            ? 'text-[10px] font-semibold text-emerald-300'
+                            ? 'text-[10px] font-semibold text-emerald-700 dark:text-emerald-300'
                             : 'text-[10px] font-medium text-muted-foreground'
                         }
                       >
@@ -1373,9 +1398,10 @@ export default function Home() {
                   ))}
                 </div>
 
-                <p className="mt-auto border-t border-border/60 pt-3 text-center text-[11px] font-semibold text-cyan-400 transition-colors hover:text-cyan-300">
+                <p className="mt-auto pt-3 text-center text-[11px] font-semibold text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
                   Tap for full weekly intelligence →
                 </p>
+                </div>
               </motion.div>
             </div>
           </div>
@@ -1386,10 +1412,12 @@ export default function Home() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.22 }}
-              className="flex h-full min-h-[240px] max-h-[300px] flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-sm lg:max-h-[300px]"
+              className="flex h-full min-h-[240px] max-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:max-h-[300px]"
             >
-              <div className="mb-3 flex shrink-0 items-center justify-between">
-                <h3 className="section-label">Recent Sessions</h3>
+              <div
+                className={`${DASHBOARD_CARD_HEADER_CLASS} flex shrink-0 items-center justify-between px-5 py-3.5`}
+              >
+                <h3 className="section-label mb-0 text-muted-foreground">Recent Sessions</h3>
                 <button
                   type="button"
                   onClick={() => router.push('/sessions')}
@@ -1398,7 +1426,7 @@ export default function Home() {
                   View all →
                 </button>
               </div>
-              <div className="min-h-0 flex-1">
+              <div className="min-h-0 flex-1 px-5 pb-4 pt-3">
                 {recentSessions.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center py-8 text-center">
                     <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>

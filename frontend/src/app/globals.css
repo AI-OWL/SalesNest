@@ -1297,6 +1297,10 @@ html[data-sn-density="default"] {
   --sn-radius-dash-sm: 6px;
   --sn-radius-dash-md: 10px;
   --sn-radius-dash-lg: 14px;
+  /* Shared “cap” strip on dashboard cards — dark ink-friendly in both themes */
+  --sn-dash-card-header-bg: #0a0f18;
+  --sn-dash-card-header-fg: #f8fafc;
+  --sn-dash-card-header-muted: #94a3b8;
 }
 
 /* Light theme: dashboard sits on a light shell — use readable ink (fixes washed-out “Welcome back”) */
@@ -1307,6 +1311,8 @@ html:not(.dark) .sn-dashboard {
   --sn-dash-text-brand: #e53a36;
   --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
   --sn-dash-overlay: #f3f4f6;
+  /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
+  --sn-dash-card-header-bg: #1e293b;
 }
 
 .dark .sn-dashboard {
@@ -1328,6 +1334,10 @@ html:not(.dark) .sn-dashboard {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sn-dash-text-tertiary);
+}
+
+.sn-dashboard .sn-dash-card-header .section-label {
+  color: var(--sn-dash-card-header-muted);
 }
 
 .sn-dashboard .dashboard-link {

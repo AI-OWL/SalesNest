@@ -13,11 +13,12 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
 from app.features.auth.routes import get_token
+from app.features.hatch_courses.context_builder import build_company_context
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
-from app.features.hatch_courses.context_builder import build_company_context
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
+from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import HatchLearningData
 from .schemas import (
     ArenaCallCompleteRequest,
@@ -46,7 +47,6 @@ from .schemas import (
     QuizResultResponse,
 )
 from .service import HatchLearningService
-from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 
 logger = logging.getLogger(__name__)
 
@@ -294,7 +294,9 @@ def _capstone_eligibility_payload(user_id: str) -> Optional[CapstoneEligibilityR
             p0 = progress_map.get(str(ordered[0].id))
             st = (p0.status if p0 else None) or "not_started"
             eligible = st == "completed"
-            reason = None if eligible else "Complete the module content before the certification call."
+            reason = (
+                None if eligible else "Complete the module content before the certification call."
+            )
         else:
             prior = ordered[:-1]
             eligible = True
@@ -318,7 +320,14 @@ def _capstone_eligibility_payload(user_id: str) -> Optional[CapstoneEligibilityR
                 if progress_map.get(str(m.id)) and progress_map[str(m.id)].status == "completed"
             )
         else:
-            done_prior = 1 if (progress_map.get(str(ordered[0].id)) and progress_map[str(ordered[0].id)].status == "completed") else 0
+            done_prior = (
+                1
+                if (
+                    progress_map.get(str(ordered[0].id))
+                    and progress_map[str(ordered[0].id)].status == "completed"
+                )
+                else 0
+            )
         return CapstoneEligibilityResponse(
             eligible=eligible,
             reason=reason,
@@ -347,7 +356,9 @@ async def capstone_start_voice_session(
     if not check:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     if not check.eligible:
-        raise HTTPException(status_code=400, detail=check.reason or "Not eligible for certification call")
+        raise HTTPException(
+            status_code=400, detail=check.reason or "Not eligible for certification call"
+        )
 
     with get_db_session() as db:
         data = HatchLearningData(db)

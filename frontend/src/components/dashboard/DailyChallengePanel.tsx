@@ -8,6 +8,7 @@ import { Zap, Trophy, ChevronRight, Sparkles, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/utils'
+import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 
 export interface DailyChallengeDashboard {
   challenge: {
@@ -79,13 +80,24 @@ export function DailyChallengePanel({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          'overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:flex lg:min-h-0 lg:flex-col',
           className,
         )}
       >
-        <div className="sn-skeleton h-5 w-40 rounded mb-4" />
-        <div className="sn-skeleton h-24 rounded-[10px] mb-4" />
-        <div className="sn-skeleton h-10 rounded-[10px]" />
+        <div className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center gap-2 px-[18px] py-3.5`}>
+          <div
+            className="h-7 w-7 shrink-0 rounded-full border"
+            style={{
+              background: 'rgba(232, 58, 58, 0.12)',
+              borderColor: 'rgba(232, 58, 58, 0.25)',
+            }}
+          />
+          <div className="sn-skeleton h-4 w-32 rounded" />
+        </div>
+        <div className="px-[18px] py-4">
+          <div className="sn-skeleton h-24 rounded-[10px] mb-4" />
+          <div className="sn-skeleton h-10 rounded-[10px]" />
+        </div>
       </div>
     )
   }
@@ -94,14 +106,28 @@ export function DailyChallengePanel({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          'rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col',
+          'overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:flex lg:min-h-0 lg:flex-col',
           className,
         )}
       >
-        <p className="text-sm text-muted-foreground">Couldn&apos;t load daily challenge. Try again later.</p>
-        <button type="button" onClick={() => router.push('/daily-challenge')} className="dashboard-link text-left mt-2">
-          Open daily challenge →
-        </button>
+        <div className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center gap-2 px-[18px] py-3.5`}>
+          <div
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
+            style={{
+              background: 'rgba(232, 58, 58, 0.12)',
+              borderColor: 'rgba(232, 58, 58, 0.25)',
+            }}
+          >
+            <Zap className="w-3.5 h-3.5" style={{ color: 'var(--sn-red)' }} aria-hidden />
+          </div>
+          <span className="section-label text-muted-foreground">Daily challenge</span>
+        </div>
+        <div className="px-[18px] py-4">
+          <p className="text-sm text-muted-foreground">Couldn&apos;t load daily challenge. Try again later.</p>
+          <button type="button" onClick={() => router.push('/daily-challenge')} className="dashboard-link mt-2 text-left">
+            Open daily challenge →
+          </button>
+        </div>
       </div>
     )
   }
@@ -114,13 +140,15 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
       className={cn(
-        'flex h-full min-h-0 flex-col rounded-2xl border border-border bg-card px-[18px] py-4 shadow-sm',
+        'flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm',
         className,
       )}
     >
-      <div className="flex items-center gap-2 mb-1">
+      <div
+        className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center gap-2 px-[18px] py-3.5`}
+      >
         <div
-          className="h-7 w-7 rounded-full flex items-center justify-center shrink-0 border"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
           style={{
             background: 'rgba(232, 58, 58, 0.12)',
             borderColor: 'rgba(232, 58, 58, 0.25)',
@@ -128,13 +156,16 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         >
           <Zap className="w-3.5 h-3.5" style={{ color: 'var(--sn-red)' }} aria-hidden />
         </div>
-        <span className="section-label flex-1 min-w-0 truncate leading-none">Daily Challenge</span>
-        <span className="text-[10px] shrink-0" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+        <span className="section-label min-w-0 flex-1 truncate leading-none text-muted-foreground">
+          Daily challenge
+        </span>
+        <span className="shrink-0 text-[10px] text-slate-400 tabular-nums">
           Next · {formatReset(data.resets_at)}
         </span>
       </div>
 
-      <div className="mt-2.5 rounded-[10px] bg-muted p-3">
+      <div className="flex min-h-0 flex-1 flex-col px-[18px] pb-4 pt-3">
+      <div className="rounded-[10px] bg-muted p-3">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-sm font-semibold text-foreground line-clamp-2 min-w-0">{ch.title}</span>
           <span
@@ -192,7 +223,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         </button>
       )}
 
-      <div className="mt-3 border-t border-border pt-3">
+      <div className="mt-3 pt-3">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
           <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
@@ -240,7 +271,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         </div>
 
         {!done && data.peers_above.length > 0 && (
-          <div className="border-t border-border pt-3 mt-3">
+          <div className="mt-3 pt-3">
             <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
               Leaders to watch
             </p>
@@ -256,6 +287,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             </div>
           </div>
         )}
+      </div>
       </div>
     </motion.div>
   )

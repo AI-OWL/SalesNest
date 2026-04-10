@@ -618,7 +618,9 @@ Return ONLY valid JSON."""
         if strengths_text.strip():
             debrief_lines.append(strengths_text)
         else:
-            debrief_lines.append("— (nothing stood out strongly — lean on the improvement areas below)")
+            debrief_lines.append(
+                "— (nothing stood out strongly — lean on the improvement areas below)"
+            )
         debrief_lines.extend(["", "SHARPEN NEXT:"])
         if weaknesses_text.strip():
             debrief_lines.append(weaknesses_text)

@@ -81,8 +81,8 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
             className={cn(
               'w-12 h-12 rounded-full flex items-center justify-center border-2 shrink-0',
               darkMode
-                ? 'bg-primary/20 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.35)]'
-                : 'bg-primary/10 border-primary/40 text-primary'
+                ? 'bg-hatchFlow-accent/20 border-hatchFlow-accent text-hatchFlow-accent shadow-[0_0_12px_hsl(var(--hatch-flow-accent)/0.35)]'
+                : 'bg-hatchFlow-accent/10 border-hatchFlow-accent/40 text-hatchFlow-accent'
             )}
           >
             <Layers className="w-6 h-6" />
@@ -94,7 +94,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
         </div>
 
         <p className="text-sm text-muted-foreground mb-6">
-          For each prospect statement, choose the <strong className="text-primary">buying signal type</strong> that
+          For each prospect statement, choose the <strong className="text-hatchFlow-accent">buying signal type</strong> that
           best matches.
         </p>
 
@@ -110,7 +110,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                 Statement {Math.min(currentStep + 1, pairs.length)} of {pairs.length}
               </span>
               {allAnswered && (
-                <span className="text-sm font-medium text-primary">All answered — check below</span>
+                <span className="text-sm font-medium text-hatchFlow-accent">All answered — check below</span>
               )}
             </div>
 
@@ -128,8 +128,8 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     className={cn(
                       'rounded-xl border-l-4 p-5 sm:p-6',
                       darkMode
-                        ? 'bg-primary/10 border-primary border border-border'
-                        : 'bg-primary/5 border-primary border border-border'
+                        ? 'bg-hatchFlow-accent/10 border-hatchFlow-accent border border-border'
+                        : 'bg-hatchFlow-accent/5 border-hatchFlow-accent border border-border'
                     )}
                   >
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">

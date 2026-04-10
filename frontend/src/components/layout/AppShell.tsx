@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
+import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -18,7 +19,7 @@ import {
   TRAINING_SESSIONS_LIST_STALE_MS,
   RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
   RECENT_TRAINING_SESSIONS_STALE_MS,
-  TRAINING_HUB_RECENT_SESSIONS_LIMIT,
+  TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -51,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
     void queryClient.prefetchQuery({
       queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
-      queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_RECENT_SESSIONS_LIMIT),
+      queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
       staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
     });
     const lbLimit = 3;
@@ -63,9 +64,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user?.id, queryClient]);
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="flex min-h-screen bg-background">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
+      <SettingsModal />
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
         {children}
       </main>
       {initialized && summary && (

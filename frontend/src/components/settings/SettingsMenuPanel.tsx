@@ -2,10 +2,11 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Search } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAuthStore } from '@/store/authStore';
 import {
   SETTINGS_MENU_SECTIONS,
   type TabId,
@@ -27,24 +28,36 @@ const VISITED_KEY = 'sn-settings-visited';
 export interface SettingsMenuPanelProps {
   /** Current settings tab when on `/settings`; omit or null when not on settings (no row highlighted). */
   activeTab: TabId | null;
-  /** Highlights Notifications row when on `/notifications` or notification prefs tab (sidebar-style). */
-  notificationsRowActive?: boolean;
   onSelectTab: (tab: TabId) => void;
   onClose: () => void;
   className?: string;
-  /** Unread count badge on Notifications row (same as former sidebar). */
-  unreadNotificationCount?: number;
+  /** When false (e.g. settings modal), switching tabs does not call `onClose`. Default true. */
+  closeOnTabSelect?: boolean;
+  /** If set, back arrow calls this instead of browser back / home. */
+  onLeave?: () => void;
 }
 
 export function SettingsMenuPanel({
   activeTab,
-  notificationsRowActive = false,
   onSelectTab,
   onClose,
   className,
-  unreadNotificationCount = 0,
+  closeOnTabSelect = true,
+  onLeave,
 }: SettingsMenuPanelProps) {
-  const { signOut } = useAuthStore();
+  const router = useRouter();
+
+  const leaveSettings = () => {
+    if (onLeave) {
+      onLeave();
+      return;
+    }
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/home');
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => {
     try {
@@ -71,7 +84,7 @@ export function SettingsMenuPanel({
       return next;
     });
     onSelectTab(tab);
-    onClose();
+    if (closeOnTabSelect) onClose();
   };
 
   const q = searchQuery.trim().toLowerCase();
@@ -86,8 +99,20 @@ export function SettingsMenuPanel({
 
   return (
     <div className={cn('flex flex-col min-h-0 max-h-full flex-1', className)}>
-      <div className="shrink-0 border-b border-border px-3 pt-3 pb-2.5">
-        <h2 className="text-center text-base font-bold tracking-tight text-foreground">Settings</h2>
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-1 py-1.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+          onClick={leaveSettings}
+          aria-label="Back to app"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <h2 className="min-w-0 flex-1 pr-2 text-base font-bold tracking-tight text-foreground">
+          Settings
+        </h2>
       </div>
 
       <div className="relative px-2 pt-2 pb-1.5 shrink-0">
@@ -111,68 +136,14 @@ export function SettingsMenuPanel({
               {si > 0 && <div className="my-1.5 h-px bg-border" role="separator" />}
               <div className="space-y-0.5">
                 {section.rows.map((row, ri) => {
-                  const key = `${si}-${ri}-${row.kind}-${'id' in row ? row.id : 'href' in row ? row.href : row.label}`;
+                  const key =
+                    row.kind === 'tab'
+                      ? `${si}-${ri}-tab-${row.id}`
+                      : `${si}-${ri}-link-${row.href}`;
 
                   if (row.kind === 'tab') {
-                    const isActive =
-                      row.id === 'notifications'
-                        ? notificationsRowActive
-                        : activeTab !== null && activeTab === row.id;
+                    const isActive = activeTab !== null && activeTab === row.id;
                     const showBadge = row.badge && !visitedTabs.has(row.id);
-
-                    if (row.id === 'notifications') {
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => handleTab(row.id)}
-                          className={cn(
-                            'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150',
-                            'gap-3 px-3 py-2.5 text-left',
-                            isActive
-                              ? 'text-foreground'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                          style={{
-                            background: isActive ? 'rgba(229,57,53,0.08)' : undefined,
-                          }}
-                          onMouseOver={(e) => {
-                            if (!isActive) {
-                              (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
-                            }
-                          }}
-                          onMouseOut={(e) => {
-                            if (!isActive) {
-                              (e.currentTarget as HTMLElement).style.background = '';
-                            }
-                          }}
-                        >
-                          {isActive && (
-                            <span
-                              className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
-                              style={{ background: 'var(--sn-red)' }}
-                            />
-                          )}
-                          <row.icon
-                            className={cn(
-                              'w-[18px] h-[18px] shrink-0',
-                              isActive ? 'opacity-100' : 'opacity-60'
-                            )}
-                            style={{ color: isActive ? 'var(--sn-red)' : undefined }}
-                            aria-hidden
-                          />
-                          <span className="flex-1 truncate text-left text-[13px]">{row.label}</span>
-                          {unreadNotificationCount > 0 && (
-                            <span
-                              className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums shrink-0"
-                              style={{ background: 'var(--sn-red)' }}
-                            >
-                              {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    }
 
                     return (
                       <button
@@ -209,20 +180,7 @@ export function SettingsMenuPanel({
                     );
                   }
 
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        signOut('/auth/login');
-                      }}
-                      className={rowClasses(false, { destructive: true })}
-                    >
-                      <row.icon className="h-4 w-4 shrink-0" aria-hidden />
-                      <span className="flex-1 truncate text-left">{row.label}</span>
-                    </button>
-                  );
+                  return null;
                 })}
               </div>
             </div>

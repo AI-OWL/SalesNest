@@ -268,3 +268,22 @@ class ArenaProgressResponse(BaseModel):
     prospect: Optional[dict] = None
     current_stage: Optional[str] = None
     current_stage_attempt: Optional[int] = None
+
+
+# --- Capstone (final voice certification) ---
+
+
+class CapstoneEligibilityResponse(BaseModel):
+    eligible: bool
+    reason: Optional[str] = None
+    passing_score: int = 72
+    total_modules: int = 0
+    modules_completed_before_final: int = 0
+    last_module_title: Optional[str] = None
+    digest_preview: Optional[str] = None
+
+
+class CapstoneVoiceSessionResponse(BaseModel):
+    session_id: str
+    passing_score: int = 72
+    message: str = "Session created — connect voice on the training page."

@@ -145,7 +145,7 @@ export function KeyTakeawayCard({
                 "hover:bg-muted/80 hover:border-border",
                 "hover:shadow-none",
                 "hover:-translate-y-0.5",
-                "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                "focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50",
               )}
             >
               {" "}

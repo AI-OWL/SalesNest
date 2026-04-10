@@ -76,6 +76,7 @@ class InvitationListResponse(BaseModel):
 class ValidateTokenResponse(BaseModel):
     valid: bool
     type: Optional[str] = None
+    organization_id: Optional[UUID] = None
     organization_name: Optional[str] = None
     role: Optional[str] = None
     email: Optional[str] = None

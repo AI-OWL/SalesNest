@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Trophy, Flame, AlertTriangle, Star, BarChart2, UserPlus,
-  Search, Info, Shield, Bell, Settings, CheckCheck, Trash2,
+  Search, Info, Shield, Bell, CheckCheck, Trash2,
   ChevronRight, Loader2, Sparkles,
 } from 'lucide-react';
 
@@ -289,8 +289,7 @@ function NotificationItem({
   onDelete: (id: string) => void;
 }) {
   const router = useRouter();
-  const cfg = getTypeConfig(notification.type);
-  const Icon = cfg.icon;
+  const Icon = getTypeConfig(notification.type).icon;
 
   const handleClick = () => {
     if (!notification.is_read) onRead(notification.id);
@@ -300,20 +299,15 @@ function NotificationItem({
   return (
     <div
       className={cn(
-        'group relative flex gap-4 p-4 rounded-xl border-l-4 transition-all duration-200',
-        cfg.borderColor,
-        !notification.is_read ? 'bg-card/80 shadow-sm' : 'bg-background hover:bg-card/50',
-        cfg.urgent && !notification.is_read && cn(cfg.bgColor),
+        'group relative flex gap-4 rounded-xl border border-border p-4 transition-all duration-200',
+        !notification.is_read ? 'bg-card shadow-sm' : 'bg-card/70 hover:bg-card',
         'cursor-pointer hover:shadow-md'
       )}
       onClick={handleClick}
     >
       {/* Icon */}
-      <div className={cn(
-        'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5',
-        !notification.is_read ? cfg.bgColor || 'bg-muted' : 'bg-muted'
-      )}>
-        <Icon className={cn('w-5 h-5', cfg.iconColor)} />
+      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+        <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
       </div>
 
       {/* Content */}
@@ -630,20 +624,21 @@ function NotificationsContent() {
               Mark all read
             </Button>
           )}
-          <button
-            onClick={() => router.push('/settings?tab=notifications')}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title="Notification settings"
-          >
-            <Settings className="w-5 h-5" />
-          </button>
         </div>
       </div>
 
       <div className="h-px bg-border" />
 
       {/* Tab filter */}
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => router.push('/notifications/preferences')}
+          className="text-sm font-semibold text-primary hover:underline w-fit text-left"
+        >
+          Update Notifications
+        </button>
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         {TABS.map((tab) => {
           const c = tabCounts[tab.id] ?? (tab.id === 'all' || tab.id === 'unread' ? unreadCount : 0);
           return (
@@ -666,6 +661,7 @@ function NotificationsContent() {
             </button>
           );
         })}
+        </div>
       </div>
 
       {!useMock && summary && (

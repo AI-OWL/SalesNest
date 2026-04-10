@@ -32,7 +32,7 @@ export function UpgradeModal({
   const plan = STRIPE_PLANS[requiredPlan];
 
   const handleUpgrade = () => {
-    router.push('/pricing');
+    router.push('/settings?tab=pricing');
     onClose();
   };
 

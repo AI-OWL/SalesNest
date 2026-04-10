@@ -161,7 +161,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
               {contactLine}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: phase === "dead" ? "hsl(var(--destructive))" : phase === "won" ? "hsl(var(--success))" : "hsl(var(--accent))", flexShrink: 0 }} />
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: phase === "dead" ? "hsl(var(--destructive))" : phase === "won" ? "hsl(var(--success))" : "hsl(var(--hatch-flow-highlight))", flexShrink: 0 }} />
               {phase === "dead" ? "Call ended" : phase === "won" ? "Meeting booked" : "On a call"}
             </div>
           </div>
@@ -175,7 +175,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
           <AnimatePresence initial={false}>
             {messages.map((msg, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
-                style={{ maxWidth: "85%", padding: "12px 14px", fontFamily: fontApp, fontSize: "0.88rem", lineHeight: 1.5, borderRadius: 12, alignSelf: msg.type === "me" ? "flex-end" : "flex-start", background: msg.type === "me" ? "hsl(var(--primary)/0.1)" : "hsl(var(--muted))", border: "1px solid hsl(var(--border))", borderRight: msg.type === "me" ? "2px solid hsl(var(--primary))" : undefined, borderLeft: msg.type === "prospect" ? "2px solid hsl(var(--muted-foreground)/0.4)" : undefined, color: "hsl(var(--foreground))" }}>
+                style={{ maxWidth: "85%", padding: "12px 14px", fontFamily: fontApp, fontSize: "0.88rem", lineHeight: 1.5, borderRadius: 12, alignSelf: msg.type === "me" ? "flex-end" : "flex-start", background: msg.type === "me" ? "hsl(var(--hatch-flow-accent)/0.1)" : "hsl(var(--muted))", border: "1px solid hsl(var(--border))", borderRight: msg.type === "me" ? "2px solid hsl(var(--hatch-flow-accent))" : undefined, borderLeft: msg.type === "prospect" ? "2px solid hsl(var(--muted-foreground)/0.4)" : undefined, color: "hsl(var(--foreground))" }}>
                 {msg.text}
               </motion.div>
             ))}

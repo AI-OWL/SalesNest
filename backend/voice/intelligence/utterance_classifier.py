@@ -409,6 +409,17 @@ class UtteranceClassifier:
         # Don't treat known backchannels as noise even if they're short
         if lower.strip() in BACKCHANNELS:
             return False
+        # Common call openers — never discard as noise (short + variable STT confidence)
+        if lower.strip() in {
+            "hello",
+            "hi",
+            "hey",
+            "hi there",
+            "hello there",
+            "good morning",
+            "good afternoon",
+        }:
+            return False
         if len(text) < 3:
             return True
         # STT hallucinations on room noise often look like 1–2 junk words with low confidence

@@ -158,8 +158,8 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
   });
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-200px)]">
-      <ConversationThread className="flex-1 pb-24">
+    <div className="flex min-h-0 flex-col">
+      <ConversationThread className="flex-1 gap-3 pb-4">
         <AnimatePresence mode="popLayout">
           {displayThread.map((message) => {
             if (message.type === 'answer' && message.answer) {
@@ -326,7 +326,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
                       {module.title}
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      {module.content_blocks.length} content blocks
+                      {(module.content_blocks ?? []).length} content blocks
                     </p>
                   </div>
                   <CheckCircle2 className="w-5 h-5 text-success" />

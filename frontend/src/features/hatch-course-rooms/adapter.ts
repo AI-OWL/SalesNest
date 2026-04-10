@@ -17,7 +17,8 @@ interface BackendContentBlock {
   block_type: string;
   order_index: number;
   title: string | null;
-  content: Record<string, unknown> | null;
+  /** JSON object from API; rarely a JSON string if stored double-encoded. */
+  content: Record<string, unknown> | string | null;
   is_completed?: boolean;
 }
 
@@ -73,6 +74,14 @@ const SCREEN_TYPES: ScreenType[] = [
   'activity_qualification_funnel',
   'activity_linkedin_autopsy',
   'activity_discovery_call_scanner',
+  'activity_personality_jukebox',
+  'activity_iceberg_dig',
+  'activity_push_or_pause',
+  'activity_wire_tap',
+  'activity_dressing_room',
+  'read_personality_types',
+  'note_icp_verify',
+  'note_personality_adapt',
   'arena_intro',
   'situation_brief',
   'situation_brief_2',
@@ -86,6 +95,8 @@ function isScreenType(raw: string): raw is ScreenType {
 
 /** Map legacy block_type to screen type (for backward compat with old DB rows). */
 const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
+  /** Removed screen type; old course rows map to read so the flow does not break. */
+  activity_bridge_builder: 'read',
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'arena_call',
@@ -160,7 +171,22 @@ function contentToPayload(
 export function adaptBlock(backendBlock: BackendContentBlock): Block {
   const rawType = backendBlock.block_type;
   const screenType = mapToScreenType(rawType);
-  const content = (backendBlock.content ?? {}) as Record<string, unknown>;
+  const raw = backendBlock.content;
+  let content: Record<string, unknown> = {};
+  if (raw != null) {
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          content = parsed as Record<string, unknown>;
+        }
+      } catch {
+        content = {};
+      }
+    } else if (typeof raw === "object" && !Array.isArray(raw)) {
+      content = raw as Record<string, unknown>;
+    }
+  }
   const payload = contentToPayload(rawType, screenType, content);
 
   return {

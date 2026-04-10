@@ -73,9 +73,9 @@ async def _stream_openai(
     messages: List[Dict[str, str]],
     session,
 ) -> AsyncIterator[str]:
-    import openai
+    from voice.core.openai_client import get_async_openai_client
 
-    client = openai.AsyncOpenAI(api_key=voice_settings.OPENAI_API_KEY)
+    client = get_async_openai_client()
     t0 = time.monotonic()
     first_token_logged = False
     total_tokens = 0
@@ -101,7 +101,8 @@ async def _stream_openai(
                 latency_ms = int((time.monotonic() - t0) * 1000)
                 log.info(
                     "turn.llm",
-                    provider="gpt-4o",
+                    provider="openai-chat",
+                    model=voice_settings.LLM_MODEL,
                     first_token_ms=latency_ms,
                     session_id=session.session_id,
                 )
@@ -191,12 +192,10 @@ async def stream_llm(
         else:
             msgs = [{"role": "system", "content": suf}] + msgs
 
-    t0 = time.monotonic()
     try:
         gen = _stream_openai(msgs, session)
         async for token in gen:
-            if (time.monotonic() - t0) < 2.0 or True:  # always prefer openai if working
-                yield token
+            yield token
     except (asyncio.CancelledError, Exception) as exc:
         if isinstance(exc, asyncio.CancelledError):
             raise

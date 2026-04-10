@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
@@ -17,8 +18,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FrustrationMeter } from '@/components/session/FrustrationMeter';
-import { LiveEmotionPanel } from '@/components/session/LiveEmotionPanel';
+
+const FrustrationMeter = dynamic(
+  () => import('@/components/session/FrustrationMeter').then((m) => m.FrustrationMeter),
+  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg rounded-xl bg-muted/25" /> },
+);
+const LiveEmotionPanel = dynamic(
+  () => import('@/components/session/LiveEmotionPanel').then((m) => m.LiveEmotionPanel),
+  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg rounded-xl bg-muted/25" /> },
+);
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -54,6 +62,8 @@ export default function TrainingSessionPage() {
 
   // Local state
   const [isMuted, setIsMuted] = useState(false);
+  /** Browser mic + playback unlock must happen on user gesture before joining the voice bot. */
+  const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
   const sessionEndedRef = useRef(false);
@@ -90,6 +100,7 @@ export default function TrainingSessionPage() {
     playbackBusyRef,
     isPlaying: isLocalPlaybackActive,
     error: playbackError,
+    resumeAudioFromUserGesture,
   } = useAudioPlayback({
     onPlaybackStart: () => {
       playbackBargeInGuardUntilRef.current = Date.now() + 1300;
@@ -136,17 +147,29 @@ export default function TrainingSessionPage() {
     },
   });
 
-  // WebSocket: direct connect; store auto-sends pickup on `ready` for human_agent (no fake ring delay).
-  useEffect(() => {
-    if (token && sessionId) {
-      connect(sessionId, token);
+  const handleAllowMicrophoneAndJoin = useCallback(async () => {
+    try {
+      await resumeAudioFromUserGesture();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setMicPermission('granted');
+    } catch {
+      setMicPermission('denied');
     }
+  }, [resumeAudioFromUserGesture]);
+
+  // WebSocket only after explicit mic permission (same gesture unlocks TTS playback in many browsers).
+  useEffect(() => {
+    if (!token || !sessionId || micPermission !== 'granted') {
+      return;
+    }
+    connect(sessionId, token);
 
     return () => {
       disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
-  }, [token, sessionId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId+mic
+  }, [token, sessionId, micPermission]);
 
   // Start mic only after the server has acknowledged the session (avoids echo during opening TTS setup).
   useEffect(() => {
@@ -224,6 +247,54 @@ export default function TrainingSessionPage() {
           <h2 className="text-2xl font-bold text-foreground mb-2">Signing in…</h2>
           <p className="text-muted-foreground">Preparing your practice session</p>
         </div>
+      </div>
+    );
+  }
+
+  if (micPermission === 'pending') {
+    return (
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-8 pb-6 space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+              <Mic className="w-8 h-8 text-primary" aria-hidden />
+            </div>
+            <h2 className="text-xl font-semibold text-center text-foreground">Microphone for this call</h2>
+            <p className="text-sm text-muted-foreground text-center leading-relaxed">
+              SalesNest needs access to your microphone so the practice prospect can hear you. Your browser will ask
+              for permission next — and we unlock speaker audio in the same step so the voice bot can greet you.
+            </p>
+            <Button className="w-full" variant="gradient" size="lg" onClick={handleAllowMicrophoneAndJoin}>
+              Allow microphone &amp; join call
+            </Button>
+            <p className="text-xs text-muted-foreground text-center flex items-start justify-center gap-2">
+              <Headphones className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+              Headphones optional; moderate volume works best with echo cancellation.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (micPermission === 'denied') {
+    return (
+      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-8 pb-6 space-y-4 text-center">
+            <MicOff className="w-12 h-12 text-destructive mx-auto" aria-hidden />
+            <h2 className="text-xl font-semibold text-foreground">Microphone blocked</h2>
+            <p className="text-sm text-muted-foreground">
+              Allow the microphone for this site in your browser settings, then try again.
+            </p>
+            <Button variant="gradient" onClick={() => setMicPermission('pending')}>
+              Try again
+            </Button>
+            <Button variant="ghost" onClick={() => router.push('/training')}>
+              Back
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }

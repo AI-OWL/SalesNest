@@ -327,6 +327,18 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               if (message.persona_emotion) set({ livePersonaEmotion: message.persona_emotion });
               break;
 
+            /** Emotion arc timeline (persona mood shift) — same session as emotion_state, different payload. */
+            case 'emotion_state_changed':
+              break;
+
+            /** Optional mic/emotion frame from server (e.g. analyser) — safe to ignore for training UI. */
+            case 'emotion_update':
+              break;
+
+            /** Server may insert a thinking beat before LLM; no UI handler required. */
+            case 'thinking_sound':
+              break;
+
             case 'call_lost':
               set({ frustrationCallLost: true });
               break;

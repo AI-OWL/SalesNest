@@ -12,6 +12,9 @@ import { api, authSSE } from '@/lib/api/authFetch';
 // Generation counter to prevent stale SSE stream callbacks from clobbering state
 let editStreamGeneration = 0;
 
+// Guard to prevent approveAndCreate from running concurrently
+let approveAndCreateInFlight = false;
+
 // ============================================================
 // Types
 // ============================================================
@@ -39,7 +42,15 @@ export type ContentBlockType =
   | 'concept'
   | 'checkpoint'
   | 'good_bad'
-  | 'roleplay';
+  | 'roleplay'
+  | 'activity_personality_jukebox'
+  | 'activity_iceberg_dig'
+  | 'activity_push_or_pause'
+  | 'activity_wire_tap'
+  | 'activity_dressing_room'
+  | 'read_personality_types'
+  | 'note_icp_verify'
+  | 'note_personality_adapt';
 
 export interface CourseSummary {
   id: string;
@@ -109,7 +120,26 @@ export interface CourseScaffolding {
     content_types: string[];
     has_milestone_call: boolean;
     has_assessment_quiz: boolean;
+    archetype?: string | null;
   }>;
+}
+
+/** Wizard returns AI scaffolding; approve uses `get_static_scaffolding` by default — merge so preview matches creation. */
+async function mergeStaticScaffoldingPreview(
+  aiScaffolding: CourseScaffolding
+): Promise<CourseScaffolding> {
+  const res = await api.get<{ scaffolding: CourseScaffolding }>(
+    '/api/hatch/courses/static-scaffolding'
+  );
+  if (res.error || !res.data?.scaffolding) {
+    return aiScaffolding;
+  }
+  const live = res.data.scaffolding;
+  return {
+    ...live,
+    title: aiScaffolding.title,
+    description: aiScaffolding.description,
+  };
 }
 
 export interface AiEditChange {
@@ -134,10 +164,10 @@ export type ConversationPhase = 'questioning' | 'scaffolding' | 'creating' | 'co
 
 // Valid phase transitions
 const VALID_PHASE_TRANSITIONS: Record<ConversationPhase, ConversationPhase[]> = {
-  questioning: ['scaffolding', 'questioning'], // Can stay in questioning or move to scaffolding
-  scaffolding: ['creating', 'questioning'], // Can move to creating or go back to questioning
-  creating: ['complete'], // Can only move to complete
-  complete: ['questioning'], // Can reset to questioning (start over)
+  questioning: ['scaffolding', 'questioning'],
+  scaffolding: ['creating', 'questioning', 'scaffolding'],
+  creating: ['complete', 'scaffolding'],
+  complete: ['questioning'],
 };
 
 export type ConversationMessageType = 'question' | 'answer' | 'thinking' | 'scaffolding' | 'progress' | 'complete';
@@ -220,7 +250,8 @@ interface HatchCourseState {
   startWizard: () => Promise<string | null>;
   submitWizardAnswer: (answer: string) => Promise<void>;
   forceGenerateScaffolding: () => Promise<void>;
-  approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<boolean>;
+  // Returns the approved Course on success, null on failure
+  approveScaffolding: (overrides?: { title?: string; description?: string }) => Promise<Course | null>;
 
   // --- Module actions ---
   addModule: (courseId: string, data: { title: string; description?: string; order_index?: number }) => Promise<boolean>;
@@ -236,7 +267,11 @@ interface HatchCourseState {
   reorderBlocks: (moduleId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
 
   // --- AI actions ---
-  generateContent: (courseId: string, moduleId?: string) => Promise<boolean>;
+  /**
+   * Regenerates AI content for one module (never the whole course).
+   * Pass blockId to regenerate only that block; omit for the full module.
+   */
+  generateContent: (courseId: string, moduleId: string, blockId?: string) => Promise<boolean>;
   editWithAi: (courseId: string, instruction: string) => Promise<boolean>;
   editWithAiStream: (courseId: string, instruction: string) => Promise<boolean>;
 
@@ -459,7 +494,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       }
 
       if (result.data?.scaffolding) {
-        set({ scaffolding: result.data.scaffolding, wizardLoading: false });
+        const scaffolding = await mergeStaticScaffoldingPreview(result.data.scaffolding);
+        set({ scaffolding, wizardLoading: false });
       } else {
         set({ wizardQuestion: result.data, wizardLoading: false });
       }
@@ -488,7 +524,8 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       }
 
       if (result.data?.scaffolding) {
-        set({ scaffolding: result.data.scaffolding, wizardQuestion: null, wizardLoading: false });
+        const scaffolding = await mergeStaticScaffoldingPreview(result.data.scaffolding);
+        set({ scaffolding, wizardQuestion: null, wizardLoading: false });
       } else {
         set({ wizardQuestion: result.data, wizardLoading: false });
       }
@@ -510,8 +547,12 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, wizardLoading: false });
         return;
       }
+      const raw = result.data?.scaffolding;
+      const scaffolding = raw
+        ? await mergeStaticScaffoldingPreview(raw)
+        : undefined;
       set({
-        scaffolding: result.data?.scaffolding,
+        scaffolding,
         wizardQuestion: null,
         wizardLoading: false,
       });
@@ -520,25 +561,29 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
   },
 
+  // Returns the full Course object on success so approveAndCreate can use
+  // it directly without reading potentially stale Zustand state.
   approveScaffolding: async (overrides) => {
     const { wizardCourseId } = get();
-    if (!wizardCourseId) return false;
+    if (!wizardCourseId) return null;
 
-    set({ saving: true, error: null });
+    // Do NOT set saving: true here — it interferes with generatingContent
+    // state set by approveAndCreate and causes re-renders that can interrupt the flow.
+    set({ error: null });
     try {
       const result = await api.post<Course>(
         `/api/hatch/courses/${wizardCourseId}/approve-scaffolding`,
         overrides || {}
       );
-      if (result.error) {
-        set({ error: result.error, saving: false });
-        return false;
+      if (result.error || !result.data) {
+        set({ error: result.error ?? 'Approve returned no data' });
+        return null;
       }
-      set({ course: result.data, saving: false });
-      return true;
+      set({ course: result.data });
+      return result.data;
     } catch {
-      set({ error: 'Failed to approve scaffolding', saving: false });
-      return false;
+      set({ error: 'Failed to approve scaffolding' });
+      return null;
     }
   },
 
@@ -683,14 +728,23 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       if (result.data) {
-        const { course } = get();
+        const { course, currentModule } = get();
         if (course) {
           const updatedModules = course.modules.map((m) =>
             m.id === moduleId
               ? { ...m, content_blocks: [...m.content_blocks, result.data!] }
               : m
           );
-          set({ course: { ...course, modules: updatedModules }, saving: false });
+          const updatedCourse = { ...course, modules: updatedModules };
+          const updatedCurrentModule =
+            currentModule?.id === moduleId
+              ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+              : currentModule;
+          set({
+            course: updatedCourse,
+            currentModule: updatedCurrentModule,
+            saving: false,
+          });
           return true;
         }
       }
@@ -811,12 +865,17 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
   // --- AI actions ---
 
-  generateContent: async (courseId, moduleId) => {
+  generateContent: async (courseId, moduleId, blockId) => {
+    const mid = moduleId?.trim();
+    if (!mid) {
+      set({ error: 'Choose a module before regenerating content.' });
+      return false;
+    }
+    const bid = blockId?.trim();
     set({ generatingContent: true, error: null });
     try {
-      const body: Record<string, any> = {};
-      if (moduleId) body.module_id = moduleId;
-
+      const body: Record<string, string> = { module_id: mid };
+      if (bid) body.block_id = bid;
       const result = await api.post<any>(
         `/api/hatch/courses/${courseId}/generate-content`,
         body
@@ -826,6 +885,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       await get().fetchCourse(courseId);
+      await get().fetchModule(mid);
       set({ generatingContent: false });
       return true;
     } catch {
@@ -846,7 +906,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       const updatedCourse = result.data?.updated_course || get().course;
-      // Also refresh currentModule so the module editor re-renders
       const { currentModule } = get();
       const updatedModule = currentModule && updatedCourse?.modules
         ? updatedCourse.modules.find((m: any) => m.id === currentModule.id) ?? currentModule
@@ -869,9 +928,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   editWithAiStream: async (courseId, instruction) => {
-    // Bump generation so any in-flight stream callbacks from a previous
-    // request become no-ops (prevents the first stream's onComplete from
-    // clobbering the second stream's editingWithAi flag).
     const gen = ++editStreamGeneration;
 
     set({
@@ -897,7 +953,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         method: 'POST',
         body: { instruction },
         onMessage: (raw: unknown) => {
-          if (editStreamGeneration !== gen) return; // stale stream
+          if (editStreamGeneration !== gen) return;
           const event = raw as Record<string, any>;
           switch (event.event_type) {
             case 'thinking':
@@ -999,7 +1055,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         },
         onComplete: () => {
           if (editStreamGeneration !== gen) return;
-          // Safety net: only if this stream never sent a terminal event
           if (!resolved) {
             set({ editingWithAi: false, editStreamPhase: 'idle' });
             safeResolve(false);
@@ -1040,7 +1095,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         set({ error: result.error, saving: false });
         return false;
       }
-      // Prepend new snapshot to list
       set((state) => ({
         snapshots: [result.data!, ...state.snapshots],
         saving: false,
@@ -1063,7 +1117,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
       set({ currentModule: result.data, saving: false });
-      // Refresh snapshots list to include the pre_restore snapshot
       await get().fetchSnapshots(courseId, moduleId);
       return true;
     } catch {
@@ -1125,68 +1178,152 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   approveAndCreate: async (overrides) => {
-    const { wizardCourseId, scaffolding } = get();
-    if (!wizardCourseId || !scaffolding) return false;
-
-    // Initialize creation steps
-    const steps: CreationStep[] = [
-      { label: 'Course structure created', status: 'pending' },
-      ...scaffolding.modules.map((mod) => ({
-        label: mod.title,
-        status: 'pending' as const,
-      })),
-    ];
-    set({ creationSteps: steps, conversationPhase: 'creating', generatingContent: true });
-
-    // Step 1: Approve scaffolding (single call)
-    get().updateCreationStep(0, 'in_progress');
-    const approveSuccess = await get().approveScaffolding(overrides);
-    if (!approveSuccess) {
-      set({ generatingContent: false });
+    // Prevent double-invocation (e.g. button double-click or React StrictMode double-effect)
+    if (approveAndCreateInFlight) {
+      console.warn('[approveAndCreate] Already in flight, ignoring duplicate call');
       return false;
     }
-    get().updateCreationStep(0, 'completed');
+    approveAndCreateInFlight = true;
 
-    // Step 2-N: Generate content for all modules in parallel
-    const { course } = get();
-    if (!course) {
-      set({ generatingContent: false });
-      return false;
-    }
+    try {
+      const { wizardCourseId, scaffolding } = get();
+      console.log(
+        '[approveAndCreate] START — wizardCourseId:',
+        wizardCourseId,
+        'scaffolding modules:',
+        scaffolding?.modules?.length
+      );
 
-    // Mark all modules as in_progress
-    course.modules.forEach((_, i) => {
-      get().updateCreationStep(i + 1, 'in_progress');
-    });
-
-    // Generate content for all modules in parallel
-    const contentPromises = course.modules.map(async (module, i) => {
-      try {
-        const result = await api.post<any>(
-          `/api/hatch/courses/${course.id}/generate-content`,
-          { module_id: module.id }
-        );
-        get().updateCreationStep(i + 1, 'completed');
-        if (result.error) {
-          set({ error: result.error });
-        }
-      } catch {
-        // Mark as completed even on error to show progress
-        get().updateCreationStep(i + 1, 'completed');
+      if (!wizardCourseId || !scaffolding) {
+        return false;
       }
-    });
 
-    await Promise.all(contentPromises);
+      // Show single planning step immediately — approve is slow (LLM flow planning call)
+      set({
+        creationSteps: [{ label: 'Planning course structure...', status: 'in_progress' }],
+        conversationPhase: 'creating',
+        generatingContent: true,
+      });
 
-    // Refresh course data
-    await get().fetchCourse(course.id);
-    set({ conversationPhase: 'complete', generatingContent: false });
-    return true;
+      console.log('[approveAndCreate] Calling approveScaffolding...');
+      const approvedCourse = await get().approveScaffolding(overrides);
+      console.log('[approveAndCreate] approvedCourse:', approvedCourse?.id, 'modules:', approvedCourse?.modules?.length);
+
+      if (!approvedCourse) {
+        console.error('[approveAndCreate] approveScaffolding returned null — aborting');
+        set({
+          generatingContent: false,
+          conversationPhase: 'scaffolding',
+        });
+        return false;
+      }
+
+      if (!approvedCourse.modules || approvedCourse.modules.length === 0) {
+        console.error('[approveAndCreate] approvedCourse has no modules — aborting');
+        set({
+          generatingContent: false,
+          conversationPhase: 'scaffolding',
+          error: 'Course was created but has no modules. Please try again.',
+        });
+        return false;
+      }
+
+      // One module in progress at a time so the UI can show pending → active → completed
+      const newSteps: CreationStep[] = [
+        { label: 'Course structure created', status: 'completed' },
+        ...approvedCourse.modules.map((m, modIdx): CreationStep => ({
+          label: m.title,
+          status: modIdx === 0 ? 'in_progress' : 'pending',
+        })),
+      ];
+      set({ creationSteps: newSteps });
+
+      console.log(
+        '[approveAndCreate] Starting content generation for',
+        approvedCourse.modules.length,
+        'modules — course:',
+        approvedCourse.id
+      );
+
+      // Sequential generation: parallel requests hammer OpenAI + the DB and often fail (rate limits /
+      // pool contention) while the UI still marked every step complete — leaving empty content_blocks.
+      const PER_MODULE_TIMEOUT_MS = 900_000; // 15m; full module pass is many LLM calls
+      let workingCourse: Course = approvedCourse;
+
+      for (let i = 0; i < approvedCourse.modules.length; i++) {
+        const mod = approvedCourse.modules[i];
+        console.log(
+          `[approveAndCreate] Generating module ${i + 1}/${approvedCourse.modules.length}: ${mod.title} (${mod.id})`
+        );
+        const result = await api.post<{ modules?: Module[] }>(
+          `/api/hatch/courses/${approvedCourse.id}/generate-content`,
+          { module_id: mod.id },
+          { timeoutMs: PER_MODULE_TIMEOUT_MS }
+        );
+
+        if (result.error || !result.data?.modules?.length) {
+          console.error('[approveAndCreate] Module generation failed:', result.error, result.data);
+          set({
+            error:
+              result.error ??
+              'Content generation failed for a module. Try again or generate from Course Management.',
+            generatingContent: false,
+            conversationPhase: 'scaffolding',
+          });
+          return false;
+        }
+
+        const refreshed = result.data.modules[0];
+        workingCourse = {
+          ...workingCourse,
+          modules: workingCourse.modules.map((m) =>
+            m.id === refreshed.id
+              ? { ...m, ...refreshed, content_blocks: refreshed.content_blocks ?? m.content_blocks }
+              : m
+          ),
+        };
+        const nextStepIndex = i + 2;
+        set((state) => {
+          const len = state.creationSteps.length;
+          return {
+            course: workingCourse,
+            creationSteps: state.creationSteps.map((step, idx) => {
+              if (idx === i + 1) return { ...step, status: 'completed' as const };
+              if (nextStepIndex < len && idx === nextStepIndex)
+                return { ...step, status: 'in_progress' as const };
+              return step;
+            }),
+          };
+        });
+        console.log(`[approveAndCreate] Module ${i + 1} done — blocks:`, refreshed.content_blocks?.length ?? 0);
+      }
+
+      console.log('[approveAndCreate] All modules done — fetching final course...');
+
+      await get().fetchCourse(approvedCourse.id);
+      set({ conversationPhase: 'complete', generatingContent: false });
+
+      console.log('[approveAndCreate] COMPLETE');
+      return true;
+    } catch (err) {
+      console.error('[approveAndCreate] Unexpected error:', err);
+      const message =
+        err instanceof Error ? err.message : 'Course creation failed unexpectedly. You can try again.';
+      set({
+        generatingContent: false,
+        conversationPhase: 'scaffolding',
+        error: message,
+      });
+      return false;
+    } finally {
+      approveAndCreateInFlight = false;
+    }
   },
 
   // --- Utility ---
   clearError: () => set({ error: null }),
-  reset: () =>
+  reset: () => {
+    approveAndCreateInFlight = false;
     set({
       course: null,
       courses: [],
@@ -1218,5 +1355,6 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       publishing: false,
       initialized: false,
       error: null,
-    }),
+    });
+  },
 }));

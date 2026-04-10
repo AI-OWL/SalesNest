@@ -52,7 +52,7 @@ interface HatchAdminState {
   fetchDashboard: () => Promise<void>;
   fetchEnhancedDashboard: () => Promise<void>;
   fetchChecklist: () => Promise<void>;
-  fetchCompanyDna: () => Promise<void>;
+  fetchCompanyDna: (opts?: { silent?: boolean }) => Promise<void>;
   fetchHatchConfig: () => Promise<void>;
   fetchCoursePreview: () => Promise<void>;
 
@@ -154,21 +154,22 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     }
   },
 
-  fetchCompanyDna: async () => {
-    set({ loading: true, error: null });
+  fetchCompanyDna: async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent && get().companyDna != null);
+    if (!silent) set({ loading: true, error: null });
     try {
       const result = await getCompanyDna();
       if (result.status === 404) {
-        set({ companyDna: null, loading: false });
+        set({ companyDna: null, ...(silent ? {} : { loading: false }) });
         return;
       }
       if (result.error) {
-        set({ error: result.error, loading: false });
+        set({ error: result.error, ...(silent ? {} : { loading: false }) });
         return;
       }
-      set({ companyDna: result.data, loading: false });
+      set({ companyDna: result.data, ...(silent ? {} : { loading: false }) });
     } catch {
-      set({ error: 'Failed to load Company DNA', loading: false });
+      set({ error: 'Failed to load Company DNA', ...(silent ? {} : { loading: false }) });
     }
   },
 
@@ -232,7 +233,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
         set({ error: result.error, generatingInsights: false });
         return null;
       }
-      get().fetchCompanyDna();
+      await get().fetchCompanyDna({ silent: true });
       set({ generatingInsights: false });
       return result.data;
     } catch {

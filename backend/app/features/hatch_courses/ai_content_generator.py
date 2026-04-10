@@ -118,32 +118,46 @@ MODULE_PURPOSES: Dict[str, str] = {
         "- activity_pitch_judge: judge 4–5 pitches, mark strong or weak and why, focusing on value-led, differentiated pitches rather than feature dumps."
     ),
     "Who the Buyer Is": (
-        "Goal: Rep can quickly spot good fit vs bad fit and explain why.\n"
-        "- First activity_qualification_funnel: easy batch — clear fits and clear misfits, build pattern recognition.\n"
-        "- Quiz: borderline prospect — what's the one question that decides fit?\n"
-        "- Second activity_qualification_funnel: harder batch — borderline fits, ambiguous signals."
+        "Goal: Qualify by problem-fit and person signals, not company demographics. Confirm ICP, then practice fit and personality.\n"
+        "- First read (after intro/quiz): the four qualifying questions — problem exists? meaningful impact? looking to solve? do you have a solution? "
+        "Qualifying through conversation, not a checklist. Do NOT use company size, budget, tech stack, or legacy systems as primary qualifiers.\n"
+        "- note_icp_verify: reflection checkpoint — not scored.\n"
+        "- activity_qualification_funnel: practice qualify/disqualify from person cues only. "
+        "Each prospect must use a realistic person name and fill painOrGoal, styleCue, and personalStake with substantive text "
+        "(human need, how they buy, what is at stake for them). Do NOT substitute companySize, techStack, or teamStructure for those three fields.\n"
+        "- read_personality_types: four types with observable cues (what they say, email, calendar); adapt opening, pacing, objection handling; "
+        "cannot handle every objection the same way.\n"
+        "- activity_personality_jukebox, note_icp_verify, activity_dressing_room."
     ),
     "Reading the Buyer": (
-        "Goal: Rep can extract real intent from what a prospect says and from their digital footprint.\n"
-        "- First activity_signal_decoder: match what prospects say to what they actually mean — straightforward set.\n"
-        "- activity_linkedin_autopsy: interactive LinkedIn profile — tag lines that are real ICP or buying signals.\n"
-        "- Quiz: prospect's LinkedIn shows X, they say Y — infer what it means.\n"
-        "- Second activity_signal_decoder: harder set — more ambiguous statements, subtler intent signals."
+        "Goal: Profile signals, then conversation signals, then iceberg (surface vs true motivation).\n"
+        "- First read+quiz+activity_signal_decoder: signals from profiles and LinkedIn-style footprint.\n"
+        "- Second read+quiz+activity_wire_tap: signals in live conversation — discovery, open-ended questions surface them.\n"
+        "- Third read+quiz+activity_iceberg_dig: iceberg metaphor — surface vs true motivation, when to back off; "
+        "real motivation shows as emotion, specificity, timeline, personal stakes; back off when emotions run high or problem misaligns."
+    ),
+    "Push, Back Off & Follow Up": (
+        "Goal: When to advance vs pause; follow-up without lazy jargon.\n"
+        "- First read+quiz+activity_push_or_pause: push when problem aligns and urgency exists; pause when backing off is right.\n"
+        "- Second read+quiz: reinforce follow-up discipline — most deals close in follow-up; never 'just following up', 'checking in', 'circling back'; "
+        "last conversation → why reaching out now → specific next step; sales is conversation not a process."
     ),
     "Understanding Objections": (
-        "Goal: Rep understands what objections really mean and has a repeatable framework.\n"
-        "- First quiz: scenario 'we don't have budget right now' — identify what type of objection it really is.\n"
-        "- First activity_objection_autopsy: post-mortem on a failed call — find the killer mistake.\n"
-        "- Second quiz: rep uses the framework — choose the correct reframe.\n"
-        "- Second activity_objection_autopsy: same failed call — rewrite the bad moment using the "
-        "acknowledge→explore→reframe framework."
+        "Goal: Define objections, cover five types, reinforce acknowledge→clarify→reframe, then autopsy.\n"
+        "- First read+quiz: objections are questions/concerns from lack of info or trust — treat as opportunities; "
+        "framework acknowledge→clarify→reframe; always recite back ('What I'm hearing is…').\n"
+        "- Second read+quiz: five types — Price (not enough value), Timing (not urgent), Trust (need certainty), "
+        "Authority (decision process incomplete), Avoidance (not enough pain); real rep-level examples; no jargon.\n"
+        "- Third read+quiz: reinforce framework.\n"
+        "- activity_objection_autopsy."
     ),
     "Handling Objections Live": (
-        "Goal: Rep can stay composed and make the right call in real time when a conversation goes wrong.\n"
-        "- Quiz: call is going sideways — choose the response that keeps it alive.\n"
-        "- First activity_call_kill: branching simulator, call going off the rails, raw attempt.\n"
-        "- activity_objection_autopsy: dissect the hardest moment from a call that was killed.\n"
-        "- Second activity_call_kill: new scenario, harder branching, apply the recovery moves."
+        "Goal: Personality-aware handling before live drills; same objection, different approach per type.\n"
+        "- read+quiz+note_personality_adapt: mindset pause — pick prospect personality type before responses.\n"
+        "- activity_call_kill, read, quiz, activity_objection_autopsy, quiz, activity_call_kill."
+    ),
+    "Conversation Arena": (
+        "Goal: End-to-end conversation practice — pitch, discovery, objections, closing, capstone call with brief → call → mentor debrief per stage."
     ),
 }
 
@@ -302,6 +316,22 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "title": topic,
             "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
         },
+        "read_personality_types": {
+            "title": topic,
+            "blocks": [{"type": "paragraph", "content": f"Content pending: {topic}"}],
+        },
+        "note_icp_verify": {
+            "promptText": f"Checkpoint: {topic}",
+            "fields": [
+                {"label": "Ideal customer type", "placeholder": "Describe in one line"},
+                {"label": "Problem you solve", "placeholder": "In plain language"},
+                {"label": "Who you serve", "placeholder": "Team or situation"},
+            ],
+        },
+        "note_personality_adapt": {
+            "promptText": f"Mindset: {topic}",
+            "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
+        },
         "quiz": {
             "question": f"Placeholder: {topic}",
             "options": ["Option A", "Option B", "Option C", "Option D"],
@@ -315,11 +345,14 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "accentColor": "green",
         },
         "arena_intro": {
-            "title": "Arena",
+            "title": "Conversation Arena",
             "body": f"Content pending: {topic}",
             "stages": [
-                {"title": "Stage 1", "desc": "Coming soon"},
-                {"title": "Stage 2", "desc": "Coming soon"},
+                {"title": "Your pitch", "desc": "Coming soon"},
+                {"title": "Discovery", "desc": "Coming soon"},
+                {"title": "Objection handling", "desc": "Coming soon"},
+                {"title": "Closing", "desc": "Coming soon"},
+                {"title": "Final conversation", "desc": "Coming soon"},
             ],
             "footer": "Content will be generated.",
         },
@@ -361,6 +394,149 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "prospectCompany": "",
             "quickQuestions": ["What could I improve?", "What did I miss?"],
         },
+        "activity_personality_jukebox": {
+            "rounds": [
+                {
+                    "scenario": f"Placeholder scenario for: {topic}",
+                    "tracks": [
+                        {
+                            "id": "driver",
+                            "name": "Direct Drive",
+                            "vibe": "Outcome-first, fast.",
+                            "personalityType": "driver",
+                        },
+                        {
+                            "id": "expressive",
+                            "name": "Spotlight FM",
+                            "vibe": "Story and energy.",
+                            "personalityType": "expressive",
+                        },
+                        {
+                            "id": "analytical",
+                            "name": "Precision Mode",
+                            "vibe": "Proof and detail.",
+                            "personalityType": "analytical",
+                        },
+                        {
+                            "id": "amiable",
+                            "name": "Steady Groove",
+                            "vibe": "Warm and patient.",
+                            "personalityType": "amiable",
+                        },
+                    ],
+                    "correctTrackId": "analytical",
+                    "feedback": "Content generation failed — replace with module-specific copy.",
+                },
+            ],
+        },
+        "activity_iceberg_dig": {
+            "initialSurface": f"Placeholder surface: {topic}",
+            "rounds": [
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Pitch features now.", "correct": False},
+                        {
+                            "letter": "B",
+                            "text": "What would need to be true to move?",
+                            "correct": True,
+                        },
+                        {"letter": "C", "text": "How many employees?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder insight layer.",
+                    "nextSurfaceText": "Placeholder deeper quote.",
+                },
+                {
+                    "probes": [
+                        {"letter": "A", "text": "Who else is in the decision?", "correct": True},
+                        {"letter": "B", "text": "Can I send a deck?", "correct": False},
+                        {"letter": "C", "text": "What CRM?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder stakeholder layer.",
+                    "nextSurfaceText": "Placeholder risk quote.",
+                },
+                {
+                    "probes": [
+                        {
+                            "letter": "A",
+                            "text": "What happens if this misses again?",
+                            "correct": True,
+                        },
+                        {"letter": "B", "text": "We integrate with everything.", "correct": False},
+                        {"letter": "C", "text": "What's your ARR?", "correct": False},
+                    ],
+                    "revealedLayerText": "Placeholder core motivation.",
+                    "nextSurfaceText": "Final truth placeholder.",
+                },
+            ],
+        },
+        "activity_push_or_pause": {
+            "scenarios": [
+                {
+                    "tension": "medium",
+                    "situation": f"Placeholder: {topic}",
+                    "correct": "pause",
+                    "feedback": "Replace with generated feedback.",
+                },
+                {
+                    "tension": "low",
+                    "situation": "They named a clear deadline and asked for next steps.",
+                    "correct": "push",
+                    "feedback": "Replace with generated feedback.",
+                },
+            ],
+        },
+        "activity_wire_tap": {
+            "prospectName": "Prospect",
+            "prospectRole": "Role · Company",
+            "signalBrief": f"Mark signals related to: {topic}",
+            "totalDuration": 20,
+            "lines": [
+                {"speaker": "rep", "text": "Thanks for joining.", "t": 0},
+                {
+                    "speaker": "prospect",
+                    "text": "We need to fix this before Q3.",
+                    "t": 5,
+                    "showSignalPulse": True,
+                },
+                {"speaker": "rep", "text": "Tell me more.", "t": 8},
+                {
+                    "speaker": "prospect",
+                    "text": "What's the ballpark price?",
+                    "t": 12,
+                    "showSignalPulse": True,
+                },
+            ],
+            "signals": [
+                {"id": "s1", "t": 5, "label": "Urgency / timeline"},
+                {"id": "s2", "t": 12, "label": "Price without value (red flag)"},
+            ],
+        },
+        "activity_dressing_room": {
+            "rounds": [
+                {
+                    "personality": "analytical",
+                    "prospectName": "Alex Kim",
+                    "role": "VP Ops · Placeholder Co",
+                    "cues": [
+                        "Asked for written proof before any call.",
+                        "Wants definitions for metrics.",
+                        "Prefers async review.",
+                    ],
+                    "correctItemIds": ["lead_data", "time", "ask_pitch"],
+                },
+                {
+                    "personality": "driver",
+                    "prospectName": "Jordan Cole",
+                    "role": "CEO · Placeholder Co",
+                    "cues": [
+                        "Wants the point in 60 seconds.",
+                        "No small talk.",
+                        "Asks what's next.",
+                    ],
+                    "correctItemIds": ["lead_data", "give_control", "match_pace"],
+                },
+            ],
+        },
     }
     return defaults.get(block_type, {"placeholder": True, "topic": topic})
 
@@ -401,9 +577,17 @@ class ContentGenerator:
 
         with get_db_session() as db:
             if module_id:
-                modules = [db.query(HatchModule).filter(HatchModule.id == module_id).first()]
-                if not modules[0]:
-                    raise ValueError("Module not found")
+                mod = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.id == module_id,
+                        HatchModule.course_id == self.course_id,
+                    )
+                    .first()
+                )
+                if not mod:
+                    raise ValueError("Module not found for this course")
+                modules = [mod]
             else:
                 modules = (
                     db.query(HatchModule)
@@ -435,6 +619,103 @@ class ContentGenerator:
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
+        }
+
+    async def regenerate_single_block(self, module_id: UUID, block_id: UUID) -> dict:
+        """Regenerate AI content for one block; leaves other blocks and order unchanged."""
+        from app.features.hatch_courses.service import HatchCourseService
+
+        company_context = self._get_company_context()
+
+        with get_db_session() as db:
+            module = (
+                db.query(HatchModule)
+                .filter(
+                    HatchModule.id == module_id,
+                    HatchModule.course_id == self.course_id,
+                )
+                .first()
+            )
+            if not module:
+                raise ValueError("Module not found for this course")
+
+            block = (
+                db.query(HatchModuleContentBlock)
+                .filter(
+                    HatchModuleContentBlock.id == block_id,
+                    HatchModuleContentBlock.module_id == module_id,
+                )
+                .first()
+            )
+            if not block:
+                raise ValueError("Block not found for this module")
+
+            service = HatchCourseService()
+            try:
+                service.create_snapshot(module.id, trigger="single_block_regeneration")
+            except Exception as e:
+                logger.warning("Failed to snapshot module before single-block regen: %s", e)
+
+            blocks_sorted = sorted(
+                module.content_blocks or [],
+                key=lambda b: b.order_index,
+            )
+            idx = next((i for i, b in enumerate(blocks_sorted) if b.id == block_id), None)
+            if idx is None:
+                raise ValueError("Block not found in module ordering")
+
+            block_type = block.block_type
+            preceding_parts: List[str] = []
+            for prev in blocks_sorted[:idx]:
+                topic = (getattr(prev, "title", None) or "") or prev.block_type
+                preceding_parts.append(f"Screen ({prev.block_type}): {topic}")
+            preceding = "\n".join(preceding_parts[-3:]) if preceding_parts else ""
+
+            logger.info(
+                "Regenerating single block %s (%s) in module '%s'",
+                block_id,
+                block_type,
+                module.title,
+            )
+
+            briefs = await plan_module_content(
+                api_key=self.api_key,
+                module_title=module.title,
+                module_description=module.description or "",
+                block_flow=[block_type],
+                company_context=company_context,
+            )
+            brief = (
+                briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
+            )
+
+            semaphore = asyncio.Semaphore(3)
+            payload = await generate_single_screen(
+                api_key=self.api_key,
+                block_type=block_type,
+                brief=brief,
+                company_context=company_context,
+                module_title=module.title,
+                preceding_context=preceding,
+                semaphore=semaphore,
+            )
+
+            block.content = payload
+            if isinstance(payload, dict):
+                t = payload.get("title")
+                if isinstance(t, str) and t.strip():
+                    block.title = t.strip()[:255]
+
+            module.status = "ready"
+            db.flush()
+            db.refresh(block)
+            db.refresh(module)
+
+            serialized = HatchCourseService._serialize_module(module)
+
+        return {
+            "modules_generated": 1,
+            "modules": [serialized],
         }
 
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:

@@ -2,8 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -41,14 +40,12 @@ function DealDebriefInner() {
     <ProtectedRoute>
       <AppShell>
       <div className="page-enter p-6 max-w-2xl mx-auto space-y-6">
-        <Link
-          href="/sessions"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Sessions
-        </Link>
-        <PageHeader title="Deal Debrief" subtitle="Post-call analysis and coaching." />
+        <PageHeader
+          title="Deal Debrief"
+          subtitle="Post-call analysis and coaching."
+          backHref="/sessions"
+          backLabel="Back to sessions"
+        />
         {!sessionId || invalidSession ? (
           <div
             className="rounded-2xl border p-8 text-center space-y-4"

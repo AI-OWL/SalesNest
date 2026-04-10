@@ -28,6 +28,8 @@ import { CoursePreview } from '@/features/hatch-admin/components/preview';
 import { SetupChecklist } from '@/features/hatch-admin/components/SetupChecklist';
 import { devResetProgress } from '@/features/hatch-learning/api';
 import { devResetFull, devResetCurriculum } from '@/features/hatch-admin/api';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 
 export default function HatchAdminDashboard() {
   const router = useRouter();
@@ -164,10 +166,22 @@ export default function HatchAdminDashboard() {
   if (!setup_completed) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Hatch Dashboard</h1>
-          <p className="text-muted-foreground mt-0.5">{organization_name}</p>
-        </div>
+        <HatchPageHeader
+          badge="Setup"
+          title="Hatch dashboard"
+          description={organization_name}
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => router.push('/hatch/admin/settings')}
+            >
+              <Settings className="mr-1.5 h-4 w-4" />
+              Settings
+            </Button>
+          }
+        />
 
         <SetupChecklist
           checklist={checklist}
@@ -249,21 +263,22 @@ export default function HatchAdminDashboard() {
   // --- Setup complete: show full dashboard ---
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Hatch Dashboard</h1>
-          <p className="text-muted-foreground mt-0.5">{organization_name}</p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => router.push('/hatch/admin/settings')}
-        >
-          <Settings className="w-4 h-4 mr-1.5" />
-          Settings
-        </Button>
-      </div>
+      <HatchPageHeader
+        badge="Admin"
+        title="Hatch dashboard"
+        description={organization_name}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => router.push('/hatch/admin/settings')}
+          >
+            <Settings className="mr-1.5 h-4 w-4" />
+            Settings
+          </Button>
+        }
+      />
 
       {/* Quick stats */}
       <div className="grid grid-cols-4 gap-4">
@@ -294,7 +309,7 @@ export default function HatchAdminDashboard() {
       </div>
 
       {/* Course Preview Section */}
-      <section className="rounded-xl border border-border bg-card/50 p-6">
+      <section className={hatchSectionSurface('p-6')}>
         <h2 className="text-lg font-semibold text-foreground mb-4">Course Preview</h2>
 
         {loadingCoursePreview && !coursePreview ? (
@@ -316,7 +331,7 @@ export default function HatchAdminDashboard() {
       </section>
 
       {/* Team Progress Section */}
-      <section className="rounded-xl border border-border bg-card/50 p-6">
+      <section className={hatchSectionSurface('p-6')}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">Team Progress</h2>
           <Button
@@ -490,9 +505,9 @@ function StatCard({
   };
 
   return (
-    <div className="p-4 rounded-xl bg-card border border-border">
-      <div className={`w-8 h-8 rounded-lg ${colorClasses[color]} flex items-center justify-center mb-2`}>
-        <Icon className="w-4 h-4" />
+    <div className={hatchElevatedCard('p-4')}>
+      <div className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg ${colorClasses[color]}`}>
+        <Icon className="h-4 w-4" />
       </div>
       <p className="text-2xl font-bold text-foreground">{value}</p>
       <p className="text-sm text-muted-foreground">{label}</p>

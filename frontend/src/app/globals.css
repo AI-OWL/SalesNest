@@ -6,6 +6,42 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /** Scroll still works; bars hidden (trackpad / wheel / touch). */
+  .sn-scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .sn-scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /**
+   * Embedded admin learner preview: hide scrollbars on nested scroll regions.
+   * Excludes textarea / contenteditable so long text stays usable.
+   */
+  .sn-embed-hide-all-scrollbars *:not(textarea):not([contenteditable='true']) {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .sn-embed-hide-all-scrollbars
+    *:not(textarea):not([contenteditable='true'])::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /**
+   * Hatch course lesson shell — scrollable main clears the fixed ActionBar + safe area.
+   * Keeps last lines of activities above the footer without giant overlays.
+   */
+  .hatch-lesson-main {
+    padding-top: 0.5rem;
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* ============================================================
@@ -211,9 +247,10 @@ tr.row-interactive {
   --destructive-foreground: 0 0% 100%;
   --muted: 220 14% 96%;
   --muted-foreground: 220 9% 46%;
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 1 76% 55%;
+  --border: 220 14% 82%;
+  --border-strong: 220 14% 68%;
+  --input: 220 14% 82%;
+  --ring: 222 32% 38%;
 }
 
 /* ============================================
@@ -261,7 +298,7 @@ tr.row-interactive {
   background: radial-gradient(
     ellipse 120% 100% at 50% 50%,
     #FFFFFF 0%,
-    #F5F3FF 100%
+    #EEF1F7 100%
   );
 }
 
@@ -282,9 +319,9 @@ tr.row-interactive {
    SALES WORLD — immersive learn / course map
    ============================================ */
 
-/* Single light purple background — one consistent color */
+/* Single light background — cool neutral (avoids heavy purple / pink cast) */
 .bg-sales-world {
-  background: #EDE9FE;
+  background: #E9EDF4;
 }
 
 /* Optional: very subtle vignette only (no second color) */
@@ -414,7 +451,7 @@ tr.row-interactive {
   background: radial-gradient(
     ellipse 90% 85% at 50% 50%,
     transparent 50%,
-    rgba(124, 58, 237, 0.04) 100%
+    rgba(15, 23, 42, 0.04) 100%
   );
 }
 
@@ -487,7 +524,7 @@ tr.row-interactive {
    ============================================ */
 
 :root {
-  --hatch-bg-light: 263 100% 96%;
+  --hatch-bg-light: 220 24% 97%;
   --hatch-bg-dark: 262 30% 10%;
   --hatch-bg-dark-header: 262 30% 10%;
   --hatch-card-dark: 262 22% 14%;
@@ -585,8 +622,8 @@ tr.row-interactive {
   background: linear-gradient(
     165deg,
     hsl(var(--hatch-bg-light)) 0%,
-    hsl(263 80% 94%) 40%,
-    hsl(263 60% 92%) 100%
+    hsl(220 18% 96%) 45%,
+    hsl(218 20% 94%) 100%
   );
 }
 
@@ -782,13 +819,107 @@ tr.row-interactive {
     --muted-foreground: 220 9% 46%;
 
     /* ===== Borders & Inputs ===== */
-    --border: 220 13% 91%;
-    --border-strong: 220 13% 82%;
-    --input: 220 13% 91%;
+    --border: 220 14% 82%;
+    --border-strong: 220 14% 68%;
+    --input: 220 14% 82%;
 
     /* Screen flow (hatch course) shared */
-    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
-    --ring: 1 76% 55%;
+    --sf-card-shadow:
+      0 1px 2px hsl(222 47% 11% / 0.05),
+      0 4px 18px hsl(222 47% 11% / 0.07),
+      0 0 0 1px hsl(var(--border));
+    /* Focus / keyboard: slate ring so panels are not outlined in brand red */
+    --ring: 222 32% 38%;
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       Hatch / Learn — lesson UI (single place to tune all activity screens)
+       Default = brand “efire” red. Change only these + .dark block below to
+       restyle every hatch screen; --sf-* accents alias here where noted.
+       ═══════════════════════════════════════════════════════════════════════════ */
+    --hatch-flow-accent: 1 76% 55%;
+    --hatch-flow-accent-hover: 1 76% 47%;
+    --hatch-flow-accent-foreground: 0 0% 100%;
+    /* Slightly brighter same hue — progress fills, gradient ends, waveform 2 */
+    --hatch-flow-highlight: 1 76% 62%;
+    --hatch-flow-surface: 0 0% 100%;
+    --hatch-flow-surface-elevated: 220 14% 97%;
+    --hatch-flow-muted: 220 14% 96%;
+    --hatch-flow-border: 220 13% 91%;
+    --hatch-flow-muted-foreground: 220 9% 46%;
+    --hatch-flow-shadow: 224 71% 4%;
+    /* Text on dark personality / hero strips */
+    --hatch-flow-on-dark: 0 0% 98%;
+
+    /* ── Screen flow activities: Iceberg Dig (HSL components only) ── */
+    --sf-iceberg-layer1-accent: var(--hatch-flow-accent);
+    --sf-iceberg-layer1-bg: 1 42% 16%;
+    --sf-iceberg-layer2-accent: var(--hatch-flow-highlight);
+    --sf-iceberg-layer2-bg: 1 45% 12%;
+    --sf-iceberg-layer3-accent: var(--hatch-flow-accent);
+    --sf-iceberg-layer3-bg: 1 40% 10%;
+    --sf-iceberg-scene-shadow: 215 50% 5%;
+    --sf-iceberg-sky-top: 210 26% 88%;
+    --sf-iceberg-sky-bottom: 207 30% 80%;
+    --sf-iceberg-sky-label: 208 50% 36%;
+    --sf-iceberg-surface-text: 214 28% 18%;
+    --sf-iceberg-tip-top: 210 22% 97%;
+    --sf-iceberg-tip-bottom: 210 25% 84%;
+    --sf-iceberg-tip-border: 210 18% 76%;
+    --sf-iceberg-tip-inset: 215 25% 74%;
+    --sf-iceberg-tip-shadow: 215 40% 12%;
+    --sf-iceberg-tip-highlight: 210 45% 99%;
+    --sf-iceberg-waterline-bg-top: 207 30% 80%;
+    --sf-iceberg-waterline-bg-bottom: 210 52% 20%;
+    --sf-iceberg-waterline-rule: 200 55% 58%;
+    --sf-iceberg-waterline-label: 200 50% 52%;
+    --sf-iceberg-ocean-top: 210 52% 14%;
+    --sf-iceberg-ocean-bottom: 218 62% 6%;
+    --sf-iceberg-glow: 200 70% 45%;
+    --sf-iceberg-submerged-top: 210 36% 28%;
+    --sf-iceberg-submerged-bottom: 220 54% 10%;
+    --sf-iceberg-submerged-border: 210 32% 36%;
+    --sf-iceberg-submerged-inset: 220 60% 4%;
+    --sf-iceberg-scan: var(--hatch-flow-highlight);
+    --sf-iceberg-scan-glow: var(--hatch-flow-accent);
+    --sf-iceberg-veil: 215 45% 9%;
+    --sf-iceberg-placeholder: 205 35% 44%;
+    --sf-iceberg-layer-text: 210 22% 90%;
+    --sf-iceberg-hint: 205 35% 46%;
+    --sf-iceberg-card-shadow: 220 70% 4%;
+
+    /* Personality Jukebox — Driver follows brand; other tracks have fixed hues (tune here) */
+    --sf-juke-driver: var(--hatch-flow-accent);
+    --sf-juke-expressive: 278 58% 48%;
+    --sf-juke-analytical: 211 85% 45%;
+    --sf-juke-amiable: 172 42% 36%;
+
+    /* Dressing Room — category dots (same brand accent) */
+    --sf-cat-pace: var(--hatch-flow-accent);
+    --sf-cat-relationship: var(--hatch-flow-accent);
+    --sf-cat-structure: var(--hatch-flow-accent);
+
+    /* Dressing Room — personality strips (one dark red family, readable text) */
+    --sf-pers-driver-accent: var(--hatch-flow-accent);
+    --sf-pers-driver-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-driver-header-bg: 1 76% 11%;
+    --sf-pers-expressive-accent: var(--hatch-flow-accent);
+    --sf-pers-expressive-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-expressive-header-bg: 1 76% 11%;
+    --sf-pers-analytical-accent: var(--hatch-flow-accent);
+    --sf-pers-analytical-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-analytical-header-bg: 1 76% 11%;
+    --sf-pers-amiable-accent: var(--hatch-flow-accent);
+    --sf-pers-amiable-accent-text: var(--hatch-flow-on-dark);
+    --sf-pers-amiable-header-bg: 1 76% 11%;
+    --sf-dressing-hero-title: 0 0% 97%;
+    /* Dressing room — “first impression board” surfaces (HSL components) */
+    --sf-dressing-cork-a: 28 16% 14%;
+    --sf-dressing-cork-b: 28 12% 19%;
+    --sf-dressing-polaroid: 40 25% 97%;
+    --sf-dressing-polaroid-border: 35 15% 78%;
+    --sf-dressing-note-bg: 48 55% 94%;
+    --sf-dressing-note-edge: 38 72% 42%;
+    --sf-dressing-note-ink: 224 71% 12%;
 
     /* ===== Gamification ===== */
     --xp: 187 92% 53%;                     /* Teal #22D3EE */
@@ -810,8 +941,8 @@ tr.row-interactive {
     --chart-5: 152 60% 40%;                 /* Green */
 
     /* ===== Depth / Shadows ===== */
-    --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
-    --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.1);
+    --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
+    --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
     --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 34%);
     --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 34%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
@@ -890,6 +1021,29 @@ tr.row-interactive {
     --border-strong: 224 20% 30%;
     --input: 224 22% 24%;
     --ring: 1 76% 58%;
+    /* Screen flow (hatch course) shared — match light :root */
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
+
+    /* Hatch / Learn — dark (keep in sync with light block above) */
+    --hatch-flow-accent: 1 76% 58%;
+    --hatch-flow-accent-hover: 1 76% 64%;
+    --hatch-flow-accent-foreground: 0 0% 100%;
+    --hatch-flow-highlight: 1 76% 65%;
+    --hatch-flow-surface: 224 28% 19%;
+    --hatch-flow-surface-elevated: 224 30% 22%;
+    --hatch-flow-muted: 224 28% 16%;
+    --hatch-flow-border: 224 22% 24%;
+    --hatch-flow-muted-foreground: 220 9% 58%;
+    --hatch-flow-shadow: 222 48% 4%;
+    --hatch-flow-on-dark: 0 0% 98%;
+
+    /* Personality Jukebox — dark */
+    --sf-juke-driver: var(--hatch-flow-accent);
+    --sf-juke-expressive: 278 55% 62%;
+    --sf-juke-analytical: 211 78% 58%;
+    --sf-juke-amiable: 168 40% 50%;
+
+    --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
@@ -918,53 +1072,100 @@ tr.row-interactive {
     --chart-5: 152 60% 48%;
 
     /* ===== Pipeline (dark) — primary red, success green ===== */
-     /* ===== Pipeline (dark) ===== */
-     --pipeline-road-completed: 160 84% 45%;
-     --pipeline-road-active: 0 90% 73%;
-     --pipeline-road-locked: 220 18% 18%;
-     --pipeline-road-shadow-opacity: 0.4;
-     --pipeline-road-lane-opacity: 0.3;
-     --pipeline-building-completed-front: 160 84% 39%;
-     --pipeline-building-completed-side: 160 84% 35%;
-     --pipeline-building-completed-roof: 160 84% 45%;
-     --pipeline-building-completed-platform: 160 84% 45%;
-     --pipeline-building-completed-glow: 160 84% 45%;
-     --pipeline-building-active-front: 0 80% 58%;
-     --pipeline-building-active-side: 0 70% 50%;
-     --pipeline-building-active-roof: 0 80% 65%;
-     --pipeline-building-active-platform: 0 80% 69%;
-     --pipeline-building-active-glow: 0 80% 69%;
-     --pipeline-building-locked-front: 215 18% 28%;
-     --pipeline-building-locked-side: 215 18% 22%;
-     --pipeline-building-locked-roof: 215 14% 35%;
-     --pipeline-building-locked-platform: 215 18% 22%;
-     --pipeline-building-win-opacity: 0.12;
-     --pipeline-building-win-lit-opacity: 0.4;
-     --pipeline-building-door-overlay-opacity: 0.15;
+    --pipeline-road-completed: 160 84% 45%;
+    --pipeline-road-active: 0 90% 73%;
+    --pipeline-road-locked: 220 18% 18%;
+    --pipeline-road-shadow-opacity: 0.4;
+    --pipeline-road-lane-opacity: 0.3;
+    --pipeline-building-completed-front: 160 84% 39%;
+    --pipeline-building-completed-side: 160 84% 35%;
+    --pipeline-building-completed-roof: 160 84% 45%;
+    --pipeline-building-completed-platform: 160 84% 45%;
+    --pipeline-building-completed-glow: 160 84% 45%;
+    --pipeline-building-active-front: 0 80% 58%;
+    --pipeline-building-active-side: 0 70% 50%;
+    --pipeline-building-active-roof: 0 80% 65%;
+    --pipeline-building-active-platform: 0 80% 69%;
+    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-locked-front: 215 18% 28%;
+    --pipeline-building-locked-side: 215 18% 22%;
+    --pipeline-building-locked-roof: 215 14% 35%;
+    --pipeline-building-locked-platform: 215 18% 22%;
+    --pipeline-building-win-opacity: 0.12;
+    --pipeline-building-win-lit-opacity: 0.4;
+    --pipeline-building-door-overlay-opacity: 0.15;
+
+    /* Iceberg Dig — dark mode (same brand hue as light) */
+    --sf-iceberg-layer1-bg: 1 42% 14%;
+    --sf-iceberg-layer2-bg: 1 44% 11%;
+    --sf-iceberg-layer3-bg: 1 40% 9%;
+    --sf-iceberg-scene-shadow: 220 40% 4%;
+    --sf-iceberg-sky-top: 222 32% 20%;
+    --sf-iceberg-sky-bottom: 220 35% 12%;
+    --sf-iceberg-sky-label: 210 22% 68%;
+    --sf-iceberg-surface-text: 210 35% 94%;
+    --sf-iceberg-tip-top: 220 18% 36%;
+    --sf-iceberg-tip-bottom: 220 22% 22%;
+    --sf-iceberg-tip-border: 220 20% 32%;
+    --sf-iceberg-waterline-bg-top: 215 38% 18%;
+    --sf-iceberg-waterline-bg-bottom: 210 55% 24%;
+    --sf-iceberg-waterline-rule: 190 70% 55%;
+    --sf-iceberg-waterline-label: 190 65% 62%;
+    --sf-iceberg-ocean-top: 215 42% 12%;
+    --sf-iceberg-ocean-bottom: 222 48% 6%;
+    --sf-iceberg-placeholder: 210 20% 55%;
+    --sf-iceberg-layer-text: 210 25% 94%;
+    --sf-iceberg-scan: var(--hatch-flow-highlight);
+
+    --sf-pers-driver-header-bg: 1 76% 9%;
+    --sf-pers-expressive-header-bg: 1 76% 9%;
+    --sf-pers-analytical-header-bg: 1 76% 9%;
+    --sf-pers-amiable-header-bg: 1 76% 9%;
+  }
+
+  /**
+   * App-wide: hide default OS scrollbars (wheel / trackpad / touch unchanged).
+   * Add class `sn-scrollbar-visible` on a scroll container to restore a thin themed bar.
+   */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .sn-scrollbar-visible {
+    scrollbar-width: thin;
+    -ms-overflow-style: auto;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-track {
+    background: hsl(var(--muted) / 0.35);
+    border-radius: 9999px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.35);
+    border-radius: 9999px;
+  }
+  .sn-scrollbar-visible::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.55);
   }
 }
 
 /* Settings → Appearance: root font scale + row padding (leads table, etc.) */
 html {
-  --sn-density-cell-py: 0.75rem;
-  --sn-density-cell-px: 1rem;
-}
-html[data-sn-font="compact"] {
-  font-size: 14px;
-}
-html[data-sn-font="default"] {
-  font-size: 16px;
-}
-html[data-sn-font="comfortable"] {
-  font-size: 18px;
-}
-html[data-sn-density="compact"] {
-  --sn-density-cell-py: 0.5rem;
-  --sn-density-cell-px: 0.75rem;
-}
-html[data-sn-density="default"] {
-  --sn-density-cell-py: 0.75rem;
-  --sn-density-cell-px: 1rem;
+  --sn-font-scale: 1;
+  --sn-density-scale: 1;
+  font-size: calc(16px * var(--sn-font-scale));
+  --sn-density-cell-py: calc(0.75rem * var(--sn-density-scale));
+  --sn-density-cell-px: calc(1rem * var(--sn-density-scale));
 }
 
 /* =====================================================================
@@ -989,12 +1190,16 @@ html[data-sn-density="default"] {
   --sn-gold:           #F59E0B;
   --sn-gold-soft:      rgba(245,158,11,0.12);
   --sn-gold-border:    rgba(245,158,11,0.30);
+  /* Streak orange (home dashboard widget; safe to reuse off-dashboard) */
+  --sn-streak:              #ff6b35;
+  --sn-streak-bg:           rgba(255, 107, 53, 0.12);
+  --sn-streak-border:       rgba(255, 107, 53, 0.25);
   --sn-green:          #22C55E;
   --sn-green-soft:     rgba(34,197,94,0.12);
   --sn-blue:           #3B82F6;
   --sn-blue-soft:      rgba(59,130,246,0.12);
-  --sn-purple:         #E53A36;
-  --sn-purple-soft:    rgba(229, 58, 54, 0.12);
+  --sn-purple:         #7C3AED;
+  --sn-purple-soft:    rgba(124, 58, 237, 0.12);
   --sn-pink:           #EC4899;
   --sn-pink-soft:      rgba(236,72,153,0.12);
 
@@ -1004,9 +1209,9 @@ html[data-sn-density="default"] {
   --sn-text-3:         #9CA3AF;
 
   /* Borders — light: dark ink at low alpha */
-  --sn-border:         rgba(15, 23, 42, 0.08);
-  --sn-border-md:      rgba(15, 23, 42, 0.14);
-  --sn-border-soft:    rgba(15, 23, 42, 0.06);
+  --sn-border:         rgba(15, 23, 42, 0.12);
+  --sn-border-md:      rgba(15, 23, 42, 0.2);
+  --sn-border-soft:    rgba(15, 23, 42, 0.08);
 
   /* Radius — consistent across ALL components */
   --r-sm:              6px;
@@ -1045,6 +1250,10 @@ html[data-sn-density="default"] {
   --sn-teal:              #14B8A6;
   --sn-teal-soft:         rgba(20,184,166,0.10);
   --sn-teal-border:       rgba(20,184,166,0.25);
+
+  /* Recharts Skill radar — polar grid must read on bg-muted / sn-bg-card */
+  --skill-radar-grid-stroke: rgba(15, 23, 42, 0.22);
+  --skill-radar-scale-tick:  #64748b;
 }
 
 .dark {
@@ -1061,6 +1270,9 @@ html[data-sn-density="default"] {
   --sn-border:         rgba(255,255,255,0.07);
   --sn-border-md:      rgba(255,255,255,0.12);
   --sn-border-soft:    rgba(255,255,255,0.05);
+
+  --skill-radar-grid-stroke: rgba(255, 255, 255, 0.14);
+  --skill-radar-scale-tick:  #94a3b8;
 }
 
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
@@ -1081,14 +1293,18 @@ html[data-sn-density="default"] {
   --sn-dash-text-tertiary: #4a5568;
   --sn-dash-text-brand: #e53a36;
   --sn-dash-text-xp: #f5a623;
-  --sn-dash-streak: #ff6b35;
-  --sn-dash-streak-bg: rgba(255, 107, 53, 0.12);
-  --sn-dash-streak-border: rgba(255, 107, 53, 0.25);
+  --sn-dash-streak: var(--sn-streak);
+  --sn-dash-streak-bg: var(--sn-streak-bg);
+  --sn-dash-streak-border: var(--sn-streak-border);
   --sn-dash-border-subtle: rgba(255, 255, 255, 0.06);
   --sn-dash-overlay: #21293b;
   --sn-radius-dash-sm: 6px;
   --sn-radius-dash-md: 10px;
   --sn-radius-dash-lg: 14px;
+  /* Shared “cap” strip on dashboard cards — dark ink-friendly in both themes */
+  --sn-dash-card-header-bg: #0a0f18;
+  --sn-dash-card-header-fg: #f8fafc;
+  --sn-dash-card-header-muted: #94a3b8;
 }
 
 /* Light theme: dashboard sits on a light shell — use readable ink (fixes washed-out “Welcome back”) */
@@ -1099,6 +1315,8 @@ html:not(.dark) .sn-dashboard {
   --sn-dash-text-brand: #e53a36;
   --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
   --sn-dash-overlay: #f3f4f6;
+  /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
+  --sn-dash-card-header-bg: #1e293b;
 }
 
 .dark .sn-dashboard {
@@ -1122,6 +1340,10 @@ html:not(.dark) .sn-dashboard {
   color: var(--sn-dash-text-tertiary);
 }
 
+.sn-dashboard .sn-dash-card-header .section-label {
+  color: var(--sn-dash-card-header-muted);
+}
+
 .sn-dashboard .dashboard-link {
   font-size: 13px;
   font-weight: 500;
@@ -1140,6 +1362,38 @@ html:not(.dark) .sn-dashboard {
 
 .sn-dashboard .session-dash-row:hover {
   background: hsl(var(--muted));
+}
+
+/* ── Hatch setup wizard (admin) — same palette as home / sn-dashboard: bg, card, border, primary accent ── */
+.dark .hatch-setup-shell {
+  background: hsl(var(--card));
+  box-shadow:
+    0 0 0 1px hsl(var(--border)),
+    0 24px 48px -14px rgba(0, 0, 0, 0.5);
+}
+.dark .hatch-setup-well {
+  position: relative;
+  overflow: hidden;
+  border-color: hsl(var(--border)) !important;
+  background: hsl(var(--card)) !important;
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--border) / 0.45),
+    0 0 0 1px hsl(var(--border) / 0.35);
+}
+.dark .hatch-setup-well::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.14), transparent);
+  pointer-events: none;
+}
+.dark .hatch-setup-tile {
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.35);
+  box-shadow: inset 0 1px 0 0 hsl(var(--border) / 0.35);
 }
 
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
@@ -1280,7 +1534,7 @@ html:not(.dark) .sn-dashboard {
 }
 .btn-primary:hover  { background: var(--sn-red-hover); transform: translateY(-1px); }
 .btn-primary:active { transform: scale(0.97); }
-.btn-primary:focus-visible { outline: 2px solid var(--sn-red); outline-offset: 2px; }
+.btn-primary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
 /* Ghost button */
 .btn-ghost {
@@ -1480,4 +1734,86 @@ html:not(.dark) .sn-dashboard {
   );
   background-size: 200px 100%;
   animation: progressShimmer 2s linear infinite;
+}
+
+/* Company DNA setup — section pills: block accidental pulse animations (shadow handled in component classes) */
+nav[aria-label='Company DNA sections'] button {
+  animation: none !important;
+}
+
+/* Hatch admin overview — 3D stat cards (tokens; calm light shadows + soft accent rim) */
+@layer components {
+  .hatch-overview-stat-3d {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--radius);
+    background: linear-gradient(
+      165deg,
+      hsl(var(--card)) 0%,
+      hsl(var(--card)) 38%,
+      hsl(var(--muted) / 0.35) 100%
+    );
+    transform: perspective(600px) rotateX(2deg);
+    transition: transform 0.28s ease, box-shadow 0.28s ease;
+    box-shadow:
+      var(--shadow-card),
+      0 1px 0 hsl(var(--foreground) / 0.05) inset,
+      var(--shadow-card-3d);
+  }
+
+  .hatch-overview-stat-3d:hover {
+    transform: perspective(600px) rotateX(0deg) translateY(-3px);
+    box-shadow:
+      var(--shadow-card-hover),
+      0 1px 0 hsl(var(--foreground) / 0.07) inset,
+      var(--shadow-card-3d-active);
+  }
+
+  .hatch-overview-stat-3d::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      hsl(var(--hatch-stat-accent) / 0.18),
+      hsl(var(--border) / 0.9),
+      hsl(var(--hatch-stat-accent) / 0.1)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .dark .hatch-overview-stat-3d::before {
+    background: linear-gradient(
+      145deg,
+      hsl(var(--hatch-stat-accent) / 0.28),
+      hsl(var(--foreground) / 0.06),
+      hsl(var(--hatch-stat-accent) / 0.14)
+    );
+  }
+
+  .hatch-overview-stat-3d::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5px;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: hsl(var(--hatch-stat-accent));
+    opacity: 0.92;
+    box-shadow: 0 -1px 10px hsl(var(--hatch-stat-accent) / 0.22);
+    pointer-events: none;
+    z-index: 2;
+  }
 }

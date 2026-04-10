@@ -145,6 +145,24 @@ export const mockCourseSalesFundamentals = {
       ],
     },
     {
+      id: 'mod-prototype-ui-blocks',
+      title: 'Game activities (prototype)',
+      description:
+        'Preview game-like Hatch activities: Jukebox, Iceberg Dig, Push or Pause, Wire Tap, Dressing Room. Flow is driven from screenFlowMockData.',
+      difficulty: 'easy',
+      estMinutes: 10,
+      blocks: [
+        {
+          type: 'intro',
+          id: 'proto-mod-placeholder',
+          payload: {
+            title: 'Prototype blocks',
+            body: 'Real flow is loaded from getFlowForModule(mod-prototype-ui-blocks).',
+          },
+        },
+      ],
+    },
+    {
       id: 'mod-icp',
       title: 'Understanding ICP',
       description: 'Who you sell to: tendencies, worries, and what they’ve tried.',
@@ -430,7 +448,7 @@ export const mockCourseSalesFundamentals = {
     },
     {
       id: 'mod-perfect-process-arena',
-      title: 'Perfect Process Arena',
+      title: 'Conversation Arena',
       description: 'Immersive practice: scenario → voice call with AI prospect → AI mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
       difficulty: 'hard',
       estMinutes: 45,
@@ -438,7 +456,7 @@ export const mockCourseSalesFundamentals = {
         {
           type: 'intro',
           id: 'arena-intro',
-          title: 'Perfect Process Arena',
+          title: 'Conversation Arena',
           content: {
             body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive AI mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [

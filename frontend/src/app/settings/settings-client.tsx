@@ -35,10 +35,12 @@ import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
+import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
+import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,6 +103,8 @@ function Toast({ toast }: { toast: { message: string; type: 'success' | 'error' 
   );
 }
 
+const settingsSurfaceCard = 'border-0 shadow-none';
+
 // ── Section Wrapper ──────────────────────────────────────────────────────────
 
 function SectionLayout({
@@ -160,25 +164,17 @@ function Toggle({
   );
 }
 
-function ToggleRow({
+function NotificationPushRow({
   label,
   description,
   pushEnabled,
-  emailEnabled,
   onPushChange,
-  onEmailChange,
-  emailOnly,
-  pushOnly,
   locked,
 }: {
   label: string;
   description?: string;
-  pushEnabled?: boolean;
-  emailEnabled?: boolean;
-  onPushChange?: (v: boolean) => void;
-  onEmailChange?: (v: boolean) => void;
-  emailOnly?: boolean;
-  pushOnly?: boolean;
+  pushEnabled: boolean;
+  onPushChange: (v: boolean) => void;
   locked?: boolean;
 }) {
   return (
@@ -189,27 +185,9 @@ function ToggleRow({
           <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
         )}
       </div>
-      <div className="flex items-center gap-4 shrink-0">
-        {!emailOnly && (
-          <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
-            <Toggle
-              checked={pushEnabled ?? false}
-              onChange={onPushChange ?? (() => {})}
-              disabled={locked}
-            />
-          </div>
-        )}
-        {!pushOnly && (
-          <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">EMAIL</span>
-            <Toggle
-              checked={emailEnabled ?? false}
-              onChange={onEmailChange ?? (() => {})}
-              disabled={locked && label.toLowerCase().includes('security')}
-            />
-          </div>
-        )}
+      <div className="flex flex-col items-center gap-1 shrink-0">
+        <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
+        <Toggle checked={pushEnabled} onChange={onPushChange} disabled={locked} />
       </div>
     </div>
   );
@@ -383,7 +361,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
 
   return (
     <SectionLayout title="My Profile" description="Manage your personal information and preferences.">
-      <Card>
+      <Card className={settingsSurfaceCard}>
         <CardContent className="pt-6 space-y-6">
           {/* Avatar */}
           <div className="flex items-center gap-4">
@@ -579,7 +557,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
   return (
     <SectionLayout title="Account & Security" description="Manage your password and security settings.">
       {/* Email Card */}
-      <Card>
+      <Card className={settingsSurfaceCard}>
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Email Address</CardTitle>
           <CardDescription>Your sign-in email address</CardDescription>
@@ -598,7 +576,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       </Card>
 
       {/* Password Card */}
-      <Card>
+      <Card className={settingsSurfaceCard}>
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Change Password</CardTitle>
           <CardDescription>Use a strong password to protect your account</CardDescription>
@@ -670,7 +648,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       </Card>
 
       {/* Danger Zone */}
-      <Card className="border-destructive/30 bg-destructive/5">
+      <Card className={cn(settingsSurfaceCard, 'bg-destructive/5 ring-1 ring-destructive/35')}>
         <CardHeader>
           <CardTitle className="text-base font-semibold text-destructive tracking-tight flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" /> Danger Zone
@@ -869,7 +847,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   return (
     <SectionLayout title="Team & Invites" description="Manage your team members and send invitations.">
       {/* Team Members */}
-      <Card>
+      <Card className={settingsSurfaceCard}>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight">Team Members</CardTitle>
@@ -958,7 +936,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
       {/* Invite by Email */}
       {canManage && (
-        <Card>
+        <Card className={settingsSurfaceCard}>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight">Invite by Email</CardTitle>
             <CardDescription>Send an invitation link to join your team</CardDescription>
@@ -1028,7 +1006,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
       {/* Invite Link */}
       {canManage && (
-        <Card>
+        <Card className={settingsSurfaceCard}>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
               <Link2 className="w-4 h-4 text-primary shrink-0" /> Shareable Invite Link
@@ -1102,7 +1080,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
       )}
 
       {/* Pending Invitations */}
-      <Card>
+      <Card className={settingsSurfaceCard}>
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Pending Invitations</CardTitle>
           <CardDescription>
@@ -1161,7 +1139,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
       {/* Active Invite Links */}
       {inviteLinks.length > 0 && (
-        <Card>
+        <Card className={settingsSurfaceCard}>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight">Active Invite Links</CardTitle>
             <CardDescription>{inviteLinks.filter((l) => l.active).length} active link(s)</CardDescription>
@@ -1269,7 +1247,7 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
     void load();
   }, []);
 
-  const updatePref = async (key: string, channel: 'push' | 'email' | 'single', value: boolean | string) => {
+  const updatePref = async (key: string, channel: 'push' | 'single', value: boolean | string) => {
     const previous = prefs;
     const next = { ...prefs };
     if (channel === 'single') {
@@ -1287,11 +1265,14 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
     if (error) {
       setPrefs(previous);
       showToast(error || 'Could not save notification settings', 'error');
+    } else if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(NOTIFICATION_PREFS_UPDATED_EVENT, { detail: { preferences: next } }),
+      );
     }
   };
 
-  const channelPref = (key: string, channel: 'push' | 'email') =>
-    prefs[key]?.[channel] ?? true;
+  const pushPref = (key: string) => prefs[key]?.push === true;
 
   if (!loaded) {
     return (
@@ -1322,7 +1303,7 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
         { key: 'streak_at_risk',        label: 'Streak at risk',              desc: '8pm warning before streak ends' },
         { key: 'streak_milestone',      label: 'Streak milestone reached',    desc: '7, 30, 100 day streaks' },
         { key: 'leaderboard_rank_change', label: 'Leaderboard rank change',   desc: 'When your rank moves up or down' },
-        { key: 'weekly_leaderboard',    label: 'Weekly leaderboard summary',  desc: 'Every Monday morning', emailOnly: true },
+        { key: 'weekly_leaderboard',    label: 'Weekly leaderboard summary',  desc: 'Every Monday morning' },
       ],
     },
     {
@@ -1347,9 +1328,9 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
       label: 'System',
       icon: Shield,
       items: [
-        { key: 'product_updates',      label: 'Product updates',       desc: 'New features and improvements', emailOnly: true },
+        { key: 'product_updates',      label: 'Product updates',       desc: 'New features and improvements' },
         { key: 'security_alerts',      label: 'Security alerts',       desc: 'New sign-ins and security events', locked: true },
-        { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes', emailOnly: true },
+        { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes' },
       ],
     },
   ];
@@ -1362,32 +1343,12 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-foreground">Mute All Notifications</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Temporarily silence all push and email notifications</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Temporarily silence all in-app push toasts</p>
             </div>
             <Toggle
               checked={prefs.mute_all ?? false}
               onChange={(v) => updatePref('mute_all', 'single', v)}
             />
-          </div>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <p className="text-sm font-semibold text-foreground shrink-0">Notification frequency</p>
-            <div className="flex flex-wrap gap-2">
-              {(['realtime', 'daily', 'weekly'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => updatePref('frequency', 'single', f)}
-                  className={cn(
-                    'px-4 py-2 rounded-full text-xs font-semibold transition-colors',
-                    (prefs.frequency || 'realtime') === f
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground'
-                  )}
-                >
-                  {f === 'realtime' ? 'Real-time' : f === 'daily' ? 'Daily digest' : 'Weekly digest'}
-                </button>
-              ))}
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -1402,17 +1363,13 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {items.map((item: any) => (
-              <ToggleRow
+            {items.map((item: { key: string; label: string; desc: string; locked?: boolean }) => (
+              <NotificationPushRow
                 key={item.key}
                 label={item.label}
                 description={item.desc}
-                pushEnabled={item.emailOnly ? undefined : channelPref(item.key, 'push')}
-                emailEnabled={item.pushOnly ? undefined : channelPref(item.key, 'email')}
-                onPushChange={item.emailOnly ? undefined : (v) => updatePref(item.key, 'push', v)}
-                onEmailChange={item.pushOnly ? undefined : (v) => updatePref(item.key, 'email', v)}
-                emailOnly={item.emailOnly}
-                pushOnly={item.pushOnly}
+                pushEnabled={item.locked ? true : pushPref(item.key)}
+                onPushChange={(v) => updatePref(item.key, 'push', v)}
                 locked={item.locked}
               />
             ))}
@@ -1434,7 +1391,6 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signOut } = useAuthStore();
   const { toast, show: showToast } = useToast();
 
   const searchTab = searchParams.get('tab');
@@ -1473,6 +1429,7 @@ function SettingsContent() {
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
+      case 'pricing':       return <PricingPlansContent />;
       case 'help':            return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }
@@ -1499,16 +1456,9 @@ function SettingsContent() {
           <Link href="/settings?tab=help" className="text-muted-foreground hover:text-foreground font-medium">
             Get help
           </Link>
-          <Link href="/pricing" className="text-muted-foreground hover:text-foreground font-medium">
+          <Link href="/settings?tab=pricing" className="text-muted-foreground hover:text-foreground font-medium">
             Upgrade plan
           </Link>
-          <button
-            type="button"
-            onClick={() => signOut('/auth/login')}
-            className="text-destructive font-medium hover:underline"
-          >
-            Log out
-          </button>
         </div>
       </div>
 

@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import { Trash2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
@@ -23,22 +22,29 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   activity_qualification_funnel: 'Qualification Funnel',
   activity_linkedin_autopsy: 'LinkedIn Autopsy',
   activity_discovery_call_scanner: 'Discovery Call Scanner',
+  activity_personality_jukebox: 'Personality Jukebox',
+  activity_iceberg_dig: 'Iceberg Dig',
+  activity_push_or_pause: 'Push or Pause',
+  activity_wire_tap: 'Wire Tap',
+  activity_dressing_room: 'Dressing Room',
   arena_intro: 'Arena Intro',
   situation_brief: 'Situation Brief',
   situation_brief_2: 'Situation Brief 2',
   arena_call: 'Arena Call',
   arena_mentor: 'Arena Mentor',
+  read_personality_types: 'Read (personality types)',
+  note_icp_verify: 'ICP checkpoint',
+  note_personality_adapt: 'Personality mindset',
 };
 
+const fieldLabelClass = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+
 const inputClass = cn(
-  'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
-  'placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
+  'w-full rounded-lg border border-border/80 bg-background px-3 py-2.5 text-sm text-foreground shadow-sm',
+  'placeholder:text-muted-foreground/70 focus:border-primary/45 focus:outline-none focus:ring-2 focus:ring-primary/15',
 );
 
-const textareaClass = cn(
-  inputClass,
-  'resize-y'
-);
+const textareaClass = cn(inputClass, 'min-h-[5rem] resize-y sn-scrollbar-none');
 
 function getString(obj: Record<string, unknown>, key: string, fallback = ''): string {
   const v = obj[key];
@@ -253,9 +259,9 @@ export function ContentBlockEditor({
   // activity_qualification_funnel
   type QfProspect = {
     displayName: string;
-    companySize: string;
-    techStack: string;
-    teamStructure: string;
+    painOrGoal: string;
+    styleCue: string;
+    personalStake: string;
     correctVerdict: 'qualify' | 'disqualify';
     hint?: string;
   };
@@ -271,18 +277,31 @@ export function ContentBlockEditor({
     const withNulls = raw.map((p) => {
       const obj = (p ?? {}) as Record<string, unknown>;
       const displayName = getString(obj, 'displayName');
-      if (!displayName && !getString(obj, 'companySize')) return null;
+      const painOrGoal = getString(obj, 'painOrGoal');
+      const styleCue = getString(obj, 'styleCue');
+      const personalStake = getString(obj, 'personalStake');
+      const legacyRow =
+        !painOrGoal && !styleCue && !personalStake
+          ? {
+              painOrGoal: getString(obj, 'companySize'),
+              styleCue: getString(obj, 'techStack'),
+              personalStake: getString(obj, 'teamStructure'),
+            }
+          : { painOrGoal, styleCue, personalStake };
+      if (!displayName && !legacyRow.painOrGoal && !legacyRow.styleCue && !legacyRow.personalStake) return null;
       return {
         displayName,
-        companySize: getString(obj, 'companySize'),
-        techStack: getString(obj, 'techStack'),
-        teamStructure: getString(obj, 'teamStructure'),
+        painOrGoal: legacyRow.painOrGoal,
+        styleCue: legacyRow.styleCue,
+        personalStake: legacyRow.personalStake,
         correctVerdict: (getString(obj, 'correctVerdict') === 'disqualify' ? 'disqualify' : 'qualify') as 'qualify' | 'disqualify',
         hint: getString(obj, 'hint') || undefined,
       } as QfProspect;
     });
     const mapped = withNulls.filter((p): p is QfProspect => p != null);
-    return mapped.length ? mapped : [{ displayName: '', companySize: '', techStack: '', teamStructure: '', correctVerdict: 'qualify' as const }];
+    return mapped.length
+      ? mapped
+      : [{ displayName: '', painOrGoal: '', styleCue: '', personalStake: '', correctVerdict: 'qualify' as const }];
   });
 
   // activity_discovery_call_scanner
@@ -305,10 +324,36 @@ export function ContentBlockEditor({
     getString(blockContent as Record<string, unknown>, 'callTitle'),
   );
 
+  // note_icp_verify
+  type IcpFieldRow = { label: string; placeholder: string };
+  const [icpPromptText, setIcpPromptText] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'promptText'),
+  );
+  const [icpFields, setIcpFields] = useState<IcpFieldRow[]>(() => {
+    const raw = getArray(blockContent as Record<string, unknown>, 'fields') as unknown[];
+    const rows = raw.map((f) => {
+      const o = (f ?? {}) as Record<string, unknown>;
+      return { label: getString(o, 'label'), placeholder: getString(o, 'placeholder') };
+    });
+    return rows.length ? rows : [{ label: '', placeholder: '' }];
+  });
+
+  // note_personality_adapt
+  const [persAdaptPrompt, setPersAdaptPrompt] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'promptText'),
+  );
+  const [persAdaptTypesText, setPersAdaptTypesText] = useState(() => {
+    const arr = getArray(blockContent as Record<string, unknown>, 'personalityTypes')
+      .map((t) => (typeof t === 'string' ? t : ''))
+      .filter(Boolean);
+    return arr.length ? arr.join('\n') : '';
+  });
+
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
       blockType === 'read' ||
+      blockType === 'read_personality_types' ||
       blockType === 'quiz' ||
       blockType === 'activity_signal_decoder' ||
       blockType === 'activity_linkedin_autopsy' ||
@@ -318,7 +363,9 @@ export function ContentBlockEditor({
       blockType === 'activity_call_kill' ||
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
-      blockType === 'activity_discovery_call_scanner',
+      blockType === 'activity_discovery_call_scanner' ||
+      blockType === 'note_icp_verify' ||
+      blockType === 'note_personality_adapt',
     [blockType]
   );
 
@@ -332,7 +379,7 @@ export function ContentBlockEditor({
         body: introBody,
         whatYoullDo: introBullets.filter((b) => b.trim().length > 0),
       };
-    } else if (blockType === 'read') {
+    } else if (blockType === 'read' || blockType === 'read_personality_types') {
       content = {
         ...content,
         title: readTitle || 'Read',
@@ -434,12 +481,18 @@ export function ContentBlockEditor({
       };
     } else if (blockType === 'activity_qualification_funnel') {
       const prospects = qfProspects
-        .filter((p) => p.displayName.trim() || p.companySize.trim())
+        .filter(
+          (p) =>
+            p.displayName.trim() ||
+            p.painOrGoal.trim() ||
+            p.styleCue.trim() ||
+            p.personalStake.trim(),
+        )
         .map((p) => ({
           displayName: p.displayName.trim() || 'Prospect',
-          companySize: p.companySize.trim(),
-          techStack: p.techStack.trim(),
-          teamStructure: p.teamStructure.trim(),
+          painOrGoal: p.painOrGoal.trim(),
+          styleCue: p.styleCue.trim(),
+          personalStake: p.personalStake.trim(),
           correctVerdict: p.correctVerdict,
           ...(p.hint?.trim() ? { hint: p.hint.trim() } : {}),
         }));
@@ -465,6 +518,27 @@ export function ContentBlockEditor({
         instruction: dcInstruction || undefined,
         callTitle: dcCallTitle || undefined,
       };
+    } else if (blockType === 'note_icp_verify') {
+      const fields = icpFields
+        .filter((f) => f.label.trim() || f.placeholder.trim())
+        .map((f) => ({ label: f.label.trim(), placeholder: f.placeholder.trim() }));
+      content = {
+        ...content,
+        promptText: icpPromptText,
+        fields: fields.length ? fields : [{ label: 'Field', placeholder: '' }],
+      };
+    } else if (blockType === 'note_personality_adapt') {
+      const personalityTypes = persAdaptTypesText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      content = {
+        ...content,
+        promptText: persAdaptPrompt,
+        personalityTypes: personalityTypes.length
+          ? personalityTypes
+          : ['Driver', 'Expressive', 'Analytical', 'Amiable'],
+      };
     }
 
     await updateContentBlock(moduleId, block.id, { content });
@@ -484,48 +558,51 @@ export function ContentBlockEditor({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <Badge variant="default">
-            {BLOCK_TYPE_LABELS[blockType] ?? blockType}
-          </Badge>
-
-          <div className="flex items-center gap-2">
-            {confirmDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleCancelDelete}
-              >
-                Cancel
-              </Button>
-            )}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-4">
+        <Badge variant="secondary" className="font-semibold">
+          {BLOCK_TYPE_LABELS[blockType] ?? blockType}
+        </Badge>
+        <div className="flex items-center gap-2">
+          {confirmDelete && (
             <Button
               type="button"
-              variant={confirmDelete ? 'destructive' : 'ghost'}
+              variant="ghost"
               size="sm"
-              onClick={handleDeleteClick}
+              onClick={handleCancelDelete}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <Trash2 className="w-4 h-4" />
-              {confirmDelete ? 'Confirm Delete' : 'Delete'}
+              Cancel
             </Button>
-          </div>
+          )}
+          <Button
+            type="button"
+            variant={confirmDelete ? 'destructive' : 'outline'}
+            size="sm"
+            onClick={handleDeleteClick}
+            className={cn(
+              'gap-1.5',
+              !confirmDelete &&
+                'border-border/80 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15'
+            )}
+          >
+            <Trash2 className="h-4 w-4" />
+            {confirmDelete ? 'Confirm delete' : 'Delete block'}
+          </Button>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Use the AI chat on the right to generate content, or edit the content manually below.
-        </p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Fill in the fields, then click <span className="font-medium text-foreground">Save changes</span>. For
+        larger rewrites, use the AI assistant in the side panel.
+      </p>
 
-        {hasFormSupport && (
-          <div className="space-y-4 rounded-xl border border-border bg-card/50 p-3">
+      {hasFormSupport ? (
+        <div className="space-y-8 rounded-xl border border-border/50 bg-muted/10 p-4 sm:p-5">
             {blockType === 'intro' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Title</Label>
+                  <Label className={fieldLabelClass}>Title</Label>
                   <input
                     className={inputClass}
                     value={introTitle}
@@ -534,7 +611,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Body</Label>
+                  <Label className={fieldLabelClass}>Body</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -544,7 +621,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     What you&apos;ll do (one per line)
                   </Label>
                   <textarea
@@ -556,7 +633,7 @@ export function ContentBlockEditor({
                         e.target.value.split('\n').map((b) => b.trim())
                       )
                     }
-                    placeholder="Bullet 1&#10;Bullet 2&#10;Bullet 3"
+                    placeholder={'Bullet 1\nBullet 2\nBullet 3'}
                   />
                 </div>
                 <Button
@@ -574,25 +651,29 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'read' && (
+            {(blockType === 'read' || blockType === 'read_personality_types') && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Title</Label>
+                  <Label className={fieldLabelClass}>Title</Label>
                   <input
                     className={inputClass}
                     value={readTitle}
                     onChange={(e) => setReadTitle(e.target.value)}
-                    placeholder="Read screen title"
+                    placeholder={
+                      blockType === 'read_personality_types'
+                        ? 'Personality types read title'
+                        : 'Read screen title'
+                    }
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Body</Label>
+                  <Label className={fieldLabelClass}>Body</Label>
                   <textarea
                     className={textareaClass}
                     rows={6}
                     value={readBody}
                     onChange={(e) => setReadBody(e.target.value)}
-                    placeholder="Main body text for this read screen"
+                    placeholder="Main body (saved as first paragraph block)"
                   />
                 </div>
                 <Button
@@ -613,7 +694,7 @@ export function ContentBlockEditor({
             {blockType === 'quiz' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Question</Label>
+                  <Label className={fieldLabelClass}>Question</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
@@ -623,7 +704,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Options</Label>
+                  <Label className={fieldLabelClass}>Options</Label>
                   {quizOptions.map((opt, idx) => (
                     <div key={idx} className="flex items-center gap-2">
                       <input
@@ -650,7 +731,7 @@ export function ContentBlockEditor({
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Feedback (correct answer)
                   </Label>
                   <textarea
@@ -662,7 +743,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Feedback (wrong answer)
                   </Label>
                   <textarea
@@ -691,7 +772,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_signal_decoder' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Signals (one per line)</Label>
+                  <Label className={fieldLabelClass}>Signals (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={5}
@@ -701,7 +782,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Meanings (one per line)</Label>
+                  <Label className={fieldLabelClass}>Meanings (one per line)</Label>
                   <textarea
                     className={textareaClass}
                     rows={5}
@@ -712,7 +793,7 @@ export function ContentBlockEditor({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Correct matches</Label>
+                  <Label className={fieldLabelClass}>Correct matches</Label>
                   <div className="space-y-2">
                     {decoderSignalsText
                       .split('\n')
@@ -774,7 +855,7 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Profile name (optional)</Label>
+                    <Label className={fieldLabelClass}>Profile name (optional)</Label>
                     <input
                       className={inputClass}
                       value={liName}
@@ -783,7 +864,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Profile headline (optional)</Label>
+                    <Label className={fieldLabelClass}>Profile headline (optional)</Label>
                     <input
                       className={inputClass}
                       value={liHeadline}
@@ -794,7 +875,7 @@ export function ContentBlockEditor({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Profile sections</Label>
+                  <Label className={fieldLabelClass}>Profile sections</Label>
                   <div className="space-y-3">
                     {liSections.map((sec, idx) => (
                       <div key={idx} className="rounded-lg border border-border bg-background p-3 space-y-2">
@@ -871,7 +952,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_so_what' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Feature prompt</Label>
+                  <Label className={fieldLabelClass}>Feature prompt</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -881,7 +962,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">So what prompts (ladder)</Label>
+                  <Label className={fieldLabelClass}>So what prompts (ladder)</Label>
                   {[0, 1, 2].map((idx) => (
                     <input
                       key={idx}
@@ -913,7 +994,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_pitch_judge' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Pitches</Label>
+                  <Label className={fieldLabelClass}>Pitches</Label>
                   <div className="space-y-2">
                     {pitches.map((pitch, idx) => (
                       <div
@@ -996,7 +1077,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_prospect_newspaper' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Headlines (one per line)
                   </Label>
                   <textarea
@@ -1008,7 +1089,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction (optional)</Label>
+                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -1018,7 +1099,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Account name and meta (optional)
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1049,7 +1130,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_call_kill' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Success message (shown when learner completes)
                   </Label>
                   <textarea
@@ -1073,7 +1154,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_objection_autopsy' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Transcript (one utterance per line)
                   </Label>
                   <textarea
@@ -1086,7 +1167,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className={fieldLabelClass}>
                       Killer line index (0-based)
                     </Label>
                     <input
@@ -1099,7 +1180,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Verdict / coaching</Label>
+                    <Label className={fieldLabelClass}>Verdict / coaching</Label>
                     <textarea
                       className={textareaClass}
                       rows={3}
@@ -1121,18 +1202,23 @@ export function ContentBlockEditor({
 
             {blockType === 'activity_qualification_funnel' && (
               <div className="space-y-4">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Each profile is a <span className="font-medium text-foreground">person</span>: their need, how they
+                  buy, and what is at stake for them. Learners qualify from human fit — not company size or tech stack
+                  alone.
+                </p>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction</Label>
+                  <Label className={fieldLabelClass}>Instruction</Label>
                   <textarea
                     className={textareaClass}
                     rows={3}
                     value={qfInstruction}
                     onChange={(e) => setQfInstruction(e.target.value)}
-                    placeholder="Explain what the learner should do in this qualification exercise."
+                    placeholder="e.g. Qualify from what you know about the person — need, how they buy, and what’s at stake."
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Initial score (optional)</Label>
+                  <Label className={fieldLabelClass}>Initial score (optional)</Label>
                   <input
                     type="number"
                     min={0}
@@ -1142,7 +1228,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Prospects</Label>
+                  <Label className={fieldLabelClass}>Prospects</Label>
                   <div className="space-y-3">
                     {qfProspects.map((prospect, idx) => (
                       <div
@@ -1175,33 +1261,33 @@ export function ContentBlockEditor({
                           />
                           <input
                             className={inputClass}
-                            value={prospect.companySize}
+                            value={prospect.painOrGoal}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], companySize: e.target.value };
+                              next[idx] = { ...next[idx], painOrGoal: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Company size"
+                            placeholder="Their need (pain or outcome they care about)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
-                            value={prospect.techStack}
+                            value={prospect.styleCue}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], techStack: e.target.value };
+                              next[idx] = { ...next[idx], styleCue: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Tech stack"
+                            placeholder="How they buy (pace, proof, consensus, risk…)"
                           />
                           <input
                             className={cn(inputClass, 'sm:col-span-2')}
-                            value={prospect.teamStructure}
+                            value={prospect.personalStake}
                             onChange={(e) => {
                               const next = [...qfProspects];
-                              next[idx] = { ...next[idx], teamStructure: e.target.value };
+                              next[idx] = { ...next[idx], personalStake: e.target.value };
                               setQfProspects(next);
                             }}
-                            placeholder="Team structure"
+                            placeholder="What’s at stake for them (quota, reputation, career risk…)"
                           />
                           <select
                             className={inputClass}
@@ -1240,9 +1326,9 @@ export function ContentBlockEditor({
                         ...prev,
                         {
                           displayName: '',
-                          companySize: '',
-                          techStack: '',
-                          teamStructure: '',
+                          painOrGoal: '',
+                          styleCue: '',
+                          personalStake: '',
                           correctVerdict: 'qualify' as const,
                         },
                       ])
@@ -1264,7 +1350,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_discovery_call_scanner' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label className={fieldLabelClass}>
                     Transcript (one sentence per line)
                   </Label>
                   <textarea
@@ -1277,7 +1363,7 @@ export function ContentBlockEditor({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">
+                    <Label className={fieldLabelClass}>
                       Signal sentence indices (comma-separated)
                     </Label>
                     <input
@@ -1288,7 +1374,7 @@ export function ContentBlockEditor({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Call title (optional)</Label>
+                    <Label className={fieldLabelClass}>Call title (optional)</Label>
                     <input
                       className={inputClass}
                       value={dcCallTitle}
@@ -1298,7 +1384,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Instruction (optional)</Label>
+                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
                   <textarea
                     className={textareaClass}
                     rows={2}
@@ -1316,15 +1402,104 @@ export function ContentBlockEditor({
                 </Button>
               </div>
             )}
-          </div>
-        )}
 
-        {!hasFormSupport && (
-          <p className="text-xs text-muted-foreground">
-            Form-based editing is not yet available for this screen type.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+            {blockType === 'note_icp_verify' && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Prompt text</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={icpPromptText}
+                    onChange={(e) => setIcpPromptText(e.target.value)}
+                    placeholder="Checkpoint instructions for the rep"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabelClass}>Fields (label + placeholder)</Label>
+                  {icpFields.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        className={inputClass}
+                        value={row.label}
+                        onChange={(e) => {
+                          const next = [...icpFields];
+                          next[idx] = { ...row, label: e.target.value };
+                          setIcpFields(next);
+                        }}
+                        placeholder="Label"
+                      />
+                      <input
+                        className={inputClass}
+                        value={row.placeholder}
+                        onChange={(e) => {
+                          const next = [...icpFields];
+                          next[idx] = { ...row, placeholder: e.target.value };
+                          setIcpFields(next);
+                        }}
+                        placeholder="Placeholder"
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary hover:underline"
+                    onClick={() => setIcpFields([...icpFields, { label: '', placeholder: '' }])}
+                  >
+                    + Add field
+                  </button>
+                  {icpFields.length > 1 ? (
+                    <button
+                      type="button"
+                      className="ml-3 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setIcpFields(icpFields.slice(0, -1))}
+                    >
+                      Remove last
+                    </button>
+                  ) : null}
+                </div>
+                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
+                </Button>
+              </div>
+            )}
+
+            {blockType === 'note_personality_adapt' && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Prompt text</Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={3}
+                    value={persAdaptPrompt}
+                    onChange={(e) => setPersAdaptPrompt(e.target.value)}
+                    placeholder="Ask the rep to pick a personality type"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>
+                    Personality types (one per line)
+                  </Label>
+                  <textarea
+                    className={textareaClass}
+                    rows={5}
+                    value={persAdaptTypesText}
+                    onChange={(e) => setPersAdaptTypesText(e.target.value)}
+                    placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
+                  />
+                </div>
+                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
+                </Button>
+              </div>
+            )}
+
+          </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+          No form fields for this block type yet. Use the AI assistant to draft or update content.
+        </div>
+      )}
+    </div>
   );
 }

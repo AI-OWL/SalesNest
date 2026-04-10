@@ -26,6 +26,14 @@ export type ScreenType =
   | "activity_qualification_funnel"
   | "activity_linkedin_autopsy"
   | "activity_discovery_call_scanner"
+  | "activity_personality_jukebox"
+  | "activity_iceberg_dig"
+  | "activity_push_or_pause"
+  | "activity_wire_tap"
+  | "activity_dressing_room"
+  | "read_personality_types"
+  | "note_icp_verify"
+  | "note_personality_adapt"
   | "arena_intro"
   | "situation_brief"
   | "situation_brief_2"
@@ -88,6 +96,41 @@ export interface ReadScreen {
   type: "read";
   id: string;
   payload: ReadScreenPayload;
+}
+
+/** Same payload as read; distinct block type for AI-generated personality-type copy. */
+export interface ReadPersonalityTypesScreen {
+  type: "read_personality_types";
+  id: string;
+  payload: ReadScreenPayload;
+}
+
+// ---------------------------------------------------------------------------
+// Note checkpoints (reflection — not scored)
+// ---------------------------------------------------------------------------
+
+export interface NoteIcpVerifyField {
+  label: string;
+  placeholder: string;
+}
+
+export interface NoteIcpVerifyScreen {
+  type: "note_icp_verify";
+  id: string;
+  payload: {
+    promptText: string;
+    fields: NoteIcpVerifyField[];
+  };
+}
+
+export interface NotePersonalityAdaptScreen {
+  type: "note_personality_adapt";
+  id: string;
+  payload: {
+    promptText: string;
+    /** Typically the four type names (e.g. Driver, Expressive, Analytical, Amiable). */
+    personalityTypes: string[];
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -215,9 +258,12 @@ export interface ObjectionAutopsyScreen {
 
 export interface QualificationFunnelProspect {
   displayName: string;
-  companySize: string;
-  techStack: string;
-  teamStructure: string;
+  /** What they are trying to fix or achieve — primary “their need” column. */
+  painOrGoal: string;
+  /** How they talk, decide, or buy — “how they buy” column. */
+  styleCue: string;
+  /** Personal consequences or accountability — “what’s at stake” column. */
+  personalStake: string;
   correctVerdict: "qualify" | "disqualify";
   hint?: string;
 }
@@ -268,7 +314,120 @@ export interface DiscoveryCallScannerScreen {
 }
 
 // ---------------------------------------------------------------------------
-// Arena: intro (Perfect Process Arena module)
+// Activity: Personality Jukebox (match vibe → track)
+// ---------------------------------------------------------------------------
+
+export interface JukeboxTrack {
+  id: string;
+  name: string;
+  vibe: string;
+  personalityType: "driver" | "expressive" | "analytical" | "amiable";
+}
+
+export interface PersonalityJukeboxRound {
+  scenario: string;
+  tracks: JukeboxTrack[];
+  correctTrackId: string;
+  feedback: string;
+}
+
+export interface PersonalityJukeboxScreen {
+  type: "activity_personality_jukebox";
+  id: string;
+  payload: { rounds?: PersonalityJukeboxRound[] };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Iceberg dig (probe deeper motivations)
+// ---------------------------------------------------------------------------
+
+export interface IcebergProbeRound {
+  probes: Array<{ letter: "A" | "B" | "C"; text: string; correct: boolean }>;
+  revealedLayerText: string;
+  nextSurfaceText: string;
+}
+
+export interface IcebergDigScreen {
+  type: "activity_iceberg_dig";
+  id: string;
+  payload: {
+    initialSurface?: string;
+    rounds?: IcebergProbeRound[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Push or pause (rapid judgment)
+// ---------------------------------------------------------------------------
+
+export type TensionLevel = "low" | "medium" | "high" | "critical";
+
+export interface PushPauseScenario {
+  tension: TensionLevel;
+  situation: string;
+  correct: "push" | "pause";
+  feedback: string;
+}
+
+export interface PushOrPauseScreen {
+  type: "activity_push_or_pause";
+  id: string;
+  payload: { scenarios?: PushPauseScenario[] };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Wire tap (tap on buying signals during playback)
+// ---------------------------------------------------------------------------
+
+export interface WireTapLine {
+  speaker: "rep" | "prospect";
+  text: string;
+  t: number;
+  showSignalPulse?: boolean;
+}
+
+export interface WireTapSignal {
+  id: string;
+  t: number;
+  label: string;
+}
+
+export interface WireTapScreen {
+  type: "activity_wire_tap";
+  id: string;
+  payload: {
+    prospectName?: string;
+    prospectRole?: string;
+    signalBrief?: string;
+    totalDuration?: number;
+    lines?: WireTapLine[];
+    signals?: WireTapSignal[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity: Dressing room (pick 3 approach items per personality)
+// ---------------------------------------------------------------------------
+
+export type WardrobePersonality = "driver" | "amiable" | "analytical" | "expressive";
+
+export interface DressingRoomRound {
+  personality: WardrobePersonality;
+  prospectName: string;
+  role: string;
+  cues: [string, string, string];
+  correctItemIds: [string, string, string];
+}
+
+export interface DressingRoomScreen {
+  type: "activity_dressing_room";
+  id: string;
+  payload: { rounds?: DressingRoomRound[] };
+}
+
+
+// ---------------------------------------------------------------------------
+// Arena: intro (Conversation Arena module)
 // ---------------------------------------------------------------------------
 
 export interface ArenaIntroScreen {
@@ -364,8 +523,13 @@ export interface ArenaMentorScreen {
     prospectCompany?: string;
     transcript?: ArenaMentorTranscriptLine[];
     coachOpener?: string;
+    /** Shown as a second coach bubble: invite optional follow-ups before Continue. */
+    mentorFollowUpPrompt?: string;
     quickQuestions?: string[];
     coachResponses?: Record<string, string>;
+    score?: number;
+    strengths?: string[];
+    weaknesses?: string[];
   };
 }
 
@@ -393,6 +557,9 @@ export interface CompleteScreen {
 export type Screen =
   | IntroScreen
   | ReadScreen
+  | ReadPersonalityTypesScreen
+  | NoteIcpVerifyScreen
+  | NotePersonalityAdaptScreen
   | QuizScreen
   | SoWhatScreen
   | PitchJudgeScreen
@@ -403,6 +570,11 @@ export type Screen =
   | QualificationFunnelScreen
   | LinkedInAutopsyScreen
   | DiscoveryCallScannerScreen
+  | PersonalityJukeboxScreen
+  | IcebergDigScreen
+  | PushOrPauseScreen
+  | WireTapScreen
+  | DressingRoomScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen

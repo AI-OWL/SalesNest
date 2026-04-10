@@ -164,6 +164,13 @@ class ScoringEngine:
             # Never fail scoring just because gamification failed
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
 
+        try:
+            from app.features.analytics.weekly_intelligence import invalidate_weekly_intel_cache
+
+            invalidate_weekly_intel_cache(str(session.user_id))
+        except Exception:
+            pass
+
         return score_response
 
     async def _analyze_session_audio(

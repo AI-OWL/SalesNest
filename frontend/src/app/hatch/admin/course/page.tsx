@@ -9,6 +9,7 @@ import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipel
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
 import { devSelfEnroll } from '@/features/hatch-admin/api';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 
 export default function CourseOverviewPage() {
   const router = useRouter();
@@ -153,13 +154,17 @@ export default function CourseOverviewPage() {
         </div>
       )}
 
-      {/* Course Header */}
-      <div className="flex items-start justify-between gap-6">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight truncate">{course.title}</h1>
+      <HatchPageHeader
+        badge="Course builder"
+        title={course.title}
+        description={
+          course.description ||
+          'Arrange modules, publish when ready, and preview the learner path.'
+        }
+        actions={
+          <>
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${
+              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                 course.status === 'published'
                   ? 'bg-success/20 text-success'
                   : course.status === 'draft'
@@ -169,20 +174,17 @@ export default function CourseOverviewPage() {
             >
               {course.status}
             </span>
-            <span className="text-sm text-muted-foreground shrink-0">v{course.version}</span>
-          </div>
-          {course.description && (
-            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">{course.description}</p>
-          )}
-        </div>
-        {courses.length > 1 && (
-          <CourseSelector
-            courses={courses}
-            selectedId={course?.id || null}
-            onSelect={(id) => fetchCourse(id)}
-          />
-        )}
-      </div>
+            <span className="shrink-0 text-sm text-muted-foreground">v{course.version}</span>
+            {courses.length > 1 && (
+              <CourseSelector
+                courses={courses}
+                selectedId={course?.id || null}
+                onSelect={(id) => fetchCourse(id)}
+              />
+            )}
+          </>
+        }
+      />
 
       {/* Pipeline Path */}
       <AdminPipelineView

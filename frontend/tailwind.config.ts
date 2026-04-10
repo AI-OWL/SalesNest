@@ -84,6 +84,18 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--surface))',
   				alt: 'hsl(var(--surface-alt))'
   			},
+  			/* Hatch learn lessons — mirrors globals.css --hatch-flow-* (single place to retheme activities) */
+  			hatchFlow: {
+  				accent: 'hsl(var(--hatch-flow-accent) / <alpha-value>)',
+  				foreground: 'hsl(var(--hatch-flow-accent-foreground) / <alpha-value>)',
+  				highlight: 'hsl(var(--hatch-flow-highlight) / <alpha-value>)',
+  				hover: 'hsl(var(--hatch-flow-accent-hover) / <alpha-value>)',
+  				surface: 'hsl(var(--hatch-flow-surface) / <alpha-value>)',
+  				'surface-elevated': 'hsl(var(--hatch-flow-surface-elevated) / <alpha-value>)',
+  				border: 'hsl(var(--hatch-flow-border) / <alpha-value>)',
+  				muted: 'hsl(var(--hatch-flow-muted) / <alpha-value>)',
+  				'muted-foreground': 'hsl(var(--hatch-flow-muted-foreground) / <alpha-value>)',
+  			},
   			/* Training / practice route canvas (see .sn-training-canvas in globals.css) */
   			'training-canvas': 'var(--sn-canvas, hsl(var(--background)))'
   		},
@@ -95,6 +107,8 @@ const config: Config = {
   			sm: 'calc(var(--radius) - 8px)'
   		},
   		boxShadow: {
+  			'hatch-flow': '0 8px 28px hsl(var(--hatch-flow-accent) / 0.22)',
+  			'hatch-flow-sm': '0 4px 16px hsl(var(--hatch-flow-accent) / 0.14)',
   			'glow': '0 0 20px hsl(var(--primary) / 0.4)',
   			'glow-success': '0 0 20px hsl(var(--success) / 0.4)',
   			'glow-warning': '0 0 15px hsl(var(--warning) / 0.5)',

@@ -233,6 +233,18 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
     }
   }, [sampleRate, onPlaybackStart, onPlaybackEnd, onError]);
 
+  /**
+   * Call from a user gesture (tap/click) so the AudioContext is allowed to play TTS
+   * (browser autoplay policies — especially Safari/iOS).
+   */
+  const resumeAudioFromUserGesture = useCallback(async () => {
+    const ctx = audioContextRef.current;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+  }, []);
+
   return {
     // State
     isPlaying: state.isPlaying,
@@ -243,6 +255,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
     queueAudio,
     clearQueue,
     playImmediate,
+    resumeAudioFromUserGesture,
     /** Ref stays true while PCM chunks are queued/playing (sync, for mic barge-in). */
     playbackBusyRef: playbackBusyRef as MutableRefObject<boolean>,
   };

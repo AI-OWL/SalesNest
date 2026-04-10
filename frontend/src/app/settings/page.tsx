@@ -36,6 +36,7 @@ import { SettingsAppearanceSection } from '@/components/settings/AppearanceSecti
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
@@ -1514,7 +1515,11 @@ function SettingsContent() {
 
       {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1280px] px-8 py-8">
+        <div className="mx-auto max-w-[1280px] px-8 pt-6 pb-8">
+          <div className="mb-6 flex items-center gap-3">
+            <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" />
+            <span className="text-sm font-medium text-muted-foreground">Settings</span>
+          </div>
           {renderSection()}
         </div>
       </div>

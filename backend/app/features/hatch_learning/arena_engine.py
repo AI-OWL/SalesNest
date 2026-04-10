@@ -1,8 +1,8 @@
 """
-Module 4 Arena Engine - Adaptive 4-stage call training loop.
+Conversation Arena — adaptive multi-stage call training.
 
-Persistent prospect, time-boxed stages (Opening → Discovery → Objections → Closing),
-grade-based pass/fail per stage, unlimited retries at same difficulty, voice mentor debrief.
+Stages: Your pitch → Discovery → Objection handling (reframe + solution) → Closing →
+final full-conversation run. Grade-based pass/fail per stage, unlimited retries, mentor debrief.
 """
 
 import json
@@ -27,8 +27,9 @@ PASS_THRESHOLD = 75
 STAGE_DURATIONS = {
     "opening": 180,
     "discovery": 300,
-    "objections": 240,
+    "objections": 270,
     "closing": 300,
+    "full_conversation": 480,
 }
 
 LLM_MODEL = "gpt-5-mini-2025-08-07"
@@ -44,9 +45,16 @@ class CallStage(str, Enum):
     DISCOVERY = "discovery"
     OBJECTIONS = "objections"
     CLOSING = "closing"
+    FULL_CONVERSATION = "full_conversation"
 
 
-STAGE_ORDER = [CallStage.OPENING, CallStage.DISCOVERY, CallStage.OBJECTIONS, CallStage.CLOSING]
+STAGE_ORDER = [
+    CallStage.OPENING,
+    CallStage.DISCOVERY,
+    CallStage.OBJECTIONS,
+    CallStage.CLOSING,
+    CallStage.FULL_CONVERSATION,
+]
 
 
 # ---------------------------------------------------------------------------
@@ -126,22 +134,27 @@ class ArenaState(BaseModel):
 def _stage_config(stage: CallStage) -> Dict[str, Any]:
     configs = {
         CallStage.OPENING: {
-            "title": "Opening",
-            "description": "Build rapport, set the agenda, earn the right to ask questions.",
+            "title": "Your pitch",
+            "description": "Earn attention fast: clear hook, relevant outcome, one open question — no feature dump.",
             "duration_seconds": 180,
-            "skills_tested": ["rapport building", "agenda setting", "earning permission"],
-            "prospect_behavior": "Busy and slightly guarded. Took the meeting but isn't sold on spending time. Warms up if rep is genuine, checks out if rep jumps into pitch.",
+            "skills_tested": [
+                "concise value hook",
+                "why them / why now",
+                "permission to explore",
+                "no premature demo",
+            ],
+            "prospect_behavior": "Busy and skeptical of sellers. Gives you ~60 seconds. Respects a sharp, relevant hook and one good question; shuts down feature dumps or generic scripts.",
             "success_criteria": [
-                "Built rapport naturally",
-                "Set clear agenda",
-                "Got prospect buy-in",
-                "Didn't pitch product",
+                "Hook tied to their world (role, company, or a signal they shared)",
+                "One crisp outcome hypothesis — not a product list",
+                "Asked one strong open question before pitching",
+                "Earned permission to continue the conversation",
             ],
             "common_mistakes": [
-                "Jumping into features",
-                "Too much small talk",
-                "No agenda",
-                "Robotic delivery",
+                "Leading with product or integrations",
+                "Generic elevator pitch",
+                "No question — monologue",
+                "Asking to 'pick your brain' with no value",
             ],
         },
         CallStage.DISCOVERY: {
@@ -171,34 +184,34 @@ def _stage_config(stage: CallStage) -> Dict[str, Any]:
             ],
         },
         CallStage.OBJECTIONS: {
-            "title": "Overcoming Objections",
-            "description": "Handle pushback without getting defensive.",
-            "duration_seconds": 240,
+            "title": "Objection handling",
+            "description": "Acknowledge, clarify, reframe — then bridge to a concrete solution path (not a monologue).",
+            "duration_seconds": 270,
             "skills_tested": [
                 "acknowledgment",
+                "clarifying questions",
                 "reframing",
-                "staying calm",
-                "turning objections into questions",
+                "solution framing tied to their words",
             ],
-            "prospect_behavior": "Raises 2-3 objections (price, competitor, timing). Pushes harder if rep gets defensive. Softens if rep genuinely acknowledges concern.",
+            "prospect_behavior": "Raises real objections (price, timing, competitor, 'send something'). Doubles down if the rep argues or steamrolls. Opens up when the rep labels the concern and offers a sensible next step tied to what they said.",
             "success_criteria": [
-                "Acknowledged before responding",
-                "Asked clarifying question",
-                "Reframed objection",
-                "Not defensive",
-                "Used prospect's words",
+                "Acknowledged the concern before answering",
+                "Asked at least one clarifying question",
+                "Reframed without dismissing",
+                "Connected response to a specific pain or criterion they named",
+                "Proposed a low-risk next step (proof, pilot, stakeholder, timeline)",
             ],
             "common_mistakes": [
-                "Getting defensive",
-                "Discounting concern",
-                "Feature-dumping",
-                "Ignoring objection",
-                "Arguing",
+                "Defending or debating",
+                "Immediate discount or concession",
+                "Feature dump as 'answer'",
+                "Ignoring the objection and pivoting",
+                "Vague reassurance with no structure",
             ],
         },
         CallStage.CLOSING: {
-            "title": "Closing/Offer",
-            "description": "Present the solution, create urgency, get commitment.",
+            "title": "Closing",
+            "description": "Tie solution to their pain, handle last hesitation, lock a specific commitment.",
             "duration_seconds": 300,
             "skills_tested": [
                 "solution presentation",
@@ -220,6 +233,36 @@ def _stage_config(stage: CallStage) -> Dict[str, Any]:
                 "Artificial urgency",
                 "Vague next steps",
                 "Forgetting discovery conversation",
+            ],
+        },
+        CallStage.FULL_CONVERSATION: {
+            "title": "Final conversation",
+            "description": (
+                "Full run: open with a strong pitch, run discovery, handle objections with reframe + solution, "
+                "and close with a clear next step — same prospect, one continuous call."
+            ),
+            "duration_seconds": 480,
+            "skills_tested": [
+                "pitch to permission",
+                "discovery depth",
+                "objection handling",
+                "commitment",
+            ],
+            "prospect_behavior": (
+                "Same persona throughout: guarded at hello, shares more if discovery is solid, raises 1–2 real objections "
+                "mid-call, and will commit only if the rep ties the offer to their stated pain and timeline."
+            ),
+            "success_criteria": [
+                "Credible opening without feature dump",
+                "Quantified or emotional pain surfaced",
+                "At least one objection handled with clarify → reframe → path forward",
+                "Explicit next step with owner and timeframe",
+            ],
+            "common_mistakes": [
+                "Skipping discovery to pitch",
+                "Collapsing on objections",
+                "Fuzzy next step ('I'll circle back')",
+                "Talking past the close",
             ],
         },
     }
@@ -399,7 +442,7 @@ Return JSON with exactly these keys:
 
 1) situation_brief: Object for the "situation_brief" screen. Must include:
    - stageTitle: string (e.g. "Stage 1: Opening")
-   - stageIndex: number (0 for opening, 1 discovery, 2 objections, 3 closing)
+   - stageIndex: number 0=your pitch, 1=discovery, 2=objections, 3=closing, 4=final full conversation
    - profile: object with keys: name, headline, about, post1, post2, experience (array of {{role, company, period}})
    Optional: location, connections, stressLevel (1-5), windowSeconds, intelPills (array of {{emoji, label}})
 
@@ -552,37 +595,77 @@ Return ONLY valid JSON."""
         strengths_text = "\n".join(f"- {s}" for s in score.strengths[:3])
         weaknesses_text = "\n".join(f"- {w}" for w in score.weaknesses[:3])
 
+        stage_cfg = _stage_config(CallStage(state.current_stage))
+        idx = STAGE_ORDER.index(CallStage(state.current_stage))
         if passed:
-            next_text = "They passed this stage. They will advance to the next stage (or graduate if that was Closing)."
+            if idx >= len(STAGE_ORDER) - 1:
+                next_text = "They passed the final full-conversation stage and completed the Conversation Arena."
+            else:
+                nxt = STAGE_ORDER[idx + 1]
+                next_text = (
+                    f"They passed. Next stage: {_stage_config(nxt)['title']}. "
+                    "Encourage them briefly; they will see a new brief and call."
+                )
         else:
             next_text = f"They will retry this stage at the same difficulty. Focus on: {score.feedback_for_next_attempt}"
 
-        system_prompt = f"""You are a supportive sales coach doing a voice debrief after a practice call.
+        debrief_lines = [
+            f"RESULT: {'Passed' if passed else 'Needs work'} · Score {score.score:.0f}/100",
+            f"Stage: {stage_cfg['title']}",
+            "",
+            "WHAT WORKED:",
+        ]
+        if strengths_text.strip():
+            debrief_lines.append(strengths_text)
+        else:
+            debrief_lines.append(
+                "— (nothing stood out strongly — lean on the improvement areas below)"
+            )
+        debrief_lines.extend(["", "SHARPEN NEXT:"])
+        if weaknesses_text.strip():
+            debrief_lines.append(weaknesses_text)
+        else:
+            debrief_lines.append("— Keep executing; small gains on timing and specificity help.")
+        if moments_text.strip():
+            debrief_lines.extend(["", "KEY MOMENTS:", moments_text])
+        debrief_lines.append("")
+        if passed:
+            debrief_lines.append(next_text)
+        else:
+            debrief_lines.append(f"FOCUS NEXT ATTEMPT: {score.feedback_for_next_attempt}")
 
-THE REP JUST FINISHED: {_stage_config(CallStage(state.current_stage))['title']} stage.
+        coach_opener = "\n".join(debrief_lines)
+
+        system_prompt = f"""You are a supportive sales coach. The rep already received a full written debrief on screen
+(strengths, gaps, moments, score). Do NOT repeat the entire debrief unless they ask.
+
+THE REP JUST FINISHED: {stage_cfg['title']}
 SCORE: {score.score}/100. {'PASSED' if passed else 'DID NOT PASS'}.
 
-STRENGTHS (reference these specifically):
+Context for your answers:
+STRENGTHS:
 {strengths_text}
 
-AREAS TO IMPROVE (reference specific moments):
+GAPS:
 {weaknesses_text}
 
-SPECIFIC MOMENTS:
+MOMENTS:
 {moments_text}
 
 WHAT'S NEXT: {next_text}
 
-Instructions:
-- Acknowledge one specific strength from their call.
-- Address ONE weakness and give one concrete tip.
-- Keep it concise (4-6 sentences total).
-- If they ask follow-up questions, answer using the call context above.
-- Be warm but direct. No generic praise."""
+Instructions for follow-up messages:
+- Answer in 2-5 sentences, concrete and tied to their call.
+- If they say they're done or ready to continue, acknowledge and tell them to use Continue to proceed.
+- No generic fluff."""
 
         return {
-            "stageTitle": f"Debrief: {_stage_config(CallStage(state.current_stage))['title']}",
-            "coachOpener": "Let's debrief that call.",
+            "stageTitle": f"Debrief: {stage_cfg['title']}",
+            "coachOpener": coach_opener,
+            "mentorFollowUpPrompt": (
+                "Is there anything else you want to cover about this call? "
+                "Ask below — when you're ready, use Continue."
+            ),
             "prospectName": state.prospect.get("name", "Prospect"),
             "prospectRole": state.prospect.get("role", ""),
             "prospectCompany": state.prospect.get("company", ""),
@@ -594,10 +677,9 @@ Instructions:
             "next_action": next_action,
             "mentor_system_prompt": system_prompt,
             "quickQuestions": [
-                "What should I have asked differently?",
-                "Did I talk too much?",
-                "How was my handling of objections?",
-                "What's the one thing to focus on next?",
+                "I'm good — ready to continue",
+                "Double-down on one fix for next time",
+                "What would you have said at the hardest moment?",
             ],
         }
 
@@ -750,3 +832,21 @@ Instructions:
             "current_stage_attempt": state.current_stage_attempt,
             "prospect": state.prospect,
         }
+
+
+def merge_arena_state_dict(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Backfill stage_passed / stage_scores keys when arena flow gains new stages."""
+    out = dict(raw)
+    sp = dict(out.get("stage_passed") or {})
+    ss = dict(out.get("stage_scores") or {})
+    for s in STAGE_ORDER:
+        sv = s.value
+        sp.setdefault(sv, False)
+        ss.setdefault(sv, [])
+    # Pre–5-stage graduates: treat capstone as satisfied so progress UI stays coherent.
+    if out.get("status") == "graduated":
+        for s in STAGE_ORDER:
+            sp[s.value] = True
+    out["stage_passed"] = sp
+    out["stage_scores"] = ss
+    return out

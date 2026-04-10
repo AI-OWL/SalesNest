@@ -13,6 +13,13 @@ import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
 import { LinkedInAutopsy } from "./LinkedInAutopsy";
 import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
+import { ActivityPersonalityJukebox } from "./ActivityPersonalityJukebox";
+import { ActivityIcebergDig } from "./ActivityIcebergDig";
+import { ActivityPushOrPause } from "./ActivityPushOrPause";
+import { ActivityWireTap } from "./ActivityWireTap";
+import { ActivityDressingRoom } from "./ActivityDressingRoom";
+import { NoteIcpVerify } from "./NoteIcpVerify";
+import { NotePersonalityAdapt } from "./NotePersonalityAdapt";
 import { ArenaIntro } from "./ArenaIntro";
 import { SituationBrief } from "./SituationBrief";
 import { ArenaCall } from "./ArenaCall";
@@ -52,6 +59,7 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          adminPreview={variant === "admin"}
         />
       );
     case "read":
@@ -62,6 +70,18 @@ export function ScreenContent({
           showSectionTag={variant !== "admin"}
         />
       );
+    case "read_personality_types":
+      return (
+        <ReadCard
+          screen={{ type: "read", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+          showSectionTag={variant !== "admin"}
+        />
+      );
+    case "note_icp_verify":
+      return <NoteIcpVerify screen={screen} onComplete={onStepComplete} />;
+    case "note_personality_adapt":
+      return <NotePersonalityAdapt screen={screen} onComplete={onStepComplete} />;
     case "quiz":
       return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_so_what":
@@ -95,6 +115,16 @@ export function ScreenContent({
       return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_discovery_call_scanner":
       return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+    case "activity_personality_jukebox":
+      return <ActivityPersonalityJukebox screen={screen} onComplete={onStepComplete} />;
+    case "activity_iceberg_dig":
+      return <ActivityIcebergDig screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+    case "activity_push_or_pause":
+      return <ActivityPushOrPause screen={screen} onComplete={onStepComplete} />;
+    case "activity_wire_tap":
+      return <ActivityWireTap screen={screen} onComplete={onStepComplete} />;
+    case "activity_dressing_room":
+      return <ActivityDressingRoom screen={screen} onComplete={onStepComplete} />;
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":

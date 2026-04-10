@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
       success_url: returnUrl
         ? `${process.env.NEXT_PUBLIC_APP_URL}${returnUrl}?session_id={CHECKOUT_SESSION_ID}`
         : `${process.env.NEXT_PUBLIC_APP_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings?tab=pricing`,
       metadata: {
         user_id: userId,
         plan_type: planType,

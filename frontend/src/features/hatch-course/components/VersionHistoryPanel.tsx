@@ -118,7 +118,7 @@ export function VersionHistoryPanel({ courseId, moduleId }: VersionHistoryPanelP
           No versions saved yet. Save a version to create a restore point.
         </p>
       ) : (
-        <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
+        <div className="sn-scrollbar-none max-h-[300px] space-y-1.5 overflow-y-auto">
           {snapshots.map((snapshot, index) => (
             <SnapshotVersionRow
               key={snapshot.id}

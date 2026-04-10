@@ -36,6 +36,7 @@ from app.core.http_helpers import (
     json_error_body,
 )
 from app.features.admin import routes as admin_routes
+from app.features.analytics import routes as analytics_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.client_compat import routes as client_compat_routes
@@ -210,6 +211,7 @@ app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
+app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(
     personality_routes.router, prefix="/api/personality", tags=["Personality Profiling"]

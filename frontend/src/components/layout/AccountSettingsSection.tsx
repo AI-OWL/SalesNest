@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense, useState, forwardRef } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState, forwardRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { Bell, LogOut, Settings } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
-import { normalizeSettingsTabQuery, type TabId } from '@/components/settings/settings-menu-config';
+import { useAuthStore } from '@/store/authStore';
+import { useSettingsModalStore } from '@/store/settingsModalStore';
 import { cn } from '@/lib/utils';
 
 export interface AccountSettingsSectionProps {
@@ -15,9 +16,9 @@ export interface AccountSettingsSectionProps {
   showAvatar: boolean;
   avatarUrl?: string;
   onAvatarError: () => void;
-  /** Keeps the settings popover inside the left sidebar (Radix collision boundary). */
+  /** Keeps the popover inside the left sidebar (Radix collision boundary). */
   popoverCollisionBoundary?: HTMLElement | null;
-  /** Unread count for the Notifications row (matches former sidebar badge). */
+  /** Unread count for the Notifications row. */
   unreadNotificationCount?: number;
 }
 
@@ -128,34 +129,70 @@ const ProfileTriggerCollapsed = forwardRef<
   );
 });
 
-function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
+function compactRowClass() {
+  return cn(
+    'w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors',
+    'text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+  );
+}
+
+export function AccountSettingsSection(props: AccountSettingsSectionProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const { signOut } = useAuthStore();
+  const openSettingsModal = useSettingsModalStore((s) => s.openModal);
   const { popoverCollisionBoundary, unreadNotificationCount = 0, ...sectionProps } = props;
 
-  const settingsTab = normalizeSettingsTabQuery(searchParams.get('tab'));
-
-  const activeTab: TabId | null = pathname === '/settings' ? settingsTab : null;
-
-  const notificationsRowActive =
-    pathname === '/notifications' || (pathname === '/settings' && settingsTab === 'notifications');
+  const close = () => setOpen(false);
 
   const panel = (
-    <SettingsMenuPanel
-      activeTab={activeTab}
-      notificationsRowActive={notificationsRowActive}
-      onSelectTab={(tab) => {
-        if (tab === 'notifications') {
+    <nav className="flex flex-col gap-0.5 p-1" aria-label="Account menu">
+      <button
+        type="button"
+        className={compactRowClass()}
+        onClick={() => {
+          close();
+          openSettingsModal('profile');
+        }}
+      >
+        <Settings className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+        <span className="flex-1 truncate">Settings</span>
+      </button>
+      <button
+        type="button"
+        className={compactRowClass()}
+        onClick={() => {
+          close();
           router.push('/notifications', { scroll: false });
-        } else {
-          router.push(`/settings?tab=${tab}`, { scroll: false });
-        }
-      }}
-      onClose={() => setOpen(false)}
-      unreadNotificationCount={unreadNotificationCount}
-    />
+        }}
+      >
+        <Bell className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+        <span className="flex-1 truncate text-left">Notifications</span>
+        {unreadNotificationCount > 0 && (
+          <span
+            className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums shrink-0"
+            style={{ background: 'var(--sn-red)' }}
+          >
+            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+          </span>
+        )}
+      </button>
+      <div className="my-1 h-px bg-border" role="separator" />
+      <button
+        type="button"
+        className={cn(
+          'w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors',
+          'text-destructive hover:bg-destructive/10'
+        )}
+        onClick={() => {
+          close();
+          void signOut('/auth/login');
+        }}
+      >
+        <LogOut className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="flex-1 truncate">Log out</span>
+      </button>
+    </nav>
   );
 
   const popoverContentProps = {
@@ -165,7 +202,7 @@ function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
     collisionPadding: 8,
     ...(popoverCollisionBoundary ? { collisionBoundary: popoverCollisionBoundary } : {}),
     className:
-      'flex flex-col min-h-0 p-0 overflow-hidden w-[min(12.25rem,var(--radix-popover-content-available-width,12.25rem))] max-h-[min(85vh,var(--radix-popover-content-available-height,520px))]',
+      'p-0 overflow-hidden w-[min(11.5rem,var(--radix-popover-content-available-width,11.5rem))]',
   };
 
   if (!sectionProps.isExpanded) {
@@ -206,44 +243,3 @@ function AccountSettingsSectionWithParams(props: AccountSettingsSectionProps) {
   );
 }
 
-function AccountSettingsSectionFallback(props: AccountSettingsSectionProps) {
-  const router = useRouter();
-  const go = () => router.push('/settings?tab=profile');
-
-  if (!props.isExpanded) {
-    return (
-      <div className="flex flex-col items-center gap-1.5 py-1">
-        <ProfileTriggerCollapsed
-          displayName={props.displayName}
-          showAvatar={props.showAvatar}
-          avatarUrl={props.avatarUrl}
-          onAvatarError={props.onAvatarError}
-          onClick={go}
-        />
-        <ThemeToggle />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex min-w-0 items-center gap-0.5">
-      <ProfileTriggerExpanded
-        displayName={props.displayName}
-        roleLabel={props.roleLabel}
-        showAvatar={props.showAvatar}
-        avatarUrl={props.avatarUrl}
-        onAvatarError={props.onAvatarError}
-        onClick={go}
-      />
-      <ThemeToggle className="!h-8 !w-8 !min-w-[2rem] [&_svg]:!h-4 [&_svg]:!w-4" />
-    </div>
-  );
-}
-
-export function AccountSettingsSection(props: AccountSettingsSectionProps) {
-  return (
-    <Suspense fallback={<AccountSettingsSectionFallback {...props} />}>
-      <AccountSettingsSectionWithParams {...props} />
-    </Suspense>
-  );
-}

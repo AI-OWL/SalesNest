@@ -473,9 +473,16 @@ export interface PipelineViewProps {
   onEnterModule: (moduleId: string) => void;
   onModuleSelect?: (module: Module) => void;
   darkMode?: boolean;
+  /** When true (e.g. course-rooms demo), every module is clickable and the path is fully lit. */
+  unlockAllModules?: boolean;
 }
 
-export function PipelineView({ course, onEnterModule, darkMode = false }: PipelineViewProps) {
+export function PipelineView({
+  course,
+  onEnterModule,
+  darkMode = false,
+  unlockAllModules = false,
+}: PipelineViewProps) {
   const isMobile = useIsMobile();
   const { id: courseId, modules } = course;
 
@@ -483,8 +490,10 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
   const currentModuleIndex = currentIndex >= 0 ? currentIndex : modules.length - 1;
 
   const isCompleted = (i: number) => getCallStatus(courseId, modules[i].id) === 'success';
-  const isLocked    = (i: number) => i > 0 && !isCompleted(i - 1);
-  const isActive    = (i: number) => i === currentModuleIndex && !isCompleted(i);
+  const isLocked = (i: number) =>
+    unlockAllModules ? false : i > 0 && !isCompleted(i - 1);
+  const isActive = (i: number) =>
+    unlockAllModules ? false : i === currentModuleIndex && !isCompleted(i);
 
   /* ── Same zigzag road for both modes; darkMode only affects colors ── */
   const VERTICAL_GAP  = isMobile ? VERTICAL_GAP_MOBILE  : VERTICAL_GAP_DESKTOP;
@@ -535,7 +544,7 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
           const nextActive   = isActive(index + 1);
           const segCompleted = completed && (nextCompleted || nextActive);
           const segActive    = active || nextActive;
-          const segLive      = segCompleted || segActive;
+          const segLive      = unlockAllModules || segCompleted || segActive;
           const segStatus: 'completed' | 'active' | 'locked' = segCompleted ? 'completed' : segActive ? 'active' : 'locked';
           const color = roadVar(segStatus);
 
@@ -557,7 +566,11 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
           const locked    = isLocked(index);
           const active    = isActive(index);
           const unlocked  = !locked;
-          const variant   = completed ? 'completed' : active ? 'active' : 'locked';
+          const variant = completed
+            ? 'completed'
+            : unlockAllModules || active
+              ? 'active'
+              : 'locked';
           const nodeX     = getNodeX(index);
 
           return (
@@ -577,10 +590,12 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
               <div className="relative mb-2">
                 <button
                   type="button"
-                  onClick={() => unlocked && onEnterModule(module.id)}
-                  disabled={!unlocked}
+                  onClick={() => (unlocked || unlockAllModules) && onEnterModule(module.id)}
+                  disabled={!unlocked && !unlockAllModules}
                   className={`relative transition-all duration-300 ${
-                    unlocked ? 'hover:scale-105 hover:-translate-y-1 cursor-pointer' : 'cursor-not-allowed opacity-40'
+                    unlocked || unlockAllModules
+                      ? 'hover:scale-105 hover:-translate-y-1 cursor-pointer'
+                      : 'cursor-not-allowed opacity-40'
                   }`}
                 >
                   <IsometricBuilding variant={variant} size={BUILDING_SIZE} index={index} />
@@ -588,18 +603,23 @@ export function PipelineView({ course, onEnterModule, darkMode = false }: Pipeli
                     darkMode ? 'border-border' : 'border-white'
                   } ${
                     locked ? 'bg-muted'
-                    : completed ? 'bg-success' : 'bg-primary'
+                    : completed ? 'bg-success' : 'bg-hatchFlow-accent'
                   } ${active ? 'animate-pulse' : ''}`}>
-                    {locked    && <Lock  className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />}
+                    {locked && !unlockAllModules && (
+                      <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                    )}
                     {completed && <Check className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[3]" />}
-                    {active    && <Zap   className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white" />}
+                    {active && <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white" />}
+                    {!locked && !completed && !active && unlockAllModules && (
+                      <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white opacity-90" />
+                    )}
                   </div>
                 </button>
               </div>
 
               <div className="text-center mt-1">
-                {active && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 bg-primary/15 text-primary border border-primary/30">
+                {active && !unlockAllModules && (
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-2.5 bg-hatchFlow-accent/15 text-hatchFlow-accent border border-hatchFlow-accent/30">
                     <span className="text-sm">👉</span> You are here
                   </span>
                 )}

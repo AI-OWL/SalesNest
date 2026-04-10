@@ -20,11 +20,11 @@ export const queryGc = {
 
 export const defaultQueryClientOptions = {
   queries: {
-    staleTime: queryStale.reference,
+    /** Short default so returning to a tab or route picks up fresh data without feeling “stuck”. */
+    staleTime: queryStale.dashboard,
     gcTime: queryGc.long,
-    /** Revisit = show cache immediately; explicit invalidation still refetches. */
-    refetchOnMount: false,
+    refetchOnMount: true,
     retry: 2,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   },
 } as const

@@ -44,8 +44,8 @@ export function HatchAdminSidebar() {
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-14 z-40 flex w-[220px] flex-col overflow-y-auto border-r border-border',
-        'bg-card text-card-foreground'
+        'fixed inset-y-0 left-14 z-40 flex w-[220px] flex-col overflow-y-auto border-r border-border/80',
+        'bg-card/95 text-card-foreground backdrop-blur-sm dark:border-white/10 dark:bg-[#161c2c]/95',
       )}
     >
       <div className="flex flex-col flex-1 min-h-0 px-3 pt-5 pb-4">

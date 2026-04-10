@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
@@ -120,17 +121,18 @@ export function CourseRoomsOverview({
           <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
         </div>
       )}
-      <div className="relative z-10 max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6">
+      <div className="relative z-10 mx-auto flex w-full flex-col gap-4 px-0 py-4 sm:gap-6 sm:py-6">
 
         {/* ── Course Header (no heavy card; just content floating on background) ── */}
         <motion.header
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="px-1 sm:px-2 pb-2 sm:pb-3"
+          className="px-1 pb-2 sm:px-2 sm:pb-3"
         >
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-0.5 shrink-0" />
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-hatchFlow-accent flex items-center justify-center shadow-lg shadow-hatch-flow flex-shrink-0">
                 <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-hatchFlow-foreground fill-hatchFlow-foreground" />
               </div>
@@ -141,7 +143,7 @@ export function CourseRoomsOverview({
                 {course.description && (
                   <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
                 )}
-                <div className="mt-1 flex items-center gap-2 text-xs sm:text-sm flex-wrap">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                   <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
                   <span className={textMuted}>
                     · {completedModuleCount} of {course.modules.length} modules
@@ -150,7 +152,7 @@ export function CourseRoomsOverview({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-shrink-0 self-start sm:self-auto">
+            <div className="flex flex-shrink-0 items-center gap-3 self-start sm:self-auto">
               {/* Progress pill — minimal, floating on background */}
               <div className="flex items-center gap-2 sm:gap-3 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 bg-background/10 border border-border/40 backdrop-blur-sm">
                 <span className={`text-xs sm:text-sm font-semibold ${textPrimary}`}>

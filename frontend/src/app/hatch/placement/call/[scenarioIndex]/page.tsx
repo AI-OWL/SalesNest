@@ -9,6 +9,7 @@ import { PlacementProgress } from '@/features/hatch-placement/components/Placeme
 import { PlacementCallSetup } from '@/features/hatch-placement/components/PlacementCallSetup';
 import { PlacementCallUI } from '@/features/hatch-placement/components/PlacementCallUI';
 import type { CallStartResult } from '@/features/hatch-placement/api';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 
 export default function PlacementCallPage() {
   const params = useParams();
@@ -120,7 +121,14 @@ export default function PlacementCallPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+    <div className="mx-auto max-w-4xl space-y-8">
+      <HatchPageHeader
+        badge="Placement"
+        title="Practice call"
+        description="Complete each scenario to finish placement — we score and move you forward automatically."
+        backHref="/hatch/placement"
+        backLabel="Back to placement"
+      />
       <PlacementProgress currentStep="calls" />
 
       {callActive && callSession ? (

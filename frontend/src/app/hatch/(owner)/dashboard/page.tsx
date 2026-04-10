@@ -30,6 +30,9 @@ import {
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchElevatedCard } from '@/components/hatch/hatchUiTokens';
+import { SectionLabel } from '@/components/ui/section-label';
 
 function insightSemantic(type: string): 'warning' | 'info' | 'success' | 'neutral' {
   const u = type.toUpperCase();
@@ -76,10 +79,7 @@ function Card({ children, className, delay = 0 }: any) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay }}
-      className={cn(
-        'rounded-lg border border-border bg-card shadow-sm',
-        className
-      )}
+      className={cn(hatchElevatedCard(), className)}
     >
       {children}
     </motion.div>
@@ -175,38 +175,33 @@ export default function HatchOwnerDashboardPage() {
   const setupPct = setupTotalCount ? Math.round((setupCompletedCount / setupTotalCount) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-[1400px] px-6 py-8">
-        
-        {/* Professional Header */}
-        <header className="mb-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <div className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="font-medium">Live Data</span>
-              </div>
-              <h1 className="text-3xl font-semibold tracking-tight">Training Dashboard</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Monitor team performance and training progress
-              </p>
-            </div>
+    <div className="space-y-10">
+      <HatchPageHeader
+        badge="Live data"
+        title="Training dashboard"
+        description="Monitor team performance, Hatch course progress, and coaching signals in one place."
+        actions={
+          <>
+            <Button variant="outline" className="rounded-full border-white/15 bg-white/5 hover:bg-white/10" asChild>
+              <Link href={paths.teamProgress}>
+                <BarChart3 className="mr-2 h-4 w-4" />
+                Full analytics
+              </Link>
+            </Button>
+            <Button
+              className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 font-bold shadow-lg shadow-violet-900/30 hover:brightness-110"
+              onClick={loadInsights}
+              disabled={loadingInsights}
+            >
+              <RefreshCw className={cn('mr-2 h-4 w-4', loadingInsights && 'animate-spin')} />
+              Refresh insights
+            </Button>
+          </>
+        }
+      />
 
-            <div className="flex gap-3">
-              <Button variant="outline" asChild>
-                <Link href={paths.teamProgress}>
-                  <BarChart3 className="mr-2 h-4 w-4" />
-                  Full Analytics
-                </Link>
-              </Button>
-              <Button onClick={loadInsights} disabled={loadingInsights}>
-                <RefreshCw className={cn('mr-2 h-4 w-4', loadingInsights && 'animate-spin')} />
-                Refresh Insights
-              </Button>
-            </div>
-          </div>
-        </header>
-
+      <div>
+        <SectionLabel>Overview</SectionLabel>
         {/* Main Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           

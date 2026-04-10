@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementLanding } from '@/features/hatch-placement/components/PlacementLanding';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 
 function PlacementPageContent() {
   const router = useRouter();
@@ -76,7 +77,14 @@ function PlacementPageContent() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+    <div className="mx-auto max-w-4xl space-y-8">
+      <HatchPageHeader
+        badge="Placement"
+        title="Skills placement"
+        description="Short assessment and practice calls so we can tailor your Hatch path."
+        backHref="/hatch/learn"
+        backLabel="Back to course"
+      />
       <PlacementProgress currentStep={currentStep} />
       <PlacementLanding enrollmentId={enrollmentId} />
     </div>

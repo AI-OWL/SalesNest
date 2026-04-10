@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { fetchHatchAdminProgress, type HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { Button } from '@/components/ui/button';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 
 export default function HatchAdminProgressPage() {
   const [data, setData] = useState<{
@@ -71,21 +73,20 @@ export default function HatchAdminProgressPage() {
 
   return (
     <div className="space-y-8 overflow-visible">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Team Progress</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Enrollment-based progress through the published Hatch course.
-        </p>
-      </div>
+      <HatchPageHeader
+        badge="Progress"
+        title="Team progress"
+        description="Enrollment-based progress through the published Hatch course."
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-xl overflow-hidden border border-border bg-border">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {[
           { label: 'Enrolled', value: data.total_enrolled },
           { label: 'Avg completion', value: `${avgCompletion}%` },
           { label: 'Typical modules', value: totalModules },
           { label: 'Avg score', value: avgScore },
         ].map((s) => (
-          <div key={s.label} className="bg-card p-4 space-y-1">
+          <div key={s.label} className={hatchElevatedCard('space-y-1 p-4')}>
             <p className="text-2xl font-semibold text-foreground">{s.value}</p>
             <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {s.label}
@@ -94,7 +95,7 @@ export default function HatchAdminProgressPage() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className={hatchSectionSurface('overflow-hidden p-0')}>
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/40">

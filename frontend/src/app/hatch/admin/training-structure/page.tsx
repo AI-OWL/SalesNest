@@ -151,8 +151,11 @@ export default function TrainingStructurePage() {
       ) : null}
 
       <section className="mx-auto mb-6 max-w-5xl">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          Completion rules
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          <span className="h-2 w-2 rounded-full bg-emerald-500/90 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
+          <span className="bg-gradient-to-r from-emerald-700 to-violet-800 bg-clip-text text-transparent dark:from-emerald-300/90 dark:to-violet-300/90">
+            Completion rules
+          </span>
         </p>
         <div className="grid gap-3 md:grid-cols-3 md:gap-3">
           {rules.map((r) => {
@@ -163,17 +166,29 @@ export default function TrainingStructurePage() {
                 type="button"
                 onClick={r.onToggle}
                 className={cn(
-                  'hatch-setup-tile flex flex-col rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-[opacity,box-shadow] sm:p-4 dark:shadow-none',
-                  r.active ? 'opacity-100 dark:ring-1 dark:ring-primary/20' : 'opacity-90',
+                  'hatch-setup-tile flex flex-col rounded-xl border bg-card p-3.5 text-left shadow-sm transition-[opacity,box-shadow,border-color] sm:p-4 dark:shadow-none',
+                  r.active
+                    ? 'border-emerald-500/35 opacity-100 ring-1 ring-emerald-500/20 dark:border-emerald-500/25'
+                    : 'border-border opacity-100 ring-1 ring-violet-600/20 dark:border-violet-500/20',
                 )}
               >
                 <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
-                  {r.active ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Icon className="h-3.5 w-3.5" />}
+                  {r.active ? (
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  ) : (
+                    <Icon className="h-3.5 w-3.5 opacity-90" />
+                  )}
                 </IconCircle>
                 <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-xs font-normal leading-snug text-muted-foreground">{r.description}</p>
                 <p className="mt-2 text-[11px] font-medium">
-                  <span className={r.active ? 'text-success' : 'text-muted-foreground'}>
+                  <span
+                    className={
+                      r.active
+                        ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                        : 'text-violet-900/90 dark:text-violet-300/70'
+                    }
+                  >
                     {r.active ? 'On' : 'Off'}
                   </span>
                 </p>
@@ -201,12 +216,12 @@ export default function TrainingStructurePage() {
                 className={cn(
                   'relative flex flex-col items-center gap-1 px-3 py-3 text-center transition-colors sm:py-3.5',
                   selected
-                    ? 'bg-card shadow-sm ring-2 ring-inset ring-primary/25 dark:bg-card'
+                    ? 'bg-card shadow-sm ring-2 ring-inset ring-violet-600/55 dark:bg-card dark:ring-violet-400/35'
                     : 'bg-background/80 dark:bg-muted/25',
                 )}
               >
                 {selected ? (
-                  <span className="absolute right-1.5 top-1.5 rounded border border-border bg-muted px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide">
+                  <span className="absolute right-1.5 top-1.5 rounded border border-violet-500/40 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-white shadow-sm">
                     Selected
                   </span>
                 ) : null}
@@ -232,7 +247,7 @@ export default function TrainingStructurePage() {
               max={5}
               value={modulesPerDay}
               onChange={(e) => setModulesPerDay(Number(e.target.value))}
-              className="mt-3 w-full accent-foreground"
+              className="mt-3 h-2 w-full cursor-pointer accent-emerald-500"
             />
           </div>
           <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -248,12 +263,14 @@ export default function TrainingStructurePage() {
                 onClick={() => setDailyReminder(!dailyReminder)}
                 className={cn(
                   'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                  dailyReminder ? 'bg-foreground' : 'bg-muted',
+                  dailyReminder
+                    ? 'bg-emerald-600 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
+                    : 'bg-violet-950/50 dark:bg-violet-950/60',
                 )}
               >
                 <span
                   className={cn(
-                    'inline-block h-4 w-4 transform rounded-full bg-background transition-transform',
+                    'inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform dark:bg-zinc-100',
                     dailyReminder ? 'translate-x-6' : 'translate-x-1',
                   )}
                 />

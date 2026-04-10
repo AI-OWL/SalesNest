@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { HatchAdminSidebar } from './HatchAdminSidebar';
+import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 
 /**
@@ -48,13 +49,11 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
             : 'min-h-screen overflow-y-auto',
         )}
       >
-        <div
-          className={cn(
-            isModuleEditor ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'mx-auto w-full max-w-6xl px-6 py-8',
-          )}
-        >
-          {children}
-        </div>
+        {isModuleEditor ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+        ) : (
+          <SnHatchPageCanvas>{children}</SnHatchPageCanvas>
+        )}
       </div>
     </div>
   );

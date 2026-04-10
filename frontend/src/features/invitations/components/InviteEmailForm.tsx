@@ -92,6 +92,7 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
             }}
             onKeyDown={handleKeyDown}
             disabled={disabled || sending}
+            className="h-10 border-input bg-background text-sm"
           />
           <Button
             type="button"
@@ -135,7 +136,7 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
             value={role}
             onChange={(e) => setRole(e.target.value)}
             disabled={disabled || sending}
-            className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             <option value="rep">Sales Rep</option>
             <option value="manager">Manager</option>
@@ -149,7 +150,7 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
             checked={hatchRequired}
             onChange={(e) => setHatchRequired(e.target.checked)}
             disabled={disabled || sending}
-            className="h-4 w-4 rounded border-border"
+            className="h-4 w-4 rounded border-border accent-emerald-600 dark:accent-emerald-500"
           />
           <Label htmlFor="hatch-required-email" className="text-sm">
             Require Hatch onboarding
@@ -159,18 +160,18 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
 
       <Button
         type="submit"
-        variant="gradient"
+        className="gap-2 font-semibold"
         disabled={disabled || sending || (emails.length === 0 && !emailInput.trim())}
       >
         {sending ? (
           <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Sending...
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Sending…
           </>
         ) : (
           <>
-            <Send className="w-4 h-4 mr-2" />
-            Send Invitations ({emails.length || (emailInput.trim() ? 1 : 0)})
+            <Send className="h-4 w-4" />
+            Send invitations ({emails.length || (emailInput.trim() ? 1 : 0)})
           </>
         )}
       </Button>

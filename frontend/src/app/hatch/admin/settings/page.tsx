@@ -6,6 +6,8 @@ import { ArrowRight, CheckCircle2, Circle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { ProgressRing } from '@/features/hatch-admin/components';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -30,15 +32,14 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-        <p className="text-muted-foreground mt-1">
-          Setup checklist and configuration
-        </p>
-      </div>
+      <HatchPageHeader
+        badge="Configuration"
+        title="Settings"
+        description="Setup checklist, Hatch configuration, and where to continue onboarding."
+      />
 
       {/* Setup progress */}
-      <div className="flex items-center gap-8 p-6 rounded-xl bg-card border border-border">
+      <div className={hatchSectionSurface('flex items-center gap-8 p-6')}>
         <ProgressRing
           completed={checklist.completed_count}
           total={checklist.total_count}
@@ -64,7 +65,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Checklist items */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className={hatchSectionSurface('overflow-hidden p-0')}>
         <div className="px-6 py-4 border-b border-border">
           <h2 className="font-semibold text-foreground">Setup Checklist</h2>
         </div>

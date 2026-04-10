@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementResults } from '@/features/hatch-placement/components/PlacementResults';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 
 export default function PlacementResultsPage() {
   const router = useRouter();
@@ -36,7 +37,14 @@ export default function PlacementResultsPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
+    <div className="mx-auto max-w-4xl space-y-8">
+      <HatchPageHeader
+        badge="Placement"
+        title="Your placement results"
+        description="Here is how we mapped your skills — continue into Hatch when you are ready."
+        backHref="/hatch/learn"
+        backLabel="Back to course"
+      />
       <PlacementProgress currentStep="results" />
       <PlacementResults
         onContinue={() => router.push('/hatch/learn')}

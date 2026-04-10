@@ -54,7 +54,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             value={role}
             onChange={(e) => setRole(e.target.value)}
             disabled={disabled || sending}
-            className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             <option value="rep">Sales Rep</option>
             <option value="manager">Manager</option>
@@ -70,7 +70,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             onChange={(e) => setMaxUses(e.target.value)}
             disabled={disabled || sending}
             min={1}
-            className="w-32"
+            className="h-10 w-32"
           />
         </div>
 
@@ -83,7 +83,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             onChange={(e) => setExpiresInDays(e.target.value)}
             disabled={disabled || sending}
             min={1}
-            className="w-32"
+            className="h-10 w-32"
           />
         </div>
 
@@ -94,7 +94,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             checked={hatchRequired}
             onChange={(e) => setHatchRequired(e.target.checked)}
             disabled={disabled || sending}
-            className="h-4 w-4 rounded border-border"
+            className="h-4 w-4 rounded border-border accent-emerald-600 dark:accent-emerald-500"
           />
           <Label htmlFor="hatch-required-link" className="text-sm">
             Require Hatch
@@ -103,27 +103,23 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
       </div>
 
       <div className="flex gap-2">
-        <Button
-          onClick={handleGenerate}
-          disabled={disabled || sending}
-          variant="outline"
-        >
+        <Button onClick={handleGenerate} disabled={disabled || sending} className="gap-2 font-semibold">
           {sending ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Generating...
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Generating…
             </>
           ) : (
             <>
-              <Link2 className="w-4 h-4 mr-2" />
-              Generate Link
+              <Link2 className="h-4 w-4" />
+              Generate link
             </>
           )}
         </Button>
       </div>
 
       {generatedUrl && (
-        <div className="flex items-center gap-2 p-3 rounded-md bg-muted">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/60 p-3">
           <code className="flex-1 text-sm truncate">{generatedUrl}</code>
           <Button
             variant="ghost"

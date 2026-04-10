@@ -283,7 +283,16 @@ export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto max-w-[1280px] space-y-6 px-8 py-8 relative">
+        <div className="relative min-h-0 w-full">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(420px,45vh)] opacity-40"
+            style={{
+              background:
+                'radial-gradient(ellipse 80% 60% at 50% -20%, rgba(139,92,246,0.18), transparent 55%), radial-gradient(ellipse 50% 40% at 100% 0%, rgba(229,57,53,0.1), transparent 50%)',
+            }}
+            aria-hidden
+          />
+          <div className="relative mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-6 py-8 pb-16 lg:px-8">
 
           {/* Toast Notification */}
           {toast && (
@@ -299,47 +308,63 @@ export default function IntegrationsPage() {
             </div>
           )}
 
-          {/* Header */}
-          <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-            <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" className="mt-1 shrink-0" />
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                CRM Integrations
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Connect and sync your customer relationship management systems
-              </p>
+          {/* Header — aligned with Training / Leads width */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+              <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" className="mt-1 shrink-0" />
+              <div className="min-w-0">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                  <Plug className="h-3 w-3" />
+                  Data connections
+                </div>
+                <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                  CRM Integrations
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  Connect your CRM so leads sync into SalesNest — then practice on real prospects from{' '}
+                  <button
+                    type="button"
+                    onClick={() => router.push('/leads')}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Train on leads
+                  </button>
+                  .
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Stats Row */}
-          <div className="bg-card rounded-2xl border border-border shadow-card p-5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: 'Connected', value: stats.connected, icon: CheckCircle2 },
-                { label: 'Total Leads', value: stats.totalLeads, icon: Users },
-                { label: 'Pending Setup', value: stats.pending, icon: Clock },
-                { label: 'Synced (24h)', value: stats.last24h, icon: RefreshCw },
-              ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className="text-center">
-                  <div className="flex items-center justify-center gap-1.5 mb-1">
-                    <Icon className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
-                  </div>
-                  <p className="text-xl font-bold text-foreground">{value}</p>
+          {/* Stats — bento-style cards */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            {[
+              { label: 'Connected', value: stats.connected, icon: CheckCircle2, hint: 'Active pipes' },
+              { label: 'Total leads', value: stats.totalLeads, icon: Users, hint: 'Mapped in app' },
+              { label: 'Pending setup', value: stats.pending, icon: Clock, hint: 'Not linked yet' },
+              { label: 'Synced (24h)', value: stats.last24h, icon: RefreshCw, hint: 'Recent activity' },
+            ].map(({ label, value, icon: Icon, hint }) => (
+              <div
+                key={label}
+                className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161c2c]/90 via-card to-[#121826] p-4 shadow-lg sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{label}</span>
+                  <Icon className="h-3.5 w-3.5 text-zinc-600" aria-hidden />
                 </div>
-              ))}
-            </div>
+                <p className="mt-2 text-2xl font-black tabular-nums text-zinc-50">{value}</p>
+                <p className="mt-1 text-[11px] text-zinc-500">{hint}</p>
+              </div>
+            ))}
           </div>
 
           {/* Integration Cards */}
           {isInitializing ? (
-            <div className="bg-card rounded-2xl border border-border shadow-card p-16 flex flex-col items-center justify-center text-muted-foreground">
-              <Loader2 className="w-7 h-7 animate-spin mb-3" />
-              <p className="text-sm">Loading integrations...</p>
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-border/80 bg-card/50 py-20 text-muted-foreground">
+              <Loader2 className="mb-3 h-8 w-8 animate-spin" />
+              <p className="text-sm font-medium">Loading integrations…</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {integrationCards.map((card) => (
                 <CRMCard
                   key={card.id}
@@ -361,19 +386,29 @@ export default function IntegrationsPage() {
 
               {/* Request Integration Card */}
               <div
-                className="bg-card rounded-2xl border-2 border-dashed border-border p-6 flex flex-col items-center justify-center text-center space-y-3 hover:border-primary/40 hover:shadow-card transition-all cursor-pointer group"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setShowRequestModal(true)
+                  }
+                }}
+                className="group flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary/35 bg-gradient-to-br from-primary/5 via-transparent to-violet-500/5 p-6 text-center transition-all hover:border-primary/55 hover:shadow-[0_20px_60px_-24px_rgba(229,57,53,0.35)]"
                 onClick={() => setShowRequestModal(true)}
               >
-                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                  <MessageSquare className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 transition-colors group-hover:bg-primary/15">
+                  <MessageSquare className="h-6 w-6 text-primary" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-sm text-foreground">Don't see your CRM?</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Request a new integration</p>
-                </div>
+                <h3 className="mt-4 font-bold text-foreground">Don&apos;t see your CRM?</h3>
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
+                  Tell us which system you use — we prioritize the roadmap by demand.
+                </p>
+                <span className="mt-4 text-xs font-bold uppercase tracking-wide text-primary">Request integration →</span>
               </div>
             </div>
           )}
+          </div>
         </div>
       </AppShell>
 
@@ -457,11 +492,15 @@ function CRMCard({
   const isPending = data.status === 'pending_auth' || isConnecting
 
   return (
-    <div className={`bg-card rounded-2xl border shadow-card p-6 transition-all hover:shadow-card-hover ${
-      isConnected ? 'border-success/30' : 'border-border'
+    <div className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-card via-card to-[#121826]/80 p-6 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.55)] transition-all hover:border-primary/25 hover:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)] ${
+      isConnected ? 'border-emerald-500/35' : 'border-border/80'
     }`}>
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-80"
+        aria-hidden
+      />
       {/* Header */}
-      <div className="flex justify-between items-start mb-4">
+      <div className="relative z-10 flex justify-between items-start mb-4">
         <div>
           <h3 className="font-bold text-sm text-foreground">{data.name}</h3>
           <div className={`flex items-center gap-1.5 mt-1 text-[11px] font-semibold ${

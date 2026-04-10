@@ -21,11 +21,11 @@ import { cn } from '@/lib/utils';
 
 const FrustrationMeter = dynamic(
   () => import('@/components/session/FrustrationMeter').then((m) => m.FrustrationMeter),
-  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg animate-pulse rounded-xl bg-muted/40" /> },
+  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg rounded-xl bg-muted/25" /> },
 );
 const LiveEmotionPanel = dynamic(
   () => import('@/components/session/LiveEmotionPanel').then((m) => m.LiveEmotionPanel),
-  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg animate-pulse rounded-xl bg-muted/40" /> },
+  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg rounded-xl bg-muted/25" /> },
 );
 
 export default function TrainingSessionPage() {

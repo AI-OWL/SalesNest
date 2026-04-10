@@ -251,6 +251,15 @@ async def voice_agent_websocket(
                 f"You initiated this contact. Consistent motive: {_inb_reason}\n"
                 "Open the call aligned with this motive and keep subsequent turns credible."
             )
+    _hatch_digest = str(meta.get("hatch_curriculum_digest") or "").strip()
+    if _hatch_digest:
+        system_prompt = (
+            f"{system_prompt}\n\n## What the rep studied (Hatch curriculum — reference only)\n"
+            f"{_hatch_digest[:12000]}\n\n"
+            "Use themes, vocabulary, and objections that fit this curriculum. "
+            "You are still the **customer** on a live call — test whether they apply what they learned "
+            "(discovery, positioning, handling concerns) without lecturing or breaking character."
+        )
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=voice_settings.LLM_HISTORY_WINDOW,

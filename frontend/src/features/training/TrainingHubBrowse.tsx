@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
-  ChevronLeft,
   ChevronRight,
   Cpu,
   HeartPulse,
@@ -80,7 +79,6 @@ function trainingCaseLabel(c: TrainingHubCoachPreset['trainingPracticeCase']): s
 export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCoachPreset | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const shelfRef = useRef<HTMLDivElement>(null);
   const appliedCoachPreset = useRef(false);
   const { user, getToken } = useAuthStore();
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
@@ -89,9 +87,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
     queryFn: async () => {
@@ -149,26 +144,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const gridLoading = isPending;
 
-  const updateShelfArrows = useCallback(() => {
-    const el = shelfRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 6);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 6);
-  }, []);
-
-  useEffect(() => {
-    updateShelfArrows();
-    const el = shelfRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', updateShelfArrows, { passive: true });
-    window.addEventListener('resize', updateShelfArrows);
-    return () => {
-      el.removeEventListener('scroll', updateShelfArrows);
-      window.removeEventListener('resize', updateShelfArrows);
-    };
-  }, [updateShelfArrows, isPending]);
-
   useEffect(() => {
     if (!coachPreset || appliedCoachPreset.current) return;
     appliedCoachPreset.current = true;
@@ -190,10 +165,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       );
     }
   }, [coachPreset]);
-
-  const scrollShelf = (dir: 'left' | 'right') => {
-    shelfRef.current?.scrollBy({ left: dir === 'left' ? -300 : 300, behavior: 'smooth' });
-  };
 
   const selectIndustry = useCallback((cat: TrainingHubCategory) => {
     setIndustryId(cat.id);
@@ -375,85 +346,86 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
       <section
         aria-label="Industry and focus"
-        className="rounded-2xl border border-border/80 bg-card shadow-card"
+        className="relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]"
+        style={{
+          background:
+            'linear-gradient(155deg, rgba(22,28,44,0.97) 0%, hsl(var(--card)) 45%, #121826 100%)',
+        }}
       >
-        <div className="space-y-8 p-5 sm:p-7">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35]"
+          style={{
+            background:
+              'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(229,57,53,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
+          }}
+          aria-hidden
+        />
+        <div className="relative space-y-8 p-5 sm:p-8">
           <div aria-label="Industry">
-            <SectionLabel>Industry</SectionLabel>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                aria-label="Scroll industries left"
-                disabled={!canScrollLeft}
-                onClick={() => scrollShelf('left')}
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/90 bg-muted/20 text-foreground shadow-sm transition-all sm:h-12 sm:w-12',
-                  'hover:border-primary/30 hover:bg-primary/5 disabled:pointer-events-none disabled:opacity-30'
-                )}
-              >
-                <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
-              </button>
-              <div
-                ref={shelfRef}
-                className={cn(
-                  'flex min-h-[152px] flex-1 gap-5 overflow-x-auto rounded-xl bg-muted/10 px-2 py-3 sm:gap-6 sm:px-3',
-                  '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                )}
-              >
-                {isPending
-                  ? Array.from({ length: 7 }).map((_, i) => (
-                      <div key={i} className="flex shrink-0 flex-col items-center gap-2.5">
-                        <div className="h-24 w-24 animate-pulse rounded-full bg-muted" />
-                        <div className="h-3.5 w-20 animate-pulse rounded bg-muted" />
-                      </div>
-                    ))
-                  : TRAINING_HUB_CATEGORIES.map((cat) => {
-                      const Icon = CATEGORY_ICONS[cat.iconId];
-                      const selected = cat.id === industryId;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => selectIndustry(cat)}
+            <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <SectionLabel>Industry</SectionLabel>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                  Choose the vertical — scenarios and tone follow your selection (no sideways scrolling).
+                </p>
+              </div>
+            </div>
+            <div
+              className={cn(
+                'grid gap-3 sm:gap-4',
+                'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7',
+              )}
+            >
+              {isPending
+                ? Array.from({ length: 7 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="flex flex-col gap-3 rounded-2xl border border-border/40 bg-muted/20 p-4"
+                    >
+                      <div className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
+                      <div className="mx-auto h-3 w-24 animate-pulse rounded bg-muted" />
+                    </div>
+                  ))
+                : TRAINING_HUB_CATEGORIES.map((cat) => {
+                    const Icon = CATEGORY_ICONS[cat.iconId];
+                    const selected = cat.id === industryId;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => selectIndustry(cat)}
+                        className={cn(
+                          'group flex flex-col rounded-2xl border text-left transition-all duration-200',
+                          'min-h-[128px] p-3 sm:min-h-[140px] sm:p-4',
+                          selected
+                            ? 'border-primary/60 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent shadow-[0_0_0_1px_rgba(229,57,53,0.35),0_12px_40px_-16px_rgba(229,57,53,0.45)]'
+                            : 'border-border/50 bg-black/20 hover:border-primary/35 hover:bg-muted/30',
+                        )}
+                      >
+                        <div
                           className={cn(
-                            'flex shrink-0 flex-col items-center gap-2.5 rounded-2xl px-2 py-1.5 transition-colors',
-                            selected ? 'bg-primary/8 ring-2 ring-primary/25 ring-offset-2 ring-offset-card' : 'hover:bg-muted/50'
+                            'mb-3 flex aspect-[5/3] items-center justify-center rounded-xl border transition-colors',
+                            selected
+                              ? 'border-primary/40 bg-primary/15 text-primary'
+                              : 'border-border/60 bg-muted/30 text-muted-foreground group-hover:border-primary/30 group-hover:text-foreground',
                           )}
                         >
-                          <div
-                            className={cn(
-                              'flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all',
-                              selected
-                                ? 'border-primary bg-primary/15 text-primary shadow-md'
-                                : 'border-border/90 bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                            )}
-                          >
-                            <Icon className="h-11 w-11" aria-hidden />
-                          </div>
-                          <span
-                            className={cn(
-                              'max-w-[118px] text-center text-xs font-semibold leading-snug',
-                              selected ? 'text-foreground' : 'text-muted-foreground'
-                            )}
-                          >
-                            {cat.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-              </div>
-              <button
-                type="button"
-                aria-label="Scroll industries right"
-                disabled={!canScrollRight}
-                onClick={() => scrollShelf('right')}
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/90 bg-muted/20 text-foreground shadow-sm transition-all sm:h-12 sm:w-12',
-                  'hover:border-primary/30 hover:bg-primary/5 disabled:pointer-events-none disabled:opacity-30'
-                )}
-              >
-                <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
-              </button>
+                          <Icon className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
+                        </div>
+                        <span
+                          className={cn(
+                            'text-[11px] font-bold leading-tight sm:text-xs',
+                            selected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground',
+                          )}
+                        >
+                          {cat.label}
+                        </span>
+                        <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground/90 sm:text-[11px]">
+                          {cat.description}
+                        </span>
+                      </button>
+                    );
+                  })}
             </div>
           </div>
 

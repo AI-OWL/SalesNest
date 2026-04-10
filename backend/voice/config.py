@@ -44,7 +44,8 @@ class VoiceAgentSettings(BaseSettings):
     VAD_THRESHOLD: float = 0.82
     VAD_SILENCE_MS: int = 800
     # Shorter end-of-utterance wait on training WS only — faster turns without changing prod VAD.
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 520
+    # Slightly shorter pause after speech end → faster turns on training WS (was 520).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 450
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
     VAD_ENERGY_FLOOR_DBFS: float = -38.0
@@ -80,7 +81,8 @@ class VoiceAgentSettings(BaseSettings):
     # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
     BARGE_IN_GRACE_MS: int = 480
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.38
+    # Shorter echo guard so the rep can answer sooner after the bot finishes (training WS).
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.30
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).

@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap } from 'lucide-react';
+import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
 import { PipelineView } from './PipelineView';
@@ -30,6 +33,14 @@ function getCourseProgressPercent(course: Course, courseId: string): number {
 
 const BANNER_AUTO_DISMISS_MS = 5000;
 
+interface CapstoneEligibility {
+  eligible: boolean;
+  reason: string | null;
+  passing_score: number;
+  total_modules: number;
+  modules_completed_before_final: number;
+}
+
 export function CourseRoomsOverview({
   course,
   onEnterModule,
@@ -39,7 +50,17 @@ export function CourseRoomsOverview({
   onClearJustCompleted,
   demoUnlockAllModules = false,
 }: CourseRoomsOverviewProps) {
+  const router = useRouter();
   const { darkMode } = useHatchLearnTheme();
+  const { data: capstone } = useQuery({
+    queryKey: ['hatch-capstone-eligibility'],
+    queryFn: async () => {
+      const r = await authFetch<CapstoneEligibility>('/api/hatch/learn/capstone/eligibility');
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
+    staleTime: 45_000,
+  });
   const completedModuleCount = course.modules.filter(
     (m) => getCallStatus(course.id, m.id) === 'success',
   ).length;
@@ -252,6 +273,53 @@ export function CourseRoomsOverview({
             );
           })}
         </div>
+
+        {/* ── Final certification (voice exam) ── */}
+        {capstone && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className={`rounded-2xl border px-4 py-4 sm:px-5 sm:py-5 ${
+              capstone.eligible
+                ? 'border-violet-500/35 bg-gradient-to-r from-violet-500/10 to-fuchsia-500/5'
+                : 'border-border/50 bg-background/10'
+            }`}
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className={`text-xs font-bold uppercase tracking-wider ${capstone.eligible ? 'text-violet-300' : textMuted}`}>
+                  Final certification
+                </p>
+                <p className={`mt-1 text-sm font-semibold ${textPrimary}`}>
+                  {capstone.eligible
+                    ? 'Voice exam unlocked — prove the playbook on a live customer call.'
+                    : 'Voice certification (customer roleplay with curriculum-aware AI).'}
+                </p>
+                {!capstone.eligible && capstone.reason && (
+                  <p className={`mt-1 text-xs ${textSecondary}`}>{capstone.reason}</p>
+                )}
+                {capstone.eligible && (
+                  <p className={`mt-1 text-xs ${textMuted}`}>
+                    Pass target: {capstone.passing_score}%+ · Same reporting as Training Hub.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push('/hatch/learn/capstone')}
+                className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${
+                  capstone.eligible
+                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md hover:brightness-110'
+                    : 'border border-border bg-card/80 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Mic className="h-4 w-4" />
+                {capstone.eligible ? 'Start exam' : 'Details'}
+              </button>
+            </div>
+          </motion.div>
+        )}
 
         {/* ── Main Content: Pipeline Hero ── */}
         <div className="flex flex-col gap-4 sm:gap-6 items-stretch">

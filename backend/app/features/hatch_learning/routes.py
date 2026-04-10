@@ -4,6 +4,7 @@ Hatch Learning Routes - Rep-facing endpoints for the Hatch learning flow
 
 import logging
 from datetime import datetime, timezone
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,6 +12,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.config import settings
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.auth.routes import get_token
+from app.features.training.dto import TrainingSessionCreate
+from app.features.training.engine import TrainingEngine
 from app.features.hatch_courses.context_builder import build_company_context
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
@@ -30,6 +34,8 @@ from .schemas import (
     CallCompleteRequest,
     CallCompleteResponse,
     CallStartResponse,
+    CapstoneEligibilityResponse,
+    CapstoneVoiceSessionResponse,
     DevResetResponse,
     EnrollmentResponse,
     GraduateResponse,
@@ -40,6 +46,7 @@ from .schemas import (
     QuizResultResponse,
 )
 from .service import HatchLearningService
+from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +267,124 @@ async def get_progress(user=Depends(get_current_user)):
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
+
+
+# --- Capstone (final voice exam; curriculum-informed customer roleplay) ---
+
+
+def _capstone_eligibility_payload(user_id: str) -> Optional[CapstoneEligibilityResponse]:
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(user_id)
+        if not enrollment:
+            return None
+        modules = data.get_course_modules(enrollment.course_id)
+        if not modules:
+            return CapstoneEligibilityResponse(
+                eligible=False,
+                reason="No modules in course",
+                passing_score=DEFAULT_CAPSTONE_PASS_SCORE,
+                total_modules=0,
+            )
+        ordered = sorted(modules, key=lambda m: m.order_index)
+        progress_map = {str(p.module_id): p for p in data.get_all_module_progress(enrollment.id)}
+        last = ordered[-1]
+
+        if len(ordered) == 1:
+            p0 = progress_map.get(str(ordered[0].id))
+            st = (p0.status if p0 else None) or "not_started"
+            eligible = st == "completed"
+            reason = None if eligible else "Complete the module content before the certification call."
+        else:
+            prior = ordered[:-1]
+            eligible = True
+            for m in prior:
+                p = progress_map.get(str(m.id))
+                st = (p.status if p else None) or "not_started"
+                if st != "completed":
+                    eligible = False
+                    break
+            reason = (
+                None
+                if eligible
+                else "Complete all modules before the final certification call (except the last if it is only the exam)."
+            )
+        digest = build_curriculum_digest_from_modules(modules)
+        preview = digest[:720] + "…" if len(digest) > 720 else digest
+        if len(ordered) > 1:
+            done_prior = sum(
+                1
+                for m in ordered[:-1]
+                if progress_map.get(str(m.id)) and progress_map[str(m.id)].status == "completed"
+            )
+        else:
+            done_prior = 1 if (progress_map.get(str(ordered[0].id)) and progress_map[str(ordered[0].id)].status == "completed") else 0
+        return CapstoneEligibilityResponse(
+            eligible=eligible,
+            reason=reason,
+            passing_score=DEFAULT_CAPSTONE_PASS_SCORE,
+            total_modules=len(ordered),
+            modules_completed_before_final=done_prior,
+            last_module_title=last.title,
+            digest_preview=preview if digest else None,
+        )
+
+
+@router.get("/capstone/eligibility", response_model=CapstoneEligibilityResponse)
+async def capstone_eligibility(user=Depends(get_current_user)):
+    payload = _capstone_eligibility_payload(str(user.id))
+    if not payload:
+        raise HTTPException(status_code=404, detail="No active enrollment found")
+    return payload
+
+
+@router.post("/capstone/voice-session", response_model=CapstoneVoiceSessionResponse)
+async def capstone_start_voice_session(
+    user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    check = _capstone_eligibility_payload(str(user.id))
+    if not check:
+        raise HTTPException(status_code=404, detail="No active enrollment found")
+    if not check.eligible:
+        raise HTTPException(status_code=400, detail=check.reason or "Not eligible for certification call")
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        enrollment = data.get_active_enrollment(str(user.id))
+        if not enrollment:
+            raise HTTPException(status_code=404, detail="No active enrollment found")
+        modules = data.get_course_modules(enrollment.course_id)
+
+    digest = build_curriculum_digest_from_modules(modules)
+    meta = {
+        "mode": "hatch_capstone",
+        "call_direction": "outbound",
+        "training_case": "typical",
+        "hatch_curriculum_digest": digest,
+        "scenario_title": "Hatch certification call",
+        "capstone_passing_score": DEFAULT_CAPSTONE_PASS_SCORE,
+        "opening_line": (
+            "Hi — this is a bit last minute, but I wanted to run through a few things "
+            "before we commit. Do you have a few minutes?"
+        ),
+    }
+    engine = TrainingEngine(token=token)
+    created = await engine.create_session(
+        TrainingSessionCreate(
+            user_id=str(user.id),
+            persona_id=None,
+            lead_id=None,
+            session_type="voice",
+            metadata=meta,
+        )
+    )
+    if not created:
+        raise HTTPException(status_code=500, detail="Could not create training session")
+    return CapstoneVoiceSessionResponse(
+        session_id=str(created.id),
+        passing_score=DEFAULT_CAPSTONE_PASS_SCORE,
+    )
 
 
 # --- Graduation ---

@@ -34,6 +34,7 @@ import {
   type TrainingHubCategory,
   type TrainingHubIndustryIconId,
 } from './trainingHubCatalog';
+import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
 
@@ -70,11 +71,19 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function TrainingHubBrowse() {
+function trainingCaseLabel(c: TrainingHubCoachPreset['trainingPracticeCase']): string {
+  if (c === 'worst_case') return 'Worst case';
+  if (c === 'best_case') return 'Best case';
+  return 'Typical';
+}
+
+export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCoachPreset | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const shelfRef = useRef<HTMLDivElement>(null);
+  const appliedCoachPreset = useRef(false);
   const { user, getToken } = useAuthStore();
+  const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
@@ -160,6 +169,28 @@ export function TrainingHubBrowse() {
     };
   }, [updateShelfArrows, isPending]);
 
+  useEffect(() => {
+    if (!coachPreset || appliedCoachPreset.current) return;
+    appliedCoachPreset.current = true;
+    if (coachPreset.industryId && coachPreset.focusId) {
+      setIndustryId(coachPreset.industryId);
+      setFocusId(coachPreset.focusId);
+    }
+    setTrainingPracticeCase(coachPreset.trainingPracticeCase);
+    setCallPracticeDirection(coachPreset.callPracticeDirection);
+    const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === coachPreset.industryId);
+    const sub = cat?.subcategories.find((s) => s.id === coachPreset.focusId);
+    if (cat && sub) {
+      setCoachBanner(
+        `${cat.label} · ${sub.label} · ${trainingCaseLabel(coachPreset.trainingPracticeCase)} · ${coachPreset.callPracticeDirection}`,
+      );
+    } else {
+      setCoachBanner(
+        `${trainingCaseLabel(coachPreset.trainingPracticeCase)} · ${coachPreset.callPracticeDirection} (from your history)`,
+      );
+    }
+  }, [coachPreset]);
+
   const scrollShelf = (dir: 'left' | 'right') => {
     shelfRef.current?.scrollBy({ left: dir === 'left' ? -300 : 300, behavior: 'smooth' });
   };
@@ -225,6 +256,23 @@ export function TrainingHubBrowse() {
                 Describe any buyer or seller and start practicing right away. Optional: add Company DNA in
                 admin settings to tailor generated scenarios to your business.
               </p>
+              {coachBanner && (
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-100">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-violet-50">Tuned from your performance</p>
+                    <p className="mt-0.5 leading-relaxed text-violet-200/95">{coachBanner}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-lg px-2 py-1 text-violet-300 hover:bg-violet-500/20"
+                    onClick={() => setCoachBanner(null)}
+                    aria-label="Dismiss"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -283,6 +331,23 @@ export function TrainingHubBrowse() {
               Pick an industry and focus, then start a voice session from a scenario card or describe your
               own client below.
             </p>
+            {coachBanner && (
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-100">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-violet-50">Tuned from your performance</p>
+                  <p className="mt-0.5 leading-relaxed text-violet-200/95">{coachBanner}</p>
+                </div>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-lg px-2 py-1 text-violet-300 hover:bg-violet-500/20"
+                  onClick={() => setCoachBanner(null)}
+                  aria-label="Dismiss"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             <div className="mt-5 max-w-5xl space-y-4 border-t border-border/60 pt-5">
               <CallDirectionSelector
                 idPrefix="hub-practice"

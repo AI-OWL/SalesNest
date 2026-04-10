@@ -33,8 +33,11 @@ export function registerTrainingDashboardQueryClient(client: QueryClient | null)
 /** Training hub `/training` recent list — keep in sync when sessions change. */
 export const RECENT_TRAINING_SESSIONS_QUERY_PREFIX = ['recent-sessions'] as const
 
-/** Rows in Training hub → Recent sessions (must match `limit` on `/api/training/sessions`). */
+/** Rows shown in Training hub “Recent sessions” strip. */
 export const TRAINING_HUB_RECENT_SESSIONS_LIMIT = 5
+
+/** Fetched for coach insights + recent list (same query key; slice UI to RECENT limit). */
+export const TRAINING_HUB_COACH_SESSIONS_LIMIT = 40
 
 export function invalidateTrainingDashboard() {
   if (!queryClientRef) return Promise.resolve()

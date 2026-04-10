@@ -18,17 +18,17 @@ export function IconCircle({
   children: React.ReactNode;
   size?: Size;
   className?: string;
-  /** Filled circle (e.g. active / success state) */
+  /** Filled circle (e.g. active / on state) — emerald accent instead of flat white-on-ink */
   filled?: boolean;
 }) {
   return (
     <div
       className={cn(
-        'flex items-center justify-center rounded-full border-2',
+        'flex items-center justify-center rounded-full border-2 transition-colors',
         sizeClass[size],
         filled
-          ? 'border-foreground bg-foreground text-background'
-          : 'border-border bg-transparent text-muted-foreground',
+          ? 'border-emerald-500/55 bg-emerald-500/[0.16] text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] dark:text-emerald-200'
+          : 'border-violet-600/45 bg-violet-600/[0.08] text-violet-800 dark:border-violet-400/30 dark:bg-violet-950/35 dark:text-violet-200/90',
         className,
       )}
     >

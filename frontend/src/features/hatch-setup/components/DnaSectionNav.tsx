@@ -38,18 +38,28 @@ export function DnaSectionNav({
                   'duration-150 transition-[background-color,border-color]',
                   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   s.active
-                    ? 'border-primary bg-muted/50 dark:bg-muted/40'
+                    ? 'border-violet-500/70 bg-violet-500/[0.07] dark:border-violet-400/60 dark:bg-violet-950/35'
                     : 'border-transparent hover:bg-muted/60',
                 )}
               >
                 <span className="mt-0.5 flex w-5 shrink-0 justify-center" aria-hidden>
                   {s.done ? (
-                    <Check className="h-4 w-4 text-success" strokeWidth={2.5} />
+                    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-emerald-500/45 bg-emerald-500/15">
+                      <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.75} />
+                    </span>
                   ) : (
-                    <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{i + 1}</span>
+                    <span className="text-[11px] font-semibold tabular-nums text-violet-800 dark:text-violet-300/70">
+                      {i + 1}
+                    </span>
                   )}
                 </span>
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground opacity-80" aria-hidden />
+                <Icon
+                  className={cn(
+                    'mt-0.5 h-4 w-4 shrink-0',
+                    s.active ? 'text-violet-700 dark:text-violet-300' : 'text-muted-foreground opacity-80',
+                  )}
+                  aria-hidden
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-foreground">{s.label}</span>
                   <span className="mt-0.5 block text-[13px] font-normal leading-snug text-muted-foreground">

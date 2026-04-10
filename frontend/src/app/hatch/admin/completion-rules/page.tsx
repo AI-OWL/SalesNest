@@ -6,6 +6,8 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 
 export default function CompletionRulesPage() {
   const router = useRouter();
@@ -56,15 +58,12 @@ export default function CompletionRulesPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          Completion Rules
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Configure how new hires progress through the training program.
-        </p>
-      </div>
+    <div className="max-w-2xl space-y-8">
+      <HatchPageHeader
+        badge="Rules"
+        title="Completion rules"
+        description="Configure how new hires progress through the training program."
+      />
 
       {error && (
         <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
@@ -74,7 +73,7 @@ export default function CompletionRulesPage() {
 
       <div className="space-y-6">
         {/* Must Complete All Modules */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
+        <div className={hatchSectionSurface('flex items-center justify-between p-4')}>
           <div>
             <Label className="text-base font-medium">
               Must Complete All Modules
@@ -101,7 +100,7 @@ export default function CompletionRulesPage() {
         </div>
 
         {/* Can Skip Optional */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
+        <div className={hatchSectionSurface('flex items-center justify-between p-4')}>
           <div>
             <Label className="text-base font-medium">
               Can Skip Optional Modules
@@ -128,7 +127,7 @@ export default function CompletionRulesPage() {
         </div>
 
         {/* Can Retry Failed */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-card border border-border">
+        <div className={hatchSectionSurface('flex items-center justify-between p-4')}>
           <div>
             <Label className="text-base font-medium">
               Can Retry Failed Modules

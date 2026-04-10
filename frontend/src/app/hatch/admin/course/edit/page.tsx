@@ -2,10 +2,12 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 
 export default function CourseEditWithAiPage() {
   const router = useRouter();
@@ -41,23 +43,18 @@ export default function CourseEditWithAiPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push('/hatch/admin/course')}
-        >
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Back to Course
-        </Button>
-        <h1 className="text-2xl font-bold">Edit with AI</h1>
-      </div>
+      <HatchPageHeader
+        badge="AI assist"
+        title="Edit with AI"
+        description="Review structure and apply AI-suggested updates to your Hatch course."
+        backHref="/hatch/admin/course"
+        backLabel="Back to course"
+      />
 
       {/* Split Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: Current Course Structure */}
-        <div className="bg-card border border-border rounded-lg p-6">
+        <div className={hatchSectionSurface('p-6')}>
           <h2 className="text-lg font-semibold mb-4">Current Course Structure</h2>
           <div className="space-y-3">
             <div>

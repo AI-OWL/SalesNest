@@ -8,13 +8,15 @@ Per-market location scans (geocoding + LLM) live in `location_resolver.py`,
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 
 from app.database import get_db_session
-from app.features.hatch_ai.llm import openai_chat_json
+from app.features.hatch_ai.llm import openai_chat_json, perplexity_kia_us_market_pulse
 from app.models.organizations import Organization
 
 logger = logging.getLogger(__name__)
@@ -24,25 +26,95 @@ _CACHE: dict[str, Any] = {}
 
 
 async def _synthesize_kia_report(location: str | None) -> dict[str, Any]:
-    loc = f" Location emphasis: {location}." if location else ""
+    loc = f" Optional regional lens (national report still required): {location}." if location else ""
     system = (
         "You are an automotive industry analyst. Return ONLY valid JSON with keys: "
         "company_name, generated_at, data_freshness, executive_summary, market_position, "
-        "headline_insights (array of 3 strings), quarterly_financials (array of objects with "
+        "headline_insights (array of 5 strings), quarterly_financials (array of objects with "
         "period, revenue_usd_billions, operating_profit_usd_billions, net_income_usd_billions, "
         "us_sales_units, global_sales_units, ev_sales_percentage, yoy_revenue_change_pct, "
         "yoy_us_sales_change_pct, key_events array), five_year_narrative, "
-        "product_performance (array of objects with model_name, category, annual_us_sales, "
-        "yoy_change_pct, avg_transaction_price, inventory_days_supply, trend, competitive_position, "
-        "key_strengths, key_weaknesses arrays), rising_stars, declining_models, ev_transition_status, "
+        "product_performance (array covering the FULL current U.S. KIA lineup — include every "
+        "mainstream nameplate sold in the US such as Sportage, Sorento, Telluride, Forte, K5, Carnival, "
+        "Niro, EV6, EV9, and any other active trims; each object: model_name, category, annual_us_sales, "
+        "prior_year_us_sales_or_null, yoy_change_pct, avg_transaction_price_usd, inventory_days_supply, "
+        "trend, competitive_position, key_strengths array, key_weaknesses array), "
+        "rising_stars, declining_models, ev_transition_status, "
         "us_market_share_history (array of year, share_pct), us_competitive_threats, us_opportunities, "
-        "location_intelligence (object or null), training_priorities, competitive_battle_cards (array). "
+        "location_intelligence (object or null), training_priorities, competitive_battle_cards (array), "
+        "overview_ai_analysis (string, 8-12 sentences: strategic situation, EV/SUV narrative, risks, "
+        "dealership-relevant implications), "
+        "financial_narrative (string, 6-10 sentences interpreting trajectory and margin quality), "
+        "products_narrative (string, 6-10 sentences on nameplates, mix, ATP, inventory), "
+        "us_share_narrative (string, 5-8 sentences on share trend vs Toyota/Hyundai/Honda), "
+        "dealer_implications (array of 8 strings: concrete actions for a KIA point in the U.S.), "
+        "us_oem_share_snapshot (array of objects: brand string — MUST include KIA plus Toyota, Honda, Hyundai, "
+        "Ford, GM, Subaru, Nissan, Tesla or other relevant peers, est_us_market_share_pct number, "
+        "yoy_direction string, vs_kia_summary string — for KIA row summarize vs the field), "
+        "competitive_usa_narrative (string, 10-14 sentences: how KIA stacks vs key mass-market rivals in "
+        "the US on product cadence, incentives, brand, EV story, and dealer throughput), "
+        "multi_dimension_gap_analysis (array of objects: dimension string [e.g. brand premium perception, "
+        "EV narrative, SUV breadth, dealer experience consistency, incentive discipline, fleet mix], "
+        "kia_vs_competitors string, why_kia_may_lag string, severity_1_5 number, "
+        "ethical_and_strategic_fixes array of 3-5 strings), "
+        "sales_motion_benchmark (object with keys: hyundai_dealer_motion string, toyota_dealer_motion string, "
+        "honda_dealer_motion string, ford_or_domestic_reference string, typical_kia_dealer_gaps string, "
+        "ethical_sales_practices_to_emulate array of strings, process_changes_for_showroom array of strings), "
+        "pricing_and_targeting_strategy (object with keys: price_positioning_vs_segment string, "
+        "incentive_dependency_risk string, margin_defense_moves array of strings, "
+        "conquest_zip_archetypes array of strings, areas_to_avoid_price_war string), "
+        "model_showroom_forecasts (array of objects: model_name, demand_outlook_12m string, "
+        "confidence_1_5 number, price_band_usd string, cost_of_living_sensitivity string, "
+        "segment_momentum string, predicted_fit_for_typical_suburban_buyer string, "
+        "showroom_manager_actions array of 3-5 strings, risk_watchouts string), "
+        "competitive_model_matrix (array of objects: segment, kia_model, rival_oem, rival_model, "
+        "cross_shop_reason string, kia_advantage string, rival_advantage string, "
+        "pressure_level_1_5 number, showroom_talking_points string), "
+        "rival_growth_narratives (array of objects: rival_oem, growth_drivers string, "
+        "us_sales_strategy_themes string, why_growing_vs_kia string, kia_counter_moves string), "
+        "oem_share_trajectories (object with EXACT keys 1w, 1m, 1y, 5y — each maps to an array of objects "
+        "with period_label string and numeric kia_share_pct, toyota_share_pct, hyundai_share_pct, honda_share_pct; "
+        "these are estimated directional US market-share trajectories for charting: 1w has ~8 weekly points, "
+        "1m has ~12 monthly points, 1y has ~8 quarterly points, 5y has ~5 annual points), "
+        "stakeholder_lens (object with keys cfo, cmo, vp_sales — each a detailed string: CFO capital/margin/inventory, "
+        "CMO brand/incentive/geo, VP sales floor/process/conquest — 6-10 sentences each), "
+        "competitive_battle_cards (array of rich objects: competitor string, competitor_flagship_models array of strings, "
+        "kia_models_that_compete array of strings, their_strength string, kia_counter string, "
+        "why_they_move_volume string, insight_for_manager string, notes string). "
+        "Align model_showroom_forecasts entries to product_performance nameplates where possible. "
         "Use realistic public-market style numbers; label estimates clearly in narrative fields."
     )
     user = f"Produce a KIA America intelligence snapshot.{loc} Note: figures may be estimated."
     data = await openai_chat_json(system, user, temperature=0.25)
     if not isinstance(data, dict):
         raise ValueError("Invalid synthesis")
+    for key, default in (
+        ("overview_ai_analysis", ""),
+        ("financial_narrative", ""),
+        ("products_narrative", ""),
+        ("us_share_narrative", ""),
+        ("competitive_usa_narrative", ""),
+        ("dealer_implications", []),
+        ("us_oem_share_snapshot", []),
+        ("multi_dimension_gap_analysis", []),
+        ("model_showroom_forecasts", []),
+    ):
+        if key not in data or data[key] is None:
+            data[key] = default
+    if not isinstance(data.get("sales_motion_benchmark"), dict):
+        data["sales_motion_benchmark"] = {}
+    if not isinstance(data.get("pricing_and_targeting_strategy"), dict):
+        data["pricing_and_targeting_strategy"] = {}
+    if not isinstance(data.get("oem_share_trajectories"), dict):
+        data["oem_share_trajectories"] = {}
+    tr = data["oem_share_trajectories"]
+    for k in ("1w", "1m", "1y", "5y"):
+        if k not in tr or not isinstance(tr[k], list):
+            tr[k] = []
+    data.setdefault("competitive_model_matrix", [])
+    data.setdefault("rival_growth_narratives", [])
+    if not isinstance(data.get("stakeholder_lens"), dict):
+        data["stakeholder_lens"] = {}
     data["generated_at"] = datetime.now(timezone.utc).isoformat()
     return data
 
@@ -63,6 +135,12 @@ async def start_generate_task(org_id: str, company_id: str, location: str | None
     async def _run():
         try:
             report = await _synthesize_kia_report(location)
+            try:
+                pulse = await perplexity_kia_us_market_pulse()
+                if pulse:
+                    report["external_research_pulse"] = pulse
+            except Exception as pulse_err:
+                logger.warning("External research pulse skipped: %s", pulse_err)
             with get_db_session() as db:
                 org = db.query(Organization).filter(Organization.id == org_id).first()
                 if org:
@@ -108,3 +186,81 @@ async def location_intel(company_id: str, location: str) -> dict[str, Any]:
     system = "Return ONLY JSON for local automotive market analysis for KIA in the given city."
     user = f"City/region: {location}. company_id={company_id}"
     return await openai_chat_json(system, user, temperature=0.3)
+
+
+MANAGER_BRIEF_TTL_SEC = 24 * 3600
+
+
+def get_cached_manager_brief(org_id: str, company_id: str) -> dict[str, Any] | None:
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == org_id).first()
+        if not org or not org.settings:
+            return None
+        briefs = (org.settings or {}).get("manager_research_briefs") or {}
+        if not isinstance(briefs, dict):
+            return None
+        entry = briefs.get(company_id)
+        if not isinstance(entry, dict):
+            return None
+        exp = entry.get("expires_at")
+        if isinstance(exp, (int, float)) and time.time() > float(exp):
+            return None
+        b = entry.get("brief")
+        return b if isinstance(b, dict) else None
+
+
+def save_manager_brief(org_id: str, company_id: str, brief: dict[str, Any]) -> None:
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == org_id).first()
+        if not org:
+            return
+        settings = dict(org.settings or {})
+        briefs = dict(settings.get("manager_research_briefs") or {})
+        briefs[company_id] = {
+            "brief": brief,
+            "cached_at": datetime.now(timezone.utc).isoformat(),
+            "expires_at": time.time() + MANAGER_BRIEF_TTL_SEC,
+        }
+        settings["manager_research_briefs"] = briefs
+        org.settings = settings
+        db.flush()
+
+
+async def synthesize_manager_research_brief(
+    report: dict[str, Any],
+    org_dna_summary: str | None,
+) -> dict[str, Any]:
+    """One-stop GM / owner narrative from cached intelligence JSON + optional DNA notes."""
+    payload = json.dumps(report, ensure_ascii=False)[:120000]
+    dna = (org_dna_summary or "").strip()[:12000]
+    system = (
+        "You are a principal automotive retail strategy advisor for dealership owners and GMs. "
+        "Return ONLY valid JSON. Ground every section in the supplied intelligence snapshot; "
+        "where data is thin, say so and give directional guidance labeled as estimates. "
+        "No markdown outside JSON."
+    )
+    user = f"""INTELLIGENCE_REPORT_JSON:
+{payload}
+
+ORG_CONTEXT_NOTES:
+{dna if dna else "(none provided)"}
+
+Return JSON with exactly these keys:
+- executive_headline (string, one punchy line)
+- owner_summary (string, 3–5 sentences)
+- products_pipeline (array of objects with keys: name, role_in_lineup, demand_signal, watchouts)
+- local_market_and_showroom (string: how to win in-dealer and in-market)
+- marketing_playbook (string: budget bands as ranges, channels, creative angles — estimates OK)
+- financial_snapshot (string: revenue/margin themes; cite as estimates)
+- competitive_landscape (array of strings)
+- gaps_and_weaknesses (array of strings)
+- improvement_roadmap (array of objects: priority 1-5, initiative, rationale, expected_impact)
+- risks (array of strings)
+- kpi_scorecard (array of objects: metric, target_range, why_it_matters)
+- deals_to_win_next_90_days (array of strings: concrete opportunities)
+"""
+    data = await openai_chat_json(system, user, temperature=0.32, timeout=90.0)
+    if not isinstance(data, dict):
+        raise ValueError("Invalid brief")
+    data["generated_at"] = datetime.now(timezone.utc).isoformat()
+    return data

@@ -26,14 +26,14 @@ export function SnHatchPageCanvas({
       {!hideGradient && (
         <>
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[min(420px,55vh)] bg-gradient-to-b from-primary/15 via-fuchsia-500/8 to-transparent dark:from-violet-500/12 dark:via-[rgba(229,57,53,0.06)] dark:to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(360px,50vh)] bg-gradient-to-b from-primary/8 via-transparent to-transparent dark:from-violet-500/8 dark:to-transparent"
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[380px] opacity-40 dark:opacity-100"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[280px] opacity-30 dark:opacity-50"
             style={{
               background:
-                'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(139,92,246,0.14), transparent 55%), radial-gradient(ellipse 50% 40% at 100% 0%, rgba(229,57,53,0.08), transparent 50%)',
+                'radial-gradient(ellipse 70% 55% at 50% -5%, rgba(229,57,53,0.07), transparent 55%)',
             }}
             aria-hidden
           />

@@ -35,6 +35,7 @@ class AnalyzeLocationRequest(BaseModel):
     lon: float = 0.0
     county: str = ""
     zip_codes: list[str] = Field(default_factory=list)
+    force_refresh: bool = False
 
 
 class SaveLocationRequest(BaseModel):
@@ -100,7 +101,12 @@ async def analyze_location(
         "county": payload.county,
         "zip_codes": payload.zip_codes or [],
     }
-    return start_location_analysis(str(auth.org_id), payload.company_id, resolved)
+    return start_location_analysis(
+        str(auth.org_id),
+        payload.company_id,
+        resolved,
+        force_refresh=payload.force_refresh,
+    )
 
 
 @router.get("/location/status/{task_id}")

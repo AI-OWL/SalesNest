@@ -2,6 +2,7 @@ import type { PlaygroundScenario } from '@/features/playground/api';
 
 /** Lucide icon keys mapped in TrainingHubBrowse */
 export type TrainingHubIndustryIconId =
+  | 'car'
   | 'building'
   | 'cpu'
   | 'shield'
@@ -86,6 +87,7 @@ function matchesWholesalerTags(tags: string[]): boolean {
 /** Whole real estate industry bucket (all three focus areas) */
 export function isRealEstateIndustryScenario(tags: string[]): boolean {
   const t = tagSet(tags);
+  if (isAutomobileScenario(tags)) return false;
   if (hasConflictingVertical(t)) return false;
   const reHints = [
     'real-estate',
@@ -118,7 +120,7 @@ export function isRealEstateIndustryScenario(tags: string[]): boolean {
     'real-estate-finance',
   ];
   if ([...t].some((x) => reHints.includes(x))) return true;
-  return true;
+  return false;
 }
 
 function isSaasScenario(tags: string[]): boolean {
@@ -163,7 +165,64 @@ function isRecruitingScenario(tags: string[]): boolean {
   return t.has('recruiting') || t.has('staffing') || t.has('talent') || t.has('hr-tech');
 }
 
+/** Dealership / OEM retail scenarios (tags from `automobile_scenarios.py`). */
+export function isAutomobileScenario(tags: string[]): boolean {
+  const t = tagSet(tags);
+  return (
+    t.has('automobile') ||
+    t.has('automotive') ||
+    t.has('dealership') ||
+    t.has('fleet') ||
+    (t.has('b2b') && (t.has('fleet') || t.has('automobile')))
+  );
+}
+
 export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
+  {
+    id: 'automobile',
+    label: 'Automobile',
+    description: 'Dealership retail — showroom, digital leads, trade-ins, EV, lease, fleet.',
+    iconId: 'car',
+    scenarioBelongs: isAutomobileScenario,
+    subcategories: [
+      {
+        id: 'auto-showroom',
+        label: 'Showroom & walk-ins',
+        description: 'First-time buyers and lot conversations',
+        matchTags: ['walk-in', 'first-time'],
+      },
+      {
+        id: 'auto-digital',
+        label: 'Digital & phone leads',
+        description: 'Internet leads and outbound follow-up',
+        matchTags: ['internet-lead', 'outbound'],
+      },
+      {
+        id: 'auto-trade',
+        label: 'Trade-in & objections',
+        description: 'Appraisal pushback and competitive shopping',
+        matchTags: ['trade-in', 'objections'],
+      },
+      {
+        id: 'auto-ev',
+        label: 'EV & electrification',
+        description: 'Range, charging, and EV consultative selling',
+        matchTags: ['ev', 'consultative'],
+      },
+      {
+        id: 'auto-lease',
+        label: 'Lease & retention',
+        description: 'Payment buyers, end-of-term, loyalty',
+        matchTags: ['lease', 'retention'],
+      },
+      {
+        id: 'auto-fleet',
+        label: 'Fleet & B2B',
+        description: 'Commercial accounts and volume buyers',
+        matchTags: ['fleet', 'b2b'],
+      },
+    ],
+  },
   {
     id: 'real-estate',
     label: 'Real estate',

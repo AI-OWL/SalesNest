@@ -10,6 +10,8 @@ import {
   DollarSign,
   Zap,
   Loader2,
+  AlertTriangle,
+  RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { authFetch } from '@/lib/api/authFetch';
@@ -30,7 +32,40 @@ export interface SavedLocation {
 
 type Intel = Record<string, unknown>;
 
-export function LocationIntelligencePanel({ companyId }: { companyId: string }) {
+export type MarketContextPayload = {
+  label: string;
+  metro: string;
+  opportunitySummary: string;
+  topRivalBrands: string;
+  opportunityScore: string;
+};
+
+function savedLocationToMatch(loc: SavedLocation): LocationMatch {
+  return {
+    display_name: loc.display_name,
+    city: loc.city,
+    state: loc.state,
+    state_code: loc.state_code,
+    metro_area: loc.metro_area ?? '',
+    lat: loc.lat,
+    lon: loc.lon,
+    is_ambiguous: false,
+  };
+}
+
+function isPartialIntel(intel: Intel): boolean {
+  const src = intel.data_sources;
+  if (!Array.isArray(src)) return false;
+  return src.some((s) => String(s).toLowerCase() === 'partial');
+}
+
+export function LocationIntelligencePanel({
+  companyId,
+  onMarketContextChange,
+}: {
+  companyId: string;
+  onMarketContextChange?: (ctx: MarketContextPayload) => void;
+}) {
   const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([]);
   const [activeLocation, setActiveLocation] = useState<SavedLocation | null>(null);
   const [isAddingLocation, setIsAddingLocation] = useState(false);
@@ -66,6 +101,35 @@ export function LocationIntelligencePanel({ companyId }: { companyId: string }) 
   useEffect(() => {
     void loadSavedLocations();
   }, [loadSavedLocations]);
+
+  useEffect(() => {
+    if (!onMarketContextChange) return;
+    if (!activeLocation) {
+      onMarketContextChange({
+        label: '',
+        metro: '',
+        opportunitySummary: '',
+        topRivalBrands: '',
+        opportunityScore: '',
+      });
+      return;
+    }
+    const locIntel = (activeLocation.intelligence ?? null) as Intel | null;
+    const rivals = Array.isArray(locIntel?.top_competitors_local)
+      ? (locIntel!.top_competitors_local as Record<string, unknown>[])
+          .slice(0, 5)
+          .map((c) => String(c.brand ?? ''))
+          .filter(Boolean)
+          .join(', ')
+      : '';
+    onMarketContextChange({
+      label: `${activeLocation.city}, ${activeLocation.state_code}`,
+      metro: String(locIntel?.metro_area ?? activeLocation.metro_area ?? ''),
+      opportunitySummary: String(locIntel?.opportunity_summary ?? ''),
+      topRivalBrands: rivals,
+      opportunityScore: locIntel?.opportunity_score != null ? String(locIntel.opportunity_score) : '',
+    });
+  }, [activeLocation, onMarketContextChange]);
 
   const persistAndActivate = useCallback(
     async (match: LocationMatch, intelligence: Intel) => {
@@ -139,11 +203,11 @@ export function LocationIntelligencePanel({ companyId }: { companyId: string }) 
     [persistAndActivate]
   );
 
-  const handleLocationConfirmed = async (match: LocationMatch) => {
+  const handleLocationConfirmed = async (match: LocationMatch, opts?: { forceRefresh?: boolean }) => {
     setIsAddingLocation(false);
     setScanning(true);
     setScanProgress(0);
-    setScanStage('Starting location scan…');
+    setScanStage(opts?.forceRefresh ? 'Refreshing market scan…' : 'Starting location scan…');
 
     const res = await authFetch<{
       status?: string;
@@ -162,6 +226,7 @@ export function LocationIntelligencePanel({ companyId }: { companyId: string }) 
         lon: match.lon,
         county: match.county ?? '',
         zip_codes: match.zip_codes ?? [],
+        force_refresh: Boolean(opts?.forceRefresh),
       }),
     });
 
@@ -183,6 +248,11 @@ export function LocationIntelligencePanel({ companyId }: { companyId: string }) 
       return;
     }
     await pollScanStatus(taskId, match);
+  };
+
+  const retryActiveLocationScan = async () => {
+    if (!activeLocation) return;
+    await handleLocationConfirmed(savedLocationToMatch(activeLocation), { forceRefresh: true });
   };
 
   const deleteLocation = async (locationKey: string) => {
@@ -330,6 +400,29 @@ export function LocationIntelligencePanel({ companyId }: { companyId: string }) 
             </div>
           )}
 
+          {isPartialIntel(intel) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <p className="text-sm text-foreground/90">
+                  Last scan did not complete fully (timeout or API). Retry to run a fresh AI pass — estimates will
+                  populate.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="shrink-0 gap-2"
+                disabled={scanning}
+                onClick={() => void retryActiveLocationScan()}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Retry scan
+              </Button>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-muted/20 p-1">
             {(
               [
@@ -393,12 +486,40 @@ function OverviewTab({ intel }: { intel: Intel }) {
   ];
   const employers = Array.isArray(intel.notable_employers) ? (intel.notable_employers as string[]) : [];
   const models = Array.isArray(intel.recommended_models) ? (intel.recommended_models as Record<string, unknown>[]) : [];
+  const priorities = Array.isArray(intel.customer_priorities) ? (intel.customer_priorities as string[]) : [];
+  const hotLocal = Array.isArray(intel.hot_selling_locally)
+    ? (intel.hot_selling_locally as Record<string, unknown>[])
+    : [];
+  const budgetBands = Array.isArray(intel.budget_distribution)
+    ? (intel.budget_distribution as Record<string, unknown>[])
+    : [];
+  const demandOverview = typeof intel.local_demand_overview === 'string' ? intel.local_demand_overview : '';
+  const strategic = typeof intel.local_strategic_brief === 'string' ? intel.local_strategic_brief : '';
+  const budgetRange = typeof intel.typical_buyer_budget_range_usd === 'string' ? intel.typical_buyer_budget_range_usd : '';
+  const compNarrative = typeof intel.competitor_landscape_narrative === 'string' ? intel.competitor_landscape_narrative : '';
 
   return (
     <div className="space-y-4">
+      {demandOverview.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Local demand &amp; buyer behavior</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{demandOverview}</p>
+        </div>
+      )}
+
+      {strategic.length > 0 && (
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-primary/25">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Strategic read — your market</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{strategic}</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="rounded-xl border border-border bg-card p-4 text-center">
+          <div
+            key={label}
+            className="rounded-xl border border-border bg-card p-4 text-center shadow-sm dark:border-white/10"
+          >
             <Icon className="mx-auto mb-2 h-4 w-4 text-muted-foreground" />
             <div className="text-lg font-semibold text-foreground">{value}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
@@ -406,8 +527,74 @@ function OverviewTab({ intel }: { intel: Intel }) {
         ))}
       </div>
 
+      {(budgetRange.length > 0 || budgetBands.length > 0) && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Typical purchase budgets (estimates)
+          </p>
+          {budgetRange.length > 0 && (
+            <p className="mt-2 text-lg font-semibold text-foreground">{budgetRange}</p>
+          )}
+          {budgetBands.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {budgetBands.map((b, i) => (
+                <div
+                  key={i}
+                  className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2 last:border-0 dark:border-white/10"
+                >
+                  <span className="text-sm font-medium text-foreground">{String(b.range_label ?? '')}</span>
+                  <span className="text-xs text-muted-foreground">
+                    ~{String(b.estimated_share_pct ?? '—')}% · {String(b.typical_vehicle_examples ?? '')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {priorities.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            What shoppers prioritize here
+          </p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {priorities.map((p) => (
+              <li key={p} className="flex items-start gap-2 text-sm text-foreground/90">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {hotLocal.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Segments / nameplates with momentum
+          </p>
+          <div className="space-y-3">
+            {hotLocal.map((h, i) => (
+              <div key={i} className="rounded-lg border border-border bg-muted/20 px-3 py-2 dark:border-white/10">
+                <p className="text-sm font-medium text-foreground">{String(h.segment_or_model ?? '')}</p>
+                <p className="text-xs text-muted-foreground">{String(h.momentum ?? '')}</p>
+                <p className="mt-1 text-xs text-foreground/80">{String(h.kia_relevance ?? '')}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {compNarrative.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Competitive snapshot</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{compNarrative}</p>
+        </div>
+      )}
+
       {employers.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
           <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Notable employers & institutions
           </p>
@@ -422,9 +609,9 @@ function OverviewTab({ intel }: { intel: Intel }) {
       )}
 
       {models.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
           <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Models to emphasize
+            KIA models to emphasize
           </p>
           <div className="space-y-3">
             {models.map((rec, i) => (
@@ -452,30 +639,66 @@ function MarketTab({ intel }: { intel: Intel }) {
   const peaks = Array.isArray(intel.seasonal_peaks)
     ? (intel.seasonal_peaks as { period?: string; why?: string; models_to_push?: string[] }[])
     : [];
+  const trx =
+    intel.avg_vehicle_transaction_price != null
+      ? Number(intel.avg_vehicle_transaction_price).toLocaleString()
+      : null;
+  const regs =
+    intel.new_vehicle_registrations_annual != null
+      ? Number(intel.new_vehicle_registrations_annual).toLocaleString()
+      : null;
+  const demandBlurb = typeof intel.local_demand_overview === 'string' ? intel.local_demand_overview : '';
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-card p-4">
+      {demandBlurb.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Market demand (AI)</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{demandBlurb}</p>
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {trx != null && (
+          <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+            <p className="text-xs text-muted-foreground">Est. avg new-vehicle transaction</p>
+            <p className="mt-1 text-xl font-bold text-foreground">${trx}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Metro-style estimate; use with your CRM for precision.</p>
+          </div>
+        )}
+        {regs != null && (
+          <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+            <p className="text-xs text-muted-foreground">Est. annual new registrations (market)</p>
+            <p className="mt-1 text-xl font-bold text-foreground">{regs}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Vehicle segments</p>
         <div className="space-y-2.5">
-          {segments.map((seg) => (
-            <div key={String(seg.segment)}>
-              <div className="mb-1 flex justify-between text-sm">
-                <span className="text-foreground/80">{seg.segment}</span>
-                <span className="text-muted-foreground">{seg.share_pct}%</span>
+          {segments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No segment mix in this scan — retry or check AI response.</p>
+          ) : (
+            segments.map((seg) => (
+              <div key={String(seg.segment)}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span className="text-foreground/80">{seg.segment}</span>
+                  <span className="text-muted-foreground">{seg.share_pct}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary/70"
+                    style={{ width: `${Math.min(100, Number(seg.share_pct) || 0)}%` }}
+                  />
+                </div>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${Math.min(100, Number(seg.share_pct) || 0)}%` }}
-                />
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
 
-      <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
+      <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 shadow-sm">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">EV notes</p>
         <p className="text-sm leading-relaxed text-foreground/80">{String(intel.ev_infrastructure_notes ?? '—')}</p>
         {intel.federal_ev_incentive_eligible_pct != null && (
@@ -516,10 +739,17 @@ function CompetitionTab({ intel }: { intel: Intel }) {
     : [];
   const conq = Array.isArray(intel.conquest_targets) ? (intel.conquest_targets as Record<string, unknown>[]) : [];
   const dealers = Array.isArray(intel.kia_dealers_in_area) ? (intel.kia_dealers_in_area as Record<string, unknown>[]) : [];
+  const narrative = typeof intel.competitor_landscape_narrative === 'string' ? intel.competitor_landscape_narrative : '';
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-card p-4">
+      {narrative.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Competitive landscape (AI)</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{narrative}</p>
+        </div>
+      )}
+      <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Local competitors</p>
         <div className="space-y-2">
           {comps.map((comp, idx) => (
@@ -594,10 +824,19 @@ function MarketingTab({ intel }: { intel: Intel }) {
   const channels = Array.isArray(intel.top_channels) ? (intel.top_channels as Record<string, unknown>[]) : [];
   const zips = Array.isArray(intel.target_zip_codes) ? (intel.target_zip_codes as string[]) : [];
   const events = Array.isArray(intel.local_events_opportunities) ? (intel.local_events_opportunities as string[]) : [];
+  const angles = typeof intel.local_strategic_brief === 'string' ? intel.local_strategic_brief : '';
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
+      {angles.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Positioning &amp; messaging angles
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{angles}</p>
+        </div>
+      )}
+      <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-sm">
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Recommended monthly budget</p>
         <p className="text-2xl font-bold text-foreground">{String(intel.marketing_budget_range ?? '—')}</p>
         <p className="mt-1 text-xs text-muted-foreground">Indicative range for a single-point dealer (estimates).</p>

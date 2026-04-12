@@ -90,6 +90,23 @@ def _settings_cache_set(
         db.flush()
 
 
+def invalidate_location_cache(org_id: str, company_id: str, city: str, state_code: str) -> None:
+    """Drop mem + persisted cache so the next scan runs a fresh LLM call."""
+    key = _cache_mem_key(org_id, company_id, city, state_code)
+    _MEM_CACHE.pop(key, None)
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == org_id).first()
+        if not org or not org.settings:
+            return
+        settings = dict(org.settings or {})
+        blob = dict(settings.get(SETTINGS_CACHE_KEY) or {})
+        if key in blob:
+            del blob[key]
+            settings[SETTINGS_CACHE_KEY] = blob
+            org.settings = settings
+            db.flush()
+
+
 def get_cached_location_intel(
     org_id: str, company_id: str, city: str, state_code: str
 ) -> dict[str, Any] | None:
@@ -220,7 +237,10 @@ Coordinates: {lat:.5f}, {lon:.5f}
 ZIP hints: {zips}
 Display label: {display}
 
-Produce a comprehensive KIA local market intelligence JSON with EXACTLY these top-level keys and types:
+Produce a comprehensive KIA local market intelligence JSON with EXACTLY these top-level keys and types.
+Be specific to this city/metro — include realistic estimates; note "estimate" in narrative strings where needed.
+
+Core:
 - query (string): short echo of user intent
 - display_name (string)
 - city, county, state, state_code, metro_area (strings)
@@ -228,6 +248,17 @@ Produce a comprehensive KIA local market intelligence JSON with EXACTLY these to
 - lat, lon (numbers)
 - generated_at (ISO-8601 string)
 - data_sources (array of strings, include "LLM synthesis" and "geocoding")
+
+AI narrative (required — these are the primary insights for the GM):
+- local_demand_overview (string, 5-8 sentences: who buys here, what moves, seasonality, price bands)
+- local_strategic_brief (string, 4-6 sentences: where KIA can win vs lose in THIS market)
+- competitor_landscape_narrative (string, 3-5 sentences: dominant brands/dealers nearby, conquest angles)
+
+Demand & budgets:
+- typical_buyer_budget_range_usd (string, e.g. "$28k–$45k sweet spot for new non-luxury")
+- budget_distribution (array of objects: range_label string, estimated_share_pct number, typical_vehicle_examples string)
+- customer_priorities (array of 6-10 strings: what shoppers care about locally — payment, warranty, EV, space, etc.)
+- hot_selling_locally (array of objects: segment_or_model string, momentum string, kia_relevance string)
 
 Demographics & economy:
 - population (integer)
@@ -248,7 +279,7 @@ Vehicle market:
 - federal_ev_incentive_eligible_pct (number)
 
 Kia:
-- kia_market_share_pct (number)
+- kia_market_share_pct (number, estimate for metro/county if city-level unknown)
 - kia_dealers_in_area (array of objects: name, address, distance_miles, estimated_volume, notes)
 - recommended_models (array of objects: model, reason, priority)
 
@@ -272,17 +303,17 @@ Sales:
 Scores:
 - opportunity_score (integer 1-100)
 - opportunity_grade (string like A+, B, etc.)
-- opportunity_summary (string, two sentences)
+- opportunity_summary (string, 3-4 sentences)
 
 Training:
 - local_training_priorities (array of strings)
 
-All numeric fields must be present with reasonable values."""
+All numeric fields must be present with reasonable non-zero values except where null is allowed."""
 
     try:
         data = await asyncio.wait_for(
-            openai_chat_json(system, user, temperature=0.28, timeout=20.0),
-            timeout=21.0,
+            openai_chat_json(system, user, temperature=0.28, timeout=90.0),
+            timeout=95.0,
         )
     except (asyncio.TimeoutError, Exception) as e:
         logger.warning("Location intelligence LLM failed: %s", e)
@@ -308,6 +339,16 @@ All numeric fields must be present with reasonable values."""
     if "LLM synthesis" not in ds:
         ds.append("LLM synthesis")
     data["data_sources"] = ds
+    for k in (
+        "local_demand_overview",
+        "local_strategic_brief",
+        "competitor_landscape_narrative",
+        "typical_buyer_budget_range_usd",
+    ):
+        data.setdefault(k, "")
+    for k in ("budget_distribution", "customer_priorities", "hot_selling_locally"):
+        if not isinstance(data.get(k), list):
+            data[k] = []
     return data
 
 
@@ -316,6 +357,7 @@ def _partial_location_intel(resolved: dict[str, Any], err: str) -> dict[str, Any
     state = str(resolved.get("state") or "")
     state_code = str(resolved.get("state_code") or "")
     now = datetime.now(timezone.utc).isoformat()
+    err_short = err[:200] if err else "unknown error"
     return {
         "query": f"{city}, {state}",
         "display_name": str(resolved.get("display_name") or f"{city}, {state}"),
@@ -328,7 +370,14 @@ def _partial_location_intel(resolved: dict[str, Any], err: str) -> dict[str, Any
         "lon": float(resolved.get("lon") or 0),
         "zip_codes": resolved.get("zip_codes") or [],
         "generated_at": now,
-        "data_sources": ["partial", "geocoding", err[:80]],
+        "data_sources": ["partial", "geocoding", err_short],
+        "local_demand_overview": "",
+        "local_strategic_brief": "",
+        "competitor_landscape_narrative": "",
+        "typical_buyer_budget_range_usd": "",
+        "budget_distribution": [],
+        "customer_priorities": [],
+        "hot_selling_locally": [],
         "population": 0,
         "avg_household_income": 0,
         "median_age": 0.0,
@@ -341,7 +390,7 @@ def _partial_location_intel(resolved: dict[str, Any], err: str) -> dict[str, Any
         "top_vehicle_segments": [],
         "avg_vehicle_transaction_price": 0,
         "ev_adoption_rate_pct": 0.0,
-        "ev_infrastructure_notes": "Partial result — retry scan.",
+        "ev_infrastructure_notes": "Analysis did not complete — use Retry scan.",
         "federal_ev_incentive_eligible_pct": 0.0,
         "kia_market_share_pct": 0.0,
         "kia_dealers_in_area": [],
@@ -359,7 +408,7 @@ def _partial_location_intel(resolved: dict[str, Any], err: str) -> dict[str, Any
         "price_sensitivity": "medium",
         "opportunity_score": 50,
         "opportunity_grade": "C",
-        "opportunity_summary": f"Partial intelligence only ({err[:120]}). Retry the scan.",
+        "opportunity_summary": f"Partial intelligence only. Reason: {err_short}. Tap Retry scan.",
         "local_training_priorities": ["Objection handling", "Discovery", "EV positioning"],
     }
 
@@ -411,13 +460,19 @@ async def run_location_analysis_task(
 
 
 def start_location_analysis(
-    org_id: str, company_id: str, resolved: dict[str, Any]
+    org_id: str,
+    company_id: str,
+    resolved: dict[str, Any],
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
     city = str(resolved.get("city") or "")
     state_code = str(resolved.get("state_code") or "")
-    cached = get_cached_location_intel(org_id, company_id, city, state_code)
-    if cached:
-        return {"status": "cached", "task_id": None, "result": cached}
+    if force_refresh:
+        invalidate_location_cache(org_id, company_id, city, state_code)
+    else:
+        cached = get_cached_location_intel(org_id, company_id, city, state_code)
+        if cached:
+            return {"status": "cached", "task_id": None, "result": cached}
 
     task_id = str(uuid.uuid4())
     _LOCATION_TASKS[task_id] = {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
+  Car,
   ChevronRight,
   Cpu,
   HeartPulse,
@@ -16,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import {
   generatePlaygroundScenarios,
@@ -33,6 +35,7 @@ import {
   type TrainingHubCategory,
   type TrainingHubIndustryIconId,
 } from './trainingHubCatalog';
+import { DASHBOARD_INDUSTRY_TO_HUB, HUB_TO_DASHBOARD_INDUSTRY } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
@@ -41,6 +44,7 @@ const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
 
 const CATEGORY_ICONS: Record<TrainingHubIndustryIconId, typeof Building2> = {
+  car: Car,
   building: Building2,
   cpu: Cpu,
   landmark: Landmark,
@@ -81,6 +85,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const queryClient = useQueryClient();
   const appliedCoachPreset = useRef(false);
   const { user, getToken } = useAuthStore();
+  const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
+  const setIndustryContext = useIndustryContextStore((s) => s.setContext);
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
@@ -166,10 +172,29 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     }
   }, [coachPreset]);
 
-  const selectIndustry = useCallback((cat: TrainingHubCategory) => {
-    setIndustryId(cat.id);
+  /** Keep hub aligned with dashboard Industry Context (home) unless a coach preset locked industry+focus. */
+  useEffect(() => {
+    if (coachPreset?.industryId && coachPreset?.focusId) return;
+    const hubId = DASHBOARD_INDUSTRY_TO_HUB[activeIndustryContext.id];
+    if (!hubId) return;
+    const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
+    if (!cat) return;
+    setIndustryId(hubId);
     setFocusId(cat.subcategories[0]?.id ?? '');
-  }, []);
+  }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
+
+  const selectIndustry = useCallback(
+    (cat: TrainingHubCategory) => {
+      setIndustryId(cat.id);
+      setFocusId(cat.subcategories[0]?.id ?? '');
+      const dashId = HUB_TO_DASHBOARD_INDUSTRY[cat.id];
+      if (dashId) {
+        const ctx = INDUSTRY_CONTEXTS.find((c) => c.id === dashId);
+        if (ctx) setIndustryContext(ctx);
+      }
+    },
+    [setIndustryContext]
+  );
 
   const handleSelectScenario = useCallback(
     async (scenario: PlaygroundScenario) => {

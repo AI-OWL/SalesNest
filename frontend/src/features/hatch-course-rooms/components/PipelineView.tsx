@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, Zap, Check } from 'lucide-react';
+import { Lock, MapPin, Check } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { getCallStatus } from '../progressStorage';
@@ -199,9 +199,11 @@ export function PipelineView({
                       <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
                     )}
                     {completed && <Check className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[3]" />}
-                    {active && <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white" />}
+                    {active && (
+                      <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" aria-hidden />
+                    )}
                     {!locked && !completed && !active && unlockAllModules && (
-                      <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white opacity-90" />
+                      <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5] opacity-90" aria-hidden />
                     )}
                   </div>
                 </button>

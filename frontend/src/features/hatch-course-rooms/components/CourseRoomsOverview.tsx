@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
@@ -52,6 +53,14 @@ export function CourseRoomsOverview({
 }: CourseRoomsOverviewProps) {
   const router = useRouter();
   const { darkMode } = useHatchLearnTheme();
+
+  const goToPreviousPage = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/home');
+    }
+  }, [router]);
   const { data: capstone } = useQuery({
     queryKey: ['hatch-capstone-eligibility'],
     queryFn: async () => {
@@ -125,18 +134,25 @@ export function CourseRoomsOverview({
           className="px-1 pb-2 sm:px-2 sm:pb-3"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
-                {course.title}
-              </h1>
-              {course.description && (
-                <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
-                <span className={textMuted}>
-                  · {completedModuleCount} of {course.modules.length} modules
-                </span>
+            <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+              <TrainingFlowBackButton
+                onBack={goToPreviousPage}
+                ariaLabel="Back to previous page"
+                className="mt-0.5 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
+                  {course.title}
+                </h1>
+                {course.description && (
+                  <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
+                )}
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                  <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
+                  <span className={textMuted}>
+                    · {completedModuleCount} of {course.modules.length} modules
+                  </span>
+                </div>
               </div>
             </div>
 

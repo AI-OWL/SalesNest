@@ -51,6 +51,7 @@ from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
+from app.features.leads import routes as leads_routes
 from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
@@ -209,6 +210,7 @@ app.include_router(training_routes.router, prefix="/api/training", tags=["Traini
 app.include_router(training_hub_router, prefix="/api/training-hub", tags=["Training Hub"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(leads_routes.router, prefix="/api/leads", tags=["Lead Ingestion"])
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])

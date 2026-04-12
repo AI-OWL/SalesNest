@@ -37,6 +37,19 @@ class Settings(BaseSettings):
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""
+
+    # Lead Intelligence Engine — social + ads webhooks & enrichment
+    META_APP_ID: str = ""
+    META_APP_SECRET: str = ""
+    META_VERIFY_TOKEN: str = ""
+    TIKTOK_APP_ID: str = ""
+    TIKTOK_APP_SECRET: str = ""
+    GOOGLE_ADS_DEVELOPER_TOKEN: str = ""
+    GOOGLE_ADS_CLIENT_ID: str = ""
+    GOOGLE_ADS_CLIENT_SECRET: str = ""
+    PEOPLE_DATA_LABS_API_KEY: str = ""
+    FULLCONTACT_API_KEY: str = ""
+    MELISSA_API_KEY: str = ""
     GEMINI_API_KEY: str = ""  # For research orchestrator
 
     # Search Providers

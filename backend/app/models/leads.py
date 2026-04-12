@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Column, DateTime, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from . import Base
@@ -40,6 +40,9 @@ class Lead(Base):
     enrichment_status = Column(
         String(20), nullable=False, default="pending"
     )  # 'pending', 'in_progress', 'completed', 'failed'
+
+    # Lead Intelligence Engine: ADF + social webhooks, PDL, etc. (see app.features.leads)
+    lead_metadata = Column(JSONB, nullable=True, default=dict)
 
     # Timestamps
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)

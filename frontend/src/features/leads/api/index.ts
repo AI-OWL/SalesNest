@@ -481,3 +481,62 @@ export async function generatePersonaFromLead(
   }
   return response.json()
 }
+
+/** Lead Intelligence pipeline (org-scoped) */
+export interface PipelineLeadRow {
+  id: string
+  first_name?: string | null
+  last_name?: string | null
+  source: string
+  created_at: string | null
+  enrichment_status: string
+  ai_score?: number | null
+  ai_urgency?: string | null
+  priority?: string | null
+  persona_name?: string | null
+  persona_emoji?: string | null
+  one_line_summary?: string | null
+  estimated_annual_income?: string | null
+  estimated_credit_tier?: string | null
+  max_vehicle_price?: number | null
+  top_vehicle_match?: string | null
+}
+
+export async function getLeadPipeline(
+  options: FetchOptions & { limit?: number }
+): Promise<{ leads: PipelineLeadRow[] }> {
+  const { token, limit = 100 } = options
+  const params = new URLSearchParams({ limit: String(limit) })
+  const response = await fetch(`${API_URL}/api/leads/pipeline?${params}`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  })
+  if (!response.ok) throw new Error('Failed to fetch lead pipeline')
+  return response.json()
+}
+
+export async function getLeadPipelineStats(options: FetchOptions): Promise<{
+  today_leads: number
+  hot_leads: number
+  avg_score: number
+  response_minutes: number
+  total_in_view: number
+}> {
+  const { token } = options
+  const response = await fetch(`${API_URL}/api/leads/pipeline/stats`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  })
+  if (!response.ok) throw new Error('Failed to fetch pipeline stats')
+  return response.json()
+}
+
+export async function getLeadIntelligence(
+  leadId: string,
+  options: FetchOptions
+): Promise<Record<string, unknown>> {
+  const { token } = options
+  const response = await fetch(`${API_URL}/api/leads/${leadId}/intelligence`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  })
+  if (!response.ok) throw new Error('Failed to fetch lead intelligence')
+  return response.json()
+}

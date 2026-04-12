@@ -4,9 +4,8 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap, Mic } from 'lucide-react';
+import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
 import { getCallStatus, getModuleProgress } from '../progressStorage';
@@ -91,11 +90,6 @@ export function CourseRoomsOverview({
     return () => clearTimeout(timer);
   }, [nextStepIndex, justCompletedModuleId]);
 
-  // Subtle floating surfaces (used for pipeline shell only; header + stats are now lighter)
-  const panelShell = darkMode
-    ? 'bg-background/10 border-border/40 backdrop-blur-sm shadow-[0_18px_45px_rgba(0,0,0,0.55)]'
-    : 'bg-card/70 border-border/70 backdrop-blur-sm shadow-[0_24px_60px_rgba(15,23,42,0.16)]';
-
   const textPrimary = 'text-foreground';
   const textSecondary = 'text-muted-foreground';
   const textMuted = 'text-muted-foreground';
@@ -114,11 +108,11 @@ export function CourseRoomsOverview({
       {/* Gradient mesh (only in dark mode) */}
       {darkMode && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
-          <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-          <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.4) 0%, transparent 70%)', filter: 'blur(70px)' }} />
-          <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.35) 0%, transparent 70%)', filter: 'blur(90px)' }} />
-          <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.3) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-          <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
+          <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.22) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+          <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.18) 0%, transparent 70%)', filter: 'blur(70px)' }} />
+          <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.16) 0%, transparent 70%)', filter: 'blur(90px)' }} />
+          <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.14) 0%, transparent 70%)', filter: 'blur(80px)' }} />
+          <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.16) 0%, transparent 70%)', filter: 'blur(75px)' }} />
         </div>
       )}
       <div className="relative z-10 mx-auto flex w-full flex-col gap-4 px-0 py-4 sm:gap-6 sm:py-6">
@@ -131,40 +125,44 @@ export function CourseRoomsOverview({
           className="px-1 pb-2 sm:px-2 sm:pb-3"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-0.5 shrink-0" />
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-hatchFlow-accent flex items-center justify-center shadow-lg shadow-hatch-flow flex-shrink-0">
-                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-hatchFlow-foreground fill-hatchFlow-foreground" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
-                  {course.title}
-                </h1>
-                {course.description && (
-                  <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
-                )}
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                  <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
-                  <span className={textMuted}>
-                    · {completedModuleCount} of {course.modules.length} modules
-                  </span>
-                </div>
+            <div className="min-w-0 flex-1">
+              <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
+                {course.title}
+              </h1>
+              {course.description && (
+                <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
+              )}
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
+                <span className={textMuted}>
+                  · {completedModuleCount} of {course.modules.length} modules
+                </span>
               </div>
             </div>
 
             <div className="flex flex-shrink-0 items-center gap-3 self-start sm:self-auto">
-              {/* Progress pill — minimal, floating on background */}
-              <div className="flex items-center gap-2 sm:gap-3 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 bg-background/10 border border-border/40 backdrop-blur-sm">
-                <span className={`text-xs sm:text-sm font-semibold ${textPrimary}`}>
+              {/* Progress — no card border (blends with learn shell) */}
+              <div
+                className={cn(
+                  'flex items-center gap-2 rounded-full px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5',
+                  darkMode ? 'bg-black/20' : 'bg-muted/50',
+                )}
+              >
+                <span className={`text-xs font-semibold tabular-nums sm:text-sm ${textPrimary}`}>
                   {courseProgressPercent}%
                 </span>
-                <div className="w-20 sm:w-28 h-1.5 sm:h-2 rounded-full overflow-hidden bg-muted">
+                <div
+                  className={cn(
+                    'h-2 w-24 overflow-hidden rounded-full sm:w-32',
+                    darkMode ? 'bg-white/12 ring-1 ring-white/5' : 'bg-muted',
+                  )}
+                >
                   <motion.div
                     className="h-full rounded-full"
                     style={{
                       background: courseProgressPercent === 100
                         ? 'linear-gradient(90deg, hsl(var(--success)), hsl(var(--success) / 0.9))'
-                        : 'linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--hatch-flow-accent) / 0.9))',
+                        : 'linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--hatch-flow-accent) / 0.88))',
                     }}
                     initial={{ width: 0 }}
                     animate={{ width: `${courseProgressPercent}%` }}
@@ -242,7 +240,12 @@ export function CourseRoomsOverview({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.1 + i * 0.08 }}
-                className="rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 bg-background/10 border border-border/40 backdrop-blur-sm"
+                className={cn(
+                  'rounded-2xl border px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-3.5',
+                  darkMode
+                    ? 'border-border bg-card/90 shadow-md shadow-black/20'
+                    : 'border-border bg-card shadow-sm',
+                )}
               >
                 <div className="flex items-center gap-2 sm:gap-3">
                   <div
@@ -256,9 +259,14 @@ export function CourseRoomsOverview({
                   </div>
                 </div>
                 {stat.progress !== undefined ? (
-                  <div className="mt-3 w-full h-1.5 rounded-full overflow-hidden bg-muted">
+                  <div
+                    className={cn(
+                      'mt-3 h-2 w-full overflow-hidden rounded-full',
+                      darkMode ? 'bg-white/10' : 'bg-muted',
+                    )}
+                  >
                     <div
-                      className="h-full bg-success rounded-full transition-all duration-500"
+                      className="h-full rounded-full bg-success transition-all duration-500"
                       style={{ width: `${stat.progress}%` }}
                     />
                   </div>
@@ -335,15 +343,22 @@ export function CourseRoomsOverview({
             {/* Pipeline section header */}
             <div className="px-1 sm:px-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-hatchFlow-accent/10">
-                  <Target className={`w-4.5 h-4.5 ${accentText}`} />
+                <div
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-xl border sm:h-10 sm:w-10',
+                    darkMode
+                      ? 'border-teal-500/30 bg-teal-500/15 text-teal-300'
+                      : 'border-teal-600/25 bg-teal-500/10 text-teal-700',
+                  )}
+                >
+                  <Target className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={2.25} />
                 </div>
                 <div>
                   <h2 className={`text-base font-bold ${textPrimary}`}>Your Journey</h2>
                   <p className={`text-xs ${textMuted}`}>
                     {demoUnlockAllModules
-                      ? 'Demo mode: every module is open — open any building to test.'
-                      : 'Complete each module to unlock the next'}
+                      ? 'Demo mode: every module is open — open any stop on the path to test.'
+                      : 'Complete each module to unlock the next.'}
                   </p>
                 </div>
               </div>

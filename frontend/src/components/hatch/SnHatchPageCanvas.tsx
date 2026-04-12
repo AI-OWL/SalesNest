@@ -10,6 +10,8 @@ export type SnHatchPageCanvasProps = {
   hideGradient?: boolean;
   /** Remove horizontal padding (immersive flows). */
   fullBleed?: boolean;
+  /** Tighter padding for Hatch learn (no hero bar — avoid “framed page” spacing). */
+  compactContent?: boolean;
 };
 
 /**
@@ -20,6 +22,7 @@ export function SnHatchPageCanvas({
   className,
   hideGradient,
   fullBleed,
+  compactContent,
 }: SnHatchPageCanvasProps) {
   return (
     <div className={cn('relative min-h-full min-w-0 bg-background pb-12', className)}>
@@ -42,7 +45,11 @@ export function SnHatchPageCanvas({
       <div
         className={cn(
           'relative mx-auto w-full max-w-[min(100%,92rem)] not-italic',
-          fullBleed ? 'px-0 pt-0' : 'px-6 pb-2 pt-[max(1.75rem,env(safe-area-inset-top,0px))] sm:pt-10 lg:px-8 lg:pt-12',
+          fullBleed
+            ? 'px-0 pt-0'
+            : compactContent
+              ? 'px-4 pb-4 pt-4 sm:px-6 sm:pt-6 lg:px-8'
+              : 'px-6 pb-2 pt-[max(1.75rem,env(safe-area-inset-top,0px))] sm:pt-10 lg:px-8 lg:pt-12',
         )}
       >
         {children}

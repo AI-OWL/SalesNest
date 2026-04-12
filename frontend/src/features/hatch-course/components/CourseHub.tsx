@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  AlertCircle,
   BookOpen,
   ChevronRight,
   Dna,
@@ -519,39 +520,66 @@ export function CourseHub() {
                   {enrolledCount === null ? '…' : `${enrolledCount} enrolled`}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className="flex min-h-[2.25rem] shrink-0 flex-wrap items-stretch gap-2 sm:gap-2.5">
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
-                  className="gap-2"
+                  className={cn(
+                    'gap-2 border font-medium shadow-sm transition-colors',
+                    'hover:bg-[var(--sn-bg-hover)]',
+                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
+                  )}
                   style={{
                     background: 'var(--sn-bg-card)',
                     borderColor: 'var(--sn-border-md)',
+                    color: 'var(--sn-text-1)',
                   }}
                   onClick={() => setPreviewOpen(true)}
                   disabled={!publishedCourse.modules?.length}
                 >
-                  <Eye className="h-3.5 w-3.5" />
+                  <Eye className="h-3.5 w-3.5" style={{ color: 'var(--sn-text-2)' }} />
                   Preview
                 </Button>
                 <Button
-                  variant="secondary"
+                  type="button"
+                  variant="outline"
                   size="sm"
-                  className="gap-2"
-                  style={{
-                    background: 'var(--sn-bg-elevated)',
-                    color: 'var(--sn-text-1)',
-                  }}
+                  className={cn(
+                    'gap-2 border-2 font-semibold shadow-sm transition-colors',
+                    'border-[color:var(--sn-teal-border)]',
+                    'bg-[color:color-mix(in_srgb,var(--sn-teal)_11%,var(--sn-bg-card))]',
+                    'text-[color:var(--sn-teal)]',
+                    'hover:bg-[color:color-mix(in_srgb,var(--sn-teal)_20%,var(--sn-bg-card))]',
+                    'hover:border-[color:color-mix(in_srgb,var(--sn-teal)_55%,var(--sn-teal-border))]',
+                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-teal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]',
+                    'disabled:opacity-60',
+                    'dark:border-teal-400/40 dark:bg-teal-400/14 dark:text-teal-200',
+                    'dark:hover:border-teal-300/50 dark:hover:bg-teal-400/24',
+                    'dark:focus-visible:ring-teal-400'
+                  )}
                   onClick={handleTryAsLearner}
                   disabled={enrollLoading}
                 >
-                  {enrollLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <GraduationCap className="h-3.5 w-3.5" />}
+                  {enrollLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <GraduationCap className="h-3.5 w-3.5" strokeWidth={2.25} />
+                  )}
                   Try as rep
                 </Button>
                 <Button
+                  type="button"
                   size="sm"
-                  className="gap-2 border-0 text-white"
-                  style={{ background: 'var(--sn-red)' }}
+                  className={cn(
+                    'gap-2 border-0 font-semibold text-white shadow-md transition-opacity',
+                    'hover:opacity-[0.96] active:opacity-90',
+                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-red)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
+                  )}
+                  style={{
+                    background: 'var(--sn-red)',
+                    boxShadow: '0 4px 14px -4px rgba(229, 58, 54, 0.45)',
+                  }}
                   onClick={scrollToModules}
                 >
                   <ListChecks className="h-3.5 w-3.5" />
@@ -560,9 +588,24 @@ export function CourseHub() {
               </div>
             </div>
           )}
-          {learnerError && (
-            <p className="mt-3 text-sm text-destructive" role="alert">{learnerError}</p>
-          )}
+          {learnerError ? (
+            <div
+              className="mt-4 flex gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
+              role="alert"
+              style={{
+                background: 'var(--sn-danger-soft)',
+                borderColor: 'var(--sn-danger-border)',
+                color: 'var(--sn-text-1)',
+              }}
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: 'var(--sn-red)' }}
+                aria-hidden
+              />
+              <span className="leading-snug">{learnerError}</span>
+            </div>
+          ) : null}
         </div>
       </section>
 

@@ -151,7 +151,7 @@ Return a JSON object with this exact structure:
     "icp_description": "A description of their ideal customer profile - who buys this product, what kind of company, what problems they have",
     "prospect_roles": ["Role 1", "Role 2", "Role 3"],
     "prospect_company_size_range": "The likely target company size range (e.g., '51-200', '201-1000', '1001-5000')",
-    "sales_methodology": "The most suitable sales methodology (one of: MEDDIC, Challenger Sale, SPIN Selling, Sandler, Solution Selling, Custom)",
+    "sales_methodology": "Primary framework: one of MEDDIC, Challenger Sale, SPIN Selling, Sandler, Solution Selling. If the team clearly blends multiple approaches (common for B2B), use the single word Custom followed by a dash and a short sentence (e.g. 'Custom — SPIN-style discovery plus MEDDIC qualification for enterprise').",
     "common_objections": ["Objection 1", "Objection 2", "Objection 3", "Objection 4", "Objection 5"],
     "core_value_proposition": "A refined, concise value proposition for {company_name}"
 }}

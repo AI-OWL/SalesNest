@@ -16,12 +16,13 @@ async def openai_chat_json(
     user: str,
     model: str = "gpt-4o-mini",
     temperature: float = 0.4,
+    timeout: float = 90.0,
 ) -> Dict[str, Any]:
     key = settings.OPENAI_API_KEY
     if not key:
         raise ValueError("OPENAI_API_KEY not configured")
 
-    async with httpx.AsyncClient(timeout=90.0) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(
             "https://api.openai.com/v1/chat/completions",
             headers={

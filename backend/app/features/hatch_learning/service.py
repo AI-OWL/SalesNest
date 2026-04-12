@@ -14,8 +14,10 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
+from app.models.profiles import Profile
 
 from .call_integration import HatchCallIntegration
+from .experience import filter_modules_for_experience, get_profile_experience_level
 from .data import HatchLearningData
 from .schemas import (
     ArenaProgressSummary,
@@ -27,6 +29,7 @@ from .schemas import (
     GraduateResponse,
     ModuleCompleteResponse,
     ModuleDetailResponse,
+    ModulePracticeCompleteResponse,
     ModuleSummary,
     ProgressOverviewResponse,
     QuizResultResponse,
@@ -46,6 +49,13 @@ class HatchLearningService:
                 return None
 
             modules = data.get_course_modules(enrollment.course_id)
+            prof = db.query(Profile).filter(Profile.id == UUID(user_id)).first()
+            level = get_profile_experience_level(prof.onboarding_data if prof else None)
+            modules = filter_modules_for_experience(
+                modules,
+                level,
+                placement_completed=bool(getattr(enrollment, "placement_completed", False)),
+            )
             all_progress = data.get_all_module_progress(enrollment.id)
             progress_map = {str(p.module_id): p for p in all_progress}
 
@@ -129,6 +139,13 @@ class HatchLearningService:
             total_modules = len(modules)
             progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
+            vet_hint = None
+            if level.value == "veteran" and not getattr(enrollment, "placement_completed", False):
+                vet_hint = (
+                    "Based on your experience level, start with the placement assessment. "
+                    "Pass it to unlock advanced modules faster."
+                )
+
             return EnrollmentResponse(
                 id=enrollment.id,
                 course_id=enrollment.course_id,
@@ -144,6 +161,8 @@ class HatchLearningService:
                 completed_modules=completed_count,
                 total_modules=total_modules,
                 progress_percent=round(progress_percent, 1),
+                experience_level=level.value,
+                veteran_fast_track_hint=vet_hint,
             )
 
     # --- Module Detail ---
@@ -177,6 +196,16 @@ class HatchLearningService:
                     )
                 )
 
+            meta = getattr(module, "module_metadata", None) or {}
+            if not isinstance(meta, dict):
+                meta = {}
+            eomp = meta.get("end_of_module_practice")
+            if eomp is None:
+                eomp = {"enabled": False}
+            mp_prog = getattr(progress, "module_practice", None) if progress else None
+            if not isinstance(mp_prog, dict):
+                mp_prog = {}
+
             return ModuleDetailResponse(
                 id=module.id,
                 title=module.title,
@@ -199,6 +228,8 @@ class HatchLearningService:
                 assessment_quiz_score=(progress.assessment_quiz_score if progress else None),
                 assessment_quiz_attempts=(progress.assessment_quiz_attempts if progress else 0),
                 time_spent_seconds=progress.time_spent_seconds if progress else 0,
+                end_of_module_practice=eomp if isinstance(eomp, dict) else {"enabled": False},
+                module_practice_progress=mp_prog,
             )
 
     # --- Start Module ---
@@ -409,6 +440,86 @@ class HatchLearningService:
                 objectives=objectives,
             )
 
+    def start_module_practice(self, user_id: str, module_id: UUID) -> Optional[CallStartResponse]:
+        """Start voice practice for end-of-module gate (Apply what you learned)."""
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollment = data.get_active_enrollment(user_id)
+            if not enrollment:
+                return None
+
+            module = data.get_module_by_id(module_id)
+            if not module or str(module.course_id) != str(enrollment.course_id):
+                return None
+
+            meta = getattr(module, "module_metadata", None) or {}
+            if not isinstance(meta, dict):
+                meta = {}
+            eomp = meta.get("end_of_module_practice") or {}
+            if not isinstance(eomp, dict) or not eomp.get("enabled"):
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            focus = eomp.get("focus_skills") or eomp.get("objectives")
+            if isinstance(focus, str):
+                objectives = [focus]
+            elif isinstance(focus, list):
+                objectives = [str(x) for x in focus if x]
+            else:
+                objectives = [f"Apply what you learned in {module.title}"]
+
+            scenario = (
+                eomp.get("scenario_description")
+                or eomp.get("scenario")
+                or (
+                    f"Role-play applying key ideas from «{module.title}» with realistic "
+                    "pushback and objections."
+                )
+            )
+
+            persona_cfg = eomp.get("persona_config")
+            if not isinstance(persona_cfg, dict):
+                persona_cfg = {}
+
+            call_config = {
+                "objectives": objectives,
+                "scenario": scenario,
+                "persona_config": persona_cfg,
+            }
+
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="module_practice",
+                    module_id=module_id,
+                    block_id=None,
+                )
+
+            attempt = data.create_call_attempt(
+                module_progress_id=progress.id,
+                call_type="module_practice",
+                block_id=None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+            )
+
+            return CallStartResponse(
+                call_attempt_id=attempt.id,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
+                objectives=objectives,
+            )
+
     def complete_milestone_call(
         self,
         user_id: str,
@@ -601,6 +712,31 @@ class HatchLearningService:
 
     # --- Module Completion ---
 
+    def complete_module_practice(
+        self, user_id: str, module_id: UUID, score: float, passed: bool
+    ) -> Optional[ModulePracticeCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollment = data.get_active_enrollment(user_id)
+            if not enrollment:
+                return None
+            module = data.get_module_by_id(module_id)
+            if not module or str(module.course_id) != str(enrollment.course_id):
+                return None
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                return None
+            mp = dict(getattr(progress, "module_practice", None) or {})
+            attempts = int(mp.get("attempts") or 0) + 1
+            mp["attempts"] = attempts
+            mp["last_score"] = float(score)
+            mp["passed"] = bool(passed)
+            progress.module_practice = mp
+            db.flush()
+            return ModulePracticeCompleteResponse(
+                passed=bool(passed), attempts=attempts, last_score=float(score)
+            )
+
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -615,6 +751,14 @@ class HatchLearningService:
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 return None
+
+            meta = getattr(module, "module_metadata", None) or {}
+            if isinstance(meta, dict):
+                eomp = meta.get("end_of_module_practice") or {}
+                if isinstance(eomp, dict) and eomp.get("enabled"):
+                    mp = getattr(progress, "module_practice", None) or {}
+                    if not isinstance(mp, dict) or not mp.get("passed"):
+                        raise ValueError("module_practice_required")
 
             # Mark module as completed
             progress.status = "completed"

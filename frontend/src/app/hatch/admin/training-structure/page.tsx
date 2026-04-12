@@ -103,7 +103,7 @@ export default function TrainingStructurePage() {
     {
       key: 'all',
       title: 'Must complete all modules',
-      description: 'Require new hires to finish every module before being marked complete.',
+      description: 'Require new reps to finish every module before being marked complete.',
       active: mustCompleteAll,
       onToggle: () => setMustCompleteAll(!mustCompleteAll),
       icon: ListChecks,

@@ -62,7 +62,7 @@ CHECKLIST_ITEMS = [
     },
     {
         "key": "invite_new_hires",
-        "label": "Invite New Hires",
+        "label": "Invite Reps",
         "order": 5,
         "route": "/hatch/setup/invite",
     },

@@ -89,6 +89,28 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
               </span>
               <span className="text-[11px] text-muted-foreground">We&apos;ll extract text automatically</span>
             </label>
+            <div className="document-upload-help rounded-lg border border-border/60 bg-muted/30 px-3 py-3 text-left">
+              <p className="text-sm font-medium text-foreground/80">Accepted documents</p>
+              <ul className="mt-2 space-y-1.5">
+                {[
+                  { icon: '📋', text: 'Sales playbooks and scripts' },
+                  { icon: '🏢', text: 'Company overview / one-pagers' },
+                  { icon: '💰', text: 'Pricing sheets and product catalogs' },
+                  { icon: '❓', text: 'FAQ documents and objection guides' },
+                  { icon: '📣', text: 'Marketing materials and brochures' },
+                  { icon: '🎯', text: 'ICP definitions and buyer personas' },
+                  { icon: '📊', text: 'Competitive battle cards' },
+                ].map(({ icon, text }) => (
+                  <li key={text} className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <span aria-hidden>{icon}</span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-muted-foreground/80">
+                Formats: PDF, DOCX — Max 25MB per file (server may enforce a lower cap).
+              </p>
+            </div>
           </div>
         ) : (
           <div className="space-y-2">

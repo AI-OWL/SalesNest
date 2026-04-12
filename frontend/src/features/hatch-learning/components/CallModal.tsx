@@ -16,6 +16,10 @@ interface CallModalProps {
   wsUrl: string;
   personaName: string;
   objectives: string[];
+  /** Minimum score (0–100) to count as passed; defaults to 70. */
+  passThreshold?: number;
+  /** Header title for the modal shell. */
+  title?: string;
   onClose: () => void;
   onComplete: (result: { score: number; passed: boolean }) => void;
 }
@@ -26,6 +30,8 @@ export function CallModal({
   wsUrl,
   personaName,
   objectives,
+  passThreshold = 70,
+  title = 'Practice Call',
   onClose,
   onComplete,
 }: CallModalProps) {
@@ -115,10 +121,10 @@ export function CallModal({
       clearQueue();
       onComplete({
         score: sessionSummary.score || 0,
-        passed: (sessionSummary.score || 0) >= 70,
+        passed: (sessionSummary.score || 0) >= passThreshold,
       });
     }
-  }, [sessionSummary, isEnding, onComplete, stopRecording, clearQueue]);
+  }, [sessionSummary, isEnding, onComplete, passThreshold, stopRecording, clearQueue]);
 
   const handleEndCall = useCallback(() => {
     setIsEnding(true);
@@ -152,7 +158,7 @@ export function CallModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">Practice Call</h2>
+            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           <Button variant="ghost" size="icon" onClick={handleClose}>
             <X className="w-5 h-5" />
           </Button>

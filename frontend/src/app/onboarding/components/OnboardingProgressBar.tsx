@@ -22,7 +22,7 @@ export function OnboardingProgressBar({
   }, [target]);
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-10">
+    <div className="onboarding-progress-bar fixed top-0 left-0 right-0 z-10 flex justify-center pt-14">
       <div className="w-4/5 max-w-3xl">
         <div
           className="h-3.5 rounded-full border border-border bg-muted/90 p-[3px] shadow-[inset_0_1px_3px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_1px_4px_hsl(0_0%_0%/0.35)] dark:bg-muted"

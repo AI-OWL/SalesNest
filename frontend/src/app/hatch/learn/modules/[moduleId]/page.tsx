@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
@@ -21,6 +21,8 @@ export default function ModuleLearningPage() {
     completeModule,
     setJustCompletedModuleId,
   } = useHatchCourseRoomsStore();
+
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const nextModuleId = course?.modules
     ? (() => {
@@ -46,7 +48,12 @@ export default function ModuleLearningPage() {
   }, [router]);
 
   const handleCompleteModule = useCallback(async () => {
-    await completeModule(moduleId);
+    setCompleteError(null);
+    const out = await completeModule(moduleId);
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
     setJustCompletedModuleId(moduleId);
     if (nextModuleId) {
       router.push(`/hatch/learn/modules/${nextModuleId}`);
@@ -85,12 +92,27 @@ export default function ModuleLearningPage() {
   }
 
   return (
-    <ModuleRoom
-      courseId={course.id}
-      module={currentModule}
-      onBack={handleBack}
-      onCompleteModule={handleCompleteModule}
-      onViewSkillTree={handleViewSkillTree}
-    />
+    <div className="space-y-4">
+      {completeError && (
+        <div className="mx-auto max-w-2xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
+          {completeError}{' '}
+          <button
+            type="button"
+            className="font-medium text-primary underline"
+            onClick={() => setCompleteError(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <ModuleRoom
+        courseId={course.id}
+        module={currentModule}
+        onBack={handleBack}
+        onCompleteModule={handleCompleteModule}
+        onViewSkillTree={handleViewSkillTree}
+        onRefreshModule={() => fetchModule(moduleId)}
+      />
+    </div>
   );
 }

@@ -162,6 +162,7 @@ class ModuleResponse(BaseModel):
     has_assessment_quiz: bool
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
     status: str
     content_blocks: List[ContentBlockResponse] = []
     created_at: str

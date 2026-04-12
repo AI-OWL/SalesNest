@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { api, authFetch } from '@/lib/api/authFetch'
+import { IndustryContextSwitcher } from '@/components/layout/IndustryContextSwitcher'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -693,7 +694,8 @@ export default function Home() {
               </p>
             </div>
             {dashboardContentReady ? (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                <IndustryContextSwitcher />
                 <div
                   className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
                   style={{

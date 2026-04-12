@@ -5,7 +5,14 @@
  * All blocks use the new screen UI (ScreenContent).
  */
 
-import type { Block, Course, Module, ModuleDifficulty } from './types';
+import type {
+  Block,
+  Course,
+  EndOfModulePracticeConfig,
+  Module,
+  ModuleDifficulty,
+  ModulePracticeProgress,
+} from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
 
 // ---------------------------------------------------------------------------
@@ -46,6 +53,8 @@ interface BackendModuleDetail {
   blocks_completed: string[];
   block_flow?: string[] | null;
   archetype?: string | null;
+  end_of_module_practice?: Record<string, unknown> | null;
+  module_practice_progress?: Record<string, unknown> | null;
 }
 
 interface BackendEnrollment {
@@ -212,6 +221,9 @@ export function adaptModuleDetail(
     .sort((a, b) => a.order_index - b.order_index)
     .map(adaptBlock);
 
+  const eomp = detail.end_of_module_practice;
+  const mpp = detail.module_practice_progress;
+
   return {
     id: detail.id,
     title: detail.title,
@@ -221,6 +233,14 @@ export function adaptModuleDetail(
     blocks,
     block_flow: detail.block_flow ?? null,
     archetype: detail.archetype ?? null,
+    endOfModulePractice:
+      eomp && typeof eomp === 'object' && !Array.isArray(eomp)
+        ? (eomp as EndOfModulePracticeConfig)
+        : null,
+    modulePracticeProgress:
+      mpp && typeof mpp === 'object' && !Array.isArray(mpp)
+        ? (mpp as ModulePracticeProgress)
+        : null,
   };
 }
 

@@ -11,7 +11,7 @@ export function OnboardingBackHeader() {
   const pathname = usePathname() ?? '';
 
   return (
-    <div className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+    <div className="onboarding-back-header sticky top-0 z-[60] border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 md:px-8">
         <TrainingFlowBackButton
           onBack={() => {

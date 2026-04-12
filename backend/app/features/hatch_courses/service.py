@@ -912,6 +912,7 @@ class HatchCourseService:
             "archetype": getattr(module, "archetype", None),
             "milestone_call_config": module.milestone_call_config,
             "assessment_quiz_config": module.assessment_quiz_config,
+            "module_metadata": getattr(module, "module_metadata", None) or {},
             "status": module.status,
             "content_blocks": (
                 [

@@ -268,15 +268,25 @@ export default function HatchAdminDashboard() {
         title="Hatch dashboard"
         description={organization_name}
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            onClick={() => router.push('/hatch/admin/settings')}
-          >
-            <Settings className="mr-1.5 h-4 w-4" />
-            Settings
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => router.push('/hatch/admin/company-intelligence')}
+            >
+              Company intelligence
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => router.push('/hatch/admin/settings')}
+            >
+              <Settings className="mr-1.5 h-4 w-4" />
+              Settings
+            </Button>
+          </div>
         }
       />
 
@@ -364,7 +374,7 @@ export default function HatchAdminDashboard() {
             <Users className="w-10 h-10 text-muted-foreground/50 mx-auto mb-3" />
             <p className="text-sm text-muted-foreground">
               {course_summary.id
-                ? 'No team members enrolled yet. Invite new hires to get started.'
+                ? 'No team members enrolled yet. Invite new reps to get started.'
                 : 'Create and publish your course to start enrolling team members.'}
             </p>
             {course_summary.id && (

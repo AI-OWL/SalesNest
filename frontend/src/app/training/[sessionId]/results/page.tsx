@@ -32,6 +32,7 @@ import { normalizeBig5To100 } from '@/lib/big5Display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
+import { ObjectionClipPlayer } from './ObjectionClipPlayer';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -99,6 +100,7 @@ interface TranscriptMessage {
   speaker: 'user' | 'ai';
   text: string;
   timestamp: string;
+  audio_url?: string | null;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -1426,7 +1428,15 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                       {showObjDetails ? 'Hide' : 'Show'} objection details
                     </button>
                   )}
-                  {showObjDetails && scoreData.objections.details.map((d, i) => (
+                  {showObjDetails && scoreData.objections.details.map((d, i) => {
+                    const clipStart = d.clip_start_ms
+                    const clipEnd = d.clip_end_ms
+                    const hasClip =
+                      typeof clipStart === 'number' &&
+                      typeof clipEnd === 'number' &&
+                      !Number.isNaN(clipStart) &&
+                      !Number.isNaN(clipEnd)
+                    return (
                     <div key={i} className="mt-3 rounded-xl p-4 border text-sm space-y-1"
                       style={{ background: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
                       <div className="flex items-center justify-between">
@@ -1435,12 +1445,25 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                           {d.overcome ? '✓ Handled' : '✗ Missed'}
                         </span>
                       </div>
+                      {hasClip && (
+                        <ObjectionClipPlayer
+                          transcript={transcript}
+                          clipStartMs={clipStart!}
+                          clipEndMs={clipEnd!}
+                        />
+                      )}
+                      {!hasClip && (
+                        <p className="text-[11px] text-muted-foreground">
+                          📋 No audio clip markers for this objection — see transcript below when timestamps are unavailable.
+                        </p>
+                      )}
                       <p className="text-muted-foreground"><strong>Your response:</strong> {d.rep_response}</p>
                       {d.better_response && (
                         <p className="text-primary"><strong>Better approach:</strong> {d.better_response}</p>
                       )}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
               </div>

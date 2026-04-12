@@ -1,4 +1,5 @@
 import logging
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -10,9 +11,12 @@ from .schemas import (
     ImproveTextRequest,
     ImproveTextResponse,
     InsightsResponse,
+    ModulePracticeScenarioRequest,
+    ModulePracticeScenarioResponse,
     RepAnalysisRequest,
     RepAnalysisResponse,
 )
+from .module_practice import generate_module_practice_scenario
 from .service import enrich_company, improve_text, owner_insights, rep_analysis
 
 logger = logging.getLogger(__name__)
@@ -63,3 +67,25 @@ async def post_rep_analysis(
     auth: AuthContext = Depends(require_admin()),
 ):
     return await rep_analysis(auth.org_id, payload.user_id)
+
+
+@router.post(
+    "/generate-module-practice-scenario/{module_id}",
+    response_model=ModulePracticeScenarioResponse,
+)
+async def post_generate_module_practice_scenario(
+    module_id: UUID,
+    payload: ModulePracticeScenarioRequest = ModulePracticeScenarioRequest(),
+    auth: AuthContext = Depends(require_admin()),
+):
+    """LLM-generated scenario aligned to a module's blocks (admin)."""
+    try:
+        scenario = await generate_module_practice_scenario(
+            auth, module_id, payload.industry_id.strip().lower() or "automobile"
+        )
+        return ModulePracticeScenarioResponse(scenario=scenario)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("generate-module-practice-scenario failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e

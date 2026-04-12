@@ -7,18 +7,21 @@ Uses the same TrainingSession + Persona + /api/voice/agent/ws/{session_id} path 
 from __future__ import annotations
 
 from typing import Literal, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.database import get_db_session
 from app.features.auth.routes import get_current_user, get_token
+from app.models.profiles import Profile
 from app.features.personas.dto import PersonaCreate
 from app.features.personas.engine import PersonaEngine
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
 from app.features.training.voice_persona_bridge import SCENARIO_PRACTICE_TAG
 from training_hub.data.real_estate_scenarios import ALL_SCENARIOS, get_scenario_by_id
-from training_hub.models.scenario import PersonalityType, PredefinedScenario
+from training_hub.models.scenario import Industry, PersonalityType, PredefinedScenario
 from training_hub.services.scenario_prompt_builder import ScenarioSystemPromptBuilder
 from voice.training_call_case import normalize_training_case
 from voice.training_call_direction import normalize_call_direction
@@ -72,6 +75,8 @@ class ScenarioCardResponse(BaseModel):
     card_description: str
     tags: list[str]
     estimated_duration_minutes: int
+    industry_id: str = "generic"
+    context_injection: Optional[str] = None
 
 
 class StartScenarioBody(BaseModel):
@@ -95,7 +100,37 @@ class StartScenarioResponse(BaseModel):
     persona_id: str
 
 
-def _scenario_to_card(s: PredefinedScenario) -> ScenarioCardResponse:
+_INDUSTRY_LABEL = {
+    Industry.REAL_ESTATE: "Real Estate",
+    Industry.GENERIC: "General Sales",
+    Industry.AUTOMOBILE: "Automobile",
+}
+
+
+def filter_scenarios_by_industry(
+    scenarios: list[PredefinedScenario], industry_id: str
+) -> tuple[list[PredefinedScenario], bool]:
+    """Return (list, exact_match). If no industry-specific scenarios, fall back to generic."""
+    industry_tagged = [s for s in scenarios if s.industry.value == industry_id]
+    if industry_tagged:
+        return industry_tagged, True
+    generic = [s for s in scenarios if s.industry == Industry.GENERIC]
+    if generic:
+        return generic, False
+    return list(scenarios), False
+
+
+def _profile_industry(user_id: str) -> str:
+    with get_db_session() as db:
+        prof = db.query(Profile).filter(Profile.id == UUID(user_id)).first()
+        if not prof or not prof.onboarding_data:
+            return "automobile"
+        return str(prof.onboarding_data.get("industry_context") or "automobile").strip().lower()
+
+
+def _scenario_to_card(
+    s: PredefinedScenario, *, context_injection: Optional[str] = None
+) -> ScenarioCardResponse:
     return ScenarioCardResponse(
         id=s.id,
         title=s.title,
@@ -104,6 +139,8 @@ def _scenario_to_card(s: PredefinedScenario) -> ScenarioCardResponse:
         card_description=s.card_description,
         tags=list(s.tags),
         estimated_duration_minutes=s.estimated_duration_minutes,
+        industry_id=s.industry.value,
+        context_injection=context_injection,
     )
 
 
@@ -121,7 +158,7 @@ def _persona_payload(scenario: PredefinedScenario, user_name: str) -> PersonaCre
     age_range = str(scenario.persona_age) if scenario.persona_age is not None else None
     return PersonaCreate(
         name=scenario.persona_name,
-        industry="Real Estate",
+        industry=_INDUSTRY_LABEL.get(scenario.industry, "General Sales"),
         disc_type=disc,
         gender=(
             scenario.persona_gender
@@ -168,8 +205,10 @@ def _session_metadata(
 async def list_predefined_scenarios(
     current_user=Depends(get_current_user),
 ):
-    _ = current_user
-    return [_scenario_to_card(s) for s in ALL_SCENARIOS]
+    iid = _profile_industry(str(current_user.id))
+    filtered, exact = filter_scenarios_by_industry(ALL_SCENARIOS, iid)
+    inj = None if exact else iid
+    return [_scenario_to_card(s, context_injection=inj) for s in filtered]
 
 
 @router.post(

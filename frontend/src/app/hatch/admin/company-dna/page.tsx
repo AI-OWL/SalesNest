@@ -22,6 +22,7 @@ import { InsightsDisplay } from '@/features/hatch-admin/components/InsightsDispl
 import type { CompanyDnaInput } from '@/features/hatch-admin/api';
 import { postHatchEnrichCompany, postHatchImproveText } from '@/features/hatch-admin/api';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { useIndustryContextStore } from '@/store/industryContextStore';
 import { DnaFieldLabel } from '@/features/hatch-admin/components/DnaFieldLabel';
 import { CompanyDocInput } from '@/features/hatch-admin/components/CompanyDocInput';
 import {
@@ -76,6 +77,7 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
 export default function CompanyDnaPage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
+  const { activeContext } = useIndustryContextStore();
   const {
     companyDna,
     loading,
@@ -91,6 +93,8 @@ export default function CompanyDnaPage() {
   const [step, setStep] = useState<StepKey>('basics');
   const [enrichingSite, setEnrichingSite] = useState(false);
   const [improvingField, setImprovingField] = useState<'desc' | 'onepager' | null>(null);
+  const [customMethodologyNotes, setCustomMethodologyNotes] = useState('');
+  const [customMethodMix, setCustomMethodMix] = useState<string[]>([]);
   const [form, setForm] = useState<CompanyDnaInput>({
     company_name: '',
     industry: '',
@@ -109,6 +113,27 @@ export default function CompanyDnaPage() {
   }, [fetchCompanyDna]);
   useEffect(() => {
     if (companyDna) {
+      let sm = companyDna.sales_methodology || '';
+      let notes = '';
+      let mix: string[] = [];
+      if (sm.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(sm) as {
+            type?: string;
+            description?: string;
+            mixed_methods?: string[];
+          };
+          if (parsed?.type === 'custom') {
+            notes = parsed.description || '';
+            mix = Array.isArray(parsed.mixed_methods) ? parsed.mixed_methods : [];
+            sm = 'Custom';
+          }
+        } catch {
+          /* keep raw */
+        }
+      }
+      setCustomMethodologyNotes(notes);
+      setCustomMethodMix(mix);
       setForm({
         company_name: companyDna.company_name || '',
         industry: companyDna.industry || '',
@@ -119,10 +144,18 @@ export default function CompanyDnaPage() {
         prospect_roles: companyDna.prospect_roles || [],
         icp_description: companyDna.icp_description || '',
         prospect_company_size_range: companyDna.prospect_company_size_range || '',
-        sales_methodology: companyDna.sales_methodology || '',
+        sales_methodology: sm,
       });
     }
   }, [companyDna]);
+
+  useEffect(() => {
+    setForm((prev) => {
+      if ((prev.industry || '').trim()) return prev;
+      if (!activeContext?.label) return prev;
+      return { ...prev, industry: activeContext.label };
+    });
+  }, [activeContext?.id, activeContext?.label]);
 
   const updateField = (field: keyof CompanyDnaInput, value: string | string[]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -155,7 +188,15 @@ export default function CompanyDnaPage() {
   const handleSave = async () => {
     clearError();
     if (!form.company_name.trim()) return false;
-    return saveCompanyDna(form);
+    let sm = form.sales_methodology || '';
+    if (sm === 'Custom') {
+      sm = JSON.stringify({
+        type: 'custom',
+        description: customMethodologyNotes.trim(),
+        mixed_methods: customMethodMix,
+      });
+    }
+    return saveCompanyDna({ ...form, sales_methodology: sm });
   };
   const handleNext = async () => {
     if (!stepCanProceed(step)) return;
@@ -514,6 +555,50 @@ export default function CompanyDnaPage() {
                         ))}
                       </SetupSurfaceSelect>
                     </FieldGroup>
+                    {form.sales_methodology === 'Custom' && (
+                      <>
+                        <FieldGroup>
+                          <DnaFieldLabel htmlFor="custom_methodology_desc">
+                            Describe your sales methodology or blend
+                          </DnaFieldLabel>
+                          <SetupSurfaceTextarea
+                            id="custom_methodology_desc"
+                            value={customMethodologyNotes}
+                            onChange={(e) => setCustomMethodologyNotes(e.target.value)}
+                            placeholder="e.g. Challenger for discovery + internal MEDDIC for forecasting…"
+                            rows={4}
+                          />
+                        </FieldGroup>
+                        <FieldGroup>
+                          <DnaFieldLabel>Frameworks you mix (optional)</DnaFieldLabel>
+                          <div className="flex flex-wrap gap-2">
+                            {['SPIN Selling', 'Challenger', 'Consultative', 'MEDDIC', 'Sandler', 'Solution Selling', 'Inbound'].map(
+                              (name) => {
+                                const on = customMethodMix.includes(name);
+                                return (
+                                  <button
+                                    key={name}
+                                    type="button"
+                                    onClick={() =>
+                                      setCustomMethodMix((prev) =>
+                                        on ? prev.filter((x) => x !== name) : [...prev, name],
+                                      )
+                                    }
+                                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                      on
+                                        ? 'border-primary bg-primary/10 text-primary'
+                                        : 'border-border bg-muted text-muted-foreground'
+                                    }`}
+                                  >
+                                    {name}
+                                  </button>
+                                );
+                              },
+                            )}
+                          </div>
+                        </FieldGroup>
+                      </>
+                    )}
                     <div className="rounded-[10px] border border-border bg-muted p-5">
                       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                         <div>

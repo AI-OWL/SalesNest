@@ -245,6 +245,7 @@ interface HatchCourseState {
   createCourse: (title?: string, description?: string) => Promise<string | null>;
   updateCourse: (courseId: string, data: { title?: string; description?: string }) => Promise<boolean>;
   publishCourse: (courseId: string) => Promise<boolean>;
+  deleteCourse: (courseId: string) => Promise<boolean>;
 
   // --- Wizard actions ---
   startWizard: () => Promise<string | null>;
@@ -255,6 +256,10 @@ interface HatchCourseState {
 
   // --- Module actions ---
   addModule: (courseId: string, data: { title: string; description?: string; order_index?: number }) => Promise<boolean>;
+  createModuleFromDocument: (
+    courseId: string,
+    payload: { document_text: string; title_hint?: string; block_count?: number }
+  ) => Promise<Module | null>;
   updateModule: (courseId: string, moduleId: string, data: Record<string, any>) => Promise<boolean>;
   deleteModule: (courseId: string, moduleId: string) => Promise<boolean>;
   reorderModules: (courseId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
@@ -470,9 +475,43 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       } else {
         set({ publishing: false });
       }
+      await get().fetchAllCourses();
       return true;
     } catch {
       set({ error: 'Failed to publish course', publishing: false });
+      return false;
+    }
+  },
+
+  deleteCourse: async (courseId) => {
+    set({ saving: true, error: null });
+    try {
+      const result = await api.delete(`/api/hatch/courses/${courseId}`);
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return false;
+      }
+      const { course } = get();
+      await get().fetchAllCourses();
+      if (course?.id === courseId) {
+        set({ loading: true });
+        const [draftResult, activeResult] = await Promise.all([
+          api.get<Course>('/api/hatch/courses/draft'),
+          api.get<Course>('/api/hatch/courses/active'),
+        ]);
+        const nextCourse =
+          draftResult.status !== 404 && draftResult.data
+            ? draftResult.data
+            : activeResult.status !== 404 && activeResult.data
+              ? activeResult.data
+              : null;
+        set({ course: nextCourse, loading: false, saving: false });
+      } else {
+        set({ saving: false });
+      }
+      return true;
+    } catch {
+      set({ error: 'Failed to delete course', saving: false });
       return false;
     }
   },
@@ -612,6 +651,43 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     } catch {
       set({ error: 'Failed to add module', saving: false });
       return false;
+    }
+  },
+
+  createModuleFromDocument: async (courseId, payload) => {
+    set({ saving: true, error: null });
+    try {
+      const result = await api.post<Module>(
+        `/api/hatch/courses/${courseId}/modules/from-document`,
+        {
+          document_text: payload.document_text,
+          title_hint: payload.title_hint,
+          block_count: payload.block_count ?? 6,
+        },
+        { timeoutMs: 600_000 }
+      );
+      if (result.error) {
+        set({ error: result.error, saving: false });
+        return null;
+      }
+      if (result.data) {
+        const { course } = get();
+        if (course?.id === courseId) {
+          const modules = [...course.modules, result.data].sort(
+            (a, b) => a.order_index - b.order_index
+          );
+          set({ course: { ...course, modules }, saving: false });
+        } else {
+          await get().fetchCourse(courseId);
+          set({ saving: false });
+        }
+        return result.data;
+      }
+      set({ saving: false });
+      return null;
+    } catch {
+      set({ error: 'Failed to create module from document', saving: false });
+      return null;
     }
   },
 

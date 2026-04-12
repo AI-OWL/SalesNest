@@ -296,6 +296,22 @@ class GenerateContentResponse(BaseModel):
 
 
 # ============================================================
+# Quick module from document
+# ============================================================
+
+
+class CreateModuleFromDocumentRequest(BaseModel):
+    document_text: str = Field(..., min_length=50, max_length=200_000)
+    title_hint: Optional[str] = Field(None, max_length=500)
+    block_count: Optional[int] = Field(
+        default=6,
+        ge=5,
+        le=7,
+        description="Number of screens in the module (intro through complete).",
+    )
+
+
+# ============================================================
 # AI-Assisted Editing
 # ============================================================
 

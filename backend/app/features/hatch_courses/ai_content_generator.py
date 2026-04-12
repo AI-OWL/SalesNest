@@ -168,6 +168,7 @@ async def plan_module_content(
     module_description: str,
     block_flow: List[str],
     company_context: str,
+    source_document: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Pass 1: Generate a content brief for each screen in the module.
@@ -195,18 +196,52 @@ async def plan_module_content(
             "BLOCK FLOW (generate a brief for each, in order):",
             flow_list,
             "",
-            "COMPANY CONTEXT:",
-            company_context,
-            "",
-            "Generate the content briefs.",
         ]
     )
+
+    if source_document:
+        user_lines.extend(
+            [
+                "SOURCE DOCUMENT — THIS IS WHAT THE MODULE IS ABOUT.",
+                "Every brief topic and key_points must reference specific facts, figures,",
+                "features, or scenarios from this document. The module title, topics, quiz",
+                "scenarios, and activity content must all be derived from this document.",
+                "Company context below is for sales tone and framing only — NOT the subject matter:",
+                source_document,
+                "",
+                "COMPANY CONTEXT (tone and sales framing only — document above is the subject):",
+                company_context,
+                "",
+            ]
+        )
+    else:
+        user_lines.extend(
+            [
+                "COMPANY CONTEXT:",
+                company_context,
+                "",
+            ]
+        )
+
+    user_lines.append("Generate the content briefs.")
     user_prompt = "\n".join(user_lines)
+
+    system_prompt = PLANNER_SYSTEM_PROMPT
+    if source_document:
+        system_prompt += (
+            "\n\nA SOURCE DOCUMENT is included. This document IS the subject of the module — "
+            "not the company context. Every brief topic and key_points must reference specific "
+            "facts, figures, features, or scenarios from the document. "
+            "The company context only sets the sales tone and framing. "
+            "If the document is about a Kia EV9, every screen must be about the Kia EV9 "
+            "— its price, range, features, and buyer objections. "
+            "Never substitute generic sales examples when the document provides specifics."
+        )
 
     result = await _call_llm(
         api_key=api_key,
         messages=[
-            {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
     )
@@ -261,6 +296,7 @@ async def generate_single_screen(
     module_title: str,
     preceding_context: str = "",
     semaphore: Optional[asyncio.Semaphore] = None,
+    source_document: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
@@ -273,8 +309,21 @@ async def generate_single_screen(
     key_points = brief.get("key_points", [])
     kp_text = "\n".join(f"  - {kp}" for kp in key_points) if key_points else "  (none specified)"
 
-    user_prompt = f"""COMPANY CONTEXT:
-{company_context}
+    if source_document:
+        context_section = f"""SOURCE DOCUMENT — THIS IS THE PRIMARY SUBJECT OF THIS SCREEN:
+{source_document}
+
+All content, examples, scenarios, and quiz questions MUST be grounded in the above document.
+Use specific details — model names, prices, features, ranges, objections — exactly as they
+appear in the document. Do not substitute generic examples when the document provides specifics.
+
+COMPANY CONTEXT (sales tone and framing only — document above is the subject matter):
+{company_context}"""
+    else:
+        context_section = f"""COMPANY CONTEXT:
+{company_context}"""
+
+    user_prompt = f"""{context_section}
 
 MODULE: {module_title}
 
@@ -288,11 +337,22 @@ KEY POINTS TO COVER:
 
 {screen_prompt}"""
 
+    screen_system = SCREEN_SYSTEM_PROMPT
+    if source_document:
+        screen_system += (
+            "\n\nWhen SOURCE DOCUMENT is present: the document IS what this screen is about. "
+            "Every scenario, example, quiz question, and activity must reference specific "
+            "content from the document — model names, prices, features, objections, ranges. "
+            "Do not substitute generic sales training examples when the document provides specifics. "
+            "Company context sets tone only. "
+            "If the document mentions '$54,900' or '305 miles', use those exact figures."
+        )
+
     try:
         result = await _call_llm(
             api_key=api_key,
             messages=[
-                {"role": "system", "content": SCREEN_SYSTEM_PROMPT},
+                {"role": "system", "content": screen_system},
                 {"role": "user", "content": user_prompt},
             ],
             semaphore=semaphore,
@@ -742,17 +802,12 @@ class ContentGenerator:
         # ── PASS 2: Generate each screen ──
         logger.info(f"Pass 2: Generating {len(block_flow)} screens for '{module.title}'")
 
-        # Use semaphore to limit concurrent API calls (avoid rate limits)
         semaphore = asyncio.Semaphore(3)
         preceding_parts = []
-
-        # Generate screens — some can be parallel, but we do sequential
-        # for context chaining (each screen knows what came before)
-        # OPTIMIZATION: batch non-dependent screens in parallel later
         blocks_data = []
 
         for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
-            preceding = "\n".join(preceding_parts[-3:])  # last 3 for context
+            preceding = "\n".join(preceding_parts[-3:])
 
             logger.info(f"  Screen {idx+1}/{len(block_flow)}: {block_type}")
 
@@ -774,11 +829,9 @@ class ContentGenerator:
                 }
             )
 
-            # Add to running context
             preceding_parts.append(f"Screen {idx+1} ({block_type}): {brief.get('topic', '')}")
 
         # ── Write to DB ──
-        # Clear existing blocks for this module
         db.query(HatchModuleContentBlock).filter(
             HatchModuleContentBlock.module_id == module.id
         ).delete()

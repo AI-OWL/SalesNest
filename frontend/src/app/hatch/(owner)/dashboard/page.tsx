@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -31,7 +31,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { hatchElevatedCard } from '@/components/hatch/hatchUiTokens';
+import { hatchCalmCard } from '@/components/hatch/hatchUiTokens';
 import { SectionLabel } from '@/components/ui/section-label';
 
 function insightSemantic(type: string): 'warning' | 'info' | 'success' | 'neutral' {
@@ -73,13 +73,13 @@ const INSIGHT_STYLES = {
   },
 };
 
-function Card({ children, className, delay = 0 }: any) {
+function DashboardCard({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay }}
-      className={cn(hatchElevatedCard(), className)}
+      transition={{ duration: 0.22, delay }}
+      className={cn(hatchCalmCard(), className)}
     >
       {children}
     </motion.div>
@@ -175,14 +175,18 @@ export default function HatchOwnerDashboardPage() {
   const setupPct = setupTotalCount ? Math.round((setupCompletedCount / setupTotalCount) * 100) : 0;
 
   return (
-    <div className="space-y-10">
+    <div className="mx-auto max-w-6xl space-y-10">
       <HatchPageHeader
         badge="Live data"
         title="Training dashboard"
         description="Monitor team performance, Hatch course progress, and coaching signals in one place."
         actions={
           <>
-            <Button variant="outline" className="rounded-full border-white/15 bg-white/5 hover:bg-white/10" asChild>
+            <Button
+              variant="outline"
+              className="rounded-full border-border bg-background hover:bg-muted"
+              asChild
+            >
               <Link href={paths.teamProgress}>
                 <BarChart3 className="mr-2 h-4 w-4" />
                 Full analytics
@@ -209,7 +213,7 @@ export default function HatchOwnerDashboardPage() {
           <div className="space-y-6">
             
             {/* Team Progress Card */}
-            <Card className="p-6">
+            <DashboardCard className="p-6">
               <div className="mb-6 flex items-start justify-between">
                 <div>
                   <div className="mb-1 flex items-center gap-2">
@@ -240,11 +244,11 @@ export default function HatchOwnerDashboardPage() {
                 
                 <ProgressCircle percent={team?.avg_progress_percent ?? 0} />
               </div>
-            </Card>
+            </DashboardCard>
 
             {/* Metrics Grid */}
             <div className="grid grid-cols-2 gap-4">
-              <Card className="p-5">
+              <DashboardCard className="p-5">
                 <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
                   <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 </div>
@@ -252,9 +256,9 @@ export default function HatchOwnerDashboardPage() {
                   {team?.total_enrolled ?? 0}
                 </div>
                 <div className="mt-1 text-sm text-muted-foreground">Active Reps</div>
-              </Card>
+              </DashboardCard>
 
-              <Card className="p-5">
+              <DashboardCard className="p-5">
                 <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-950">
                   <Zap className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 </div>
@@ -268,37 +272,37 @@ export default function HatchOwnerDashboardPage() {
                     transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
                   />
                 </div>
-              </Card>
+              </DashboardCard>
             </div>
 
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-4">
               <Link href={paths.courseCreate}>
-                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
+                <DashboardCard className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                     <BookOpen className="h-5 w-5 text-primary" />
                   </div>
                   <div className="font-semibold">Create Module</div>
                   <div className="mt-1 text-sm text-muted-foreground">Build new training</div>
                   <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                </Card>
+                </DashboardCard>
               </Link>
 
               <Link href={paths.invite}>
-                <Card className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
+                <DashboardCard className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/80 dark:hover:bg-muted/50">
                   <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
                     <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   </div>
                   <div className="font-semibold">Invite Reps</div>
                   <div className="mt-1 text-sm text-muted-foreground">Add team members</div>
                   <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                </Card>
+                </DashboardCard>
               </Link>
             </div>
 
             {/* Setup Progress */}
             {setupIncomplete && (
-              <Card className="p-5">
+              <DashboardCard className="p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
@@ -331,11 +335,11 @@ export default function HatchOwnerDashboardPage() {
                     </Link>
                   </Button>
                 </div>
-              </Card>
+              </DashboardCard>
             )}
 
             {/* Recent Activity */}
-            <Card>
+            <DashboardCard>
               <div className="border-b px-5 py-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -385,14 +389,14 @@ export default function HatchOwnerDashboardPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </DashboardCard>
           </div>
 
           {/* Right Column - Insights */}
           <div className="space-y-6">
             
             {/* Coaching Engine Header */}
-            <Card className="bg-primary p-6 text-primary-foreground">
+            <DashboardCard className="border-primary/25 bg-primary p-6 text-primary-foreground shadow-md">
               <div className="mb-4 flex items-center gap-2">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
                   <BarChart3 className="h-5 w-5" />
@@ -405,23 +409,23 @@ export default function HatchOwnerDashboardPage() {
               <p className="text-sm opacity-90">
                 Automated analysis of training data to identify performance trends and coaching opportunities
               </p>
-            </Card>
+            </DashboardCard>
 
             {/* Insights List */}
             <div className="space-y-4">
               {loadingInsights ? (
-                <Card className="p-8">
+                <DashboardCard className="p-8">
                   <div className="flex justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
-                </Card>
+                </DashboardCard>
               ) : insights.length === 0 ? (
-                <Card className="p-8 text-center">
+                <DashboardCard className="p-8 text-center">
                   <p className="text-sm font-medium">No insights available</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Insights will appear as training data accumulates
                   </p>
-                </Card>
+                </DashboardCard>
               ) : (
                 insights.slice(0, 3).map((ins, i) => {
                   const sem = insightSemantic(ins.type);
@@ -429,7 +433,7 @@ export default function HatchOwnerDashboardPage() {
                   const Icon = style.icon;
                   
                   return (
-                    <Card key={i} className={cn('p-5', style.bg, style.border)}>
+                    <DashboardCard key={i} className={cn('p-5', style.bg, style.border)}>
                       <div className="mb-3 flex items-start gap-3">
                         <div className={cn('mt-0.5', style.iconColor)}>
                           <Icon className="h-5 w-5" />
@@ -453,7 +457,7 @@ export default function HatchOwnerDashboardPage() {
                           )}
                         </div>
                       </div>
-                    </Card>
+                    </DashboardCard>
                   );
                 })
               )}

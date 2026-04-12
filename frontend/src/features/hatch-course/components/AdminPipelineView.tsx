@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X } from 'lucide-react';
+import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X, FileStack } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { IsometricBuilding } from '@/features/hatch-course-rooms/components/PipelineView';
 import type { Module } from '@/store/hatchCourseStore';
 
@@ -123,6 +124,7 @@ interface AdminPipelineViewProps {
   onAddModule: (afterIndex: number) => void;
   onDeleteModule: (moduleId: string) => void;
   onUpdateModule: (moduleId: string, data: Partial<Pick<Module, 'title' | 'description' | 'is_required'>>) => void;
+  onQuickModuleFromDoc?: () => void;
 }
 
 export function AdminPipelineView({
@@ -132,6 +134,7 @@ export function AdminPipelineView({
   onAddModule,
   onDeleteModule,
   onUpdateModule,
+  onQuickModuleFromDoc,
 }: AdminPipelineViewProps) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -251,6 +254,14 @@ export function AdminPipelineView({
           <Plus className="w-4 h-4" />
           Add First Module
         </button>
+        {onQuickModuleFromDoc ? (
+          <div className="mt-6 flex flex-col items-center gap-2 border-t border-border pt-6 w-full max-w-sm">
+            <Button type="button" variant="outline" size="sm" className="gap-2" onClick={onQuickModuleFromDoc}>
+              <FileStack className="h-4 w-4" />
+              Quick module from doc
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -507,6 +518,15 @@ export function AdminPipelineView({
           )}
         </div>
       </div>
+
+      {onQuickModuleFromDoc ? (
+        <div className="mt-6 flex justify-center border-t border-border pt-4">
+          <Button type="button" variant="outline" size="sm" className="gap-2" onClick={onQuickModuleFromDoc}>
+            <FileStack className="h-4 w-4" />
+            Quick module from doc
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -15,9 +15,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 export function HatchAdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
-  /** Owner training dashboard: plain background + calm cards (no stacked mesh + glass on every tile). */
-  const calmPageCanvas =
-    pathname === '/hatch/dashboard' || pathname === '/hatch/dashboard/';
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -55,7 +52,7 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
         {isModuleEditor ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
-          <SnHatchPageCanvas hideGradient={calmPageCanvas}>{children}</SnHatchPageCanvas>
+          <SnHatchPageCanvas>{children}</SnHatchPageCanvas>
         )}
       </div>
     </div>

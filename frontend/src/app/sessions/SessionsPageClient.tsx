@@ -33,6 +33,7 @@ import {
   FileText,
   MessagesSquare,
 } from 'lucide-react'
+import { hatchCalmCard } from '@/components/hatch/hatchUiTokens'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { motion } from 'framer-motion'
@@ -419,8 +420,8 @@ export default function SessionsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-background pb-12">
-          <div className="mx-auto w-full max-w-[1380px] space-y-6 p-6 pb-10">
+        <div className="min-h-screen bg-background pb-12 font-sans not-italic">
+          <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 px-6 pb-10 pt-8 lg:px-8">
 
           {/* Header */}
           <PageHeader
@@ -436,19 +437,8 @@ export default function SessionsPage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className={cn(
-              'relative overflow-hidden rounded-2xl border p-5 shadow-xl sm:p-6',
-              'border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70',
-              'dark:border-white/10 dark:bg-[linear-gradient(145deg,#161c2c_0%,hsl(var(--card))_50%,#0f141f_100%)]',
-            )}
+            className={hatchCalmCard('relative overflow-hidden p-5 sm:p-6')}
           >
-            <div
-              className="pointer-events-none absolute inset-0 opacity-[0.2] dark:opacity-30"
-              style={{
-                background:
-                  'radial-gradient(ellipse 70% 50% at 0% 0%, rgba(229,57,53,0.15), transparent 55%)',
-              }}
-            />
             <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
               {[
                 { label: 'Total Sessions', value: stats.totalSessions, icon: User, hint: 'All time' },
@@ -458,11 +448,11 @@ export default function SessionsPage() {
               ].map(({ label, value, icon: Icon, hint }) => (
                 <div
                   key={label}
-                  className={cn(
-                    'rounded-xl border px-4 py-3 backdrop-blur-sm transition-colors',
-                    'border-border bg-white/70 hover:bg-white/90',
-                    'dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15',
-                  )}
+                  className="rounded-xl border px-4 py-3 transition-colors hover:opacity-[0.98]"
+                  style={{
+                    background: 'var(--sn-bg-elevated)',
+                    borderColor: 'var(--sn-border)',
+                  }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -470,7 +460,7 @@ export default function SessionsPage() {
                     </span>
                     <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                   </div>
-                  <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-foreground dark:text-zinc-50">
+                  <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-foreground">
                     {value}
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
@@ -485,41 +475,50 @@ export default function SessionsPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 }}
-              className={cn(
-                'overflow-hidden rounded-2xl border shadow-lg',
-                'border-border bg-card',
-                'dark:border-violet-500/20 dark:bg-[linear-gradient(165deg,rgba(22,28,44,0.98)_0%,hsl(var(--card))_55%,#121826_100%)]',
-              )}
+              className={hatchCalmCard('overflow-hidden')}
             >
-              <div className="border-b border-border px-5 py-4 dark:border-white/10 sm:px-6">
+              <div className="border-b border-border px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="flex items-center gap-2 text-base font-bold text-foreground dark:text-zinc-100">
-                      <Sparkles className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+                    <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+                      <Sparkles className="h-5 w-5 text-primary" />
                       Your session intelligence
                     </h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground dark:text-zinc-400">
-                      Built from <strong className="text-foreground dark:text-zinc-200">your</strong> history only — what
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                      Built from <strong className="text-foreground">your</strong> history only — what
                       to notice before you dive into the table.
                     </p>
                   </div>
-                  <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
+                  <span
+                    className="rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
+                    style={{
+                      borderColor: 'var(--sn-border-md)',
+                      background: 'var(--sn-bg-elevated)',
+                      color: 'var(--sn-text-2)',
+                    }}
+                  >
                     Personal
                   </span>
                 </div>
               </div>
               <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-                <div className="rounded-xl border border-border bg-muted/40 p-4 dark:border-white/10 dark:bg-black/20">
+                <div
+                  className="rounded-xl border p-4"
+                  style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
+                >
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Coverage</p>
-                  <p className="mt-2 text-3xl font-black text-foreground dark:text-zinc-100">
+                  <p className="mt-2 text-3xl font-black text-foreground">
                     {sessionIntelligence.scoredCount}
                     <span className="text-lg font-semibold text-muted-foreground">/{sessionIntelligence.n}</span>
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Scored vs total — scoring unlocks the report.
                   </p>
                 </div>
-                <div className="rounded-xl border border-border bg-muted/40 p-4 dark:border-white/10 dark:bg-black/20">
+                <div
+                  className="rounded-xl border p-4"
+                  style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
+                >
                   <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Momentum</p>
                   <div className="mt-2 flex items-center gap-2">
                     {sessionIntelligence.trend === 'up' ? (
@@ -527,33 +526,36 @@ export default function SessionsPage() {
                     ) : sessionIntelligence.trend === 'down' ? (
                       <TrendingDown className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     ) : (
-                      <Target className="h-6 w-6 text-muted-foreground dark:text-zinc-500" />
+                      <Target className="h-6 w-6 text-muted-foreground" />
                     )}
                     <div>
-                      <p className="text-lg font-bold text-foreground dark:text-zinc-100">
+                      <p className="text-lg font-bold text-foreground">
                         {sessionIntelligence.last5Avg != null ? `${sessionIntelligence.last5Avg}%` : '—'}
                       </p>
-                      <p className="text-[11px] text-muted-foreground dark:text-zinc-500">
+                      <p className="text-[11px] text-muted-foreground">
                         Last up to 5 scored calls vs {avgScore || '—'}% overall
                       </p>
                     </div>
                   </div>
                 </div>
-                <div className="rounded-xl border border-border bg-muted/40 p-4 sm:col-span-2 lg:col-span-1 dark:border-white/10 dark:bg-black/20">
+                <div
+                  className="rounded-xl border p-4 sm:col-span-2 lg:col-span-1"
+                  style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
+                >
                   <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                     <BarChart3 className="h-3.5 w-3.5" />
                     Recent scores (last 12)
                   </p>
                   <div className="flex h-14 items-end gap-1">
                     {sessionIntelligence.trendBars.length === 0 ? (
-                      <span className="text-xs text-muted-foreground dark:text-zinc-500">
+                      <span className="text-xs text-muted-foreground">
                         Score more calls to see a trend.
                       </span>
                     ) : (
                       sessionIntelligence.trendBars.map((b) => (
                         <div
                           key={b.id}
-                          className="min-w-[6px] flex-1 rounded-t-sm bg-gradient-to-t from-violet-600/80 to-fuchsia-500/90 opacity-90"
+                          className="min-w-[6px] flex-1 rounded-t-sm bg-gradient-to-t from-primary/85 to-primary/50 opacity-90"
                           style={{ height: `${Math.max(12, (b.score / 100) * 100)}%` }}
                           title={`${b.score}%`}
                         />
@@ -563,10 +565,10 @@ export default function SessionsPage() {
                 </div>
               </div>
               {sessionIntelligence.bullets.length > 0 && (
-                <ul className="space-y-2 border-t border-border px-5 py-4 dark:border-white/10 sm:px-6">
+                <ul className="space-y-2 border-t border-border px-5 py-4 sm:px-6">
                   {sessionIntelligence.bullets.map((line, i) => (
-                    <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90 dark:text-zinc-300">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500 dark:bg-violet-400" />
+                    <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                       {line}
                     </li>
                   ))}
@@ -805,7 +807,8 @@ export default function SessionsPage() {
                                   <Button
                                     type="button"
                                     size="sm"
-                                    className="h-8 shrink-0 gap-1 rounded-full border-0 bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 px-3 text-xs font-bold text-white shadow-md shadow-violet-900/30 transition hover:brightness-110 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-violet-400"
+                                    className="h-8 shrink-0 gap-1 rounded-full border-0 px-3 text-xs font-bold text-primary-foreground shadow-sm transition hover:opacity-95 focus-visible:ring-2 focus-visible:ring-ring"
+                                    style={{ background: 'var(--sn-red)' }}
                                     onClick={() => router.push(`/training/${session.id}/report`)}
                                   >
                                     <FileText className="h-3.5 w-3.5 opacity-90" aria-hidden />

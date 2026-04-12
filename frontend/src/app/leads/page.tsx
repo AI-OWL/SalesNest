@@ -405,10 +405,7 @@ export default function LeadsPage() {
         <div className="flex h-screen min-h-0 overflow-hidden bg-background">
           {/* Left: Main content */}
           <div className="relative flex-1 overflow-y-auto">
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-[min(420px,55vh)] bg-gradient-to-b from-primary/15 via-fuchsia-500/8 to-transparent"
-              aria-hidden
-            />
+            <div className="sn-page-hero-gradient" aria-hidden />
             <div className="relative mx-auto max-w-[min(100%,92rem)] px-6 lg:px-8 pt-10 pb-28 space-y-6">
               {/* Header */}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

@@ -38,7 +38,7 @@ export function DnaSectionNav({
                   'duration-150 transition-[background-color,border-color]',
                   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   s.active
-                    ? 'border-violet-500/70 bg-violet-500/[0.07] dark:border-violet-400/60 dark:bg-violet-950/35'
+                    ? 'border-primary bg-primary/[0.06] dark:bg-primary/10'
                     : 'border-transparent hover:bg-muted/60',
                 )}
               >

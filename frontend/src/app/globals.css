@@ -42,6 +42,53 @@
     padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /**
+   * Shared top-of-page hero wash (SalesNest + Hatch): primary → fuchsia accent, no red cast.
+   * Use on any `relative` full-width shell (Hatch canvas, Lead Library, etc.).
+   */
+  .sn-page-hero-gradient {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: min(420px, 55vh);
+    background: linear-gradient(
+      to bottom,
+      hsl(var(--primary) / 0.15),
+      hsl(292 91% 58% / 0.08),
+      transparent
+    );
+  }
+  html.dark .sn-page-hero-gradient {
+    background: linear-gradient(
+      to bottom,
+      hsl(var(--primary) / 0.18),
+      hsl(292 91% 58% / 0.1),
+      transparent
+    );
+  }
+  /** Softer strip (dashboard home — light calmer; dark matches standard hero). */
+  .sn-page-hero-gradient--soft {
+    background: linear-gradient(
+      to bottom,
+      hsl(var(--primary) / 0.08),
+      hsl(292 91% 58% / 0.05),
+      transparent
+    );
+  }
+  html.dark .sn-page-hero-gradient--soft {
+    background: linear-gradient(
+      to bottom,
+      hsl(var(--primary) / 0.18),
+      hsl(292 91% 58% / 0.1),
+      transparent
+    );
+  }
+  /** Taller hero (home dashboard). */
+  .sn-page-hero-gradient--tall {
+    height: min(480px, 52vh);
+  }
 }
 
 /* ============================================================
@@ -1396,7 +1443,8 @@ html:not(.dark) .sn-dashboard {
   box-shadow: inset 0 1px 0 0 hsl(var(--border) / 0.35);
 }
 
-/* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
+/* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ──
+   Also: /sessions, /leaderboard (same Hatch / Course Hub token stack). */
 .sn-training-canvas {
   min-height: 100vh;
 }

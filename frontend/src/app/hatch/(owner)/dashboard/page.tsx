@@ -1,9 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ElementType,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import {
-  ArrowUpRight,
   BookOpen,
   ChevronRight,
   ListChecks,
@@ -14,7 +21,6 @@ import {
   Users,
   TrendingUp,
   TrendingDown,
-  Zap,
   Activity,
   BarChart3,
   AlertCircle,
@@ -81,6 +87,9 @@ const tableShellClass = cn(
   'dark:shadow-[0_1px_2px_hsl(0_0%_0%/0.2),0_8px_28px_hsl(0_0%_0%/0.35)]',
 );
 
+/** Accent for Recent activity panel (matches Training Hub “energy” cards). */
+const RECENT_ACTIVITY_ACCENT = '#38bdf8';
+
 function DashboardCard({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div
@@ -102,6 +111,90 @@ function formatShortDate(iso: string | null | undefined) {
   } catch {
     return '—';
   }
+}
+
+type HatchLevelUpVariant = 'gold' | 'rose' | 'violet';
+
+function HatchLevelUpLinkCard({
+  href,
+  icon: Icon,
+  title,
+  description,
+  accent,
+  tag,
+  variant = 'gold',
+  motionDelay = 0,
+}: {
+  href: string;
+  icon: ElementType<{ className?: string; style?: CSSProperties }>;
+  title: string;
+  description: string;
+  accent: string;
+  tag: string;
+  variant?: HatchLevelUpVariant;
+  motionDelay?: number;
+}) {
+  const variantRing =
+    variant === 'rose'
+      ? 'hover:shadow-[0_0_40px_-8px_rgba(229,57,53,0.45)]'
+      : variant === 'violet'
+        ? 'hover:shadow-[0_0_40px_-8px_rgba(139,92,246,0.4)]'
+        : 'hover:shadow-[0_0_40px_-8px_rgba(234,179,8,0.35)]';
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, delay: motionDelay }}
+      className="h-full min-h-0"
+    >
+      <Link
+        href={href}
+        className={cn(
+          'group relative flex h-full min-h-[152px] flex-col gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-200',
+          'border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70',
+          'dark:border-white/10 dark:bg-[linear-gradient(155deg,rgba(22,28,44,0.95)_0%,hsl(var(--card))_45%,#121826_100%)]',
+          'hover:-translate-y-1 active:scale-[0.99]',
+          variantRing,
+        )}
+        style={{
+          border: `1px solid color-mix(in srgb, ${accent} 20%, transparent)`,
+          boxShadow: '0 18px 50px -24px rgba(0,0,0,0.65)',
+        }}
+      >
+        <div
+          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-25 blur-2xl"
+          style={{ background: accent }}
+          aria-hidden
+        />
+        <div className="relative flex items-start justify-between gap-3">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border dark:border-white/10"
+            style={{ background: `color-mix(in srgb, ${accent} 13%, transparent)` }}
+          >
+            <Icon className="h-5 w-5" style={{ color: accent }} />
+          </div>
+          <span
+            className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+            style={{
+              color: accent,
+              borderColor: `color-mix(in srgb, ${accent} 33%, transparent)`,
+              background: `color-mix(in srgb, ${accent} 8%, transparent)`,
+            }}
+          >
+            {tag}
+          </span>
+        </div>
+        <div className="relative flex flex-1 flex-col justify-end">
+          <p className="text-sm font-bold leading-snug text-foreground dark:text-zinc-50">{title}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground dark:text-zinc-400">{description}</p>
+        </div>
+        <ChevronRight
+          className="relative h-4 w-4 self-end opacity-40 transition-opacity group-hover:opacity-90"
+          style={{ color: accent }}
+        />
+      </Link>
+    </motion.div>
+  );
 }
 
 export default function HatchOwnerDashboardPage() {
@@ -423,28 +516,38 @@ export default function HatchOwnerDashboardPage() {
         )}
       >
         <div className="flex min-h-0 flex-col gap-6 overflow-hidden lg:h-full">
-          <div className="grid shrink-0 grid-cols-2 gap-4">
-            <Link href={paths.courseCreate}>
-              <DashboardCard className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/55 dark:hover:bg-muted/25" delay={0.02}>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                  <BookOpen className="h-5 w-5 text-primary" />
-                </div>
-                <div className="font-semibold">Create module</div>
-                <div className="mt-1 text-sm text-muted-foreground">Build new training</div>
-                <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              </DashboardCard>
-            </Link>
-
-            <Link href={paths.invite}>
-              <DashboardCard className="group relative cursor-pointer p-5 transition-colors hover:bg-muted/55 dark:hover:bg-muted/25" delay={0.04}>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950">
-                  <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div className="font-semibold">Invite reps</div>
-                <div className="mt-1 text-sm text-muted-foreground">Add team members</div>
-                <ArrowUpRight className="absolute right-5 top-5 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              </DashboardCard>
-            </Link>
+          <div className="shrink-0 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <span className="h-3 w-0.5 shrink-0 rounded-full" style={{ background: 'var(--sn-red)' }} aria-hidden />
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                style={{ color: 'var(--sn-text-3, inherit)' }}
+              >
+                More ways to level up
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-stretch">
+              <HatchLevelUpLinkCard
+                href={paths.courseCreate}
+                icon={BookOpen}
+                title="Create module"
+                description="Build new training — scenarios, scoring, and publish when you are ready."
+                accent="#a78bfa"
+                tag="CONTENT"
+                variant="violet"
+                motionDelay={0.02}
+              />
+              <HatchLevelUpLinkCard
+                href={paths.invite}
+                icon={UserPlus}
+                title="Invite reps"
+                description="Add salespeople to Hatch so they can enroll and start the course."
+                accent="var(--sn-red)"
+                tag="TEAM"
+                variant="rose"
+                motionDelay={0.04}
+              />
+            </div>
           </div>
 
           {setupIncomplete && (
@@ -484,98 +587,146 @@ export default function HatchOwnerDashboardPage() {
             </DashboardCard>
           )}
 
-          <div
-            className={cn(tableShellClass, 'flex min-h-0 flex-1 flex-col overflow-hidden')}
-            style={{ borderColor: 'var(--sn-border)' }}
-          >
-            <div className="shrink-0 border-b border-border bg-muted/70 px-5 py-4 dark:bg-muted/40 dark:border-white/10">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold text-foreground">Recent activity</h3>
-                </div>
-                <Link href={paths.teamProgress} className="text-sm font-medium text-primary hover:underline">
-                  View all
-                </Link>
-              </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="h-3 w-0.5 shrink-0 rounded-full" style={{ background: 'var(--sn-red)' }} aria-hidden />
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                style={{ color: 'var(--sn-text-3, inherit)' }}
+              >
+                Recent rep activity
+              </p>
             </div>
-            {loadingProgress ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.07 }}
+              className={cn(
+                'relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border transition-shadow duration-200',
+                'border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70',
+                'dark:border-white/10 dark:bg-[linear-gradient(155deg,rgba(22,28,44,0.95)_0%,hsl(var(--card))_45%,#121826_100%)]',
+                'hover:shadow-[0_0_44px_-10px_rgba(56,189,248,0.35)]',
+              )}
+              style={{
+                border: `1px solid color-mix(in srgb, ${RECENT_ACTIVITY_ACCENT} 22%, transparent)`,
+                boxShadow: '0 18px 50px -24px rgba(0,0,0,0.65)',
+              }}
+            >
+              <div
+                className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-20 blur-3xl"
+                style={{ background: RECENT_ACTIVITY_ACCENT }}
+                aria-hidden
+              />
+              <div className="relative shrink-0 border-b border-border px-5 py-4 dark:border-white/10 sm:px-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border dark:border-white/10"
+                      style={{
+                        background: `color-mix(in srgb, ${RECENT_ACTIVITY_ACCENT} 14%, transparent)`,
+                      }}
+                    >
+                      <Activity className="h-5 w-5" style={{ color: RECENT_ACTIVITY_ACCENT }} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground dark:text-zinc-500">Live feed</h3>
+                      <p className="mt-1 text-sm text-muted-foreground dark:text-zinc-400">Who moved last — open Team progress for the full roster.</p>
+                    </div>
+                  </div>
+                  <Link
+                    href={paths.teamProgress}
+                    className="shrink-0 text-sm font-semibold text-[var(--sn-red)] transition-colors hover:underline"
+                  >
+                    View all →
+                  </Link>
+                </div>
               </div>
-            ) : activity.length === 0 ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center px-5 py-8">
-                <p className="text-sm text-muted-foreground">No recent activity yet.</p>
-              </div>
-            ) : (
-              <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-                <table className="w-full min-w-0 table-auto border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50 dark:bg-muted/30">
-                      <th className="px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                        Rep
-                      </th>
-                      <th className="px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                        Modules
-                      </th>
-                      <th className="whitespace-nowrap px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                        Last active
-                      </th>
-                      <th className="whitespace-nowrap px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                        Score
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {activity.map((r, i) => (
-                      <motion.tr
-                        key={r.user_id}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.02 }}
-                        className={cn(
-                          'transition-colors duration-150',
-                          'hover:bg-muted/55 dark:hover:bg-muted/25',
-                        )}
-                      >
-                        <td className="px-4 py-3.5 align-middle">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold">
-                              {r.full_name?.slice(0, 2).toUpperCase() || '??'}
+              {loadingProgress ? (
+                <div className="relative flex min-h-0 flex-1 items-center justify-center py-14">
+                  <Loader2 className="h-7 w-7 animate-spin text-muted-foreground dark:text-zinc-500" />
+                </div>
+              ) : activity.length === 0 ? (
+                <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-5 py-12">
+                  <p className="text-sm font-medium text-foreground dark:text-zinc-300">No recent activity yet</p>
+                  <p className="max-w-sm text-center text-xs text-muted-foreground dark:text-zinc-500">
+                    When reps complete modules or practice, they will show up here.
+                  </p>
+                  <Link
+                    href={paths.invite}
+                    className="mt-2 text-sm font-semibold text-[var(--sn-red)] hover:underline"
+                  >
+                    Invite reps →
+                  </Link>
+                </div>
+              ) : (
+                <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain px-2 pb-3 pt-1 sm:px-3">
+                  <table className="w-full min-w-0 table-auto border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/50 dark:border-white/10 dark:bg-black/20">
+                        <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground dark:text-zinc-500 sm:px-4">
+                          Rep
+                        </th>
+                        <th className="px-3 py-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground dark:text-zinc-500 sm:px-4">
+                          Modules
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground dark:text-zinc-500 sm:px-4">
+                          Last active
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground dark:text-zinc-500 sm:px-4">
+                          Score
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border dark:divide-white/[0.06]">
+                      {activity.map((r, i) => (
+                        <motion.tr
+                          key={r.user_id}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.02 }}
+                          className="transition-colors duration-150 hover:bg-muted/55 dark:hover:bg-white/[0.04]"
+                        >
+                          <td className="px-3 py-3 align-middle sm:px-4">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-bold text-foreground dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-200">
+                                {r.full_name?.slice(0, 2).toUpperCase() || '??'}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold leading-snug text-foreground dark:text-zinc-50">
+                                  {r.full_name || r.email}
+                                </p>
+                                {r.email && r.full_name ? (
+                                  <p className="truncate text-xs text-muted-foreground dark:text-zinc-500">{r.email}</p>
+                                ) : null}
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold leading-snug">{r.full_name || r.email}</p>
-                              {r.email && r.full_name ? (
-                                <p className="truncate text-xs text-muted-foreground">{r.email}</p>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 align-middle">
-                          <span className="text-sm tabular-nums text-muted-foreground">
-                            {r.completed_modules}/{r.total_modules}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 align-middle whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
-                            <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
-                            {formatShortDate(r.last_active_at)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 align-middle text-right">
-                          <span
-                            className="text-sm font-bold tabular-nums"
-                            style={{ color: (r.avg_score ?? 0) >= 75 ? '#10b981' : '#f59e0b' }}
-                          >
-                            {Math.round(r.avg_score ?? 0)}%
-                          </span>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                          </td>
+                          <td className="px-3 py-3 align-middle sm:px-4">
+                            <span className="text-sm tabular-nums text-muted-foreground dark:text-zinc-400">
+                              {r.completed_modules}/{r.total_modules}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 align-middle sm:px-4">
+                            <span className="inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground dark:text-zinc-400">
+                              <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground dark:text-zinc-500" />
+                              {formatShortDate(r.last_active_at)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 align-middle text-right sm:px-4">
+                            <span
+                              className="text-sm font-bold tabular-nums"
+                              style={{ color: (r.avg_score ?? 0) >= 75 ? '#34d399' : '#fbbf24' }}
+                            >
+                              {Math.round(r.avg_score ?? 0)}%
+                            </span>
+                          </td>
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </motion.div>
           </div>
         </div>
 

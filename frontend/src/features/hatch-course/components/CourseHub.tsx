@@ -57,11 +57,7 @@ const TRAINING_HUB_PANEL =
 const TRAINING_HUB_ICON_TILE =
   'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10';
 const TRAINING_HUB_DARK_SHELL =
-  'relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]';
-const TRAINING_HUB_DARK_BG: CSSProperties = {
-  background:
-    'linear-gradient(155deg, rgba(22,28,44,0.97) 0%, hsl(var(--card)) 45%, #121826 100%)',
-};
+  'relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70 shadow-card dark:border-white/10 dark:bg-[linear-gradient(155deg,rgba(22,28,44,0.97)_0%,hsl(var(--card))_45%,#121826_100%)] dark:shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]';
 const TRAINING_HUB_DARK_OVERLAY: CSSProperties = {
   background:
     'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(229,57,53,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
@@ -134,7 +130,7 @@ function StatusPill({ status }: { status: string }) {
       className={cn(
         'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
         ready
-          ? 'border-violet-500/30 bg-violet-500/10 text-violet-200 dark:text-violet-100'
+          ? 'border-violet-300 bg-violet-500/10 text-violet-800 dark:border-violet-500/30 dark:text-violet-100'
           : 'border-transparent',
       )}
       style={
@@ -151,23 +147,23 @@ function StatusPill({ status }: { status: string }) {
 /** Purple callout — same pattern as Training Hub coach banner */
 function AddModulesDraftTips() {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs">
-      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+    <div className="flex items-start gap-3 rounded-xl border border-violet-300 bg-violet-500/10 px-4 py-3 text-left text-xs dark:border-violet-500/30">
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden />
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="font-bold text-violet-50">Tips for this draft</p>
-        <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-violet-200/95">
+        <p className="font-bold text-violet-800 dark:text-violet-50">Tips for this draft</p>
+        <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-violet-700 dark:text-violet-200/95">
           <li>
-            <span className="font-medium text-violet-50">Handbooks & PDFs</span> — Module from document turns them into
+            <span className="font-medium text-violet-800 dark:text-violet-50">Handbooks & PDFs</span> — Module from document turns them into
             screens you can edit.
           </li>
           <li>
-            <span className="font-medium text-violet-50">Quality bar</span> — Open each module from{' '}
-            <span className="font-semibold text-violet-50">Draft modules</span>, mark <strong>Ready</strong> when you are
+            <span className="font-medium text-violet-800 dark:text-violet-50">Quality bar</span> — Open each module from{' '}
+            <span className="font-semibold text-violet-800 dark:text-violet-50">Draft modules</span>, mark <strong>Ready</strong> when you are
             happy, then publish.
           </li>
           <li>
-            <span className="font-medium text-violet-50">Order</span> — Reorder modules in{' '}
-            <span className="font-semibold text-violet-50">Draft modules</span> when you are ready.
+            <span className="font-medium text-violet-800 dark:text-violet-50">Order</span> — Reorder modules in{' '}
+            <span className="font-semibold text-violet-800 dark:text-violet-50">Draft modules</span> when you are ready.
           </li>
         </ul>
       </div>
@@ -588,12 +584,12 @@ export function CourseHub() {
           ) : (
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs sm:mt-0">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-300 bg-violet-500/10 px-4 py-3 text-left text-xs dark:border-violet-500/30 sm:mt-0">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden />
                   <div className="min-w-0">
-                    <p className="font-bold text-violet-50">Live now</p>
-                    <p className="mt-0.5 font-semibold leading-snug text-violet-100">{publishedCourse.title}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-violet-200/95">
+                    <p className="font-bold text-violet-800 dark:text-violet-50">Live now</p>
+                    <p className="mt-0.5 font-semibold leading-snug text-violet-700 dark:text-violet-100">{publishedCourse.title}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-violet-700 dark:text-violet-200/95">
                       Version {String(publishedCourse.version)} · {publishedCourse.modules?.length ?? 0} modules ·{' '}
                       {enrolledCount === null ? '…' : `${enrolledCount} enrolled`}
                     </p>
@@ -691,7 +687,7 @@ export function CourseHub() {
 
       {/* ── Build & extend — Training Hub “industry” dark shell + category tiles ─ */}
       <section aria-label="Build and extend">
-        <div className={TRAINING_HUB_DARK_SHELL} style={TRAINING_HUB_DARK_BG}>
+        <div className={TRAINING_HUB_DARK_SHELL}>
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.35]"
             style={TRAINING_HUB_DARK_OVERLAY}
@@ -705,7 +701,7 @@ export function CourseHub() {
                 Creates a fresh draft. Your current draft stays until you switch or delete it.
               </p>
               <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-black/20 p-3 text-left transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-black/20 sm:min-h-[140px] sm:p-4">
                   <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
                     <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
@@ -725,7 +721,7 @@ export function CourseHub() {
                   </Button>
                 </div>
 
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-black/20 p-3 text-left transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-black/20 sm:min-h-[140px] sm:p-4">
                   <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
                     <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
@@ -795,8 +791,8 @@ export function CourseHub() {
                       <span className="mt-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
                         Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
                       </span>
-                      <div className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-200/95">
-                        <span className="font-medium text-violet-50">Tip:</span> New product launch or pricing
+                      <div className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-700 dark:text-violet-200/95">
+                        <span className="font-medium text-violet-800 dark:text-violet-50">Tip:</span> New product launch or pricing
                         update? Use this path first.
                       </div>
                       <button
@@ -810,7 +806,7 @@ export function CourseHub() {
                       </button>
                     </div>
 
-                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-black/20 px-5 py-8 sm:min-h-[14rem] sm:px-6 sm:py-10">
+                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-muted/30 px-5 py-8 dark:bg-black/20 sm:min-h-[14rem] sm:px-6 sm:py-10">
                       <div className="flex flex-col gap-5">
                         <div className="flex items-start gap-4">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
@@ -933,7 +929,8 @@ export function CourseHub() {
               <div
                 className={cn(
                   'flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm',
-                  allModulesReady && 'border-violet-500/30 bg-violet-500/10 text-violet-100',
+                  allModulesReady &&
+                    'border-violet-300 bg-violet-500/10 text-violet-800 dark:border-violet-500/30 dark:text-violet-100',
                 )}
                 style={
                   allModulesReady
@@ -948,8 +945,8 @@ export function CourseHub() {
               >
                 {allModulesReady ? (
                   <>
-                    <ListChecks className="h-4 w-4 shrink-0 text-violet-300" />
-                    <span className="text-violet-50">All modules ready — you can publish.</span>
+                    <ListChecks className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" />
+                    <span className="text-violet-800 dark:text-violet-50">All modules ready — you can publish.</span>
                   </>
                 ) : (
                   <>

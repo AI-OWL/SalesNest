@@ -22,8 +22,8 @@ from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
-MAX_QUESTIONS = 3
-MIN_QUESTIONS = 2
+MAX_QUESTIONS = 4
+MIN_QUESTIONS = 3
 
 SALES_FRAMEWORK = [
     {
@@ -164,7 +164,10 @@ or anything else already present in the company context. You already have this d
 ONLY ask about:
 1. The biggest mistakes or challenges new hires make in their first month (institutional knowledge)
 2. Any existing training materials, playbooks, or call scripts they want incorporated
-3. Optionally: anything specific about their sales process not captured above (catch-all)
+3. The team's biggest sales challenge right now and what winning looks like in 90 days
+   (example challenge themes: low discovery conversion, objection handling issues, weak value articulation,
+   deals stalling after first call, long ramp time)
+4. Optionally: anything specific about their sales process not captured above (catch-all)
 
 You have asked {answer_count} questions so far. You should ask between {MIN_QUESTIONS} and {MAX_QUESTIONS} total.
 

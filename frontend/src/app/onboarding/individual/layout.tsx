@@ -27,7 +27,7 @@ export default function IndividualLayout({
   return (
     <>
       <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Nest Setup" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
+      <div className="flex-1 flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
         <OnboardingContainer title="Nest Setup" subtitle="Personalize your training experience">
           {children}
         </OnboardingContainer>

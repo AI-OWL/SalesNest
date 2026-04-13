@@ -778,11 +778,11 @@ export function CourseHub() {
                     <div
                       className={cn(
                         'flex shrink-0 min-h-[128px] flex-col rounded-2xl border p-3 text-left transition-all duration-200 sm:min-h-[140px] sm:p-4',
-                        'border-primary/60 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent',
-                        'shadow-[0_0_0_1px_rgba(229,57,53,0.35),0_12px_40px_-16px_rgba(229,57,53,0.45)]',
+                        'border-border/70 bg-card/95',
+                        'shadow-sm',
                       )}
                     >
-                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
+                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-border/70 bg-muted/30 text-foreground">
                         <FileStack className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
                       </div>
                       <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">

@@ -13,6 +13,7 @@ const INDUSTRIES = [
   'Finance',
   'Staffing',
   'Ecommerce',
+  'Automotive',
   'Insurance',
   'Consulting',
 ];

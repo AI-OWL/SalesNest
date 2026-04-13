@@ -175,7 +175,10 @@ async def plan_block_flows(
             "for the relevant modules.\n"
             "4. Never omit, duplicate incorrectly, or reorder required manifest activities.\n"
             "5. Emphasized modules should still read as deeper than sibling modules when their "
-            "natural complexity is similar — the gap should be visible in read+quiz depth and practice."
+            "natural complexity is similar — the gap should be visible in read+quiz depth and practice.\n"
+            "6. If team_pain_points are present, modules that directly address those pains should "
+            "go deeper even when not explicitly listed in emphasis_modules.\n"
+            "7. If team_goals are present, reference those goals in the reasoning for relevant modules."
         )
         logger.info(
             "[FlowPlanner] Wizard signals injected into prompt | emphasis_modules=%s",

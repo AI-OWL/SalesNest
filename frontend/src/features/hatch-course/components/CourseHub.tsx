@@ -23,7 +23,6 @@ import {
   Loader2,
   Map,
   Pencil,
-  Plus,
   Send,
   Sparkles,
   Trash2,
@@ -162,8 +161,9 @@ function AddModulesDraftTips() {
             screens you can edit.
           </li>
           <li>
-            <span className="font-medium text-violet-50">Custom flow</span> — Use Empty module, then open it from the
-            list below.
+            <span className="font-medium text-violet-50">Quality bar</span> — Open each module from{' '}
+            <span className="font-semibold text-violet-50">Draft modules</span>, mark <strong>Ready</strong> when you are
+            happy, then publish.
           </li>
           <li>
             <span className="font-medium text-violet-50">Order</span> — Reorder modules in{' '}
@@ -285,15 +285,6 @@ export function CourseHub() {
   const modulesWithNoContent = sortedModules.filter((m) => !moduleHasContent(m));
 
   // ── handlers ─────────────────────────────────────────────────────────────
-
-  const handleAddModule = async (afterIndex: number) => {
-    if (!course) return;
-    await addModule(course.id, {
-      title: 'New Module',
-      description: 'Module description',
-      order_index: computeInsertOrderIndex(sortedModules, afterIndex),
-    });
-  };
 
   const handleGenerateModule = async (moduleId: string) => {
     if (!course || generatingModuleId) return;
@@ -708,7 +699,7 @@ export function CourseHub() {
           />
           <div className="relative grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 p-5 sm:p-8">
             {/* Start a new course */}
-            <div className="flex min-h-0 flex-col" aria-labelledby="hub-new-heading">
+            <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-new-heading">
               <SectionLabel>Start a new course</SectionLabel>
               <p id="hub-new-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
                 Creates a fresh draft. Your current draft stays until you switch or delete it.
@@ -760,7 +751,7 @@ export function CourseHub() {
             </div>
 
             {/* Add modules */}
-            <div className="flex min-h-0 flex-col" aria-labelledby="hub-add-heading">
+            <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-add-heading">
               <SectionLabel>Add modules</SectionLabel>
               <p id="hub-add-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
                 {hasDraft && course ? (
@@ -787,10 +778,10 @@ export function CourseHub() {
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="flex min-h-0 flex-1 flex-col gap-3">
                     <div
                       className={cn(
-                        'flex min-h-[128px] flex-col rounded-2xl border p-3 text-left transition-all duration-200 sm:min-h-[140px] sm:p-4',
+                        'flex shrink-0 min-h-[128px] flex-col rounded-2xl border p-3 text-left transition-all duration-200 sm:min-h-[140px] sm:p-4',
                         'border-primary/60 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent',
                         'shadow-[0_0_0_1px_rgba(229,57,53,0.35),0_12px_40px_-16px_rgba(229,57,53,0.45)]',
                       )}
@@ -808,48 +799,71 @@ export function CourseHub() {
                         <span className="font-medium text-violet-50">Tip:</span> New product launch or pricing
                         update? Use this path first.
                       </div>
-                      <Button
-                        className="mt-4 w-full gap-2 border-0 font-semibold text-white shadow-md"
-                        style={{ background: 'var(--sn-red)' }}
+                      <button
+                        type="button"
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50 dark:shadow-violet-950/50"
                         disabled={saving}
                         onClick={() => setQuickModuleOpen(true)}
                       >
-                        <FileStack className="h-4 w-4" />
+                        <FileStack className="h-4 w-4 shrink-0" aria-hidden />
                         Choose document…
-                      </Button>
+                      </button>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="h-px flex-1 bg-border/50" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        or
-                      </span>
-                      <div className="h-px flex-1 bg-border/50" />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/50 bg-black/20 px-4 py-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/30 text-muted-foreground">
-                          <Plus className="h-4 w-4" />
+                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-black/20 px-5 py-8 sm:min-h-[14rem] sm:px-6 sm:py-10">
+                      <div className="flex flex-col gap-5">
+                        <div className="flex items-start gap-4">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
+                            <ListChecks className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.25} aria-hidden />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-base font-semibold text-foreground sm:text-lg">Draft modules</p>
+                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                              {sortedModules.length === 0
+                                ? 'After you add content from a document, your modules appear below — open each one to edit screens and mark it ready.'
+                                : allModulesReady
+                                  ? 'Every module is marked ready. Scroll down to publish or double-check order and copy.'
+                                  : draftModuleCount > 0
+                                    ? `${draftModuleCount} module${draftModuleCount !== 1 ? 's' : ''} still need review before you can publish.`
+                                    : 'Review order and content in the list below, then publish when you are satisfied.'}
+                            </p>
+                            {sortedModules.length > 0 && (
+                              <div className="mt-4 flex flex-wrap items-center gap-3">
+                                <div
+                                  className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-full sm:max-w-[12rem]"
+                                  style={{ background: 'var(--sn-border)' }}
+                                >
+                                  <div
+                                    className="h-full rounded-full transition-all"
+                                    style={{
+                                      width: `${sortedModules.length ? Math.round((readyCount / sortedModules.length) * 100) : 0}%`,
+                                      background: 'var(--sn-red)',
+                                    }}
+                                  />
+                                </div>
+                                <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                                  {readyCount} / {sortedModules.length} ready
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-foreground">Empty module</p>
-                          <p className="text-xs text-muted-foreground">Blank — you fill it in the editor.</p>
-                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full gap-2 border-border/60 bg-card/80 py-5 text-sm font-semibold sm:py-6"
+                          onClick={scrollToModules}
+                        >
+                          <ListChecks className="h-4 w-4 shrink-0" />
+                          Go to draft modules
+                          <ChevronRight className="h-4 w-4 shrink-0 opacity-70" />
+                        </Button>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0 gap-1.5 border-border/60 bg-card/80"
-                        disabled={saving}
-                        onClick={() => course && handleAddModule(course.modules.length - 1)}
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add empty
-                      </Button>
                     </div>
 
-                    <AddModulesDraftTips />
+                    <div className="shrink-0">
+                      <AddModulesDraftTips />
+                    </div>
                   </div>
                 )}
               </div>
@@ -910,8 +924,7 @@ export function CourseHub() {
                 <ListChecks className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
                 <p className="text-sm font-bold text-foreground">No modules yet</p>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  Add one using <span className="font-medium">Module from document</span> or{' '}
-                  <span className="font-medium">Empty module</span> above.
+                Add one with <span className="font-medium">Module from document</span> above.
                 </p>
               </div>
             ) : (

@@ -20,7 +20,7 @@ export default function CreateCoursePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
   const { reset } = useHatchCourseStore();
-  const [mode, setMode] = useState<CreateMode>('dna');
+  const [mode, setMode] = useState<CreateMode>('wizard');
 
   useEffect(() => {
     reset();
@@ -44,8 +44,8 @@ export default function CreateCoursePage() {
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'dna', label: 'Generate from DNA' },
               { value: 'wizard', label: 'Use guided wizard' },
+              { value: 'dna', label: 'Generate from DNA' },
             ]}
           />
         </div>

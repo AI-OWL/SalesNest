@@ -759,18 +759,18 @@ function extractModuleRows(enhancedDashboard: unknown, totalEnrolled: number) {
 
   return modules
     .map((raw, index) => {
-      const module = raw as Record<string, unknown>;
-      const title = String(module.title || module.name || `Module ${index + 1}`);
-      const moduleNumber = Number(module.order_index ?? module.module_number ?? index + 1);
+      const moduleItem = raw as Record<string, unknown>;
+      const title = String(moduleItem.title || moduleItem.name || `Module ${index + 1}`);
+      const moduleNumber = Number(moduleItem.order_index ?? moduleItem.module_number ?? index + 1);
       const completedCount = Number(
-        module.completed_count ?? module.reps_completed ?? module.completed ?? 0,
+        moduleItem.completed_count ?? moduleItem.reps_completed ?? moduleItem.completed ?? 0,
       );
       const percent =
         totalEnrolled > 0
           ? Math.max(0, Math.min(100, Math.round((completedCount / totalEnrolled) * 100)))
           : 0;
       return {
-        id: String(module.id || `module-${index}`),
+        id: String(moduleItem.id || `module-${index}`),
         moduleNumber: Number.isFinite(moduleNumber) ? moduleNumber : index + 1,
         title,
         completedCount: Number.isFinite(completedCount) ? completedCount : 0,

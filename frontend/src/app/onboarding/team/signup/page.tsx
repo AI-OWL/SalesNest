@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { completeTeamOnboarding } from '@/lib/onboardingComplete';
-import { OnboardingContainer } from '../../components/OnboardingContainer';
+import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -104,54 +104,52 @@ export default function TeamSignupPage() {
   // If user is already real, show loading while auto-submitting
   if (user && !user.is_anonymous) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-card">
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-card">
-      <OnboardingContainer>
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Create Your Account
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Save your progress and set up your team.
-            </p>
+    <OnboardingStepWrapper>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">
+            Create Your Account
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Save your progress and finish setting up your team.
+          </p>
+        </div>
+
+        <form onSubmit={handleSignup} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="fullName">Full Name</Label>
+            <Input
+              id="fullName"
+              type="text"
+              placeholder="John Doe"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              disabled={loading}
+            />
           </div>
 
-          <form onSubmit={handleSignup} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder="John Doe"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input
@@ -179,42 +177,42 @@ export default function TeamSignupPage() {
                 minLength={6}
               />
             </div>
+          </div>
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button
+            type="submit"
+            variant="gradient"
+            className="w-full"
+            size="lg"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              'Create Account & Continue'
             )}
+          </Button>
+        </form>
 
-            <Button
-              type="submit"
-              variant="gradient"
-              className="w-full"
-              size="lg"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                'Create Account & Continue'
-              )}
-            </Button>
-          </form>
-
-          <p className="text-center text-sm text-muted-foreground dark:text-white">
-            Already have an account?{' '}
-            <Link
-              href="/auth/login"
-              className="font-medium text-primary underline underline-offset-2 hover:opacity-90 dark:text-white dark:hover:opacity-90"
-            >
-              Log in
-            </Link>
-          </p>
-        </div>
-      </OnboardingContainer>
-    </div>
+        <p className="text-center text-sm text-muted-foreground dark:text-white">
+          Already have an account?{' '}
+          <Link
+            href="/auth/login"
+            className="font-medium text-primary underline underline-offset-2 hover:opacity-90 dark:text-white dark:hover:opacity-90"
+          >
+            Log in
+          </Link>
+        </p>
+      </div>
+    </OnboardingStepWrapper>
   );
 }

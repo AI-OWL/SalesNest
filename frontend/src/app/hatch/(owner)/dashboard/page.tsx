@@ -1,7 +1,7 @@
 'use client';
 
-import HatchAdminDashboard from '@/app/hatch/admin/page';
+import HatchDashboard from '@/features/hatch-admin/components/HatchDashboard';
 
 export default function HatchOwnerDashboardPage() {
-  return <HatchAdminDashboard />;
+  return <HatchDashboard />;
 }

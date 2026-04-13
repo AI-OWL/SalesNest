@@ -15,10 +15,14 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import { cn } from '@/lib/utils';
+
+/** Matches Training Hub scenario / practice panel cards */
+const trainingHubCardClass =
+  'rounded-2xl border border-border/80 bg-card/80 shadow-card backdrop-blur-sm';
 import type { Module } from '@/store/hatchCourseStore';
 
 interface ModuleCardProps {
@@ -28,9 +32,9 @@ interface ModuleCardProps {
   onDelete?: (moduleId: string) => void;
 }
 
-const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'success' | 'default'> = {
+const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'outline' | 'default'> = {
   draft: 'secondary',
-  ready: 'success',
+  ready: 'outline',
   published: 'default',
 };
 
@@ -57,24 +61,39 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
   }
 
   return (
-    <Card className="flex flex-col gap-0 p-0 overflow-hidden">
-      <div className="flex items-start gap-3 p-4">
+    <div
+      className={cn(
+        trainingHubCardClass,
+        'flex flex-col gap-0 overflow-hidden p-0 transition-shadow hover:shadow-card-hover',
+      )}
+    >
+      <div className="flex items-start gap-3 p-4 sm:p-5">
       {/* Drag handle */}
-      <div className="flex-shrink-0 mt-1 cursor-grab text-muted-foreground hover:text-foreground transition-colors">
-        <GripVertical className="w-5 h-5" />
+      <div className="mt-1 flex-shrink-0 cursor-grab text-muted-foreground transition-colors hover:text-foreground">
+        <GripVertical className="h-5 w-5" />
       </div>
 
       {/* Main content */}
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1">
         {/* Header row: order + title + status */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-semibold text-muted-foreground">
-            {index + 1}.
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/30 text-xs font-bold tabular-nums text-muted-foreground"
+            aria-hidden
+          >
+            {index + 1}
           </span>
-          <h3 className="text-sm font-semibold text-foreground truncate">
+          <h3 className="truncate text-sm font-bold text-foreground sm:text-base">
             {module.title}
           </h3>
-          <Badge variant={statusVariant} size="sm">
+          <Badge
+            variant={statusVariant}
+            size="sm"
+            className={cn(
+              module.status === 'ready' &&
+                'border-violet-500/20 bg-muted/25 font-semibold dark:border-violet-400/25',
+            )}
+          >
             {module.status}
           </Badge>
           {module.is_required ? (
@@ -122,8 +141,8 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             </span>
           )}
           {module.has_assessment_quiz && (
-            <span className="inline-flex items-center gap-1 text-xs text-success-foreground bg-success/10 rounded-full px-2 py-0.5">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/15 bg-muted/20 px-2 py-0.5 text-xs text-muted-foreground dark:border-violet-400/20">
+              <CheckCircle2 className="h-3.5 w-3.5 opacity-80" />
               Assessment Quiz
             </span>
           )}
@@ -171,7 +190,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
 
       {/* Expandable Content Preview */}
       {expanded && hasContent && (
-        <div className="border-t border-border bg-muted/30 p-4 space-y-4">
+        <div className="space-y-4 border-t border-border/80 bg-muted/20 p-4 sm:p-5">
           {/* Readings */}
           {readings.length > 0 && (
             <div>
@@ -183,7 +202,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
                 {readings.map((block, i) => (
                   <div
                     key={block.id}
-                    className="bg-background rounded-lg p-3 border border-border"
+                    className="rounded-xl border border-border/80 bg-card p-3 shadow-sm"
                   >
                     <p className="text-xs text-muted-foreground mb-1">
                       Reading {i + 1}
@@ -208,7 +227,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
                 {quizzes.map((block, i) => (
                   <div
                     key={block.id}
-                    className="bg-background rounded-lg p-3 border border-border"
+                    className="rounded-xl border border-border/80 bg-card p-3 shadow-sm"
                   >
                     <p className="text-xs text-muted-foreground mb-1">
                       Question {i + 1}
@@ -233,7 +252,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
                 {calls.map((block, i) => (
                   <div
                     key={block.id}
-                    className="bg-background rounded-lg p-3 border border-border"
+                    className="rounded-xl border border-border/80 bg-card p-3 shadow-sm"
                   >
                     <p className="text-xs text-muted-foreground mb-1">
                       Call {i + 1}: {(block.content as any)?.persona_config?.name || 'Prospect'}
@@ -259,6 +278,6 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
           onConfirm={handleDelete}
         />
       )}
-    </Card>
+    </div>
   );
 }

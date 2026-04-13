@@ -28,6 +28,7 @@ import {
   Sparkles,
   Trash2,
   TriangleAlert,
+  Users,
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,24 @@ import { api } from '@/lib/api/authFetch';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore';
 import { cn } from '@/lib/utils';
+
+/** Surfaces aligned with `TrainingHubBrowse` */
+const TRAINING_HUB_HERO =
+  'rounded-2xl border border-border/80 bg-gradient-to-br from-muted/25 via-card to-card p-6 shadow-card sm:p-8';
+const TRAINING_HUB_PANEL =
+  'space-y-6 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-card backdrop-blur-sm sm:p-7';
+const TRAINING_HUB_ICON_TILE =
+  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10';
+const TRAINING_HUB_DARK_SHELL =
+  'relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]';
+const TRAINING_HUB_DARK_BG: CSSProperties = {
+  background:
+    'linear-gradient(155deg, rgba(22,28,44,0.97) 0%, hsl(var(--card)) 45%, #121826 100%)',
+};
+const TRAINING_HUB_DARK_OVERLAY: CSSProperties = {
+  background:
+    'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(229,57,53,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
+};
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -89,12 +108,19 @@ function moduleHasContent(m: Module): boolean {
 
 // ── sub-components ───────────────────────────────────────────────────────────
 
-/** Red accent rail section label — matches Training Hub style */
+/** Red accent rail — matches Training Hub `SectionLabel` */
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-1 flex items-center gap-2">
-      <span className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--sn-red)]" aria-hidden />
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sn-text-3)]">
+    <div className="mb-4 flex items-center gap-2.5">
+      <span
+        className="h-3 w-0.5 shrink-0 rounded-full"
+        style={{ background: 'var(--sn-red)' }}
+        aria-hidden
+      />
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+        style={{ color: 'var(--sn-text-3)' }}
+      >
         {children}
       </p>
     </div>
@@ -106,10 +132,15 @@ function StatusPill({ status }: { status: string }) {
   const ready = status === 'ready';
   return (
     <span
-      className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+      className={cn(
+        'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+        ready
+          ? 'border-violet-500/30 bg-violet-500/10 text-violet-200 dark:text-violet-100'
+          : 'border-transparent',
+      )}
       style={
         ready
-          ? { background: 'var(--sn-margin-soft)', color: 'var(--sn-green)' }
+          ? undefined
           : { background: 'var(--sn-warning-soft)', color: 'var(--sn-warning)' }
       }
     >
@@ -118,34 +149,28 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-/** Fills remaining space in “Add modules” column — Hatch violet accent */
+/** Purple callout — same pattern as Training Hub coach banner */
 function AddModulesDraftTips() {
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-xl border p-4 pl-5',
-        'border-violet-500/20 bg-gradient-to-br from-violet-500/[0.06] to-transparent',
-        'dark:border-violet-400/25 dark:from-violet-950/40 dark:to-transparent'
-      )}
-    >
-      <span
-        className="absolute left-2 top-3 bottom-3 w-0.5 rounded-full bg-gradient-to-b from-violet-500 to-fuchsia-500"
-        aria-hidden
-      />
-      <p className="text-xs font-semibold text-foreground">Tips for this draft</p>
-      <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[11px] leading-relaxed text-muted-foreground">
-        <li>
-          <span className="text-foreground/90">Handbooks & PDFs</span> — Module from document turns them into screens
-          you can edit.
-        </li>
-        <li>
-          <span className="text-foreground/90">Custom flow</span> — Use Empty module, then open it from the list below.
-        </li>
-        <li>
-          <span className="text-foreground/90">Order</span> — Reorder modules in <span className="font-medium text-foreground">Draft modules</span>{' '}
-          when you are ready.
-        </li>
-      </ul>
+    <div className="flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs">
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="font-bold text-violet-50">Tips for this draft</p>
+        <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-violet-200/95">
+          <li>
+            <span className="font-medium text-violet-50">Handbooks & PDFs</span> — Module from document turns them into
+            screens you can edit.
+          </li>
+          <li>
+            <span className="font-medium text-violet-50">Custom flow</span> — Use Empty module, then open it from the
+            list below.
+          </li>
+          <li>
+            <span className="font-medium text-violet-50">Order</span> — Reorder modules in{' '}
+            <span className="font-semibold text-violet-50">Draft modules</span> when you are ready.
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -391,134 +416,198 @@ export function CourseHub() {
   // ── render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10">
 
-      {/* ── STATUS BAR ─────────────────────────────────────────────────── */}
-      <div
-        className="flex flex-wrap items-center gap-3 rounded-2xl border px-5 py-3.5"
-        style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-      >
-        {/* Live indicator */}
-        {publishedLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        ) : publishedCourse ? (
-          <div className="flex items-center gap-2">
-            <span
-              className="inline-block h-2 w-2 rounded-full"
-              style={{ background: 'var(--sn-green)', boxShadow: '0 0 0 3px var(--sn-margin-soft)' }}
-            />
-            <span className="text-sm" style={{ color: 'var(--sn-text-2)' }}>
-              <span className="font-semibold" style={{ color: 'var(--sn-text-1)' }}>
-                {publishedCourse.title}
-              </span>{' '}
-              is live ·{' '}
-              {enrolledCount === null ? '…' : `${enrolledCount} reps enrolled`}
-            </span>
+      {/* ── Overview — Training Hub hero + stat tiles (industry-card style) ─ */}
+      <div className={TRAINING_HUB_HERO}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+          <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
+            <Map className="h-6 w-6 text-primary" />
           </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/40" />
-            <span className="text-sm text-muted-foreground">No live course yet</span>
-          </div>
-        )}
-
-        {/* Divider */}
-        {hasDraft && <span className="h-4 w-px shrink-0" style={{ background: 'var(--sn-border-md)' }} />}
-
-        {/* Draft indicator */}
-        {hasDraft && course && (
-          <div className="flex items-center gap-2">
-            <TriangleAlert className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sn-warning)' }} />
-            <span className="text-sm" style={{ color: 'var(--sn-text-2)' }}>
-              Draft:{' '}
-              <span className="font-semibold" style={{ color: 'var(--sn-text-1)' }}>
-                {course.title}
-              </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <SectionLabel>Snapshot</SectionLabel>
+            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Course overview</h2>
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              Live publish, enrollments, and draft progress at a glance.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border/60 pt-5 sm:grid-cols-4 sm:gap-4">
+              {[
+                {
+                  label: 'Live course',
+                  value: publishedLoading ? (
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading…
+                    </span>
+                  ) : publishedCourse ? (
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_rgba(229,57,53,0.2)]"
+                        aria-hidden
+                      />
+                      <span className="truncate font-bold text-foreground">{publishedCourse.title}</span>
+                    </span>
+                  ) : (
+                    <span className="font-bold text-muted-foreground">None yet</span>
+                  ),
+                  hint: publishedCourse
+                    ? `v${String(publishedCourse.version)} · ${publishedCourse.modules?.length ?? 0} modules`
+                    : 'Publish a draft to go live',
+                  icon: BookOpen,
+                },
+                {
+                  label: 'Enrolled reps',
+                  value:
+                    publishedLoading ? (
+                      <span className="inline-flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </span>
+                    ) : !publishedCourse ? (
+                      <span className="font-bold text-muted-foreground">—</span>
+                    ) : (
+                      <span className="font-black tabular-nums tracking-tight text-foreground">
+                        {enrolledCount === null ? '…' : enrolledCount.toLocaleString()}
+                      </span>
+                    ),
+                  hint: publishedCourse ? 'Learners on the live course' : 'Available after you publish',
+                  icon: Users,
+                },
+                {
+                  label: 'Working draft',
+                  value:
+                    hasDraft && course ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <TriangleAlert
+                          className="h-3.5 w-3.5 shrink-0"
+                          style={{ color: 'var(--sn-warning)' }}
+                        />
+                        <span className="truncate font-bold text-foreground">{course.title}</span>
+                      </span>
+                    ) : (
+                      <span className="font-bold text-muted-foreground">No draft</span>
+                    ),
+                  hint:
+                    hasDraft && modulesWithNoContent.length > 0
+                      ? `${modulesWithNoContent.length} module${modulesWithNoContent.length !== 1 ? 's' : ''} need content`
+                      : hasDraft && allModulesReady
+                        ? 'All modules ready'
+                        : 'Start or open a draft below',
+                  icon: Pencil,
+                },
+                {
+                  label: 'Draft progress',
+                  value: course ? (
+                    <span className="font-black tabular-nums tracking-tight text-foreground">
+                      {readyCount}
+                      <span className="text-lg font-semibold text-muted-foreground">
+                        /{sortedModules.length}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="font-bold text-muted-foreground">—</span>
+                  ),
+                  hint: course ? 'Modules marked ready' : 'Select a course to edit',
+                  icon: ListChecks,
+                },
+              ].map(({ label, value, hint, icon: Icon }) => (
+                <div
+                  key={label}
+                  className="rounded-2xl border border-border/40 bg-muted/20 p-3 transition-colors hover:border-primary/25 sm:p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {label}
+                    </span>
+                    <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                  </div>
+                  <div className="mt-1 min-h-[1.75rem] text-sm leading-snug">{value}</div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
               {modulesWithNoContent.length > 0 && (
-                <> · {modulesWithNoContent.length} modules need content</>
+                <button
+                  type="button"
+                  onClick={handleGenerateAll}
+                  disabled={generatingAll}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    background: 'var(--sn-warning-soft)',
+                    borderColor: 'var(--sn-warning-border)',
+                    color: 'var(--sn-warning)',
+                  }}
+                >
+                  {generatingAll ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Zap className="h-3.5 w-3.5" />
+                  )}
+                  {generatingAll ? 'Generating…' : 'Generate all empty modules'}
+                </button>
               )}
-              {allModulesReady && ' · All modules ready'}
-            </span>
+              {canPublish && (
+                <button
+                  type="button"
+                  onClick={() => setPublishOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border-0 px-3 py-2 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-[0.96]"
+                  style={{
+                    background: 'var(--sn-red)',
+                    boxShadow: '0 2px 10px rgba(229,57,53,0.35)',
+                  }}
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Publish now
+                </button>
+              )}
+            </div>
           </div>
-        )}
-
-        {/* Generate all CTA */}
-        {modulesWithNoContent.length > 0 && (
-          <button
-            onClick={handleGenerateAll}
-            disabled={generatingAll}
-            className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
-            style={{
-              background: 'var(--sn-warning-soft)',
-              borderColor: 'var(--sn-warning-border)',
-              color: 'var(--sn-warning)',
-            }}
-          >
-            {generatingAll ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Zap className="h-3 w-3" />
-            )}
-            {generatingAll ? 'Generating…' : 'Generate all content →'}
-          </button>
-        )}
-
-        {canPublish && (
-          <button
-            onClick={() => setPublishOpen(true)}
-            className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border-0 px-3 py-1.5 text-xs font-semibold text-white"
-            style={{ background: 'var(--sn-red)', boxShadow: '0 2px 8px rgba(229,57,53,0.35)' }}
-          >
-            <Send className="h-3 w-3" />
-            Publish now
-          </button>
-        )}
+        </div>
       </div>
 
-      {/* ── LIVE COURSE ────────────────────────────────────────────────── */}
+      {/* ── LIVE COURSE — Training Hub hero pattern ─────────────────────── */}
       <section aria-labelledby="hub-live-heading">
-        <SectionLabel>Live for your team</SectionLabel>
-        <p id="hub-live-heading" className="mb-4 text-sm" style={{ color: 'var(--sn-text-2)' }}>
-          The course your reps are enrolled in today.
-        </p>
-        <div
-          className="rounded-2xl border p-5 sm:p-6"
-          style={{
-            background:
-              'linear-gradient(145deg, var(--sn-green-soft) 0%, var(--sn-bg-card) 44%, var(--sn-bg-card) 100%)',
-            borderColor: 'var(--sn-margin-border)',
-            boxShadow: '0 20px 48px -26px rgba(34, 197, 94, 0.18)',
-          }}
-        >
+        <div className={TRAINING_HUB_HERO}>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+            <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
+              <BookOpen className="h-6 w-6 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <SectionLabel>Live for your team</SectionLabel>
+              <h2 id="hub-live-heading" className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                Rep-facing course
+              </h2>
+              <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                The course your reps are enrolled in today.
+              </p>
+              <div className="mt-5 border-t border-border/60 pt-5">
           {publishedLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
               Loading…
             </div>
           ) : !publishedCourse ? (
-            <div className="px-4 py-10 text-center">
+            <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
               <BookOpen className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
-              <p className="text-sm font-semibold text-foreground">Nothing published yet</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              <p className="text-sm font-bold text-foreground">Nothing published yet</p>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
                 Finish a draft below and click Publish — it will appear here.
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <span
-                  className="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                  style={{ background: 'var(--sn-margin-soft)', color: 'var(--sn-green)' }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sn-green)]" />
-                  Live
-                </span>
-                <h3 className="truncate text-xl font-bold text-foreground">{publishedCourse.title}</h3>
-                <p className="text-sm text-muted-foreground">
-                  Version {String(publishedCourse.version)} ·{' '}
-                  {publishedCourse.modules?.length ?? 0} modules ·{' '}
-                  {enrolledCount === null ? '…' : `${enrolledCount} enrolled`}
-                </p>
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs sm:mt-0">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="font-bold text-violet-50">Live now</p>
+                    <p className="mt-0.5 font-semibold leading-snug text-violet-100">{publishedCourse.title}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-violet-200/95">
+                      Version {String(publishedCourse.version)} · {publishedCourse.modules?.length ?? 0} modules ·{' '}
+                      {enrolledCount === null ? '…' : `${enrolledCount} enrolled`}
+                    </p>
+                  </div>
+                </div>
               </div>
               <div className="flex min-h-[2.25rem] shrink-0 flex-wrap items-stretch gap-2 sm:gap-2.5">
                 <Button
@@ -546,18 +635,15 @@ export function CourseHub() {
                   variant="outline"
                   size="sm"
                   className={cn(
-                    'gap-2 border-2 font-semibold shadow-sm transition-colors',
-                    'border-[color:var(--sn-teal-border)]',
-                    'bg-[color:color-mix(in_srgb,var(--sn-teal)_11%,var(--sn-bg-card))]',
-                    'text-[color:var(--sn-teal)]',
-                    'hover:bg-[color:color-mix(in_srgb,var(--sn-teal)_20%,var(--sn-bg-card))]',
-                    'hover:border-[color:color-mix(in_srgb,var(--sn-teal)_55%,var(--sn-teal-border))]',
-                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-teal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]',
-                    'disabled:opacity-60',
-                    'dark:border-teal-400/40 dark:bg-teal-400/14 dark:text-teal-200',
-                    'dark:hover:border-teal-300/50 dark:hover:bg-teal-400/24',
-                    'dark:focus-visible:ring-teal-400'
+                    'gap-2 border font-semibold shadow-sm transition-colors',
+                    'hover:bg-[var(--sn-bg-hover)]',
+                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]',
                   )}
+                  style={{
+                    background: 'var(--sn-bg-card)',
+                    borderColor: 'var(--sn-border-md)',
+                    color: 'var(--sn-text-1)',
+                  }}
                   onClick={handleTryAsLearner}
                   disabled={enrollLoading}
                 >
@@ -606,284 +692,239 @@ export function CourseHub() {
               <span className="leading-snug">{learnerError}</span>
             </div>
           ) : null}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ── CREATE & EXTEND — two columns, equal height on large screens ─ */}
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
-
-        {/* Start a new course */}
-        <section className="flex h-full min-h-0 flex-col" aria-labelledby="hub-new-heading">
-          <SectionLabel>Start a new course</SectionLabel>
-          <p id="hub-new-heading" className="mb-4 text-sm text-muted-foreground">
-            Creates a fresh draft. Your current draft stays until you switch or delete it.
-          </p>
+      {/* ── Build & extend — Training Hub “industry” dark shell + category tiles ─ */}
+      <section aria-label="Build and extend">
+        <div className={TRAINING_HUB_DARK_SHELL} style={TRAINING_HUB_DARK_BG}>
           <div
-            className="flex flex-1 flex-col gap-3 rounded-2xl border p-4 min-h-0"
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-          >
-            {/* Wizard tile */}
-            <div
-              className="relative overflow-hidden rounded-xl border p-4 pl-5"
-              style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
-            >
-              <span
-                className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full"
-                style={{ background: 'var(--sn-gold)' }}
-              />
-              <div className="flex items-start gap-3 mb-4">
-                <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                  style={{ background: 'var(--sn-gold-soft)' }}
-                >
-                  <Sparkles className="h-4 w-4" style={{ color: 'var(--sn-gold)' }} />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">AI Course Wizard</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+            className="pointer-events-none absolute inset-0 opacity-[0.35]"
+            style={TRAINING_HUB_DARK_OVERLAY}
+            aria-hidden
+          />
+          <div className="relative grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 p-5 sm:p-8">
+            {/* Start a new course */}
+            <div className="flex min-h-0 flex-col" aria-labelledby="hub-new-heading">
+              <SectionLabel>Start a new course</SectionLabel>
+              <p id="hub-new-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                Creates a fresh draft. Your current draft stays until you switch or delete it.
+              </p>
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-black/20 p-3 text-left transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
+                    <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
+                  </div>
+                  <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                    AI Course Wizard
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
                     Answer 3 questions — Hatch builds the full structure for you.
-                  </p>
-                </div>
-              </div>
-              <Button
-                className="w-full gap-2 border-0 text-white"
-                style={{ background: 'var(--sn-red)' }}
-                onClick={() => router.push(paths.courseCreate)}
-              >
-                Start wizard
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* DNA tile */}
-            <div
-              className="relative overflow-hidden rounded-xl border p-4 pl-5"
-              style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
-            >
-              <span
-                className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full"
-                style={{ background: 'var(--sn-teal)' }}
-              />
-              <div className="flex items-start gap-3 mb-4">
-                <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                  style={{ background: 'var(--sn-teal-soft)' }}
-                >
-                  <Dna className="h-4 w-4" style={{ color: 'var(--sn-teal)' }} />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">From Company DNA</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Skip the interview — auto-generate from your saved company profile.
-                  </p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  style={{ borderColor: 'var(--sn-border-md)' }}
-                  onClick={() => router.push(paths.dna)}
-                >
-                  Edit company DNA
-                </Button>
-                <DnaCourseGeneratePanel />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Add to draft */}
-        <section className="flex h-full min-h-0 flex-col" aria-labelledby="hub-add-heading">
-          <SectionLabel>Add modules</SectionLabel>
-          <p id="hub-add-heading" className="mb-4 text-sm text-muted-foreground">
-            {hasDraft && course ? (
-              <>
-                Adding to{' '}
-                <span className="font-semibold text-foreground">{course.title}</span>
-                {' '}— your current draft.
-              </>
-            ) : (
-              'Create or open a draft first.'
-            )}
-          </p>
-          <div
-            className={cn(
-              'flex flex-1 flex-col rounded-2xl border p-4 min-h-0 transition-opacity',
-              !hasDraft && 'pointer-events-none opacity-50'
-            )}
-            style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-          >
-            {!hasDraft ? (
-              <div
-                className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed px-4 py-10 text-center min-h-[12rem]"
-                style={{ borderColor: 'var(--sn-border-md)', background: 'var(--sn-bg-elevated)' }}
-              >
-                <p className="text-sm font-medium text-foreground">No draft open</p>
-                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-                  Use <span className="font-medium text-foreground">Start a new course</span> on the left,
-                  or continue a draft from the list below.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {/* Featured: from document — Hatch violet / fuchsia */}
-                <div
-                  className={cn(
-                    'rounded-xl border-2 p-4 shadow-lg shadow-violet-500/10',
-                    'border-violet-500/25 bg-gradient-to-br from-violet-500/[0.09] via-card to-card',
-                    'dark:border-violet-400/30 dark:from-violet-500/15 dark:shadow-violet-950/25'
-                  )}
-                >
-                    <div className="mb-4 flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
-                        <FileStack className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-foreground">Module from Document</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                          Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
-                        </p>
-                        <span
-                          className={cn(
-                            'mt-2 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium',
-                            'border-violet-400/25 bg-violet-500/10 text-violet-900',
-                            'dark:border-violet-400/30 dark:bg-violet-500/15 dark:text-violet-200'
-                          )}
-                        >
-                          <Lightbulb className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-300" />
-                          New product launch or pricing update? Use this.
-                        </span>
-                      </div>
-                    </div>
-                    <Button
-                      className="w-full gap-2 border-0 bg-gradient-to-r from-violet-600 to-fuchsia-600 font-semibold text-white shadow-lg shadow-violet-900/25 hover:brightness-110 dark:shadow-violet-950/40"
-                      disabled={saving}
-                      onClick={() => setQuickModuleOpen(true)}
-                    >
-                      <FileStack className="h-4 w-4" />
-                      Choose document…
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="h-px flex-1" style={{ background: 'var(--sn-border)' }} />
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-wider"
-                      style={{ color: 'var(--sn-text-3)' }}
-                    >
-                      or
-                    </span>
-                    <div className="h-px flex-1" style={{ background: 'var(--sn-border)' }} />
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between rounded-xl border px-4 py-3"
-                    style={{ background: 'var(--sn-bg-elevated)', borderColor: 'var(--sn-border)' }}
+                  </span>
+                  <Button
+                    className="mt-4 w-full gap-2 border-0 text-white"
+                    style={{ background: 'var(--sn-red)' }}
+                    onClick={() => router.push(paths.courseCreate)}
                   >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                        style={{ background: 'var(--sn-bg-hover)' }}
-                      >
-                        <Plus className="h-4 w-4" style={{ color: 'var(--sn-text-3)' }} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-foreground">Empty module</p>
-                        <p className="text-xs text-muted-foreground">Blank — you fill it in the editor.</p>
-                      </div>
-                    </div>
+                    Start wizard
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-black/20 p-3 text-left transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
+                    <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
+                  </div>
+                  <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                    From Company DNA
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+                    Skip the interview — auto-generate from your saved company profile.
+                  </span>
+                  <div className="mt-4 space-y-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="shrink-0 gap-1.5"
-                      style={{ borderColor: 'var(--sn-border-md)' }}
-                      disabled={saving}
-                      onClick={() => course && handleAddModule(course.modules.length - 1)}
+                      className="w-full border-border/60 bg-card/80 hover:bg-muted/40"
+                      onClick={() => router.push(paths.dna)}
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add empty
+                      Edit company DNA
                     </Button>
+                    <DnaCourseGeneratePanel />
                   </div>
-
-                <AddModulesDraftTips />
+                </div>
               </div>
+            </div>
+
+            {/* Add modules */}
+            <div className="flex min-h-0 flex-col" aria-labelledby="hub-add-heading">
+              <SectionLabel>Add modules</SectionLabel>
+              <p id="hub-add-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
+                {hasDraft && course ? (
+                  <>
+                    Adding to <span className="font-semibold text-foreground">{course.title}</span> — your
+                    current draft.
+                  </>
+                ) : (
+                  'Create or open a draft first.'
+                )}
+              </p>
+              <div
+                className={cn(
+                  'flex min-h-0 flex-1 flex-col gap-3',
+                  !hasDraft && 'pointer-events-none opacity-50',
+                )}
+              >
+                {!hasDraft ? (
+                  <div className="flex min-h-[12rem] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-10 text-center">
+                    <p className="text-sm font-bold text-foreground">No draft open</p>
+                    <p className="mt-2 max-w-xs text-xs leading-relaxed text-muted-foreground">
+                      Use <span className="font-medium text-foreground">Start a new course</span> on the left,
+                      or continue a draft from the list below.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div
+                      className={cn(
+                        'flex min-h-[128px] flex-col rounded-2xl border p-3 text-left transition-all duration-200 sm:min-h-[140px] sm:p-4',
+                        'border-primary/60 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent',
+                        'shadow-[0_0_0_1px_rgba(229,57,53,0.35),0_12px_40px_-16px_rgba(229,57,53,0.45)]',
+                      )}
+                    >
+                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
+                        <FileStack className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
+                      </div>
+                      <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                        Module from Document
+                      </span>
+                      <span className="mt-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+                        Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
+                      </span>
+                      <div className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-200/95">
+                        <span className="font-medium text-violet-50">Tip:</span> New product launch or pricing
+                        update? Use this path first.
+                      </div>
+                      <Button
+                        className="mt-4 w-full gap-2 border-0 font-semibold text-white shadow-md"
+                        style={{ background: 'var(--sn-red)' }}
+                        disabled={saving}
+                        onClick={() => setQuickModuleOpen(true)}
+                      >
+                        <FileStack className="h-4 w-4" />
+                        Choose document…
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-border/50" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        or
+                      </span>
+                      <div className="h-px flex-1 bg-border/50" />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/50 bg-black/20 px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/30 text-muted-foreground">
+                          <Plus className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground">Empty module</p>
+                          <p className="text-xs text-muted-foreground">Blank — you fill it in the editor.</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0 gap-1.5 border-border/60 bg-card/80"
+                        disabled={saving}
+                        onClick={() => course && handleAddModule(course.modules.length - 1)}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add empty
+                      </Button>
+                    </div>
+
+                    <AddModulesDraftTips />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── DRAFT MODULES — Training Hub “practice scenarios” panel ─────── */}
+      <section id="hub-modules" className="scroll-mt-8">
+        <div className={TRAINING_HUB_PANEL}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <SectionLabel>
+                {course ? `Draft modules — ${course.title}` : 'Draft modules'}
+              </SectionLabel>
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                {course
+                  ? course.status === 'draft'
+                    ? 'Not live until you publish. Mark each module ready when satisfied.'
+                    : 'This course is published.'
+                  : courses.length > 1
+                    ? 'Pick a course from the dropdown at the top.'
+                    : 'Start a course above — modules will show here.'}
+              </p>
+            </div>
+            {canPublish && (
+              <Button
+                size="sm"
+                className="shrink-0 gap-1.5 border-0 text-white"
+                style={{ background: 'var(--sn-red)' }}
+                onClick={() => setPublishOpen(true)}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Publish
+              </Button>
+            )}
+            {!canPublish && sortedModules.length > 0 && draftModuleCount > 0 && (
+              <span className="text-xs text-muted-foreground">
+                Fix {draftModuleCount} draft{draftModuleCount > 1 ? 's' : ''} to enable publish
+              </span>
             )}
           </div>
-        </section>
-      </div>
 
-      {/* ── DRAFT MODULES ──────────────────────────────────────────────── */}
-      <section id="hub-modules" className="scroll-mt-8">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <SectionLabel>
-              {course ? `Draft modules — ${course.title}` : 'Draft modules'}
-            </SectionLabel>
-            <p className="text-sm text-muted-foreground">
-              {course
-                ? course.status === 'draft'
-                  ? 'Not live until you publish. Mark each module ready when satisfied.'
-                  : 'This course is published.'
-                : courses.length > 1
-                  ? 'Pick a course from the dropdown at the top.'
-                  : 'Start a course above — modules will show here.'}
-            </p>
-          </div>
-          {canPublish && (
-            <Button
-              size="sm"
-              className="shrink-0 gap-1.5 border-0 text-white"
-              style={{ background: 'var(--sn-red)' }}
-              onClick={() => setPublishOpen(true)}
-            >
-              <Send className="h-3.5 w-3.5" />
-              Publish
-            </Button>
-          )}
-          {!canPublish && sortedModules.length > 0 && draftModuleCount > 0 && (
-            <span className="text-xs text-muted-foreground">
-              Fix {draftModuleCount} draft{draftModuleCount > 1 ? 's' : ''} to enable publish
-            </span>
-          )}
-        </div>
-
-        <div
-          className="overflow-hidden rounded-2xl border"
-          style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-        >
-          {!course ? (
-            <div className="px-4 py-12 text-center">
-              <LayoutGrid className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">No course selected</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {courses.length > 1
-                  ? 'Pick a course from the dropdown, or start one above.'
-                  : 'Use Start a new course above.'}
-              </p>
-            </div>
-          ) : sortedModules.length === 0 ? (
-            <div className="px-4 py-12 text-center">
-              <ListChecks className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">No modules yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Add one using <span className="font-medium">Module from document</span> or{' '}
-                <span className="font-medium">Empty module</span> above.
-              </p>
-            </div>
-          ) : (
+          <div className="overflow-hidden rounded-2xl border border-border/80">
+            {!course ? (
+              <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
+                <LayoutGrid className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
+                <p className="text-sm font-bold text-foreground">No course selected</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {courses.length > 1
+                    ? 'Pick a course from the dropdown, or start one above.'
+                    : 'Use Start a new course above.'}
+                </p>
+              </div>
+            ) : sortedModules.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
+                <ListChecks className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
+                <p className="text-sm font-bold text-foreground">No modules yet</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Add one using <span className="font-medium">Module from document</span> or{' '}
+                  <span className="font-medium">Empty module</span> above.
+                </p>
+              </div>
+            ) : (
             <>
               {/* Health banner */}
               <div
-                className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm"
+                className={cn(
+                  'flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm',
+                  allModulesReady && 'border-violet-500/30 bg-violet-500/10 text-violet-100',
+                )}
                 style={
                   allModulesReady
-                    ? {
-                        background: 'var(--sn-margin-soft)',
-                        borderColor: 'var(--sn-margin-border)',
-                        color: 'var(--sn-green)',
-                      }
+                    ? undefined
                     : {
                         background: 'var(--sn-warning-soft)',
                         borderColor: 'var(--sn-warning-border)',
@@ -894,8 +935,8 @@ export function CourseHub() {
               >
                 {allModulesReady ? (
                   <>
-                    <ListChecks className="h-4 w-4 shrink-0" />
-                    <span>All modules ready — you can publish.</span>
+                    <ListChecks className="h-4 w-4 shrink-0 text-violet-300" />
+                    <span className="text-violet-50">All modules ready — you can publish.</span>
                   </>
                 ) : (
                   <>
@@ -1004,46 +1045,47 @@ export function CourseHub() {
                 })}
               </ul>
             </>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
-      {/* ── SAVED DRAFTS ───────────────────────────────────────────────── */}
+      {/* ── SAVED DRAFTS — same panel treatment as practice scenarios ───── */}
       <section aria-labelledby="hub-drafts-heading">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <SectionLabel>Saved drafts</SectionLabel>
-            <p id="hub-drafts-heading" className="text-sm text-muted-foreground">
-              {courses.length > 1
-                ? 'Continue a different draft or clean up old ones.'
-                : 'Your current draft is shown in the modules section above.'}
-            </p>
-          </div>
-          {untitledDrafts.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="shrink-0 gap-1.5 text-destructive"
-              style={{ borderColor: 'rgba(239,68,68,0.3)' }}
-              onClick={() => setBulkUntitledOpen(true)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Remove {untitledDrafts.length} untitled
-            </Button>
-          )}
-        </div>
-
-        <div
-          className="overflow-hidden rounded-2xl border"
-          style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
-        >
-          {draftCourses.length === 0 ? (
-            <div className="px-4 py-10 text-center">
-              <BookOpen className="mx-auto mb-3 h-8 w-8 opacity-40 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">No extra drafts</p>
-              <p className="mt-1 text-sm text-muted-foreground">One draft at a time is perfectly normal.</p>
+        <div className={TRAINING_HUB_PANEL}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <SectionLabel>Saved drafts</SectionLabel>
+              <p id="hub-drafts-heading" className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                {courses.length > 1
+                  ? 'Continue a different draft or clean up old ones.'
+                  : 'Your current draft is shown in the modules section above.'}
+              </p>
             </div>
-          ) : (
+            {untitledDrafts.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 gap-1.5 text-destructive"
+                style={{ borderColor: 'rgba(239,68,68,0.3)' }}
+                onClick={() => setBulkUntitledOpen(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove {untitledDrafts.length} untitled
+              </Button>
+            )}
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-border/80">
+            {draftCourses.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
+                <BookOpen className="mx-auto mb-3 h-8 w-8 opacity-40 text-muted-foreground" />
+                <p className="text-sm font-bold text-foreground">No extra drafts</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  One draft at a time is perfectly normal.
+                </p>
+              </div>
+            ) : (
             <ul
               className="divide-y divide-[color:var(--sn-border)]"
               style={{ background: 'var(--sn-bg-elevated)' }}
@@ -1132,7 +1174,8 @@ export function CourseHub() {
                 );
               })}
             </ul>
-          )}
+            )}
+          </div>
         </div>
       </section>
 

@@ -304,7 +304,7 @@ async def generate_course_modules_from_dna(
     """
     admin = HatchAdminService()
     dna_model = admin.get_company_dna(auth.org_id)
-    if not dna_model:
+    if not dna_model or dna_model.is_prefilled:
         raise HTTPException(status_code=400, detail="Complete Company DNA first")
 
     cfg = admin.get_or_create_config(auth.org_id)

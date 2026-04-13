@@ -17,12 +17,10 @@ import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import type { Module } from '@/store/hatchCourseStore';
 import { cn } from '@/lib/utils';
 
-/** Keep in sync with `frontend/package.json` pdfjs-dist version (worker must match). */
-const PDFJS_DIST_VERSION = '4.10.38';
-
 async function extractTextFromPdfFile(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${PDFJS_DIST_VERSION}/build/pdf.worker.mjs`;
+  // Ensure worker version always matches installed pdfjs-dist version.
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;

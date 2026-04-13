@@ -188,7 +188,10 @@ async def delete_course(
         service.delete_course(cid, auth.org_id)
         return {"message": "Course deleted successfully"}
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
 

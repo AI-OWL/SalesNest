@@ -11,5 +11,8 @@
     "install:all": "npm install && cd frontend && npm install",
     "install:backend": "cd backend && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt",
     "setup": "npm run install:all && npm run install:backend"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
   }
 }

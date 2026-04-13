@@ -19,11 +19,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { cn } from '@/lib/utils';
+import type { Module } from '@/store/hatchCourseStore';
 
 /** Matches Training Hub scenario / practice panel cards */
 const trainingHubCardClass =
   'rounded-2xl border border-border/80 bg-card/80 shadow-card backdrop-blur-sm';
-import type { Module } from '@/store/hatchCourseStore';
 
 interface ModuleCardProps {
   module: Module;

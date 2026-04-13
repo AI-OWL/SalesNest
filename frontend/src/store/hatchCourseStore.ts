@@ -511,7 +511,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       }
       return true;
     } catch {
-      set({ error: 'Failed to delete course', saving: false });
+      set({ error: 'Failed to delete course', saving: false, loading: false });
       return false;
     }
   },

@@ -111,50 +111,42 @@ Rules:
 
 
 MODULE_PURPOSES: Dict[str, str] = {
-    "Understanding the Product": (
-        "Goal: Rep stops leading with features and starts leading with customer value, while being able to explain why the product wins.\n"
-        "- activity_so_what: first pass is a raw attempt — rep pushes 'so what?' on a product feature to find real buyer value.\n"
-        "- Quiz: buyer says 'interesting, but so what?' or 'how are you different from X?' — test which response lands and differentiates well.\n"
-        "- activity_pitch_judge: judge 4–5 pitches, mark strong or weak and why, focusing on value-led, differentiated pitches rather than feature dumps."
+    "Company Info": (
+        "Goal: The rep can explain what the company does, why it exists, what it sells, and how it is positioned versus alternatives — in buyer language.\n"
+        "Reads and quizzes should use real product, category, and mission detail from company context. "
+        "When activities appear, they should reinforce outcome-led framing and credible differentiation, not internal jargon or feature lists without 'so what'."
     ),
-    "Who the Buyer Is": (
-        "Goal: Qualify by problem-fit and person signals, not company demographics. Confirm ICP, then practice fit and personality.\n"
-        "- First read (after intro/quiz): the four qualifying questions — problem exists? meaningful impact? looking to solve? do you have a solution? "
-        "Qualifying through conversation, not a checklist. Do NOT use company size, budget, tech stack, or legacy systems as primary qualifiers.\n"
-        "- note_icp_verify: reflection checkpoint — not scored.\n"
-        "- activity_qualification_funnel: practice qualify/disqualify from person cues only. "
-        "Each prospect must use a realistic person name and fill painOrGoal, styleCue, and personalStake with substantive text "
-        "(human need, how they buy, what is at stake for them). Do NOT substitute companySize, techStack, or teamStructure for those three fields.\n"
-        "- read_personality_types: four types with observable cues (what they say, email, calendar); adapt opening, pacing, objection handling; "
-        "cannot handle every objection the same way.\n"
-        "- activity_personality_jukebox, note_icp_verify, activity_dressing_room."
+    "Your Role & Impact": (
+        "Goal: Clarify this rep's scope, daily motions, and how their work ties to revenue and customer outcomes.\n"
+        "Screens should connect role expectations to behaviors on calls (prep, discovery, follow-through) and to how customers experience the company."
     ),
-    "Reading the Buyer": (
-        "Goal: Profile signals, then conversation signals, then iceberg (surface vs true motivation).\n"
-        "- First read+quiz+activity_signal_decoder: signals from profiles and LinkedIn-style footprint.\n"
-        "- Second read+quiz+activity_wire_tap: signals in live conversation — discovery, open-ended questions surface them.\n"
-        "- Third read+quiz+activity_iceberg_dig: iceberg metaphor — surface vs true motivation, when to back off; "
-        "real motivation shows as emotion, specificity, timeline, personal stakes; back off when emotions run high or problem misaligns."
+    "Company ICP": (
+        "Goal: Define the ideal customer by problem, situation, and fit signals — not firmographics alone — so the rep can recognize and prioritize good opportunities.\n"
+        "When qualification-style activities appear, anchor on person-level pain, buying style, and stakes; avoid substituting generic company attributes for human need."
     ),
-    "Push, Back Off & Follow Up": (
-        "Goal: When to advance vs pause; follow-up without lazy jargon.\n"
-        "- First read+quiz+activity_push_or_pause: push when problem aligns and urgency exists; pause when backing off is right.\n"
-        "- Second read+quiz: reinforce follow-up discipline — most deals close in follow-up; never 'just following up', 'checking in', 'circling back'; "
-        "last conversation → why reaching out now → specific next step; sales is conversation not a process."
+    "Your Pitch": (
+        "Goal: Strong open, crisp value proposition, and a first impression that invites dialogue.\n"
+        "Quizzes should test realistic buyer reactions; reads should give short, speakable language aligned to the company's actual offer."
     ),
-    "Understanding Objections": (
-        "Goal: Define objections, cover five types, reinforce acknowledge→clarify→reframe, then autopsy.\n"
-        "- First read+quiz: objections are questions/concerns from lack of info or trust — treat as opportunities; "
-        "framework acknowledge→clarify→reframe; always recite back ('What I'm hearing is…').\n"
-        "- Second read+quiz: five types — Price (not enough value), Timing (not urgent), Trust (need certainty), "
-        "Authority (decision process incomplete), Avoidance (not enough pain); real rep-level examples; no jargon.\n"
-        "- Third read+quiz: reinforce framework.\n"
-        "- activity_objection_autopsy."
+    "Your Discovery Questions": (
+        "Goal: A question plan that surfaces pain, context, urgency, and the buyer's own words — before pitching.\n"
+        "Progressive screens should build from open exploration to sharper follow-ups; avoid interrogation tone; tie questions to this company's ICP."
     ),
-    "Handling Objections Live": (
-        "Goal: Personality-aware handling before live drills; same objection, different approach per type.\n"
-        "- read+quiz+note_personality_adapt: mindset pause — pick prospect personality type before responses.\n"
-        "- activity_call_kill, read, quiz, activity_objection_autopsy, quiz, activity_call_kill."
+    "Pain Killers": (
+        "Goal: Map what the buyer said in discovery to specific capabilities, proof, and next steps — explicit pain-to-solution bridges.\n"
+        "When objection or solution-practice blocks appear, use buyer language echoed from earlier discovery patterns, not generic rebuttals."
+    ),
+    "Close": (
+        "Goal: Clear asks, appropriate urgency, and handling of late-stage concerns at the decision point.\n"
+        "Distinguish real blockers from smoke; keep tone confident and collaborative; use company-specific proof and risk reducers where relevant."
+    ),
+    "Building Rapport": (
+        "Goal: Read social and communication cues, adapt pace and style, and earn trust without being performative.\n"
+        "When personality or signal-reading activities appear, tie cues to observable behaviors (what they say, how they decide), then to adapted responses."
+    ),
+    "Follow Up": (
+        "Goal: Follow-up that references the last conversation, adds value, and proposes a concrete next step — never hollow 'checking in' filler.\n"
+        "Reinforce timing judgment (when to push vs pause) and pipeline momentum without spammy cadences."
     ),
     "Conversation Arena": (
         "Goal: End-to-end conversation practice — pitch, discovery, objections, closing, capstone call with brief → call → mentor debrief per stage."

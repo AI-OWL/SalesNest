@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { hatchCalmCard } from '@/components/hatch/hatchUiTokens'
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -316,25 +315,14 @@ function LeaderboardInsightPanel({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(260px,360px)_1fr]">
-      <div
-        className="relative flex flex-col items-center justify-start rounded-2xl border p-5"
-        style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-elevated)' }}
-      >
-        <p className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-          Skill shape
-        </p>
-        <p className="mb-3 max-w-xs text-center text-[11px] text-muted-foreground">
+      <div className="relative flex flex-col items-center justify-start rounded-2xl border border-white/10 bg-black/25 p-5">
+        <p className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Skill shape</p>
+        <p className="mb-3 max-w-xs text-center text-[11px] text-zinc-500">
           Solid = you · dashed = average of {leadingTheBoard ? 'the next ranks' : 'people ranked above you'}
         </p>
         {(rankAiLoading || (rankAi?.graph_annotations?.length ?? 0) > 0) && (
-          <div
-            className="absolute left-2 top-14 z-10 max-w-[min(100%,220px)] rounded-xl border p-3 shadow-lg backdrop-blur-sm sm:left-3 sm:top-16"
-            style={{
-              borderColor: 'var(--sn-border-md)',
-              background: 'hsl(var(--card) / 0.97)',
-            }}
-          >
-            <p className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+          <div className="absolute left-2 top-14 z-10 max-w-[min(100%,220px)] rounded-xl border border-violet-500/35 bg-[#161c2c]/95 p-3 shadow-lg backdrop-blur-sm sm:left-3 sm:top-16">
+            <p className="mb-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-violet-300">
               {rankAiLoading ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" /> AI is reading your chart…
@@ -347,17 +335,17 @@ function LeaderboardInsightPanel({
             </p>
             {!rankAiLoading &&
               rankAi?.graph_annotations?.slice(0, 5).map((line, i) => (
-                <p key={i} className="mb-2 text-[11px] leading-snug text-muted-foreground last:mb-0">
-                  <span className="mr-1 font-bold text-foreground">{i + 1}.</span>
+                <p key={i} className="mb-2 text-[11px] leading-snug text-zinc-300 last:mb-0">
+                  <span className="mr-1 font-bold text-violet-200/90">{i + 1}.</span>
                   {line}
                 </p>
               ))}
           </div>
         )}
         <LeaderboardDualRadar axes={axes} />
-        <div className="mt-4 flex w-full flex-wrap justify-center gap-4 text-[10px] text-muted-foreground">
+        <div className="mt-4 flex w-full flex-wrap justify-center gap-4 text-[10px] text-zinc-400">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm" style={{ background: 'var(--sn-red)' }} /> You
+            <span className="h-2 w-2 rounded-sm bg-[#E53935]" /> You
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-sm border border-dashed border-slate-400 bg-slate-500/20" /> Cohort avg.
@@ -366,25 +354,22 @@ function LeaderboardInsightPanel({
       </div>
       <div className="space-y-4">
         {(rankAi?.headline || rankAi?.subtitle) && (
-          <div
-            className="rounded-xl border px-4 py-3"
-            style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-elevated)' }}
-          >
+          <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
             {rankAi?.headline ? (
-              <h3 className="text-base font-bold leading-snug text-foreground">{rankAi.headline}</h3>
+              <h3 className="text-base font-bold leading-snug text-zinc-50">{rankAi.headline}</h3>
             ) : null}
             {rankAi?.subtitle ? (
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{rankAi.subtitle}</p>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{rankAi.subtitle}</p>
             ) : null}
           </div>
         )}
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <Sparkles className="h-4 w-4 text-primary" />
+          <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-100">
+            <Sparkles className="h-4 w-4 text-violet-400" />
             Competitive insights
           </h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Rank is driven by <strong className="text-foreground">XP</strong>, which rewards training volume and how well you
+          <p className="mt-1 text-sm leading-relaxed text-zinc-400">
+            Rank is driven by <strong className="text-zinc-200">XP</strong>, which rewards training volume and how well you
             score each session. Here’s how you compare to {leadingTheBoard ? 'the field chasing you' : 'people ahead of you'}.
           </p>
         </div>
@@ -392,17 +377,12 @@ function LeaderboardInsightPanel({
           {insightCards.map((g, i) => (
             <li
               key={i}
-              className="flex gap-3 rounded-xl border px-4 py-3"
-              style={{
-                borderColor: 'var(--sn-border)',
-                background: 'var(--sn-bg-elevated)',
-                borderLeftWidth: 3,
-                borderLeftColor: 'var(--sn-red)',
-              }}
+              className="flex gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3"
+              style={{ borderLeftWidth: 3, borderLeftColor: 'var(--sn-red, #E53935)' }}
             >
               <div className="mt-0.5 text-primary">
                 {rankAi?.deep_dive?.length ? (
-                  <Sparkles className="h-4 w-4 text-primary" />
+                  <Sparkles className="h-4 w-4 text-violet-400" />
                 ) : gaps[i]?.icon === 'target' ? (
                   <Target className="h-4 w-4" />
                 ) : gaps[i]?.icon === 'zap' ? (
@@ -412,24 +392,24 @@ function LeaderboardInsightPanel({
                 )}
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">{g.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{g.body}</p>
+                <p className="text-sm font-semibold text-zinc-100">{g.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{g.body}</p>
               </div>
             </li>
           ))}
         </ul>
         {rankAi?.next_actions && rankAi.next_actions.length > 0 ? (
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-3 text-sm text-muted-foreground">
-            <strong className="text-emerald-700 dark:text-emerald-200">Your next moves (AI)</strong>
-            <ul className="mt-2 list-inside list-disc space-y-1.5">
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-3 text-sm text-zinc-300">
+            <strong className="text-emerald-200">Your next moves (AI)</strong>
+            <ul className="mt-2 list-inside list-disc space-y-1.5 text-zinc-300">
               {rankAi.next_actions.map((a, i) => (
                 <li key={i}>{a}</li>
               ))}
             </ul>
           </div>
         ) : (
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3 text-sm text-muted-foreground">
-            <strong className="text-emerald-700 dark:text-emerald-200">Move the needle:</strong> stack sessions with scores above your average,
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3 text-sm text-zinc-300">
+            <strong className="text-emerald-200">Move the needle:</strong> stack sessions with scores above your average,
             keep daily streaks alive, and re-run weak scenarios after each debrief — that’s how leaders widen the gap.
           </div>
         )}
@@ -806,8 +786,8 @@ export default function LeaderboardPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="h-full w-full overflow-y-auto bg-background font-sans not-italic">
-          <div className="mx-auto w-full max-w-[min(100%,92rem)] px-6 py-8 pb-20 lg:px-8">
+        <div className="h-full w-full overflow-y-auto bg-background font-sans">
+          <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
 
           {/* ── Header ── */}
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
@@ -822,13 +802,19 @@ export default function LeaderboardPage() {
 
           {/* ── Hero: your competitive snapshot ── */}
           {currentUserId && (summary || myEntry) && (
-            <div className={hatchCalmCard('relative mb-8 overflow-hidden')}>
-              <div className="relative px-5 py-6 sm:px-8 sm:py-7">
+            <div className="relative mb-8 overflow-hidden rounded-2xl border border-border shadow-xl dark:border-white/10">
+              <div
+                className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.35]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(229,57,53,0.25), transparent 50%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(59,130,246,0.08), transparent 45%)',
+                }}
+              />
+              <div className="relative bg-gradient-to-br from-slate-100 via-card to-slate-200/50 px-5 py-6 dark:bg-[linear-gradient(135deg,#161c2c_0%,hsl(var(--card))_45%,#0d1118_100%)] sm:px-8 sm:py-7">
                 <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-primary-foreground shadow-md ring-2 ring-primary/25"
-                      style={{ background: 'var(--sn-red)' }}
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-base font-bold text-white shadow-lg ring-2 ring-primary/20 dark:from-[#e53935] dark:to-[#b71c1c] dark:ring-white/10"
                     >
                       {initials((myEntry?.name ?? user?.user_metadata?.full_name) || 'You')}
                     </div>
@@ -836,23 +822,16 @@ export default function LeaderboardPage() {
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
                         Your live snapshot
                       </p>
-                      <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground">
+                      <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground dark:text-zinc-100">
                         {myEntry?.name?.split(' ')[0] ?? 'You'} · ranked on scored practice
                       </p>
-                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground dark:text-zinc-500">
                         XP ranks everyone; avg score shows call quality. Stack both to climb — use the comparison panel
                         below for where to focus.
                       </p>
                     </div>
                   </div>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider"
-                    style={{
-                      borderColor: 'var(--sn-border-md)',
-                      background: 'var(--sn-bg-elevated)',
-                      color: 'var(--sn-text-2)',
-                    }}
-                  >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
                     <Sparkles className="h-3.5 w-3.5" />
                     2026 benchmark
                   </span>
@@ -870,7 +849,7 @@ export default function LeaderboardPage() {
                       label: 'Lifetime XP',
                       value: (myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString(),
                       sub: 'From scored sessions',
-                      accent: 'text-foreground',
+                      accent: 'text-foreground dark:text-zinc-100',
                       icon: Zap,
                     },
                     {
@@ -881,7 +860,7 @@ export default function LeaderboardPage() {
                       accent:
                         myEntry && myEntry.avgScore >= 0
                           ? scoreHueClass(myEntry.avgScore)
-                          : 'text-muted-foreground',
+                          : 'text-muted-foreground dark:text-zinc-300',
                       icon: Gauge,
                     },
                     {
@@ -894,11 +873,7 @@ export default function LeaderboardPage() {
                   ].map((cell) => (
                     <div
                       key={cell.label}
-                      className="rounded-xl border px-4 py-3 transition-colors hover:opacity-[0.98]"
-                      style={{
-                        background: 'var(--sn-bg-elevated)',
-                        borderColor: 'var(--sn-border)',
-                      }}
+                      className="rounded-xl border border-border bg-white/70 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/90 dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -912,22 +887,16 @@ export default function LeaderboardPage() {
                   ))}
                 </div>
                 {myEntry && myEntry.sessions > 0 && (
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                    <span
-                      className="rounded-md px-2 py-1 font-medium"
-                      style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
-                    >
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground dark:border-white/10">
+                    <span className="rounded-md bg-muted/80 px-2 py-1 font-medium dark:bg-white/5 dark:text-zinc-400">
                       XP / session ≈{' '}
-                      <strong className="text-foreground">
+                      <strong className="text-foreground dark:text-zinc-200">
                         {Math.round(myEntry.score / myEntry.sessions).toLocaleString()}
                       </strong>
                     </span>
                     {myEntry.bestScore >= 0 && (
-                      <span
-                        className="rounded-md px-2 py-1 font-medium"
-                        style={{ background: 'var(--sn-bg-elevated)', color: 'var(--sn-text-2)' }}
-                      >
-                        Peak session <strong className="text-foreground">{myEntry.bestScore}%</strong>
+                      <span className="rounded-md bg-muted/80 px-2 py-1 font-medium dark:bg-white/5 dark:text-zinc-400">
+                        Peak session <strong className="text-foreground dark:text-zinc-200">{myEntry.bestScore}%</strong>
                       </span>
                     )}
                   </div>
@@ -944,7 +913,7 @@ export default function LeaderboardPage() {
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
                     Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.
                   </p>
                 </div>
@@ -965,28 +934,21 @@ export default function LeaderboardPage() {
 
           {/* ── AI-style competitive insights (replaces badges) ── */}
           {!loading && insightPayload && myEntry && (
-            <div className={hatchCalmCard('mb-8 overflow-hidden')}>
-              <div className="border-b border-border px-5 py-4 sm:px-6 sm:py-5">
+            <div className="mb-8 overflow-hidden rounded-2xl border border-border bg-card shadow-xl dark:border-white/10 dark:bg-[linear-gradient(165deg,#161c2c_0%,hsl(var(--card))_48%,#0f141f_100%)]">
+              <div className="border-b border-border bg-card px-5 py-4 dark:border-white/10 dark:bg-transparent sm:px-6 sm:py-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold tracking-tight text-foreground">
+                    <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-zinc-100">
                       How you compare
                     </h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                      Rank reflects <strong className="text-foreground">lifetime XP</strong> from
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground dark:text-zinc-400">
+                      Rank reflects <strong className="text-foreground dark:text-zinc-200">lifetime XP</strong> from
                       training. This view maps your habits against people ahead of you (or the next tier if you&apos;re
-                      #1) so you can see <em className="text-foreground/90">why</em> the board orders
+                      #1) so you can see <em className="text-foreground/90 dark:text-zinc-300">why</em> the board orders
                       the way it does — not just who is on top.
                     </p>
                   </div>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wide"
-                    style={{
-                      borderColor: 'var(--sn-border-md)',
-                      background: 'var(--sn-bg-elevated)',
-                      color: 'var(--sn-text-2)',
-                    }}
-                  >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-violet-800 dark:text-violet-200">
                     <Sparkles className="h-3.5 w-3.5" />
                     Insight engine
                   </span>
@@ -1006,7 +968,7 @@ export default function LeaderboardPage() {
           )}
 
           {!loading && myEntry && !insightPayload && leaderboardData.length > 0 && (
-            <div className="mb-8 rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-6 text-center text-sm text-muted-foreground">
+            <div className="mb-8 rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-6 text-center text-sm text-muted-foreground dark:border-white/15 dark:bg-muted/20">
               Add more practice sessions and peers to unlock the full comparison chart — we need a benchmark cohort to
               plot you against.
             </div>
@@ -1198,13 +1160,16 @@ export default function LeaderboardPage() {
               }
             }}
           >
-            <DialogContent className="max-h-[min(90vh,880px)] max-w-2xl overflow-y-auto border-border bg-card p-0 text-foreground shadow-2xl">
-              <DialogHeader className="border-b border-border px-6 py-5 text-left">
-                <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <Sparkles className="h-5 w-5 text-primary" />
+            <DialogContent
+              className="max-h-[min(90vh,880px)] max-w-2xl overflow-y-auto border-white/10 bg-[#161c2c] p-0 text-zinc-100 shadow-2xl"
+              style={{ borderColor: 'rgba(255,255,255,0.12)' }}
+            >
+              <DialogHeader className="border-b border-white/10 px-6 py-5 text-left">
+                <DialogTitle className="flex items-center gap-2 text-xl font-bold text-zinc-50">
+                  <Sparkles className="h-5 w-5 text-violet-400" />
                   {peerInsight?.target_name || 'Rep profile'}
                 </DialogTitle>
-                <DialogDescription className="text-sm text-muted-foreground">
+                <DialogDescription className="text-sm text-zinc-400">
                   {peerInsight?.target_rank != null ? (
                     <>
                       Rank <span className="font-semibold text-primary">#{peerInsight.target_rank}</span> · AI compares
@@ -1218,51 +1183,42 @@ export default function LeaderboardPage() {
 
               <div className="space-y-5 px-6 py-5">
                 {peerLoading ? (
-                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400">
+                    <Loader2 className="h-10 w-10 animate-spin text-violet-400" />
                     <p className="text-sm">Building a deep profile from their sessions…</p>
                   </div>
                 ) : peerInsight ? (
                   <>
                     {peerInsight.headline ? (
-                      <p className="text-lg font-semibold leading-snug text-foreground">{peerInsight.headline}</p>
+                      <p className="text-lg font-semibold leading-snug text-zinc-100">{peerInsight.headline}</p>
                     ) : null}
 
-                    <div className="rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-4 dark:bg-violet-500/[0.09]">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
-                        Their edge
-                      </h4>
-                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
+                    <div className="rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-violet-200">Their edge</h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-zinc-300">
                         {peerInsight.their_edge.map((x, i) => (
                           <li key={i}>{x}</li>
                         ))}
                       </ul>
                     </div>
 
-                    <div
-                      className="rounded-xl border p-4"
-                      style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-elevated)' }}
-                    >
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Session momentum</h4>
-                      <p className="mt-2 text-sm leading-relaxed text-foreground/90">{peerInsight.session_story}</p>
+                    <div className="rounded-xl border border-white/10 bg-black/25 p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-500">Session momentum</h4>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-300">{peerInsight.session_story}</p>
                     </div>
 
-                    <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:bg-sky-500/[0.08]">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-200">
-                        Your playbook to match
-                      </h4>
-                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
+                    <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-sky-200">Your playbook to match</h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-zinc-200">
                         {peerInsight.your_playbook.map((x, i) => (
                           <li key={i}>{x}</li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4 dark:bg-emerald-500/[0.09]">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-200">
-                        Bridge the gap
-                      </h4>
-                      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-200">Bridge the gap</h4>
+                      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-zinc-300">
                         {peerInsight.bridge_the_gap.map((x, i) => (
                           <li key={i}>{x}</li>
                         ))}

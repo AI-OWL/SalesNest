@@ -664,7 +664,7 @@ export default function Home() {
 
         <div className="sn-dashboard relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background not-italic font-sans">
           <div
-            className="sn-page-hero-gradient sn-page-hero-gradient--soft sn-page-hero-gradient--tall"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
             aria-hidden
           />
           <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-10 lg:px-8">

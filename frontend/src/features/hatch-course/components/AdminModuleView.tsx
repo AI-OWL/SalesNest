@@ -36,8 +36,8 @@ import { AdminModuleLearnerView } from './AdminModuleLearnerView';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
- * Block types admins can insert manually. Subset of API-supported types: omits LinkedIn autopsy,
- * arena flow screens, and situation briefs (those stay system/scaffold-driven).
+ * Block types admins can insert manually.
+ * Arena flow screens and situation briefs stay system/scaffold-driven.
  */
 const ADD_BLOCK_TYPES = [
   { type: 'intro', label: 'Introduction' },
@@ -45,7 +45,6 @@ const ADD_BLOCK_TYPES = [
   { type: 'quiz', label: 'Quiz' },
   { type: 'activity_so_what', label: 'So What' },
   { type: 'activity_pitch_judge', label: 'Pitch Judge' },
-  { type: 'activity_prospect_newspaper', label: 'Prospect Newspaper' },
   { type: 'activity_signal_decoder', label: 'Signal Decoder' },
   { type: 'activity_call_kill', label: 'Call Kill' },
   { type: 'activity_objection_autopsy', label: 'Objection Autopsy' },

@@ -82,10 +82,19 @@ interface VoicemailBriefingProps {
   firstName: string;
   about: string;
   trigger: string;
+  audioUrl?: string;
   onBeginSession: () => void;
 }
 
-function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, onBeginSession }: VoicemailBriefingProps) {
+function VoicemailBriefing({
+  stageTitle,
+  callerName,
+  firstName,
+  about,
+  trigger,
+  audioUrl,
+  onBeginSession,
+}: VoicemailBriefingProps) {
   const script = useRef<ScriptItem[]>(buildScript(firstName, about, trigger));
   const totalMs = useRef(
     script.current.reduce<number>((acc, item) =>
@@ -103,11 +112,32 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
   const transcriptRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const allWords = script.current.filter((i): i is string => typeof i === "string");
     let cancelled = false;
     let localElapsed = 0;
     let localWords = 0;
+    let rafId = 0;
+    let ctaTimer: ReturnType<typeof setTimeout> | null = null;
+    let audioEl: HTMLAudioElement | null = null;
 
-    (async () => {
+    const revealByCount = (count: number) => {
+      setVisibleWords(allWords.slice(0, count));
+      setWordCount(count);
+      if (transcriptRef.current) {
+        transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
+      }
+    };
+
+    const markDone = () => {
+      if (cancelled) return;
+      revealByCount(totalWords.current);
+      setElapsedMs(audioEl && Number.isFinite(audioEl.duration) ? audioEl.duration * 1000 : totalMs.current);
+      setDone(true);
+      if (ctaTimer) clearTimeout(ctaTimer);
+      ctaTimer = setTimeout(() => setShowCta(true), 450);
+    };
+
+    const runTimedFallback = async () => {
       await new Promise<void>(r => setTimeout(r, 500));
       for (const item of script.current) {
         if (cancelled) return;
@@ -115,24 +145,63 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
         await new Promise<void>(r => setTimeout(r, delay));
         if (cancelled) return;
         if (typeof item === "string") {
-          setVisibleWords(prev => [...prev, item]);
           localWords++;
-          setWordCount(localWords);
-          if (transcriptRef.current) {
-            transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
-          }
+          revealByCount(localWords);
         }
         localElapsed += delay;
         setElapsedMs(localElapsed);
       }
       if (!cancelled) {
         setDone(true);
-        setTimeout(() => setShowCta(true), 450);
+        ctaTimer = setTimeout(() => setShowCta(true), 450);
       }
-    })();
+    };
 
-    return () => { cancelled = true; };
-  }, []);
+    if (audioUrl) {
+      audioEl = new Audio(audioUrl);
+      const tick = () => {
+        if (cancelled || !audioEl) return;
+        const current = audioEl.currentTime || 0;
+        const duration =
+          Number.isFinite(audioEl.duration) && audioEl.duration > 0
+            ? audioEl.duration
+            : Math.max(totalMs.current / 1000, 0.001);
+        const ratio = Math.max(0, Math.min(1, current / duration));
+        setElapsedMs(current * 1000);
+        revealByCount(Math.floor(ratio * totalWords.current));
+        if (!audioEl.paused && !audioEl.ended) {
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const onEnded = () => {
+        markDone();
+      };
+
+      audioEl.addEventListener("ended", onEnded);
+      audioEl.play().then(() => {
+        rafId = requestAnimationFrame(tick);
+      }).catch(() => {
+        void runTimedFallback();
+      });
+
+      return () => {
+        cancelled = true;
+        if (ctaTimer) clearTimeout(ctaTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        audioEl?.pause();
+        audioEl?.removeEventListener("ended", onEnded);
+        audioEl = null;
+      };
+    } else {
+      void runTimedFallback();
+      return () => {
+        cancelled = true;
+        if (ctaTimer) clearTimeout(ctaTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+      }
+    }
+  }, [audioUrl]);
 
   const progressPct = Math.min((elapsedMs / totalMs.current) * 100, 100);
   const playedBars = Math.floor((wordCount / Math.max(totalWords.current, 1)) * WAVE_BARS.length);
@@ -288,6 +357,9 @@ export function SituationBrief({ screen, onComplete, onContinue }: SituationBrie
   const callerName = profile?.name ?? "Prospect";
   const about = profile?.about ?? "";
   const trigger = profile?.post2 ?? "";
+  const payloadWithAudio = payload as { audio_url?: unknown };
+  const audioUrl =
+    typeof payloadWithAudio.audio_url === "string" ? payloadWithAudio.audio_url : undefined;
 
   if (!payload || !profile) {
     return (
@@ -304,6 +376,7 @@ export function SituationBrief({ screen, onComplete, onContinue }: SituationBrie
       firstName={firstName}
       about={about}
       trigger={trigger}
+      audioUrl={audioUrl}
       onBeginSession={() => (onContinue ?? onComplete)()}
     />
   );

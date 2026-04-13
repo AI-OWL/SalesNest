@@ -19,12 +19,10 @@ export type ScreenType =
   | "quiz"
   | "activity_so_what"
   | "activity_pitch_judge"
-  | "activity_prospect_newspaper"
   | "activity_signal_decoder"
   | "activity_call_kill"
   | "activity_objection_autopsy"
   | "activity_qualification_funnel"
-  | "activity_linkedin_autopsy"
   | "activity_discovery_call_scanner"
   | "activity_personality_jukebox"
   | "activity_iceberg_dig"
@@ -175,22 +173,6 @@ export interface PitchJudgeScreen {
 }
 
 // ---------------------------------------------------------------------------
-// Activity: Prospect Newspaper
-// ---------------------------------------------------------------------------
-
-export interface ProspectNewspaperScreen {
-  type: "activity_prospect_newspaper";
-  id: string;
-  payload: {
-    headlines: string[];
-    signalIndices: number[];
-    instruction?: string;
-    accountName?: string;
-    accountMeta?: string;
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Activity: Signal Wire Decoder
 // ---------------------------------------------------------------------------
 
@@ -275,24 +257,6 @@ export interface QualificationFunnelScreen {
     prospects: QualificationFunnelProspect[];
     instruction?: string;
     initialScore?: number;
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Activity: LinkedIn Autopsy (ICP)
-// ---------------------------------------------------------------------------
-
-export interface LinkedInAutopsyScreen {
-  type: "activity_linkedin_autopsy";
-  id: string;
-  payload: {
-    /** Profile sections to display (e.g. headline, summary, experience lines). */
-    profileSections: { title?: string; content: string }[];
-    /** Indices into a flat list of "taggable" items (e.g. by content order) that are signals. */
-    signalIndices: number[];
-    instruction?: string;
-    profileName?: string;
-    profileHeadline?: string;
   };
 }
 
@@ -563,12 +527,10 @@ export type Screen =
   | QuizScreen
   | SoWhatScreen
   | PitchJudgeScreen
-  | ProspectNewspaperScreen
   | SignalDecoderScreen
   | CallKillScreen
   | ObjectionAutopsyScreen
   | QualificationFunnelScreen
-  | LinkedInAutopsyScreen
   | DiscoveryCallScannerScreen
   | PersonalityJukeboxScreen
   | IcebergDigScreen

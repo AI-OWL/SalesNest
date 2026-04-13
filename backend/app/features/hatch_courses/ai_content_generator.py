@@ -34,6 +34,7 @@ from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
+from .tts_generator import generate_situation_brief_audio
 
 logger = logging.getLogger(__name__)
 
@@ -840,6 +841,38 @@ class ContentGenerator:
             db.add(block)
 
         db.flush()
+
+        created_blocks = (
+            db.query(HatchModuleContentBlock)
+            .filter(HatchModuleContentBlock.module_id == module.id)
+            .order_by(HatchModuleContentBlock.order_index)
+            .all()
+        )
+
+        tts_candidates = [
+            block
+            for block in created_blocks
+            if block.block_type in ("situation_brief", "situation_brief_2")
+        ]
+        if tts_candidates:
+            tts_semaphore = asyncio.Semaphore(2)
+
+            async def _attach_tts(block: HatchModuleContentBlock) -> None:
+                payload = block.content if isinstance(block.content, dict) else {}
+                try:
+                    async with tts_semaphore:
+                        url = await generate_situation_brief_audio(payload, str(block.id))
+                    if url:
+                        payload["audio_url"] = url
+                        block.content = payload
+                        logger.info("[TTS] Audio generated for block %s", block.id)
+                    else:
+                        logger.warning("[TTS] Audio generation skipped/failed for block %s", block.id)
+                except Exception as exc:
+                    logger.warning("[TTS] Unexpected error for block %s: %s", block.id, exc)
+
+            await asyncio.gather(*[_attach_tts(block) for block in tts_candidates])
+            db.flush()
 
         # Generate milestone + assessment if needed
         tasks = []

@@ -15,12 +15,10 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   complete: 'Complete',
   activity_so_what: 'So What',
   activity_pitch_judge: 'Pitch Judge',
-  activity_prospect_newspaper: 'Prospect Newspaper',
   activity_signal_decoder: 'Signal Decoder',
   activity_call_kill: 'Call Kill',
   activity_objection_autopsy: 'Objection Autopsy',
   activity_qualification_funnel: 'Qualification Funnel',
-  activity_linkedin_autopsy: 'LinkedIn Autopsy',
   activity_discovery_call_scanner: 'Discovery Call Scanner',
   activity_personality_jukebox: 'Personality Jukebox',
   activity_iceberg_dig: 'Iceberg Dig',
@@ -143,34 +141,6 @@ export function ContentBlockEditor({
     return out;
   });
 
-  // activity_linkedin_autopsy
-  type LinkedInSection = { title: string; content: string; isSignal: boolean };
-  const [liName, setLiName] = useState(() => getString(blockContent as Record<string, unknown>, 'profileName'));
-  const [liHeadline, setLiHeadline] = useState(() => getString(blockContent as Record<string, unknown>, 'profileHeadline'));
-  const [liSections, setLiSections] = useState<LinkedInSection[]>(() => {
-    const sectionsRaw = getArray(blockContent as Record<string, unknown>, 'profileSections') as unknown[];
-    const signalIdx = new Set(
-      getArray(blockContent as Record<string, unknown>, 'signalIndices')
-        .map((n) => (typeof n === 'number' ? n : -1))
-        .filter((n) => n >= 0)
-    );
-    const sections = sectionsRaw
-      .map((s, idx) => {
-        const sec = (s ?? {}) as Record<string, unknown>;
-        return {
-          title: getString(sec, 'title'),
-          content: getString(sec, 'content'),
-          isSignal: signalIdx.has(idx),
-        };
-      })
-      .filter((s) => s.title || s.content);
-    return sections.length > 0
-      ? sections
-      : [
-          { title: 'Headline', content: '', isSignal: false },
-          { title: 'About', content: '', isSignal: false },
-        ];
-  });
 
   // activity_so_what
   const [soWhatFeaturePrompt, setSoWhatFeaturePrompt] = useState(() =>
@@ -201,22 +171,6 @@ export function ContentBlockEditor({
     return mapped.length ? mapped : [{ text: '', isStrong: true }];
   });
 
-  // activity_prospect_newspaper
-  const [npHeadlinesText, setNpHeadlinesText] = useState(() => {
-    const headlines = getArray(blockContent as Record<string, unknown>, 'headlines')
-      .map((h) => (typeof h === 'string' ? h : ''))
-      .filter(Boolean);
-    return headlines.join('\n');
-  });
-  const [npInstruction, setNpInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
-  const [npAccountName, setNpAccountName] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountName'),
-  );
-  const [npAccountMeta, setNpAccountMeta] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountMeta'),
-  );
 
   // activity_call_kill
   const [callKillSuccessMessage, setCallKillSuccessMessage] = useState(() =>
@@ -356,10 +310,8 @@ export function ContentBlockEditor({
       blockType === 'read_personality_types' ||
       blockType === 'quiz' ||
       blockType === 'activity_signal_decoder' ||
-      blockType === 'activity_linkedin_autopsy' ||
       blockType === 'activity_so_what' ||
       blockType === 'activity_pitch_judge' ||
-      blockType === 'activity_prospect_newspaper' ||
       blockType === 'activity_call_kill' ||
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
@@ -420,20 +372,6 @@ export function ContentBlockEditor({
         meanings,
         pairs,
       };
-    } else if (blockType === 'activity_linkedin_autopsy') {
-      const profileSections = liSections
-        .map((s) => ({ title: s.title || undefined, content: s.content }))
-        .filter((s) => (s.title ?? '').trim() || (s.content ?? '').trim());
-      const signalIndices = liSections
-        .map((s, idx) => (s.isSignal ? idx : -1))
-        .filter((idx) => idx >= 0);
-      content = {
-        ...content,
-        profileName: liName,
-        profileHeadline: liHeadline,
-        profileSections,
-        signalIndices,
-      };
     } else if (blockType === 'activity_so_what') {
       const prompts: [string, string, string] = [
         soWhatPrompts[0] ?? '',
@@ -450,18 +388,6 @@ export function ContentBlockEditor({
       content = {
         ...content,
         pitches: cleaned.length ? cleaned : [{ text: '', isStrong: true }],
-      };
-    } else if (blockType === 'activity_prospect_newspaper') {
-      const headlines = npHeadlinesText
-        .split('\n')
-        .map((h) => h.trim())
-        .filter(Boolean);
-      content = {
-        ...content,
-        headlines,
-        instruction: npInstruction || undefined,
-        accountName: npAccountName || undefined,
-        accountMeta: npAccountMeta || undefined,
       };
     } else if (blockType === 'activity_call_kill') {
       content = {
@@ -851,104 +777,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_linkedin_autopsy' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Profile name (optional)</Label>
-                    <input
-                      className={inputClass}
-                      value={liName}
-                      onChange={(e) => setLiName(e.target.value)}
-                      placeholder="Jamie Torres"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Profile headline (optional)</Label>
-                    <input
-                      className={inputClass}
-                      value={liHeadline}
-                      onChange={(e) => setLiHeadline(e.target.value)}
-                      placeholder="VP RevOps | Scaling B2B SaaS"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className={fieldLabelClass}>Profile sections</Label>
-                  <div className="space-y-3">
-                    {liSections.map((sec, idx) => (
-                      <div key={idx} className="rounded-lg border border-border bg-background p-3 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <input
-                            className={cn(inputClass, 'flex-1')}
-                            value={sec.title}
-                            onChange={(e) => {
-                              const next = [...liSections];
-                              next[idx] = { ...next[idx], title: e.target.value };
-                              setLiSections(next);
-                            }}
-                            placeholder="Section title (e.g. About, Experience)"
-                          />
-                          <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 accent-primary"
-                              checked={sec.isSignal}
-                              onChange={(e) => {
-                                const next = [...liSections];
-                                next[idx] = { ...next[idx], isSignal: e.target.checked };
-                                setLiSections(next);
-                              }}
-                            />
-                            Signal
-                          </label>
-                          <button
-                            type="button"
-                            className="text-xs text-muted-foreground hover:text-destructive transition-colors"
-                            onClick={() => setLiSections((prev) => prev.filter((_, i) => i !== idx))}
-                            disabled={liSections.length <= 1}
-                          >
-                            Remove
-                          </button>
-                        </div>
-                        <textarea
-                          className={textareaClass}
-                          rows={3}
-                          value={sec.content}
-                          onChange={(e) => {
-                            const next = [...liSections];
-                            next[idx] = { ...next[idx], content: e.target.value };
-                            setLiSections(next);
-                          }}
-                          placeholder="Section content…"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="w-full text-left px-3 py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground text-xs hover:border-primary/40 hover:text-primary transition-all"
-                    onClick={() => setLiSections((prev) => [...prev, { title: '', content: '', isSignal: false }])}
-                  >
-                    + Add section
-                  </button>
-                </div>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
             {blockType === 'activity_so_what' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -1074,58 +902,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_prospect_newspaper' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Headlines (one per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={npHeadlinesText}
-                    onChange={(e) => setNpHeadlinesText(e.target.value)}
-                    placeholder="Headline 1&#10;Headline 2&#10;Headline 3"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={2}
-                    value={npInstruction}
-                    onChange={(e) => setNpInstruction(e.target.value)}
-                    placeholder="What should the learner do in this exercise?"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Account name and meta (optional)
-                  </Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      className={inputClass}
-                      value={npAccountName}
-                      onChange={(e) => setNpAccountName(e.target.value)}
-                      placeholder="Account name"
-                    />
-                    <input
-                      className={inputClass}
-                      value={npAccountMeta}
-                      onChange={(e) => setNpAccountMeta(e.target.value)}
-                      placeholder="Account meta (e.g. ARR, region)"
-                    />
-                  </div>
-                </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
 
             {blockType === 'activity_call_kill' && (
               <div className="space-y-3">

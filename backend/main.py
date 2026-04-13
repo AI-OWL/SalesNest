@@ -48,6 +48,7 @@ from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
+from app.features.hatch_tts import routes as hatch_tts_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
@@ -220,6 +221,7 @@ app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(hatch_ai_routes.router, prefix="/api/hatch/ai", tags=["Hatch AI"])
+app.include_router(hatch_tts_routes.router, prefix="/api/hatch/tts", tags=["Hatch TTS"])
 app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
     hatch_monitoring_routes.router,

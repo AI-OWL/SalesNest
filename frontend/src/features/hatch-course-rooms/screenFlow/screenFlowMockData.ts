@@ -674,54 +674,6 @@ export const icpFlow: ModuleFlowConfig = {
     },
     {
       type: "read",
-      id: "icp-read-4",
-      payload: {
-        title: "Signals in the wild: profiles and calls",
-        label: "Read",
-        blocks: [
-          {
-            type: "paragraph",
-            content:
-              "LinkedIn profiles and discovery calls are full of signals. A headline like 'Building teams that close' plus 'Recently rolled out a new CRM; adoption uneven' tells you they care about enablement and have a pain point.",
-          },
-          {
-            type: "paragraph",
-            content:
-              "In the next activity you'll highlight ICP signals in a LinkedIn profile. Spot the lines that reveal fit and intent — not the noise.",
-          },
-          {
-            type: "rule",
-            ruleLabel: "Rule",
-            content: "One strong signal beats five vague ones. Look for concrete pain, timeline, or decision-making.",
-          },
-        ],
-      },
-    },
-    {
-      type: "activity_linkedin_autopsy",
-      id: "icp-linkedin-autopsy",
-      payload: {
-        profileName: "Alex Rivera",
-        profileHeadline: "VP Sales at Momentum Corp",
-        instruction: "Highlight the ICP signals in this LinkedIn profile. Click a line to mark it.",
-        profileSections: [
-          { title: "Headline", content: "VP Sales at Momentum Corp. Building teams that close." },
-          {
-            title: "About",
-            content:
-              "20 years in B2B sales. Passionate about pipeline visibility and rep productivity.\nRecently rolled out a new CRM; adoption is uneven.\nLove hiking and coffee.",
-          },
-          {
-            title: "Experience",
-            content:
-              "VP Sales, Momentum Corp — 3 years\nDirector of Sales, Prior Co — 5 years\nLooking for ways to improve pipeline visibility without another big implementation.",
-          },
-        ],
-        signalIndices: [2, 6],
-      },
-    },
-    {
-      type: "read",
       id: "icp-read-5",
       payload: {
         title: "When to push and when to back off",
@@ -943,7 +895,8 @@ export const objectionsFlow: ModuleFlowConfig = {
           {
             type: "rule",
             ruleLabel: "Rule",
-            content: "If they say budget, ask what would need to be true. If they say timing, ask what would need to happen. Never leave the killer line unaddressed.",
+            content:
+              "If they say budget, ask what would need to be true. If they say timing, ask what would need to happen. Never leave the killer line unaddressed.",
           },
         ],
       },
@@ -1149,6 +1102,9 @@ const arenaProspectProfile: SituationBriefProfile = {
   ],
 };
 
+const arenaSituationBriefAudioUrl =
+  "https://rbopamhbarwpppsftppe.supabase.co/storage/v1/object/public/hatch-tts/situation-brief/ebe473f3-f49e-46f4-95e3-9d1fb5ae9c74.mp3";
+
 export const arenaFlow: ModuleFlowConfig = {
   moduleId: "mod-perfect-process-arena",
   screens: [
@@ -1172,7 +1128,12 @@ export const arenaFlow: ModuleFlowConfig = {
       {
         type: "situation_brief" as const,
         id: `arena-situation-${stage.id}`,
-        payload: { stageTitle: stage.title, stageIndex: i, profile: arenaProspectProfile },
+        payload: {
+          stageTitle: stage.title,
+          stageIndex: i,
+          profile: arenaProspectProfile,
+          audio_url: arenaSituationBriefAudioUrl,
+        },
       },
       {
         type: "arena_call" as const,

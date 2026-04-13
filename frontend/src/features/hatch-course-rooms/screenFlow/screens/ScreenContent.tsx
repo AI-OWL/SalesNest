@@ -6,12 +6,10 @@ import { ReadCard } from "./ReadCard";
 import { MCQ } from "./MCQ";
 import { SoWhatMachine } from "./SoWhatMachine";
 import { PitchJudge } from "./PitchJudge";
-import { ProspectNewspaper } from "./ProspectNewspaper";
 import { SignalWireDecoder } from "./SignalWireDecoder";
 import { CallKillSimulator } from "./CallKillSimulator";
 import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
-import { LinkedInAutopsy } from "./LinkedInAutopsy";
 import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
 import { ActivityPersonalityJukebox } from "./ActivityPersonalityJukebox";
 import { ActivityIcebergDig } from "./ActivityIcebergDig";
@@ -94,8 +92,6 @@ export function ScreenContent({
       );
     case "activity_pitch_judge":
       return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
-    case "activity_prospect_newspaper":
-      return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
     case "activity_signal_decoder":
       return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
     case "activity_call_kill":
@@ -111,8 +107,6 @@ export function ScreenContent({
       return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_qualification_funnel":
       return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
-    case "activity_linkedin_autopsy":
-      return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
     case "activity_discovery_call_scanner":
       return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
     case "activity_personality_jukebox":

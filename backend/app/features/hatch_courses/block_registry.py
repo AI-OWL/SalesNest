@@ -198,39 +198,6 @@ BLOCK_CATALOG = {
             ],
         },
     },
-    # ── ACTIVITY: PROSPECT NEWSPAPER ─────────────────────
-    "activity_prospect_newspaper": {
-        "description": "Prospect Newspaper: learner spots buying signals in a wall of news headlines about a prospect account.",
-        "content_schema": {
-            "headlines": "string[] — 8-10 news headlines about a fictional company",
-            "signalIndices": "number[] — indices of headlines that are real buying signals",
-            "instruction": "string? — optional instruction text",
-            "accountName": "string? — company name for the headlines",
-            "accountMeta": "string? — company description (e.g. 'Series B SaaS, 200 employees')",
-        },
-        "generation_guidelines": (
-            "Create 8-10 realistic news headlines about a fictional prospect company. "
-            "4-5 should be genuine buying signals (new funding, leadership change, expansion, tech migration, hiring spree). "
-            "The rest should be noise (awards, CSR, industry news). "
-            "signalIndices points to the buying signal headlines (0-based). "
-            "Account should fit the company's actual ICP."
-        ),
-        "example": {
-            "headlines": [
-                "TechFlow Raises $40M Series C to Expand Enterprise Sales",
-                "TechFlow Named 'Best Place to Work' by Glassdoor",
-                "TechFlow Hires New VP of Revenue Operations",
-                "TechFlow Sponsors Annual AI Summit",
-                "TechFlow Reports 3x YoY Growth in Mid-Market Segment",
-                "TechFlow Launches New CSR Initiative",
-                "TechFlow Migrating CRM to Salesforce Enterprise",
-                "TechFlow CEO Speaks at Industry Conference",
-            ],
-            "signalIndices": [0, 2, 4, 6],
-            "accountName": "TechFlow",
-            "accountMeta": "Series C SaaS · 350 employees · Sales automation",
-        },
-    },
     # ── ACTIVITY: SIGNAL DECODER ─────────────────────────
     "activity_signal_decoder": {
         "description": "Signal Wire Decoder: match what the prospect said to what they actually meant.",
@@ -427,53 +394,6 @@ BLOCK_CATALOG = {
                     "hint": "No pain, no decision path, no stake — polite tire-kicker.",
                 },
             ],
-        },
-    },
-    # ── ACTIVITY: LINKEDIN AUTOPSY ───────────────────────
-    "activity_linkedin_autopsy": {
-        "description": "LinkedIn Autopsy: analyze a prospect's LinkedIn profile and tag the ICP signals.",
-        "content_schema": {
-            "profileSections": (
-                "array of 5-7 objects, each with:"
-                "\n  - title?: string — section name (e.g. 'Headline', 'About', 'Experience')"
-                "\n  - content: string — section text"
-            ),
-            "signalIndices": "number[] — indices of sections containing ICP signals (0-based)",
-            "profileName": "string? — prospect name",
-            "profileHeadline": "string? — LinkedIn headline",
-        },
-        "generation_guidelines": (
-            "Create a realistic LinkedIn profile with 5-7 sections. "
-            "3-4 sections should contain ICP signals (right role, right company size, relevant tech, buying intent). "
-            "Others should be noise (education, volunteering, generic about text). "
-            "signalIndices points to sections with signals."
-        ),
-        "example": {
-            "profileSections": [
-                {
-                    "title": "Headline",
-                    "content": "VP Revenue Operations | Scaling B2B SaaS Sales Teams",
-                },
-                {
-                    "title": "About",
-                    "content": "I lead RevOps for a 200-person SaaS company. Currently rebuilding our tech stack to support 3x growth.",
-                },
-                {
-                    "title": "Experience",
-                    "content": "VP RevOps at CloudScale (2022-present). Previously Director of Sales Ops at DataFlow.",
-                },
-                {
-                    "title": "Education",
-                    "content": "MBA, Stanford GSB. BS Computer Science, UC Berkeley.",
-                },
-                {
-                    "title": "Activity",
-                    "content": "Liked: '5 signs your sales team has outgrown their CRM'. Commented on a post about onboarding automation.",
-                },
-            ],
-            "signalIndices": [0, 1, 2, 4],
-            "profileName": "Jamie Torres",
-            "profileHeadline": "VP Revenue Operations | Scaling B2B SaaS Sales Teams",
         },
     },
     # ── ACTIVITY: DISCOVERY CALL SCANNER ─────────────────

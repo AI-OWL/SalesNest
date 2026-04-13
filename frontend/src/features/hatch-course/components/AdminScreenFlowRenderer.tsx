@@ -260,7 +260,6 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "complete") return "Complete";
   if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
-  if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
   if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (
     "payload" in screen &&

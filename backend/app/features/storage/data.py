@@ -25,6 +25,7 @@ class StorageData:
 
     # Supabase storage bucket name
     AUDIO_BUCKET = "audio-files"
+    TTS_BUCKET = "hatch-tts"
 
     def __init__(self):
         """Initialize storage data layer."""
@@ -60,6 +61,34 @@ class StorageData:
             return self._save_local(filename, audio_data)
         else:
             return self._save_supabase(filename, audio_data, content_type)
+
+    def save_tts_audio(self, block_id: str, audio_data: bytes) -> str:
+        """
+        Save TTS audio for a situation brief block.
+
+        Args:
+            block_id: UUID of the content block
+            audio_data: Raw MP3 bytes
+
+        Returns:
+            Local path or public URL to stored audio
+        """
+        filename = f"situation-brief/{block_id}.mp3"
+        content_type = "audio/mpeg"
+
+        if self.is_local:
+            file_path = self.LOCAL_STORAGE_PATH / "audio" / filename
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(file_path, "wb") as f:
+                f.write(audio_data)
+            return str(file_path.absolute())
+        else:
+            if not self.supabase:
+                raise RuntimeError("Supabase client not initialized")
+            self.supabase.storage.from_(self.TTS_BUCKET).upload(
+                filename, audio_data, {"content-type": content_type, "upsert": "true"}
+            )
+            return self.supabase.storage.from_(self.TTS_BUCKET).get_public_url(filename)
 
     def _save_local(self, filename: str, data: bytes) -> str:
         """Save file to local filesystem."""

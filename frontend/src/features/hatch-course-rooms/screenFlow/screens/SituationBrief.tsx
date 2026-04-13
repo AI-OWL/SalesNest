@@ -119,8 +119,15 @@ function VoicemailBriefing({
     let rafId = 0;
     let ctaTimer: ReturnType<typeof setTimeout> | null = null;
     let audioEl: HTMLAudioElement | null = null;
+    /** Avoid slice + setState every rAF when word index unchanged */
+    let lastRevealedCount = 0;
+    /** Throttle elapsed updates — UI only needs ~20fps for timer/bar */
+    let lastElapsedMsCommitted = 0;
+    const ELAPSED_MS_MIN_STEP = 50;
 
     const revealByCount = (count: number) => {
+      if (count === lastRevealedCount) return;
+      lastRevealedCount = count;
       setVisibleWords(allWords.slice(0, count));
       setWordCount(count);
       if (transcriptRef.current) {
@@ -130,8 +137,18 @@ function VoicemailBriefing({
 
     const markDone = () => {
       if (cancelled) return;
-      revealByCount(totalWords.current);
-      setElapsedMs(audioEl && Number.isFinite(audioEl.duration) ? audioEl.duration * 1000 : totalMs.current);
+      const finalCount = totalWords.current;
+      if (finalCount !== lastRevealedCount) {
+        lastRevealedCount = finalCount;
+        setVisibleWords(allWords.slice(0, finalCount));
+        setWordCount(finalCount);
+        if (transcriptRef.current) {
+          transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
+        }
+      }
+      const endMs = audioEl && Number.isFinite(audioEl.duration) ? audioEl.duration * 1000 : totalMs.current;
+      lastElapsedMsCommitted = endMs;
+      setElapsedMs(endMs);
       setDone(true);
       if (ctaTimer) clearTimeout(ctaTimer);
       ctaTimer = setTimeout(() => setShowCta(true), 450);
@@ -167,7 +184,11 @@ function VoicemailBriefing({
             ? audioEl.duration
             : Math.max(totalMs.current / 1000, 0.001);
         const ratio = Math.max(0, Math.min(1, current / duration));
-        setElapsedMs(current * 1000);
+        const ms = current * 1000;
+        if (Math.abs(ms - lastElapsedMsCommitted) >= ELAPSED_MS_MIN_STEP) {
+          lastElapsedMsCommitted = ms;
+          setElapsedMs(ms);
+        }
         revealByCount(Math.floor(ratio * totalWords.current));
         if (!audioEl.paused && !audioEl.ended) {
           rafId = requestAnimationFrame(tick);

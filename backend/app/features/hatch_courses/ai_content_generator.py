@@ -858,7 +858,16 @@ class ContentGenerator:
             tts_semaphore = asyncio.Semaphore(2)
 
             async def _attach_tts(block: HatchModuleContentBlock) -> None:
-                payload = block.content if isinstance(block.content, dict) else {}
+                raw = block.content
+                if not isinstance(raw, dict):
+                    logger.warning(
+                        "[TTS] Skipping block %s: content must be a dict for situation brief "
+                        "(got %s), not overwriting",
+                        block.id,
+                        type(raw).__name__,
+                    )
+                    return
+                payload = raw
                 try:
                     async with tts_semaphore:
                         url = await generate_situation_brief_audio(payload, str(block.id))

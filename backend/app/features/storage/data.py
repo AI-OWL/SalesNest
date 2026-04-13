@@ -41,6 +41,17 @@ class StorageData:
         audio_dir = self.LOCAL_STORAGE_PATH / "audio"
         audio_dir.mkdir(parents=True, exist_ok=True)
 
+    def local_tts_mp3_path(self, block_id: str) -> Path:
+        """Filesystem path for a situation-brief TTS clip (local mode)."""
+        return self.LOCAL_STORAGE_PATH / "audio" / "situation-brief" / f"{block_id}.mp3"
+
+    def _local_tts_http_url(self, block_id: str) -> str:
+        """URL served by GET /api/hatch/tts/situation-brief/{block_id}.mp3 (browser-playable)."""
+        base = (settings.BACKEND_PUBLIC_URL or "").strip().rstrip("/")
+        if not base:
+            base = f"http://127.0.0.1:{settings.API_PORT}"
+        return f"{base}/api/hatch/tts/situation-brief/{block_id}.mp3"
+
     def save_audio(
         self, session_id: str, audio_data: bytes, content_type: str = "audio/wav"
     ) -> str:
@@ -81,7 +92,7 @@ class StorageData:
             file_path.parent.mkdir(parents=True, exist_ok=True)
             with open(file_path, "wb") as f:
                 f.write(audio_data)
-            return str(file_path.absolute())
+            return self._local_tts_http_url(block_id)
         else:
             if not self.supabase:
                 raise RuntimeError("Supabase client not initialized")

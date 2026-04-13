@@ -78,6 +78,9 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
+    # Absolute API base for URLs persisted to clients (e.g. local TTS MP3). If unset, defaults to
+    # http://127.0.0.1:{API_PORT}. Set in production to your public API origin.
+    BACKEND_PUBLIC_URL: Optional[str] = None
     # Shown in transactional emails and user-facing copy (not the Supabase API URL).
     PUBLIC_APP_DISPLAY_NAME: str = "SalesNest.org"
     # Hour (0–23, UTC) after which we may email “streak at risk” if enabled in notification prefs.

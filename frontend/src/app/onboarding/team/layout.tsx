@@ -27,7 +27,7 @@ export default function TeamLayout({
   return (
     <>
       <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Team Setup" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
+      <div className="flex-1 flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
         <OnboardingContainer title="Team Setup" subtitle="Set up your sales team">
           {children}
         </OnboardingContainer>

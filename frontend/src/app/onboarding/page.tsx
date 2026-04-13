@@ -76,7 +76,7 @@ export default function OnboardingPage() {
   return (
     <>
       <OnboardingProgressBar currentStep={0} totalSteps={6} pathLabel="Getting Started" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
+      <div className="flex-1 flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
         <OnboardingContainer>
           <PathSelector onSelect={handlePathSelect} />
         </OnboardingContainer>

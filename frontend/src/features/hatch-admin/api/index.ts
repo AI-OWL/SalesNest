@@ -33,6 +33,8 @@ export interface CompanyDna {
   ai_insights: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
+  /** True when the row is not saved yet and fields were inferred from org / onboarding. */
+  is_prefilled?: boolean;
 }
 
 export interface CompanyDnaInput {

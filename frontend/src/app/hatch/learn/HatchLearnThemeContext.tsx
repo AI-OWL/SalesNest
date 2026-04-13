@@ -1,8 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
-
-const STORAGE_KEY = 'hatch-learn-dark-mode';
+import { createContext, useCallback, useContext, useState } from 'react';
+import { useTheme } from 'next-themes';
+import {
+  applyAppearanceDocument,
+  readAppearancePrefs,
+  SN_APPEARANCE_KEY,
+} from '@/lib/appearance/applyAppearance';
 
 type HatchLearnThemeContextValue = {
   darkMode: boolean;
@@ -15,45 +19,40 @@ type HatchLearnThemeContextValue = {
 
 const HatchLearnThemeContext = createContext<HatchLearnThemeContextValue | null>(null);
 
-function readStored(): boolean {
-  if (typeof window === 'undefined') return true;
+function commitAppTheme(next: 'light' | 'dark', setTheme: (t: string) => void) {
+  setTheme(next);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return true;
-    return raw === 'true';
+    const current = readAppearancePrefs();
+    const merged = { ...current, theme: next };
+    localStorage.setItem(SN_APPEARANCE_KEY, JSON.stringify(merged));
+    applyAppearanceDocument(next);
   } catch {
-    return true;
+    /* ignore */
   }
 }
 
+/**
+ * Learn UI must follow the same theme as the rest of the app (`next-themes` / `salesnest-theme`).
+ * A previous separate `hatch-learn-dark-mode` key defaulted to dark, so light-mode users still saw
+ * dark course chrome (local `dark` class on learn subtrees).
+ */
 export function HatchLearnThemeProvider({ children }: { children: React.ReactNode }) {
-  const [darkMode, setDarkModeState] = useState(true);
+  const { resolvedTheme, setTheme } = useTheme();
   const [hideNav, setHideNav] = useState(false);
 
-  useLayoutEffect(() => {
-    setDarkModeState(readStored());
-  }, []);
+  const darkMode = resolvedTheme === 'dark';
 
-  const setDarkMode = useCallback((value: boolean) => {
-    setDarkModeState(value);
-    try {
-      localStorage.setItem(STORAGE_KEY, String(value));
-    } catch {
-      // ignore
-    }
-  }, []);
+  const setDarkMode = useCallback(
+    (value: boolean) => {
+      commitAppTheme(value ? 'dark' : 'light', setTheme);
+    },
+    [setTheme],
+  );
 
   const toggleDarkMode = useCallback(() => {
-    setDarkModeState((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
+    const next = darkMode ? 'light' : 'dark';
+    commitAppTheme(next, setTheme);
+  }, [setTheme, darkMode]);
 
   return (
     <HatchLearnThemeContext.Provider value={{ darkMode, setDarkMode, toggleDarkMode, hideNav, setHideNav }}>

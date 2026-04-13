@@ -70,11 +70,12 @@ export default function HatchCapstonePage() {
       <div
         className={cn(
           'overflow-hidden rounded-3xl border p-6 shadow-xl sm:p-10',
-          'border-violet-500/25 bg-gradient-to-br from-[#161c2c] via-card to-[#121826]',
+          'border-violet-300/70 bg-gradient-to-br from-violet-50 via-card to-violet-100/40',
+          'dark:border-violet-500/25 dark:bg-gradient-to-br dark:from-[#161c2c] dark:via-card dark:to-[#121826]',
         )}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:border-violet-400/30 dark:text-violet-200">
             <Sparkles className="h-3.5 w-3.5" />
             Final certification
           </span>

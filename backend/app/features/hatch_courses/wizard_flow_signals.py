@@ -25,7 +25,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "spf",
             "need analysis",
         ),
-        ("Who the Buyer Is", "Reading the Buyer"),
+        ("Your Discovery Questions", "Company ICP"),
     ),
     (
         (
@@ -38,7 +38,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "target account",
             "disqualif",
         ),
-        ("Who the Buyer Is",),
+        ("Company ICP",),
     ),
     (
         (
@@ -50,7 +50,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "messaging",
             "so what",
         ),
-        ("Understanding the Product",),
+        ("Your Pitch", "Company Info"),
     ),
     (
         (
@@ -62,7 +62,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "motivation",
             "profile",
         ),
-        ("Reading the Buyer",),
+        ("Building Rapport", "Your Discovery Questions"),
     ),
     (
         (
@@ -74,11 +74,11 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "back off",
             "push",
         ),
-        ("Push, Back Off & Follow Up",),
+        ("Follow Up", "Close"),
     ),
     (
         ("objection", "reframe", "pushback", "stall"),
-        ("Understanding Objections", "Handling Objections Live"),
+        ("Pain Killers", "Close"),
     ),
     (
         (
@@ -91,7 +91,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "closing",
             "negotiat",
         ),
-        ("Handling Objections Live", "Conversation Arena"),
+        ("Close", "Conversation Arena"),
     ),
 )
 

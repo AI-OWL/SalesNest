@@ -364,7 +364,7 @@ export default function HatchAdminDashboard() {
             <Users className="w-10 h-10 text-muted-foreground/50 mx-auto mb-3" />
             <p className="text-sm text-muted-foreground">
               {course_summary.id
-                ? 'No team members enrolled yet. Invite new hires to get started.'
+                ? 'No team members enrolled yet. Invite reps to get started.'
                 : 'Create and publish your course to start enrolling team members.'}
             </p>
             {course_summary.id && (

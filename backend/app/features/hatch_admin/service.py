@@ -3,7 +3,10 @@ Hatch Admin Service - Business logic for Hatch configuration
 """
 
 import logging
-from typing import Optional
+import re
+import uuid
+from datetime import datetime, timezone
+from typing import Any, List, Optional
 from uuid import UUID
 
 from sqlalchemy import func
@@ -62,7 +65,7 @@ CHECKLIST_ITEMS = [
     },
     {
         "key": "invite_new_hires",
-        "label": "Invite New Hires",
+        "label": "Invite Reps",
         "order": 5,
         "route": "/hatch/setup/invite",
     },
@@ -72,12 +75,90 @@ CHECKLIST_ITEMS = [
 class HatchAdminService:
     # --- Company DNA ---
 
+    @staticmethod
+    def _primary_org_profile(db, organization_id: UUID) -> Optional[Profile]:
+        profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
+        if not profiles:
+            return None
+        for role in ("owner", "admin"):
+            match = next((p for p in profiles if p.role == role), None)
+            if match:
+                return match
+        return profiles[0]
+
+    @staticmethod
+    def _parse_prospect_roles_from_onboarding(raw: Any) -> Optional[List[str]]:
+        if raw is None:
+            return None
+        if isinstance(raw, list):
+            out = [str(x).strip() for x in raw if str(x).strip()]
+            return out or None
+        if isinstance(raw, str):
+            parts = re.split(r"[,;\n]+", raw)
+            out = [p.strip() for p in parts if p.strip()]
+            return out or None
+        return None
+
+    def _prefill_company_dna_response(
+        self,
+        organization_id: UUID,
+        org: Organization,
+        profile: Optional[Profile],
+    ) -> CompanyDnaResponse:
+        od: dict = (
+            profile.onboarding_data if profile and isinstance(profile.onboarding_data, dict) else {}
+        )
+
+        team_size = od.get("team_size")
+        if team_size is not None:
+            company_size = str(team_size).strip() or None
+        elif org.team_size is not None:
+            company_size = str(org.team_size)
+        else:
+            company_size = None
+
+        raw_site = od.get("company_website")
+        if raw_site is not None and str(raw_site).strip():
+            company_website = str(raw_site).strip()
+        else:
+            company_website = None
+
+        desc = (org.what_selling or "").strip()
+        company_description = desc or None
+
+        prospect_roles = self._parse_prospect_roles_from_onboarding(od.get("who_you_sell_to"))
+
+        now = datetime.now(timezone.utc)
+        return CompanyDnaResponse(
+            id=uuid.uuid4(),
+            organization_id=organization_id,
+            company_name=org.name or "",
+            industry=org.industry,
+            company_size=company_size,
+            company_one_pager=None,
+            company_description=company_description,
+            company_website=company_website,
+            prospect_roles=prospect_roles,
+            icp_description=None,
+            prospect_company_size_range=None,
+            sales_methodology=None,
+            ai_generated_objections=None,
+            ai_insights=None,
+            created_at=now,
+            updated_at=now,
+            is_prefilled=True,
+        )
+
     def get_company_dna(self, organization_id: UUID) -> Optional[CompanyDnaResponse]:
         with get_db_session() as db:
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
-            if not dna:
+            if dna:
+                return CompanyDnaResponse.model_validate(dna)
+            org = db.query(Organization).filter(Organization.id == organization_id).first()
+            if not org:
                 return None
-            return CompanyDnaResponse.model_validate(dna)
+            profile = self._primary_org_profile(db, organization_id)
+            return self._prefill_company_dna_response(organization_id, org, profile)
 
     def upsert_company_dna(self, organization_id: UUID, data: dict) -> CompanyDnaResponse:
         with get_db_session() as db:

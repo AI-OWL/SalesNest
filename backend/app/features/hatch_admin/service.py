@@ -77,9 +77,7 @@ class HatchAdminService:
 
     @staticmethod
     def _primary_org_profile(db, organization_id: UUID) -> Optional[Profile]:
-        profiles = (
-            db.query(Profile).filter(Profile.organization_id == organization_id).all()
-        )
+        profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
         if not profiles:
             return None
         for role in ("owner", "admin"):
@@ -108,9 +106,7 @@ class HatchAdminService:
         profile: Optional[Profile],
     ) -> CompanyDnaResponse:
         od: dict = (
-            profile.onboarding_data
-            if profile and isinstance(profile.onboarding_data, dict)
-            else {}
+            profile.onboarding_data if profile and isinstance(profile.onboarding_data, dict) else {}
         )
 
         team_size = od.get("team_size")

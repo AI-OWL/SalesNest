@@ -14,11 +14,7 @@ from app.database import get_db_session
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 
-from .ai_content_generator import (
-    _call_llm,
-    generate_single_screen,
-    plan_module_content,
-)
+from .ai_content_generator import _call_llm, generate_single_screen, plan_module_content
 from .context_builder import build_company_context
 from .course_manifest import VALID_BLOCK_TYPES
 from .service import HatchCourseService
@@ -35,7 +31,9 @@ ARENA_BLOCK_TYPES = frozenset(
     }
 )
 
-DOC_QUICK_ALLOWED: Tuple[str, ...] = tuple(t for t in VALID_BLOCK_TYPES if t not in ARENA_BLOCK_TYPES)
+DOC_QUICK_ALLOWED: Tuple[str, ...] = tuple(
+    t for t in VALID_BLOCK_TYPES if t not in ARENA_BLOCK_TYPES
+)
 
 ACTIVITY_TYPES = frozenset(t for t in DOC_QUICK_ALLOWED if t.startswith("activity_"))
 
@@ -236,7 +234,9 @@ async def create_module_from_document(
             organization_id=organization_id,
         )
     except Exception:
-        logger.exception("Document module content generation failed; removing shell module %s", module_id)
+        logger.exception(
+            "Document module content generation failed; removing shell module %s", module_id
+        )
         try:
             service.delete_module(course_id, module_id, organization_id)
         except Exception as del_err:

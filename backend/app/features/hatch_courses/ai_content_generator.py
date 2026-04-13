@@ -867,7 +867,9 @@ class ContentGenerator:
                         block.content = payload
                         logger.info("[TTS] Audio generated for block %s", block.id)
                     else:
-                        logger.warning("[TTS] Audio generation skipped/failed for block %s", block.id)
+                        logger.warning(
+                            "[TTS] Audio generation skipped/failed for block %s", block.id
+                        )
                 except Exception as exc:
                     logger.warning("[TTS] Unexpected error for block %s: %s", block.id, exc)
 

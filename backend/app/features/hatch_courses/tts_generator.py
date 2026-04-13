@@ -26,9 +26,7 @@ def _build_voicemail_script(payload: Dict[str, Any]) -> str:
     )
 
 
-async def generate_situation_brief_audio(
-    payload: Dict[str, Any], block_id: str
-) -> Optional[str]:
+async def generate_situation_brief_audio(payload: Dict[str, Any], block_id: str) -> Optional[str]:
     """
     Generate TTS audio for a situation brief payload and return public URL.
     Never raises; returns None when generation fails.

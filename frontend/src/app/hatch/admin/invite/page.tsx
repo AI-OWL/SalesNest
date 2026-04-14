@@ -18,6 +18,13 @@ import {
 } from '@/features/hatch-setup/components';
 import { getInviteCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { cn } from '@/lib/utils';
+import {
+  HATCH_DEEP_PANEL_CLASS,
+  HATCH_HUB_AMBIENT_STYLE,
+  HATCH_STAT_CARD_CLASSNAME,
+} from '@/components/hatch/hatchUiTokens';
+
+const INVITE_MAIN_PANEL = cn('relative z-0 mx-auto max-w-[600px] overflow-hidden', HATCH_DEEP_PANEL_CLASS);
 
 /** Compact labels so the horizontal stepper never clips (see TimelineProgress). */
 const CHECKLIST_SHORT: Record<string, string> = {
@@ -113,12 +120,13 @@ export default function InvitePage() {
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          'app-surface-card mx-auto max-w-[600px] rounded-2xl border border-[hsl(var(--app-border))] p-6 shadow-sm sm:p-8',
-          'dark:border-[hsl(var(--app-border-dark))]',
-        )}
-      >
+      <div className={INVITE_MAIN_PANEL}>
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+          style={HATCH_HUB_AMBIENT_STYLE}
+          aria-hidden
+        />
+        <div className="relative p-6 sm:p-8">
         {setupReady ? (
           <div className="text-center">
             <IconCircle
@@ -178,7 +186,7 @@ export default function InvitePage() {
                   <button
                     type="button"
                     onClick={() => router.push(step.route)}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/60"
+                    className="w-full rounded-xl border border-border/70 bg-muted/15 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/35 dark:border-white/10 dark:bg-black/20 dark:hover:bg-white/[0.06]"
                   >
                     {step.order}. {step.label}
                   </button>
@@ -188,19 +196,20 @@ export default function InvitePage() {
           </div>
         )}
 
-        <div className="mt-6 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
-          <Button variant="outline" onClick={() => router.push(paths.configure)}>
+        <div className="mt-6 flex flex-col gap-3 border-t border-border/60 pt-6 dark:border-white/10 sm:flex-row sm:justify-between">
+          <Button variant="outline" className="rounded-xl" onClick={() => router.push(paths.configure)}>
             Back
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
+          <Button variant="ghost" size="sm" className="rounded-xl text-muted-foreground" asChild>
             <Link href={paths.dashboard}>Dashboard</Link>
           </Button>
         </div>
+        </div>
       </div>
 
-      <div className="app-surface-card mx-auto mt-6 max-w-[600px] rounded-2xl border border-[hsl(var(--app-border))] px-5 py-4 text-center shadow-sm dark:border-[hsl(var(--app-border-dark))]">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Invitations sent</p>
-        <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">{dashboard.invited_count}</p>
+      <div className={cn('relative z-0 mx-auto mt-6 max-w-[600px] overflow-hidden text-center', HATCH_STAT_CARD_CLASSNAME)}>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Invitations sent</p>
+        <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight text-foreground">{dashboard.invited_count}</p>
       </div>
     </div>
   );

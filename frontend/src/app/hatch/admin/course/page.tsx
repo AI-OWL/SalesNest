@@ -1,9 +1,10 @@
 'use client';
 
 import { Suspense, useEffect } from 'react';
-import { GraduationCap, Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { CourseHub } from '@/features/hatch-course/components/CourseHub';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
@@ -34,37 +35,40 @@ export default function CourseOverviewPage() {
 
   if (loading && !initialized) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <HatchLeadLibraryPageChrome>
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </HatchLeadLibraryPageChrome>
     );
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <HatchLeadLibraryPageChrome>
       {error && (
         <div
-          className="flex items-center justify-between rounded-xl border p-4"
+          className="flex items-center justify-between rounded-2xl border p-4 shadow-sm backdrop-blur-sm"
           style={{
             background: 'var(--sn-danger-soft)',
             borderColor: 'var(--sn-danger-border)',
           }}
         >
           <p className="text-sm text-destructive">{error}</p>
-          <Button variant="ghost" size="sm" onClick={clearError}>
+          <Button variant="ghost" size="sm" className="rounded-xl" onClick={clearError}>
             Dismiss
           </Button>
         </div>
       )}
 
-      <PageHeader
+      <HatchPageHeader
+        badge="Curriculum"
+        badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Course hub"
-        subtitle="See what is live, edit your draft, publish when you are ready."
-        backHref="/home"
-        backLabel="Back to dashboard"
-        icon={<GraduationCap className="h-5 w-5" style={{ color: 'var(--sn-red)' }} />}
+        description="See what is live, edit your draft, and publish when you are ready."
+        backHref="/hatch/dashboard"
+        backLabel="Back to Hatch dashboard"
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             {course ? (
               <>
                 <span
@@ -90,7 +94,7 @@ export default function CourseOverviewPage() {
                 onSelect={(id) => fetchCourse(id)}
               />
             )}
-          </>
+          </div>
         }
       />
 
@@ -99,6 +103,6 @@ export default function CourseOverviewPage() {
       </Suspense>
 
       <CourseHub />
-    </div>
+    </HatchLeadLibraryPageChrome>
   );
 }

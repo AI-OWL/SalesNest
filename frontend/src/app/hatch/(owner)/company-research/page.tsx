@@ -1,11 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ElementType } from 'react';
 import Link from 'next/link';
 import { Loader2, RefreshCw, Sparkles, Target, TrendingUp, AlertTriangle, LineChart, ArrowUpRight, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import {
+  HATCH_DEEP_PANEL_CLASS,
+  HATCH_HUB_AMBIENT_STYLE,
+  HATCH_NESTED_INSET_TILE_CLASS,
+  TRAINING_HUB_SCENARIO_CTA_CLASSNAME,
+} from '@/components/hatch/hatchUiTokens';
 import { authFetch } from '@/lib/api/authFetch';
+import { cn } from '@/lib/utils';
 
 const COMPANY_ID = 'kia';
 
@@ -57,15 +65,17 @@ export default function CompanyResearchPage() {
   const arrStr = (v: unknown): string[] => Array.isArray(v) ? (v as string[]) : [];
 
   return (
-    <div className="relative mx-auto max-w-5xl space-y-8 pb-16">
+    <HatchLeadLibraryPageChrome>
       <HatchPageHeader
-        title="Company research — KIA"
-        description="One place for products, demand, finances, marketing, gaps, and priorities — synthesized from live intelligence + your org context."
+        badge="KIA · AI brief"
+        badgeIcon={<Sparkles className="h-3 w-3" />}
+        title="Company research"
+        description="One place for products, demand, finances, marketing, gaps, and priorities — synthesized from live intelligence and your org context."
         backHref="/hatch/dashboard"
-        backLabel="Back to dashboard"
+        backLabel="Back to Hatch dashboard"
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" asChild>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" className="rounded-xl border-border text-muted-foreground hover:bg-muted hover:text-foreground" asChild>
               <Link href="/hatch/admin/company-intelligence">Charts & raw data</Link>
             </Button>
             <Button
@@ -73,8 +83,7 @@ export default function CompanyResearchPage() {
               size="sm"
               disabled={generating || !report}
               onClick={() => void generateBrief(true)}
-              className="border-0 text-white"
-              style={{ background: '#e53935', boxShadow: '0 3px 12px rgba(229,57,53,0.35)' }}
+              className={cn(TRAINING_HUB_SCENARIO_CTA_CLASSNAME, 'min-h-9 px-4 py-2 text-xs sm:text-sm')}
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               <span className="ml-2">Regenerate AI brief</span>
@@ -84,7 +93,10 @@ export default function CompanyResearchPage() {
       />
 
       {error && (
-        <div className="rounded-xl border px-4 py-3 text-sm text-destructive" style={{ background: 'rgba(229,57,53,0.08)', borderColor: 'rgba(229,57,53,0.25)' }}>
+        <div
+          className="rounded-2xl border px-4 py-3 text-sm text-destructive shadow-sm backdrop-blur-sm"
+          style={{ background: 'var(--sn-danger-soft)', borderColor: 'var(--sn-danger-border)' }}
+        >
           {error}
         </div>
       )}
@@ -96,21 +108,36 @@ export default function CompanyResearchPage() {
       )}
 
       {!loading && !report && (
-        <div className="relative overflow-hidden rounded-2xl border p-8 text-center" style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.08)' }}>
+        <div className={cn('relative z-0 p-8 text-center', HATCH_DEEP_PANEL_CLASS)}>
           <p className="text-muted-foreground">No company intelligence yet. Generate it from the admin hub, then return here for the owner brief.</p>
-          <Button type="button" className="mt-4 border-0 text-white" style={{ background: '#e53935' }} asChild>
+          <Button
+            type="button"
+            className={cn(TRAINING_HUB_SCENARIO_CTA_CLASSNAME, 'mt-4 min-h-9 px-4 py-2 text-xs sm:text-sm')}
+            asChild
+          >
             <Link href="/hatch/admin/company-intelligence">Open company intelligence</Link>
           </Button>
         </div>
       )}
 
       {!loading && report && !brief && (
-        <div className="relative overflow-hidden rounded-2xl border p-10 text-center" style={{ background: 'linear-gradient(135deg, rgba(229,57,53,0.08) 0%, rgba(15,15,22,0.97) 60%)', borderColor: 'rgba(229,57,53,0.2)' }}>
-          <div className="pointer-events-none absolute inset-0 opacity-25" style={{ background: 'radial-gradient(ellipse 60% 70% at 0% 0%, rgba(229,57,53,0.3), transparent 52%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.2), transparent 50%)' }} aria-hidden />
-          <Sparkles className="mx-auto mb-3 h-10 w-10" style={{ color: '#e53935' }} />
-          <p className="text-lg font-bold text-foreground">Generate your owner brief</p>
-          <p className="mt-2 max-w-lg mx-auto text-sm text-muted-foreground">We&apos;ll combine the cached KIA intelligence snapshot with your Company DNA into a structured GM-ready analysis.</p>
-          <Button type="button" className="mt-6 border-0 text-white" style={{ background: '#e53935', boxShadow: '0 4px 16px rgba(229,57,53,0.3)' }} disabled={generating} onClick={() => void generateBrief(false)}>
+        <div className={cn('relative z-0 overflow-hidden p-10 text-center', HATCH_DEEP_PANEL_CLASS)}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.2] dark:opacity-[0.26]"
+            style={HATCH_HUB_AMBIENT_STYLE}
+            aria-hidden
+          />
+          <Sparkles className="relative mx-auto mb-3 h-10 w-10 text-[var(--sn-red)]" />
+          <p className="relative text-lg font-bold text-foreground">Generate your owner brief</p>
+          <p className="relative mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+            We&apos;ll combine the cached KIA intelligence snapshot with your Company DNA into a structured GM-ready analysis.
+          </p>
+          <Button
+            type="button"
+            className={cn(TRAINING_HUB_SCENARIO_CTA_CLASSNAME, 'relative mt-6 min-h-10 px-5 py-2.5 text-sm')}
+            disabled={generating}
+            onClick={() => void generateBrief(false)}
+          >
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             <span className="ml-2">Generate AI research brief</span>
           </Button>
@@ -118,17 +145,21 @@ export default function CompanyResearchPage() {
       )}
 
       {brief && (
-        <div className="space-y-5">
+        <div className="space-y-5 sm:space-y-6">
           {/* Executive headline */}
-          <section className="relative overflow-hidden rounded-2xl border" style={{ background: 'linear-gradient(145deg, rgba(229,57,53,0.1) 0%, rgba(15,15,22,0.98) 50%)', borderColor: 'rgba(229,57,53,0.25)', boxShadow: '0 20px 48px -24px rgba(0,0,0,0.5)' }}>
-            <div className="pointer-events-none absolute inset-0 opacity-25" style={{ background: 'radial-gradient(ellipse 60% 75% at 0% 0%, rgba(229,57,53,0.3), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.2), transparent 50%)' }} aria-hidden />
-            <div className="border-b px-6 py-5" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+          <section className={cn('relative z-0 overflow-hidden', HATCH_DEEP_PANEL_CLASS)}>
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.24]"
+              style={HATCH_HUB_AMBIENT_STYLE}
+              aria-hidden
+            />
+            <div className="relative border-b border-border/60 px-6 py-5">
               <div className="flex items-start gap-3">
-                <div className="mt-1 rounded-lg p-2 shrink-0" style={{ background: 'rgba(229,57,53,0.15)', border: '1px solid rgba(229,57,53,0.25)' }}>
-                  <Sparkles className="h-4 w-4" style={{ color: '#e53935' }} />
+                <div className="mt-1 shrink-0 rounded-lg border border-[var(--sn-red)]/30 bg-[var(--sn-red-soft)] p-2">
+                  <Sparkles className="h-4 w-4 text-[var(--sn-red)]" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-foreground leading-snug">{str(brief.executive_headline)}</h2>
+                  <h2 className="text-xl font-bold leading-snug text-foreground">{str(brief.executive_headline)}</h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{str(brief.owner_summary)}</p>
                 </div>
               </div>
@@ -137,10 +168,10 @@ export default function CompanyResearchPage() {
 
           {/* Products + Local market */}
           <div className="grid gap-5 md:grid-cols-2">
-            <ResearchCard title="Products & momentum" icon={LineChart} iconColor="#3b82f6">
+            <ResearchCard title="Products & momentum" icon={LineChart} iconColor="var(--sn-red)">
               <ul className="space-y-3">
                 {arrObj(brief.products_pipeline).map((row, i) => (
-                  <li key={i} className="rounded-xl border p-3" style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.07)' }}>
+                  <li key={i} className={cn(HATCH_NESTED_INSET_TILE_CLASS, 'p-3')}>
                     <p className="font-semibold text-foreground text-sm">{str(row.name)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{str(row.role_in_lineup)} · {str(row.demand_signal)}</p>
                     {row.watchouts != null && (
@@ -151,37 +182,37 @@ export default function CompanyResearchPage() {
               </ul>
             </ResearchCard>
 
-            <ResearchCard title="Local market & showroom" icon={Target} iconColor="#22c55e">
+            <ResearchCard title="Local market & showroom" icon={Target} iconColor="var(--sn-red)">
               <p className="text-sm leading-relaxed text-foreground/90">{str(brief.local_market_and_showroom)}</p>
             </ResearchCard>
           </div>
 
           {/* Marketing + Financial */}
-          <ResearchCard title="Marketing playbook" icon={ArrowUpRight} iconColor="#a78bfa">
+          <ResearchCard title="Marketing playbook" icon={ArrowUpRight} iconColor="var(--sn-red)">
             <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{str(brief.marketing_playbook)}</p>
           </ResearchCard>
 
-          <ResearchCard title="Financial snapshot" icon={TrendingUp} iconColor="#22c55e">
+          <ResearchCard title="Financial snapshot" icon={TrendingUp} iconColor="var(--sn-red)">
             <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{str(brief.financial_snapshot)}</p>
           </ResearchCard>
 
           {/* Competitive + Gaps */}
           <div className="grid gap-5 md:grid-cols-2">
-            <ResearchCard title="Competitive landscape" icon={TrendingUp} iconColor="#3b82f6">
+            <ResearchCard title="Competitive landscape" icon={TrendingUp} iconColor="var(--sn-red)">
               <ul className="space-y-2">
                 {arrStr(brief.competitive_landscape).map((x) => (
                   <li key={x} className="flex items-start gap-2 text-sm text-foreground/90">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ background: '#3b82f6' }} />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sn-red)]/90" />
                     {x}
                   </li>
                 ))}
               </ul>
             </ResearchCard>
-            <ResearchCard title="Gaps & weaknesses" icon={AlertTriangle} iconColor="#f59e0b">
+            <ResearchCard title="Gaps & weaknesses" icon={AlertTriangle} iconColor="var(--sn-red)">
               <ul className="space-y-2">
                 {arrStr(brief.gaps_and_weaknesses).map((x) => (
                   <li key={x} className="flex items-start gap-2 text-sm text-foreground/90">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ background: '#f59e0b' }} />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sn-red)]/85" />
                     {x}
                   </li>
                 ))}
@@ -189,13 +220,24 @@ export default function CompanyResearchPage() {
             </ResearchCard>
           </div>
 
-          {/* Improvement roadmap */}
-          <ResearchCard title="Improvement roadmap" icon={Flag} iconColor="#e53935">
+          {/* Improvement roadmap — purple accent only here */}
+          <ResearchCard
+            title="Improvement roadmap"
+            icon={Flag}
+            iconColor="#a78bfa"
+            headingAccent="violet"
+          >
             <div className="space-y-3">
               {arrObj(brief.improvement_roadmap).map((row, i) => (
-                <div key={i} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4" style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.07)' }}>
+                <div
+                  key={i}
+                  className={cn(
+                    'flex flex-wrap items-start justify-between gap-3 p-4',
+                    HATCH_NESTED_INSET_TILE_CLASS,
+                  )}
+                >
                   <div>
-                    <span className="inline-block rounded-md px-2 py-0.5 text-xs font-bold mb-1" style={{ background: 'rgba(229,57,53,0.12)', color: '#e53935', border: '1px solid rgba(229,57,53,0.2)' }}>
+                    <span className="mb-1 inline-block rounded-md border border-violet-600/35 bg-violet-100/90 px-2 py-0.5 text-xs font-bold text-violet-900 dark:border-[#a78bfa]/40 dark:bg-[#a78bfa]/14 dark:text-[#ede9fe]">
                       P{str(row.priority)}
                     </span>
                     <p className="font-semibold text-foreground text-sm">{str(row.initiative)}</p>
@@ -209,20 +251,20 @@ export default function CompanyResearchPage() {
 
           {/* Risks + KPI */}
           <div className="grid gap-5 md:grid-cols-2">
-            <ResearchCard title="Risks" icon={AlertTriangle} iconColor="#e53935">
+            <ResearchCard title="Risks" icon={AlertTriangle} iconColor="var(--sn-red)">
               <ul className="space-y-2">
                 {arrStr(brief.risks).map((x) => (
                   <li key={x} className="flex items-start gap-2 text-sm text-foreground/90">
-                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ background: '#e53935' }} />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sn-red)]/90" />
                     {x}
                   </li>
                 ))}
               </ul>
             </ResearchCard>
-            <ResearchCard title="KPI scorecard" icon={TrendingUp} iconColor="#22c55e">
+            <ResearchCard title="KPI scorecard" icon={TrendingUp} iconColor="var(--sn-red)">
               <ul className="space-y-2">
                 {arrObj(brief.kpi_scorecard).map((row, i) => (
-                  <li key={i} className="rounded-xl border px-3 py-2" style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.07)' }}>
+                  <li key={i} className={cn(HATCH_NESTED_INSET_TILE_CLASS, 'px-3 py-2')}>
                     <span className="text-sm font-semibold text-foreground">{str(row.metric)}</span>
                     <span className="text-sm text-muted-foreground"> — {str(row.target_range)}</span>
                     <p className="text-xs text-muted-foreground mt-0.5">{str(row.why_it_matters)}</p>
@@ -232,16 +274,20 @@ export default function CompanyResearchPage() {
             </ResearchCard>
           </div>
 
-          {/* Deals to win */}
-          <section className="relative overflow-hidden rounded-2xl border p-5" style={{ background: 'linear-gradient(135deg, rgba(229,57,53,0.1) 0%, rgba(15,15,22,0.97) 60%)', borderColor: 'rgba(229,57,53,0.3)' }}>
-            <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: 'radial-gradient(ellipse 60% 70% at 0% 0%, rgba(229,57,53,0.35), transparent 52%)' }} aria-hidden />
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] mb-3" style={{ color: '#e53935' }}>
-              🎯 Deals to win — next 90 days
+          {/* Deals to win — purple accent only here */}
+          <section className={cn('relative z-0 overflow-hidden p-5', HATCH_DEEP_PANEL_CLASS)}>
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.22]"
+              style={HATCH_HUB_AMBIENT_STYLE}
+              aria-hidden
+            />
+            <h3 className="relative mb-3 text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800 dark:text-violet-300">
+              Deals to win — next 90 days
             </h3>
-            <ul className="space-y-2">
+            <ul className="relative space-y-2">
               {arrStr(brief.deals_to_win_next_90_days).map((x) => (
                 <li key={x} className="flex items-start gap-2 text-sm text-foreground">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ background: '#e53935' }} />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600 dark:bg-[#a78bfa]/90" />
                   {x}
                 </li>
               ))}
@@ -251,21 +297,41 @@ export default function CompanyResearchPage() {
           <p className="text-right text-xs text-muted-foreground">Brief generated: {str(brief.generated_at)}</p>
         </div>
       )}
-    </div>
+    </HatchLeadLibraryPageChrome>
   );
 }
 
-function ResearchCard({ title, icon: Icon, iconColor, children }: { title: string; icon: React.ElementType; iconColor: string; children: React.ReactNode }) {
+function ResearchCard({
+  title,
+  icon: Icon,
+  iconColor,
+  headingAccent = 'red',
+  children,
+}: {
+  title: string;
+  icon: ElementType;
+  iconColor: string;
+  headingAccent?: 'red' | 'violet';
+  children: React.ReactNode;
+}) {
+  const violetHeading = headingAccent === 'violet';
   return (
-    <section
-      className="relative overflow-hidden rounded-2xl border p-5"
-      style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.08)', boxShadow: '0 8px 24px -12px rgba(0,0,0,0.4)' }}
-    >
-      <h3 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] mb-4" style={{ color: 'rgba(255,255,255,0.45)' }}>
+    <section className={cn('relative z-0 overflow-hidden p-5 sm:p-6', HATCH_DEEP_PANEL_CLASS)}>
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.12] dark:opacity-[0.18]"
+        style={HATCH_HUB_AMBIENT_STYLE}
+        aria-hidden
+      />
+      <h3
+        className={cn(
+          'relative mb-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em]',
+          violetHeading ? 'text-violet-800 dark:text-violet-300' : 'text-[var(--sn-red)]',
+        )}
+      >
         <Icon className="h-3.5 w-3.5" style={{ color: iconColor }} />
         {title}
       </h3>
-      {children}
+      <div className="relative">{children}</div>
     </section>
   );
 }

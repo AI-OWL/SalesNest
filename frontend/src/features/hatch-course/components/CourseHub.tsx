@@ -47,6 +47,11 @@ import { api } from '@/lib/api/authFetch';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore';
 import { cn } from '@/lib/utils';
+import {
+  HATCH_BENTO_TILE_CLASS,
+  HATCH_DEEP_PANEL_CLASS,
+  HATCH_HUB_AMBIENT_STYLE,
+} from '@/components/hatch/hatchUiTokens';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
   getBuildSectionCoachLine,
@@ -57,16 +62,68 @@ import {
   type CourseOverviewCoach,
 } from '@/features/hatch-course/lib/courseHubCoach';
 
-/** Match Training Hub dark-surface panel treatment */
-const TRAINING_HUB_HERO =
-  'sn-panel-dark rounded-3xl border border-border dark:border-white/10 p-6 shadow-2xl sm:p-8';
-const TRAINING_HUB_PANEL =
-  'sn-panel-dark-soft space-y-6 rounded-3xl border border-border dark:border-white/10 p-5 shadow-xl sm:p-7';
+/** Lead Library / CRM-style deep panels (`sn-panel-dark` + top hairline). */
+const TRAINING_HUB_HERO = cn('relative z-0 overflow-hidden p-6 sm:p-8', HATCH_DEEP_PANEL_CLASS);
+const TRAINING_HUB_PANEL = cn('relative z-0 space-y-6 overflow-hidden p-5 sm:p-7', HATCH_DEEP_PANEL_CLASS);
 const TRAINING_HUB_ICON_TILE =
-  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10';
-/** Secondary large shell uses same hero surface */
-const TRAINING_HUB_DARK_SHELL =
-  'relative overflow-hidden rounded-3xl border border-border dark:border-white/10 sn-panel-dark shadow-2xl';
+  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--sn-red)]/25 bg-[var(--sn-red)]/10 text-[var(--sn-red)]';
+const TRAINING_HUB_DARK_SHELL = cn('relative z-0 overflow-hidden p-5 sm:p-8', HATCH_DEEP_PANEL_CLASS);
+
+/** Build & extend — bento tiles + red lift on hover (matches Hatch dashboard quick actions). */
+const BUILD_ACTION_CARD = cn(
+  HATCH_BENTO_TILE_CLASS,
+  'group flex h-full min-h-[260px] flex-col p-4 text-left transition-all duration-200 hover:border-primary/30 hover:shadow-[0_20px_52px_-20px_rgba(229,57,53,0.22)] sm:min-h-[280px] sm:p-5',
+);
+const BUILD_ICON_WELL =
+  'mb-4 flex h-24 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-muted/30 dark:bg-muted/20';
+
+/** Document path — violet accent (balances red wizard / DNA CTAs). */
+const BUILD_DOC_ICON_WELL = cn(
+  BUILD_ICON_WELL,
+  'border-violet-400/40 bg-gradient-to-br from-violet-100/90 via-muted/30 to-transparent text-violet-800 dark:border-violet-400/30 dark:from-violet-500/15 dark:via-muted/10 dark:to-violet-950/20 dark:text-violet-200',
+);
+
+/** Fills vertical space in wizard tiles — numbered flow, brand red only. */
+function BuildWizardStepsFiller() {
+  const steps = ['Audience & goals', 'Topics & tone', 'Outline & modules'] as const;
+  return (
+    <div className="mt-3 flex min-h-[5.75rem] flex-1 flex-col justify-center rounded-xl border border-border/60 bg-muted/20 px-3 py-3 dark:bg-muted/10">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">In the wizard</p>
+      <ol className="mt-2 space-y-2">
+        {steps.map((label, i) => (
+          <li key={label} className="flex items-center gap-2.5 text-[11px] leading-snug">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[10px] font-bold tabular-nums text-[var(--sn-red)]">
+              {i + 1}
+            </span>
+            <span className="text-muted-foreground">{label}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Short blurb under DNA card copy so the tile does not feel hollow. */
+function BuildDnaContextFiller() {
+  return (
+    <div className="mt-3 flex min-h-[4.5rem] flex-1 flex-col justify-center rounded-xl border border-dashed border-border/70 bg-muted/15 px-3 py-3 text-[11px] leading-relaxed text-muted-foreground dark:bg-muted/10">
+      <span className="font-medium text-foreground/90">Uses your saved profile</span>
+      <span className="mt-1 block">
+        Products, positioning, and buyer context flow straight into generated modules — edit screens after.
+      </span>
+    </div>
+  );
+}
+
+/** Extra context in the document tile — keeps the card visually weighted. */
+function BuildModuleDocMiddleFiller() {
+  return (
+    <div className="mt-3 flex min-h-[4rem] flex-1 flex-col justify-center rounded-xl border border-border/60 bg-muted/15 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground dark:bg-muted/10">
+      <span className="font-medium text-foreground/85">Best for</span>
+      <p className="mt-1">PDFs, pasted enablement docs, pricing grids, or long-form product notes.</p>
+    </div>
+  );
+}
 
 /** Matches `SessionsPageClient` session table page size */
 const DRAFTS_PER_PAGE = 10;
@@ -111,18 +168,29 @@ function moduleHasContent(m: Module): boolean {
 
 // ── sub-components ───────────────────────────────────────────────────────────
 
-/** Red accent rail — matches Training Hub `SectionLabel` */
-function SectionLabel({ children }: { children: ReactNode }) {
+/** Section kicker — default brand red; `violet` for secondary column (e.g. Add modules). */
+function SectionLabel({
+  children,
+  accent = 'red',
+}: {
+  children: ReactNode;
+  accent?: 'red' | 'violet';
+}) {
+  const violet = accent === 'violet';
   return (
     <div className="mb-4 flex items-center gap-2.5">
       <span
-        className="h-3 w-0.5 shrink-0 rounded-full"
-        style={{ background: 'var(--sn-red)' }}
+        className={cn(
+          'h-3 w-0.5 shrink-0 rounded-full',
+          violet ? 'bg-gradient-to-b from-violet-400 to-fuchsia-500' : 'bg-[var(--sn-red)]',
+        )}
         aria-hidden
       />
       <p
-        className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-        style={{ color: 'var(--sn-text-3)' }}
+        className={cn(
+          'text-[11px] font-bold uppercase tracking-[0.12em]',
+          violet ? 'text-violet-800 dark:text-violet-300' : 'text-[var(--sn-red)]',
+        )}
       >
         {children}
       </p>
@@ -536,16 +604,13 @@ export function CourseHub() {
       {/* ── Overview — snapshot, AI coach, metric tiles ─ */}
       <div className={cn(TRAINING_HUB_HERO, 'relative overflow-hidden')}>
         <div
-          className="pointer-events-none absolute inset-0 opacity-30"
-          style={{
-            background:
-              'radial-gradient(ellipse 60% 78% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
-          }}
+          className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.24]"
+          style={HATCH_HUB_AMBIENT_STYLE}
           aria-hidden
         />
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
           <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
-            <Map className="h-6 w-6 text-primary" />
+            <Map className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1 space-y-5">
             <div>
@@ -569,7 +634,7 @@ export function CourseHub() {
                   ) : publishedCourse ? (
                     <span className="flex min-w-0 items-center gap-2">
                       <span
-                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_rgba(229,57,53,0.2)]"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.25)]"
                         aria-hidden
                       />
                       <span className="line-clamp-2 font-semibold leading-snug text-foreground">
@@ -645,15 +710,15 @@ export function CourseHub() {
                   <div
                     key={label}
                     className={cn(
-                      'sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-4 shadow-xl transition-colors',
-                      'hover:border-primary/35',
+                      HATCH_BENTO_TILE_CLASS,
+                      'p-4 transition-[box-shadow,border-color] hover:border-primary/30 hover:shadow-xl',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {label}
                       </span>
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)]" aria-hidden />
                     </div>
                     <div className="mt-2 min-h-[2.5rem] text-sm leading-snug">{value}</div>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>
@@ -705,16 +770,13 @@ export function CourseHub() {
       <section aria-labelledby="hub-live-heading">
         <div className={cn(TRAINING_HUB_HERO, 'relative overflow-hidden')}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-30"
-            style={{
-              background:
-                'radial-gradient(ellipse 60% 78% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.24]"
+            style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
             <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
-              <BookOpen className="h-6 w-6 text-primary" />
+              <BookOpen className="h-6 w-6" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <SectionLabel>Live for your team</SectionLabel>
@@ -883,24 +945,101 @@ export function CourseHub() {
       <section aria-label="Build and extend">
         <div className={TRAINING_HUB_DARK_SHELL}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              background:
-                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.22]"
+            style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-2 lg:items-stretch lg:gap-8">
-            {/* Start a new course */}
-            <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-new-heading">
-              <SectionLabel>Start a new course</SectionLabel>
-              <p id="hub-new-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                Creates a fresh draft. Your current draft stays until you switch or delete it.
-              </p>
-              <InlineCoachLine>{buildCoachLine}</InlineCoachLine>
-              <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3">
-                <div className="group sn-panel-dark-soft flex min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
-                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-primary transition-colors group-hover:border-primary/30">
+          <div className="relative flex flex-col gap-6">
+            {/* Column titles — same baseline */}
+            <div className="grid gap-6 sm:gap-8 lg:grid-cols-2 lg:items-start">
+              <div aria-labelledby="hub-new-heading">
+                <SectionLabel>Start a new course</SectionLabel>
+                <p id="hub-new-heading" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Creates a fresh draft. Your current draft stays until you switch or delete it.
+                </p>
+              </div>
+              <div aria-labelledby="hub-add-heading">
+                <SectionLabel accent="violet">Add modules</SectionLabel>
+                <p id="hub-add-heading" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {hasDraft && course ? (
+                    <>
+                      Adding to <span className="font-semibold text-foreground">{course.title}</span> — your
+                      current draft.
+                    </>
+                  ) : (
+                    'Create or open a draft first.'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <InlineCoachLine>{buildCoachLine}</InlineCoachLine>
+
+            {!hasDraft ? (
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+                <div className="flex flex-col gap-3">
+                  <div className={BUILD_ACTION_CARD}>
+                    <div className={cn(BUILD_ICON_WELL, 'text-[var(--sn-red)]')}>
+                      <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
+                    </div>
+                    <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                      AI Course Wizard
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+                      Answer 3 questions — Hatch builds the full structure for you.
+                    </span>
+                    <BuildWizardStepsFiller />
+                    <div className="mt-auto pt-4">
+                      <Button
+                        className="w-full gap-2 rounded-xl border-0 text-white shadow-sm"
+                        style={{ background: 'var(--sn-red)' }}
+                        onClick={() => router.push(paths.courseCreate)}
+                      >
+                        Start wizard
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className={BUILD_ACTION_CARD}>
+                    <div className={cn(BUILD_ICON_WELL, 'text-[var(--sn-red)]')}>
+                      <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
+                    </div>
+                    <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                      From Company DNA
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+                      Skip the interview — auto-generate from your saved company profile.
+                    </span>
+                    <BuildDnaContextFiller />
+                    <div className="mt-auto space-y-2 pt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full rounded-xl border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 hover:bg-muted/60 dark:hover:bg-white/10"
+                        onClick={() => router.push(paths.dna)}
+                      >
+                        Edit company DNA
+                      </Button>
+                      <DnaCourseGeneratePanel />
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className={cn(
+                    'flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 bg-muted/10 px-6 py-10 text-center text-muted-foreground',
+                  )}
+                >
+                  <p className="text-sm font-bold text-foreground">No draft open</p>
+                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-muted-foreground">
+                    Use <span className="font-medium text-foreground">Start a new course</span> on the left, or
+                    continue a draft from the list below.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2 lg:grid-rows-2 lg:items-stretch">
+                <div className={BUILD_ACTION_CARD}>
+                  <div className={cn(BUILD_ICON_WELL, 'text-[var(--sn-red)]')}>
                     <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
@@ -909,18 +1048,51 @@ export function CourseHub() {
                   <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
                     Answer 3 questions — Hatch builds the full structure for you.
                   </span>
-                  <Button
-                    className="mt-4 w-full gap-2 border-0 text-white"
-                    style={{ background: 'var(--sn-red)' }}
-                    onClick={() => router.push(paths.courseCreate)}
-                  >
-                    Start wizard
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
+                  <BuildWizardStepsFiller />
+                  <div className="mt-auto pt-4">
+                    <Button
+                      className="w-full gap-2 rounded-xl border-0 text-white shadow-sm"
+                      style={{ background: 'var(--sn-red)' }}
+                      onClick={() => router.push(paths.courseCreate)}
+                    >
+                      Start wizard
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="group sn-panel-dark-soft flex min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
-                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-primary transition-colors group-hover:border-primary/30">
+                <div className={BUILD_ACTION_CARD}>
+                  <div className={BUILD_DOC_ICON_WELL}>
+                    <FileStack className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
+                  </div>
+                  <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
+                    Module from Document
+                  </span>
+                  <span className="mt-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+                    Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
+                  </span>
+                  <BuildModuleDocMiddleFiller />
+                  <div className="mt-3 rounded-lg border border-violet-300/80 bg-violet-50 px-3 py-2 text-[11px] leading-relaxed text-violet-900 dark:border-[#a78bfa]/35 dark:bg-[#a78bfa]/12 dark:text-violet-100/95">
+                    <span className="font-semibold text-violet-950 dark:text-[#e9d5ff]">Tip:</span>{' '}
+                    <span className="text-violet-900/95 dark:text-violet-50/90">
+                      New product launch or pricing update? Use this path first.
+                    </span>
+                  </div>
+                  <div className="mt-auto pt-4">
+                    <button
+                      type="button"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--sn-red)] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--sn-red-hover)] disabled:pointer-events-none disabled:opacity-50"
+                      disabled={saving}
+                      onClick={() => setQuickModuleOpen(true)}
+                    >
+                      <FileStack className="h-4 w-4 shrink-0" aria-hidden />
+                      Choose document…
+                    </button>
+                  </div>
+                </div>
+
+                <div className={cn(BUILD_ACTION_CARD, 'min-h-0 lg:min-h-[280px]')}>
+                  <div className={cn(BUILD_ICON_WELL, 'text-[var(--sn-red)]')}>
                     <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
@@ -929,11 +1101,12 @@ export function CourseHub() {
                   <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
                     Skip the interview — auto-generate from your saved company profile.
                   </span>
-                  <div className="mt-4 space-y-2">
+                  <BuildDnaContextFiller />
+                  <div className="mt-auto min-h-0 space-y-2 pt-4">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 hover:bg-muted/60 dark:hover:bg-white/10"
+                      className="w-full rounded-xl border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 hover:bg-muted/60 dark:hover:bg-white/10"
                       onClick={() => router.push(paths.dna)}
                     >
                       Edit company DNA
@@ -941,121 +1114,62 @@ export function CourseHub() {
                     <DnaCourseGeneratePanel />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Add modules */}
-            <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-add-heading">
-              <SectionLabel>Add modules</SectionLabel>
-              <p id="hub-add-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                {hasDraft && course ? (
-                  <>
-                    Adding to <span className="font-semibold text-foreground">{course.title}</span> — your
-                    current draft.
-                  </>
-                ) : (
-                  'Create or open a draft first.'
-                )}
-              </p>
-              <div
-                className={cn(
-                  'flex min-h-0 flex-1 flex-col gap-3',
-                  !hasDraft && 'pointer-events-none opacity-50',
-                )}
-              >
-                {!hasDraft ? (
-                  <div className="flex min-h-[12rem] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-6 py-10 text-center">
-                    <p className="text-sm font-bold text-foreground">No draft open</p>
-                    <p className="mt-2 max-w-xs text-xs leading-relaxed text-muted-foreground">
-                      Use <span className="font-medium text-foreground">Start a new course</span> on the left,
-                      or continue a draft from the list below.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex min-h-0 flex-1 flex-col gap-3">
-                    <div className="sn-panel-dark-soft flex shrink-0 min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 sm:min-h-[140px] sm:p-4">
-                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-foreground">
-                        <FileStack className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
-                      </div>
-                      <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
-                        Module from Document
-                      </span>
-                      <span className="mt-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
-                        Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
-                      </span>
-                      <div className="mt-3 rounded-lg border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--sn-red)]/90">
-                        <span className="font-medium text-[var(--sn-red)]">Tip:</span> New product launch or pricing
-                        update? Use this path first.
-                      </div>
-                      <button
-                        type="button"
-                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--sn-red)] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] transition hover:bg-[var(--sn-red-hover)] disabled:pointer-events-none disabled:opacity-50"
-                        disabled={saving}
-                        onClick={() => setQuickModuleOpen(true)}
-                      >
-                        <FileStack className="h-4 w-4 shrink-0" aria-hidden />
-                        Choose document…
-                      </button>
-                    </div>
-
-                    <div className="sn-panel-dark-soft flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border dark:border-white/10 px-5 py-8 shadow-lg sm:min-h-[14rem] sm:px-6 sm:py-10">
-                      <div className="flex flex-col gap-5">
-                        <div className="flex items-start gap-4">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
-                            <ListChecks className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.25} aria-hidden />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-base font-semibold text-foreground sm:text-lg">Draft modules</p>
-                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                              {sortedModules.length === 0
-                                ? 'After you add content from a document, your modules appear below — open each one to edit screens and mark it ready.'
-                                : allModulesReady
-                                  ? 'Every module is marked ready. Scroll down to publish or double-check order and copy.'
-                                  : draftModuleCount > 0
-                                    ? `${draftModuleCount} module${draftModuleCount !== 1 ? 's' : ''} still need review before you can publish.`
-                                    : 'Review order and content in the list below, then publish when you are satisfied.'}
-                            </p>
-                            {sortedModules.length > 0 && (
-                              <div className="mt-4 flex flex-wrap items-center gap-3">
-                                <div
-                                  className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-full sm:max-w-[12rem]"
-                                  style={{ background: 'var(--sn-border)' }}
-                                >
-                                  <div
-                                    className="h-full rounded-full transition-all"
-                                    style={{
-                                      width: `${sortedModules.length ? Math.round((readyCount / sortedModules.length) * 100) : 0}%`,
-                                      background: 'var(--sn-red)',
-                                    }}
-                                  />
-                                </div>
-                                <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                                  {readyCount} / {sortedModules.length} ready
-                                </span>
-                              </div>
-                            )}
-                          </div>
+                <div className="flex min-h-0 flex-col gap-3 lg:min-h-[280px]">
+                  <div className={cn(BUILD_ACTION_CARD, 'min-h-0 flex-1 justify-between py-5 sm:py-6')}>
+                    <div className="flex flex-col gap-4">
+                      <div className="flex items-start gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--sn-red)]/35 bg-[var(--sn-red)]/10 text-[var(--sn-red)] sm:h-14 sm:w-14">
+                          <ListChecks className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.25} aria-hidden />
                         </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full gap-2 border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 py-5 text-sm font-semibold hover:bg-muted/60 dark:hover:bg-white/10 sm:py-6"
-                          onClick={scrollToModules}
-                        >
-                          <ListChecks className="h-4 w-4 shrink-0" />
-                          Go to draft modules
-                          <ChevronRight className="h-4 w-4 shrink-0 opacity-70" />
-                        </Button>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-base font-semibold text-foreground sm:text-lg">Draft modules</p>
+                          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                            {sortedModules.length === 0
+                              ? 'After you add content from a document, your modules appear below — open each one to edit screens and mark it ready.'
+                              : allModulesReady
+                                ? 'Every module is marked ready. Scroll down to publish or double-check order and copy.'
+                                : draftModuleCount > 0
+                                  ? `${draftModuleCount} module${draftModuleCount !== 1 ? 's' : ''} still need review before you can publish.`
+                                  : 'Review order and content in the list below, then publish when you are satisfied.'}
+                          </p>
+                          {sortedModules.length > 0 && (
+                            <div className="mt-4 flex flex-wrap items-center gap-3">
+                              <div
+                                className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-full sm:max-w-[12rem]"
+                                style={{ background: 'var(--sn-border)' }}
+                              >
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{
+                                    width: `${sortedModules.length ? Math.round((readyCount / sortedModules.length) * 100) : 0}%`,
+                                    background: 'var(--sn-red)',
+                                  }}
+                                />
+                              </div>
+                              <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                                {readyCount} / {sortedModules.length} ready
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="shrink-0">
-                      <AddModulesDraftTips />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full gap-2 rounded-xl border-border py-4 text-sm font-semibold dark:border-white/15 bg-muted/35 dark:bg-white/5 hover:bg-muted/60 dark:hover:bg-white/10 sm:py-5"
+                        onClick={scrollToModules}
+                      >
+                        <ListChecks className="h-4 w-4 shrink-0" />
+                        Go to draft modules
+                        <ChevronRight className="h-4 w-4 shrink-0 opacity-70" />
+                      </Button>
                     </div>
                   </div>
-                )}
+                  <AddModulesDraftTips />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -1064,14 +1178,11 @@ export function CourseHub() {
       <section id="hub-modules" className="scroll-mt-8">
         <div className={cn(TRAINING_HUB_PANEL, 'relative overflow-hidden')}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              background:
-                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.22]"
+            style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="relative flex flex-wrap items-start justify-between gap-3">
             <div>
               <SectionLabel>
                 {course ? `Draft modules — ${course.title}` : 'Draft modules'}
@@ -1264,14 +1375,11 @@ export function CourseHub() {
       <section aria-labelledby="hub-drafts-heading">
         <div className={cn(TRAINING_HUB_PANEL, 'relative overflow-hidden')}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              background:
-                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.22]"
+            style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="relative flex flex-wrap items-start justify-between gap-3">
             <div>
               <SectionLabel>Saved drafts</SectionLabel>
               <p id="hub-drafts-heading" className="max-w-2xl text-sm leading-relaxed text-muted-foreground">

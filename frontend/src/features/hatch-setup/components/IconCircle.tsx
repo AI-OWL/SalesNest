@@ -24,7 +24,7 @@ export function IconCircle({
   return (
     <div
       className={cn(
-        'flex items-center justify-center rounded-full border-2 transition-colors',
+        'flex items-center justify-center rounded-full border transition-colors',
         sizeClass[size],
         filled
           ? 'border-emerald-500/55 bg-emerald-500/[0.16] text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] dark:text-emerald-200'

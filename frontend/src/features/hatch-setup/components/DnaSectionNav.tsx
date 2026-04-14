@@ -23,7 +23,9 @@ export function DnaSectionNav({
 }) {
   return (
     <nav className={cn('w-full max-w-[200px] space-y-0', className)} aria-label="Sections">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Sections</p>
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)] sm:text-[11px]">
+        Sections
+      </p>
       <ul className="space-y-0.5">
         {items.map((s, i) => {
           const Icon = s.icon;
@@ -36,10 +38,10 @@ export function DnaSectionNav({
                   'flex w-full items-start gap-2.5 border-l-2 py-2.5 pl-3 text-left transition-colors',
                   'shadow-none outline-none ring-0',
                   'duration-150 transition-[background-color,border-color]',
-                  'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  'focus-visible:ring-2 focus-visible:ring-[var(--sn-red)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   s.active
-                    ? 'border-primary bg-primary/[0.06] dark:bg-primary/10'
-                    : 'border-transparent hover:bg-muted/60',
+                    ? 'border-[var(--sn-red)] bg-[var(--sn-red-soft)] dark:bg-[var(--sn-red)]/10'
+                    : 'border-transparent hover:bg-muted/50 dark:hover:bg-white/[0.04]',
                 )}
               >
                 <span className="mt-0.5 flex w-5 shrink-0 justify-center" aria-hidden>

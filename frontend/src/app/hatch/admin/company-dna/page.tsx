@@ -42,6 +42,13 @@ import {
   SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
 import { getDnaCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
+import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import { cn } from '@/lib/utils';
+import {
+  HATCH_DEEP_PANEL_CLASS,
+  HATCH_HUB_AMBIENT_STYLE,
+  HATCH_NESTED_INSET_TILE_CLASS,
+} from '@/components/hatch/hatchUiTokens';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -85,9 +92,15 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
   sales: { title: 'Sales approach & AI', subtitle: 'Your methodology and AI-generated coaching insights.' },
 };
 
+const DNA_MAIN_SHELL = cn('relative z-0 overflow-hidden rounded-2xl', HATCH_DEEP_PANEL_CLASS);
+const DNA_FOOTER_BAR = cn(
+  'sn-panel-dark mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border/70 p-4 shadow-md backdrop-blur-sm dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+);
+
 export default function CompanyDnaPage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
+  const { isSetup } = paths;
   const { activeContext } = useIndustryContextStore();
   const {
     companyDna,
@@ -273,7 +286,7 @@ export default function CompanyDnaPage() {
   );
 
   if (loading && !companyDna) {
-    return (
+    const loadingBody = (
       <div className="flex min-h-[320px] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
@@ -281,9 +294,10 @@ export default function CompanyDnaPage() {
         </div>
       </div>
     );
+    return isSetup ? loadingBody : <HatchLeadLibraryPageChrome>{loadingBody}</HatchLeadLibraryPageChrome>;
   }
 
-  return (
+  const pageBody = (
     <div className="w-full">
       <header className="mb-6 grid gap-6 lg:mb-8 lg:grid-cols-[2fr_minmax(0,1fr)] lg:items-end lg:gap-8">
         <div className="space-y-2">
@@ -300,9 +314,10 @@ export default function CompanyDnaPage() {
         <SetupAiCoachBanner>{dnaCoachInsight}</SetupAiCoachBanner>
       </div>
 
-      <div className="mb-6 space-y-2 lg:hidden">
+      <div className={cn('mb-6 space-y-2 p-4 shadow-sm lg:hidden', HATCH_NESTED_INSET_TILE_CLASS)}>
+        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Section</p>
         <p className="text-xs text-muted-foreground">
-          Section <span className="font-medium text-foreground">{stepIndex + 1}</span> of {STEPS.length}
+          <span className="font-medium text-foreground">{stepIndex + 1}</span> of {STEPS.length}
         </p>
         <label htmlFor="dna-step-mobile" className="sr-only">
           Company DNA section
@@ -311,7 +326,7 @@ export default function CompanyDnaPage() {
           id="dna-step-mobile"
           value={step}
           onChange={(e) => setStep(e.target.value as StepKey)}
-          className={selectClass}
+          className={cn(selectClass, 'mt-2 rounded-xl')}
         >
           {STEPS.map((s) => (
             <option key={s.key} value={s.key}>
@@ -330,7 +345,7 @@ export default function CompanyDnaPage() {
           {error ? (
             <div
               role="alert"
-              className="mb-6 rounded-xl border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-4 py-3 text-sm text-[var(--sn-red)]"
+              className="mb-6 rounded-xl border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-4 py-3 text-sm text-[var(--sn-red)] shadow-sm"
             >
               {error}
             </div>
@@ -345,10 +360,19 @@ export default function CompanyDnaPage() {
               transition={{ duration: 0.2 }}
               className="flex w-full flex-col gap-6"
             >
-              <div className="mx-auto w-full max-w-4xl space-y-6 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border/80 pb-4 dark:border-white/[0.07]">
+              <div className={cn('mx-auto w-full max-w-4xl', DNA_MAIN_SHELL)}>
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.2]"
+                  style={HATCH_HUB_AMBIENT_STYLE}
+                  aria-hidden
+                />
+                <div className="relative space-y-6 p-5 sm:p-6">
+                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border/60 pb-4 dark:border-white/10">
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">
+                      Step {stepIndex + 1} of {STEPS.length}
+                    </p>
+                    <h2 className="mt-1 text-base font-semibold tracking-tight text-foreground">
                       {STEP_CONTENT[step].title}
                     </h2>
                     <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
@@ -371,7 +395,10 @@ export default function CompanyDnaPage() {
                     {companyDna?.is_prefilled === true && !prefillBannerDismissed ? (
                       <div
                         role="status"
-                        className="relative rounded-lg border border-border bg-muted/25 px-4 py-3 pr-10 text-sm text-foreground"
+                        className={cn(
+                          'relative rounded-xl px-4 py-3 pr-10 text-sm text-foreground shadow-sm',
+                          HATCH_NESTED_INSET_TILE_CLASS,
+                        )}
                       >
                         <p className="leading-snug text-muted-foreground">
                           These fields were pre-filled from your account setup. Please review and update them
@@ -664,11 +691,12 @@ export default function CompanyDnaPage() {
                                         on ? prev.filter((x) => x !== name) : [...prev, name],
                                       )
                                     }
-                                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                    className={cn(
+                                      'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                                       on
-                                        ? 'border-primary bg-primary/10 text-primary'
-                                        : 'border-border bg-muted text-muted-foreground'
-                                    }`}
+                                        ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]'
+                                        : 'border-border/70 bg-muted/30 text-muted-foreground hover:bg-muted/50 dark:border-white/10',
+                                    )}
                                   >
                                     {name}
                                   </button>
@@ -679,10 +707,17 @@ export default function CompanyDnaPage() {
                         </FieldGroup>
                       </>
                     )}
-                    <div className="rounded-[10px] border border-border bg-muted/15 p-5">
+                    <div
+                      className={cn(
+                        'sn-panel-dark rounded-xl border border-border/70 p-5 shadow-md dark:border-white/10',
+                      )}
+                    >
                       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-medium text-foreground">AI coaching insights</p>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">
+                            AI insights
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-foreground">Coaching &amp; objections</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
                             Objections and coaching notes from your saved profile.
                           </p>
@@ -690,7 +725,7 @@ export default function CompanyDnaPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="shrink-0 gap-2"
+                          className="shrink-0 gap-2 rounded-xl border-border/70 dark:border-white/10"
                           onClick={async () => {
                             clearError();
                             await generateInsights();
@@ -720,7 +755,12 @@ export default function CompanyDnaPage() {
                         />
                       )}
                     </div>
-                    <p className="rounded-lg border border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
+                    <p
+                      className={cn(
+                        'rounded-xl px-4 py-3 text-xs leading-relaxed text-muted-foreground shadow-sm',
+                        HATCH_NESTED_INSET_TILE_CLASS,
+                      )}
+                    >
                       Add product messaging in{' '}
                       <Link
                         href={paths.messaging}
@@ -733,27 +773,36 @@ export default function CompanyDnaPage() {
                   </>
                 )}
                 </div>
+                </div>
               </div>
 
-              <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
+              <div className={DNA_FOOTER_BAR}>
+                <Button variant="ghost" size="sm" className="rounded-xl text-muted-foreground" asChild>
                   <Link href={paths.dashboard}>Dashboard</Link>
                 </Button>
                 <div className="flex flex-wrap justify-end gap-2">
                   {stepIndex > 0 ? (
-                    <Button variant="outline" onClick={handleBack} className="gap-1.5">
+                    <Button variant="outline" className="gap-1.5 rounded-xl" onClick={handleBack}>
                       <ChevronLeft className="h-4 w-4" />
                       Back
                     </Button>
                   ) : null}
                   {stepIndex < STEPS.length - 1 ? (
-                    <Button onClick={handleNext} disabled={saving || !stepCanProceed(step)} className="gap-1.5">
+                    <Button
+                      className="gap-1.5 rounded-xl"
+                      onClick={handleNext}
+                      disabled={saving || !stepCanProceed(step)}
+                    >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       {saving ? 'Saving…' : 'Continue'}
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button onClick={handleSaveAndContinue} disabled={saving || !canProceedSales} className="gap-2">
+                    <Button
+                      className="gap-2 rounded-xl"
+                      onClick={handleSaveAndContinue}
+                      disabled={saving || !canProceedSales}
+                    >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       {saving ? 'Saving…' : 'Save & continue'}
                       <ArrowRight className="h-4 w-4" />
@@ -767,4 +816,6 @@ export default function CompanyDnaPage() {
       </div>
     </div>
   );
+
+  return isSetup ? pageBody : <HatchLeadLibraryPageChrome>{pageBody}</HatchLeadLibraryPageChrome>;
 }

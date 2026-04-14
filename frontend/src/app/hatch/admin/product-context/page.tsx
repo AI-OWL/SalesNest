@@ -140,7 +140,7 @@ export default function ProductContextPage() {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
-            <div className="border-l-[3px] border-primary pl-4">
+            <div className="border-l-[3px] border-[var(--sn-red)]/70 pl-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Narrative</p>
               <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
                 {productDescription.trim()

@@ -27,12 +27,13 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
             key={s.key}
             title={s.label}
             className={cn(
-              'flex min-h-[5.25rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-3 text-center shadow-sm',
+              'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2.5 text-center shadow-sm backdrop-blur-sm transition-[border-color,box-shadow]',
               s.variant === 'success' &&
-                'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/40 dark:bg-emerald-950/35 dark:text-emerald-100',
+                'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
               s.variant === 'current' &&
-                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground ring-1 ring-[var(--sn-red-border)]',
-              s.variant === 'pending' && 'border-border bg-muted/30 text-muted-foreground',
+                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground shadow-md dark:shadow-[0_8px_30px_-12px_rgba(229,57,53,0.25)]',
+              s.variant === 'pending' &&
+                'border-border/70 bg-muted/25 text-muted-foreground dark:border-white/10 dark:bg-black/25',
             )}
           >
             {s.variant === 'success' ? (
@@ -57,12 +58,13 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
           <div key={s.key} className="flex gap-3">
             <div
               className={cn(
-                'flex w-full flex-row items-center gap-3 rounded-lg border px-4 py-3 shadow-sm',
+                'flex w-full flex-row items-center gap-3 rounded-xl border px-4 py-3 shadow-sm backdrop-blur-sm',
                 s.variant === 'success' &&
-                  'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/40 dark:bg-emerald-950/35 dark:text-emerald-100',
+                  'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
                 s.variant === 'current' &&
                   'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground',
-                s.variant === 'pending' && 'border-border bg-card text-muted-foreground',
+                s.variant === 'pending' &&
+                  'border-border/70 bg-muted/20 text-muted-foreground dark:border-white/10 dark:bg-black/25',
               )}
             >
               {s.variant === 'success' ? (

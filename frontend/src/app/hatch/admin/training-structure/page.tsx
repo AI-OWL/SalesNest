@@ -178,7 +178,7 @@ export default function TrainingStructurePage() {
                   'hatch-setup-tile flex flex-col rounded-xl border bg-card p-3.5 text-left shadow-sm transition-[opacity,box-shadow,border-color] sm:p-4 dark:shadow-none',
                   r.active
                     ? 'border-emerald-500/35 opacity-100 ring-1 ring-emerald-500/20 dark:border-emerald-500/25'
-                    : 'border-border opacity-100 ring-1 ring-[var(--sn-red-border)] border-[var(--sn-red-border)]',
+                    : 'border-border/70 opacity-100 dark:border-white/10',
                 )}
               >
                 <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
@@ -213,7 +213,7 @@ export default function TrainingStructurePage() {
           Choose an intensity. You can change this later.
         </p>
 
-        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/80 dark:border-white/10 sm:grid-cols-3">
           {(['fast_track', 'standard', 'deep_ramp'] as Duration[]).map((d) => {
             const meta = DURATION_META[d];
             const selected = duration === d;
@@ -244,7 +244,7 @@ export default function TrainingStructurePage() {
           })}
         </div>
 
-        <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
+        <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border/70 bg-background p-4 shadow-md sm:p-5 dark:border-white/10">
           <div>
             <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
             <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
@@ -296,11 +296,11 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-5 flex max-w-5xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
-        <Button variant="outline" asChild>
+      <footer className="mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="outline" className="rounded-xl" asChild>
           <Link href={paths.messaging}>Back</Link>
         </Button>
-        <Button onClick={handleSave} disabled={saving}>
+        <Button className="rounded-xl" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {saving ? 'Saving…' : 'Continue'}
         </Button>

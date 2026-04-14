@@ -1533,9 +1533,9 @@ html:not(.dark) .sn-dashboard {
   content: none;
 }
 .dark .hatch-setup-tile {
-  border-color: hsl(var(--app-border-dark));
-  background: hsl(var(--muted) / 0.25);
-  box-shadow: none;
+  border-color: hsl(var(--app-border-dark) / 0.65);
+  background: hsl(217 28% 11% / 0.88);
+  box-shadow: 0 14px 40px -22px hsl(0 0% 0% / 0.55);
 }
 
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
@@ -1994,10 +1994,10 @@ nav[aria-label='Company DNA sections'] button {
   /** Subtle flow ribbon (theory → voice → report) */
   .hatch-admin-flow-ribbon {
     background-color: hsl(var(--hatch-admin-flow-ribbon));
-    border: 1px dashed hsl(var(--app-border));
+    border: 1px solid hsl(var(--app-border) / 0.45);
   }
   .dark .hatch-admin-flow-ribbon {
     background-color: hsl(var(--hatch-admin-flow-ribbon-dark));
-    border-color: hsl(var(--app-border-dark));
+    border-color: hsl(var(--app-border-dark) / 0.55);
   }
 }

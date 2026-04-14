@@ -454,7 +454,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               </PopoverTrigger>
               <PopoverContent className="w-[420px] p-0" align="center" sideOffset={12}>
                 <div className="rounded-xl border border-border/60 bg-card shadow-2xl">
-                  <div className="border-b border-border/60 bg-gradient-to-r from-primary/5 to-blue-500/5 px-5 py-4">
+                  <div className="border-b border-border/60 bg-gradient-to-r from-primary/5 to-[var(--sn-red-soft)] px-5 py-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
                         <Info className="h-5 w-5 text-primary" />

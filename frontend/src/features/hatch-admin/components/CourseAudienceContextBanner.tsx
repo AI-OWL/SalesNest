@@ -32,13 +32,13 @@ export function CourseAudienceContextBanner() {
 
   return (
     <div
-      className="flex gap-3 rounded-xl border border-sky-200/90 bg-sky-50/90 px-4 py-3 text-left dark:border-sky-900/50 dark:bg-sky-950/40"
+      className="flex gap-3 rounded-xl border border-border/70 bg-card/70 px-4 py-3 text-left dark:bg-card/50"
       role="status"
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <div>
-        <p className="text-sm font-semibold text-sky-950 dark:text-sky-100">{copy.title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-sky-900/85 dark:text-sky-200/90">
+        <p className="text-sm font-semibold text-foreground">{copy.title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
           {copy.body}
         </p>
       </div>

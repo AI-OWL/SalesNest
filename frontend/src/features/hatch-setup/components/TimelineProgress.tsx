@@ -31,14 +31,14 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
               s.variant === 'success' &&
                 'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/40 dark:bg-emerald-950/35 dark:text-emerald-100',
               s.variant === 'current' &&
-                'border-sky-400/50 bg-sky-500/[0.08] text-foreground ring-1 ring-sky-500/25 dark:border-sky-500/35 dark:bg-sky-950/40',
+                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground ring-1 ring-[var(--sn-red-border)]',
               s.variant === 'pending' && 'border-border bg-muted/30 text-muted-foreground',
             )}
           >
             {s.variant === 'success' ? (
               <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
             ) : s.variant === 'current' ? (
-              <ArrowRight className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" strokeWidth={2.5} aria-hidden />
+              <ArrowRight className="h-5 w-5 shrink-0 text-[var(--sn-red)]" strokeWidth={2.5} aria-hidden />
             ) : (
               <span className="text-xs font-semibold tabular-nums opacity-60" aria-hidden>
                 —
@@ -61,14 +61,14 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
                 s.variant === 'success' &&
                   'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/40 dark:bg-emerald-950/35 dark:text-emerald-100',
                 s.variant === 'current' &&
-                  'border-sky-400/50 bg-sky-500/[0.08] text-foreground dark:border-sky-500/35 dark:bg-sky-950/40',
+                  'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground',
                 s.variant === 'pending' && 'border-border bg-card text-muted-foreground',
               )}
             >
               {s.variant === 'success' ? (
                 <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
               ) : s.variant === 'current' ? (
-                <ArrowRight className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" strokeWidth={2.5} aria-hidden />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[var(--sn-red)]" strokeWidth={2.5} aria-hidden />
               ) : (
                 <span className="h-5 w-5 shrink-0 text-center text-xs" aria-hidden>
                   ○

@@ -48,7 +48,7 @@ export function DnaSectionNav({
                       <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.75} />
                     </span>
                   ) : (
-                    <span className="text-[11px] font-semibold tabular-nums text-violet-800 dark:text-violet-300/70">
+                    <span className="text-[11px] font-semibold tabular-nums text-[var(--sn-red)]">
                       {i + 1}
                     </span>
                   )}
@@ -56,7 +56,7 @@ export function DnaSectionNav({
                 <Icon
                   className={cn(
                     'mt-0.5 h-4 w-4 shrink-0',
-                    s.active ? 'text-violet-700 dark:text-violet-300' : 'text-muted-foreground opacity-80',
+                    s.active ? 'text-[var(--sn-red)]' : 'text-muted-foreground opacity-80',
                   )}
                   aria-hidden
                 />

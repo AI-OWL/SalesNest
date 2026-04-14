@@ -39,7 +39,7 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen min-w-0 bg-background text-foreground">
+    <div className="flex min-h-screen min-w-0 bg-background font-sans text-foreground">
       <HatchAdminSidebar />
       {/* Reserve space for fixed Hatch aside (SalesNest rail is `w-14`; Hatch width is user-collapsible). */}
       <div
@@ -49,7 +49,7 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
       />
       <div
         className={cn(
-          'flex-1 min-w-0 overflow-x-hidden bg-background',
+          'flex-1 min-w-0 overflow-x-hidden bg-background text-foreground',
           isModuleEditor
             ? // Full viewport: Hatch routes omit the global footer (see ConditionalAppLegalDisclaimer)
               'flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none'

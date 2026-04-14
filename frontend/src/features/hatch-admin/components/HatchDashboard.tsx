@@ -28,10 +28,12 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { hatchCalmCard, hatchSolidPanel } from '@/components/hatch/hatchUiTokens';
 import { HatchAdminTrainingPaths } from '@/features/hatch-admin/components/HatchAdminTrainingPaths';
 import { greetingWithName } from '@/lib/timeGreeting';
 import type { ChecklistItemData } from '@/features/hatch-admin/api';
+
+const DASH_PANEL = 'sn-panel-dark-soft rounded-3xl border border-border dark:border-white/10 shadow-xl';
+const DASH_CALM_PANEL = 'sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 shadow-xl';
 
 export default function HatchDashboard() {
   const router = useRouter();
@@ -132,7 +134,7 @@ export default function HatchDashboard() {
   const moduleRows = extractModuleRows(enhancedDashboard, team_stats.total_enrolled);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="relative space-y-6 pb-8">
       <HatchPageHeader
         badge="Admin"
         badgeClassName="border-border bg-muted/80 font-semibold text-muted-foreground dark:bg-muted/50"
@@ -158,10 +160,16 @@ export default function HatchDashboard() {
       {!setup_completed && !bannerDismissed && (
         <section
           ref={bannerRef}
-          className={hatchCalmCard(
-            'overflow-hidden border-l-4 border-l-sky-500 p-4 md:p-5 dark:border-l-sky-400/90',
-          )}
+          className={`${DASH_CALM_PANEL} relative overflow-hidden border-l-4 border-l-[var(--sn-red)] p-4 md:p-5`}
         >
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              background:
+                'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(229,57,53,0.22), transparent 52%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-foreground">
@@ -172,7 +180,7 @@ export default function HatchDashboard() {
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-sky-500 transition-all duration-300 dark:bg-sky-400"
+                  className="h-full rounded-full bg-[var(--sn-red)] transition-all duration-300"
                   style={{ width: `${setupPct}%` }}
                 />
               </div>
@@ -264,7 +272,15 @@ export default function HatchDashboard() {
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <section className={hatchSolidPanel('p-5 md:p-6')}>
+        <section className={`${DASH_PANEL} relative overflow-hidden p-5 md:p-6`}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              background:
+                'radial-gradient(ellipse 65% 60% at 0% 0%, rgba(229,57,53,0.18), transparent 55%), radial-gradient(ellipse 45% 55% at 100% 100%, rgba(167,139,250,0.12), transparent 52%)',
+            }}
+            aria-hidden
+          />
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-foreground">Rep activity</h2>
             <p className="text-sm text-muted-foreground">
@@ -289,7 +305,15 @@ export default function HatchDashboard() {
           )}
         </section>
 
-        <section className={hatchSolidPanel('p-5 md:p-6')}>
+        <section className={`${DASH_PANEL} relative overflow-hidden p-5 md:p-6`}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              background:
+                'radial-gradient(ellipse 65% 60% at 0% 0%, rgba(229,57,53,0.18), transparent 55%), radial-gradient(ellipse 45% 55% at 100% 100%, rgba(167,139,250,0.12), transparent 52%)',
+            }}
+            aria-hidden
+          />
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-foreground">Module completion</h2>
             <p className="text-sm text-muted-foreground">
@@ -313,7 +337,15 @@ export default function HatchDashboard() {
         </section>
       </section>
 
-      <section className={hatchSolidPanel('p-5 md:p-6')}>
+      <section className={`${DASH_PANEL} relative overflow-hidden p-5 md:p-6`}>
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            background:
+              'radial-gradient(ellipse 65% 60% at 0% 0%, rgba(229,57,53,0.18), transparent 55%), radial-gradient(ellipse 45% 55% at 100% 100%, rgba(167,139,250,0.12), transparent 52%)',
+          }}
+          aria-hidden
+        />
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-foreground">More tools</h2>
           <p className="text-sm text-muted-foreground">
@@ -365,7 +397,7 @@ function HatchDashboardSkeleton() {
         </div>
         <div className={`h-9 w-28 shrink-0 self-start rounded-full ${pulse}`} />
       </div>
-      <div className={hatchCalmCard('space-y-4 border-l-4 border-l-sky-500 p-5 dark:border-l-sky-400/90')}>
+      <div className={`${DASH_CALM_PANEL} space-y-4 border-l-4 border-l-[var(--sn-red)] p-5`}>
         <div className={`h-4 w-2/3 max-w-sm ${pulse}`} />
         <div className={`h-2 w-full overflow-hidden rounded-full ${pulse}`} />
         <div className="flex flex-wrap gap-2">
@@ -377,9 +409,9 @@ function HatchDashboardSkeleton() {
         {(
           [
             'border-l-emerald-500',
-            'border-l-sky-500',
+            'border-l-[var(--sn-red)]',
             'border-l-amber-500',
-            'border-l-violet-500',
+            'border-l-[var(--sn-red)]',
           ] as const
         ).map((left, i) => (
           <div
@@ -399,7 +431,7 @@ function HatchDashboardSkeleton() {
         ))}
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
-        <div className={hatchSolidPanel('h-[280px] p-5 md:p-6')}>
+        <div className={`${DASH_PANEL} h-[280px] p-5 md:p-6`}>
           <div className={`mb-4 h-5 w-40 ${pulse}`} />
           <div className={`h-3 w-full max-w-xs ${pulse}`} />
           <div className="mt-8 flex flex-col items-center gap-3 py-6">
@@ -408,7 +440,7 @@ function HatchDashboardSkeleton() {
             <div className={`h-9 w-40 ${pulse}`} />
           </div>
         </div>
-        <div className={hatchSolidPanel('h-[280px] p-5 md:p-6')}>
+        <div className={`${DASH_PANEL} h-[280px] p-5 md:p-6`}>
           <div className={`mb-4 h-5 w-44 ${pulse}`} />
           <div className={`h-3 w-full max-w-sm ${pulse}`} />
           <div className="mt-8 space-y-3">
@@ -417,7 +449,7 @@ function HatchDashboardSkeleton() {
           </div>
         </div>
       </div>
-      <div className={hatchSolidPanel('p-5 md:p-6')}>
+      <div className={`${DASH_PANEL} p-5 md:p-6`}>
         <div className={`mb-4 h-5 w-36 ${pulse}`} />
         <div className="grid gap-3 sm:grid-cols-2">
           {[1, 2, 3, 4].map((i) => (
@@ -483,14 +515,14 @@ function ChecklistRow({
   }
 
   return (
-    <div className={`${baseClasses} border-sky-500/40 bg-sky-500/[0.06] dark:border-sky-500/35 dark:bg-sky-950/25`}>
+    <div className={`${baseClasses} border-[var(--sn-red-border)] bg-[var(--sn-red-soft)]`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-full bg-sky-500/15 p-1.5 text-sky-600 dark:text-sky-400">
+          <span className="mt-0.5 rounded-full bg-[var(--sn-red-soft)] p-1.5 text-[var(--sn-red)]">
             <Circle className="h-4 w-4 fill-current" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-sky-900 dark:text-sky-100">{item.label}</p>
+            <p className="text-sm font-semibold text-[var(--sn-red)]">{item.label}</p>
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </div>
         </div>
@@ -506,11 +538,11 @@ function ChecklistRow({
 type StatTone = 'emerald' | 'blue' | 'amber' | 'violet';
 
 /** Flat cards: one shared surface; color is a 4px left accent + icon + bar only (no full-panel tint). */
-const STAT_ACCENT: Record<StatTone, { left: string; icon: string; bar: string }> = {
-  emerald: { left: 'border-l-emerald-500', icon: 'text-emerald-500', bar: 'bg-emerald-500' },
-  blue: { left: 'border-l-sky-500', icon: 'text-sky-500', bar: 'bg-sky-500' },
-  amber: { left: 'border-l-amber-500', icon: 'text-amber-500', bar: 'bg-amber-500' },
-  violet: { left: 'border-l-violet-500', icon: 'text-violet-500', bar: 'bg-violet-500' },
+const STAT_ACCENT: Record<StatTone, { left: string; icon: string }> = {
+  emerald: { left: 'border-l-[var(--sn-red)]', icon: 'text-[var(--sn-red)]' },
+  blue: { left: 'border-l-[var(--sn-red)]', icon: 'text-[var(--sn-red)]' },
+  amber: { left: 'border-l-[var(--sn-red)]', icon: 'text-[var(--sn-red)]' },
+  violet: { left: 'border-l-[var(--sn-red)]', icon: 'text-[var(--sn-red)]' },
 };
 
 function StatTopCard({
@@ -534,12 +566,19 @@ function StatTopCard({
   return (
     <div
       className={cn(
-        'app-surface-card overflow-hidden rounded-2xl border border-[hsl(var(--app-border))] p-4 shadow-sm',
-        'dark:border-[hsl(var(--app-border-dark))]',
+        'sn-panel-dark-soft relative overflow-hidden rounded-2xl border border-border dark:border-white/10 p-4 shadow-xl',
         'border-l-4',
         a.left,
       )}
     >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-25"
+        style={{
+          background:
+            'radial-gradient(ellipse 70% 60% at 0% 0%, rgba(229,57,53,0.2), transparent 58%), radial-gradient(ellipse 50% 55% at 100% 100%, rgba(167,139,250,0.14), transparent 55%)',
+        }}
+        aria-hidden
+      />
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
@@ -553,7 +592,13 @@ function StatTopCard({
       {emptyMessage && <p className="mt-2 text-xs text-muted-foreground">{emptyMessage}</p>}
       {typeof progressValue === 'number' && (
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-          <div className={cn('h-full rounded-full', a.bar)} style={{ width: `${progressValue}%` }} />
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${progressValue}%`,
+              background: 'linear-gradient(90deg, var(--sn-red) 0%, var(--sn-red-hover) 100%)',
+            }}
+          />
         </div>
       )}
     </div>
@@ -571,14 +616,9 @@ function RepActivityRow({
     status: 'Active' | 'Done' | 'Started';
   };
 }) {
-  const badgeClass =
-    rep.status === 'Done'
-      ? 'bg-emerald-500/15 text-emerald-600'
-      : rep.status === 'Active'
-        ? 'bg-blue-500/15 text-blue-600'
-        : 'bg-amber-500/15 text-amber-600';
+  const badgeClass = 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]';
   return (
-    <div className="rounded-xl border border-[hsl(var(--app-border))] bg-muted/25 p-4 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/15">
+    <div className="sn-panel-dark-soft rounded-xl border border-border dark:border-white/10 p-4 shadow-lg">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[11px] font-semibold text-foreground">
@@ -597,7 +637,13 @@ function RepActivityRow({
       </div>
       <p className="text-xs text-muted-foreground">{rep.moduleLabel}</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-sky-500 dark:bg-sky-400" style={{ width: `${rep.progress}%` }} />
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${rep.progress}%`,
+            background: 'linear-gradient(90deg, var(--sn-red) 0%, var(--sn-red-hover) 100%)',
+          }}
+        />
       </div>
     </div>
   );
@@ -615,14 +661,8 @@ function ModuleCompletionRow({
     percent: number;
   };
 }) {
-  const tone =
-    module.percent >= 70
-      ? 'bg-emerald-500'
-      : module.percent >= 40
-        ? 'bg-amber-500'
-        : 'bg-rose-400';
   return (
-    <div className="rounded-xl border border-[hsl(var(--app-border))] bg-muted/25 p-4 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/15">
+    <div className="sn-panel-dark-soft rounded-xl border border-border dark:border-white/10 p-4 shadow-lg">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
@@ -635,7 +675,13 @@ function ModuleCompletionRow({
         </p>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${tone}`} style={{ width: `${module.percent}%` }} />
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${module.percent}%`,
+            background: 'linear-gradient(90deg, var(--sn-red) 0%, var(--sn-red-hover) 100%)',
+          }}
+        />
       </div>
     </div>
   );
@@ -658,7 +704,7 @@ function QuickActionCard({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-full rounded-xl border border-[hsl(var(--app-border))] bg-muted/20 p-4 text-left transition hover:bg-muted/45 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/10 dark:hover:bg-muted/25"
+      className="sn-panel-dark-soft w-full rounded-xl border border-border dark:border-white/10 p-4 text-left shadow-lg transition hover:border-[var(--sn-red-border)] hover:bg-[var(--sn-red-soft)]/40 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5 rounded-md border border-border bg-background p-2">

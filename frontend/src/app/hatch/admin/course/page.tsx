@@ -70,7 +70,7 @@ export default function CourseOverviewPage() {
                 <span
                   className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     course.status === 'published'
-                      ? 'border-violet-500/20 bg-muted/25 text-foreground dark:border-violet-400/25'
+                      ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]'
                       : course.status === 'draft'
                         ? 'border-transparent bg-muted text-muted-foreground'
                         : 'border-transparent bg-warning/20 text-warning'

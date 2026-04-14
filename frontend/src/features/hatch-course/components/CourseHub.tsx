@@ -57,16 +57,16 @@ import {
   type CourseOverviewCoach,
 } from '@/features/hatch-course/lib/courseHubCoach';
 
-/** Surfaces aligned with Hatch admin app tokens (`globals.css` hatch-admin-hero-panel) */
+/** Match Training Hub dark-surface panel treatment */
 const TRAINING_HUB_HERO =
-  'hatch-admin-hero-panel rounded-2xl p-6 shadow-sm sm:p-8';
+  'sn-panel-dark rounded-3xl border border-border dark:border-white/10 p-6 shadow-2xl sm:p-8';
 const TRAINING_HUB_PANEL =
-  'app-surface-card space-y-6 rounded-2xl p-5 sm:p-7';
+  'sn-panel-dark-soft space-y-6 rounded-3xl border border-border dark:border-white/10 p-5 shadow-xl sm:p-7';
 const TRAINING_HUB_ICON_TILE =
   'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10';
-/** Lighter shell — avoids near-black gradients in dark mode */
+/** Secondary large shell uses same hero surface */
 const TRAINING_HUB_DARK_SHELL =
-  'relative overflow-hidden rounded-2xl hatch-admin-hero-panel shadow-sm';
+  'relative overflow-hidden rounded-3xl border border-border dark:border-white/10 sn-panel-dark shadow-2xl';
 
 /** Matches `SessionsPageClient` session table page size */
 const DRAFTS_PER_PAGE = 10;
@@ -131,12 +131,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 function CoachBanner({ coach }: { coach: CourseOverviewCoach }) {
-  const skin =
-    coach.tone === 'positive'
-      ? 'border-emerald-500/35 bg-emerald-500/[0.06] dark:border-emerald-500/25 dark:bg-emerald-950/20'
-      : coach.tone === 'attention'
-        ? 'border-amber-500/40 bg-amber-500/[0.07] dark:border-amber-500/30 dark:bg-amber-950/25'
-        : 'border-border/60 bg-muted/25 dark:bg-muted/15';
+  const skin = 'sn-panel-dark-soft border-border dark:border-white/10 shadow-lg';
 
   return (
     <div className={cn('rounded-xl border p-4 sm:p-5', skin)} role="status">
@@ -173,7 +168,7 @@ function CoachBanner({ coach }: { coach: CourseOverviewCoach }) {
 
 function InlineCoachLine({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-3 flex gap-2.5 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground dark:bg-muted/10 sm:text-sm">
+    <div className="mt-3 flex gap-2.5 rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <p className="min-w-0 flex-1">{children}</p>
     </div>
@@ -188,7 +183,7 @@ function StatusPill({ status }: { status: string }) {
       className={cn(
         'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
         ready
-          ? 'border-violet-300 bg-violet-500/10 text-violet-800 dark:border-violet-500/30 dark:text-violet-100'
+          ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]'
           : 'border-transparent',
       )}
       style={
@@ -205,23 +200,23 @@ function StatusPill({ status }: { status: string }) {
 /** Purple callout — same pattern as Training Hub coach banner */
 function AddModulesDraftTips() {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-violet-300 bg-violet-500/10 px-4 py-3 text-left text-xs dark:border-violet-500/30">
-      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden />
+    <div className="sn-panel-dark-soft flex items-start gap-3 rounded-xl border border-border dark:border-white/10 px-4 py-3 text-left text-xs shadow-lg">
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="font-bold text-violet-800 dark:text-violet-50">Tips for this draft</p>
-        <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-violet-700 dark:text-violet-200/95">
+        <p className="font-bold text-foreground">Tips for this draft</p>
+        <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-muted-foreground">
           <li>
-            <span className="font-medium text-violet-800 dark:text-violet-50">Handbooks & PDFs</span> — Module from document turns them into
+            <span className="font-medium text-foreground">Handbooks & PDFs</span> — Module from document turns them into
             screens you can edit.
           </li>
           <li>
-            <span className="font-medium text-violet-800 dark:text-violet-50">Quality bar</span> — Open each module from{' '}
-            <span className="font-semibold text-violet-800 dark:text-violet-50">Draft modules</span>, mark <strong>Ready</strong> when you are
+            <span className="font-medium text-foreground">Quality bar</span> — Open each module from{' '}
+            <span className="font-semibold text-foreground">Draft modules</span>, mark <strong>Ready</strong> when you are
             happy, then publish.
           </li>
           <li>
-            <span className="font-medium text-violet-800 dark:text-violet-50">Order</span> — Reorder modules in{' '}
-            <span className="font-semibold text-violet-800 dark:text-violet-50">Draft modules</span> when you are ready.
+            <span className="font-medium text-foreground">Order</span> — Reorder modules in{' '}
+            <span className="font-semibold text-foreground">Draft modules</span> when you are ready.
           </li>
         </ul>
       </div>
@@ -537,10 +532,17 @@ export function CourseHub() {
   // ── render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-8 sm:space-y-10">
-
+    <div className="relative space-y-8 sm:space-y-10">
       {/* ── Overview — snapshot, AI coach, metric tiles ─ */}
-      <div className={TRAINING_HUB_HERO}>
+      <div className={cn(TRAINING_HUB_HERO, 'relative overflow-hidden')}>
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            background:
+              'radial-gradient(ellipse 60% 78% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+          }}
+          aria-hidden
+        />
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
           <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
             <Map className="h-6 w-6 text-primary" />
@@ -639,20 +641,12 @@ export function CourseHub() {
                   icon: ListChecks,
                 },
               ].map(({ label, value, hint, icon: Icon }) => {
-                const enrolledNeedsAttention =
-                  label === 'Enrolled reps' &&
-                  !publishedLoading &&
-                  !!publishedCourse &&
-                  enrolledCount === 0;
-
                 return (
                   <div
                     key={label}
                     className={cn(
-                      'rounded-xl border p-4 shadow-sm transition-colors',
-                      enrolledNeedsAttention
-                        ? 'border-amber-500/45 bg-amber-500/[0.06] ring-1 ring-amber-500/25 dark:bg-amber-950/25'
-                        : 'border-border/60 bg-card hover:border-primary/30 dark:bg-card',
+                      'sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-4 shadow-xl transition-colors',
+                      'hover:border-primary/35',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -709,7 +703,15 @@ export function CourseHub() {
 
       {/* ── LIVE COURSE — Training Hub hero pattern ─────────────────────── */}
       <section aria-labelledby="hub-live-heading">
-        <div className={TRAINING_HUB_HERO}>
+        <div className={cn(TRAINING_HUB_HERO, 'relative overflow-hidden')}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              background:
+                'radial-gradient(ellipse 60% 78% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
             <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
               <BookOpen className="h-6 w-6 text-primary" />
@@ -740,29 +742,29 @@ export function CourseHub() {
                 ) : (
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] lg:items-stretch">
                     <div className="min-w-0">
-                      <div className="flex items-start gap-3 rounded-xl border border-violet-300/80 bg-violet-500/[0.08] px-4 py-3.5 text-left text-xs dark:border-violet-500/25 dark:bg-violet-500/10">
+                      <div className="sn-panel-dark-soft flex items-start gap-3 rounded-xl border border-border dark:border-white/10 px-4 py-3.5 text-left text-xs shadow-lg">
                         <Sparkles
-                          className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-primary"
                           aria-hidden
                         />
                         <div className="min-w-0">
-                          <p className="font-bold text-violet-800 dark:text-violet-50">Live now</p>
-                          <p className="mt-0.5 text-sm font-semibold leading-snug text-violet-900 dark:text-violet-100">
+                          <p className="font-bold text-foreground">Live now</p>
+                          <p className="mt-0.5 text-sm font-semibold leading-snug text-foreground">
                             {publishedCourse.title}
                           </p>
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-violet-800/90 dark:text-violet-200/95">
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
                             Reps see this course in training. Use Preview or Try as rep to verify the
                             learner experience.
                           </p>
                         </div>
                       </div>
                     </div>
-                    <div className="flex min-h-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/25 px-4 py-3 dark:bg-muted/15">
+                    <div className="sn-panel-dark-soft flex min-h-0 flex-col justify-center rounded-2xl border border-border dark:border-white/10 px-4 py-3 shadow-xl">
                       <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         At a glance
                       </p>
                       <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
-                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                        <div className="rounded-lg border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 px-2 py-2">
                           <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                             Version
                           </dt>
@@ -770,7 +772,7 @@ export function CourseHub() {
                             {String(publishedCourse.version)}
                           </dd>
                         </div>
-                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                        <div className="rounded-lg border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 px-2 py-2">
                           <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                             Modules
                           </dt>
@@ -778,7 +780,7 @@ export function CourseHub() {
                             {publishedCourse.modules?.length ?? 0}
                           </dd>
                         </div>
-                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                        <div className="rounded-lg border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 px-2 py-2">
                           <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                             Enrolled
                           </dt>
@@ -880,6 +882,14 @@ export function CourseHub() {
       {/* ── Build & extend — calm panel + category tiles ─ */}
       <section aria-label="Build and extend">
         <div className={TRAINING_HUB_DARK_SHELL}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{
+              background:
+                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-2 lg:items-stretch lg:gap-8">
             {/* Start a new course */}
             <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-new-heading">
@@ -889,8 +899,8 @@ export function CourseHub() {
               </p>
               <InlineCoachLine>{buildCoachLine}</InlineCoachLine>
               <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3">
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-muted/20 sm:min-h-[140px] sm:p-4">
-                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
+                <div className="group sn-panel-dark-soft flex min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-primary transition-colors group-hover:border-primary/30">
                     <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
@@ -909,8 +919,8 @@ export function CourseHub() {
                   </Button>
                 </div>
 
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-muted/20 sm:min-h-[140px] sm:p-4">
-                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
+                <div className="group sn-panel-dark-soft flex min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 hover:border-primary/35 sm:min-h-[140px] sm:p-4">
+                  <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-primary transition-colors group-hover:border-primary/30">
                     <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
                   <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
@@ -923,7 +933,7 @@ export function CourseHub() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full border-border/60 bg-card/80 hover:bg-muted/40"
+                      className="w-full border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 hover:bg-muted/60 dark:hover:bg-white/10"
                       onClick={() => router.push(paths.dna)}
                     >
                       Edit company DNA
@@ -954,7 +964,7 @@ export function CourseHub() {
                 )}
               >
                 {!hasDraft ? (
-                  <div className="flex min-h-[12rem] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-10 text-center">
+                  <div className="flex min-h-[12rem] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-6 py-10 text-center">
                     <p className="text-sm font-bold text-foreground">No draft open</p>
                     <p className="mt-2 max-w-xs text-xs leading-relaxed text-muted-foreground">
                       Use <span className="font-medium text-foreground">Start a new course</span> on the left,
@@ -963,14 +973,8 @@ export function CourseHub() {
                   </div>
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col gap-3">
-                    <div
-                      className={cn(
-                        'flex shrink-0 min-h-[128px] flex-col rounded-2xl border p-3 text-left transition-all duration-200 sm:min-h-[140px] sm:p-4',
-                        'border-border/70 bg-card/95',
-                        'shadow-sm',
-                      )}
-                    >
-                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-border/70 bg-muted/30 text-foreground">
+                    <div className="sn-panel-dark-soft flex shrink-0 min-h-[128px] flex-col rounded-2xl border border-border dark:border-white/10 p-3 text-left shadow-lg transition-all duration-200 sm:min-h-[140px] sm:p-4">
+                      <div className="mb-3 flex min-h-[4rem] items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 text-foreground">
                         <FileStack className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden />
                       </div>
                       <span className="text-[11px] font-bold leading-tight text-foreground sm:text-xs">
@@ -979,13 +983,13 @@ export function CourseHub() {
                       <span className="mt-1 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
                         Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
                       </span>
-                      <div className="mt-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-700 dark:text-violet-200/95">
-                        <span className="font-medium text-violet-800 dark:text-violet-50">Tip:</span> New product launch or pricing
+                      <div className="mt-3 rounded-lg border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--sn-red)]/90">
+                        <span className="font-medium text-[var(--sn-red)]">Tip:</span> New product launch or pricing
                         update? Use this path first.
                       </div>
                       <button
                         type="button"
-                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50 dark:shadow-violet-950/50"
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--sn-red)] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] transition hover:bg-[var(--sn-red-hover)] disabled:pointer-events-none disabled:opacity-50"
                         disabled={saving}
                         onClick={() => setQuickModuleOpen(true)}
                       >
@@ -994,7 +998,7 @@ export function CourseHub() {
                       </button>
                     </div>
 
-                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-muted/30 px-5 py-8 dark:bg-muted/20 sm:min-h-[14rem] sm:px-6 sm:py-10">
+                    <div className="sn-panel-dark-soft flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border dark:border-white/10 px-5 py-8 shadow-lg sm:min-h-[14rem] sm:px-6 sm:py-10">
                       <div className="flex flex-col gap-5">
                         <div className="flex items-start gap-4">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
@@ -1035,7 +1039,7 @@ export function CourseHub() {
                         <Button
                           type="button"
                           variant="outline"
-                          className="w-full gap-2 border-border/60 bg-card/80 py-5 text-sm font-semibold sm:py-6"
+                          className="w-full gap-2 border-border dark:border-white/15 bg-muted/35 dark:bg-white/5 py-5 text-sm font-semibold hover:bg-muted/60 dark:hover:bg-white/10 sm:py-6"
                           onClick={scrollToModules}
                         >
                           <ListChecks className="h-4 w-4 shrink-0" />
@@ -1058,7 +1062,15 @@ export function CourseHub() {
 
       {/* ── DRAFT MODULES — Training Hub “practice scenarios” panel ─────── */}
       <section id="hub-modules" className="scroll-mt-8">
-        <div className={TRAINING_HUB_PANEL}>
+        <div className={cn(TRAINING_HUB_PANEL, 'relative overflow-hidden')}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{
+              background:
+                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <SectionLabel>
@@ -1121,7 +1133,7 @@ export function CourseHub() {
                 className={cn(
                   'flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm',
                   allModulesReady &&
-                    'border-violet-300 bg-violet-500/10 text-violet-800 dark:border-violet-500/30 dark:text-violet-100',
+                    'border-emerald-500/35 bg-emerald-500/[0.06] text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-950/20 dark:text-emerald-300',
                 )}
                 style={
                   allModulesReady
@@ -1136,8 +1148,8 @@ export function CourseHub() {
               >
                 {allModulesReady ? (
                   <>
-                    <ListChecks className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" />
-                    <span className="text-violet-800 dark:text-violet-50">All modules ready — you can publish.</span>
+                    <ListChecks className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                    <span className="text-emerald-700 dark:text-emerald-300">All modules ready — you can publish.</span>
                   </>
                 ) : (
                   <>
@@ -1250,7 +1262,15 @@ export function CourseHub() {
 
       {/* ── SAVED DRAFTS — same panel treatment as practice scenarios ───── */}
       <section aria-labelledby="hub-drafts-heading">
-        <div className={TRAINING_HUB_PANEL}>
+        <div className={cn(TRAINING_HUB_PANEL, 'relative overflow-hidden')}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{
+              background:
+                'radial-gradient(ellipse 58% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <SectionLabel>Saved drafts</SectionLabel>

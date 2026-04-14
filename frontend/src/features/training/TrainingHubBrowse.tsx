@@ -288,15 +288,15 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 admin settings to tailor generated scenarios to your business.
               </p>
               {coachBanner && (
-                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-100">
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-800 dark:text-violet-100">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-violet-50">Tuned from your performance</p>
-                    <p className="mt-0.5 leading-relaxed text-violet-200/95">{coachBanner}</p>
+                  <p className="font-bold text-violet-900 dark:text-violet-50">Tuned from your performance</p>
+                  <p className="mt-0.5 leading-relaxed text-violet-800/95 dark:text-violet-200/95">{coachBanner}</p>
                   </div>
                   <button
                     type="button"
-                    className="shrink-0 rounded-lg px-2 py-1 text-violet-300 hover:bg-violet-500/20"
+                  className="shrink-0 rounded-lg px-2 py-1 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
                     onClick={() => setCoachBanner(null)}
                     aria-label="Dismiss"
                   >
@@ -363,15 +363,15 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               start a voice session from a scenario card or describe your own client below.
             </p>
             {coachBanner && (
-              <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-100">
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-800 dark:text-violet-100">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-violet-50">Tuned from your performance</p>
-                  <p className="mt-0.5 leading-relaxed text-violet-200/95">{coachBanner}</p>
+                    <p className="font-bold text-violet-900 dark:text-violet-50">Tuned from your performance</p>
+                    <p className="mt-0.5 leading-relaxed text-violet-800/95 dark:text-violet-200/95">{coachBanner}</p>
                 </div>
                 <button
                   type="button"
-                  className="shrink-0 rounded-lg px-2 py-1 text-violet-300 hover:bg-violet-500/20"
+                    className="shrink-0 rounded-lg px-2 py-1 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
                   onClick={() => setCoachBanner(null)}
                   aria-label="Dismiss"
                 >
@@ -406,11 +406,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
       <section
         aria-label="Industry and focus"
-        className="relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]"
-        style={{
-          background:
-            'linear-gradient(155deg, rgba(22,28,44,0.97) 0%, hsl(var(--card)) 45%, #121826 100%)',
-        }}
+        className="sn-panel-dark relative overflow-hidden rounded-2xl border border-border dark:border-white/10 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.35)] dark:shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]"
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.35]"

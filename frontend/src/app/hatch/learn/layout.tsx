@@ -11,13 +11,13 @@ interface HatchLearnLayoutProps {
 }
 
 function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
-  const { darkMode, hideNav } = useHatchLearnTheme();
+  const { hideNav } = useHatchLearnTheme();
 
   return (
     <div
       className={cn(
         'relative flex min-h-screen min-w-0 flex-col transition-colors',
-        darkMode ? 'bg-background' : 'hatch-learn-light-mode bg-background',
+        'bg-background',
       )}
     >
       {/* Learn flows use the main app shell only — no duplicate top bar */}

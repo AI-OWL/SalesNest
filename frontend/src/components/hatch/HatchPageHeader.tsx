@@ -60,9 +60,9 @@ export function HatchPageHeader({
             SalesNest · Hatch
           </span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+        <h1 className="sn-page-title text-foreground">{title}</h1>
         {description && (
-          <p className="max-w-3xl text-sm leading-relaxed text-[hsl(var(--app-text-muted))] dark:text-[hsl(var(--app-text-muted-dark))]">
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}

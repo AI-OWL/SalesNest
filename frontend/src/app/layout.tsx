@@ -36,7 +36,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body className={`${inter.className} font-sans antialiased not-italic`}>
+      <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script
             id="salesnest-canonical-host"
@@ -45,7 +45,7 @@ export default function RootLayout({
           />
         ) : null}
         <Providers>
-          <div className="flex min-h-screen flex-col">
+          <div className="sn-headings-consistent flex min-h-screen flex-col">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
             <ConditionalAppLegalDisclaimer />
           </div>

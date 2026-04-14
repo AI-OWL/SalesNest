@@ -330,7 +330,7 @@ export default function CompanyDnaPage() {
           {error ? (
             <div
               role="alert"
-              className="mb-6 rounded-xl border border-destructive/30 bg-destructive/8 px-4 py-3 text-sm text-destructive"
+              className="mb-6 rounded-xl border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-4 py-3 text-sm text-[var(--sn-red)]"
             >
               {error}
             </div>
@@ -345,7 +345,7 @@ export default function CompanyDnaPage() {
               transition={{ duration: 0.2 }}
               className="flex w-full flex-col gap-6"
             >
-              <div className="hatch-setup-well mx-auto w-full max-w-4xl space-y-6 rounded-xl border border-border bg-card/50 p-6 sm:p-8 dark:border-transparent dark:bg-transparent">
+              <div className="mx-auto w-full max-w-4xl space-y-6 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
                 <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border/80 pb-4 dark:border-white/[0.07]">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -371,7 +371,7 @@ export default function CompanyDnaPage() {
                     {companyDna?.is_prefilled === true && !prefillBannerDismissed ? (
                       <div
                         role="status"
-                        className="relative rounded-lg border border-border bg-muted/50 px-4 py-3 pr-10 text-sm text-foreground dark:bg-muted/20"
+                        className="relative rounded-lg border border-border bg-muted/25 px-4 py-3 pr-10 text-sm text-foreground"
                       >
                         <p className="leading-snug text-muted-foreground">
                           These fields were pre-filled from your account setup. Please review and update them
@@ -679,7 +679,7 @@ export default function CompanyDnaPage() {
                         </FieldGroup>
                       </>
                     )}
-                    <div className="rounded-[10px] border border-border bg-muted p-5">
+                    <div className="rounded-[10px] border border-border bg-muted/15 p-5">
                       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-medium text-foreground">AI coaching insights</p>
@@ -720,7 +720,7 @@ export default function CompanyDnaPage() {
                         />
                       )}
                     </div>
-                    <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground dark:bg-muted/20">
+                    <p className="rounded-lg border border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
                       Add product messaging in{' '}
                       <Link
                         href={paths.messaging}
@@ -735,7 +735,7 @@ export default function CompanyDnaPage() {
                 </div>
               </div>
 
-              <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
                   <Link href={paths.dashboard}>Dashboard</Link>
                 </Button>

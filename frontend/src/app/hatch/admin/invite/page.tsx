@@ -149,7 +149,7 @@ export default function InvitePage() {
               />
               <Button
                 type="button"
-                className="h-10 shrink-0 gap-2 bg-sky-600 text-[13px] font-semibold text-white hover:bg-sky-700 sm:min-w-[132px] dark:bg-sky-600 dark:hover:bg-sky-500"
+                className="h-10 shrink-0 gap-2 bg-[var(--sn-red)] text-[13px] font-semibold text-white hover:bg-[var(--sn-red-hover)] sm:min-w-[132px]"
                 disabled={!inviteEmailValid}
                 onClick={() =>
                   router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`)

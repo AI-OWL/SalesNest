@@ -128,7 +128,7 @@ export default function ProductContextPage() {
         <SetupAiCoachBanner>{productCoachInsight}</SetupAiCoachBanner>
       </div>
 
-      <div className="hatch-setup-well rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8 dark:border-transparent dark:bg-transparent dark:shadow-none">
+      <div className="p-0 sm:p-0">
         {error ? (
           <div
             role="alert"

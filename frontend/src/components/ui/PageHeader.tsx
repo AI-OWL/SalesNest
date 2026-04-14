@@ -27,7 +27,7 @@ export function PageHeader({ title, subtitle, icon, actions, backHref, backLabel
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="page-title">{title}</h1>
+          <h1 className="sn-page-title text-foreground">{title}</h1>
           {subtitle && <p className="page-sub">{subtitle}</p>}
         </div>
       </div>

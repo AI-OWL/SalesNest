@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 type Tone = 'sky' | 'violet';
 
 const SKIN: Record<Tone, string> = {
-  sky: 'border-sky-500/25 bg-sky-500/[0.06] dark:border-sky-500/20 dark:bg-sky-950/30',
-  violet: 'border-violet-500/25 bg-violet-500/[0.06] dark:border-violet-500/20 dark:bg-violet-950/25',
+  sky: 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)]',
+  violet: 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)]',
 };
 
 /**
@@ -35,7 +35,7 @@ export function SetupAiCoachBanner({
       <Sparkles
         className={cn(
           'mt-0.5 h-4 w-4 shrink-0',
-          tone === 'sky' ? 'text-sky-600 dark:text-sky-400' : 'text-violet-600 dark:text-violet-400',
+          'text-[var(--sn-red)]',
         )}
         aria-hidden
       />

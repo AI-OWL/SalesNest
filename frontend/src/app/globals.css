@@ -524,6 +524,20 @@ tr.row-interactive {
    ============================================ */
 
 :root {
+  /* Shared dark-surface primitives for Training/Leaderboard/CRM pages */
+  --sn-surface-dark-1: #161c2c;
+  --sn-surface-dark-2: #121826;
+  --sn-surface-dark-3: #0f141f;
+  --sn-surface-dark-4: #0d1118;
+  --sn-surface-shadow-strong: 0 18px 50px -24px rgba(0, 0, 0, 0.65);
+  --sn-surface-shadow-soft: 0 18px 50px -28px rgba(0, 0, 0, 0.55);
+
+  --sn-brand-red-rgb: 229, 57, 53;
+  --sn-brand-blue-rgb: 59, 130, 246;
+  --sn-brand-violet-rgb: 139, 92, 246;
+  --sn-brand-violet-soft-rgb: 167, 139, 250;
+  --sn-brand-slate-rgb: 148, 163, 184;
+
   /*
    * Shared “professional” surfaces: Hatch admin canvas, Sessions list, Training hubs.
    * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (red) for CTAs only.
@@ -538,8 +552,8 @@ tr.row-interactive {
   --app-border-dark: 217 22% 20%;
   --app-text-muted: 220 9% 42%;
   --app-text-muted-dark: 215 16% 65%;
-  --hatch-admin-sidebar: 222 41% 13%;
-  --hatch-admin-sidebar-hover: 217 32% 18%;
+  --hatch-admin-sidebar: 220 24% 96%;
+  --hatch-admin-sidebar-hover: 220 20% 92%;
   --hatch-admin-hero-tint: 220 35% 97%;
   --hatch-admin-hero-tint-dark: 222 40% 10%;
   --hatch-admin-flow-ribbon: 220 18% 95%;
@@ -636,6 +650,117 @@ tr.row-interactive {
   --hatch-glow-primary-rgb: 124, 58, 237;
   --hatch-glow-lavender-rgb: 167, 139, 250;
   --hatch-skill-card-shadow: 0 8px 32px rgba(var(--hatch-glow-primary-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+}
+
+.dark {
+  --hatch-admin-sidebar: 222 41% 13%;
+  --hatch-admin-sidebar-hover: 217 32% 18%;
+}
+
+/* ============================================================
+   SALESNEST APP SURFACES (shared page-level primitives)
+   ============================================================ */
+.sn-aurora-hero {
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% -20%,
+      rgba(var(--sn-brand-violet-rgb), 0.2),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 100% 0%,
+      rgba(var(--sn-brand-red-rgb), 0.1),
+      transparent 50%
+    );
+}
+
+.sn-aurora-hero-strong {
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      rgba(var(--sn-brand-violet-rgb), 0.22),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 100% 0%,
+      rgba(var(--sn-brand-red-rgb), 0.12),
+      transparent 50%
+    );
+}
+
+.sn-panel-dark {
+  background: linear-gradient(
+    145deg,
+    hsl(var(--card)) 0%,
+    hsl(var(--card) / 0.92) 55%,
+    hsl(var(--muted) / 0.65) 100%
+  );
+  box-shadow: var(--shadow-elevated);
+}
+
+.dark .sn-panel-dark {
+  background: linear-gradient(
+    145deg,
+    var(--sn-surface-dark-1) 0%,
+    hsl(var(--card)) 48%,
+    var(--sn-surface-dark-3) 100%
+  );
+  box-shadow: var(--sn-surface-shadow-strong);
+}
+
+.sn-panel-dark-soft {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--card)) 0%,
+    hsl(var(--muted) / 0.45) 100%
+  );
+}
+
+.dark .sn-panel-dark-soft {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 28, 44, 0.92) 0%,
+    hsl(var(--card)) 100%
+  );
+}
+
+.sn-panel-dark-only {
+  background: unset;
+  box-shadow: unset;
+}
+
+.dark .sn-panel-dark-only {
+  background: linear-gradient(
+    145deg,
+    var(--sn-surface-dark-1) 0%,
+    hsl(var(--card)) 48%,
+    var(--sn-surface-dark-3) 100%
+  );
+  box-shadow: var(--sn-surface-shadow-strong);
+}
+
+/* Global heading consistency across all app pages */
+.sn-headings-consistent h1 {
+  font-family: var(--font-app);
+  font-size: clamp(1.875rem, 1.65rem + 0.9vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.sn-headings-consistent h2 {
+  font-family: var(--font-app);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Primary page title style used across core app routes */
+.sn-page-title {
+  font-family: var(--font-app);
+  font-size: clamp(1.875rem, 1.65rem + 0.9vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 
@@ -1144,6 +1269,12 @@ tr.row-interactive {
     --sf-pers-amiable-header-bg: 1 76% 9%;
   }
 
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-app);
+  }
+
   /**
    * App-wide: hide default OS scrollbars (wheel / trackpad / touch unchanged).
    * Add class `sn-scrollbar-visible` on a scroll container to restore a thin themed bar.
@@ -1387,26 +1518,19 @@ html:not(.dark) .sn-dashboard {
 
 /* ── Hatch setup wizard — align with app canvas / surfaces (calmer dark mode) ── */
 .dark .hatch-setup-shell {
-  background: hsl(var(--app-surface-dark));
-  border: 1px solid hsl(var(--app-border-dark));
-  box-shadow: 0 1px 3px hsl(0 0% 0% / 0.28);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .dark .hatch-setup-well {
-  position: relative;
-  overflow: hidden;
-  border-color: hsl(var(--app-border-dark)) !important;
-  background: hsl(var(--app-surface-dark)) !important;
-  box-shadow: 0 1px 2px hsl(0 0% 0% / 0.2);
+  position: static;
+  overflow: visible;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none;
 }
 .dark .hatch-setup-well::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, hsl(199 89% 48% / 0.12), transparent);
-  pointer-events: none;
+  content: none;
 }
 .dark .hatch-setup-tile {
   border-color: hsl(var(--app-border-dark));
@@ -1417,32 +1541,14 @@ html:not(.dark) .sn-dashboard {
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
 .sn-training-canvas {
   min-height: 100vh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-app);
 }
 
 .dark .sn-training-canvas {
-  /* Anchor canvas */
-  --sn-canvas: #161c2d;
-  --sn-bg-deep: #161c2d;
-  /* Layers stepped above base for cards / hover */
-  --sn-bg-card: #1a2339;
-  --sn-bg-elevated: #222c45;
-  --sn-bg-hover: #2a3554;
-  --sn-bg-active: #323e5e;
-  /* Tailwind semantic surfaces (AppShell main, bg-background, bg-card, gradients) */
-  --background: 222 34% 13%;
-  --foreground: 210 20% 95%;
-  --surface: 222 34% 13%;
-  --surface-alt: 222 32% 16%;
-  --card: 222 30% 17%;
-  --card-foreground: 210 20% 95%;
-  --popover: 222 32% 15%;
-  --popover-foreground: 210 20% 95%;
-  --muted: 222 28% 18%;
-  --muted-foreground: 220 9% 58%;
-  --border: 222 22% 24%;
-  --border-strong: 222 20% 30%;
-  --input: 222 22% 24%;
-  background-color: var(--sn-canvas);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 /* ── Page-enter animation ── */
@@ -1847,14 +1953,16 @@ nav[aria-label='Company DNA sections'] button {
 
   /** Primary content cards on app canvas */
   .app-surface-card {
-    background-color: hsl(var(--app-surface));
-    border: 1px solid hsl(var(--app-border));
-    box-shadow: 0 1px 2px hsl(220 14% 9% / 0.04);
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+    box-shadow: var(--shadow-card);
   }
   .dark .app-surface-card {
-    background-color: hsl(var(--app-surface-dark));
-    border-color: hsl(var(--app-border-dark));
-    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.25);
+    background-color: hsl(var(--card));
+    border-color: hsl(var(--border));
+    color: hsl(var(--foreground));
+    box-shadow: var(--shadow-card);
   }
 
   /** Hero / large panels on Hatch dashboard */

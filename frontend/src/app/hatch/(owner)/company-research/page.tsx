@@ -83,7 +83,7 @@ export default function CompanyResearchPage() {
   const arrStr = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 pb-16">
+    <div className="relative mx-auto max-w-5xl space-y-8 pb-16">
       <HatchPageHeader
         title="Company research — KIA"
         description="One place for products, demand, finances, marketing, gaps, and priorities — synthesized from live intelligence + your org context."
@@ -108,7 +108,7 @@ export default function CompanyResearchPage() {
       />
 
       {error && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div className="sn-panel-dark-soft rounded-xl border border-destructive/30 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -122,8 +122,7 @@ export default function CompanyResearchPage() {
       {!loading && !report && (
         <div
           className={cn(
-            'rounded-2xl border border-border bg-card p-8 text-center shadow-sm',
-            'dark:border-white/10'
+            'sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-8 text-center shadow-xl'
           )}
         >
           <p className="text-muted-foreground">
@@ -138,10 +137,17 @@ export default function CompanyResearchPage() {
       {!loading && report && !brief && (
         <div
           className={cn(
-            'rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center',
-            'dark:border-white/10'
+            'sn-panel-dark-soft relative overflow-hidden rounded-2xl border border-dashed border-white/20 p-10 text-center'
           )}
         >
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              background:
+                'radial-gradient(ellipse 60% 70% at 0% 0%, rgba(229,57,53,0.2), transparent 52%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+            }}
+            aria-hidden
+          />
           <Sparkles className="mx-auto mb-3 h-10 w-10 text-primary" />
           <p className="text-lg font-semibold text-foreground">Generate your owner brief</p>
           <p className="mt-2 max-w-lg mx-auto text-sm text-muted-foreground">
@@ -159,10 +165,17 @@ export default function CompanyResearchPage() {
         <div className="space-y-6">
           <section
             className={cn(
-              'overflow-hidden rounded-2xl border border-border bg-card shadow-sm',
-              'dark:border-white/10'
+              'sn-panel-dark relative overflow-hidden rounded-2xl border border-border dark:border-white/10 shadow-2xl'
             )}
           >
+            <div
+              className="pointer-events-none absolute inset-0 opacity-30"
+              style={{
+                background:
+                  'radial-gradient(ellipse 60% 75% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 50% 62% at 100% 100%, rgba(167,139,250,0.16), transparent 50%)',
+              }}
+              aria-hidden
+            />
             <div className="border-b border-border bg-muted/40 px-6 py-4 dark:border-white/10 dark:bg-muted/20">
               <h2 className="text-xl font-bold text-foreground">{str(brief.executive_headline)}</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{str(brief.owner_summary)}</p>
@@ -170,13 +183,13 @@ export default function CompanyResearchPage() {
           </section>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <LineChart className="h-4 w-4" /> Products &amp; momentum
               </h3>
               <ul className="mt-3 space-y-3">
                 {arrObj(brief.products_pipeline).map((row, i) => (
-                  <li key={i} className="rounded-lg border border-border bg-background/80 p-3 text-sm dark:border-white/10">
+                  <li key={i} className="rounded-lg border border-border dark:border-white/10 bg-muted/35 dark:bg-black/20 p-3 text-sm">
                     <p className="font-medium text-foreground">{str(row.name)}</p>
                     <p className="mt-1 text-muted-foreground">{str(row.role_in_lineup)} · {str(row.demand_signal)}</p>
                     {row.watchouts != null && (
@@ -187,7 +200,7 @@ export default function CompanyResearchPage() {
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <Target className="h-4 w-4" /> Local market &amp; showroom
               </h3>
@@ -195,14 +208,14 @@ export default function CompanyResearchPage() {
             </section>
           </div>
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+          <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Marketing playbook</h3>
             <p className="mt-3 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
               {str(brief.marketing_playbook)}
             </p>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+          <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Financial snapshot</h3>
             <p className="mt-3 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
               {str(brief.financial_snapshot)}
@@ -210,7 +223,7 @@ export default function CompanyResearchPage() {
           </section>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <TrendingUp className="h-4 w-4" /> Competitive landscape
               </h3>
@@ -220,7 +233,7 @@ export default function CompanyResearchPage() {
                 ))}
               </ul>
             </section>
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <AlertTriangle className="h-4 w-4" /> Gaps &amp; weaknesses
               </h3>
@@ -232,13 +245,13 @@ export default function CompanyResearchPage() {
             </section>
           </div>
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+          <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Improvement roadmap</h3>
             <div className="mt-4 space-y-3">
               {arrObj(brief.improvement_roadmap).map((row, i) => (
                 <div
                   key={i}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4 dark:border-white/10"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-black/20 p-4"
                 >
                   <div>
                     <span className="text-xs font-bold text-primary">P{str(row.priority)}</span>
@@ -252,7 +265,7 @@ export default function CompanyResearchPage() {
           </section>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Risks</h3>
               <ul className="mt-3 list-inside list-disc space-y-1 text-sm">
                 {arrStr(brief.risks).map((x) => (
@@ -260,11 +273,11 @@ export default function CompanyResearchPage() {
                 ))}
               </ul>
             </section>
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
+            <section className="sn-panel-dark-soft rounded-2xl border border-border dark:border-white/10 p-5 shadow-xl">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">KPI scorecard</h3>
               <ul className="mt-3 space-y-2">
                 {arrObj(brief.kpi_scorecard).map((row, i) => (
-                  <li key={i} className="rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10">
+                  <li key={i} className="rounded-lg border border-border dark:border-white/10 bg-muted/35 dark:bg-black/20 px-3 py-2 text-sm">
                     <span className="font-medium text-foreground">{str(row.metric)}</span>
                     <span className="text-muted-foreground"> — {str(row.target_range)}</span>
                     <p className="text-xs text-muted-foreground mt-0.5">{str(row.why_it_matters)}</p>
@@ -274,7 +287,15 @@ export default function CompanyResearchPage() {
             </section>
           </div>
 
-          <section className="rounded-2xl border border-primary/20 bg-primary/5 p-5 dark:border-primary/30">
+          <section className="sn-panel-dark relative overflow-hidden rounded-2xl border border-primary/30 p-5">
+            <div
+              className="pointer-events-none absolute inset-0 opacity-35"
+              style={{
+                background:
+                  'radial-gradient(ellipse 60% 70% at 0% 0%, rgba(229,57,53,0.22), transparent 52%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 50%)',
+              }}
+              aria-hidden
+            />
             <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Deals to win — next 90 days</h3>
             <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-foreground">
               {arrStr(brief.deals_to_win_next_90_days).map((x) => (

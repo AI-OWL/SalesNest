@@ -31,7 +31,15 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
 
   return (
     <div className="space-y-5">
-      <div className="hatch-admin-hero-panel overflow-hidden rounded-2xl p-5 md:p-6">
+      <div className="sn-panel-dark relative overflow-hidden rounded-3xl border border-border dark:border-white/10 p-5 shadow-2xl md:p-6">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            background:
+              'radial-gradient(ellipse 62% 76% at 0% 0%, rgba(229,57,53,0.2), transparent 54%), radial-gradient(ellipse 52% 64% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
+          }}
+          aria-hidden
+        />
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[hsl(var(--app-text-muted))] dark:text-[hsl(var(--app-text-muted-dark))]">
@@ -50,10 +58,10 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
 
         {insight ? (
           <div
-            className="mb-5 flex gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.06] px-4 py-3 dark:border-sky-500/20 dark:bg-sky-950/30"
+            className="sn-panel-dark-soft mb-5 flex gap-3 rounded-xl border border-border dark:border-white/10 px-4 py-3 shadow-lg"
             role="status"
           >
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             <p className="text-sm leading-relaxed text-foreground/90">{insight}</p>
           </div>
         ) : null}
@@ -66,9 +74,9 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
           {FLOW.map((f, i) => (
             <div
               key={f.step}
-              className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border/60 bg-background/60 px-2 py-2 dark:bg-background/25 sm:gap-3 sm:px-3"
+              className="sn-panel-dark-soft flex min-w-0 items-center gap-2.5 rounded-lg border border-border dark:border-white/10 px-2 py-2 sm:gap-3 sm:px-3"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[hsl(var(--app-border))] bg-[hsl(var(--app-surface))] text-foreground shadow-sm dark:border-[hsl(var(--app-border-dark))] dark:bg-[hsl(var(--app-surface-muted-dark))]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border dark:border-white/10 bg-muted/40 dark:bg-white/5 text-foreground shadow-sm">
                 <f.icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
@@ -118,7 +126,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
         </div>
 
         <p className="mt-4 flex flex-wrap items-start gap-2 border-t border-border/60 pt-4 text-xs leading-relaxed text-muted-foreground">
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden />
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--sn-red)]" aria-hidden />
           <span>
             Voice sessions and post-call reports use the same module context your reps just studied — for
             measurable, realistic communication quality.
@@ -131,16 +139,10 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
 
 type Tone = 'rose' | 'sky' | 'violet';
 
-const TONE_RING: Record<Tone, string> = {
-  rose: 'ring-rose-400/20 hover:ring-rose-400/35 dark:ring-rose-500/25',
-  sky: 'ring-sky-400/20 hover:ring-sky-400/35 dark:ring-sky-500/25',
-  violet: 'ring-violet-400/20 hover:ring-violet-400/35 dark:ring-violet-500/25',
-};
-
 const TONE_ACCENT: Record<Tone, string> = {
-  rose: 'bg-rose-500/[0.08] text-rose-800 dark:text-rose-200',
-  sky: 'bg-sky-500/[0.08] text-sky-900 dark:text-sky-200',
-  violet: 'bg-violet-500/[0.08] text-violet-900 dark:text-violet-200',
+  rose: 'bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
+  sky: 'bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
+  violet: 'bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
 };
 
 function PathCard({
@@ -165,13 +167,19 @@ function PathCard({
       type="button"
       onClick={onClick}
       className={cn(
-        'group app-surface-card flex w-full flex-col rounded-2xl p-5 text-left transition',
-        'hover:-translate-y-0.5 hover:shadow-md',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500/60',
-        'ring-1 ring-transparent',
-        TONE_RING[tone],
+        'group sn-panel-dark-soft relative flex w-full flex-col overflow-hidden rounded-2xl border border-border dark:border-white/10 p-5 text-left shadow-lg transition',
+        'hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-xl',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sn-red-border)]',
       )}
     >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-30"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 62% at 0% 0%, rgba(229,57,53,0.18), transparent 56%), radial-gradient(ellipse 55% 58% at 100% 100%, rgba(167,139,250,0.16), transparent 52%)',
+        }}
+        aria-hidden
+      />
       <div className="mb-3 flex items-start justify-between gap-2">
         <span
           className={cn(
@@ -185,9 +193,12 @@ function PathCard({
       </div>
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
-      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 dark:text-sky-400">
+      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300">
         {cta}
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        <ArrowRight
+          className="h-4 w-4 text-violet-300 transition-transform group-hover:translate-x-0.5"
+          aria-hidden
+        />
       </span>
     </button>
   );

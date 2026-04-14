@@ -74,6 +74,7 @@ class CompanyDnaResponse(BaseModel):
     ai_insights: Optional[dict] = None
     created_at: datetime
     updated_at: datetime
+    is_prefilled: bool = False
 
     class Config:
         from_attributes = True

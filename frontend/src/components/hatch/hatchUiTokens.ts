@@ -10,6 +10,19 @@ export function hatchElevatedCard(className?: string) {
   );
 }
 
+/**
+ * Flat panels for data-heavy Hatch pages (owner dashboard, etc.).
+ * Leaderboard / training session UIs use solid `bg-card` + light border — not glass + gradient on every block.
+ */
+export function hatchCalmCard(className?: string) {
+  return cn(
+    'rounded-2xl border bg-card shadow-sm',
+    'border-border/80',
+    'dark:border-white/[0.08]',
+    className,
+  );
+}
+
 export function hatchSectionSurface(className?: string) {
   return cn(
     'rounded-3xl border shadow-md',

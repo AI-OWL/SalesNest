@@ -11,24 +11,24 @@ export function OnboardingContainer({
 }: OnboardingContainerProps) {
   return (
     <div
-      className="w-full max-w-2xl rounded-2xl border p-8 shadow-card"
+      className="w-full max-w-2xl rounded-3xl border p-6 shadow-card md:p-8"
       style={{
         background: 'var(--sn-bg-card)',
         borderColor: 'var(--sn-border)',
       }}
     >
       {(title || subtitle) && (
-        <div className="mb-6 text-center">
+        <div className="mb-7 text-center">
           {title && (
             <h1
-              className="text-2xl font-bold tracking-tight"
+              className="text-2xl font-bold tracking-tight md:text-3xl"
               style={{ color: 'var(--sn-text-1)' }}
             >
               {title}
             </h1>
           )}
           {subtitle && (
-            <p className="text-sm mt-1" style={{ color: 'var(--sn-text-2)' }}>
+            <p className="mt-2 text-sm md:text-base" style={{ color: 'var(--sn-text-2)' }}>
               {subtitle}
             </p>
           )}

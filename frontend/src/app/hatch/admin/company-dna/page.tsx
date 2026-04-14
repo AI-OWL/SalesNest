@@ -14,6 +14,7 @@ import {
   Target,
   TrendingUp,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -39,6 +40,15 @@ import {
   SetupSurfaceTextarea,
   SetupSurfaceSelect,
 } from '@/features/hatch-setup/components';
+import {
+  buildCustomMethodology,
+  CUSTOM_METHODOLOGY_MIN_LENGTH,
+  getCustomMethodologyDetail,
+  getMethodologySelectValue,
+  isSalesMethodologyComplete,
+  METHODOLOGY_OPTION_LABELS,
+  METHODOLOGY_SELECT_VALUES,
+} from '@/features/hatch-admin/lib/salesMethodology';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
@@ -57,7 +67,6 @@ const INDUSTRIES = [
   'Logistics',
   'Other',
 ];
-const METHODOLOGIES = ['MEDDIC', 'Challenger Sale', 'SPIN Selling', 'Sandler', 'Solution Selling', 'Custom'];
 
 const STEPS = [
   { key: 'basics', label: 'Basics', short: 'Name & industry', icon: Building2 },
@@ -91,6 +100,7 @@ export default function CompanyDnaPage() {
   } = useHatchAdminStore();
 
   const [step, setStep] = useState<StepKey>('basics');
+  const [prefillBannerDismissed, setPrefillBannerDismissed] = useState(false);
   const [enrichingSite, setEnrichingSite] = useState(false);
   const [improvingField, setImprovingField] = useState<'desc' | 'onepager' | null>(null);
   const [customMethodologyNotes, setCustomMethodologyNotes] = useState('');
@@ -166,7 +176,7 @@ export default function CompanyDnaPage() {
   const canProceedAbout = (form.company_description || '').trim().length > 0;
   const canProceedTarget =
     (form.icp_description || '').trim().length > 0 && (form.prospect_roles || []).length > 0;
-  const canProceedSales = (form.sales_methodology || '').trim().length > 0;
+  const canProceedSales = isSalesMethodologyComplete(form.sales_methodology);
 
   const completedStepIds = useMemo(() => {
     const s = new Set<string>();
@@ -196,7 +206,9 @@ export default function CompanyDnaPage() {
         mixed_methods: customMethodMix,
       });
     }
-    return saveCompanyDna({ ...form, sales_methodology: sm });
+    const ok = await saveCompanyDna({ ...form, sales_methodology: sm });
+    if (ok) setPrefillBannerDismissed(true);
+    return ok;
   };
   const handleNext = async () => {
     if (!stepCanProceed(step)) return;
@@ -331,7 +343,7 @@ export default function CompanyDnaPage() {
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Saving
                     </span>
-                  ) : companyDna ? (
+                  ) : companyDna && companyDna.is_prefilled !== true ? (
                     <span className="shrink-0 text-xs font-medium text-muted-foreground">Saved</span>
                   ) : null}
                 </div>
@@ -339,6 +351,25 @@ export default function CompanyDnaPage() {
                 <div className="space-y-6">
                 {step === 'basics' && (
                   <>
+                    {companyDna?.is_prefilled === true && !prefillBannerDismissed ? (
+                      <div
+                        role="status"
+                        className="relative rounded-lg border border-border bg-muted/50 px-4 py-3 pr-10 text-sm text-foreground dark:bg-muted/20"
+                      >
+                        <p className="leading-snug text-muted-foreground">
+                          These fields were pre-filled from your account setup. Please review and update them
+                          before continuing.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setPrefillBannerDismissed(true)}
+                          className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          aria-label="Dismiss notice"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : null}
                     <FieldGroup>
                       <DnaFieldLabel htmlFor="company_name" required>
                         Company name
@@ -543,17 +574,49 @@ export default function CompanyDnaPage() {
                       </DnaFieldLabel>
                       <SetupSurfaceSelect
                         id="sales_methodology"
-                        value={form.sales_methodology || ''}
-                        onChange={(e) => updateField('sales_methodology', e.target.value)}
+                        value={getMethodologySelectValue(form.sales_methodology)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (v === 'Custom') {
+                            updateField('sales_methodology', 'Custom');
+                          } else {
+                            updateField('sales_methodology', v);
+                          }
+                        }}
                         className="max-w-md"
                       >
                         <option value="">Select methodology</option>
-                        {METHODOLOGIES.map((m) => (
+                        {METHODOLOGY_SELECT_VALUES.map((m) => (
                           <option key={m} value={m}>
-                            {m}
+                            {METHODOLOGY_OPTION_LABELS[m] ?? m}
                           </option>
                         ))}
                       </SetupSurfaceSelect>
+                      <p className="text-xs text-muted-foreground">
+                        Many teams blend frameworks (e.g. discovery questions from one method, qualification
+                        from another). Choose <span className="font-medium text-foreground">Custom / mixed</span>{' '}
+                        to describe your real process.
+                      </p>
+                      {getMethodologySelectValue(form.sales_methodology) === 'Custom' ? (
+                        <div className="mt-3 space-y-2">
+                          <DnaFieldLabel htmlFor="sales_methodology_custom" required>
+                            Describe your approach
+                          </DnaFieldLabel>
+                          <SetupSurfaceTextarea
+                            id="sales_methodology_custom"
+                            value={getCustomMethodologyDetail(form.sales_methodology)}
+                            onChange={(e) =>
+                              updateField('sales_methodology', buildCustomMethodology(e.target.value))
+                            }
+                            placeholder="e.g. SPIN-style questions early, Challenger-style teaching in demos, MEDDIC for enterprise deals…"
+                            rows={4}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            At least {CUSTOM_METHODOLOGY_MIN_LENGTH} characters so Hatch can personalize
+                            coaching. Continue stays disabled until this is filled.
+                          </p>
+                        </div>
+                      ) : null}
                     </FieldGroup>
                     {form.sales_methodology === 'Custom' && (
                       <>
@@ -615,7 +678,11 @@ export default function CompanyDnaPage() {
                             clearError();
                             await generateInsights();
                           }}
-                          disabled={generatingInsights || !companyDna}
+                          disabled={
+                            generatingInsights ||
+                            !companyDna ||
+                            companyDna.is_prefilled === true
+                          }
                         >
                           {generatingInsights ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -625,7 +692,7 @@ export default function CompanyDnaPage() {
                           {generatingInsights ? 'Generating…' : 'Generate'}
                         </Button>
                       </div>
-                      {!companyDna ? (
+                      {!companyDna || companyDna.is_prefilled === true ? (
                         <p className="text-sm text-muted-foreground">
                           Save your Company DNA first to generate insights.
                         </p>

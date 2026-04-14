@@ -94,7 +94,7 @@ export default function InvitePage() {
             </IconCircle>
             <h2 className="mt-5 text-base font-semibold tracking-tight text-foreground">Setup complete</h2>
             <p className="mt-2 text-[13px] font-normal leading-relaxed text-muted-foreground">
-              Your Hatch program is configured. Invite new reps to start onboarding—they&apos;ll land in their
+              Your Hatch program is configured. Invite reps to start onboarding—they&apos;ll land in their
               training path automatically.
             </p>
             <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:items-stretch">

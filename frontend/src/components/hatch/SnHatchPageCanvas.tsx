@@ -6,43 +6,31 @@ import { cn } from '@/lib/utils';
 export type SnHatchPageCanvasProps = {
   children: ReactNode;
   className?: string;
-  /** Skip top radial mesh (e.g. full-bleed module editor children). */
-  hideGradient?: boolean;
   /** Remove horizontal padding (immersive flows). */
   fullBleed?: boolean;
+  /** Tighter padding for Hatch learn (no hero bar — avoid “framed page” spacing). */
+  compactContent?: boolean;
 };
 
 /**
- * Same canvas rhythm as Train on leads & Practice hub: soft hero gradient + wide content band.
+ * Hatch content band: plain `bg-background` (no top hero gradient — consistent flat shell).
  */
 export function SnHatchPageCanvas({
   children,
   className,
-  hideGradient,
   fullBleed,
+  compactContent,
 }: SnHatchPageCanvasProps) {
   return (
     <div className={cn('relative min-h-full min-w-0 bg-background pb-12', className)}>
-      {!hideGradient && (
-        <>
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[min(360px,50vh)] bg-gradient-to-b from-primary/8 via-transparent to-transparent dark:from-violet-500/8 dark:to-transparent"
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[280px] opacity-30 dark:opacity-50"
-            style={{
-              background:
-                'radial-gradient(ellipse 70% 55% at 50% -5%, rgba(229,57,53,0.07), transparent 55%)',
-            }}
-            aria-hidden
-          />
-        </>
-      )}
       <div
         className={cn(
           'relative mx-auto w-full max-w-[min(100%,92rem)] not-italic',
-          fullBleed ? 'px-0 pt-0' : 'px-6 pb-2 pt-[max(1.75rem,env(safe-area-inset-top,0px))] sm:pt-10 lg:px-8 lg:pt-12',
+          fullBleed
+            ? 'px-0 pt-0'
+            : compactContent
+              ? 'px-4 pb-4 pt-4 sm:px-6 sm:pt-6 lg:px-8'
+              : 'px-6 pb-2 pt-[max(1.75rem,env(safe-area-inset-top,0px))] sm:pt-10 lg:px-8 lg:pt-12',
         )}
       >
         {children}

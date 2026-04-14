@@ -172,6 +172,19 @@ class HatchCourseService:
             db.flush()
             return self._serialize_course(course)
 
+    def delete_course(self, course_id: UUID, organization_id: UUID) -> None:
+        """Delete a draft or archived course. Published courses cannot be deleted."""
+        with get_db_session() as db:
+            course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+            if not course:
+                raise ValueError("Course not found")
+            if course.organization_id != organization_id:
+                raise PermissionError("Course does not belong to this organization")
+            if course.status == "published":
+                raise ValueError("Cannot delete a published course")
+            db.delete(course)
+            db.flush()
+
     def publish_course(self, course_id: UUID, organization_id: UUID) -> dict:
         with get_db_session() as db:
             course = (

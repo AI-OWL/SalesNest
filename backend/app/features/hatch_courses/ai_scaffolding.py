@@ -22,8 +22,8 @@ from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
-MAX_QUESTIONS = 3
-MIN_QUESTIONS = 2
+MAX_QUESTIONS = 4
+MIN_QUESTIONS = 3
 
 # Default wizard output: company → role → ICP → sales process → skills (Task 5D).
 MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
@@ -181,7 +181,10 @@ or anything else already present in the company context. You already have this d
 ONLY ask about:
 1. The biggest mistakes or challenges new hires make in their first month (institutional knowledge)
 2. Any existing training materials, playbooks, or call scripts they want incorporated
-3. Optionally: anything specific about their sales process not captured above (catch-all)
+3. The team's biggest sales challenge right now and what winning looks like in 90 days
+   (example challenge themes: low discovery conversion, objection handling issues, weak value articulation,
+   deals stalling after first call, long ramp time)
+4. Optionally: anything specific about their sales process not captured above (catch-all)
 
 You have asked {answer_count} questions so far. You should ask between {MIN_QUESTIONS} and {MAX_QUESTIONS} total.
 
@@ -318,6 +321,9 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "activity_push_or_pause"
 - "activity_wire_tap"
 - "activity_dressing_room"
+- "read_personality_types"
+- "note_icp_verify"
+- "note_personality_adapt"
 - "arena_intro"
 - "situation_brief"
 - "situation_brief_2"
@@ -325,12 +331,12 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "arena_mentor"
 - "complete"
 
-For each module, content_types must list EVERY screen in order for that module (same sequence as the example flows above),
-including activity_personality_jukebox, activity_dressing_room, activity_wire_tap, activity_iceberg_dig, and activity_push_or_pause
-where those modules call for them. Do not omit screens from the template flows.
+For modules 1–9, use ["intro", "read", "quiz", "complete"] as the default content_types baseline.
+You MAY insert additional read/quiz pairs and activity_* screens from the list above when the admin conversation clearly calls for deeper practice — keep order logical (intro first, complete last).
 
 - Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
 - Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
+- If a module is titled "Conversation Arena", set has_milestone_call=false, has_assessment_quiz=false, and content_types to ["arena_intro"] only.
 
 Return ONLY valid JSON matching this exact schema:
 {{
@@ -341,7 +347,7 @@ Return ONLY valid JSON matching this exact schema:
     ]
 }}
 
-Every module should have at least one "read" screen plus at least one interactive screen (e.g. "quiz" or an "activity_*" type)."""
+For modules 1–9, every module should include at least one "read" and at least one interactive screen ("quiz" and/or an "activity_*" type) before "complete". Conversation Arena uses only ["arena_intro"]."""
 
         user_prompt = f"""COMPANY CONTEXT:
 {company_context}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 
 const LEAD_METHODS = [
   'Inbound Marketing',
+  'Walk-in Leads',
   'Outbound Prospecting',
   'Referrals',
   'LinkedIn',

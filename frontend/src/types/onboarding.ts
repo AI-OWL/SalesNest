@@ -15,6 +15,7 @@ export type IndustryOption =
   | 'Finance'
   | 'Staffing'
   | 'Ecommerce'
+  | 'Automotive'
   | 'Insurance'
   | 'Consulting'
   | 'Other';
@@ -31,6 +32,7 @@ export type OutreachTypeOption =
 
 export type LeadAcquisitionOption =
   | 'Inbound Marketing'
+  | 'Walk-in Leads'
   | 'Outbound Prospecting'
   | 'Referrals'
   | 'LinkedIn'

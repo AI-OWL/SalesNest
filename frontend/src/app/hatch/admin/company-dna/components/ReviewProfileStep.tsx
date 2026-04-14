@@ -14,16 +14,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import type { AnalyzeCompanyResult } from '@/features/hatch-admin/api/companyAnalyzer';
+import {
+  buildCustomMethodology,
+  CUSTOM_METHODOLOGY_MIN_LENGTH,
+  getCustomMethodologyDetail,
+  getMethodologySelectValue,
+  METHODOLOGY_OPTION_LABELS,
+  METHODOLOGY_SELECT_VALUES,
+} from '@/features/hatch-admin/lib/salesMethodology';
 
 const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
-const METHODOLOGIES = [
-  'MEDDIC',
-  'Challenger Sale',
-  'SPIN Selling',
-  'Sandler',
-  'Solution Selling',
-  'Custom',
-];
 
 interface ReviewProfileStepProps {
   analysis: AnalyzeCompanyResult;
@@ -162,17 +162,42 @@ export function ReviewProfileStep({
             <Label htmlFor="sales_methodology">Sales Methodology</Label>
             <select
               id="sales_methodology"
-              value={analysis.sales_methodology}
-              onChange={(e) => onFieldChange('sales_methodology', e.target.value)}
+              value={getMethodologySelectValue(analysis.sales_methodology)}
+              onChange={(e) => {
+                const v = e.target.value;
+                onFieldChange('sales_methodology', v === 'Custom' ? 'Custom' : v);
+              }}
               className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             >
               <option value="">Select methodology</option>
-              {METHODOLOGIES.map((m) => (
+              {METHODOLOGY_SELECT_VALUES.map((m) => (
                 <option key={m} value={m}>
-                  {m}
+                  {METHODOLOGY_OPTION_LABELS[m] ?? m}
                 </option>
               ))}
             </select>
+            <p className="text-xs text-muted-foreground">
+              Use <span className="font-medium text-foreground">Custom / mixed</span> if your team combines
+              techniques—then describe how below.
+            </p>
+            {getMethodologySelectValue(analysis.sales_methodology) === 'Custom' ? (
+              <div className="space-y-2 pt-1">
+                <Label htmlFor="sales_methodology_custom">Describe your approach</Label>
+                <textarea
+                  id="sales_methodology_custom"
+                  value={getCustomMethodologyDetail(analysis.sales_methodology)}
+                  onChange={(e) =>
+                    onFieldChange('sales_methodology', buildCustomMethodology(e.target.value))
+                  }
+                  rows={4}
+                  placeholder="e.g. SPIN for discovery, Challenger in demos, elements of Sandler on objections…"
+                  className="flex min-h-[100px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <p className="text-xs text-muted-foreground">
+                  At least {CUSTOM_METHODOLOGY_MIN_LENGTH} characters recommended before saving Company DNA.
+                </p>
+              </div>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="core_value_proposition">Value Proposition</Label>

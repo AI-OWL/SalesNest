@@ -10,7 +10,7 @@ const stepDescriptions: Record<string, string> = {
   product_context: 'Add your product details, value props, and common objections.',
   training_config: 'Set completion rules, training duration, content mix, and pacing.',
   generate_curriculum: 'Generate your AI training course based on your company data.',
-  invite_new_hires: 'Invite new hires to start their onboarding journey.',
+  invite_new_hires: 'Invite reps to start their onboarding journey.',
 };
 
 interface SetupChecklistProps {

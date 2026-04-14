@@ -13,7 +13,7 @@ const STEP_META = [
   { path: '/hatch/setup/messaging', label: 'Product & Messaging' },
   { path: '/hatch/setup/configure', label: 'Configure Training' },
   { path: '/hatch/setup/course', label: 'Create Course' },
-  { path: '/hatch/setup/invite', label: 'Invite New Hires' },
+  { path: '/hatch/setup/invite', label: 'Invite Reps' },
 ] as const;
 
 export function HatchSetupProgressBar() {

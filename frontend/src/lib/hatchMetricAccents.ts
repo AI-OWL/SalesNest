@@ -13,7 +13,7 @@ const METRIC_VALUE_DARK = 'dark:text-zinc-50';
 export const HATCH_METRIC_ACCENTS = {
   emerald: {
     shell:
-      'border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent dark:from-emerald-500/14',
+      'border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent dark:border-emerald-500/25 dark:bg-gradient-to-br dark:from-emerald-500/26 dark:via-emerald-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-emerald-950', METRIC_LABEL_DARK),
     value: cn('text-emerald-950', METRIC_VALUE_DARK),
     icon: 'text-emerald-600 dark:text-emerald-400',
@@ -22,7 +22,8 @@ export const HATCH_METRIC_ACCENTS = {
     progress: 'bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-700',
   },
   sky: {
-    shell: 'border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent dark:from-sky-500/14',
+    shell:
+      'border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent dark:border-sky-500/25 dark:bg-gradient-to-br dark:from-sky-500/26 dark:via-sky-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-sky-950', METRIC_LABEL_DARK),
     value: cn('text-sky-950', METRIC_VALUE_DARK),
     icon: 'text-sky-600 dark:text-sky-400',
@@ -31,7 +32,7 @@ export const HATCH_METRIC_ACCENTS = {
   },
   amber: {
     shell:
-      'border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent dark:from-amber-500/14',
+      'border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent dark:border-amber-500/25 dark:bg-gradient-to-br dark:from-amber-500/26 dark:via-amber-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-amber-950', METRIC_LABEL_DARK),
     value: cn('text-amber-950', METRIC_VALUE_DARK),
     icon: 'text-amber-600 dark:text-amber-400',
@@ -40,7 +41,7 @@ export const HATCH_METRIC_ACCENTS = {
   },
   violet: {
     shell:
-      'border-violet-500/35 bg-gradient-to-br from-violet-500/12 to-transparent dark:from-violet-500/14',
+      'border-violet-500/35 bg-gradient-to-br from-violet-500/12 to-transparent dark:border-violet-500/25 dark:bg-gradient-to-br dark:from-violet-500/26 dark:via-violet-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-violet-950', METRIC_LABEL_DARK),
     value: cn('text-violet-950', METRIC_VALUE_DARK),
     icon: 'text-violet-600 dark:text-violet-400',
@@ -49,7 +50,7 @@ export const HATCH_METRIC_ACCENTS = {
   },
   fuchsia: {
     shell:
-      'border-fuchsia-500/35 bg-gradient-to-br from-fuchsia-500/12 to-transparent dark:from-fuchsia-500/14',
+      'border-fuchsia-500/35 bg-gradient-to-br from-fuchsia-500/12 to-transparent dark:border-fuchsia-500/25 dark:bg-gradient-to-br dark:from-fuchsia-500/26 dark:via-fuchsia-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-fuchsia-950', METRIC_LABEL_DARK),
     value: cn('text-fuchsia-950', METRIC_VALUE_DARK),
     icon: 'text-fuchsia-600 dark:text-fuchsia-400',
@@ -58,7 +59,7 @@ export const HATCH_METRIC_ACCENTS = {
   },
   cyan: {
     shell:
-      'border-cyan-500/35 bg-gradient-to-br from-cyan-500/12 to-transparent dark:from-cyan-500/14',
+      'border-cyan-500/35 bg-gradient-to-br from-cyan-500/12 to-transparent dark:border-cyan-500/25 dark:bg-gradient-to-br dark:from-cyan-500/26 dark:via-cyan-950/35 dark:to-[hsl(222_30%_14%)]',
     label: cn('text-cyan-950', METRIC_LABEL_DARK),
     value: cn('text-cyan-950', METRIC_VALUE_DARK),
     icon: 'text-cyan-600 dark:text-cyan-400',

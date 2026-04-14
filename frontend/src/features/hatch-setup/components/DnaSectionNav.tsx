@@ -45,12 +45,19 @@ export function DnaSectionNav({
                 )}
               >
                 <span className="mt-0.5 flex w-5 shrink-0 justify-center" aria-hidden>
-                  {s.done ? (
-                    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-emerald-500/45 bg-emerald-500/15">
+                  {s.active ? (
+                    <span
+                      className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-[var(--sn-red)] bg-[var(--sn-red-soft)] text-[10px] font-bold tabular-nums text-[var(--sn-red)] dark:bg-[var(--sn-red)]/12"
+                      title={`Current step ${i + 1}`}
+                    >
+                      {i + 1}
+                    </span>
+                  ) : s.done ? (
+                    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/12">
                       <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.75} />
                     </span>
                   ) : (
-                    <span className="text-[11px] font-semibold tabular-nums text-[var(--sn-red)]">
+                    <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
                   )}

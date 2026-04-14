@@ -21,6 +21,12 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
+    void fetchCompanyDna({ silent: true });
+    void fetchChecklist();
+  }, []);
+
+  useEffect(() => {
     const run = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
       const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();

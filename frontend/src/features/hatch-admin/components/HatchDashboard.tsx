@@ -35,7 +35,6 @@ import { greetingWithName } from '@/lib/timeGreeting';
 import type { ChecklistItemData } from '@/features/hatch-admin/api';
 import {
   HATCH_BENTO_TILE_CLASS,
-  HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
   HATCH_STAT_CARD_CLASSNAME,
 } from '@/components/hatch/hatchUiTokens';
@@ -44,7 +43,29 @@ import {
   type HatchMetricAccent,
 } from '@/lib/hatchMetricAccents';
 
-const DASH_PANEL = cn('relative z-0 overflow-hidden p-5 md:p-6', HATCH_DEEP_PANEL_CLASS);
+/** Large panels — lighter than page canvas in dark mode + soft edge + top highlight so blocks read “lifted”. */
+const DASH_DEEP_SURFACE = cn(
+  'relative z-0 overflow-hidden rounded-2xl bg-card text-foreground',
+  'shadow-[0_18px_48px_-26px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.05]',
+  'dark:bg-gradient-to-b dark:from-[hsl(222_30%_19%)] dark:via-[hsl(224_28%_16%)] dark:to-[hsl(226_30%_12.5%)]',
+  'dark:shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_12px_48px_-20px_rgba(0,0,0,0.65),0_32px_80px_-36px_rgba(0,0,0,0.82)]',
+  'dark:ring-1 dark:ring-white/[0.08]',
+  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-[1] before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/14 before:to-transparent',
+  'transition-[box-shadow] duration-200',
+  'dark:hover:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_16px_56px_-22px_rgba(0,0,0,0.55),0_40px_96px_-40px_rgba(0,0,0,0.88)]',
+);
+
+const DASH_PANEL = cn(DASH_DEEP_SURFACE, 'p-5 md:p-6');
+
+/** Rows / shortcut tiles inside a panel — still visibly separated from parent + canvas. */
+const DASH_NESTED_SURFACE = cn(
+  'relative overflow-hidden',
+  'dark:bg-gradient-to-b dark:from-[hsl(222_28%_18%)] dark:to-[hsl(226_30%_13%)]',
+  'dark:shadow-[0_0_0_1px_rgba(255,255,255,0.055),0_8px_28px_-14px_rgba(0,0,0,0.55)]',
+  'dark:ring-1 dark:ring-white/[0.07]',
+  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-[1] before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent',
+);
+
 const DASH_CALM_PANEL = cn('relative z-0 overflow-hidden p-4 md:p-5', HATCH_BENTO_TILE_CLASS);
 
 export default function HatchDashboard() {
@@ -284,16 +305,16 @@ export default function HatchDashboard() {
       <section className="grid gap-5 xl:grid-cols-2">
         <section className={DASH_PANEL}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+            className="pointer-events-none absolute inset-0 z-0 opacity-[0.18] dark:opacity-[0.22]"
             style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="mb-4 border-l-2 border-sky-500/55 pl-3 dark:border-sky-400/45">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-sky-800 dark:text-sky-300">
+          <div className="relative z-[1] mb-5 rounded-r-xl rounded-tl-md border-l-[3px] border-sky-500 bg-gradient-to-r from-sky-500/[0.09] via-sky-500/[0.04] to-transparent py-2.5 pl-3.5 pr-2 dark:border-sky-400 dark:from-sky-500/[0.14] dark:via-sky-500/[0.06]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-200">
               Live cohort
             </p>
-            <h2 className="mt-1 text-lg font-semibold text-foreground">Rep activity</h2>
-            <p className="text-sm text-foreground/72 dark:text-muted-foreground">
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">Rep activity</h2>
+            <p className="mt-0.5 text-sm text-foreground/75 dark:text-zinc-400">
               Current learner status across your enrolled team.
             </p>
           </div>
@@ -317,16 +338,16 @@ export default function HatchDashboard() {
 
         <section className={DASH_PANEL}>
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+            className="pointer-events-none absolute inset-0 z-0 opacity-[0.18] dark:opacity-[0.22]"
             style={HATCH_HUB_AMBIENT_STYLE}
             aria-hidden
           />
-          <div className="mb-4 border-l-2 border-violet-500/55 pl-3 dark:border-violet-400/45">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-violet-800 dark:text-violet-300">
+          <div className="relative z-[1] mb-5 rounded-r-xl rounded-tl-md border-l-[3px] border-violet-500 bg-gradient-to-r from-violet-500/[0.09] via-violet-500/[0.04] to-transparent py-2.5 pl-3.5 pr-2 dark:border-violet-400 dark:from-violet-500/[0.14] dark:via-violet-500/[0.06]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-900 dark:text-violet-200">
               Curriculum
             </p>
-            <h2 className="mt-1 text-lg font-semibold text-foreground">Module completion</h2>
-            <p className="text-sm text-foreground/72 dark:text-muted-foreground">
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">Module completion</h2>
+            <p className="mt-0.5 text-sm text-foreground/75 dark:text-zinc-400">
               Completion by module compared with total enrolled reps.
             </p>
           </div>
@@ -349,16 +370,16 @@ export default function HatchDashboard() {
 
       <section className={DASH_PANEL}>
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+          className="pointer-events-none absolute inset-0 z-0 opacity-[0.18] dark:opacity-[0.22]"
           style={HATCH_HUB_AMBIENT_STYLE}
           aria-hidden
         />
-        <div className="mb-4 border-l-2 border-amber-500/55 pl-3 dark:border-amber-400/45">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-900 dark:text-amber-300">
+        <div className="relative z-[1] mb-5 rounded-r-xl rounded-tl-md border-l-[3px] border-amber-500 bg-gradient-to-r from-amber-500/[0.1] via-amber-500/[0.04] to-transparent py-2.5 pl-3.5 pr-2 dark:border-amber-400 dark:from-amber-500/[0.16] dark:via-amber-500/[0.06]">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-950 dark:text-amber-200">
             Shortcuts
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-foreground">More tools</h2>
-          <p className="text-sm text-foreground/72 dark:text-muted-foreground">
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">More tools</h2>
+          <p className="mt-0.5 text-sm text-foreground/75 dark:text-zinc-400">
             Shortcuts for day-to-day course and team management.
           </p>
         </div>
@@ -562,12 +583,24 @@ function StatTopCard({
   progressBarGradient?: boolean;
 }) {
   const a = hatchMetricAccentClasses(accent);
+  const statRing: Record<HatchMetricAccent, string> = {
+    emerald: 'ring-emerald-500/38 dark:ring-emerald-400/38',
+    sky: 'ring-sky-500/38 dark:ring-sky-400/38',
+    amber: 'ring-amber-500/38 dark:ring-amber-400/38',
+    violet: 'ring-violet-500/38 dark:ring-violet-400/38',
+    fuchsia: 'ring-fuchsia-500/38 dark:ring-fuchsia-400/38',
+    cyan: 'ring-cyan-500/38 dark:ring-cyan-400/38',
+  };
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl border p-5 text-foreground shadow-sm transition-[box-shadow,transform] duration-200',
-        'hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none',
+        'relative overflow-hidden rounded-xl border-0 p-5 text-foreground shadow-md shadow-black/18 transition-[box-shadow,transform] duration-200',
+        'ring-1 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none',
+        'dark:shadow-[0_0_0_1px_rgba(255,255,255,0.055),0_12px_40px_-16px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.06)]',
+        'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-[1] before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/14 before:to-transparent',
+        statRing[accent],
         a.shell,
+        'border-0',
       )}
     >
       <div className={cn('pointer-events-none absolute inset-x-0 top-0 z-[1] h-px', a.hairline)} aria-hidden />
@@ -577,12 +610,12 @@ function StatTopCard({
           <Icon className={cn('h-3.5 w-3.5 shrink-0', a.icon)} aria-hidden />
         </div>
         <p className={cn('mt-4 text-3xl font-bold tabular-nums tracking-tight', a.value)}>{value}</p>
-        <p className="mt-1.5 text-sm text-foreground/70 dark:text-zinc-400">{hint}</p>
+        <p className="mt-1.5 text-sm text-foreground/70 dark:text-zinc-300">{hint}</p>
         {emptyMessage && (
           <p className="mt-2 text-xs text-foreground/68 dark:text-zinc-400">{emptyMessage}</p>
         )}
         {typeof progressValue === 'number' && (
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted dark:bg-white/[0.12] dark:ring-1 dark:ring-inset dark:ring-white/[0.06]">
             <div
               className={cn(
                 'h-full rounded-full transition-[width]',
@@ -638,7 +671,8 @@ function RepActivityRow({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md dark:border-white/10',
+        'rounded-xl bg-card p-4 shadow-md shadow-black/15 ring-1 ring-black/[0.05] transition-shadow hover:shadow-lg',
+        DASH_NESTED_SURFACE,
         tone.ring,
       )}
     >
@@ -661,8 +695,8 @@ function RepActivityRow({
         </div>
         <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', tone.badge)}>{rep.status}</span>
       </div>
-      <p className="text-xs text-foreground/70 dark:text-muted-foreground">{rep.moduleLabel}</p>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/90 ring-1 ring-inset ring-black/[0.04] dark:bg-muted/40 dark:ring-white/[0.05]">
+      <p className="text-xs text-foreground/75 dark:text-zinc-400">{rep.moduleLabel}</p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted/90 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.1] dark:ring-white/[0.08]">
         <div className={cn('h-full rounded-full transition-all', tone.bar)} style={{ width: `${rep.progress}%` }} />
       </div>
     </div>
@@ -682,7 +716,12 @@ function ModuleCompletionRow({
   };
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md dark:border-white/10">
+    <div
+      className={cn(
+        'rounded-xl bg-card p-4 shadow-md shadow-black/15 ring-1 ring-black/[0.05] transition-shadow hover:shadow-lg',
+        DASH_NESTED_SURFACE,
+      )}
+    >
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-violet-800 dark:text-violet-300">
@@ -694,7 +733,7 @@ function ModuleCompletionRow({
           {module.completedCount}/{module.totalEnrolled || 0}
         </p>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted/90 ring-1 ring-inset ring-black/[0.04] dark:bg-muted/40 dark:ring-white/[0.05]">
+      <div className="h-2 overflow-hidden rounded-full bg-muted/90 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.1] dark:ring-white/[0.08]">
         <div
           className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-violet-700 transition-all"
           style={{ width: `${module.percent}%` }}
@@ -721,22 +760,23 @@ function QuickActionCard({
 }) {
   const a = hatchMetricAccentClasses(accent);
   const iconWell = cn(
-    'mt-0.5 rounded-md border border-border/80 bg-gradient-to-br p-2 dark:border-white/10',
-    accent === 'emerald' && 'from-emerald-500/12 to-transparent dark:from-emerald-500/18',
-    accent === 'sky' && 'from-sky-500/12 to-transparent dark:from-sky-500/18',
-    accent === 'amber' && 'from-amber-500/12 to-transparent dark:from-amber-500/18',
-    accent === 'violet' && 'from-violet-500/12 to-transparent dark:from-violet-500/18',
-    accent === 'fuchsia' && 'from-fuchsia-500/12 to-transparent dark:from-fuchsia-500/18',
-    accent === 'cyan' && 'from-cyan-500/12 to-transparent dark:from-cyan-500/18',
+    'mt-0.5 rounded-lg bg-gradient-to-br p-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] ring-1',
+    accent === 'emerald' && 'from-emerald-500/18 to-emerald-600/5 ring-emerald-500/35 dark:from-emerald-500/24 dark:ring-emerald-400/28',
+    accent === 'sky' && 'from-sky-500/18 to-sky-600/5 ring-sky-500/35 dark:from-sky-500/24 dark:ring-sky-400/28',
+    accent === 'amber' && 'from-amber-500/18 to-amber-600/5 ring-amber-500/35 dark:from-amber-500/22 dark:ring-amber-400/28',
+    accent === 'violet' && 'from-violet-500/18 to-violet-600/5 ring-violet-500/35 dark:from-violet-500/24 dark:ring-violet-400/28',
+    accent === 'fuchsia' && 'from-fuchsia-500/18 to-fuchsia-600/5 ring-fuchsia-500/35 dark:from-fuchsia-500/24 dark:ring-fuchsia-400/28',
+    accent === 'cyan' && 'from-cyan-500/18 to-cyan-600/5 ring-cyan-500/35 dark:from-cyan-500/24 dark:ring-cyan-400/28',
   );
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'relative w-full overflow-hidden rounded-xl border border-border bg-card p-4 text-left shadow-sm transition-all',
-        'hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50',
-        'hover:border-border/90 dark:hover:border-white/18',
+        'relative w-full overflow-hidden rounded-xl bg-card p-4 text-left shadow-md shadow-black/18 ring-1 ring-black/[0.05] transition-all',
+        'hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none',
+        DASH_NESTED_SURFACE,
+        'dark:hover:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_14px_44px_-18px_rgba(0,0,0,0.55)]',
       )}
     >
       <div className={cn('pointer-events-none absolute inset-x-0 top-0 z-[1] h-px', a.hairline)} aria-hidden />
@@ -745,8 +785,8 @@ function QuickActionCard({
           <Icon className={cn('h-4 w-4', a.icon)} />
         </div>
         <div>
-          <p className="text-sm font-medium text-foreground">{title}</p>
-          <p className="mt-0.5 text-xs text-foreground/70 dark:text-muted-foreground">{description}</p>
+          <p className="text-sm font-semibold text-foreground">{title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-foreground/76 dark:text-zinc-400">{description}</p>
         </div>
       </div>
     </button>
@@ -769,22 +809,30 @@ function EmptyState({
   onSecondaryClick?: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border/80 bg-gradient-to-b from-muted/35 via-muted/15 to-transparent px-6 py-10 text-center dark:border-white/10 dark:from-muted/25 dark:via-muted/10 dark:to-transparent">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/12 to-fuchsia-500/10 text-primary shadow-sm dark:border-primary/25 dark:from-primary/18 dark:to-fuchsia-500/14">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl bg-gradient-to-b from-muted/45 via-muted/22 to-transparent px-6 py-10 text-center',
+        'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] ring-1 ring-black/[0.04]',
+        'dark:from-[hsl(222_28%_17%)] dark:via-[hsl(224_26%_14%)] dark:to-[hsl(226_28%_11%)]',
+        'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07),0_8px_36px_-16px_rgba(0,0,0,0.55)] dark:ring-1 dark:ring-white/[0.08]',
+        'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/12 before:to-transparent',
+      )}
+    >
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--sn-red)]/14 text-[var(--sn-red)] shadow-[0_10px_32px_-14px_rgba(229,58,54,0.45)] ring-1 ring-[var(--sn-red)]/30 dark:bg-[var(--sn-red)]/20 dark:ring-[var(--sn-red)]/35">
         <ClipboardList className="h-6 w-6" />
       </div>
       <p className="text-sm font-semibold text-foreground">{title}</p>
       {description ? (
-        <p className="mx-auto mt-1 max-w-sm text-sm text-foreground/72 dark:text-muted-foreground">{description}</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-foreground/78 dark:text-zinc-400">{description}</p>
       ) : null}
-      <Button className="mt-4" variant="outline" onClick={onClick}>
+      <Button className="mt-5 rounded-xl shadow-md shadow-primary/25 dark:shadow-[0_0_28px_-10px_rgba(229,58,54,0.45)]" onClick={onClick}>
         {ctaLabel}
       </Button>
       {secondaryLabel && onSecondaryClick && (
         <button
           type="button"
           onClick={onSecondaryClick}
-          className="mt-2 block w-full text-sm font-medium text-primary hover:underline"
+          className="mt-2 block w-full text-sm font-semibold text-[var(--sn-red)] hover:text-[var(--sn-red-hover)] hover:underline"
         >
           {secondaryLabel} →
         </button>

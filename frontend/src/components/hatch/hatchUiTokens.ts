@@ -32,8 +32,9 @@ export const HATCH_BENTO_TILE_CLASS =
  * Large Hatch panels — same solid card treatment as the rest of the admin UI.
  */
 export const HATCH_DEEP_PANEL_CLASS = cn(
-  'relative overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-sm',
-  'transition-[box-shadow,border-color] hover:shadow-md',
+  'relative overflow-hidden rounded-2xl border border-border/80 bg-card text-foreground shadow-sm',
+  'dark:border-white/[0.08] dark:shadow-[0_22px_56px_-32px_rgba(0,0,0,0.75)]',
+  'transition-[box-shadow,border-color] hover:shadow-md dark:hover:border-white/[0.1]',
 );
 
 /**
@@ -67,9 +68,19 @@ export const HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS = cn(
   'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.055),0_10px_36px_-18px_rgba(0,0,0,0.55)]',
 );
 
-/** Nested inset blocks inside Hatch panels (solid muted fill). */
-export const HATCH_NESTED_INSET_TILE_CLASS =
-  'rounded-xl border border-border bg-muted/40 text-foreground dark:bg-muted/30';
+/** Nested inset blocks inside Hatch panels — soft edge, no “chalky” rim in dark mode. */
+export const HATCH_NESTED_INSET_TILE_CLASS = cn(
+  'rounded-xl border border-border/70 bg-muted/40 text-foreground',
+  'dark:border-white/[0.06] dark:bg-white/[0.035]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.045)]',
+);
+
+/** AI coach / assistant strips — violet wash + subtle ring (reads as “smart layer”, not a form box). */
+export const HATCH_AI_COACH_SURFACE_CLASS = cn(
+  'rounded-xl border-0 bg-gradient-to-br from-violet-500/[0.08] via-muted/30 to-[var(--sn-red)]/[0.06]',
+  'text-foreground/95 shadow-sm ring-1 ring-inset ring-white/10',
+  'dark:from-violet-500/12 dark:via-white/[0.03] dark:to-[var(--sn-red)]/10 dark:ring-white/[0.07]',
+);
 
 /**
  * Primary CTA on Training Hub coach (“Jump to scenarios”) — violet → fuchsia pill.

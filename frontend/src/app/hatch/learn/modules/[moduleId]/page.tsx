@@ -44,7 +44,7 @@ export default function ModuleLearningPage() {
   }, [moduleId, fetchModule]);
 
   const handleBack = useCallback(() => {
-    router.push('/hatch/learn');
+    router.push('/hatch/learn/training');
   }, [router]);
 
   const handleCompleteModule = useCallback(async () => {
@@ -58,13 +58,13 @@ export default function ModuleLearningPage() {
     if (nextModuleId) {
       router.push(`/hatch/learn/modules/${nextModuleId}`);
     } else {
-      router.push('/hatch/learn');
+      router.push('/hatch/learn/training');
     }
   }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
 
   const handleViewSkillTree = useCallback(() => {
     setJustCompletedModuleId(moduleId);
-    router.push('/hatch/learn');
+    router.push('/hatch/learn/training');
   }, [moduleId, setJustCompletedModuleId, router]);
 
   if (moduleLoading) {

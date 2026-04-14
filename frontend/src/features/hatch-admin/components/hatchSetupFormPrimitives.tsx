@@ -30,7 +30,7 @@ export function HatchSetupAiActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled || loading}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/[0.06] px-3 py-1.5 text-[13px] font-medium text-primary transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-40"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/35 bg-gradient-to-r from-violet-600/15 to-fuchsia-600/10 px-3 py-1.5 text-[13px] font-semibold text-violet-900 shadow-sm ring-1 ring-inset ring-black/5 transition-colors hover:from-violet-600/25 hover:to-fuchsia-600/18 hover:text-violet-950 disabled:opacity-40 dark:text-violet-50 dark:ring-white/10 dark:hover:text-white"
     >
       {loading ? (
         <Loader2 className="h-3 w-3 animate-spin" />

@@ -23,6 +23,7 @@ import {
   useHatchAdminLayout,
 } from './HatchAdminLayoutContext';
 import { HATCH_ADMIN_SIDEBAR_BG } from './hatchUiTokens';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
 
 type NavItem =
   | { label: string; href: string; icon: LucideIcon; exact: true }
@@ -53,12 +54,14 @@ function navActive(pathname: string, item: NavItem): boolean {
 export function HatchAdminSidebar() {
   const pathname = usePathname() || '';
   const { collapsed, toggleCollapsed } = useHatchAdminLayout();
+  const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   return (
     <aside
       className={cn(
         'fixed inset-y-0 left-14 z-40 flex flex-col overflow-hidden',
-        'border-r border-border font-sans text-foreground',
+        'border-r border-border/80 font-sans text-foreground dark:border-white/[0.06]',
         'transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
       )}
       style={{
@@ -107,16 +110,23 @@ export function HatchAdminSidebar() {
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = navActive(pathname, item);
+            const isResearch = item.href === '/hatch/company-research';
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                title={collapsed ? item.label : undefined}
+                title={
+                  collapsed
+                    ? isResearch && researchIndustry
+                      ? `${item.label} · ${researchIndustry}`
+                      : item.label
+                    : undefined
+                }
                 className={cn(
                   'flex items-center rounded-xl text-sm font-medium transition-colors',
-                  collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5',
+                  collapsed ? 'justify-center px-0 py-2.5' : 'gap-2 px-3 py-2.5',
                   active
-                    ? 'border border-border/70 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-foreground'
+                    ? 'border border-border/60 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-foreground dark:border-white/[0.08]'
                     : 'border border-transparent text-muted-foreground hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-foreground',
                 )}
               >
@@ -127,7 +137,23 @@ export function HatchAdminSidebar() {
                   )}
                   aria-hidden
                 />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && (
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="min-w-0 truncate">{item.label}</span>
+                    {isResearch && researchIndustry ? (
+                      <span
+                        className={cn(
+                          'shrink-0 truncate rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide',
+                          'border border-primary/25 bg-primary/10 text-primary',
+                          'max-w-[7.5rem]',
+                        )}
+                        title={researchIndustry}
+                      >
+                        {researchIndustry}
+                      </span>
+                    ) : null}
+                  </span>
+                )}
               </Link>
             );
           })}

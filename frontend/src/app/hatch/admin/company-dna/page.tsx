@@ -94,7 +94,8 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
 
 const DNA_MAIN_SHELL = cn('relative z-0 overflow-hidden rounded-2xl', HATCH_DEEP_PANEL_CLASS);
 const DNA_FOOTER_BAR = cn(
-  'mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5',
+  'mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5',
+  'dark:border-white/[0.08] dark:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.65)]',
 );
 
 export default function CompanyDnaPage() {

@@ -17,9 +17,11 @@ interface InsightsDisplayProps {
 }
 
 const SEVERITY_COLORS: Record<string, string> = {
-  high: 'bg-destructive/10 text-destructive border-destructive/30',
-  medium: 'bg-warning/10 text-warning border-warning/30',
-  low: 'bg-muted text-muted-foreground border-border',
+  high:
+    'border-destructive/25 bg-destructive/[0.08] text-destructive shadow-sm dark:border-white/[0.06] dark:bg-destructive/10 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+  medium:
+    'border-warning/30 bg-warning/[0.08] text-warning shadow-sm dark:border-white/[0.06] dark:bg-warning/10 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+  low: 'border-border/60 bg-muted/30 text-muted-foreground dark:border-white/[0.06] dark:bg-white/[0.03]',
 };
 
 export function InsightsDisplay({
@@ -45,16 +47,18 @@ export function InsightsDisplay({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-warning" />
             <h3 className="font-semibold text-foreground">
-              Generated Objections ({objections.length})
+              AI-generated objections ({objections.length})
             </h3>
           </div>
           <div className="space-y-2">
-            {objections.map((obj, i) => (
+            {objections.map((obj, i) => {
+              const sevKey = (obj.severity || 'low').toLowerCase();
+              return (
               <div
                 key={i}
                 className={cn(
-                  'rounded-xl border p-3',
-                  SEVERITY_COLORS[obj.severity] || SEVERITY_COLORS.low,
+                  'rounded-xl border p-3.5',
+                  SEVERITY_COLORS[sevKey] || SEVERITY_COLORS.low,
                 )}
               >
                 <p className="text-sm font-medium">&ldquo;{obj.objection}&rdquo;</p>
@@ -64,17 +68,23 @@ export function InsightsDisplay({
                   {obj.typical_role && <span>Role: {obj.typical_role}</span>}
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </div>
       )}
 
       {/* Industry Trends */}
       {industryTrends.length > 0 && (
-        <div className="space-y-2">
+        <div
+          className={cn(
+            'space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-4 shadow-sm',
+            'dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+          )}
+        >
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">Industry Trends</h3>
+            <TrendingUp className="h-5 w-5 text-[var(--sn-red)] opacity-90" />
+            <h3 className="font-semibold text-foreground">Industry trends</h3>
           </div>
           <ul className="space-y-1.5">
             {industryTrends.map((trend, i) => (
@@ -89,10 +99,15 @@ export function InsightsDisplay({
 
       {/* Pain Points */}
       {painPoints.length > 0 && (
-        <div className="space-y-2">
+        <div
+          className={cn(
+            'space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-4 shadow-sm',
+            'dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+          )}
+        >
           <div className="flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-muted-foreground" />
-            <h3 className="font-semibold text-foreground">Common Pain Points</h3>
+            <Lightbulb className="h-5 w-5 text-amber-400/90" />
+            <h3 className="font-semibold text-foreground">Common pain points</h3>
           </div>
           <ul className="space-y-1.5">
             {painPoints.map((point, i) => (
@@ -107,13 +122,13 @@ export function InsightsDisplay({
 
       {/* Talk Tracks */}
       {talkTracks.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="font-semibold text-foreground">Recommended Talk Tracks</h3>
+        <div className="space-y-3">
+          <h3 className="font-semibold text-foreground">Recommended talk tracks</h3>
           <div className="space-y-3">
             {talkTracks.map((track, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-border/70 bg-muted/10 p-3 dark:border-white/10"
+                className="rounded-xl border border-border/70 bg-muted/15 p-3.5 shadow-sm dark:border-white/[0.07] dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
               >
                 <p className="text-sm font-medium text-foreground">{track.scenario}</p>
                 <p className="text-sm text-muted-foreground mt-1">{track.approach}</p>

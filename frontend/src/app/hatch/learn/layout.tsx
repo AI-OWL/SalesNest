@@ -3,6 +3,7 @@
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
+import { HatchLearnSubnav } from '@/components/hatch/HatchLearnSubnav';
 import { HatchLearnThemeProvider, useHatchLearnTheme } from './HatchLearnThemeContext';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +23,10 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
     >
       {/* Learn flows use the main app shell only — no duplicate top bar */}
       <SnHatchPageCanvas fullBleed={hideNav} compactContent={!hideNav}>
-        <div className={cn(hideNav && 'min-h-0')}>{children}</div>
+        <div className={cn(hideNav && 'min-h-0')}>
+          <HatchLearnSubnav />
+          {children}
+        </div>
       </SnHatchPageCanvas>
     </div>
   );

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from app.database import get_db_session
@@ -12,8 +12,13 @@ from app.features.auth import AuthContext, require_admin
 from app.models.company_dna import CompanyDna
 
 from .company_intelligence import (
+    append_research_context_upload,
+    clear_research_context,
+    extract_text_from_upload,
     get_cached_manager_brief,
     get_cached_report,
+    get_research_context_text,
+    get_research_upload_meta,
     get_task,
     location_intel,
     save_manager_brief,
@@ -91,9 +96,70 @@ async def post_manager_research_brief(
             detail="Generate company intelligence first, then run the research brief.",
         )
     dna = _org_dna_summary(org_id)
-    brief = await synthesize_manager_research_brief(report, dna)
+    doc_ctx = get_research_context_text(org_id, payload.company_id)
+    brief = await synthesize_manager_research_brief(report, dna, doc_ctx or None)
     save_manager_brief(org_id, payload.company_id, brief)
     return {"status": "generated", "brief": brief}
+
+
+@router.get("/company-intelligence/research-context/{company_id}")
+async def get_research_context_meta(
+    company_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Metadata for uploaded PDF/DOCX context (filenames, sizes) — not full text."""
+    meta = get_research_upload_meta(str(auth.org_id), company_id)
+    if not meta:
+        return {"files": [], "updated_at": None, "total_chars": 0}
+    files = meta.get("files") or []
+    text = meta.get("combined_text") or ""
+    return {
+        "files": files if isinstance(files, list) else [],
+        "updated_at": meta.get("updated_at"),
+        "total_chars": len(text) if isinstance(text, str) else 0,
+    }
+
+
+@router.post("/company-intelligence/research-context/{company_id}")
+async def post_research_context_upload(
+    company_id: str,
+    file: UploadFile = File(...),
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Upload PDF or DOCX; text is extracted and appended to this research target's context."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Missing filename")
+    fn = file.filename.lower()
+    if not (fn.endswith(".pdf") or fn.endswith(".docx")):
+        raise HTTPException(status_code=400, detail="Only PDF or DOCX files are supported")
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Empty file")
+    if len(raw) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 25MB)")
+    try:
+        text = extract_text_from_upload(file.filename, raw)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    try:
+        entry = append_research_context_upload(str(auth.org_id), company_id, file.filename, text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return {
+        "status": "ok",
+        "files": entry.get("files"),
+        "updated_at": entry.get("updated_at"),
+        "total_chars": len((entry.get("combined_text") or "")),
+    }
+
+
+@router.delete("/company-intelligence/research-context/{company_id}")
+async def delete_research_context(
+    company_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    clear_research_context(str(auth.org_id), company_id)
+    return {"status": "cleared"}
 
 
 @router.post("/company-intelligence/generate", response_model=GenerateIntelligenceResponse)
@@ -123,6 +189,7 @@ async def intelligence_status(
         "status": t.get("status"),
         "progress_pct": t.get("progress_pct", 0),
         "eta_seconds": 5 if t.get("status") == "running" else 0,
+        "error": t.get("error"),
     }
 
 

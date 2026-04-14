@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { Loader2, Users } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { RepProgressTable } from '@/features/hatch-admin/components/RepProgressTable';
@@ -68,6 +69,16 @@ export default function TeamProgressPage() {
           title="Team"
           description="Monitor enrollment and how far each hire has moved through Hatch."
         />
+
+        <div className="rounded-2xl border border-border/70 bg-muted/25 px-4 py-3 text-sm leading-relaxed text-foreground/90 dark:bg-muted/15">
+          <strong className="font-semibold text-foreground">Assigning training:</strong> publishing a Hatch course and
+          inviting reps enrolls them in that curriculum. To target specific modules for specific people, use separate
+          courses or curated tracks from{' '}
+          <Link href="/hatch/admin/course" className="font-medium text-primary underline-offset-4 hover:underline">
+            Course
+          </Link>{' '}
+          — per-user module subsets within one enrollment are on the roadmap.
+        </div>
 
         {teamStats ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">

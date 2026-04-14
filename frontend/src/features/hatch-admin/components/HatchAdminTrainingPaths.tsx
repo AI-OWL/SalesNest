@@ -40,28 +40,60 @@ function splitInsightLine(insight: string): { headline: string | null; detail: s
   return { headline: null, detail: insight };
 }
 
+/** Shared “insight” surface: no chalky outer border — depth from gradient + shadow + brand left rail. */
+const INSIGHT_CALLOUT_SURFACE = cn(
+  'flex items-start gap-2.5 rounded-2xl border-0 border-l-[3px] border-l-[var(--sn-red)] py-2.5 pl-3.5 pr-3.5 text-left text-xs sm:gap-3 sm:py-3 sm:pl-4 sm:pr-4',
+  'bg-gradient-to-br from-[var(--sn-red-soft)] via-muted/50 to-muted/30',
+  'shadow-[0_12px_40px_-16px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.06]',
+  'dark:from-[var(--sn-red)]/[0.14] dark:via-primary/[0.08] dark:to-[hsl(224_32%_11%)]',
+  'dark:shadow-[0_16px_48px_-20px_rgba(0,0,0,0.65)] dark:ring-0',
+);
+
+const FOOTER_VOICE_INSIGHT =
+  'Voice sessions and post-call reports use the same module context your reps just studied — for measurable, realistic communication quality.';
+
 function InsightBanner({ insight }: { insight: string }) {
   const { headline, detail } = splitInsightLine(insight);
   return (
-    <div
-      className={cn(
-        'mb-6 flex items-start gap-2.5 rounded-xl border border-border border-l-[3px] border-l-[var(--sn-red)] bg-muted/35 py-2.5 pl-3.5 pr-3.5 text-left text-xs shadow-sm sm:gap-3 sm:py-3 sm:pl-4 sm:pr-4',
-        'dark:border-white/10 dark:border-l-[var(--sn-red)] dark:bg-muted/25',
-      )}
-      role="status"
-    >
-      <Sparkles
-        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)] opacity-90 dark:opacity-100"
+    <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mb-6')} role="status">
+      <div
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(229,58,54,0.45)] dark:bg-[var(--sn-red)]/22"
         aria-hidden
-      />
+      >
+        <Sparkles className="h-4 w-4" />
+      </div>
       <div className="min-w-0 flex-1">
         {headline ? (
           <>
-            <p className="font-semibold text-foreground">{headline}</p>
-            <p className="mt-0.5 leading-relaxed text-foreground/72 dark:text-muted-foreground">{detail}</p>
+            <p className="font-semibold tracking-tight text-foreground">{headline}</p>
+            <p className="mt-1 leading-relaxed text-foreground/78 dark:text-foreground/70">{detail}</p>
           </>
         ) : (
-          <p className="leading-relaxed text-foreground/90">{detail}</p>
+          <p className="leading-relaxed text-foreground/92">{detail}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FooterInsightCallout() {
+  const { headline, detail } = splitInsightLine(FOOTER_VOICE_INSIGHT);
+  return (
+    <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mt-5 text-xs leading-relaxed sm:text-sm sm:leading-relaxed')} role="note">
+      <div
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(229,58,54,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
+        aria-hidden
+      >
+        <Sparkles className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        {headline ? (
+          <>
+            <p className="font-semibold tracking-tight text-foreground">{headline}</p>
+            <p className="mt-1 text-foreground/78 dark:text-foreground/72">{detail}</p>
+          </>
+        ) : (
+          <p className="text-foreground/92">{detail}</p>
         )}
       </div>
     </div>
@@ -106,39 +138,41 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
 
         {insight ? <InsightBanner insight={insight} /> : null}
 
-        {/* Flow — theory → voice → report */}
+        {/* Flow — theory → voice → report (borderless tray: separation via tint + soft shadow) */}
         <div
           className={cn(
-            'hatch-admin-flow-ribbon mb-6 grid gap-2 rounded-xl border border-border/60 bg-muted/35 p-3 shadow-sm dark:border-white/10 dark:bg-muted/20 sm:grid-cols-3 sm:gap-2.5 sm:p-3.5',
+            'hatch-admin-flow-ribbon mb-6 grid gap-2.5 rounded-2xl bg-gradient-to-b from-muted/45 to-muted/25 p-3 sm:grid-cols-3 sm:gap-3 sm:p-4',
+            'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] dark:from-[hsl(224_30%_14%)]/95 dark:to-[hsl(226_32%_10%)]/90',
+            'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_18px_50px_-28px_rgba(0,0,0,0.65)]',
           )}
           aria-label="How Hatch training works"
         >
           {FLOW.map((f, i) => {
             const stepShell =
               f.step === 1
-                ? 'border border-emerald-500/30 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:text-emerald-200'
+                ? 'bg-emerald-500/14 text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] ring-1 ring-emerald-500/35 dark:bg-emerald-500/18 dark:text-emerald-100 dark:ring-emerald-400/30'
                 : f.step === 2
-                  ? 'border border-sky-500/30 bg-sky-500/12 text-sky-900 dark:border-sky-400/20 dark:bg-sky-950/40 dark:text-sky-200'
-                  : 'border border-amber-500/30 bg-amber-500/12 text-amber-950 dark:border-amber-400/20 dark:bg-amber-950/35 dark:text-amber-200';
+                  ? 'bg-sky-500/14 text-sky-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] ring-1 ring-sky-500/35 dark:bg-sky-500/18 dark:text-sky-100 dark:ring-sky-400/30'
+                  : 'bg-amber-500/14 text-amber-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] ring-1 ring-amber-500/35 dark:bg-amber-500/16 dark:text-amber-100 dark:ring-amber-400/28';
             return (
             <div
               key={f.step}
-              className="flex min-w-0 items-center gap-2 rounded-lg border border-border/60 bg-card px-2.5 py-2 shadow-sm sm:gap-2.5 sm:px-3 sm:py-2 dark:border-white/10 dark:bg-card/60"
+              className="flex min-w-0 items-center gap-2 rounded-xl bg-card/90 px-2.5 py-2.5 shadow-md shadow-black/15 ring-1 ring-black/[0.05] sm:gap-2.5 sm:px-3 sm:py-2.5 dark:bg-[hsl(224_28%_13%)]/95 dark:shadow-lg dark:shadow-black/40 dark:ring-1 dark:ring-black/40"
             >
-              <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-md sm:h-9 sm:w-9', stepShell)}>
-                <f.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden />
+              <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10', stepShell)}>
+                <f.icon className="h-4 w-4 sm:h-[1.05rem] sm:w-[1.05rem]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-foreground/62 sm:text-[10px] sm:tracking-[0.1em] dark:text-muted-foreground">
+                <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-foreground/78 sm:text-[10px] sm:tracking-[0.11em] dark:text-foreground/72">
                   {f.step}. {f.label}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] font-medium leading-snug text-foreground sm:text-xs sm:leading-snug">
+                <p className="mt-1 truncate text-[11px] font-semibold leading-snug text-foreground sm:text-xs sm:leading-snug">
                   {f.detail}
                 </p>
               </div>
               {i < FLOW.length - 1 && (
                 <ArrowRight
-                  className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/70 sm:mx-0.5 md:block"
+                  className="hidden h-3.5 w-3.5 shrink-0 text-foreground/35 sm:mx-0.5 md:block dark:text-foreground/25"
                   aria-hidden
                 />
               )}
@@ -177,18 +211,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
           />
         </div>
 
-        <p
-          className={cn(
-            'mt-5 flex flex-wrap items-start gap-2.5 rounded-xl border border-[var(--sn-red-border)]/50 border-l-[3px] border-l-[var(--sn-red)] bg-[var(--sn-red-soft)] px-3.5 py-3 text-xs leading-relaxed text-foreground sm:gap-3 sm:px-4 sm:py-3.5 sm:text-sm sm:leading-relaxed',
-            'dark:border-[var(--sn-red)]/35 dark:border-l-[var(--sn-red)] dark:bg-[var(--sn-red)]/[0.12] dark:text-foreground/88',
-          )}
-        >
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)] sm:mt-1" aria-hidden />
-          <span className="min-w-0 flex-1">
-            Voice sessions and post-call reports use the same module context your reps just studied — for
-            measurable, realistic communication quality.
-          </span>
-        </p>
+        <FooterInsightCallout />
       </div>
     </div>
   );

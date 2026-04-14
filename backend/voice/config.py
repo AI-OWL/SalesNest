@@ -50,7 +50,7 @@ class VoiceAgentSettings(BaseSettings):
     VAD_SILENCE_MS: int = 800
     # Shorter end-of-utterance wait on training WS only — faster turns without changing prod VAD.
     # Slightly shorter pause after speech end → faster turns on training WS (was 520).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 450
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 360
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
     VAD_ENERGY_FLOOR_DBFS: float = -38.0
@@ -94,6 +94,13 @@ class VoiceAgentSettings(BaseSettings):
     VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 50
     VOICE_EXTRA_START_DELAY_CAP_MS: int = 20
     VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 25
+
+    # Training / compat WS — huge system prompts (e.g. Hatch digest) blow up LLM time-to-first-token.
+    TRAINING_HATCH_DIGEST_MAX_CHARS: int = 4000
+    # Hard cap on combined system message for training voice (chars). Excess is truncated with a short note.
+    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 14000
+    # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
+    VOICE_SEND_TIMING_TO_CLIENT: bool = False
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

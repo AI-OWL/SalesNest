@@ -366,12 +366,12 @@ async def voice_training_websocket(
                 print(f"[WS] Starting AI response handler...")
                 async for response in orchestrator.get_ai_responses():
                     response_type = response.get("type")
-                    print(f"[WS] Sending response to client: type={response_type}")
+                    if response_type not in ("audio", "transcript"):
+                        print(f"[WS] Sending response to client: type={response_type}")
 
                     if response_type == "audio":
                         # Send audio as base64
                         audio_base64 = base64.b64encode(response["data"]).decode("utf-8")
-                        print(f"[WS] Sending audio chunk to client: {len(response['data'])} bytes")
                         await websocket.send_json(
                             {
                                 "type": "audio",
@@ -381,7 +381,6 @@ async def voice_training_websocket(
                         )
                     elif response_type == "transcript":
                         # Send transcript text
-                        print(f"[WS] Sending transcript to client: role={response.get('role')}")
                         await websocket.send_json(
                             {
                                 "type": "transcript",
@@ -437,7 +436,6 @@ async def voice_training_websocket(
                         audio_bytes = base64.b64decode(audio_base64)
                         if not orchestrator.is_active:
                             break
-                        print(f"[WS] Received audio chunk: {len(audio_bytes)} bytes")
                         await orchestrator.process_user_audio(audio_bytes)
                     else:
                         print(f"[WS] Received empty audio chunk")

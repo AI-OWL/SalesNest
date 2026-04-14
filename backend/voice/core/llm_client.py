@@ -66,6 +66,44 @@ def detect_sentence_boundary(text: str, min_len: int = 7) -> int:
     return 0
 
 
+def detect_training_stream_flush(
+    text: str, *, min_chars: int = 32, max_chars: int = 96
+) -> int:
+    """
+    Split index for early TTS on training WebSocket (same convention as
+    detect_sentence_boundary: slice text[:idx] for the first speakable chunk).
+
+    Without this, the pipeline waits for a full ``.?!`` before any audio plays;
+    long clauses feel like 10–60s of dead air. Prefer clause punctuation, then
+    a word-safe length cap.
+    """
+    if len(text) < min_chars:
+        return 0
+    n = len(text)
+    for i in range(min_chars - 1, n - 1):
+        ch = text[i]
+        if ch not in ",;:":
+            continue
+        if ch == "," and i > 0 and text[i - 1].isdigit():
+            j = i + 1
+            while j < n and text[j].isdigit():
+                j += 1
+            if j > i + 1:
+                continue
+        nxt = text[i + 1] if i + 1 < n else ""
+        if nxt in " \n\t":
+            return i + 2
+        if i + 1 >= n:
+            return i + 1
+    if n >= max_chars:
+        chunk = text[:max_chars]
+        sp = chunk.rfind(" ")
+        if sp >= max(12, min_chars // 2):
+            return sp + 1
+        return max_chars
+    return 0
+
+
 # ── OpenAI streaming ──────────────────────────────────────────────────────────
 
 
@@ -170,6 +208,35 @@ async def _stream_gemini(
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
+def _maybe_cap_training_system_messages(
+    msgs: List[Dict[str, str]], session
+) -> List[Dict[str, str]]:
+    """Training WS: enormous system prompts stall chat completions for minutes."""
+    if not getattr(session, "_compat_training_ws", False) or not msgs:
+        return msgs
+    max_c = int(getattr(voice_settings, "TRAINING_SYSTEM_PROMPT_MAX_CHARS", 14000) or 14000)
+    if max_c <= 0:
+        return msgs
+    out = [dict(m) for m in msgs]
+    if out[0].get("role") != "system":
+        return out
+    content = str(out[0].get("content") or "")
+    if len(content) <= max_c:
+        return out
+    log.warning(
+        "turn.system_prompt_truncated",
+        session_id=getattr(session, "session_id", ""),
+        was_chars=len(content),
+        max_chars=max_c,
+    )
+    out[0] = {
+        **out[0],
+        "content": content[:max_c]
+        + "\n\n[Instructions truncated for voice latency. Stay in character; keep replies concise.]",
+    }
+    return out
+
+
 async def stream_llm(
     messages: List[Dict[str, str]],
     session,
@@ -191,6 +258,8 @@ async def stream_llm(
             msgs[0] = {**msgs[0], "content": base + "\n\n" + suf}
         else:
             msgs = [{"role": "system", "content": suf}] + msgs
+
+    msgs = _maybe_cap_training_system_messages(msgs, session)
 
     try:
         gen = _stream_openai(msgs, session)

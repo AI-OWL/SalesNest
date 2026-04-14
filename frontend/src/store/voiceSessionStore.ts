@@ -371,6 +371,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               // Heartbeat response
               break;
 
+            /** Dev / ops: per-turn latency breakdown (enable VOICE_SEND_TIMING_TO_CLIENT on backend). */
+            case 'timing':
+              console.debug('[voice timing]', message);
+              break;
+
             default:
               console.warn('Unknown message type:', message.type);
           }

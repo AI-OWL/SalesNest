@@ -75,9 +75,9 @@ export default function CourseOverviewPage() {
                 <span
                   className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     course.status === 'published'
-                      ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]'
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-900 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/40 dark:text-emerald-200'
                       : course.status === 'draft'
-                        ? 'border-transparent bg-muted text-muted-foreground'
+                        ? 'border-amber-500/30 bg-amber-500/[0.08] text-amber-950 dark:border-amber-400/20 dark:bg-amber-950/35 dark:text-amber-200'
                         : 'border-transparent bg-warning/20 text-warning'
                   }`}
                 >

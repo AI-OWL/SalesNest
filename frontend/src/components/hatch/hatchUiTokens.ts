@@ -36,6 +36,37 @@ export const HATCH_DEEP_PANEL_CLASS = cn(
   'transition-[box-shadow,border-color] hover:shadow-md',
 );
 
+/**
+ * Course hub section shelf — slightly **deeper** than {@link HATCH_BENTO_TILE_CLASS} / `bg-card` tiles
+ * (matches Hatch dashboard: dark canvas under lighter stat cards). Light: calm paper-like slab;
+ * dark: deep slate for contrast with inner cards.
+ */
+export const HATCH_COURSE_HUB_SHELF_CLASS = cn(
+  'relative overflow-hidden rounded-2xl border text-foreground',
+  'border-border/70 bg-gradient-to-b from-card via-muted/30 to-muted/15 shadow-sm',
+  'ring-1 ring-black/[0.025] dark:ring-white/[0.04]',
+  'dark:border-white/[0.07]',
+  'dark:bg-gradient-to-b dark:from-[hsl(224_36%_12%)] dark:via-[hsl(224_35%_11%)] dark:to-[hsl(226_38%_9.5%)]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.035)]',
+);
+
+/**
+ * Training Hub “program” shell — same as {@link TrainingHubBrowse} industry section:
+ * `sn-panel-dark` navy charcoal (not flat black), subtle border + depth.
+ */
+export const HATCH_TRAINING_PROGRAM_SHELL_CLASS = cn(
+  'sn-panel-dark relative overflow-hidden rounded-2xl border border-border text-foreground',
+  'shadow-[0_24px_80px_-32px_rgba(0,0,0,0.35)] dark:border-white/10 dark:shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]',
+);
+
+/** Inner tiles on top of {@link HATCH_TRAINING_PROGRAM_SHELL_CLASS} — raised “briefing card” on the navy shell. */
+export const HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS = cn(
+  'rounded-2xl border text-foreground',
+  'border-zinc-200/80 bg-gradient-to-b from-card to-zinc-50/70 shadow-sm',
+  'dark:border-white/[0.09] dark:from-[hsl(224_28%_16%)] dark:to-[hsl(224_32%_12%)]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.055),0_10px_36px_-18px_rgba(0,0,0,0.55)]',
+);
+
 /** Nested inset blocks inside Hatch panels (solid muted fill). */
 export const HATCH_NESTED_INSET_TILE_CLASS =
   'rounded-xl border border-border bg-muted/40 text-foreground dark:bg-muted/30';

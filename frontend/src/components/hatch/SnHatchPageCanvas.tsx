@@ -32,7 +32,7 @@ export function SnHatchPageCanvas({
     >
       <div
         className={cn(
-          'relative mx-auto w-full max-w-[1380px] not-italic',
+          'relative mx-auto w-full max-w-[1380px] font-sans text-foreground not-italic',
           fullBleed
             ? 'px-0 pt-0'
             : compactContent

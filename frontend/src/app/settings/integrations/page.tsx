@@ -285,11 +285,7 @@ export default function IntegrationsPage() {
       <AppShell>
         <div className="relative min-h-0 w-full">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[min(420px,45vh)] opacity-40"
-            style={{
-              background:
-                'radial-gradient(ellipse 80% 60% at 50% -20%, rgba(139,92,246,0.18), transparent 55%), radial-gradient(ellipse 50% 40% at 100% 0%, rgba(229,57,53,0.1), transparent 50%)',
-            }}
+            className="sn-aurora-hero pointer-events-none absolute inset-x-0 top-0 h-[min(420px,45vh)] opacity-40"
             aria-hidden
           />
           <div className="relative mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-6 py-8 pb-16 lg:px-8">
@@ -313,11 +309,11 @@ export default function IntegrationsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
               <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" className="mt-1 shrink-0" />
               <div className="min-w-0">
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-200">
                   <Plug className="h-3 w-3" />
                   Data connections
                 </div>
-                <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                <h1 className="sn-page-title text-foreground">
                   CRM Integrations
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -345,14 +341,14 @@ export default function IntegrationsPage() {
             ].map(({ label, value, icon: Icon, hint }) => (
               <div
                 key={label}
-                className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#161c2c]/90 via-card to-[#121826] p-4 shadow-lg sm:p-5"
+                className="sn-panel-dark rounded-2xl border border-border dark:border-white/10 p-4 shadow-lg sm:p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{label}</span>
-                  <Icon className="h-3.5 w-3.5 text-zinc-600" aria-hidden />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+                  <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                 </div>
-                <p className="mt-2 text-2xl font-black tabular-nums text-zinc-50">{value}</p>
-                <p className="mt-1 text-[11px] text-zinc-500">{hint}</p>
+                <p className="mt-2 text-2xl font-black tabular-nums text-foreground">{value}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>
               </div>
             ))}
           </div>
@@ -492,7 +488,7 @@ function CRMCard({
   const isPending = data.status === 'pending_auth' || isConnecting
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-card via-card to-[#121826]/80 p-6 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.55)] transition-all hover:border-primary/25 hover:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)] ${
+    <div className={`sn-panel-dark relative overflow-hidden rounded-2xl border p-6 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.55)] transition-all hover:border-primary/25 hover:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)] ${
       isConnected ? 'border-emerald-500/35' : 'border-border/80'
     }`}>
       <div

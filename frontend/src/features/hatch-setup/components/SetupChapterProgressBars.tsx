@@ -18,7 +18,7 @@ export function SetupChapterProgressBars({
           className={cn(
             'h-0.5 w-full rounded-full transition-colors',
             i < activeIndex && 'bg-emerald-500/70',
-            i === activeIndex && 'bg-primary',
+            i === activeIndex && 'bg-[var(--sn-red)]',
             i > activeIndex && 'bg-muted/80 dark:bg-white/[0.06]',
           )}
         />

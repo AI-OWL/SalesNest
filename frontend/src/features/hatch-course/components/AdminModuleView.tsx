@@ -136,7 +136,7 @@ function AISidePanel({
 }) {
   return (
     <aside
-      className="flex h-full min-h-0 w-[min(100%,420px)] shrink-0 flex-col border-l border-border/50 bg-background/95 backdrop-blur-md"
+      className="flex h-full min-h-0 w-[min(100%,420px)] shrink-0 flex-col border-l border-border/50 bg-background"
       aria-label="AI assistant"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/50 px-5 py-4">
@@ -351,7 +351,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       {addBlockPending && (
         <div
-          className="fixed inset-0 z-[250] flex items-center justify-center bg-background/85 backdrop-blur-sm"
+          className="fixed inset-0 z-[250] flex items-center justify-center bg-background/90"
           role="alertdialog"
           aria-busy="true"
           aria-live="polite"
@@ -454,7 +454,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               </PopoverTrigger>
               <PopoverContent className="w-[420px] p-0" align="center" sideOffset={12}>
                 <div className="rounded-xl border border-border/60 bg-card shadow-2xl">
-                  <div className="border-b border-border/60 bg-gradient-to-r from-primary/5 to-blue-500/5 px-5 py-4">
+                  <div className="border-b border-border/60 bg-gradient-to-r from-primary/5 to-[var(--sn-red-soft)] px-5 py-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
                         <Info className="h-5 w-5 text-primary" />
@@ -784,7 +784,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="fixed bottom-8 right-8 z-50 flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-3 text-sm font-semibold shadow-2xl backdrop-blur-sm transition-all hover:scale-105 hover:shadow-2xl active:scale-95"
+          className="fixed bottom-8 right-8 z-50 flex items-center gap-2 rounded-full border border-border/60 bg-card px-5 py-3 text-sm font-semibold shadow-2xl transition-all hover:scale-105 hover:shadow-2xl active:scale-95"
         >
           <Sparkles className="h-4 w-4 text-primary" />
           <span className="hidden sm:inline">Open AI</span>

@@ -257,9 +257,9 @@ export function CourseRoomsOverview({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.1 + i * 0.08 }}
                 className={cn(
-                  'rounded-2xl border px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-3.5',
+                  'rounded-2xl border px-3 py-3 sm:px-4 sm:py-3.5',
                   darkMode
-                    ? 'border-border bg-card/90 shadow-md shadow-black/20'
+                    ? 'border-border bg-card shadow-md shadow-black/20'
                     : 'border-border bg-card shadow-sm',
                 )}
               >
@@ -308,13 +308,13 @@ export function CourseRoomsOverview({
             transition={{ duration: 0.35 }}
             className={`rounded-2xl border px-4 py-4 sm:px-5 sm:py-5 ${
               capstone.eligible
-                ? 'border-violet-500/35 bg-gradient-to-r from-violet-500/10 to-fuchsia-500/5'
+                ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)]'
                 : 'border-border/50 bg-background/10'
             }`}
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className={`text-xs font-bold uppercase tracking-wider ${capstone.eligible ? 'text-violet-300' : textMuted}`}>
+                <p className={`text-xs font-bold uppercase tracking-wider ${capstone.eligible ? 'text-[var(--sn-red)]' : textMuted}`}>
                   Final certification
                 </p>
                 <p className={`mt-1 text-sm font-semibold ${textPrimary}`}>
@@ -336,7 +336,7 @@ export function CourseRoomsOverview({
                 onClick={() => router.push('/hatch/learn/capstone')}
                 className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${
                   capstone.eligible
-                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md hover:brightness-110'
+                    ? 'bg-[var(--sn-red)] text-white shadow-md hover:bg-[var(--sn-red-hover)]'
                     : 'border border-border bg-card/80 text-foreground hover:bg-muted'
                 }`}
               >

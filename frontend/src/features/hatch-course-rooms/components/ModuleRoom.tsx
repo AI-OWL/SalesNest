@@ -98,7 +98,7 @@ export function ModuleRoom({
           onCompleteModule={afterLearningContentDone}
         />
         {showPracticeGate && module.endOfModulePractice && (
-          <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background/95 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background p-4">
             <ApplyModulePracticeGate
               moduleId={module.id}
               moduleTitle={module.title}
@@ -183,7 +183,7 @@ export function ModuleRoom({
       />
 
       {showPracticeGate && module.endOfModulePractice && (
-        <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background/95 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background p-4">
           <ApplyModulePracticeGate
             moduleId={module.id}
             moduleTitle={module.title}

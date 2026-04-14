@@ -111,7 +111,7 @@ export function InlineModuleEditor({
                 type="button"
                 onClick={() => setAiInstruction(suggestion)}
                 disabled={aiLoading}
-                className="px-2.5 py-1 text-xs rounded-full border border-border bg-surface text-muted-foreground hover:border-primary hover:text-foreground transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="rounded-full border border-border/70 bg-card px-2.5 py-1 text-xs text-muted-foreground transition-all hover:border-primary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {suggestion}
               </button>

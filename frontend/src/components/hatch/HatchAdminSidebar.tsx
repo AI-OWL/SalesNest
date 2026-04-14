@@ -58,7 +58,7 @@ export function HatchAdminSidebar() {
     <aside
       className={cn(
         'fixed inset-y-0 left-14 z-40 flex flex-col overflow-hidden',
-        'border-r border-[hsl(var(--app-border-dark))] text-slate-200',
+        'border-r border-border font-sans text-foreground',
         'transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
       )}
       style={{
@@ -84,14 +84,14 @@ export function HatchAdminSidebar() {
             <GraduationCap className={collapsed ? 'h-5 w-5' : 'h-5 w-5'} aria-hidden />
           </div>
           {!collapsed && (
-            <span className="truncate text-lg font-semibold tracking-tight text-zinc-50">Hatch</span>
+            <span className="truncate text-lg font-semibold tracking-tight text-foreground">Hatch</span>
           )}
         </div>
 
         <Link
           href="/home"
           className={cn(
-            'mt-3 flex items-center rounded-lg text-[11px] text-slate-400 transition-colors hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-slate-100',
+            'mt-3 flex items-center rounded-lg text-[11px] text-muted-foreground transition-colors hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-foreground',
             collapsed ? 'justify-center px-0 py-2' : 'ml-1 px-1.5 py-1.5',
           )}
           title="Back to SalesNest home"
@@ -116,8 +116,8 @@ export function HatchAdminSidebar() {
                   'flex items-center rounded-xl text-sm font-medium transition-colors',
                   collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5',
                   active
-                    ? 'border border-slate-600/80 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-slate-50'
-                    : 'border border-transparent text-slate-400 hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-slate-100',
+                    ? 'border border-border/70 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-foreground'
+                    : 'border border-transparent text-muted-foreground hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-foreground',
                 )}
               >
                 <Icon
@@ -133,18 +133,18 @@ export function HatchAdminSidebar() {
           })}
         </nav>
 
-        <div className="mt-auto border-t border-slate-600/50 pt-3">
+        <div className="mt-auto border-t border-border/60 pt-3">
           <button
             type="button"
             onClick={toggleCollapsed}
             className={cn(
-              'flex w-full items-center rounded-lg border border-slate-600/60 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-slate-400 transition-colors hover:bg-slate-700/90 hover:text-slate-100',
+              'flex w-full items-center rounded-lg border border-border/70 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-muted-foreground transition-colors hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-foreground',
               collapsed ? 'justify-center px-0 py-2.5' : 'justify-between gap-2 px-3 py-2.5 text-left text-xs font-medium',
             )}
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Expand Hatch sidebar' : 'Collapse Hatch sidebar'}
           >
-            {!collapsed && <span className="text-zinc-200">Collapse</span>}
+            {!collapsed && <span className="text-foreground">Collapse</span>}
             {collapsed ? (
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
             ) : (

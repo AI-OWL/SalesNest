@@ -43,7 +43,7 @@ export function InsightsDisplay({
       {objections && objections.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-warning" />
+            <AlertTriangle className="h-5 w-5 text-warning" />
             <h3 className="font-semibold text-foreground">
               Generated Objections ({objections.length})
             </h3>
@@ -53,7 +53,7 @@ export function InsightsDisplay({
               <div
                 key={i}
                 className={cn(
-                  'p-3 rounded-lg border',
+                  'rounded-xl border p-3',
                   SEVERITY_COLORS[obj.severity] || SEVERITY_COLORS.low,
                 )}
               >
@@ -73,13 +73,13 @@ export function InsightsDisplay({
       {industryTrends.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-accent" />
+            <TrendingUp className="h-5 w-5 text-muted-foreground" />
             <h3 className="font-semibold text-foreground">Industry Trends</h3>
           </div>
           <ul className="space-y-1.5">
             {industryTrends.map((trend, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--sn-red)]/55" />
                 {trend}
               </li>
             ))}
@@ -91,13 +91,13 @@ export function InsightsDisplay({
       {painPoints.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Lightbulb className="w-5 h-5 text-primary" />
+            <Lightbulb className="h-5 w-5 text-muted-foreground" />
             <h3 className="font-semibold text-foreground">Common Pain Points</h3>
           </div>
           <ul className="space-y-1.5">
             {painPoints.map((point, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--sn-red)]/45" />
                 {point}
               </li>
             ))}
@@ -111,7 +111,10 @@ export function InsightsDisplay({
           <h3 className="font-semibold text-foreground">Recommended Talk Tracks</h3>
           <div className="space-y-3">
             {talkTracks.map((track, i) => (
-              <div key={i} className="p-3 rounded-lg bg-card border border-border">
+              <div
+                key={i}
+                className="rounded-xl border border-border/70 bg-muted/10 p-3 dark:border-white/10"
+              >
                 <p className="text-sm font-medium text-foreground">{track.scenario}</p>
                 <p className="text-sm text-muted-foreground mt-1">{track.approach}</p>
               </div>

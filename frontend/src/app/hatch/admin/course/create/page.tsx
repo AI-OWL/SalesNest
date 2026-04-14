@@ -16,6 +16,10 @@ import {
 } from '@/features/hatch-setup/components';
 import { getCourseCreateCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { CourseAudienceContextBanner } from '@/features/hatch-admin/components/CourseAudienceContextBanner';
+import { cn } from '@/lib/utils';
+import { HATCH_DEEP_PANEL_CLASS, HATCH_HUB_AMBIENT_STYLE } from '@/components/hatch/hatchUiTokens';
+
+const CREATE_DNA_PANEL = cn('relative z-0 overflow-hidden', HATCH_DEEP_PANEL_CLASS);
 
 type CreateMode = 'dna' | 'wizard';
 
@@ -60,15 +64,22 @@ export default function CreateCoursePage() {
         </div>
       </div>
 
-      {/* Single content surface — avoids stacked muted/elevated/deep boxes */}
-      <div className="rounded-xl border border-border bg-card px-5 py-5 shadow-sm sm:px-6 sm:py-6">
+      {/* Full-page flow: keep content unwrapped by an outer card */}
+      <div className="px-1 py-1 sm:px-0 sm:py-0">
         {mode === 'dna' ? (
-          <div className="space-y-3">
-            <p className="text-sm font-semibold tracking-tight text-foreground">Fast path</p>
-            <p className="text-[13px] font-normal leading-snug text-muted-foreground">
-              Creates six modules from your saved DNA, then runs the standard AI content pass.
-            </p>
-            <DnaCourseGeneratePanel />
+          <div className={CREATE_DNA_PANEL}>
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+              style={HATCH_HUB_AMBIENT_STYLE}
+              aria-hidden
+            />
+            <div className="relative space-y-3 p-5 sm:p-6">
+              <p className="text-sm font-semibold tracking-tight text-foreground">Fast path</p>
+              <p className="text-[13px] font-normal leading-snug text-muted-foreground">
+                Creates six modules from your saved DNA, then runs the standard AI content pass.
+              </p>
+              <DnaCourseGeneratePanel />
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -78,7 +89,7 @@ export default function CreateCoursePage() {
                 Answer a few questions—we&apos;ll draft your course structure from your replies.
               </p>
             </div>
-            <div className="border-t border-border pt-4">
+            <div className="border-t border-border/60 pt-4">
               <ConversationalWizard />
             </div>
           </div>
@@ -86,7 +97,7 @@ export default function CreateCoursePage() {
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="outline" onClick={() => router.push(paths.configure)}>
+        <Button variant="outline" className="rounded-xl" onClick={() => router.push(paths.configure)}>
           Back
         </Button>
         <button

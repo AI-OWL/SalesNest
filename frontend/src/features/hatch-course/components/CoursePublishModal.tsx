@@ -47,7 +47,7 @@ export function CoursePublishModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Overlay */}
       <div
-        className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-background/90"
         onClick={onClose}
       />
 

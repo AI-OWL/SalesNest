@@ -23,7 +23,7 @@ import type { Module } from '@/store/hatchCourseStore';
 
 /** Matches Training Hub scenario / practice panel cards */
 const trainingHubCardClass =
-  'rounded-2xl border border-border/80 bg-card/80 shadow-card backdrop-blur-sm';
+  'rounded-2xl border border-border/80 bg-card shadow-card';
 
 interface ModuleCardProps {
   module: Module;
@@ -91,7 +91,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             size="sm"
             className={cn(
               module.status === 'ready' &&
-                'border-violet-500/20 bg-muted/25 font-semibold dark:border-violet-400/25',
+                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] font-semibold text-[var(--sn-red)]',
             )}
           >
             {module.status}
@@ -141,7 +141,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             </span>
           )}
           {module.has_assessment_quiz && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/15 bg-muted/20 px-2 py-0.5 text-xs text-muted-foreground dark:border-violet-400/20">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-2 py-0.5 text-xs text-[var(--sn-red)]">
               <CheckCircle2 className="h-3.5 w-3.5 opacity-80" />
               Assessment Quiz
             </span>

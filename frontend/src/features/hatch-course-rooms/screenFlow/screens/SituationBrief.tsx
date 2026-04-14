@@ -150,7 +150,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
       <ArenaAmbientBg />
       <div className="relative z-10 flex flex-col flex-1 min-h-0 px-4 sm:px-6 pt-8 pb-8 overflow-hidden gap-5 max-w-xl mx-auto w-full">
       {/* Caller row — floating pill */}
-      <div className="flex items-center gap-3 flex-shrink-0 px-4 py-3 rounded-2xl bg-card/60 backdrop-blur-md border border-border/60 shadow-sm">
+      <div className="flex items-center gap-3 flex-shrink-0 px-4 py-3 rounded-2xl bg-card border border-border/60 shadow-sm">
         <div className="relative w-10 h-10 rounded-full bg-muted/80 border border-border/60 flex items-center justify-center text-xl flex-shrink-0">
           🧑‍💼
           <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-success border-2 border-background" />
@@ -166,7 +166,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
       </div>
 
       {/* Player bar — glass */}
-      <div className="rounded-2xl bg-card/50 backdrop-blur-md border border-border/50 p-4 flex flex-col gap-3 flex-shrink-0 shadow-sm">
+      <div className="rounded-2xl bg-card border border-border/50 p-4 flex flex-col gap-3 flex-shrink-0 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-hatchFlow-accent flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_hsl(var(--hatch-flow-accent)/0.35)]">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="text-hatchFlow-foreground ml-0.5">
@@ -206,7 +206,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
       </div>
 
       {/* Transcript — glass */}
-      <div className="flex-1 rounded-2xl bg-card/40 backdrop-blur-sm border border-border/50 p-4 flex flex-col min-h-0 overflow-hidden shadow-sm">
+      <div className="flex-1 rounded-2xl bg-card border border-border/50 p-4 flex flex-col min-h-0 overflow-hidden shadow-sm">
         <div className="flex items-center justify-between mb-3 flex-shrink-0">
           <span className="text-[9px] font-black tracking-[0.25em] uppercase text-muted-foreground">
             Transcript

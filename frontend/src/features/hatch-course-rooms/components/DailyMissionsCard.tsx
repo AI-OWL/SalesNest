@@ -26,8 +26,8 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
   const bonusXP = 200;
 
   const cardGlass = darkMode
-    ? 'bg-card/50 border-border backdrop-blur-md'
-    : 'bg-card/80 border-border backdrop-blur-sm shadow-sm';
+    ? 'bg-card border-border'
+    : 'bg-card border-border shadow-sm';
   const textPrimary = 'text-foreground';
   const textMuted = 'text-muted-foreground';
 

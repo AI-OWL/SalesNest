@@ -55,10 +55,10 @@ function repBadge(score: number, lastActive?: string | null) {
     lastActive != null
       ? (Date.now() - new Date(lastActive).getTime()) / (1000 * 60 * 60 * 24)
       : 999;
-  if (daysSince > 5 && score < 40) return { label: 'At Risk', className: 'bg-red-500/15 text-red-700 dark:text-red-300' };
-  if (score < 40) return { label: 'At Risk', className: 'bg-red-500/15 text-red-700 dark:text-red-300' };
+  if (daysSince > 5 && score < 40) return { label: 'At Risk', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
+  if (score < 40) return { label: 'At Risk', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
   if (score < 65) return { label: 'Needs Coaching', className: 'bg-amber-500/15 text-amber-800 dark:text-amber-200' };
-  if (score <= 85) return { label: 'On Track', className: 'bg-sky-500/15 text-sky-800 dark:text-sky-200' };
+  if (score <= 85) return { label: 'On Track', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
   return { label: 'Top Performer', className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' };
 }
 
@@ -354,7 +354,7 @@ export default function HatchTeamProgressPage() {
                       const st = cell?.status || 'not_started';
                       const bg =
                         st === 'passed' ? 'bg-emerald-500/25'
-                        : st === 'failed' ? 'bg-red-500/25'
+                        : st === 'failed' ? 'bg-[var(--sn-red-soft)]'
                         : 'bg-muted/40';
                       return (
                         <td key={c.id} className="p-1">

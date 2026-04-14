@@ -1012,7 +1012,7 @@ export default function CompanyIntelligencePage() {
                     <table className="w-full min-w-[920px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground dark:border-white/10">
-                          <th className="sticky left-0 z-[1] bg-muted/90 px-3 py-2 backdrop-blur-sm">Model</th>
+                          <th className="sticky left-0 z-[1] bg-muted px-3 py-2">Model</th>
                           <th className="px-3 py-2">Category</th>
                           <th className="px-3 py-2">Annual US</th>
                           <th className="px-3 py-2">Prior yr</th>

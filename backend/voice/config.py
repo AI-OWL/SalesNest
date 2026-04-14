@@ -36,7 +36,12 @@ class VoiceAgentSettings(BaseSettings):
     # ── STT ─────────────────────────────────────────────────────────────────
     STT_SAMPLE_RATE: int = 16000
     STT_LANGUAGE: str = "en-US"
+    # Minimum Deepgram confidence before dropping a turn (non-training). Lower = more
+    # accented / non-native speech kept; higher = stricter noise rejection.
     STT_CONFIDENCE_MIN: float = 0.78
+    # When True (default), relax STT gates + utterance classifier slightly for ESL / accents.
+    # Set STT_ACCENT_FRIENDLY=false for the original stricter behaviour.
+    STT_ACCENT_FRIENDLY: bool = True
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.

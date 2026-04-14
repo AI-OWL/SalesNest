@@ -267,7 +267,11 @@ async def _handle_utterance_core(audio_np: np.ndarray, session: "ConversationSes
         transcript = re.sub(r"\s+", " ", raw_tr).strip()
     else:
         transcript = clean_transcript(raw_tr)
-    _min_conf = 0.45 if _compat else float(voice_settings.STT_CONFIDENCE_MIN)
+    if _compat:
+        _min_conf = 0.38 if voice_settings.STT_ACCENT_FRIENDLY else 0.45
+    else:
+        base = float(voice_settings.STT_CONFIDENCE_MIN)
+        _min_conf = min(base, 0.64) if voice_settings.STT_ACCENT_FRIENDLY else base
     validator = InputValidator(min_stt_confidence=_min_conf, compat_training=_compat)
     vr = validator.validate(transcript, stt_confidence=confidence)
     if not vr.is_valid:

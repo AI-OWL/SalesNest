@@ -91,8 +91,10 @@ class ConversationSession:
         self.llm_task: Optional[asyncio.Task] = None
         self.tts_task: Optional[asyncio.Task] = None
         self.silence_task: Optional[asyncio.Task] = None
-        # Serialize VAD utterance callbacks — prevents overlapping STT/LLM/TTS (dual voices).
+        # Serialize STT + routing only; do not hold across LLM/TTS (that blocked the next utterance for whole bot turns).
         self.utterance_lock: asyncio.Lock = asyncio.Lock()
+        # At most one main-line generation (process_full_utterance) at a time; paired with cancel_bot_speech preemption.
+        self.generation_lock: asyncio.Lock = asyncio.Lock()
 
         # Audio state
         self.bot_speaking: bool = False

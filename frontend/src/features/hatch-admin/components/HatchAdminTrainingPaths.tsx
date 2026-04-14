@@ -179,8 +179,8 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
 
         <p
           className={cn(
-            'mt-5 flex flex-wrap items-start gap-2.5 rounded-xl border border-[var(--sn-red-border)]/50 border-l-[3px] border-l-[var(--sn-red)] bg-[var(--sn-red-soft)] px-3.5 py-3 text-xs leading-relaxed text-foreground sm:gap-3 sm:px-4 sm:py-3.5 sm:text-sm sm:leading-relaxed',
-            'dark:border-[var(--sn-red)]/35 dark:border-l-[var(--sn-red)] dark:bg-[var(--sn-red)]/[0.12] dark:text-foreground/88',
+            'mt-5 flex flex-wrap items-start gap-2.5 rounded-xl border-0 border-l-[3px] border-l-[var(--sn-red)] border-solid bg-[var(--sn-red-soft)] px-3.5 py-3 text-xs leading-relaxed text-foreground sm:gap-3 sm:px-4 sm:py-3.5 sm:text-sm sm:leading-relaxed',
+            'dark:border-l-[var(--sn-red)] dark:bg-[var(--sn-red)]/[0.12] dark:text-foreground/88',
           )}
         >
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)] sm:mt-1" aria-hidden />

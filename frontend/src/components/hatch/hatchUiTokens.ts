@@ -5,7 +5,7 @@ export const HATCH_ADMIN_SIDEBAR_BG = 'hsl(var(--hatch-admin-sidebar))';
 
 /** Lead Library / Sessions-style surface: elevated card on the app canvas. */
 export const HATCH_ELEVATED_CARD_CLASS =
-  'rounded-2xl border border-border/80 bg-card/90 text-foreground shadow-elevated backdrop-blur-sm';
+  'rounded-2xl border border-border bg-card text-foreground shadow-sm';
 
 /**
  * Page-level ambient — same family as CRM integrations (`sn-aurora-hero` in globals.css):
@@ -15,26 +15,30 @@ export const HATCH_PAGE_AMBIENT_LAYER_CLASS =
   'pointer-events-none absolute inset-x-0 top-0 h-[min(420px,48vh)] sn-aurora-hero opacity-[0.26] dark:opacity-[0.36]';
 
 /**
- * Compact “bento” tiles — CRM integration stats + Lead Library nested depth (`sn-panel-dark`).
+ * Lead Library–style vertical wash (primary → fuchsia) layered under Hatch chrome content.
+ * Pairs with {@link HATCH_PAGE_AMBIENT_LAYER_CLASS} for extra depth in light and dark mode.
+ */
+export const HATCH_LEAD_STYLE_HERO_GRADIENT_CLASS =
+  'pointer-events-none absolute inset-x-0 top-0 z-[1] h-[min(380px,52vh)] bg-gradient-to-b from-primary/16 via-fuchsia-500/10 to-transparent dark:from-primary/12 dark:via-fuchsia-500/14 dark:to-transparent';
+
+/**
+ * Compact Hatch tiles — solid card surface (standard `bg-card`, no gradient glass).
  * Add padding in the caller (`p-4`, `p-5`, etc.).
  */
 export const HATCH_BENTO_TILE_CLASS =
-  'sn-panel-dark rounded-2xl border border-border/80 dark:border-white/10 shadow-lg backdrop-blur-sm';
+  'rounded-2xl border border-border bg-card text-foreground shadow-sm';
 
 /**
- * Large panels — integration CRMCard-style lift, primary hairline at top, hover red lift in dark mode.
+ * Large Hatch panels — same solid card treatment as the rest of the admin UI.
  */
 export const HATCH_DEEP_PANEL_CLASS = cn(
-  'relative overflow-hidden rounded-2xl border border-border/80 dark:border-white/10',
-  'sn-panel-dark shadow-[0_18px_50px_-28px_rgba(0,0,0,0.52)] backdrop-blur-sm',
-  'transition-[box-shadow,border-color] dark:shadow-[0_18px_50px_-26px_rgba(0,0,0,0.62)]',
-  'hover:border-primary/25 dark:hover:shadow-[0_22px_58px_-24px_rgba(229,57,53,0.22)]',
-  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-[1] before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent',
+  'relative overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-sm',
+  'transition-[box-shadow,border-color] hover:shadow-md',
 );
 
-/** Lead Library “Practice intelligence” inner metric cells. */
+/** Nested inset blocks inside Hatch panels (solid muted fill). */
 export const HATCH_NESTED_INSET_TILE_CLASS =
-  'rounded-xl border border-border/60 bg-background/40 dark:bg-background/25';
+  'rounded-xl border border-border bg-muted/40 text-foreground dark:bg-muted/30';
 
 /**
  * Primary CTA on Training Hub coach (“Jump to scenarios”) — violet → fuchsia pill.
@@ -43,12 +47,9 @@ export const HATCH_NESTED_INSET_TILE_CLASS =
 export const TRAINING_HUB_SCENARIO_CTA_CLASSNAME =
   'inline-flex items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/**
- * Hatch dashboard metric tiles — Training Hub–style bento: `sn-panel-dark`, subtle border,
- * large value + muted label (no red drop shadow).
- */
+/** Hatch dashboard metric tiles — solid card, standard border. */
 export const HATCH_STAT_CARD_CLASSNAME = cn(
-  'sn-panel-dark rounded-xl border border-border/70 p-5 dark:border-white/10 shadow-md backdrop-blur-sm',
+  'rounded-xl border border-border bg-card p-5 text-foreground shadow-sm',
 );
 
 /**

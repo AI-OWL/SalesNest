@@ -122,7 +122,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             return (
             <div
               key={f.step}
-              className="flex min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-background/55 px-2.5 py-2 shadow-sm backdrop-blur-sm sm:gap-2.5 sm:px-3 sm:py-2 dark:bg-background/20"
+              className="flex min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-muted/40 px-2.5 py-2 shadow-sm sm:gap-2.5 sm:px-3 sm:py-2 dark:bg-muted/25"
             >
               <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-md sm:h-9 sm:w-9', stepShell)}>
                 <f.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden />

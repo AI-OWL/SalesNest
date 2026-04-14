@@ -47,7 +47,7 @@ export default function CourseOverviewPage() {
     <HatchLeadLibraryPageChrome>
       {error && (
         <div
-          className="flex items-center justify-between rounded-2xl border p-4 shadow-sm backdrop-blur-sm"
+          className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-sm"
           style={{
             background: 'var(--sn-danger-soft)',
             borderColor: 'var(--sn-danger-border)',
@@ -63,6 +63,7 @@ export default function CourseOverviewPage() {
       <HatchPageHeader
         badge="Curriculum"
         badgeIcon={<Sparkles className="h-3 w-3" />}
+        badgeClassName="border-primary/35 bg-gradient-to-r from-primary/14 via-fuchsia-500/12 to-primary/14 text-primary shadow-sm dark:border-primary/25 dark:from-primary/18 dark:via-fuchsia-500/16 dark:to-primary/18"
         title="Course hub"
         description="See what is live, edit your draft, and publish when you are ready."
         backHref="/hatch/dashboard"

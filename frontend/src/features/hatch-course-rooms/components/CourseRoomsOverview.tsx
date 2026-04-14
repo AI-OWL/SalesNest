@@ -257,9 +257,9 @@ export function CourseRoomsOverview({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.1 + i * 0.08 }}
                 className={cn(
-                  'rounded-2xl border px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-3.5',
+                  'rounded-2xl border px-3 py-3 sm:px-4 sm:py-3.5',
                   darkMode
-                    ? 'border-border bg-card/90 shadow-md shadow-black/20'
+                    ? 'border-border bg-card shadow-md shadow-black/20'
                     : 'border-border bg-card shadow-sm',
                 )}
               >

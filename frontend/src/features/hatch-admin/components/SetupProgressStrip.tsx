@@ -28,7 +28,7 @@ export function SetupProgressStrip() {
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-4 py-2 px-4 rounded-lg border bg-card/80 backdrop-blur-sm',
+        'flex items-center justify-between gap-4 py-2 px-4 rounded-lg border bg-card',
         'border-primary/20 bg-primary/5'
       )}
     >

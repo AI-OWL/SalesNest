@@ -94,7 +94,7 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
 
 const DNA_MAIN_SHELL = cn('relative z-0 overflow-hidden rounded-2xl', HATCH_DEEP_PANEL_CLASS);
 const DNA_FOOTER_BAR = cn(
-  'sn-panel-dark mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border/70 p-4 shadow-md backdrop-blur-sm dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+  'mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5',
 );
 
 export default function CompanyDnaPage() {
@@ -709,7 +709,7 @@ export default function CompanyDnaPage() {
                     )}
                     <div
                       className={cn(
-                        'sn-panel-dark rounded-xl border border-border/70 p-5 shadow-md dark:border-white/10',
+                        'rounded-xl border border-border bg-card p-5 shadow-sm',
                       )}
                     >
                       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">

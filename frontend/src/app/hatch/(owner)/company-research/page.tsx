@@ -94,7 +94,7 @@ export default function CompanyResearchPage() {
 
       {error && (
         <div
-          className="rounded-2xl border px-4 py-3 text-sm text-destructive shadow-sm backdrop-blur-sm"
+          className="rounded-2xl border border-destructive/25 bg-card px-4 py-3 text-sm text-destructive shadow-sm"
           style={{ background: 'var(--sn-danger-soft)', borderColor: 'var(--sn-danger-border)' }}
         >
           {error}
@@ -237,7 +237,7 @@ export default function CompanyResearchPage() {
                   )}
                 >
                   <div>
-                    <span className="mb-1 inline-block rounded-md border border-violet-600/35 bg-violet-100/90 px-2 py-0.5 text-xs font-bold text-violet-900 dark:border-[#a78bfa]/40 dark:bg-[#a78bfa]/14 dark:text-[#ede9fe]">
+                    <span className="mb-1 inline-block rounded-md border border-violet-600/35 bg-violet-100/90 px-2 py-0.5 text-xs font-bold text-violet-900 dark:border-violet-400/50 dark:bg-violet-950 dark:text-violet-100">
                       P{str(row.priority)}
                     </span>
                     <p className="font-semibold text-foreground text-sm">{str(row.initiative)}</p>

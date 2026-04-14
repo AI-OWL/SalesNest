@@ -23,7 +23,7 @@ import type { Module } from '@/store/hatchCourseStore';
 
 /** Matches Training Hub scenario / practice panel cards */
 const trainingHubCardClass =
-  'rounded-2xl border border-border/80 bg-card/80 shadow-card backdrop-blur-sm';
+  'rounded-2xl border border-border/80 bg-card shadow-card';
 
 interface ModuleCardProps {
   module: Module;

@@ -86,7 +86,7 @@ export function FlashcardCard({
                 <div
                   style={{ backfaceVisibility: "hidden" }}
                   className={cn(
-                    "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl",
+                    "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2",
                     darkMode
                       ? "bg-hatchFlow-accent/20 border-hatchFlow-accent/50 "
                       : "bg-hatchFlow-accent/10 border-hatchFlow-accent/40",
@@ -109,7 +109,7 @@ export function FlashcardCard({
                     transform: "rotateY(180deg)",
                   }}
                   className={cn(
-                    "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2 backdrop-blur-xl",
+                    "absolute inset-0 rounded-2xl flex flex-col justify-center text-center p-8 border-2",
                     darkMode
                       ? "bg-hatchFlow-accent/25 border-hatchFlow-accent/60 "
                       : "bg-hatchFlow-accent/15 border-hatchFlow-accent/50 ",

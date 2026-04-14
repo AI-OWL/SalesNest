@@ -43,13 +43,13 @@ export function ActionBar({
         /* fixed only — do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
         "fixed bottom-0 left-0 right-0 z-[100] flex flex-wrap items-center justify-end gap-2 sm:gap-3",
         "min-h-[4.25rem] px-4 sm:px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]",
-        "backdrop-blur-md border-t shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",
+        "border-t shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",
         "transition-colors duration-300",
         showFail
           ? "bg-[hsl(var(--destructive)/0.12)] border-[hsl(var(--destructive)/0.35)]"
           : successFlash
           ? "bg-[hsl(var(--success)/0.12)] border-[hsl(var(--success)/0.35)]"
-          : "bg-background/98 border-border/80",
+          : "bg-background border-border/80",
         className
       )}
     >

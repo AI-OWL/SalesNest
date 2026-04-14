@@ -69,7 +69,7 @@ export default function HatchAdminProgressPage() {
   if (error || !data) {
     return (
       <HatchLeadLibraryPageChrome>
-        <div className="sn-panel-dark mx-auto max-w-md space-y-4 rounded-xl border border-border/70 p-8 text-center shadow-md dark:border-white/10">
+        <div className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-8 text-center shadow-sm">
           <p className="text-sm text-destructive">{error || 'No data'}</p>
           <Button variant="outline" className="rounded-xl" onClick={() => window.location.reload()}>
             Retry

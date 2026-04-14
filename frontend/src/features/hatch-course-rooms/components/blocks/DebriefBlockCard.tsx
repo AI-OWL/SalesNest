@@ -136,7 +136,7 @@ export function DebriefBlockCard({
               rows={5}
               disabled={submitted}
               className={cn(
-                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-muted/20 backdrop-blur-sm text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50 disabled:opacity-70",
+                "w-full rounded-xl px-5 py-4 text-[15px] leading-relaxed resize-y border-2 bg-muted/30 text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50 disabled:opacity-70",
                 darkMode
                   ? "border-hatchFlow-accent/30 placeholder:text-muted-foreground focus-visible:border-hatchFlow-accent/50"
                   : "border-hatchFlow-accent/30 placeholder:text-muted-foreground focus-visible:border-hatchFlow-accent/50",

@@ -27,7 +27,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
             key={s.key}
             title={s.label}
             className={cn(
-              'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2.5 text-center shadow-sm backdrop-blur-sm transition-[border-color,box-shadow]',
+              'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-1.5 py-2.5 text-center shadow-sm transition-[border-color,box-shadow]',
               s.variant === 'success' &&
                 'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
               s.variant === 'current' &&
@@ -58,7 +58,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
           <div key={s.key} className="flex gap-3">
             <div
               className={cn(
-                'flex w-full flex-row items-center gap-3 rounded-xl border px-4 py-3 shadow-sm backdrop-blur-sm',
+                'flex w-full flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm',
                 s.variant === 'success' &&
                   'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
                 s.variant === 'current' &&

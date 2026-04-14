@@ -51,6 +51,7 @@ import {
   HATCH_BENTO_TILE_CLASS,
   HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
+  HATCH_NESTED_INSET_TILE_CLASS,
 } from '@/components/hatch/hatchUiTokens';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
@@ -62,20 +63,26 @@ import {
   type CourseOverviewCoach,
 } from '@/features/hatch-course/lib/courseHubCoach';
 
-/** Lead Library / CRM-style deep panels (`sn-panel-dark` + top hairline). */
+/** Training Hub — solid Hatch panels ({@link HATCH_DEEP_PANEL_CLASS}). */
 const TRAINING_HUB_HERO = cn('relative z-0 overflow-hidden p-6 sm:p-8', HATCH_DEEP_PANEL_CLASS);
 const TRAINING_HUB_PANEL = cn('relative z-0 space-y-6 overflow-hidden p-5 sm:p-7', HATCH_DEEP_PANEL_CLASS);
-const TRAINING_HUB_ICON_TILE =
-  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--sn-red)]/25 bg-[var(--sn-red)]/10 text-[var(--sn-red)]';
+const TRAINING_HUB_ICON_TILE = cn(
+  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-[var(--sn-red)]/14 via-primary/10 to-fuchsia-500/16 text-[var(--sn-red)] shadow-sm dark:border-primary/20 dark:from-[var(--sn-red)]/18 dark:via-primary/12 dark:to-fuchsia-500/18',
+);
 const TRAINING_HUB_DARK_SHELL = cn('relative z-0 overflow-hidden p-5 sm:p-8', HATCH_DEEP_PANEL_CLASS);
 
 /** Build & extend — bento tiles + red lift on hover (matches Hatch dashboard quick actions). */
 const BUILD_ACTION_CARD = cn(
   HATCH_BENTO_TILE_CLASS,
-  'group flex h-full min-h-[260px] flex-col p-4 text-left transition-all duration-200 hover:border-primary/30 hover:shadow-[0_20px_52px_-20px_rgba(229,57,53,0.22)] sm:min-h-[280px] sm:p-5',
+  'group relative flex h-full min-h-[260px] flex-col p-4 text-left transition-all duration-200',
+  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-[1] before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/35 before:to-transparent dark:before:via-fuchsia-500/30',
+  'hover:border-primary/30 hover:shadow-[0_20px_52px_-20px_rgba(229,57,53,0.22)] sm:min-h-[280px] sm:p-5',
 );
-const BUILD_ICON_WELL =
-  'mb-4 flex h-24 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-muted/30 dark:bg-muted/20';
+const BUILD_ICON_WELL = cn(
+  'mb-4 flex h-24 shrink-0 items-center justify-center rounded-xl border border-border/80',
+  'bg-gradient-to-br from-[var(--sn-red)]/10 via-primary/8 to-fuchsia-500/12 shadow-inner shadow-black/5',
+  'dark:from-[var(--sn-red)]/14 dark:via-primary/10 dark:to-fuchsia-500/16 dark:shadow-black/20',
+);
 
 /** Document path — violet accent (balances red wizard / DNA CTAs). */
 const BUILD_DOC_ICON_WELL = cn(
@@ -87,7 +94,13 @@ const BUILD_DOC_ICON_WELL = cn(
 function BuildWizardStepsFiller() {
   const steps = ['Audience & goals', 'Topics & tone', 'Outline & modules'] as const;
   return (
-    <div className="mt-3 flex min-h-[5.75rem] flex-1 flex-col justify-center rounded-xl border border-border/60 bg-muted/20 px-3 py-3 dark:bg-muted/10">
+    <div
+      className={cn(
+        HATCH_NESTED_INSET_TILE_CLASS,
+        'mt-3 flex min-h-[5.75rem] flex-1 flex-col justify-center px-3 py-3',
+        'border-primary/15 dark:border-primary/20',
+      )}
+    >
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">In the wizard</p>
       <ol className="mt-2 space-y-2">
         {steps.map((label, i) => (
@@ -106,7 +119,13 @@ function BuildWizardStepsFiller() {
 /** Short blurb under DNA card copy so the tile does not feel hollow. */
 function BuildDnaContextFiller() {
   return (
-    <div className="mt-3 flex min-h-[4.5rem] flex-1 flex-col justify-center rounded-xl border border-dashed border-border/70 bg-muted/15 px-3 py-3 text-[11px] leading-relaxed text-muted-foreground dark:bg-muted/10">
+    <div
+      className={cn(
+        HATCH_NESTED_INSET_TILE_CLASS,
+        'mt-3 flex min-h-[4.5rem] flex-1 flex-col justify-center border-dashed px-3 py-3 text-[11px] leading-relaxed text-muted-foreground',
+        'border-border/70 dark:border-white/12',
+      )}
+    >
       <span className="font-medium text-foreground/90">Uses your saved profile</span>
       <span className="mt-1 block">
         Products, positioning, and buyer context flow straight into generated modules — edit screens after.
@@ -118,8 +137,14 @@ function BuildDnaContextFiller() {
 /** Extra context in the document tile — keeps the card visually weighted. */
 function BuildModuleDocMiddleFiller() {
   return (
-    <div className="mt-3 flex min-h-[4rem] flex-1 flex-col justify-center rounded-xl border border-border/60 bg-muted/15 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground dark:bg-muted/10">
-      <span className="font-medium text-foreground/85">Best for</span>
+    <div
+      className={cn(
+        HATCH_NESTED_INSET_TILE_CLASS,
+        'mt-3 flex min-h-[4rem] flex-1 flex-col justify-center px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground',
+        'border-violet-200/60 dark:border-violet-400/25',
+      )}
+    >
+      <span className="font-medium text-foreground/85 dark:text-violet-100/90">Best for</span>
       <p className="mt-1">PDFs, pasted enablement docs, pricing grids, or long-form product notes.</p>
     </div>
   );
@@ -199,11 +224,12 @@ function SectionLabel({
 }
 
 function CoachBanner({ coach }: { coach: CourseOverviewCoach }) {
-  const skin = 'sn-panel-dark-soft border-border dark:border-white/10 shadow-lg';
-
   return (
-    <div className={cn('rounded-xl border p-4 sm:p-5', skin)} role="status">
-      <div className="flex gap-3 sm:gap-4">
+    <div
+      className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 text-foreground shadow-sm sm:p-5"
+      role="status"
+    >
+      <div className="relative z-[2] flex gap-3 sm:gap-4">
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10"
           aria-hidden
@@ -236,7 +262,7 @@ function CoachBanner({ coach }: { coach: CourseOverviewCoach }) {
 
 function InlineCoachLine({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-3 flex gap-2.5 rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-white/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+    <div className="mt-3 flex gap-2.5 rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground dark:bg-muted/30 sm:text-sm">
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <p className="min-w-0 flex-1">{children}</p>
     </div>
@@ -268,7 +294,7 @@ function StatusPill({ status }: { status: string }) {
 /** Purple callout — same pattern as Training Hub coach banner */
 function AddModulesDraftTips() {
   return (
-    <div className="sn-panel-dark-soft flex items-start gap-3 rounded-xl border border-border dark:border-white/10 px-4 py-3 text-left text-xs shadow-lg">
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-xs shadow-sm">
       <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1 space-y-2">
         <p className="font-bold text-foreground">Tips for this draft</p>
@@ -297,13 +323,10 @@ function DraftProgress({ done, total }: { done: number; total: number }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="h-1 w-20 overflow-hidden rounded-full"
-        style={{ background: 'var(--sn-border)' }}
-      >
+      <div className="h-1 w-20 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full transition-all"
-          style={{ width: `${pct}%`, background: 'var(--sn-red)' }}
+          className="h-full rounded-full bg-gradient-to-r from-primary via-fuchsia-500 to-primary transition-all"
+          style={{ width: `${pct}%` }}
         />
       </div>
       <span className="text-[11px]" style={{ color: 'var(--sn-text-3)' }}>
@@ -648,6 +671,7 @@ export function CourseHub() {
                     ? `v${String(publishedCourse.version)} · ${publishedCourse.modules?.length ?? 0} modules`
                     : 'Publish a draft to go live',
                   icon: BookOpen,
+                  iconClass: 'text-emerald-600 dark:text-emerald-400',
                 },
                 {
                   label: 'Enrolled reps',
@@ -665,6 +689,7 @@ export function CourseHub() {
                     ),
                   hint: publishedCourse ? 'Learners on the live course' : 'Available after you publish',
                   icon: Users,
+                  iconClass: 'text-sky-600 dark:text-sky-400',
                 },
                 {
                   label: 'Working draft',
@@ -689,6 +714,7 @@ export function CourseHub() {
                         ? 'All modules ready'
                         : 'Start or open a draft below',
                   icon: Pencil,
+                  iconClass: 'text-amber-600 dark:text-amber-400',
                 },
                 {
                   label: 'Draft progress',
@@ -704,8 +730,9 @@ export function CourseHub() {
                   ),
                   hint: course ? 'Modules marked ready' : 'Select a course to edit',
                   icon: ListChecks,
+                  iconClass: 'text-fuchsia-600 dark:text-fuchsia-400',
                 },
-              ].map(({ label, value, hint, icon: Icon }) => {
+              ].map(({ label, value, hint, icon: Icon, iconClass }) => {
                 return (
                   <div
                     key={label}
@@ -718,7 +745,7 @@ export function CourseHub() {
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {label}
                       </span>
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)]" aria-hidden />
+                      <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} aria-hidden />
                     </div>
                     <div className="mt-2 min-h-[2.5rem] text-sm leading-snug">{value}</div>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>
@@ -804,7 +831,7 @@ export function CourseHub() {
                 ) : (
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] lg:items-stretch">
                     <div className="min-w-0">
-                      <div className="sn-panel-dark-soft flex items-start gap-3 rounded-xl border border-border dark:border-white/10 px-4 py-3.5 text-left text-xs shadow-lg">
+                      <div className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-left text-xs shadow-sm">
                         <Sparkles
                           className="mt-0.5 h-4 w-4 shrink-0 text-primary"
                           aria-hidden
@@ -821,7 +848,7 @@ export function CourseHub() {
                         </div>
                       </div>
                     </div>
-                    <div className="sn-panel-dark-soft flex min-h-0 flex-col justify-center rounded-2xl border border-border dark:border-white/10 px-4 py-3 shadow-xl">
+                    <div className="flex min-h-0 flex-col justify-center rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
                       <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         At a glance
                       </p>
@@ -1026,7 +1053,11 @@ export function CourseHub() {
                 </div>
                 <div
                   className={cn(
-                    'flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 bg-muted/10 px-6 py-10 text-center text-muted-foreground',
+                    HATCH_BENTO_TILE_CLASS,
+                    'flex h-full min-h-[280px] flex-col items-center justify-center border-dashed px-6 py-10 text-center text-muted-foreground',
+                    'border-border/80 dark:border-white/12',
+                    'bg-gradient-to-b from-muted/30 via-muted/10 to-transparent',
+                    'dark:from-primary/10 dark:via-fuchsia-500/[0.07] dark:to-transparent',
                   )}
                 >
                   <p className="text-sm font-bold text-foreground">No draft open</p>
@@ -1072,9 +1103,16 @@ export function CourseHub() {
                     Paste text or a PDF — Hatch generates a full draft module in ~2 minutes.
                   </span>
                   <BuildModuleDocMiddleFiller />
-                  <div className="mt-3 rounded-lg border border-violet-300/80 bg-violet-50 px-3 py-2 text-[11px] leading-relaxed text-violet-900 dark:border-[#a78bfa]/35 dark:bg-[#a78bfa]/12 dark:text-violet-100/95">
-                    <span className="font-semibold text-violet-950 dark:text-[#e9d5ff]">Tip:</span>{' '}
-                    <span className="text-violet-900/95 dark:text-violet-50/90">
+                  <div
+                    className={cn(
+                      'mt-3 rounded-xl border px-3 py-2.5 text-[11px] leading-relaxed',
+                      'border-violet-200/90 bg-gradient-to-br from-violet-50 to-violet-100/70 text-violet-950',
+                      'dark:border-violet-400/45 dark:bg-gradient-to-br dark:from-violet-950 dark:via-violet-900/98 dark:to-fuchsia-950/55',
+                      'dark:text-violet-50 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]',
+                    )}
+                  >
+                    <span className="font-semibold text-violet-900 dark:text-violet-200">Tip:</span>{' '}
+                    <span className="text-violet-900/95 dark:text-violet-100">
                       New product launch or pricing update? Use this path first.
                     </span>
                   </div>

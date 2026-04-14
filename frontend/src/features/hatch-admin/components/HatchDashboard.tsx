@@ -41,11 +41,7 @@ import {
 } from '@/components/hatch/hatchUiTokens';
 
 const DASH_PANEL = cn('relative z-0 overflow-hidden p-5 md:p-6', HATCH_DEEP_PANEL_CLASS);
-const DASH_CALM_PANEL = cn(
-  'relative z-0 overflow-hidden p-4 md:p-5',
-  HATCH_BENTO_TILE_CLASS,
-  'shadow-[0_12px_40px_-14px_rgba(229,57,53,0.3)] dark:shadow-[0_14px_44px_-14px_rgba(229,57,53,0.24)]',
-);
+const DASH_CALM_PANEL = cn('relative z-0 overflow-hidden p-4 md:p-5', HATCH_BENTO_TILE_CLASS);
 
 export default function HatchDashboard() {
   const router = useRouter();
@@ -152,6 +148,7 @@ export default function HatchDashboard() {
       <HatchPageHeader
         badge="Hatch admin"
         badgeIcon={<Sparkles className="h-3 w-3" />}
+        badgeClassName="border-primary/35 bg-gradient-to-r from-primary/14 via-fuchsia-500/12 to-primary/14 text-primary shadow-sm dark:border-primary/25 dark:from-primary/18 dark:via-fuchsia-500/16 dark:to-primary/18"
         title={welcomeTitle}
         description={`${organization_name}${
           industryLine ? ` · ${industryLine}` : ''
@@ -552,30 +549,36 @@ function StatTopCard({
 }) {
   return (
     <div className={cn('relative overflow-hidden', HATCH_STAT_CARD_CLASSNAME)}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-          {label}
-        </p>
-        <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground/45" aria-hidden />
-      </div>
-      <p className="mt-4 text-3xl font-bold tabular-nums tracking-tight text-foreground">
-        {value}
-      </p>
-      <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
-      {emptyMessage && <p className="mt-2 text-xs text-muted-foreground">{emptyMessage}</p>}
-      {typeof progressValue === 'number' && (
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn(
-              'h-full rounded-full transition-[width]',
-              progressBarGradient
-                ? 'bg-gradient-to-r from-[var(--sn-red)] to-red-600'
-                : 'bg-[var(--sn-red)]',
-            )}
-            style={{ width: `${progressValue}%` }}
-          />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-[var(--sn-red)]/35 to-transparent dark:via-[var(--sn-red)]/40"
+        aria-hidden
+      />
+      <div className="relative pt-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            {label}
+          </p>
+          <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
         </div>
-      )}
+        <p className="mt-4 text-3xl font-bold tabular-nums tracking-tight text-foreground">
+          {value}
+        </p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
+        {emptyMessage && <p className="mt-2 text-xs text-muted-foreground">{emptyMessage}</p>}
+        {typeof progressValue === 'number' && (
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className={cn(
+                'h-full rounded-full transition-[width]',
+                progressBarGradient
+                  ? 'bg-gradient-to-r from-[var(--sn-red)] via-red-500 to-red-700'
+                  : 'bg-[var(--sn-red)]',
+              )}
+              style={{ width: `${progressValue}%` }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -594,7 +597,7 @@ function RepActivityRow({
   const badgeClass = 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]';
   const barClass = 'bg-[var(--sn-red)]';
   return (
-    <div className="sn-panel-dark rounded-xl border border-border/70 p-4 shadow-md backdrop-blur-sm dark:border-white/10">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-muted/30 text-[11px] font-semibold text-foreground dark:bg-muted/20">
@@ -632,7 +635,7 @@ function ModuleCompletionRow({
   };
 }) {
   return (
-    <div className="sn-panel-dark rounded-xl border border-border/70 p-4 shadow-md backdrop-blur-sm dark:border-white/10">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -667,14 +670,15 @@ function QuickActionCard({
   onClick: () => void;
   disabled?: boolean;
 }) {
-  const iconWell = 'mt-0.5 rounded-md border border-border bg-background p-2';
-  const iconClass = 'h-4 w-4 text-foreground';
+  const iconWell =
+    'mt-0.5 rounded-md border border-primary/20 bg-gradient-to-br from-primary/8 to-fuchsia-500/10 p-2 dark:border-primary/25 dark:from-primary/12 dark:to-fuchsia-500/12';
+  const iconClass = 'h-4 w-4 text-primary';
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'sn-panel-dark w-full rounded-xl border border-border/70 p-4 text-left shadow-md backdrop-blur-sm transition dark:border-white/10',
+        'w-full rounded-xl border border-border bg-card p-4 text-left shadow-sm transition',
         'hover:border-border hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50',
       )}
     >

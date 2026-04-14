@@ -12,8 +12,17 @@ import {
   Settings,
   GraduationCap,
   Telescope,
+  ChevronLeft,
+  ChevronRight,
+  Home,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  HATCH_SIDEBAR_W_COLLAPSED,
+  HATCH_SIDEBAR_W_EXPANDED,
+  useHatchAdminLayout,
+} from './HatchAdminLayoutContext';
+import { HATCH_ADMIN_SIDEBAR_BG } from './hatchUiTokens';
 
 type NavItem =
   | { label: string; href: string; icon: LucideIcon; exact: true }
@@ -43,30 +52,58 @@ function navActive(pathname: string, item: NavItem): boolean {
 
 export function HatchAdminSidebar() {
   const pathname = usePathname() || '';
+  const { collapsed, toggleCollapsed } = useHatchAdminLayout();
 
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-14 z-40 flex w-[220px] flex-col overflow-y-auto border-r border-border',
-        'bg-card text-card-foreground dark:border-white/10 dark:bg-card',
+        'fixed inset-y-0 left-14 z-40 flex flex-col overflow-hidden',
+        'border-r border-[hsl(var(--app-border-dark))] text-slate-200',
+        'transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
       )}
+      style={{
+        width: collapsed ? HATCH_SIDEBAR_W_COLLAPSED : HATCH_SIDEBAR_W_EXPANDED,
+        backgroundColor: HATCH_ADMIN_SIDEBAR_BG,
+      }}
+      aria-label="Hatch navigation"
     >
-      <div className="flex flex-col flex-1 min-h-0 px-3 pt-5 pb-4">
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15 text-primary">
-            <GraduationCap className="h-5 w-5" />
+      <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-3 pt-4">
+        {/* Brand */}
+        <div
+          className={cn(
+            'flex items-center gap-2.5',
+            collapsed ? 'flex-col gap-2 px-0' : 'px-1',
+          )}
+        >
+          <div
+            className={cn(
+              'flex shrink-0 items-center justify-center rounded-xl bg-[var(--sn-red)]/14 text-[var(--sn-red)] ring-1 ring-[var(--sn-red)]/20',
+              collapsed ? 'h-10 w-10' : 'h-9 w-9',
+            )}
+          >
+            <GraduationCap className={collapsed ? 'h-5 w-5' : 'h-5 w-5'} aria-hidden />
           </div>
-          <span className="text-lg font-semibold tracking-tight text-foreground">Hatch</span>
+          {!collapsed && (
+            <span className="truncate text-lg font-semibold tracking-tight text-zinc-50">Hatch</span>
+          )}
         </div>
 
         <Link
           href="/home"
-          className="mt-2 ml-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+          className={cn(
+            'mt-3 flex items-center rounded-lg text-[11px] text-slate-400 transition-colors hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-slate-100',
+            collapsed ? 'justify-center px-0 py-2' : 'ml-1 px-1.5 py-1.5',
+          )}
+          title="Back to SalesNest home"
         >
-          ← SalesNest
+          {collapsed ? (
+            <Home className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+          ) : (
+            <span>← SalesNest</span>
+          )}
         </Link>
 
-        <nav className="mt-8 flex flex-col gap-0.5">
+        <nav className="mt-6 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain py-0.5">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = navActive(pathname, item);
@@ -74,19 +111,47 @@ export function HatchAdminSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                title={collapsed ? item.label : undefined}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex items-center rounded-xl text-sm font-medium transition-colors',
+                  collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5',
                   active
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    ? 'border border-slate-600/80 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-slate-50'
+                    : 'border border-transparent text-slate-400 hover:bg-[hsl(var(--hatch-admin-sidebar-hover))] hover:text-slate-100',
                 )}
               >
-                <Icon className="h-4 w-4 shrink-0 opacity-90" />
-                {item.label}
+                <Icon
+                  className={cn(
+                    'h-[18px] w-[18px] shrink-0',
+                    active ? 'text-[var(--sn-red)]' : 'opacity-90',
+                  )}
+                  aria-hidden
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
+
+        <div className="mt-auto border-t border-slate-600/50 pt-3">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            className={cn(
+              'flex w-full items-center rounded-lg border border-slate-600/60 bg-[hsl(var(--hatch-admin-sidebar-hover))] text-slate-400 transition-colors hover:bg-slate-700/90 hover:text-slate-100',
+              collapsed ? 'justify-center px-0 py-2.5' : 'justify-between gap-2 px-3 py-2.5 text-left text-xs font-medium',
+            )}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand Hatch sidebar' : 'Collapse Hatch sidebar'}
+          >
+            {!collapsed && <span className="text-zinc-200">Collapse</span>}
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+            ) : (
+              <ChevronLeft className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+            )}
+          </button>
+        </div>
       </div>
     </aside>
   );

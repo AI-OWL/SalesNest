@@ -1,33 +1,32 @@
 import { cn } from '@/lib/utils';
 
-/** Card surfaces aligned with Sessions — solid card, minimal glass. */
-export function hatchElevatedCard(className?: string) {
-  return cn(
-    'rounded-2xl border shadow-lg',
-    'border-border bg-card',
-    'dark:border-white/10 dark:bg-[linear-gradient(165deg,rgba(22,28,44,0.98)_0%,hsl(var(--card))_55%,#121826_100%)]',
-    className,
-  );
-}
+/** Hatch admin sidebar — ties to `--hatch-admin-sidebar` in globals.css */
+export const HATCH_ADMIN_SIDEBAR_BG = 'hsl(var(--hatch-admin-sidebar))';
 
 /**
- * Flat panels for data-heavy Hatch pages (owner dashboard, etc.).
- * Leaderboard / training session UIs use solid `bg-card` + light border — not glass + gradient on every block.
+ * Main Hatch admin content column — uses `--app-canvas` tokens (globals.css).
+ * tailwind-merge drops conflicting `bg-background` from SnHatchPageCanvas when this is passed.
  */
-export function hatchCalmCard(className?: string) {
-  return cn(
-    'rounded-2xl border bg-card shadow-sm',
-    'border-border/80',
-    'dark:border-white/[0.08]',
-    className,
-  );
+export const HATCH_ADMIN_CANVAS_CLASS =
+  'bg-[hsl(var(--app-canvas))] text-slate-900 dark:bg-[hsl(var(--app-canvas-dark))] dark:text-slate-100';
+
+/**
+ * Card surfaces — align with Sessions / `app-surface-card` (see globals.css).
+ * Slight lift in light mode; restrained shadow in dark mode.
+ */
+export function hatchElevatedCard(className?: string) {
+  return cn('app-surface-card rounded-2xl shadow-sm', className);
 }
 
+export function hatchCalmCard(className?: string) {
+  return cn('app-surface-card rounded-2xl', className);
+}
+
+export function hatchSolidPanel(className?: string) {
+  return cn('app-surface-card rounded-2xl', className);
+}
+
+/** Large setup / wizard panels — restrained shadow (pairs with `.hatch-setup-shell` in globals.css). */
 export function hatchSectionSurface(className?: string) {
-  return cn(
-    'rounded-3xl border shadow-md',
-    'border-border bg-card',
-    'dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(22,28,44,0.98)_0%,hsl(var(--card))_100%)]',
-    className,
-  );
+  return cn('app-surface-card rounded-2xl shadow-sm', className);
 }

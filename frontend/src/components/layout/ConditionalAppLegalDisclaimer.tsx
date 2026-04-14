@@ -1,11 +1,32 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer';
+import { cn } from '@/lib/utils';
 
 /** Hides the global legal footer on Hatch surfaces (full-bleed training admin UX). */
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
   if (pathname.startsWith('/hatch')) return null;
+
+  const isSplitCoachOnboarding =
+    pathname === '/onboarding/individual' || pathname === '/onboarding/team';
+
+  if (isSplitCoachOnboarding) {
+    return (
+      <AppLegalDisclaimer
+        className={
+          // Sit above the fixed Live Coach rail (z-35) so the bar reads full-width; align copy with main column.
+          'z-[45] px-0 py-3.5'
+        }
+        contentWrapperClassName={cn(
+          onboardingShellRowClass(),
+          'max-w-none text-center'
+        )}
+      />
+    );
+  }
+
   return <AppLegalDisclaimer />;
 }

@@ -1,0 +1,74 @@
+/**
+ * Deterministic “AI coach” copy for the Hatch setup wizard (no extra API calls).
+ * Tuned for clarity and next-best-action on each step.
+ */
+
+export type DnaStepKey = 'basics' | 'about' | 'target' | 'sales';
+
+export function getDnaCoachInsight(input: {
+  step: DnaStepKey;
+  companyName: string;
+  hasWebsite: boolean;
+  hasDescription: boolean;
+}): string {
+  switch (input.step) {
+    case 'basics':
+      return input.companyName.trim()
+        ? 'Add your website if you have one — we can suggest richer DNA from public context.'
+        : 'Start with your legal name and industry so modules and scenarios match how you sell.';
+    case 'about':
+      return input.hasDescription
+        ? 'Tighten your story to outcomes buyers care about — voice drills will reference this language.'
+        : 'Write 3–5 sentences on what you sell and who it’s for; AI polish is available on each field.';
+    case 'target':
+      return 'List real titles and company sizes your reps pursue — the simulator will use them in drills.';
+    case 'sales':
+      return 'Pick a methodology or describe your own mix — coaching insights align to how your team actually sells.';
+    default:
+      return 'Complete each section — later steps reuse this context automatically.';
+  }
+}
+
+export function getProductMessagingCoachInsight(input: {
+  productFilled: boolean;
+  valueFilled: boolean;
+  objectionCount: number;
+}): string {
+  if (!input.productFilled || !input.valueFilled) {
+    return 'Product + value prop are required — they anchor every generated module and objection drill.';
+  }
+  if (input.objectionCount < 2) {
+    return 'Add a few real objections your reps hear — Hatch will rehearse answers with this list.';
+  }
+  return 'Strong narrative — scenarios and pills below help reps practice the conversations you actually have.';
+}
+
+export function getConfigureTrainingCoachInsight(input: {
+  duration: string;
+  mustCompleteAll: boolean;
+}): string {
+  if (input.duration === 'fast_track') {
+    return 'Fast track suits small teams or urgent launches — you can relax pacing later if reps need more time.';
+  }
+  if (input.duration === 'deep_ramp') {
+    return 'Deep ramp spreads cognitive load — best when certification or compliance matters.';
+  }
+  return 'Standard is the balanced default — completion rules on the left control how strict the path is.';
+}
+
+export function getCourseCreateCoachInsight(): string {
+  return 'Guided wizard asks a few questions; DNA generation is fastest when Chapter 1–3 are already solid.';
+}
+
+export function getInviteCoachInsight(input: {
+  setupReady: boolean;
+  invitedCount: number;
+}): string {
+  if (!input.setupReady) {
+    return 'Finish earlier checklist items first — invites work best when your course and rules are ready.';
+  }
+  if (input.invitedCount === 0) {
+    return 'Start with managers or a pilot cohort — they’ll surface gaps before a wide rollout.';
+  }
+  return `${input.invitedCount} invite${input.invitedCount === 1 ? '' : 's'} sent — add peers from the same segment so feedback is comparable.`;
+}

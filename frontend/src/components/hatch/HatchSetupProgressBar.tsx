@@ -9,11 +9,11 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { cn } from '@/lib/utils';
 
 const STEP_META = [
-  { path: '/hatch/setup/dna', label: 'Define Company DNA' },
-  { path: '/hatch/setup/messaging', label: 'Product & Messaging' },
-  { path: '/hatch/setup/configure', label: 'Configure Training' },
-  { path: '/hatch/setup/course', label: 'Create Course' },
-  { path: '/hatch/setup/invite', label: 'Invite Reps' },
+  { path: '/hatch/setup/dna', label: 'DNA' },
+  { path: '/hatch/setup/messaging', label: 'Product' },
+  { path: '/hatch/setup/configure', label: 'Training' },
+  { path: '/hatch/setup/course', label: 'Course' },
+  { path: '/hatch/setup/invite', label: 'Invite' },
 ] as const;
 
 export function HatchSetupProgressBar() {

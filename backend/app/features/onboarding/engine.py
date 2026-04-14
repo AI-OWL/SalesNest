@@ -13,6 +13,8 @@ from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
 
+from app.features.user.industry_resolution import resolve_industry_to_context
+
 from .constants import INVITATION_EXPIRY_DAYS, VALID_ONBOARDING_PATHS
 from .schemas import (
     CompleteIndividualOnboardingPayload,
@@ -80,10 +82,13 @@ class OnboardingEngine:
 
             # Create Organization record for individual users so seller context
             # pipeline works uniformly across individual and team accounts
+            raw_ind = ", ".join(payload.industries) if payload.industries else ""
+            ind_id, ind_label = resolve_industry_to_context(raw_ind)
+
             organization = Organization(
                 id=uuid.uuid4(),
                 name=f"{profile.full_name or 'Individual'}'s Organization",
-                industry=payload.industries[0] if payload.industries else None,
+                industry=ind_label or (payload.industries[0] if payload.industries else None),
                 what_selling=payload.what_selling,
             )
             if payload.company_website:
@@ -106,6 +111,9 @@ class OnboardingEngine:
                 "company_website": payload.company_website,
                 "integrations": payload.integrations,
                 "commitment_accepted": payload.commitment_accepted,
+                "industry_context": ind_id,
+                "industry_label": ind_label,
+                "industry_locked": True,
             }
             db.flush()
 
@@ -134,11 +142,13 @@ class OnboardingEngine:
             if profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
+            team_ind_id, team_ind_label = resolve_industry_to_context(payload.industry)
+
             # Create organization
             organization = Organization(
                 id=uuid.uuid4(),
                 name=payload.organization_name,
-                industry=payload.industry,
+                industry=team_ind_label or payload.industry,
                 what_selling=payload.what_selling,
                 team_size=payload.team_size,
                 lead_acquisition_methods=payload.lead_acquisition_methods,
@@ -159,6 +169,9 @@ class OnboardingEngine:
                 "team_size": payload.team_size,
                 "connection_method": payload.connection_method,
                 "hatch_enabled": payload.hatch_enabled,
+                "industry_context": team_ind_id,
+                "industry_label": team_ind_label,
+                "industry_locked": True,
             }
             db.flush()
 

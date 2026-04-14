@@ -5,7 +5,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { useRouter } from 'next/navigation';
@@ -48,20 +47,29 @@ import { api } from '@/lib/api/authFetch';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore';
 import { cn } from '@/lib/utils';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import {
+  getBuildSectionCoachLine,
+  getCourseOverviewCoach,
+  getDraftModulesCoachLine,
+  getLiveSectionCoachLine,
+  getSavedDraftsCoachLine,
+  type CourseOverviewCoach,
+} from '@/features/hatch-course/lib/courseHubCoach';
 
-/** Surfaces aligned with `TrainingHubBrowse` */
+/** Surfaces aligned with Hatch admin app tokens (`globals.css` hatch-admin-hero-panel) */
 const TRAINING_HUB_HERO =
-  'rounded-2xl border border-border/80 bg-gradient-to-br from-muted/25 via-card to-card p-6 shadow-card sm:p-8';
+  'hatch-admin-hero-panel rounded-2xl p-6 shadow-sm sm:p-8';
 const TRAINING_HUB_PANEL =
-  'space-y-6 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-card backdrop-blur-sm sm:p-7';
+  'app-surface-card space-y-6 rounded-2xl p-5 sm:p-7';
 const TRAINING_HUB_ICON_TILE =
   'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10';
+/** Lighter shell — avoids near-black gradients in dark mode */
 const TRAINING_HUB_DARK_SHELL =
-  'relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70 shadow-card dark:border-white/10 dark:bg-[linear-gradient(155deg,rgba(22,28,44,0.97)_0%,hsl(var(--card))_45%,#121826_100%)] dark:shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]';
-const TRAINING_HUB_DARK_OVERLAY: CSSProperties = {
-  background:
-    'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(229,57,53,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
-};
+  'relative overflow-hidden rounded-2xl hatch-admin-hero-panel shadow-sm';
+
+/** Matches `SessionsPageClient` session table page size */
+const DRAFTS_PER_PAGE = 10;
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -118,6 +126,56 @@ function SectionLabel({ children }: { children: ReactNode }) {
       >
         {children}
       </p>
+    </div>
+  );
+}
+
+function CoachBanner({ coach }: { coach: CourseOverviewCoach }) {
+  const skin =
+    coach.tone === 'positive'
+      ? 'border-emerald-500/35 bg-emerald-500/[0.06] dark:border-emerald-500/25 dark:bg-emerald-950/20'
+      : coach.tone === 'attention'
+        ? 'border-amber-500/40 bg-amber-500/[0.07] dark:border-amber-500/30 dark:bg-amber-950/25'
+        : 'border-border/60 bg-muted/25 dark:bg-muted/15';
+
+  return (
+    <div className={cn('rounded-xl border p-4 sm:p-5', skin)} role="status">
+      <div className="flex gap-3 sm:gap-4">
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10"
+          aria-hidden
+        >
+          <Sparkles className="h-5 w-5 text-primary" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              AI coach
+            </p>
+            <p className="mt-1 text-base font-semibold leading-snug text-foreground">{coach.title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{coach.summary}</p>
+          </div>
+          {coach.bullets.length > 0 ? (
+            <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-foreground/95">
+              {coach.bullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="text-[10px] leading-normal text-muted-foreground/85">
+            Smart tips from your live course, draft, and modules — updated as you work.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InlineCoachLine({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-3 flex gap-2.5 rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground dark:bg-muted/10 sm:text-sm">
+      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+      <p className="min-w-0 flex-1">{children}</p>
     </div>
   );
 }
@@ -228,6 +286,8 @@ export function CourseHub() {
   const [generatingModuleId, setGeneratingModuleId] = useState<string | null>(null);
   const [generatingAll, setGeneratingAll] = useState(false);
 
+  const [draftsPage, setDraftsPage] = useState(1);
+
   // ── data loading ────────────────────────────────────────────────────────
 
   const loadPublished = useCallback(async () => {
@@ -268,6 +328,20 @@ export function CourseHub() {
     [draftCourses]
   );
 
+  const draftsTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(draftCourses.length / DRAFTS_PER_PAGE)),
+    [draftCourses.length]
+  );
+
+  const paginatedDrafts = useMemo(() => {
+    const start = (draftsPage - 1) * DRAFTS_PER_PAGE;
+    return draftCourses.slice(start, start + DRAFTS_PER_PAGE);
+  }, [draftCourses, draftsPage]);
+
+  useEffect(() => {
+    setDraftsPage((p) => Math.min(p, draftsTotalPages));
+  }, [draftsTotalPages]);
+
   const sortedModules = useMemo(
     () => [...(course?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),
     [course?.modules]
@@ -279,6 +353,66 @@ export function CourseHub() {
   const canPublish = !!course && course.status === 'draft' && allModulesReady && sortedModules.length > 0;
   const hasDraft = course?.status === 'draft';
   const modulesWithNoContent = sortedModules.filter((m) => !moduleHasContent(m));
+
+  const overviewCoach = useMemo(
+    () =>
+      getCourseOverviewCoach({
+        publishedLoading,
+        publishedCourse,
+        enrolledCount,
+        course,
+        hasDraft,
+        sortedModules,
+        readyCount,
+        modulesWithNoContent,
+        canPublish,
+        draftCourseCount: draftCourses.length,
+        untitledDraftCount: untitledDrafts.length,
+      }),
+    [
+      publishedLoading,
+      publishedCourse,
+      enrolledCount,
+      course,
+      hasDraft,
+      sortedModules,
+      readyCount,
+      modulesWithNoContent,
+      canPublish,
+      draftCourses.length,
+      untitledDrafts.length,
+    ]
+  );
+
+  const liveCoachLine = useMemo(
+    () => getLiveSectionCoachLine({ publishedLoading, publishedCourse, enrolledCount }),
+    [publishedLoading, publishedCourse, enrolledCount]
+  );
+
+  const buildCoachLine = useMemo(
+    () => getBuildSectionCoachLine({ hasDraft, courseTitle: course?.title }),
+    [hasDraft, course?.title]
+  );
+
+  const draftModulesCoachLine = useMemo(
+    () =>
+      getDraftModulesCoachLine({
+        course,
+        sortedModules,
+        readyCount,
+        draftModuleCount,
+      }),
+    [course, sortedModules, readyCount, draftModuleCount]
+  );
+
+  const savedDraftsCoachLine = useMemo(
+    () =>
+      getSavedDraftsCoachLine({
+        draftCourseCount: draftCourses.length,
+        untitledDraftCount: untitledDrafts.length,
+      }),
+    [draftCourses.length, untitledDrafts.length]
+  );
 
   // ── handlers ─────────────────────────────────────────────────────────────
 
@@ -405,19 +539,23 @@ export function CourseHub() {
   return (
     <div className="space-y-8 sm:space-y-10">
 
-      {/* ── Overview — Training Hub hero + stat tiles (industry-card style) ─ */}
+      {/* ── Overview — snapshot, AI coach, metric tiles ─ */}
       <div className={TRAINING_HUB_HERO}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
           <div className={TRAINING_HUB_ICON_TILE} aria-hidden>
             <Map className="h-6 w-6 text-primary" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <SectionLabel>Snapshot</SectionLabel>
-            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Course overview</h2>
-            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              Live publish, enrollments, and draft progress at a glance.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border/60 pt-5 sm:grid-cols-4 sm:gap-4">
+          <div className="min-w-0 flex-1 space-y-5">
+            <div>
+              <SectionLabel>Snapshot</SectionLabel>
+              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Course overview</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                Live publish, enrollments, and draft progress — with a coach that surfaces the next best
+                action.
+              </p>
+            </div>
+            <CoachBanner coach={overviewCoach} />
+            <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-5 sm:grid-cols-2 xl:grid-cols-4">
               {[
                 {
                   label: 'Live course',
@@ -432,10 +570,12 @@ export function CourseHub() {
                         className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_rgba(229,57,53,0.2)]"
                         aria-hidden
                       />
-                      <span className="truncate font-bold text-foreground">{publishedCourse.title}</span>
+                      <span className="line-clamp-2 font-semibold leading-snug text-foreground">
+                        {publishedCourse.title}
+                      </span>
                     </span>
                   ) : (
-                    <span className="font-bold text-muted-foreground">None yet</span>
+                    <span className="font-semibold text-muted-foreground">None yet</span>
                   ),
                   hint: publishedCourse
                     ? `v${String(publishedCourse.version)} · ${publishedCourse.modules?.length ?? 0} modules`
@@ -450,9 +590,9 @@ export function CourseHub() {
                         <Loader2 className="h-4 w-4 animate-spin" />
                       </span>
                     ) : !publishedCourse ? (
-                      <span className="font-bold text-muted-foreground">—</span>
+                      <span className="font-semibold text-muted-foreground">—</span>
                     ) : (
-                      <span className="font-black tabular-nums tracking-tight text-foreground">
+                      <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-[1.65rem]">
                         {enrolledCount === null ? '…' : enrolledCount.toLocaleString()}
                       </span>
                     ),
@@ -468,10 +608,12 @@ export function CourseHub() {
                           className="h-3.5 w-3.5 shrink-0"
                           style={{ color: 'var(--sn-warning)' }}
                         />
-                        <span className="truncate font-bold text-foreground">{course.title}</span>
+                        <span className="line-clamp-2 font-semibold leading-snug text-foreground">
+                          {course.title}
+                        </span>
                       </span>
                     ) : (
-                      <span className="font-bold text-muted-foreground">No draft</span>
+                      <span className="font-semibold text-muted-foreground">No draft</span>
                     ),
                   hint:
                     hasDraft && modulesWithNoContent.length > 0
@@ -484,33 +626,46 @@ export function CourseHub() {
                 {
                   label: 'Draft progress',
                   value: course ? (
-                    <span className="font-black tabular-nums tracking-tight text-foreground">
+                    <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-[1.65rem]">
                       {readyCount}
                       <span className="text-lg font-semibold text-muted-foreground">
                         /{sortedModules.length}
                       </span>
                     </span>
                   ) : (
-                    <span className="font-bold text-muted-foreground">—</span>
+                    <span className="font-semibold text-muted-foreground">—</span>
                   ),
                   hint: course ? 'Modules marked ready' : 'Select a course to edit',
                   icon: ListChecks,
                 },
-              ].map(({ label, value, hint, icon: Icon }) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-border/40 bg-muted/20 p-3 transition-colors hover:border-primary/25 sm:p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      {label}
-                    </span>
-                    <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              ].map(({ label, value, hint, icon: Icon }) => {
+                const enrolledNeedsAttention =
+                  label === 'Enrolled reps' &&
+                  !publishedLoading &&
+                  !!publishedCourse &&
+                  enrolledCount === 0;
+
+                return (
+                  <div
+                    key={label}
+                    className={cn(
+                      'rounded-xl border p-4 shadow-sm transition-colors',
+                      enrolledNeedsAttention
+                        ? 'border-amber-500/45 bg-amber-500/[0.06] ring-1 ring-amber-500/25 dark:bg-amber-950/25'
+                        : 'border-border/60 bg-card hover:border-primary/30 dark:bg-card',
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {label}
+                      </span>
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                    </div>
+                    <div className="mt-2 min-h-[2.5rem] text-sm leading-snug">{value}</div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>
                   </div>
-                  <div className="mt-1 min-h-[1.75rem] text-sm leading-snug">{value}</div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
               {modulesWithNoContent.length > 0 && (
@@ -567,141 +722,174 @@ export function CourseHub() {
               <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
                 The course your reps are enrolled in today.
               </p>
+              {liveCoachLine ? <InlineCoachLine>{liveCoachLine}</InlineCoachLine> : null}
               <div className="mt-5 border-t border-border/60 pt-5">
-          {publishedLoading ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Loading…
-            </div>
-          ) : !publishedCourse ? (
-            <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
-              <BookOpen className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
-              <p className="text-sm font-bold text-foreground">Nothing published yet</p>
-              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Finish a draft below and click Publish — it will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-300 bg-violet-500/10 px-4 py-3 text-left text-xs dark:border-violet-500/30 sm:mt-0">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden />
-                  <div className="min-w-0">
-                    <p className="font-bold text-violet-800 dark:text-violet-50">Live now</p>
-                    <p className="mt-0.5 font-semibold leading-snug text-violet-700 dark:text-violet-100">{publishedCourse.title}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-violet-700 dark:text-violet-200/95">
-                      Version {String(publishedCourse.version)} · {publishedCourse.modules?.length ?? 0} modules ·{' '}
-                      {enrolledCount === null ? '…' : `${enrolledCount} enrolled`}
+                {publishedLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Loading…
+                  </div>
+                ) : !publishedCourse ? (
+                  <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
+                    <BookOpen className="mx-auto mb-3 h-10 w-10 opacity-40 text-muted-foreground" />
+                    <p className="text-sm font-bold text-foreground">Nothing published yet</p>
+                    <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                      Finish a draft below and click Publish — it will appear here.
                     </p>
                   </div>
-                </div>
-              </div>
-              <div className="flex min-h-[2.25rem] shrink-0 flex-wrap items-stretch gap-2 sm:gap-2.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    'gap-2 border font-medium shadow-sm transition-colors',
-                    'hover:bg-[var(--sn-bg-hover)]',
-                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
-                  )}
-                  style={{
-                    background: 'var(--sn-bg-card)',
-                    borderColor: 'var(--sn-border-md)',
-                    color: 'var(--sn-text-1)',
-                  }}
-                  onClick={() => setPreviewOpen(true)}
-                  disabled={!publishedCourse.modules?.length}
-                >
-                  <Eye className="h-3.5 w-3.5" style={{ color: 'var(--sn-text-2)' }} />
-                  Preview
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    'gap-2 border font-semibold shadow-sm transition-colors',
-                    'hover:bg-[var(--sn-bg-hover)]',
-                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]',
-                  )}
-                  style={{
-                    background: 'var(--sn-bg-card)',
-                    borderColor: 'var(--sn-border-md)',
-                    color: 'var(--sn-text-1)',
-                  }}
-                  onClick={handleTryAsLearner}
-                  disabled={enrollLoading}
-                >
-                  {enrollLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <GraduationCap className="h-3.5 w-3.5" strokeWidth={2.25} />
-                  )}
-                  Try as rep
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className={cn(
-                    'gap-2 border-0 font-semibold text-white shadow-md transition-opacity',
-                    'hover:opacity-[0.96] active:opacity-90',
-                    'focus-visible:ring-2 focus-visible:ring-[var(--sn-red)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
-                  )}
-                  style={{
-                    background: 'var(--sn-red)',
-                    boxShadow: '0 4px 14px -4px rgba(229, 58, 54, 0.45)',
-                  }}
-                  onClick={scrollToModules}
-                >
-                  <ListChecks className="h-3.5 w-3.5" />
-                  Edit modules
-                </Button>
-              </div>
-            </div>
-          )}
-          {learnerError ? (
-            <div
-              className="mt-4 flex gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
-              role="alert"
-              style={{
-                background: 'var(--sn-danger-soft)',
-                borderColor: 'var(--sn-danger-border)',
-                color: 'var(--sn-text-1)',
-              }}
-            >
-              <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0"
-                style={{ color: 'var(--sn-red)' }}
-                aria-hidden
-              />
-              <span className="leading-snug">{learnerError}</span>
-            </div>
-          ) : null}
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] lg:items-stretch">
+                    <div className="min-w-0">
+                      <div className="flex items-start gap-3 rounded-xl border border-violet-300/80 bg-violet-500/[0.08] px-4 py-3.5 text-left text-xs dark:border-violet-500/25 dark:bg-violet-500/10">
+                        <Sparkles
+                          className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300"
+                          aria-hidden
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-violet-800 dark:text-violet-50">Live now</p>
+                          <p className="mt-0.5 text-sm font-semibold leading-snug text-violet-900 dark:text-violet-100">
+                            {publishedCourse.title}
+                          </p>
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-violet-800/90 dark:text-violet-200/95">
+                            Reps see this course in training. Use Preview or Try as rep to verify the
+                            learner experience.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex min-h-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/25 px-4 py-3 dark:bg-muted/15">
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        At a glance
+                      </p>
+                      <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
+                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                          <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            Version
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                            {String(publishedCourse.version)}
+                          </dd>
+                        </div>
+                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                          <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            Modules
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                            {publishedCourse.modules?.length ?? 0}
+                          </dd>
+                        </div>
+                        <div className="rounded-lg bg-background/60 px-2 py-2 dark:bg-background/40">
+                          <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            Enrolled
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                            {enrolledCount === null ? '…' : enrolledCount}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <div className="flex min-h-[2.25rem] shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-stretch sm:justify-end sm:gap-2 lg:flex-col lg:items-stretch xl:flex-row xl:justify-end">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className={cn(
+                          'gap-2 border font-medium shadow-sm transition-colors',
+                          'hover:bg-[var(--sn-bg-hover)]',
+                          'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
+                        )}
+                        style={{
+                          background: 'var(--sn-bg-card)',
+                          borderColor: 'var(--sn-border-md)',
+                          color: 'var(--sn-text-1)',
+                        }}
+                        onClick={() => setPreviewOpen(true)}
+                        disabled={!publishedCourse.modules?.length}
+                      >
+                        <Eye className="h-3.5 w-3.5" style={{ color: 'var(--sn-text-2)' }} />
+                        Preview
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className={cn(
+                          'gap-2 border font-semibold shadow-sm transition-colors',
+                          'hover:bg-[var(--sn-bg-hover)]',
+                          'focus-visible:ring-2 focus-visible:ring-[var(--sn-border-md)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]',
+                        )}
+                        style={{
+                          background: 'var(--sn-bg-card)',
+                          borderColor: 'var(--sn-border-md)',
+                          color: 'var(--sn-text-1)',
+                        }}
+                        onClick={handleTryAsLearner}
+                        disabled={enrollLoading}
+                      >
+                        {enrollLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <GraduationCap className="h-3.5 w-3.5" strokeWidth={2.25} />
+                        )}
+                        Try as rep
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className={cn(
+                          'gap-2 border-0 font-semibold text-white shadow-md transition-opacity',
+                          'hover:opacity-[0.96] active:opacity-90',
+                          'focus-visible:ring-2 focus-visible:ring-[var(--sn-red)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--sn-bg-card)]'
+                        )}
+                        style={{
+                          background: 'var(--sn-red)',
+                          boxShadow: '0 4px 14px -4px rgba(229, 58, 54, 0.45)',
+                        }}
+                        onClick={scrollToModules}
+                      >
+                        <ListChecks className="h-3.5 w-3.5" />
+                        Edit modules
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {learnerError ? (
+                  <div
+                    className="mt-4 flex gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
+                    role="alert"
+                    style={{
+                      background: 'var(--sn-danger-soft)',
+                      borderColor: 'var(--sn-danger-border)',
+                      color: 'var(--sn-text-1)',
+                    }}
+                  >
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      style={{ color: 'var(--sn-red)' }}
+                      aria-hidden
+                    />
+                    <span className="leading-snug">{learnerError}</span>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Build & extend — Training Hub “industry” dark shell + category tiles ─ */}
+      {/* ── Build & extend — calm panel + category tiles ─ */}
       <section aria-label="Build and extend">
         <div className={TRAINING_HUB_DARK_SHELL}>
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.35]"
-            style={TRAINING_HUB_DARK_OVERLAY}
-            aria-hidden
-          />
-          <div className="relative grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-8 p-5 sm:p-8">
+          <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-2 lg:items-stretch lg:gap-8">
             {/* Start a new course */}
             <div className="flex h-full min-h-0 flex-col" aria-labelledby="hub-new-heading">
               <SectionLabel>Start a new course</SectionLabel>
               <p id="hub-new-heading" className="mb-4 text-sm leading-relaxed text-muted-foreground">
                 Creates a fresh draft. Your current draft stays until you switch or delete it.
               </p>
-              <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-black/20 sm:min-h-[140px] sm:p-4">
+              <InlineCoachLine>{buildCoachLine}</InlineCoachLine>
+              <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3">
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-muted/20 sm:min-h-[140px] sm:p-4">
                   <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
                     <Sparkles className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
@@ -721,7 +909,7 @@ export function CourseHub() {
                   </Button>
                 </div>
 
-                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-black/20 sm:min-h-[140px] sm:p-4">
+                <div className="group flex min-h-[128px] flex-col rounded-2xl border border-border/50 bg-muted/30 p-3 text-left transition-all duration-200 hover:border-primary/35 dark:bg-muted/20 sm:min-h-[140px] sm:p-4">
                   <div className="mb-3 flex aspect-[5/3] max-h-[7.5rem] min-h-[4.5rem] items-center justify-center rounded-xl border border-border/60 bg-muted/30 text-primary transition-colors group-hover:border-primary/30">
                     <Dna className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
                   </div>
@@ -806,7 +994,7 @@ export function CourseHub() {
                       </button>
                     </div>
 
-                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-muted/30 px-5 py-8 dark:bg-black/20 sm:min-h-[14rem] sm:px-6 sm:py-10">
+                    <div className="flex min-h-[12rem] flex-1 flex-col justify-center rounded-2xl border border-border/50 bg-muted/30 px-5 py-8 dark:bg-muted/20 sm:min-h-[14rem] sm:px-6 sm:py-10">
                       <div className="flex flex-col gap-5">
                         <div className="flex items-start gap-4">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary sm:h-14 sm:w-14">
@@ -885,6 +1073,9 @@ export function CourseHub() {
                     ? 'Pick a course from the dropdown at the top.'
                     : 'Start a course above — modules will show here.'}
               </p>
+              {draftModulesCoachLine ? (
+                <InlineCoachLine>{draftModulesCoachLine}</InlineCoachLine>
+              ) : null}
             </div>
             {canPublish && (
               <Button
@@ -977,10 +1168,7 @@ export function CourseHub() {
               </div>
 
               {/* Module rows */}
-              <ul
-                className="divide-y divide-[color:var(--sn-border)]"
-                style={{ background: 'var(--sn-bg-elevated)' }}
-              >
+              <ul className="divide-y divide-border bg-card">
                 {sortedModules.map((m, idx) => {
                   const isGenerating = generatingModuleId === m.id;
                   const noContent = !moduleHasContent(m);
@@ -1071,6 +1259,9 @@ export function CourseHub() {
                   ? 'Continue a different draft or clean up old ones.'
                   : 'Your current draft is shown in the modules section above.'}
               </p>
+              {savedDraftsCoachLine ? (
+                <InlineCoachLine>{savedDraftsCoachLine}</InlineCoachLine>
+              ) : null}
             </div>
             {untitledDrafts.length > 0 && (
               <Button
@@ -1096,11 +1287,11 @@ export function CourseHub() {
                 </p>
               </div>
             ) : (
+            <>
             <ul
-              className="divide-y divide-[color:var(--sn-border)]"
-              style={{ background: 'var(--sn-bg-elevated)' }}
+              className="divide-y divide-border bg-card"
             >
-              {draftCourses.map((d) => {
+              {paginatedDrafts.map((d) => {
                 const isCurrent = course?.id === d.id;
                 const dModules = (d as any).modules as Module[] | undefined;
                 const total = dModules?.length ?? 0;
@@ -1184,6 +1375,14 @@ export function CourseHub() {
                 );
               })}
             </ul>
+            <DataTablePagination
+              currentPage={draftsPage}
+              totalPages={draftsTotalPages}
+              totalItems={draftCourses.length}
+              itemsPerPage={DRAFTS_PER_PAGE}
+              onPageChange={setDraftsPage}
+            />
+            </>
             )}
           </div>
         </div>

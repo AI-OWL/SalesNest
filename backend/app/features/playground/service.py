@@ -15,6 +15,7 @@ from app.database import get_db_session
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
 
+from .hub_classifier import scenario_belongs_hub
 from .schemas import (
     PlaygroundScenarioResponse,
     PlaygroundScenariosListResponse,
@@ -930,21 +931,119 @@ FIXED_ARCHETYPES = [
 ]
 
 
-def _coerce_custom_persona_payload(raw: dict, custom_prompt: str) -> dict:
+def _default_industry_for_hub(hub_id: str) -> str:
+    hid = (hub_id or "real-estate").strip().lower()
+    if hid == "automobile":
+        return "Automotive retail"
+    if hid == "saas":
+        return "B2B SaaS"
+    if hid == "finance":
+        return "Financial services"
+    if hid == "insurance":
+        return "Insurance"
+    if hid == "healthcare":
+        return "Healthcare"
+    if hid == "retail":
+        return "Retail"
+    if hid == "recruiting":
+        return "Recruiting"
+    return "Residential real estate"
+
+
+def _default_system_prompt_custom(name: str, custom_prompt: str, hub_id: str) -> str:
+    hid = (hub_id or "real-estate").strip().lower()
+    if hid == "automobile":
+        return (
+            f"You are {name}, a vehicle shopper or dealership customer (buyer, lessee, or fleet contact). "
+            f"The user is the dealership sales or BDC professional. Stay only as the customer. "
+            f"Scenario: {custom_prompt}"
+        )
+    if hid == "saas":
+        return (
+            f"You are {name}, a buyer-side stakeholder evaluating software. The user is the AE or SDR. "
+            f"Stay the prospect only. Scenario: {custom_prompt}"
+        )
+    if hid in ("finance", "insurance"):
+        return (
+            f"You are {name}, a client or prospect on the buy side. The user is the advisor or AE. "
+            f"Stay the client only. Scenario: {custom_prompt}"
+        )
+    if hid == "healthcare":
+        return (
+            f"You are {name}, a provider-side or payer-side stakeholder. The user is the sales rep. "
+            f"Stay the customer only. Scenario: {custom_prompt}"
+        )
+    if hid == "retail":
+        return (
+            f"You are {name}, a shopper or retail buyer. The user is the sales associate or account rep. "
+            f"Stay the customer only. Scenario: {custom_prompt}"
+        )
+    if hid == "recruiting":
+        return (
+            f"You are {name}, a candidate or hiring manager client. The user is the recruiter. "
+            f"Stay the client only. Scenario: {custom_prompt}"
+        )
+    return (
+        f"You are {name}, a residential real estate client. The user is your licensed agent. "
+        f"Stay in character as the client only. Scenario: {custom_prompt}"
+    )
+
+
+def _default_objections_for_hub(hub_id: str) -> List[str]:
+    hid = (hub_id or "real-estate").strip().lower()
+    if hid == "automobile":
+        return [
+            "Your out-the-door number doesn't match what I saw online",
+            "I need the warranty and fees spelled out",
+            "I'm comparing two other dealers — why you?",
+        ]
+    if hid == "saas":
+        return [
+            "We need SOC2 and SSO before a pilot",
+            "Your price doesn't match the ROI case",
+            "Security review is blocking us",
+        ]
+    if hid in ("finance", "insurance"):
+        return [
+            "Walk me through fees and downside risk",
+            "I'm comparing two other providers",
+            "I need this in writing before I commit",
+        ]
+    if hid == "healthcare":
+        return [
+            "Clinical workflow integration is non-negotiable",
+            "Another vendor quoted less — reconcile that",
+            "Our compliance team needs more detail",
+        ]
+    if hid == "retail":
+        return [
+            "I saw it cheaper elsewhere — match or explain",
+            "What's your return policy in plain English?",
+            "I'm not buying today unless the numbers work",
+        ]
+    if hid == "recruiting":
+        return [
+            "Your fee structure is higher than we expected",
+            "We need candidates in two weeks or we walk",
+            "Send references from similar placements",
+        ]
+    return [
+        "I need to think about the numbers",
+        "What makes you different from other agents?",
+        "I'm not sure about the timeline",
+    ]
+
+
+def _coerce_custom_persona_payload(raw: dict, custom_prompt: str, hub_id: str = "real-estate") -> dict:
     """Normalize LLM JSON so Persona creation never fails on missing keys."""
     name = str(raw.get("name") or "").strip() or "Practice Client"
     system_prompt = str(raw.get("system_prompt") or "").strip()
     if not system_prompt:
-        system_prompt = (
-            f"You are {name}, a residential real estate client. The user is your licensed agent. "
-            f"Stay in character as the client only. Scenario: {custom_prompt}"
-        )
+        system_prompt = _default_system_prompt_custom(name, custom_prompt, hub_id)
     disc = str(raw.get("disc_type") or "I").strip().upper()
     if disc not in ("D", "I", "S", "C"):
         disc = "I"
-    industry = (
-        str(raw.get("industry") or "Residential real estate").strip() or "Residential real estate"
-    )
+    industry = str(raw.get("industry") or "").strip() or _default_industry_for_hub(hub_id)
     gender = raw.get("gender")
     if gender not in ("male", "female", "non-binary"):
         gender = None
@@ -955,11 +1054,7 @@ def _coerce_custom_persona_payload(raw: dict, custom_prompt: str) -> dict:
         objections = []
     objection_patterns = [str(o).strip() for o in objections if str(o).strip()][:8]
     if not objection_patterns:
-        objection_patterns = [
-            "I need to think about the numbers",
-            "What makes you different from other agents?",
-            "I'm not sure about the timeline",
-        ]
+        objection_patterns = _default_objections_for_hub(hub_id)
     return {
         "name": name[:120],
         "gender": gender,
@@ -973,35 +1068,70 @@ def _coerce_custom_persona_payload(raw: dict, custom_prompt: str) -> dict:
 
 
 class PlaygroundService:
-    def get_or_generate_scenarios(self, org_id: Optional[UUID]) -> PlaygroundScenariosListResponse:
-        """Get existing scenarios, always including fixed archetype presets."""
+    _INDUSTRY_CONTEXT_TO_HUB: dict[str, str] = {
+        "automobile": "automobile",
+        "real_estate": "real-estate",
+        "saas_b2b": "saas",
+        "financial_services": "finance",
+        "healthcare": "healthcare",
+        "recruitment": "recruiting",
+    }
+
+    def _hub_id_from_profile(self, profile: Optional[Profile]) -> str:
+        """Map Profile.onboarding_data industry_context to Training Hub category id."""
+        if not profile or not profile.onboarding_data:
+            return "real-estate"
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
+        return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "real-estate")
+
+    async def get_or_generate_scenarios(
+        self, org_id: Optional[UUID], user_id: Optional[UUID]
+    ) -> PlaygroundScenariosListResponse:
+        """Get scenarios; bootstrap AI-generated cards for the user's hub when none match."""
         if org_id is None:
             return PlaygroundScenariosListResponse(
                 scenarios=[],
                 has_company_dna=False,
             )
 
+        profile: Optional[Profile] = None
+        if user_id:
+            with get_db_session() as db:
+                profile = db.query(Profile).filter(Profile.id == user_id).first()
+
+        hub_id = self._hub_id_from_profile(profile)
+
         archetype_responses = self._ensure_archetypes(org_id)
 
-        with get_db_session() as db:
-            # Fetch AI-generated (non-archetype) scenarios
-            scenarios = (
-                db.query(PlaygroundScenario)
-                .filter(
-                    PlaygroundScenario.organization_id == org_id,
-                    PlaygroundScenario.is_active == True,
+        def _load_active() -> List:
+            with get_db_session() as db:
+                return (
+                    db.query(PlaygroundScenario)
+                    .filter(
+                        PlaygroundScenario.organization_id == org_id,
+                        PlaygroundScenario.is_active == True,
+                    )
+                    .order_by(PlaygroundScenario.sort_order)
+                    .all()
                 )
-                .order_by(PlaygroundScenario.sort_order)
-                .all()
-            )
 
-            ai_scenarios = []
-            for s in scenarios:
-                tags = s.tags or []
-                if "archetype" not in tags:
-                    ai_scenarios.append(self._scenario_to_response(s))
+        scenarios = _load_active()
+        has_hub_match = any(scenario_belongs_hub(s.tags or [], hub_id) for s in scenarios)
 
-        # Archetypes first, then AI-generated
+        if not has_hub_match:
+            try:
+                await self.generate_scenarios(org_id, hub_id=hub_id, user_id=user_id)
+                scenarios = _load_active()
+            except Exception as e:
+                logger.exception("Hub bootstrap scenario generation failed: %s", e)
+
+        ai_scenarios = []
+        for s in scenarios:
+            tags = s.tags or []
+            if "archetype" not in tags:
+                ai_scenarios.append(self._scenario_to_response(s))
+
         all_scenarios = archetype_responses + ai_scenarios
 
         return PlaygroundScenariosListResponse(
@@ -1086,25 +1216,44 @@ class PlaygroundService:
 
         return responses
 
-    async def generate_scenarios(self, org_id: UUID) -> PlaygroundScenariosListResponse:
-        """Generate AI scenario cards for an organization (see PLAYGROUND_AI_GENERATED_COUNT)."""
-        # Deactivate existing scenarios
+    async def generate_scenarios(
+        self,
+        org_id: UUID,
+        hub_id: Optional[str] = None,
+        user_id: Optional[UUID] = None,
+    ) -> PlaygroundScenariosListResponse:
+        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
+        if hub_id is None and user_id:
+            with get_db_session() as db:
+                prof = db.query(Profile).filter(Profile.id == user_id).first()
+            hub_id = self._hub_id_from_profile(prof)
+        if not hub_id:
+            hub_id = "real-estate"
+
+        # Deactivate only non-archetype scenarios that belong to this hub (keep other verticals' packs)
         with get_db_session() as db:
-            db.query(PlaygroundScenario).filter(
-                PlaygroundScenario.organization_id == org_id,
-                PlaygroundScenario.is_active == True,
-            ).update({"is_active": False})
+            rows = (
+                db.query(PlaygroundScenario)
+                .filter(
+                    PlaygroundScenario.organization_id == org_id,
+                    PlaygroundScenario.is_active == True,
+                )
+                .all()
+            )
+            for s in rows:
+                tags = s.tags or []
+                if "archetype" in tags:
+                    continue
+                if scenario_belongs_hub(tags, hub_id):
+                    s.is_active = False
 
-        # Build context (optional enrichment from Company DNA)
-        company_context = self._get_company_context(org_id)
+        company_context = self._get_company_context(org_id, hub_id=hub_id)
 
-        # Generate personas via AI
-        personas_data = await self._generate_scenario_personas(company_context)
+        personas_data = await self._generate_scenario_personas(company_context, hub_id=hub_id)
 
-        # Create Persona + PlaygroundScenario records
-        created = []
         with get_db_session() as db:
             for i, p in enumerate(personas_data):
+                self._ensure_min_tags_for_hub(p, hub_id)
                 persona = Persona(
                     name=p["name"],
                     industry=p.get("industry", "General"),
@@ -1130,24 +1279,38 @@ class PlaygroundService:
                 db.add(scenario)
                 db.flush()
 
-                created.append(
-                    PlaygroundScenarioResponse(
-                        id=str(scenario.id),
-                        title=scenario.title,
-                        description=scenario.description,
-                        difficulty=scenario.difficulty,
-                        tags=scenario.tags or [],
-                        persona_name=persona.name,
-                        persona_disc_type=persona.disc_type,
-                        sort_order=scenario.sort_order,
-                        created_at=scenario.created_at,
-                    )
-                )
+        return await self.get_or_generate_scenarios(org_id, user_id)
 
-        return PlaygroundScenariosListResponse(
-            scenarios=created,
-            has_company_dna=self._has_company_dna(org_id),
-        )
+    def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
+        """Mutate persona dict so Training Hub filters always recognize the vertical."""
+        hid = (hub_id or "real-estate").strip().lower()
+        tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
+        if hid == "automobile":
+            for req in ("automobile", "automotive", "dealership"):
+                if req not in [x.lower() for x in tags]:
+                    tags.append(req)
+        elif hid == "real-estate":
+            if not any(
+                x in [t.lower() for t in tags]
+                for x in ("real-estate", "buyer", "seller", "lead", "investor", "listing")
+            ):
+                tags.extend(["real-estate", "buyer"])
+        elif hid == "saas":
+            if "saas" not in [t.lower() for t in tags]:
+                tags.extend(["saas", "b2b"])
+        elif hid in ("finance", "insurance"):
+            if hid not in [t.lower() for t in tags]:
+                tags.append(hid)
+        elif hid == "healthcare":
+            if "healthcare" not in [t.lower() for t in tags]:
+                tags.extend(["healthcare", "provider"])
+        elif hid == "retail":
+            if "retail" not in [t.lower() for t in tags]:
+                tags.extend(["retail", "ecommerce"])
+        elif hid == "recruiting":
+            if "recruiting" not in [t.lower() for t in tags]:
+                tags.extend(["recruiting", "talent"])
+        p["tags"] = tags[:16]
 
     async def start_session(
         self,
@@ -1236,8 +1399,13 @@ class PlaygroundService:
         training_case: str = "typical",
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
-        company_context = self._get_company_context(org_id)
-        persona_data = await self._generate_custom_persona(company_context, custom_prompt)
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+        hub_id = self._hub_id_from_profile(profile)
+        company_context = self._get_company_context(org_id, hub_id=hub_id)
+        persona_data = await self._generate_custom_persona(
+            company_context, custom_prompt, hub_id=hub_id
+        )
 
         with get_db_session() as db:
             persona = Persona(
@@ -1306,16 +1474,53 @@ class PlaygroundService:
                 is not None
             )
 
-    def _get_company_context(self, org_id: Optional[UUID]) -> str:
-        """Get company context if available, otherwise return generic context."""
-        if org_id is None:
+    def _default_context_for_hub(self, hub_id: str) -> str:
+        hid = (hub_id or "real-estate").strip().lower()
+        if hid == "automobile":
             return (
-                "Residential real estate practice. The user is a licensed residential real estate agent "
-                "(buyer's agent, listing agent, or both — full-service). "
-                "Every AI persona is a CLIENT: buyers, sellers, investors, renters becoming buyers, "
-                "or referral leads — never the agent. Scenarios: showings, listings, offers, inspections, "
-                "pricing, objections, negotiations, referrals."
+                "Automotive retail / dealership practice. The user is a sales professional on the showroom "
+                "or business development team (vehicle sales, fleet, or similar). "
+                "Every AI persona is a SHOPPER or ACCOUNT CONTACT — shopper, buyer, lessee, fleet coordinator, "
+                "trade-in seller, or phone/internet lead — never the dealership employee."
             )
+        if hid == "saas":
+            return (
+                "B2B SaaS sales practice. The user sells software or services to businesses. "
+                "Every AI persona is a BUYER-SIDE stakeholder (economic buyer, champion, IT/security, "
+                "procurement) — never the vendor rep."
+            )
+        if hid in ("finance", "insurance"):
+            return (
+                "Financial services client conversations. The user is an advisor, banker, lender, or AE. "
+                "Every AI persona is the CLIENT or prospect on the buy side — never the financial professional."
+            )
+        if hid == "healthcare":
+            return (
+                "Healthcare commercial / provider sales. The user sells to hospitals, clinics, or payers. "
+                "Every AI persona is the customer-side stakeholder — never the salesperson."
+            )
+        if hid == "retail":
+            return (
+                "Retail and e-commerce sales. The user is a retail sales or account professional. "
+                "Every AI persona is the shopper or B2B retail buyer — never the associate."
+            )
+        if hid == "recruiting":
+            return (
+                "Recruiting and staffing. The user is a recruiter or account manager. "
+                "Every AI persona is a candidate or hiring manager client — never the recruiter when playing the client role."
+            )
+        return (
+            "Residential real estate practice. The user is a licensed residential real estate agent "
+            "(buyer's agent, listing agent, or both — full-service). "
+            "Every AI persona is a CLIENT: buyers, sellers, investors, renters becoming buyers, "
+            "or referral leads — never the agent. Scenarios: showings, listings, offers, inspections, "
+            "pricing, objections, negotiations, referrals."
+        )
+
+    def _get_company_context(self, org_id: Optional[UUID], hub_id: str = "real-estate") -> str:
+        """Company DNA if set, else a hub-appropriate default (signup industry)."""
+        if org_id is None:
+            return self._default_context_for_hub(hub_id)
         try:
             from app.features.hatch_courses.context_builder import build_company_context
 
@@ -1325,64 +1530,16 @@ class PlaygroundService:
         except Exception as e:
             logger.warning(f"Could not load company context: {e}")
 
-        return (
-            "Residential real estate practice. The user is a licensed residential real estate agent "
-            "(buyer's agent, listing agent, or both — full-service). "
-            "Every AI persona is a CLIENT: buyers, sellers, investors, renters becoming buyers, "
-            "or referral leads — never the agent. Scenarios: showings, listings, offers, inspections, "
-            "pricing, objections, negotiations, referrals."
-        )
+        return self._default_context_for_hub(hub_id)
 
-    async def _generate_scenario_personas(self, company_context: str) -> List[dict]:
-        """Generate diverse client personas via OpenAI (count = PLAYGROUND_AI_GENERATED_COUNT)."""
+    def _difficulty_split(self) -> tuple[int, int, int, int]:
         n = PLAYGROUND_AI_GENERATED_COUNT
-        # At least 2 per difficulty when n >= 6; split remainder into "hard" for clean counts.
         _base = n // 3
         _rem = n % 3
         easy_n, med_n, hard_n = _base, _base, _base + _rem
+        return n, easy_n, med_n, hard_n
 
-        system_prompt = f"""You are an expert at creating realistic CLIENT personas for residential real estate voice practice.
-
-The human user is always a RESIDENTIAL REAL ESTATE AGENT (may represent buyers, sellers, or both). Every generated persona must be a CLIENT — never the agent.
-
-Generate exactly {n} diverse personas.
-
-Include a MIX of client types (spread across all {n}):
-- At least 5 primary-home BUYERS or buyer-leads: tags must include "buyer" or "lead" and must NOT include "investor" unless the scenario is explicitly an investor-only conversation (max 3 personas may use the "investor" tag total).
-- At least 4 SELLERS or listing conversations: tags include "seller" (can overlap downsize/buy-sell if one tag is seller).
-- At least 3 early-stage LEADS or renters: include "lead" in tags where appropriate.
-- Tag discipline for the training hub: do NOT add tags: commercial, commercial-re, wholesaler, wholesale, assignment, distressed, off-market (stay residential agent practice unless context explicitly requires one — default is none of these).
-- Training hub \"Real estate finance\" chip: include at least 6 personas whose tags include \"real-estate-finance\" (and also \"buyer\", \"seller\", or \"lead\" as appropriate). Among those six, include at least 2 with difficulty \"easy\", at least 2 with \"medium\", and at least 2 with \"hard\". Spread topics: rate locks, refi product tradeoffs, appraisal gap / low appraisal, ARM adjustment anxiety, down payment and gift funds, contingent sale + loan timing, seller concessions, investor DSCR/cash-out questions, bridge maturity stress — the user is always their real estate agent, not the loan officer.
-
-Requirements:
-- Vary DISC types: include at least two of each (D, I, S, C) across the full set where possible
-- Difficulty distribution (strict): set exactly {easy_n} personas to difficulty \"easy\", exactly {med_n} to \"medium\", and exactly {hard_n} to \"hard\" (so each band has at least two when n≥6).
-- Titles must sound like real situations (e.g. "The Pre-Listing Perfectionist", "The Multiple-Offer Panic Buyer")
-- Objections: financing, inspection, price, commission, timeline, staging, showings, etc. as appropriate to buyer vs seller
-- IMPORTANT: 2 personas are weaker-fit practice: 1 "poor fit" (bad match, e.g. wants commercial only, wrong area) and 1 "partial fit" (timing, budget, spouse gaps)
-
-Return JSON with key "personas" containing an array of {n} objects, each with:
-- title: catchy scenario title (string)
-- name: realistic full name (string)
-- gender: "male", "female", or "non-binary" (string) — for voice realism
-- description: 1-2 sentence scenario setup (string)
-- difficulty: "easy", "medium", or "hard" (string)
-- disc_type: "D", "I", "S", or "C" (string)
-- industry: "Residential real estate" or short label (string)
-- tone: communication style (string)
-- background: 2-3 sentences (string)
-- objection_patterns: array of 3-5 short objection strings
-- tags: array of 2-4 tags — include one of: buyer, seller, lead, investor (as applicable); use \"real-estate-finance\" on at least 6 personas as required above with the easy/medium/hard mix
-- fit_level: "good", "partial", or "poor" (string) — most should be "good"
-- fit_gaps: array of strings (only for "partial" fit)
-- disqualifying_reasons: array of strings (only for "poor" fit)
-- system_prompt: 200-400 words; persona is CLIENT (buyer or seller); user is their residential agent; NEVER instruct the AI to play the realtor"""
-
-        user_prompt = f"""Company/Training Context:
-{company_context}
-
-Generate {n} mixed residential real estate CLIENT personas following the buyer/seller/lead counts, investor-tag limits, at least 6 personas tagged real-estate-finance (with ≥2 easy, ≥2 medium, ≥2 hard among those six), and overall difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard) above. Include 1 poor fit and 1 partial fit. User is always the agent."""
-
+    async def _openai_json_personas(self, system_prompt: str, user_prompt: str) -> List[dict]:
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
                 response = await client.post(
@@ -1405,52 +1562,247 @@ Generate {n} mixed residential real estate CLIENT personas following the buyer/s
                 response.raise_for_status()
                 data = response.json()
                 content = json.loads(data["choices"][0]["message"]["content"])
-                personas = content.get("personas", [])
-
-                if len(personas) < n:
-                    logger.warning(
-                        f"AI returned {len(personas)} personas instead of {n}; padding with fallback"
-                    )
-                    fallback = self._fallback_personas()
-                    seen = {p.get("title") for p in personas}
-                    for fp in fallback:
-                        if len(personas) >= n:
-                            break
-                        if fp.get("title") not in seen:
-                            personas.append(fp)
-                            seen.add(fp.get("title"))
-
-                return personas[:n]
-
+                return content.get("personas", []) if isinstance(content, dict) else []
         except Exception as e:
-            logger.error(f"Scenario generation failed: {e}")
-            return self._fallback_personas()[:n]
+            logger.error(f"OpenAI scenario JSON failed: {e}")
+            return []
 
-    async def _generate_custom_persona(self, company_context: str, custom_prompt: str) -> dict:
-        """Generate a single persona from a custom user prompt."""
-        system_prompt = """You are an expert at residential real estate roleplay for voice practice.
+    def _hub_prompts(self, company_context: str, hub_id: str) -> tuple[str, str]:
+        """Return (system_prompt, user_prompt) for the Training Hub vertical."""
+        n, easy_n, med_n, hard_n = self._difficulty_split()
+        hid = (hub_id or "real-estate").strip().lower()
 
-The human user is a RESIDENTIAL REAL ESTATE AGENT (buyer's side, listing side, or general — as fits the request).
+        if hid == "automobile":
+            system_prompt = f"""You create realistic CLIENT personas for automotive dealership voice practice.
 
-Generate exactly one CLIENT persona: homebuyer, home seller, investor buyer, early-stage lead, or renter becoming a buyer — never the agent.
+The human user is always the DEALERSHIP SALES or BDC PROFESSIONAL. Every persona must be the CUSTOMER or PROSPECT (shopper, buyer, lessee, fleet contact) — never the salesperson.
+
+Generate exactly {n} diverse personas.
+
+TAG RULES (every persona MUST include tag "automobile" AND "automotive" plus 2–4 more from this hub):
+- Spread scenarios across dealership contexts: showroom walk-in (tags include walk-in, first-time), digital/internet lead or phone follow-up (internet-lead and/or outbound), trade-in friction (trade-in, objections), EV questions (ev, consultative), lease/end-of-term (lease, retention), fleet or B2B (fleet, b2b).
+- Include at least 2 personas for each focus: showroom, digital lead, trade-in, EV, lease, fleet (overlap allowed but cover each area at least twice across the set).
+- Difficulty (strict): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- DISC: at least two of each D, I, S, C across the full set where possible.
+- Include 1 "poor fit" and 1 "partial fit" lead (fit_level poor/partial) with fit_gaps or disqualifying_reasons.
+
+Return JSON with key "personas": array of {n} objects with:
+title, name, gender (male/female/non-binary), description, difficulty, disc_type, industry (short), tone, background,
+objection_patterns (3–5 strings), tags (array, must include automobile + automotive + context tags),
+fit_level, fit_gaps, disqualifying_reasons,
+system_prompt (150–350 words): persona is ONLY the customer; user is the dealership professional; never play the salesperson role or coach the user."""
+
+            user_prompt = f"""Company / vehicle context:
+{company_context}
+
+Generate {n} automotive retail CLIENT personas with the tag rules and difficulty split ({easy_n}/{med_n}/{hard_n}) above."""
+
+            return system_prompt, user_prompt
+
+        if hid == "real-estate":
+            system_prompt = f"""You are an expert at creating realistic CLIENT personas for residential real estate voice practice.
+
+The human user is always a RESIDENTIAL REAL ESTATE AGENT (may represent buyers, sellers, or both). Every generated persona must be a CLIENT — never the agent.
+
+Generate exactly {n} diverse personas.
+
+Include a MIX of client types (spread across all {n}):
+- At least 5 primary-home BUYERS or buyer-leads: tags must include "buyer" or "lead" and must NOT include "investor" unless the scenario is explicitly an investor-only conversation (max 3 personas may use the "investor" tag total).
+- At least 4 SELLERS or listing conversations: tags include "seller" (can overlap downsize/buy-sell if one tag is seller).
+- At least 3 early-stage LEADS or renters: include "lead" in tags where appropriate.
+- Tag discipline for the training hub: do NOT add tags: commercial, commercial-re, wholesaler, wholesale, assignment, distressed, off-market (stay residential agent practice unless context explicitly requires one — default is none of these).
+- Training hub "Real estate finance" chip: include at least 6 personas whose tags include "real-estate-finance" (and also "buyer", "seller", or "lead" as appropriate). Among those six, include at least 2 with difficulty "easy", at least 2 with "medium", and at least 2 with "hard".
+
+Requirements:
+- Vary DISC types: include at least two of each (D, I, S, C) across the full set where possible
+- Difficulty distribution (strict): set exactly {easy_n} personas to difficulty "easy", exactly {med_n} to "medium", and exactly {hard_n} to "hard"
+- IMPORTANT: 2 personas are weaker-fit practice: 1 "poor fit" and 1 "partial fit"
+
+Return JSON with key "personas" containing an array of {n} objects, each with:
+title, name, gender, description, difficulty, disc_type, industry, tone, background, objection_patterns, tags,
+fit_level, fit_gaps, disqualifying_reasons,
+system_prompt: persona is CLIENT; user is their residential agent; NEVER instruct the AI to play the realtor"""
+
+            user_prompt = f"""Company/Training Context:
+{company_context}
+
+Generate {n} mixed residential real estate CLIENT personas with finance-tag mix and difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard). Include 1 poor fit and 1 partial fit."""
+
+            return system_prompt, user_prompt
+
+        # Generic B2B / verticals (saas, finance, insurance, healthcare, retail, recruiting)
+        label = {
+            "saas": "B2B SaaS / software sales",
+            "finance": "banking, lending, or wealth",
+            "insurance": "insurance sales and service",
+            "healthcare": "healthcare commercial sales",
+            "retail": "retail and e-commerce",
+            "recruiting": "recruiting and staffing",
+        }.get(hid, "professional sales")
+
+        system_prompt = f"""You create realistic BUYER-SIDE CLIENT personas for {label} voice practice.
+
+The human user is always the SALESPERSON or ACCOUNT EXECUTIVE selling into organizations or consumers as appropriate. Every persona must be the CUSTOMER or PROSPECT on the buy side — never the vendor.
+
+Generate exactly {n} personas. Include tag "{hid}" or a clear industry tag from: saas, b2b, software, tech-sales, fintech, banking, finance, wealth, lending, insurance, healthcare, medical, retail, ecommerce, recruiting, staffing, talent.
+
+Map tags to training hub focus chips:
+- SaaS: discovery, demo, qualification, pricing, contract, procurement, security, renewal, expansion, upsell
+- Finance/insurance: lending, loan, mortgage, credit, wealth, investing, portfolio, advisory, claims, underwriting, quote, renewal, retention
+- Healthcare: provider, hospital, clinic, payer, benefits, employer
+- Retail: retail, ecommerce, store, consumer-goods, marketplace, dtc
+- Recruiting: candidate, sourcing, outreach, hiring-manager, client, req, retainer, contract, fee
+
+Difficulty split: exactly {easy_n} easy, {med_n} medium, {hard_n} hard. Vary DISC types. Include 1 poor-fit and 1 partial-fit prospect.
+
+Return JSON key "personas" with objects: title, name, gender, description, difficulty, disc_type, industry, tone, background, objection_patterns, tags, fit_level, fit_gaps, disqualifying_reasons,
+system_prompt (client-only; user is the seller; never play the seller role as the AI)."""
+
+        user_prompt = f"""Company / offer context:
+{company_context}
+
+Generate {n} {label} CLIENT personas for the user's signup vertical with correct tags for "{hid}"."""
+
+        return system_prompt, user_prompt
+
+    async def _generate_scenario_personas(self, company_context: str, hub_id: str = "real-estate") -> List[dict]:
+        """Generate diverse client personas via OpenAI (count = PLAYGROUND_AI_GENERATED_COUNT)."""
+        n, _, _, _ = self._difficulty_split()
+        system_prompt, user_prompt = self._hub_prompts(company_context, hub_id)
+        personas = await self._openai_json_personas(system_prompt, user_prompt)
+
+        if len(personas) < n:
+            logger.warning(
+                "AI returned %s personas instead of %s; padding with fallback",
+                len(personas),
+                n,
+            )
+            fallback = self._fallback_personas(hub_id)
+            seen = {p.get("title") for p in personas}
+            for fp in fallback:
+                if len(personas) >= n:
+                    break
+                if fp.get("title") not in seen:
+                    personas.append(fp)
+                    seen.add(fp.get("title"))
+
+        return personas[:n] if personas else self._fallback_personas(hub_id)[:n]
+
+    def _custom_persona_prompts(
+        self, company_context: str, custom_prompt: str, hub_id: str
+    ) -> tuple[str, str]:
+        """System + user prompts for Describe-your-own, aligned with signup hub."""
+        hid = (hub_id or "real-estate").strip().lower()
+
+        if hid == "automobile":
+            system = """You create one realistic CLIENT persona for automotive dealership voice practice.
+
+The human user is always the dealership sales, BDC, or product specialist. Your persona must be the SHOPPER or PROSPECT only — never the employee.
 
 Return JSON with these keys:
-- name: realistic full name (string)
-- gender: "male", "female", or "non-binary" (string)
-- disc_type: "D", "I", "S", or "C" (string)
-- industry: "Residential real estate" or a short label (string)
-- tone: communication style (string)
-- background: 2-3 sentences (string)
-- objection_patterns: array of 3-5 objections appropriate to buyer or seller (string)
-- system_prompt: 200-400 words; persona is the CLIENT; user is their residential agent; never play the agent"""
-
-        user_prompt = f"""Company Context:
+- name, gender ("male"|"female"|"non-binary"), disc_type (D/I/S/C), industry (short), tone, background (2-3 sentences),
+- objection_patterns: 3-5 short strings a customer would say,
+- system_prompt: 150-350 words; you are ONLY the customer; the user is the dealership professional; never play the salesperson."""
+            user = f"""Company / vehicle context:
 {company_context}
 
 User's scenario request:
 {custom_prompt}
 
-Generate one residential CLIENT persona matching the request. User practices as the real estate agent."""
+Generate one automotive retail CLIENT persona matching the request."""
+            return system, user
+
+        if hid == "real-estate":
+            system = """You are an expert at residential real estate roleplay for voice practice.
+
+The human user is a RESIDENTIAL REAL ESTATE AGENT. Generate exactly one CLIENT persona — never the agent.
+
+Return JSON with these keys:
+- name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
+- system_prompt: 200-400 words; persona is the CLIENT; user is their agent; never play the agent."""
+            user = f"""Company context:
+{company_context}
+
+User's scenario request:
+{custom_prompt}
+
+Generate one residential CLIENT persona. User practices as the real estate agent."""
+            return system, user
+
+        label = {
+            "saas": "B2B SaaS / software",
+            "finance": "banking, lending, or wealth",
+            "insurance": "insurance",
+            "healthcare": "healthcare commercial",
+            "retail": "retail or e-commerce",
+            "recruiting": "recruiting and staffing",
+        }.get(hid, "B2B sales")
+
+        system = f"""You create one realistic BUYER-SIDE CLIENT persona for {label} voice practice.
+
+The human user is the sales professional (AE, SDR, advisor, associate). Your persona must be the CUSTOMER or PROSPECT on the buy side — never the vendor.
+
+Return JSON with these keys:
+- name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
+- system_prompt: 150-350 words; you are ONLY the prospect; the user is the seller-side rep; never swap roles."""
+        user = f"""Company / offer context:
+{company_context}
+
+User's scenario request:
+{custom_prompt}
+
+Generate one client persona matching the request and the vertical "{hid}"."""
+        return system, user
+
+    def _custom_persona_fallback_seed(self, hub_id: str, custom_prompt: str) -> dict:
+        """Minimal seed when the LLM fails — matches hub defaults."""
+        hid = (hub_id or "real-estate").strip().lower()
+        if hid == "automobile":
+            return {
+                "name": "Alex Kim",
+                "gender": "male",
+                "disc_type": "D",
+                "industry": "Automotive retail",
+                "tone": "Skeptical, price-focused",
+                "background": (
+                    "Vehicle shopper working with you as the dealership contact; comparing options and fees."
+                ),
+                "objection_patterns": _default_objections_for_hub(hid),
+                "system_prompt": "",
+            }
+        if hid == "real-estate":
+            return {
+                "name": "Jordan Ellis",
+                "gender": "male",
+                "disc_type": "D",
+                "industry": "Residential real estate",
+                "tone": "Direct, time-pressed",
+                "background": (
+                    "Pre-approved buyer with a tight timeline; you are their real estate agent in this practice."
+                ),
+                "objection_patterns": _default_objections_for_hub(hid),
+                "system_prompt": "",
+            }
+        return {
+            "name": "Casey Morgan",
+            "gender": "female",
+            "disc_type": "C",
+            "industry": _default_industry_for_hub(hid),
+            "tone": "Professional, cautious",
+            "background": (
+                "Buyer-side stakeholder evaluating options; the user is the sales professional in this practice."
+            ),
+            "objection_patterns": _default_objections_for_hub(hid),
+            "system_prompt": "",
+        }
+
+    async def _generate_custom_persona(
+        self, company_context: str, custom_prompt: str, hub_id: str = "real-estate"
+    ) -> dict:
+        """Generate a single persona from a custom user prompt (signup hub)."""
+        system_prompt, user_prompt = self._custom_persona_prompts(
+            company_context, custom_prompt, hub_id
+        )
 
         try:
             async with httpx.AsyncClient(timeout=45.0) as client:
@@ -1476,34 +1828,309 @@ Generate one residential CLIENT persona matching the request. User practices as 
                 raw = json.loads(data["choices"][0]["message"]["content"])
                 if not isinstance(raw, dict):
                     raise ValueError("LLM returned non-object JSON for custom persona")
-                return _coerce_custom_persona_payload(raw, custom_prompt)
+                return _coerce_custom_persona_payload(raw, custom_prompt, hub_id)
 
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")
             return _coerce_custom_persona_payload(
-                {
-                    "name": "Jordan Ellis",
-                    "gender": "male",
-                    "disc_type": "D",
-                    "industry": "Residential real estate",
-                    "tone": "Direct, time-pressed",
-                    "background": "Pre-approved buyer looking for a single-family home under a tight lease-end deadline. Working with you as their realtor.",
-                    "objection_patterns": [
-                        "How fast can we actually close?",
-                        "I'm not overpaying in this market",
-                        "What if the inspection turns up foundation issues?",
-                    ],
-                    "system_prompt": (
-                        f"You are Jordan Ellis, a residential BUYER. The user is your real estate agent. "
-                        f"Scenario: '{custom_prompt}'. Be direct; ask about offers, timelines, risks. "
-                        "You are the client, not the agent."
-                    ),
-                },
+                self._custom_persona_fallback_seed(hub_id, custom_prompt),
                 custom_prompt,
+                hub_id,
             )
 
-    def _fallback_personas(self) -> List[dict]:
-        """Return fallback personas if AI generation fails (mixed buyers & sellers)."""
+    def _fallback_personas_automobile(self) -> List[dict]:
+        """Minimal dealership-client fallbacks with hub tags (matches Training Hub chips)."""
+        return [
+            {
+                "title": "Internet Lead — Payment Shopper",
+                "name": "Alex Kim",
+                "gender": "male",
+                "description": "Submitted a form online; comparing three dealers on monthly payment.",
+                "difficulty": "medium",
+                "disc_type": "C",
+                "industry": "Automotive retail",
+                "tone": "Analytical, skeptical",
+                "background": "First new-car purchase in five years; you are the BDC/sales contact.",
+                "objection_patterns": [
+                    "Your quote was higher than the other store",
+                    "What's not included in that payment?",
+                    "I need the out-the-door number in writing",
+                ],
+                "tags": ["automobile", "automotive", "internet-lead", "outbound"],
+                "system_prompt": (
+                    "You are Alex Kim, a prospective VEHICLE BUYER who submitted a lead online. "
+                    "The user is your dealership sales or BDC representative. You are ONLY the shopper — "
+                    "never the salesperson. Ask about price, fees, availability, and timeline."
+                ),
+            },
+            {
+                "title": "Showroom Walk-In — First SUV",
+                "name": "Jordan Ellis",
+                "gender": "female",
+                "description": "Walked the lot Saturday; nervous about size and budget.",
+                "difficulty": "easy",
+                "disc_type": "S",
+                "industry": "Automotive retail",
+                "tone": "Polite, hesitant",
+                "background": "First-time SUV buyer; needs reassurance without pressure.",
+                "objection_patterns": [
+                    "This feels bigger than I need",
+                    "Can we stay under this monthly?",
+                    "I'd like to sleep on it",
+                ],
+                "tags": ["automobile", "automotive", "walk-in", "first-time"],
+                "system_prompt": (
+                    "You are Jordan Ellis, a walk-in customer looking for an SUV. "
+                    "The user is the dealership salesperson. You are the buyer only."
+                ),
+            },
+            {
+                "title": "Trade-In Tension",
+                "name": "Marcus Webb",
+                "gender": "male",
+                "description": "Upset about trade appraisal vs CarMax offer.",
+                "difficulty": "hard",
+                "disc_type": "D",
+                "industry": "Automotive retail",
+                "tone": "Blunt, frustrated",
+                "background": "Needs to close this weekend; trade value is the sticking point.",
+                "objection_patterns": [
+                    "Your number is thousands below CarMax",
+                    "I'm not giving my car away",
+                    "Match it or I'm walking",
+                ],
+                "tags": ["automobile", "automotive", "trade-in", "objections"],
+                "system_prompt": (
+                    "You are Marcus Webb, a customer negotiating a TRADE-IN. The user works at the dealership. "
+                    "Push on appraisal fairness; you are never the salesperson."
+                ),
+            },
+            {
+                "title": "EV Range Anxiety",
+                "name": "Priya Nair",
+                "gender": "female",
+                "description": "Considering EV; worried about charging and cold-weather range.",
+                "difficulty": "medium",
+                "disc_type": "C",
+                "industry": "Automotive retail",
+                "tone": "Detail-oriented",
+                "background": "Engineer; compares charging curves and warranties.",
+                "objection_patterns": [
+                    "Real-world highway range — not brochure numbers",
+                    "Home charger install timeline and cost",
+                    "Battery degradation in year five — who pays?",
+                ],
+                "tags": ["automobile", "automotive", "ev", "consultative"],
+                "system_prompt": (
+                    "You are Priya Nair, a shopper evaluating an EV. The user is the dealership product expert/sales. "
+                    "You are the prospect only."
+                ),
+            },
+            {
+                "title": "Lease-End Loyalty Test",
+                "name": "Chris Park",
+                "gender": "male",
+                "description": "Lease ending; shopping loyalty vs competitor lease pull-ahead.",
+                "difficulty": "medium",
+                "disc_type": "I",
+                "industry": "Automotive retail",
+                "tone": "Friendly, deal-driven",
+                "background": "Open to staying brand if payment and mileage terms work.",
+                "objection_patterns": [
+                    "Another brand offered to waive my last payments",
+                    "I need more miles on the new lease",
+                    "Fees at turn-in feel punitive",
+                ],
+                "tags": ["automobile", "automotive", "lease", "retention"],
+                "system_prompt": (
+                    "You are Chris Park, a customer at LEASE END. The user is the dealership retention/sales rep. "
+                    "You are the client, not the dealer."
+                ),
+            },
+            {
+                "title": "Fleet Van Add-On",
+                "name": "Sam Rivera",
+                "gender": "non-binary",
+                "description": "Small business owner adding two vans; asks about fleet pricing.",
+                "difficulty": "hard",
+                "disc_type": "D",
+                "industry": "Automotive retail",
+                "tone": "Busy, numbers-first",
+                "background": "Needs delivery timeline and upfit coordination.",
+                "objection_patterns": [
+                    "Fleet discount or I'm buying used",
+                    "Who handles upfit and warranty if third-party installs racks?",
+                    "I need VINs and delivery dates locked",
+                ],
+                "tags": ["automobile", "automotive", "fleet", "b2b"],
+                "system_prompt": (
+                    "You are Sam Rivera, a small-business buyer for FLEET vehicles. "
+                    "The user is the dealership fleet or commercial rep. Never play the dealer role."
+                ),
+            },
+            {
+                "title": "Out-the-Door Sticker Shock",
+                "name": "Taylor Brooks",
+                "gender": "female",
+                "description": "Surprised by add-ons and dealer fees after online quote.",
+                "difficulty": "easy",
+                "disc_type": "I",
+                "industry": "Automotive retail",
+                "tone": "Friendly but firm",
+                "background": "First-time buyer; trusts online ads more than the desk.",
+                "objection_patterns": [
+                    "This doesn't match what I saw online",
+                    "Explain each line on the worksheet",
+                    "I won't pay for VIN etch I didn't ask for",
+                ],
+                "tags": ["automobile", "automotive", "internet-lead", "objections"],
+                "system_prompt": (
+                    "You are Taylor Brooks, a buyer questioning fees and add-ons. "
+                    "The user is the dealership salesperson. Stay the customer."
+                ),
+            },
+            {
+                "title": "Saturday Lot Browser",
+                "name": "Morgan Lee",
+                "gender": "non-binary",
+                "description": "Browsing trucks after brunch; not sure they're buying this month.",
+                "difficulty": "easy",
+                "disc_type": "S",
+                "industry": "Automotive retail",
+                "tone": "Soft-spoken, cautious",
+                "background": "Needs space for a growing family; hates pressure.",
+                "objection_patterns": [
+                    "We're just looking today",
+                    "Don't want to waste your time if we can't buy yet",
+                    "Can we get a rough payment without a credit pull?",
+                ],
+                "tags": ["automobile", "automotive", "walk-in", "first-time"],
+                "system_prompt": (
+                    "You are Morgan Lee, a low-intent walk-in. The user is the salesperson; you are the shopper."
+                ),
+            },
+            {
+                "title": "Certified Pre-Owned Skeptic",
+                "name": "Ravi Desai",
+                "gender": "male",
+                "description": "Comparing CPO warranty to new; wants inspection records.",
+                "difficulty": "hard",
+                "disc_type": "C",
+                "industry": "Automotive retail",
+                "tone": "Skeptical, precise",
+                "background": "Had a bad experience with a prior used purchase.",
+                "objection_patterns": [
+                    "Show me the inspection checklist for this VIN",
+                    "What exactly does CPO cover vs manufacturer?",
+                    "Carfax shows an accident — explain",
+                ],
+                "tags": ["automobile", "automotive", "objections", "consultative"],
+                "system_prompt": (
+                    "You are Ravi Desai, a skeptical used/CPO buyer. The user is the dealer rep — you are not."
+                ),
+            },
+            {
+                "title": "Phone-Up Price Check",
+                "name": "Elena Voss",
+                "gender": "female",
+                "description": "Called from an ad; wants hold on a specific stock number.",
+                "difficulty": "medium",
+                "disc_type": "D",
+                "industry": "Automotive retail",
+                "tone": "Direct, fast",
+                "background": "Driving in within the hour if numbers are real.",
+                "objection_patterns": [
+                    "Is that unit still available — hold it",
+                    "Send me a picture of the window sticker",
+                    "If the price changes when I arrive I'm leaving",
+                ],
+                "tags": ["automobile", "automotive", "outbound", "internet-lead"],
+                "system_prompt": (
+                    "You are Elena Voss, an inbound phone lead verifying price and availability. "
+                    "The user is the BDC/salesperson."
+                ),
+            },
+            {
+                "title": "Winter Tires & AWD Pitch",
+                "name": "Noah Flores",
+                "gender": "male",
+                "description": "Cross-shopping AWD sedans; focused on safety in snow.",
+                "difficulty": "medium",
+                "disc_type": "S",
+                "industry": "Automotive retail",
+                "tone": "Polite, safety-first",
+                "background": "Commute in mountain weather; budget conscious.",
+                "objection_patterns": [
+                    "Do I really need AWD or good tires enough?",
+                    "What's the maintenance delta vs FWD?",
+                    "I'm nervous about long-term repair costs",
+                ],
+                "tags": ["automobile", "automotive", "walk-in", "consultative"],
+                "system_prompt": (
+                    "You are Noah Flores, a buyer focused on winter safety. The user is the salesperson."
+                ),
+            },
+            {
+                "title": "Fleet Telematics Bundle",
+                "name": "Jamal Carter",
+                "gender": "male",
+                "description": "Evaluating telematics and service bundles for a five-van fleet.",
+                "difficulty": "hard",
+                "disc_type": "C",
+                "industry": "Automotive retail",
+                "tone": "Professional, ROI-focused",
+                "background": "Operations lead; comparing two brands on TCO.",
+                "objection_patterns": [
+                    "Prove uptime vs competitor vans we've used",
+                    "Service loaner policy for fleet — in writing",
+                    "Volume pricing tier at 5 vs 6 units",
+                ],
+                "tags": ["automobile", "automotive", "fleet", "b2b"],
+                "system_prompt": (
+                    "You are Jamal Carter, a fleet operations buyer. The user is the dealership fleet specialist."
+                ),
+            },
+        ]
+
+    def _fallback_personas_generic(self, hub_id: str) -> List[dict]:
+        """Minimal client-side fallbacks for non-RE hubs when the API is unavailable."""
+        hid = (hub_id or "saas").strip().lower()
+        tag = hid if hid in ("saas", "finance", "insurance", "healthcare", "retail", "recruiting") else "saas"
+        out: List[dict] = []
+        for i in range(PLAYGROUND_AI_GENERATED_COUNT):
+            out.append(
+                {
+                    "title": f"Discovery Call — Prospect {i + 1}",
+                    "name": f"Casey Jordan {i + 1}",
+                    "gender": "female" if i % 2 == 0 else "male",
+                    "description": "Buyer-side stakeholder evaluating options with healthy skepticism.",
+                    "difficulty": ["easy", "medium", "hard"][i % 3],
+                    "disc_type": ["D", "I", "S", "C"][i % 4],
+                    "industry": "B2B",
+                    "tone": "Professional, measured",
+                    "background": "You are the economic buyer or champion on the customer side; the user sells into your team.",
+                    "objection_patterns": [
+                        "What outcomes do you guarantee?",
+                        "Security review is blocking us",
+                        "Pricing doesn't match the ROI case",
+                    ],
+                    "tags": [tag, "b2b", "software", "discovery"],
+                    "system_prompt": (
+                        f"You are a BUY-SIDE stakeholder evaluating a vendor. The user is the salesperson. "
+                        f"You are never the salesperson; stay the prospect. Scenario {i + 1}."
+                    ),
+                }
+            )
+        return out
+
+    def _fallback_personas(self, hub_id: str = "real-estate") -> List[dict]:
+        """Return fallback personas if AI generation fails."""
+        hid = (hub_id or "real-estate").strip().lower()
+        if hid == "automobile":
+            return self._fallback_personas_automobile()
+        if hid != "real-estate":
+            return self._fallback_personas_generic(hid)
+
         return [
             {
                 "title": "The Rate-Worried First-Timer",

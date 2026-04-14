@@ -26,7 +26,7 @@ async def get_scenarios(
 ):
     """Get scenario cards for the organization. Users without an org get an empty list (custom prompt still works)."""
     service = PlaygroundService()
-    return service.get_or_generate_scenarios(auth.org_id)
+    return await service.get_or_generate_scenarios(auth.org_id, auth.user_id)
 
 
 @router.post("/scenarios/generate", response_model=PlaygroundScenariosListResponse)
@@ -36,7 +36,7 @@ async def generate_scenarios(
     """Generate (or regenerate) AI scenario cards for the organization (count configured in service)."""
     service = PlaygroundService()
     try:
-        return await service.generate_scenarios(auth.org_id)
+        return await service.generate_scenarios(auth.org_id, user_id=auth.user_id)
     except Exception as e:
         logger.error(f"Scenario generation failed: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate scenarios")

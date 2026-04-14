@@ -39,7 +39,9 @@ import {
   SetupSurfaceInput,
   SetupSurfaceTextarea,
   SetupSurfaceSelect,
+  SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
+import { getDnaCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -246,6 +248,17 @@ export default function CompanyDnaPage() {
     }
   };
 
+  const dnaCoachInsight = useMemo(
+    () =>
+      getDnaCoachInsight({
+        step,
+        companyName: form.company_name,
+        hasWebsite: !!form.company_website?.trim(),
+        hasDescription: !!form.company_description?.trim(),
+      }),
+    [step, form.company_name, form.company_website, form.company_description],
+  );
+
   const sectionNavItems = useMemo(
     () =>
       STEPS.map((s) => ({
@@ -282,6 +295,10 @@ export default function CompanyDnaPage() {
         </div>
         <SetupChapterProgressBars activeIndex={0} className="lg:max-w-[200px] lg:justify-self-end" />
       </header>
+
+      <div className="mb-6 lg:max-w-4xl">
+        <SetupAiCoachBanner>{dnaCoachInsight}</SetupAiCoachBanner>
+      </div>
 
       <div className="mb-6 space-y-2 lg:hidden">
         <p className="text-xs text-muted-foreground">

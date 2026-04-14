@@ -524,6 +524,27 @@ tr.row-interactive {
    ============================================ */
 
 :root {
+  /*
+   * Shared “professional” surfaces: Hatch admin canvas, Sessions list, Training hubs.
+   * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (red) for CTAs only.
+   */
+  --app-canvas: 220 22% 97%;
+  --app-canvas-dark: 222 47% 7%;
+  --app-surface: 0 0% 100%;
+  --app-surface-dark: 217 32% 12%;
+  --app-surface-muted: 220 16% 94%;
+  --app-surface-muted-dark: 217 28% 14%;
+  --app-border: 220 13% 88%;
+  --app-border-dark: 217 22% 20%;
+  --app-text-muted: 220 9% 42%;
+  --app-text-muted-dark: 215 16% 65%;
+  --hatch-admin-sidebar: 222 41% 13%;
+  --hatch-admin-sidebar-hover: 217 32% 18%;
+  --hatch-admin-hero-tint: 220 35% 97%;
+  --hatch-admin-hero-tint-dark: 222 40% 10%;
+  --hatch-admin-flow-ribbon: 220 18% 95%;
+  --hatch-admin-flow-ribbon-dark: 217 28% 14%;
+
   --hatch-bg-light: 220 24% 97%;
   --hatch-bg-dark: 262 30% 10%;
   --hatch-bg-dark-header: 262 30% 10%;
@@ -1364,21 +1385,18 @@ html:not(.dark) .sn-dashboard {
   background: hsl(var(--muted));
 }
 
-/* ── Hatch setup wizard (admin) — same palette as home / sn-dashboard: bg, card, border, primary accent ── */
+/* ── Hatch setup wizard — align with app canvas / surfaces (calmer dark mode) ── */
 .dark .hatch-setup-shell {
-  background: hsl(var(--card));
-  box-shadow:
-    0 0 0 1px hsl(var(--border)),
-    0 24px 48px -14px rgba(0, 0, 0, 0.5);
+  background: hsl(var(--app-surface-dark));
+  border: 1px solid hsl(var(--app-border-dark));
+  box-shadow: 0 1px 3px hsl(0 0% 0% / 0.28);
 }
 .dark .hatch-setup-well {
   position: relative;
   overflow: hidden;
-  border-color: hsl(var(--border)) !important;
-  background: hsl(var(--card)) !important;
-  box-shadow:
-    inset 0 1px 0 0 hsl(var(--border) / 0.45),
-    0 0 0 1px hsl(var(--border) / 0.35);
+  border-color: hsl(var(--app-border-dark)) !important;
+  background: hsl(var(--app-surface-dark)) !important;
+  box-shadow: 0 1px 2px hsl(0 0% 0% / 0.2);
 }
 .dark .hatch-setup-well::before {
   content: '';
@@ -1387,13 +1405,13 @@ html:not(.dark) .sn-dashboard {
   right: 0;
   top: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.14), transparent);
+  background: linear-gradient(90deg, transparent, hsl(199 89% 48% / 0.12), transparent);
   pointer-events: none;
 }
 .dark .hatch-setup-tile {
-  border-color: hsl(var(--border));
-  background: hsl(var(--muted) / 0.35);
-  box-shadow: inset 0 1px 0 0 hsl(var(--border) / 0.35);
+  border-color: hsl(var(--app-border-dark));
+  background: hsl(var(--muted) / 0.25);
+  box-shadow: none;
 }
 
 /* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
@@ -1815,5 +1833,63 @@ nav[aria-label='Company DNA sections'] button {
     box-shadow: 0 -1px 10px hsl(var(--hatch-stat-accent) / 0.22);
     pointer-events: none;
     z-index: 2;
+  }
+
+  /** Full-width canvas for Sessions, Training — matches Hatch admin tone */
+  .app-surface-canvas {
+    background-color: hsl(var(--app-canvas));
+    color: hsl(222 47% 11%);
+  }
+  .dark .app-surface-canvas {
+    background-color: hsl(var(--app-canvas-dark));
+    color: hsl(210 20% 98%);
+  }
+
+  /** Primary content cards on app canvas */
+  .app-surface-card {
+    background-color: hsl(var(--app-surface));
+    border: 1px solid hsl(var(--app-border));
+    box-shadow: 0 1px 2px hsl(220 14% 9% / 0.04);
+  }
+  .dark .app-surface-card {
+    background-color: hsl(var(--app-surface-dark));
+    border-color: hsl(var(--app-border-dark));
+    box-shadow: 0 1px 3px hsl(0 0% 0% / 0.25);
+  }
+
+  /** Hero / large panels on Hatch dashboard */
+  .hatch-admin-hero-panel {
+    background: linear-gradient(
+      155deg,
+      hsl(var(--app-surface)) 0%,
+      hsl(var(--hatch-admin-hero-tint)) 45%,
+      hsl(var(--app-surface-muted)) 100%
+    );
+    border: 1px solid hsl(var(--app-border));
+    box-shadow:
+      0 1px 2px hsl(220 14% 9% / 0.05),
+      0 12px 40px -24px hsl(220 60% 40% / 0.12);
+  }
+  .dark .hatch-admin-hero-panel {
+    background: linear-gradient(
+      155deg,
+      hsl(var(--app-surface-dark)) 0%,
+      hsl(var(--hatch-admin-hero-tint-dark)) 50%,
+      hsl(var(--app-surface-muted-dark)) 100%
+    );
+    border-color: hsl(var(--app-border-dark));
+    box-shadow:
+      0 1px 3px hsl(0 0% 0% / 0.35),
+      0 16px 48px -20px hsl(260 40% 20% / 0.35);
+  }
+
+  /** Subtle flow ribbon (theory → voice → report) */
+  .hatch-admin-flow-ribbon {
+    background-color: hsl(var(--hatch-admin-flow-ribbon));
+    border: 1px dashed hsl(var(--app-border));
+  }
+  .dark .hatch-admin-flow-ribbon {
+    background-color: hsl(var(--hatch-admin-flow-ribbon-dark));
+    border-color: hsl(var(--app-border-dark));
   }
 }

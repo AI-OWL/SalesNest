@@ -228,7 +228,16 @@ class SessionOrchestrator:
             send_text = getattr(self.ai_provider, "send_text", None)
             if callable(send_text):
                 print(f"[Session {self.session_id}] Firing initial greeting via send_text...")
-                await send_text("[The prospect just picked up the phone. Greet them in character.]")
+                if self.call_type == "playground":
+                    greet = (
+                        "[The call is connected. You are the prospect/customer only. "
+                        "The human user is the sales professional. "
+                        "Speak a brief, natural first line in character — do not play the salesperson, "
+                        "coach, or narrator.]"
+                    )
+                else:
+                    greet = "[The prospect just picked up the phone. Greet them in character.]"
+                await send_text(greet)
                 print(f"[Session {self.session_id}] Greeting triggered successfully")
             else:
                 create_response = getattr(self.ai_provider, "create_response", None)

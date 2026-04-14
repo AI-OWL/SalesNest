@@ -15,3 +15,8 @@ YOUR REAL CONCERNS (only share through genuine, earned conversation):
 - {{ point }}
 {% endfor %}
 {% endif %}
+
+{% if ctx.prospect.system_prompt %}
+ROLEPLAY CONTRACT (follow strictly — this overrides generic instructions if they conflict):
+{{ ctx.prospect.system_prompt }}
+{% endif %}

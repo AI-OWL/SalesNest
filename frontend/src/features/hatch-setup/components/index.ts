@@ -10,6 +10,7 @@ export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedValue } from './SegmentedControl';
 export { TimelineProgress } from './TimelineProgress';
 export type { TimelineStep } from './TimelineProgress';
+export { SetupAiCoachBanner } from './SetupAiCoachBanner';
 export { DnaSectionNav } from './DnaSectionNav';
 export type { DnaSectionItem } from './DnaSectionNav';
 export { SetupSurfaceInput, SetupSurfaceTextarea, SetupSurfaceSelect } from './SetupSurfaceFields';

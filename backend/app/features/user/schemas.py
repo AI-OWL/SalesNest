@@ -7,4 +7,6 @@ class IndustryContextRequest(BaseModel):
 
 class IndustryContextResponse(BaseModel):
     industry_id: str
+    industry_label: str | None = None
     detected_location: str | None = None
+    industry_locked: bool = False

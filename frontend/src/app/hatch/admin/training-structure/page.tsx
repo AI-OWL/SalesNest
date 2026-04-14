@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Check, ListChecks, SkipForward, RotateCcw } from 'lucide-react';
@@ -14,7 +14,9 @@ import {
   SetupHeadline,
   SetupChapterProgressBars,
   IconCircle,
+  SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
+import { getConfigureTrainingCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 
 type Duration = 'fast_track' | 'standard' | 'deep_ramp';
 
@@ -70,6 +72,11 @@ export default function TrainingStructurePage() {
       }
     }
   }, [hatchConfig]);
+
+  const configureCoachInsight = useMemo(
+    () => getConfigureTrainingCoachInsight({ duration, mustCompleteAll }),
+    [duration, mustCompleteAll],
+  );
 
   const handleSave = async () => {
     clearError();
@@ -141,6 +148,10 @@ export default function TrainingStructurePage() {
         </div>
       </header>
 
+      <div className="mx-auto mb-6 max-w-3xl">
+        <SetupAiCoachBanner>{configureCoachInsight}</SetupAiCoachBanner>
+      </div>
+
       {error ? (
         <div
           role="alert"
@@ -152,10 +163,8 @@ export default function TrainingStructurePage() {
 
       <section className="mx-auto mb-6 max-w-5xl">
         <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-emerald-500/90 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
-          <span className="bg-gradient-to-r from-emerald-700 to-violet-800 bg-clip-text text-transparent dark:from-emerald-300/90 dark:to-violet-300/90">
-            Completion rules
-          </span>
+          <span className="h-2 w-2 rounded-full bg-emerald-500/90" aria-hidden />
+          Completion rules
         </p>
         <div className="grid gap-3 md:grid-cols-3 md:gap-3">
           {rules.map((r) => {

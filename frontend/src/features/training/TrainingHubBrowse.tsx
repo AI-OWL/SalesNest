@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
+import { authFetch } from '@/lib/api/authFetch';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import {
   generatePlaygroundScenarios,
@@ -35,7 +36,7 @@ import {
   type TrainingHubCategory,
   type TrainingHubIndustryIconId,
 } from './trainingHubCatalog';
-import { DASHBOARD_INDUSTRY_TO_HUB, HUB_TO_DASHBOARD_INDUSTRY } from './industryContextMapping';
+import { DASHBOARD_INDUSTRY_TO_HUB } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
@@ -55,6 +56,8 @@ const CATEGORY_ICONS: Record<TrainingHubIndustryIconId, typeof Building2> = {
 };
 
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
+/** Show a friendly message if AI bootstrap / scenario fetch takes longer than this. */
+const SLOW_SCENARIO_FETCH_MS = 2800;
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -87,26 +90,51 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const { user, getToken } = useAuthStore();
   const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await authFetch<{ industry_id: string }>('/api/user/industry-context');
+      if (cancelled || res.error || !res.data) return;
+      const match = INDUSTRY_CONTEXTS.find((c) => c.id === res.data!.industry_id);
+      if (match) setIndustryContext(match);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setIndustryContext]);
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
+  const [showGeneratingScenariosBanner, setShowGeneratingScenariosBanner] = useState(false);
+  const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
+
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
-      let res = await getPlaygroundScenarios(token);
-      if (res.scenarios.length === 0 && res.has_company_dna) {
-        res = await generatePlaygroundScenarios(token);
-      }
-      return res;
+      // Backend bootstraps AI scenarios for the user's signup industry when none match their hub.
+      return getPlaygroundScenarios(token);
     },
     enabled: Boolean(user?.id),
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (!isPending) {
+      setShowGeneratingScenariosBanner(false);
+      return;
+    }
+    const t = window.setTimeout(
+      () => setShowGeneratingScenariosBanner(true),
+      SLOW_SCENARIO_FETCH_MS
+    );
+    return () => window.clearTimeout(t);
+  }, [isPending]);
 
   const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
   const hasCompanyDna = data?.has_company_dna ?? false;
@@ -121,6 +149,18 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id], res);
     },
   });
+
+  useEffect(() => {
+    if (!regenerate.isPending) {
+      setShowRegeneratingBanner(false);
+      return;
+    }
+    const t = window.setTimeout(
+      () => setShowRegeneratingBanner(true),
+      SLOW_SCENARIO_FETCH_MS
+    );
+    return () => window.clearTimeout(t);
+  }, [regenerate.isPending]);
 
   const category = useMemo(
     () => TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ?? FIRST_INDUSTRY,
@@ -149,6 +189,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   }, [scenarios, category, effectiveFocusId]);
 
   const gridLoading = isPending;
+
+  const showSlowScenarioBanner =
+    (showGeneratingScenariosBanner && isPending) ||
+    (showRegeneratingBanner && regenerate.isPending);
+  const slowScenarioBannerText =
+    regenerate.isPending && showRegeneratingBanner
+      ? 'Regenerating your AI scenario set…'
+      : 'Generating scenarios for your industry…';
 
   useEffect(() => {
     if (!coachPreset || appliedCoachPreset.current) return;
@@ -182,19 +230,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     setIndustryId(hubId);
     setFocusId(cat.subcategories[0]?.id ?? '');
   }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
-
-  const selectIndustry = useCallback(
-    (cat: TrainingHubCategory) => {
-      setIndustryId(cat.id);
-      setFocusId(cat.subcategories[0]?.id ?? '');
-      const dashId = HUB_TO_DASHBOARD_INDUSTRY[cat.id];
-      if (dashId) {
-        const ctx = INDUSTRY_CONTEXTS.find((c) => c.id === dashId);
-        if (ctx) setIndustryContext(ctx);
-      }
-    },
-    [setIndustryContext]
-  );
 
   const handleSelectScenario = useCallback(
     async (scenario: PlaygroundScenario) => {
@@ -324,8 +359,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             <SectionLabel>Start a session</SectionLabel>
             <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">AI practice</h2>
             <p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">
-              Pick an industry and focus, then start a voice session from a scenario card or describe your
-              own client below.
+              Your practice track matches the industry you chose when you joined. Pick a focus area, then
+              start a voice session from a scenario card or describe your own client below.
             </p>
             {coachBanner && (
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-violet-500/30 bg-violet-500/10 px-4 py-3 text-left text-xs text-violet-100">
@@ -386,72 +421,50 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           aria-hidden
         />
         <div className="relative space-y-8 p-5 sm:p-8">
-          <div aria-label="Industry">
+          <div aria-label="Industry context">
             <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <SectionLabel>Industry</SectionLabel>
+                <SectionLabel>Your vertical</SectionLabel>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-                  Choose the vertical — scenarios and tone follow your selection (no sideways scrolling).
+                  Locked to your signup industry so scenarios, tone, and Hatch DNA stay consistent. Switching
+                  industries isn&apos;t available — contact your admin if your business focus changed.
                 </p>
               </div>
             </div>
-            <div
-              className={cn(
-                'grid gap-3 sm:gap-4',
-                'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7',
-              )}
-            >
-              {isPending
-                ? Array.from({ length: 7 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="flex flex-col gap-3 rounded-2xl border border-border/40 bg-muted/20 p-4"
-                    >
-                      <div className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
-                      <div className="mx-auto h-3 w-24 animate-pulse rounded bg-muted" />
+            {isPending ? (
+              <div className="flex max-w-md flex-col gap-3 rounded-2xl border border-border/40 bg-muted/20 p-4">
+                <div className="aspect-[5/2] animate-pulse rounded-xl bg-muted" />
+                <div className="h-3 w-40 animate-pulse rounded bg-muted" />
+              </div>
+            ) : (
+              (() => {
+                const cat =
+                  TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ?? FIRST_INDUSTRY;
+                const Icon = CATEGORY_ICONS[cat.iconId];
+                return (
+                  <div
+                    className={cn(
+                      'flex max-w-lg flex-col rounded-2xl border text-left',
+                      'border-primary/50 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-4 sm:p-5',
+                      'shadow-[0_0_0_1px_rgba(229,57,53,0.25),0_12px_40px_-20px_rgba(229,57,53,0.35)]',
+                    )}
+                  >
+                    <div className="mb-3 flex items-center gap-3">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary">
+                        <Icon className="h-8 w-8" aria-hidden />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-foreground">{cat.label}</p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{cat.description}</p>
+                      </div>
                     </div>
-                  ))
-                : TRAINING_HUB_CATEGORIES.map((cat) => {
-                    const Icon = CATEGORY_ICONS[cat.iconId];
-                    const selected = cat.id === industryId;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => selectIndustry(cat)}
-                        className={cn(
-                          'group flex flex-col rounded-2xl border text-left transition-all duration-200',
-                          'min-h-[128px] p-3 sm:min-h-[140px] sm:p-4',
-                          selected
-                            ? 'border-primary/60 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent shadow-[0_0_0_1px_rgba(229,57,53,0.35),0_12px_40px_-16px_rgba(229,57,53,0.45)]'
-                            : 'border-border/50 bg-black/20 hover:border-primary/35 hover:bg-muted/30',
-                        )}
-                      >
-                        <div
-                          className={cn(
-                            'mb-3 flex aspect-[5/3] items-center justify-center rounded-xl border transition-colors',
-                            selected
-                              ? 'border-primary/40 bg-primary/15 text-primary'
-                              : 'border-border/60 bg-muted/30 text-muted-foreground group-hover:border-primary/30 group-hover:text-foreground',
-                          )}
-                        >
-                          <Icon className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden />
-                        </div>
-                        <span
-                          className={cn(
-                            'text-[11px] font-bold leading-tight sm:text-xs',
-                            selected ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground',
-                          )}
-                        >
-                          {cat.label}
-                        </span>
-                        <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground/90 sm:text-[11px]">
-                          {cat.description}
-                        </span>
-                      </button>
-                    );
-                  })}
-            </div>
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/90">
+                      AI scenarios · voice practice · Training Hub
+                    </p>
+                  </div>
+                );
+              })()
+            )}
           </div>
 
           <div className="border-t border-border/60 pt-8" aria-label="Focus area">
@@ -493,14 +506,33 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         className="space-y-6 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-card backdrop-blur-sm sm:p-7"
       >
         <SectionLabel>Practice scenarios</SectionLabel>
+        {showSlowScenarioBanner && (
+          <div
+            className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-left"
+            role="status"
+            aria-live="polite"
+          >
+            <Sparkles
+              className="mt-0.5 h-4 w-4 shrink-0 animate-pulse text-primary"
+              aria-hidden
+            />
+            <div>
+              <p className="text-sm font-semibold text-foreground">{slowScenarioBannerText}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                {regenerate.isPending && showRegeneratingBanner
+                  ? 'Hang tight — the list will refresh when the new set is ready.'
+                  : 'AI is building cards for your signup vertical. This can take up to a minute on first visit.'}
+              </p>
+            </div>
+          </div>
+        )}
         {gridLoading ? (
           <ScenarioGrid scenarios={[]} loading onSelect={handleSelectScenario} />
         ) : filteredPlaygroundForView.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
             <p className="text-sm font-bold text-foreground">No scenarios for this focus yet</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-              Try another industry or focus, use Regenerate if you use Company DNA, or describe your own client
-              below.
+              Try a different focus, tap Regenerate AI scenario set below, or describe your own client.
             </p>
           </div>
         ) : (
@@ -518,7 +550,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           <CustomScenarioInput onSubmit={handleCustomSubmit} className="shadow-sm" />
         </div>
 
-        {hasCompanyDna && !isPending && (
+        {!isPending && scenarios.length > 0 && (
           <div className="flex justify-center border-t border-border/50 pt-5">
             <button
               type="button"

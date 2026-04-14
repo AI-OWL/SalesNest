@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { authFetch } from '@/lib/api/authFetch';
+import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
 import { useRouter } from 'next/navigation';
 import {
   BarChart3,
@@ -13,7 +15,6 @@ import {
   GraduationCap,
   Hourglass,
   Lock,
-  Loader2,
   PencilRuler,
   X,
   Rocket,
@@ -25,8 +26,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useAuthStore } from '@/store/authStore';
+import { cn } from '@/lib/utils';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { hatchCalmCard, hatchSolidPanel } from '@/components/hatch/hatchUiTokens';
+import { HatchAdminTrainingPaths } from '@/features/hatch-admin/components/HatchAdminTrainingPaths';
+import { greetingWithName } from '@/lib/timeGreeting';
 import type { ChecklistItemData } from '@/features/hatch-admin/api';
 
 export default function HatchDashboard() {
@@ -37,6 +41,24 @@ export default function HatchDashboard() {
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const bannerRef = useRef<HTMLDivElement | null>(null);
+  const [industryLine, setIndustryLine] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await authFetch<{
+        industry_id: string;
+        industry_label?: string | null;
+      }>('/api/user/industry-context');
+      if (cancelled || res.error || !res.data) return;
+      const match = INDUSTRY_CONTEXTS.find((c) => c.id === res.data!.industry_id);
+      const label = res.data.industry_label?.trim();
+      setIndustryLine(label && label.length > 0 ? label : match?.label ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialized) {
@@ -64,12 +86,24 @@ export default function HatchDashboard() {
     };
   }, [checklistOpen]);
 
+  const trainingPathsInsight = useMemo(() => {
+    if (!enhancedDashboard) return null;
+    const { checklist, team_stats, setup_completed } = enhancedDashboard;
+    const remaining = Math.max(0, checklist.total_count - checklist.completed_count);
+    if (!setup_completed && remaining > 0) {
+      return `${remaining} setup step${remaining === 1 ? '' : 's'} left — finish checklist items so reps can enroll and training paths go live.`;
+    }
+    if (team_stats.total_enrolled === 0) {
+      return 'No learners enrolled yet — invite reps to populate progress, activity, and completion on this page.';
+    }
+    if (team_stats.total_enrolled > 0 && team_stats.avg_progress_percent < 20) {
+      return 'Cohort is ramping — remind reps to start their first module so voice practice and reports have data.';
+    }
+    return 'Team activity looks healthy — extend curricula with the paths below or ship targeted modules.';
+  }, [enhancedDashboard]);
+
   if (loading && !enhancedDashboard) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchDashboardSkeleton />;
   }
 
   if (error) {
@@ -87,6 +121,7 @@ export default function HatchDashboard() {
 
   const { checklist, team_stats, organization_name, setup_completed } = enhancedDashboard;
   const firstName = profile?.full_name?.split(' ')[0] || user?.user_metadata?.full_name?.split(' ')[0] || 'there';
+  const welcomeTitle = greetingWithName(firstName);
   const checklistItems = [...checklist.items].sort((a, b) => a.order - b.order);
   const nextStep = checklistItems.find((item) => !item.completed);
   const setupPct =
@@ -100,8 +135,11 @@ export default function HatchDashboard() {
     <div className="space-y-6 pb-8">
       <HatchPageHeader
         badge="Admin"
-        title={`Welcome back, ${firstName}`}
-        description={`${organization_name} · Overview of team training performance`}
+        badgeClassName="border-border bg-muted/80 font-semibold text-muted-foreground dark:bg-muted/50"
+        title={welcomeTitle}
+        description={`${organization_name}${
+          industryLine ? ` · ${industryLine}` : ''
+        } · Curricula, voice practice, and readiness — in one place`}
         actions={
           <Button
             variant="outline"
@@ -115,10 +153,14 @@ export default function HatchDashboard() {
         }
       />
 
+      <HatchAdminTrainingPaths insight={trainingPathsInsight} />
+
       {!setup_completed && !bannerDismissed && (
         <section
           ref={bannerRef}
-          className={hatchSectionSurface('overflow-hidden border-l-4 border-l-[var(--sn-red)] p-4 md:p-5')}
+          className={hatchCalmCard(
+            'overflow-hidden border-l-4 border-l-sky-500 p-4 md:p-5 dark:border-l-sky-400/90',
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -130,14 +172,14 @@ export default function HatchDashboard() {
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  className="h-full rounded-full bg-sky-500 transition-all duration-300 dark:bg-sky-400"
                   style={{ width: `${setupPct}%` }}
                 />
               </div>
             </div>
             <button
               type="button"
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+              className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               onClick={() => {
                 setChecklistOpen(false);
                 setBannerDismissed(true);
@@ -193,7 +235,7 @@ export default function HatchDashboard() {
           label="Enrolled reps"
           value={team_stats.total_enrolled}
           hint="Total active learners"
-          accentClass="bg-emerald-500"
+          tone="emerald"
           icon={Users}
           emptyMessage={team_stats.total_enrolled === 0 ? 'Invite reps to get started.' : undefined}
         />
@@ -201,7 +243,7 @@ export default function HatchDashboard() {
           label="Average progress"
           value={`${avgProgress}%`}
           hint="Across enrolled reps"
-          accentClass="bg-blue-500"
+          tone="blue"
           icon={TrendingUp}
           progressValue={avgProgress}
         />
@@ -209,20 +251,20 @@ export default function HatchDashboard() {
           label="In progress"
           value={team_stats.in_progress}
           hint="Currently training"
-          accentClass="bg-amber-500"
+          tone="amber"
           icon={Hourglass}
         />
         <StatTopCard
           label="Graduated"
           value={team_stats.graduated}
           hint="Completed all milestones"
-          accentClass="bg-violet-500"
+          tone="violet"
           icon={GraduationCap}
         />
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <section className={hatchSectionSurface('p-5 md:p-6')}>
+        <section className={hatchSolidPanel('p-5 md:p-6')}>
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-foreground">Rep activity</h2>
             <p className="text-sm text-muted-foreground">
@@ -247,7 +289,7 @@ export default function HatchDashboard() {
           )}
         </section>
 
-        <section className={hatchSectionSurface('p-5 md:p-6')}>
+        <section className={hatchSolidPanel('p-5 md:p-6')}>
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-foreground">Module completion</h2>
             <p className="text-sm text-muted-foreground">
@@ -271,11 +313,11 @@ export default function HatchDashboard() {
         </section>
       </section>
 
-      <section className={hatchSectionSurface('p-5 md:p-6')}>
+      <section className={hatchSolidPanel('p-5 md:p-6')}>
         <div className="mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Quick actions</h2>
+          <h2 className="text-lg font-semibold text-foreground">More tools</h2>
           <p className="text-sm text-muted-foreground">
-            Common admin actions to manage content and team progress.
+            Shortcuts for day-to-day course and team management.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +337,7 @@ export default function HatchDashboard() {
             icon={FilePlus2}
             title="Module from doc"
             description="Generate a module from a source document."
-            onClick={() => router.push('/hatch/admin/course')}
+            onClick={() => router.push('/hatch/admin/course?audience=custom')}
           />
           <QuickActionCard
             icon={BarChart3}
@@ -305,6 +347,84 @@ export default function HatchDashboard() {
           />
         </div>
       </section>
+    </div>
+  );
+}
+
+function HatchDashboardSkeleton() {
+  const pulse =
+    'animate-pulse motion-reduce:animate-none rounded-xl bg-zinc-200 dark:bg-zinc-700';
+  return (
+    <div className="space-y-6 pb-8" aria-busy aria-label="Loading dashboard">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+        <div className={`h-10 w-10 shrink-0 ${pulse}`} />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className={`h-4 w-40 ${pulse}`} />
+          <div className={`h-9 w-full max-w-md ${pulse}`} />
+          <div className={`h-4 w-full max-w-xl ${pulse}`} />
+        </div>
+        <div className={`h-9 w-28 shrink-0 self-start rounded-full ${pulse}`} />
+      </div>
+      <div className={hatchCalmCard('space-y-4 border-l-4 border-l-sky-500 p-5 dark:border-l-sky-400/90')}>
+        <div className={`h-4 w-2/3 max-w-sm ${pulse}`} />
+        <div className={`h-2 w-full overflow-hidden rounded-full ${pulse}`} />
+        <div className="flex flex-wrap gap-2">
+          <div className={`h-8 w-32 ${pulse}`} />
+          <div className={`h-8 w-36 ${pulse}`} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {(
+          [
+            'border-l-emerald-500',
+            'border-l-sky-500',
+            'border-l-amber-500',
+            'border-l-violet-500',
+          ] as const
+        ).map((left, i) => (
+          <div
+            key={i}
+            className={cn(
+              'h-[128px] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/85',
+              'border-l-4',
+              left,
+            )}
+          >
+            <div className="space-y-3">
+              <div className={`h-3 w-24 ${pulse}`} />
+              <div className={`h-8 w-16 ${pulse}`} />
+              <div className={`h-3 w-full ${pulse}`} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <div className={hatchSolidPanel('h-[280px] p-5 md:p-6')}>
+          <div className={`mb-4 h-5 w-40 ${pulse}`} />
+          <div className={`h-3 w-full max-w-xs ${pulse}`} />
+          <div className="mt-8 flex flex-col items-center gap-3 py-6">
+            <div className={`h-12 w-12 rounded-full ${pulse}`} />
+            <div className={`h-4 w-48 ${pulse}`} />
+            <div className={`h-9 w-40 ${pulse}`} />
+          </div>
+        </div>
+        <div className={hatchSolidPanel('h-[280px] p-5 md:p-6')}>
+          <div className={`mb-4 h-5 w-44 ${pulse}`} />
+          <div className={`h-3 w-full max-w-sm ${pulse}`} />
+          <div className="mt-8 space-y-3">
+            <div className={`h-14 w-full ${pulse}`} />
+            <div className={`h-14 w-full ${pulse}`} />
+          </div>
+        </div>
+      </div>
+      <div className={hatchSolidPanel('p-5 md:p-6')}>
+        <div className={`mb-4 h-5 w-36 ${pulse}`} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className={`h-[72px] w-full ${pulse}`} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -363,14 +483,14 @@ function ChecklistRow({
   }
 
   return (
-    <div className={`${baseClasses} border-[var(--sn-red)]/50 bg-[var(--sn-red)]/5`}>
+    <div className={`${baseClasses} border-sky-500/40 bg-sky-500/[0.06] dark:border-sky-500/35 dark:bg-sky-950/25`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 rounded-full bg-[var(--sn-red)]/15 p-1.5 text-[var(--sn-red)]">
+          <span className="mt-0.5 rounded-full bg-sky-500/15 p-1.5 text-sky-600 dark:text-sky-400">
             <Circle className="h-4 w-4 fill-current" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-[var(--sn-red)]">{item.label}</p>
+            <p className="text-sm font-semibold text-sky-900 dark:text-sky-100">{item.label}</p>
             <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           </div>
         </div>
@@ -383,11 +503,21 @@ function ChecklistRow({
   );
 }
 
+type StatTone = 'emerald' | 'blue' | 'amber' | 'violet';
+
+/** Flat cards: one shared surface; color is a 4px left accent + icon + bar only (no full-panel tint). */
+const STAT_ACCENT: Record<StatTone, { left: string; icon: string; bar: string }> = {
+  emerald: { left: 'border-l-emerald-500', icon: 'text-emerald-500', bar: 'bg-emerald-500' },
+  blue: { left: 'border-l-sky-500', icon: 'text-sky-500', bar: 'bg-sky-500' },
+  amber: { left: 'border-l-amber-500', icon: 'text-amber-500', bar: 'bg-amber-500' },
+  violet: { left: 'border-l-violet-500', icon: 'text-violet-500', bar: 'bg-violet-500' },
+};
+
 function StatTopCard({
   label,
   value,
   hint,
-  accentClass,
+  tone,
   icon: Icon,
   progressValue,
   emptyMessage,
@@ -396,27 +526,36 @@ function StatTopCard({
   value: string | number;
   icon: React.ElementType;
   hint: string;
-  accentClass: string;
+  tone: StatTone;
   progressValue?: number;
   emptyMessage?: string;
 }) {
+  const a = STAT_ACCENT[tone];
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
-      <div className={`h-0.5 w-full ${accentClass}`} />
-      <div className="p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-          <Icon className="h-4 w-4 text-muted-foreground" />
-        </div>
-        <p className="text-2xl font-semibold text-foreground">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-        {emptyMessage && <p className="mt-2 text-xs text-muted-foreground">{emptyMessage}</p>}
-        {typeof progressValue === 'number' && (
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-blue-500" style={{ width: `${progressValue}%` }} />
-          </div>
-        )}
+    <div
+      className={cn(
+        'app-surface-card overflow-hidden rounded-2xl border border-[hsl(var(--app-border))] p-4 shadow-sm',
+        'dark:border-[hsl(var(--app-border-dark))]',
+        'border-l-4',
+        a.left,
+      )}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        <Icon className={cn('h-4 w-4 shrink-0 opacity-90', a.icon)} aria-hidden />
       </div>
+      <p className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+        {value}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      {emptyMessage && <p className="mt-2 text-xs text-muted-foreground">{emptyMessage}</p>}
+      {typeof progressValue === 'number' && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+          <div className={cn('h-full rounded-full', a.bar)} style={{ width: `${progressValue}%` }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -439,10 +578,10 @@ function RepActivityRow({
         ? 'bg-blue-500/15 text-blue-600'
         : 'bg-amber-500/15 text-amber-600';
   return (
-    <div className="rounded-xl border border-border/70 bg-background/50 p-4">
+    <div className="rounded-xl border border-[hsl(var(--app-border))] bg-muted/25 p-4 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/15">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[11px] font-semibold text-foreground">
             {rep.name
               .split(' ')
               .map((part) => part[0] ?? '')
@@ -458,7 +597,7 @@ function RepActivityRow({
       </div>
       <p className="text-xs text-muted-foreground">{rep.moduleLabel}</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${rep.progress}%` }} />
+        <div className="h-full rounded-full bg-sky-500 dark:bg-sky-400" style={{ width: `${rep.progress}%` }} />
       </div>
     </div>
   );
@@ -481,9 +620,9 @@ function ModuleCompletionRow({
       ? 'bg-emerald-500'
       : module.percent >= 40
         ? 'bg-amber-500'
-        : 'bg-red-500';
+        : 'bg-rose-400';
   return (
-    <div className="rounded-xl border border-border/70 bg-background/50 p-4">
+    <div className="rounded-xl border border-[hsl(var(--app-border))] bg-muted/25 p-4 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/15">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
@@ -519,10 +658,10 @@ function QuickActionCard({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-full rounded-xl border border-border/70 bg-background p-4 text-left transition hover:border-primary/40 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+      className="w-full rounded-xl border border-[hsl(var(--app-border))] bg-muted/20 p-4 text-left transition hover:bg-muted/45 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[hsl(var(--app-border-dark))] dark:bg-muted/10 dark:hover:bg-muted/25"
     >
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 rounded-md bg-muted p-2">
+        <div className="mt-0.5 rounded-md border border-border bg-background p-2">
           <Icon className="h-4 w-4 text-foreground" />
         </div>
         <div>
@@ -550,10 +689,12 @@ function EmptyState({
   onSecondaryClick?: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center">
-      <ClipboardList className="mx-auto mb-3 h-8 w-8 text-muted-foreground/70" />
+    <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center dark:bg-muted/10">
+      <ClipboardList className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
       <p className="text-sm font-semibold text-foreground">{title}</p>
-      {description ? <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+      ) : null}
       <Button className="mt-4" variant="outline" onClick={onClick}>
         {ctaLabel}
       </Button>

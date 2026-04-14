@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
@@ -12,7 +12,10 @@ import {
   SetupHeroHeadline,
   SetupChapterProgressBars,
   SegmentedControl,
+  SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
+import { getCourseCreateCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
+import { CourseAudienceContextBanner } from '@/features/hatch-admin/components/CourseAudienceContextBanner';
 
 type CreateMode = 'dna' | 'wizard';
 
@@ -28,6 +31,9 @@ export default function CreateCoursePage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
+      <Suspense fallback={null}>
+        <CourseAudienceContextBanner />
+      </Suspense>
       {/* Intro: no second background — inherits setup shell */}
       <div className="space-y-4 text-center">
         <ChapterLabel>Chapter four</ChapterLabel>
@@ -38,6 +44,9 @@ export default function CreateCoursePage() {
         </p>
         <div className="flex justify-center pt-1">
           <SetupChapterProgressBars activeIndex={3} className="max-w-[180px]" />
+        </div>
+        <div className="mx-auto max-w-[560px] pt-3">
+          <SetupAiCoachBanner>{getCourseCreateCoachInsight()}</SetupAiCoachBanner>
         </div>
         <div className="flex justify-center pt-2">
           <SegmentedControl<CreateMode>

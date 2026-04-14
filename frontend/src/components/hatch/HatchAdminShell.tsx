@@ -4,17 +4,20 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { HatchAdminSidebar } from './HatchAdminSidebar';
+import { HatchAdminLayoutProvider, useHatchAdminLayout } from './HatchAdminLayoutContext';
 import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens';
 
 /**
  * Hatch owner/admin chrome: full Hatch sidebar beside the collapsed SalesNest rail (see AppShell + Sidebar).
  * Colors follow global theme tokens (light / dark).
  * Module editor uses full width + fixed height so the canvas + AI panel can scroll internally.
  */
-export function HatchAdminShell({ children }: { children: ReactNode }) {
+function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
+  const { sidebarWidthPx } = useHatchAdminLayout();
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -38,8 +41,12 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen min-w-0 bg-background text-foreground">
       <HatchAdminSidebar />
-      {/* Reserve space for fixed sidebar (`left-14` = 56px SalesNest rail + 220px Hatch = offset from viewport) */}
-      <div className="w-[220px] shrink-0" aria-hidden />
+      {/* Reserve space for fixed Hatch aside (SalesNest rail is `w-14`; Hatch width is user-collapsible). */}
+      <div
+        className="shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+        style={{ width: sidebarWidthPx }}
+        aria-hidden
+      />
       <div
         className={cn(
           'flex-1 min-w-0 overflow-x-hidden bg-background',
@@ -52,9 +59,17 @@ export function HatchAdminShell({ children }: { children: ReactNode }) {
         {isModuleEditor ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
-          <SnHatchPageCanvas>{children}</SnHatchPageCanvas>
+          <SnHatchPageCanvas className={HATCH_ADMIN_CANVAS_CLASS}>{children}</SnHatchPageCanvas>
         )}
       </div>
     </div>
+  );
+}
+
+export function HatchAdminShell({ children }: { children: ReactNode }) {
+  return (
+    <HatchAdminLayoutProvider>
+      <HatchAdminShellInner>{children}</HatchAdminShellInner>
+    </HatchAdminLayoutProvider>
   );
 }

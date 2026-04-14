@@ -419,13 +419,13 @@ export default function SessionsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="min-h-screen bg-background pb-12">
+        <div className="app-surface-canvas min-h-screen pb-12">
           <div className="mx-auto w-full max-w-[1380px] space-y-6 p-6 pb-10">
 
           {/* Header */}
           <PageHeader
             title="Sessions"
-            subtitle="Your practice history — know your patterns, not just your list"
+            subtitle="Practice intelligence for your vertical — trends, scores, and replay-ready history in one place"
             backHref="/home"
             backLabel="Back to dashboard"
             icon={<ClipboardList className="w-5 h-5" style={{ color: 'var(--sn-red)' }} />}
@@ -437,9 +437,9 @@ export default function SessionsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
             className={cn(
-              'relative overflow-hidden rounded-2xl border p-5 shadow-xl sm:p-6',
-              'border-border bg-gradient-to-br from-slate-50 via-card to-slate-100/70',
-              'dark:border-white/10 dark:bg-[linear-gradient(145deg,#161c2c_0%,hsl(var(--card))_50%,#0f141f_100%)]',
+              'relative overflow-hidden rounded-2xl border p-5 shadow-lg sm:p-6',
+              'border-[hsl(var(--app-border))] bg-gradient-to-br from-white via-[hsl(var(--app-surface-muted))]/80 to-[hsl(var(--app-canvas))]',
+              'dark:border-[hsl(var(--app-border-dark))] dark:from-[hsl(var(--app-surface-dark))] dark:via-[hsl(var(--app-surface-muted-dark))] dark:to-[hsl(var(--app-canvas-dark))]',
             )}
           >
             <div
@@ -459,9 +459,9 @@ export default function SessionsPage() {
                 <div
                   key={label}
                   className={cn(
-                    'rounded-xl border px-4 py-3 backdrop-blur-sm transition-colors',
-                    'border-border bg-white/70 hover:bg-white/90',
-                    'dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15',
+                    'rounded-xl border px-4 py-3 transition-colors',
+                    'border-[hsl(var(--app-border))] bg-[hsl(var(--app-surface))]/90 hover:bg-white',
+                    'dark:border-[hsl(var(--app-border-dark))] dark:bg-[hsl(var(--app-surface-muted-dark))] dark:hover:bg-[hsl(var(--app-surface-dark))]',
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -486,9 +486,8 @@ export default function SessionsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 }}
               className={cn(
-                'overflow-hidden rounded-2xl border shadow-lg',
-                'border-border bg-card',
-                'dark:border-violet-500/20 dark:bg-[linear-gradient(165deg,rgba(22,28,44,0.98)_0%,hsl(var(--card))_55%,#121826_100%)]',
+                'app-surface-card overflow-hidden rounded-2xl shadow-lg',
+                'border-[hsl(var(--app-border))] dark:border-[hsl(var(--app-border-dark))]',
               )}
             >
               <div className="border-b border-border px-5 py-4 dark:border-white/10 sm:px-6">

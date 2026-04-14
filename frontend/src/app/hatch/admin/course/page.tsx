@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { GraduationCap, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { CourseHub } from '@/features/hatch-course/components/CourseHub';
 import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
+import { CourseAudienceContextBanner } from '@/features/hatch-admin/components/CourseAudienceContextBanner';
 
 export default function CourseOverviewPage() {
   const {
@@ -92,6 +93,10 @@ export default function CourseOverviewPage() {
           </>
         }
       />
+
+      <Suspense fallback={null}>
+        <CourseAudienceContextBanner />
+      </Suspense>
 
       <CourseHub />
     </div>

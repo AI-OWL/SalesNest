@@ -120,11 +120,9 @@ export default function TrainingSessionPage() {
     speechStartThreshold: 0.034,
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
-        // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
-        // Barge-in still works via onSpeechStart → sendInterrupt (client path).
-        if (playbackBusyRef.current) {
-          return;
-        }
+        // Always uplink mic audio: gating on playback blocked the server from hearing you
+        // until the entire TTS queue finished (felt like ~30–60s+ latency). Echo is handled
+        // by getUserMedia constraints + server VAD / barge-in (onSpeechStart → sendInterrupt).
         sendAudio(base64Audio);
       }
     },

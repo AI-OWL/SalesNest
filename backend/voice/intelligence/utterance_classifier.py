@@ -14,6 +14,8 @@ from typing import Optional
 
 import structlog
 
+from voice.config import voice_settings
+
 log = structlog.get_logger(__name__)
 
 
@@ -349,14 +351,16 @@ class UtteranceClassifier:
         lower = text.lower()
         words = lower.split()
         wc = len(words)
+        af = bool(getattr(voice_settings, "STT_ACCENT_FRIENDLY", True))
+        hard_cut = 0.30 if af else 0.35
 
         # 1. Low confidence (hard cutoff — very low quality audio)
-        if confidence < 0.35:
+        if confidence < hard_cut:
             log.info("turn.classify", type="low_confidence", session_id=session.session_id)
             return ClassificationResult(ClassificationType.LOW_CONFIDENCE, confidence=confidence)
 
         # 2. Noise only
-        if self._is_noise(text, lower, wc, confidence):
+        if self._is_noise(text, lower, wc, confidence, accent_friendly=af):
             log.info("turn.classify", type="noise_only", session_id=session.session_id)
             return ClassificationResult(ClassificationType.NOISE_ONLY)
 
@@ -397,7 +401,8 @@ class UtteranceClassifier:
             return ClassificationResult(ClassificationType.EMOTIONAL_OUTBURST, emotion=emotion)
 
         # 9. Low confidence (soft threshold — short AND uncertain, not just short)
-        if confidence < 0.55 and wc < 3:
+        soft_cut, soft_wc = (0.48, 2) if af else (0.55, 3)
+        if confidence < soft_cut and wc <= soft_wc:
             return ClassificationResult(ClassificationType.LOW_CONFIDENCE, confidence=confidence)
 
         log.info("turn.classify", type="utterance", session_id=session.session_id)
@@ -405,7 +410,9 @@ class UtteranceClassifier:
 
     # ── Helpers ────────────────────────────────────────────────────────────────
 
-    def _is_noise(self, text: str, lower: str, wc: int, conf: float) -> bool:
+    def _is_noise(
+        self, text: str, lower: str, wc: int, conf: float, *, accent_friendly: bool = False
+    ) -> bool:
         # Don't treat known backchannels as noise even if they're short
         if lower.strip() in BACKCHANNELS:
             return False
@@ -423,9 +430,10 @@ class UtteranceClassifier:
         if len(text) < 3:
             return True
         # STT hallucinations on room noise often look like 1–2 junk words with low confidence
-        if wc <= 2 and conf < 0.52 and len(text.strip()) < 14:
+        short_w, short_c = (0.46, 0.36) if accent_friendly else (0.52, 0.45)
+        if wc <= 2 and conf < short_w and len(text.strip()) < 14:
             return True
-        if conf < 0.45:
+        if conf < short_c:
             return True
         clean = re.sub(r"[^a-z]", "", lower)
         if not clean:

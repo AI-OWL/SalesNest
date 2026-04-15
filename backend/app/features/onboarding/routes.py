@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth.dependencies import get_current_user
 
-from .engine import OnboardingEngine
 from .coach_hints import build_coach_hints
+from .engine import OnboardingEngine
 from .schemas import (
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,

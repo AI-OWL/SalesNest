@@ -32,6 +32,7 @@ def persona_disc_letter(scenario: PredefinedScenario) -> str:
     """Single-letter DISC code for UI badges."""
     return _DISC_LETTER[scenario.personality_type]
 
+
 _BIG5_BY_DISC: dict[str, dict[str, float]] = {
     "D": {
         "openness": 50.0,

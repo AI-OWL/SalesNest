@@ -60,12 +60,16 @@ def _enrollment_activity_dates(db: Session, enrollment_id: UUID) -> List[date]:
         return []
     dates: List[date] = []
     for (dt,) in (
-        db.query(HatchQuizAttempt.created_at).filter(HatchQuizAttempt.module_progress_id.in_(prog_ids)).all()
+        db.query(HatchQuizAttempt.created_at)
+        .filter(HatchQuizAttempt.module_progress_id.in_(prog_ids))
+        .all()
     ):
         if dt:
             dates.append(dt.astimezone(timezone.utc).date())
     for (dt,) in (
-        db.query(HatchCallAttempt.created_at).filter(HatchCallAttempt.module_progress_id.in_(prog_ids)).all()
+        db.query(HatchCallAttempt.created_at)
+        .filter(HatchCallAttempt.module_progress_id.in_(prog_ids))
+        .all()
     ):
         if dt:
             dates.append(dt.astimezone(timezone.utc).date())
@@ -118,7 +122,9 @@ def _quiz_avg_and_points(progress_rows: List[HatchModuleProgress]) -> Tuple[floa
     return avg, quiz_points
 
 
-def _cohort_context(enrollment: HatchEnrollment, progress_rows: List[HatchModuleProgress]) -> Dict[str, Any]:
+def _cohort_context(
+    enrollment: HatchEnrollment, progress_rows: List[HatchModuleProgress]
+) -> Dict[str, Any]:
     modules_done = sum(1 for p in progress_rows if p.status == "completed")
     blocks = sum(_blocks_done(p.content_blocks_completed) for p in progress_rows)
     quiz_avg, quiz_pts = _quiz_avg_and_points(progress_rows)
@@ -137,7 +143,9 @@ def _cohort_context(enrollment: HatchEnrollment, progress_rows: List[HatchModule
     }
 
 
-def _enrollment_activity_dates_from_progress(progress_rows: List[HatchModuleProgress]) -> List[date]:
+def _enrollment_activity_dates_from_progress(
+    progress_rows: List[HatchModuleProgress],
+) -> List[date]:
     dates: List[date] = []
     for p in progress_rows:
         for a in p.quiz_attempts or []:
@@ -149,7 +157,9 @@ def _enrollment_activity_dates_from_progress(progress_rows: List[HatchModuleProg
     return dates
 
 
-def build_hatch_leaderboard(user_id: str) -> Optional[Tuple[List[HatchLeaderboardRowResponse], int]]:
+def build_hatch_leaderboard(
+    user_id: str,
+) -> Optional[Tuple[List[HatchLeaderboardRowResponse], int]]:
     """
     Returns (rows sorted by rank, total_modules) for the viewer's org + published course cohort.
     """
@@ -166,7 +176,8 @@ def build_hatch_leaderboard(user_id: str) -> Optional[Tuple[List[HatchLeaderboar
         course_id = viewer_enr.course_id
 
         total_modules = (
-            db.query(func.count(HatchModule.id)).filter(HatchModule.course_id == course_id).scalar() or 0
+            db.query(func.count(HatchModule.id)).filter(HatchModule.course_id == course_id).scalar()
+            or 0
         )
 
         enrollments = (
@@ -292,13 +303,19 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
         v_prog = (
             db.query(HatchModuleProgress)
             .filter(HatchModuleProgress.enrollment_id == v_enr.id)
-            .options(joinedload(HatchModuleProgress.quiz_attempts), joinedload(HatchModuleProgress.call_attempts))
+            .options(
+                joinedload(HatchModuleProgress.quiz_attempts),
+                joinedload(HatchModuleProgress.call_attempts),
+            )
             .all()
         )
         t_prog = (
             db.query(HatchModuleProgress)
             .filter(HatchModuleProgress.enrollment_id == target_enr.id)
-            .options(joinedload(HatchModuleProgress.quiz_attempts), joinedload(HatchModuleProgress.call_attempts))
+            .options(
+                joinedload(HatchModuleProgress.quiz_attempts),
+                joinedload(HatchModuleProgress.call_attempts),
+            )
             .all()
         )
 
@@ -359,7 +376,9 @@ def build_flash_learning_context(user_id: str) -> Optional[str]:
         return ctx or None
 
 
-async def generate_flash_learning_llm(query: str, training_context: str) -> HatchFlashLearningResponse:
+async def generate_flash_learning_llm(
+    query: str, training_context: str
+) -> HatchFlashLearningResponse:
     key = (settings.OPENAI_API_KEY or "").strip()
     fallback = HatchFlashLearningResponse(
         headline="Quick prep from your Hatch curriculum",

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, require_admin
 
+from .module_practice import generate_module_practice_scenario
 from .schemas import (
     EnrichCompanyRequest,
     EnrichCompanyResponse,
@@ -16,7 +17,6 @@ from .schemas import (
     RepAnalysisRequest,
     RepAnalysisResponse,
 )
-from .module_practice import generate_module_practice_scenario
 from .service import enrich_company, improve_text, owner_insights, rep_analysis
 
 logger = logging.getLogger(__name__)

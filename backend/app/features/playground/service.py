@@ -1034,7 +1034,9 @@ def _default_objections_for_hub(hub_id: str) -> List[str]:
     ]
 
 
-def _coerce_custom_persona_payload(raw: dict, custom_prompt: str, hub_id: str = "real-estate") -> dict:
+def _coerce_custom_persona_payload(
+    raw: dict, custom_prompt: str, hub_id: str = "real-estate"
+) -> dict:
     """Normalize LLM JSON so Persona creation never fails on missing keys."""
     name = str(raw.get("name") or "").strip() or "Practice Client"
     system_prompt = str(raw.get("system_prompt") or "").strip()
@@ -1749,7 +1751,9 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
 
         return system_prompt, user_prompt
 
-    async def _generate_scenario_personas(self, company_context: str, hub_id: str = "real-estate") -> List[dict]:
+    async def _generate_scenario_personas(
+        self, company_context: str, hub_id: str = "real-estate"
+    ) -> List[dict]:
         """Generate diverse client personas via OpenAI (count = PLAYGROUND_AI_GENERATED_COUNT)."""
         n, _, _, _ = self._difficulty_split()
         system_prompt, user_prompt = self._hub_prompts(company_context, hub_id)
@@ -2179,7 +2183,11 @@ Generate one client persona matching the request and the vertical "{hid}"."""
     def _fallback_personas_generic(self, hub_id: str) -> List[dict]:
         """Minimal client-side fallbacks for non-RE hubs when the API is unavailable."""
         hid = (hub_id or "saas").strip().lower()
-        tag = hid if hid in ("saas", "finance", "insurance", "healthcare", "retail", "recruiting") else "saas"
+        tag = (
+            hid
+            if hid in ("saas", "finance", "insurance", "healthcare", "retail", "recruiting")
+            else "saas"
+        )
         out: List[dict] = []
         for i in range(PLAYGROUND_AI_GENERATED_COUNT):
             out.append(

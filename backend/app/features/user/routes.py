@@ -3,11 +3,10 @@ User preferences — industry context, location hints (stored on Profile.onboard
 """
 
 import logging
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 from app.database import get_db_session

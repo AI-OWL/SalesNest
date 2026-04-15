@@ -17,7 +17,11 @@ from app.features.hatch_learning.service import HatchLearningService
 from app.models.profiles import Profile
 
 from .leaderboard_ai import generate_hatch_peer_insight_llm, generate_hatch_rank_insight_llm
-from .schemas import HatchFlashLearningRequest, HatchFlashLearningResponse, HatchLeaderboardRowResponse
+from .schemas import (
+    HatchFlashLearningRequest,
+    HatchFlashLearningResponse,
+    HatchLeaderboardRowResponse,
+)
 from .service import (
     assert_peer_in_cohort,
     build_flash_learning_context,
@@ -94,11 +98,15 @@ async def hatch_leaderboard_peer_insight(
     body: LeaderboardPeerInsightRequest,
     current_user=Depends(get_current_user),
 ):
-    err = await run_in_threadpool(assert_peer_in_cohort, str(current_user.id), str(body.target_user_id))
+    err = await run_in_threadpool(
+        assert_peer_in_cohort, str(current_user.id), str(body.target_user_id)
+    )
     if err:
         raise HTTPException(status_code=400, detail=err)
 
-    ctx = await run_in_threadpool(build_peer_hatch_context, str(current_user.id), str(body.target_user_id))
+    ctx = await run_in_threadpool(
+        build_peer_hatch_context, str(current_user.id), str(body.target_user_id)
+    )
     if not ctx:
         raise HTTPException(status_code=404, detail="Could not load Hatch peer context")
 
@@ -122,7 +130,9 @@ async def hatch_flash_learning(
     _require_salesrep(current_user)
     ctx = await run_in_threadpool(build_flash_learning_context, str(current_user.id))
     if not ctx:
-        raise HTTPException(status_code=404, detail="No active Hatch enrollment or no training content found")
+        raise HTTPException(
+            status_code=404, detail="No active Hatch enrollment or no training content found"
+        )
     return await generate_flash_learning_llm(body.query.strip(), ctx)
 
 

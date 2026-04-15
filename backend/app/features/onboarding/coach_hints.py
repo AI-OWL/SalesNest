@@ -86,7 +86,9 @@ def _infer_industry_id_fast(payload: dict[str, Any]) -> str | None:
         return "real_estate"
     if any(w in lower for w in ("saas", "software", "b2b", "cloud", "subscription")):
         return "saas_b2b"
-    if any(w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")):
+    if any(
+        w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")
+    ):
         return "financial_services"
     if any(w in lower for w in ("health", "medical", "clinic", "patient", "hospital")):
         return "healthcare"
@@ -172,7 +174,9 @@ def _heuristic_team(payload: dict[str, Any]) -> tuple[str, list[str]]:
     if org:
         bullets.insert(0, f"Company context stays attached to {org} for every rep.")
     if industry:
-        bullets.insert(0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only.")
+        bullets.insert(
+            0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only."
+        )
     try:
         n = int(size)
         if n >= 20:

@@ -66,9 +66,7 @@ def detect_sentence_boundary(text: str, min_len: int = 7) -> int:
     return 0
 
 
-def detect_training_stream_flush(
-    text: str, *, min_chars: int = 32, max_chars: int = 96
-) -> int:
+def detect_training_stream_flush(text: str, *, min_chars: int = 32, max_chars: int = 96) -> int:
     """
     Split index for early TTS on training WebSocket (same convention as
     detect_sentence_boundary: slice text[:idx] for the first speakable chunk).

@@ -148,7 +148,9 @@ def _company_display_name(company_id: str) -> str:
 
 async def _synthesize_kia_report(location: str | None, company_id: str = "kia") -> dict[str, Any]:
     display = _company_display_name(company_id)
-    loc = f" Optional regional lens (national report still required): {location}." if location else ""
+    loc = (
+        f" Optional regional lens (national report still required): {location}." if location else ""
+    )
     system = (
         "You are an automotive industry analyst. Return ONLY valid JSON with keys: "
         "company_name, generated_at, data_freshness, executive_summary, market_position, "
@@ -208,7 +210,7 @@ async def _synthesize_kia_report(location: str | None, company_id: str = "kia") 
     )
     user = (
         f"Produce a comprehensive U.S. automotive OEM intelligence snapshot for **{display}** "
-        f'(internal slug: `{company_id}`). Follow the JSON schema; substitute the brand name where the schema '
+        f"(internal slug: `{company_id}`). Follow the JSON schema; substitute the brand name where the schema "
         f"mentions KIA as the subject OEM.{loc} Figures may be estimated; label uncertainty in narrative fields."
     )
     data = await openai_chat_json(system, user, temperature=0.25, timeout=180.0)

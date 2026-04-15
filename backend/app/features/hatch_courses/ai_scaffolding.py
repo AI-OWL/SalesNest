@@ -35,9 +35,17 @@ MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
     ("Your Role & Impact", "role_impact", ["intro", "read", "quiz", "complete"]),
     ("Ideal Customer Profile", "icp", ["intro", "read", "quiz", "complete"]),
     ("Your Pitch", "pitch", ["intro", "read", "quiz", "activity_pitch_judge", "complete"]),
-    ("Discovery Questions", "discovery", ["intro", "read", "quiz", "activity_discovery_call_scanner", "complete"]),
+    (
+        "Discovery Questions",
+        "discovery",
+        ["intro", "read", "quiz", "activity_discovery_call_scanner", "complete"],
+    ),
     ("Pain Killers", "pain_killers", ["intro", "read", "quiz", "activity_so_what", "complete"]),
-    ("Closing Techniques", "close", ["intro", "read", "quiz", "activity_push_or_pause", "complete"]),
+    (
+        "Closing Techniques",
+        "close",
+        ["intro", "read", "quiz", "activity_push_or_pause", "complete"],
+    ),
     ("Building Rapport", "rapport", ["intro", "read", "quiz", "complete"]),
     ("Follow-Up Mastery", "follow_up", ["intro", "read", "quiz", "complete"]),
 ]

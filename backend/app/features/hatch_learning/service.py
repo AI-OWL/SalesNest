@@ -17,8 +17,8 @@ from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
 
 from .call_integration import HatchCallIntegration
-from .experience import filter_modules_for_experience, get_profile_experience_level
 from .data import HatchLearningData
+from .experience import filter_modules_for_experience, get_profile_experience_level
 from .schemas import (
     ArenaProgressSummary,
     BlockCompleteResponse,
@@ -134,9 +134,11 @@ class HatchLearningService:
                         blocks_total=blocks_total,
                         archetype=archetype,
                         arena_progress=arena_progress,
-                        assessment_quiz_score=float(p.assessment_quiz_score)
-                        if p and p.assessment_quiz_score is not None
-                        else None,
+                        assessment_quiz_score=(
+                            float(p.assessment_quiz_score)
+                            if p and p.assessment_quiz_score is not None
+                            else None
+                        ),
                         last_touched_at=p.updated_at if p else None,
                     )
                 )
@@ -839,9 +841,11 @@ class HatchLearningService:
                         progress_status=progress_status,
                         blocks_completed=blocks_completed,
                         blocks_total=blocks_total,
-                        assessment_quiz_score=float(p.assessment_quiz_score)
-                        if p and p.assessment_quiz_score is not None
-                        else None,
+                        assessment_quiz_score=(
+                            float(p.assessment_quiz_score)
+                            if p and p.assessment_quiz_score is not None
+                            else None
+                        ),
                         last_touched_at=p.updated_at if p else None,
                     )
                 )
@@ -869,7 +873,9 @@ class HatchLearningService:
             return None
 
         first_mod = overview.modules[0] if overview.modules else None
-        first_href = f"/hatch/learn/modules/{first_mod.id}" if first_mod else "/hatch/learn/training"
+        first_href = (
+            f"/hatch/learn/modules/{first_mod.id}" if first_mod else "/hatch/learn/training"
+        )
 
         total_mods = max(1, overview.total_modules or 1)
         completed = overview.completed_modules

@@ -36,11 +36,7 @@ from voice.core.latency_metrics import (
     log_turn_latency_breakdown,
     reset_turn_latency,
 )
-from voice.core.llm_client import (
-    detect_sentence_boundary,
-    detect_training_stream_flush,
-    stream_llm,
-)
+from voice.core.llm_client import detect_sentence_boundary, detect_training_stream_flush, stream_llm
 from voice.core.session import State
 from voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
 from voice.core.tts_engine import TTSEngine
@@ -67,6 +63,7 @@ class _PendingGeneration:
     transcript: str
     topic_change: bool = False
     utterance_duration_sec: float | None = None
+
 
 _classifier = UtteranceClassifier()
 _COMPLETENESS = UtteranceCompletenessChecker()
@@ -232,8 +229,7 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
     _tt = getattr(session, "tts_task", None)
     _busy = (
         session.bot_speaking
-        or session.state
-        in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING, State.BARGE_IN)
+        or session.state in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING, State.BARGE_IN)
         or (_lt is not None and not _lt.done())
         or (_tt is not None and not _tt.done())
     )
@@ -321,11 +317,7 @@ async def _handle_utterance_ingest(
     # ── STT ────────────────────────────────────────────────────────────────────
     # Training: global English (`en`) tends to generalize better across accents than a locale
     # like en-US; production sessions keep the configured locale.
-    _stt_lang = (
-        "en"
-        if getattr(session, "_compat_training_ws", False)
-        else session.stt_language
-    )
+    _stt_lang = "en" if getattr(session, "_compat_training_ws", False) else session.stt_language
     stt = DeepgramSTTClient(
         api_key=voice_settings.DEEPGRAM_API_KEY,
         language=_stt_lang,

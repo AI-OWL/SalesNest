@@ -22,12 +22,12 @@ from jose import JWTError, jwt
 from app.config import settings
 from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
-from app.features.sector.sector_registry import get_sector_context_injection
-from app.models.company_dna import CompanyDna
-from app.models.profiles import Profile
 from app.features.personas.engine import PersonaEngine
+from app.features.sector.sector_registry import get_sector_context_injection
 from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
+from app.models.company_dna import CompanyDna
+from app.models.profiles import Profile
 from voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)

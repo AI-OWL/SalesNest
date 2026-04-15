@@ -8,12 +8,11 @@ import uuid
 from datetime import datetime, timedelta
 
 from app.database import get_db_session
+from app.features.user.industry_resolution import resolve_industry_to_context
 from app.models.company_dna import CompanyDna
 from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
-
-from app.features.user.industry_resolution import resolve_industry_to_context
 
 from .constants import INVITATION_EXPIRY_DAYS, VALID_ONBOARDING_PATHS
 from .schemas import (

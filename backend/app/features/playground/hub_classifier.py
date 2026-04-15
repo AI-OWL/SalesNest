@@ -95,13 +95,7 @@ def _is_insurance(tags: List[str]) -> bool:
 
 def _is_finance(tags: List[str]) -> bool:
     t = _norm_tags(tags)
-    return (
-        "fintech" in t
-        or "banking" in t
-        or "finance" in t
-        or "wealth" in t
-        or "lending" in t
-    )
+    return "fintech" in t or "banking" in t or "finance" in t or "wealth" in t or "lending" in t
 
 
 def _is_healthcare(tags: List[str]) -> bool:

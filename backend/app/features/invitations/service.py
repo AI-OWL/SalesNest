@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 # Plan limits for team members (including owner)
 PLAN_LIMITS = {
-    "free": 5,
+    "free": 10,
     "pro": 5,
     "enterprise": 50,
 }

@@ -33,7 +33,8 @@ export function IndustryContextBadge() {
         setContext(match)
       }
       const custom = res.data.industry_label?.trim()
-      setLine(custom && custom.length > 0 ? custom : match?.label ?? activeContext.label)
+      const persistedLabel = useIndustryContextStore.getState().activeContext.label
+      setLine(custom && custom.length > 0 ? custom : match?.label ?? persistedLabel)
       setLoading(false)
     })()
     return () => {
